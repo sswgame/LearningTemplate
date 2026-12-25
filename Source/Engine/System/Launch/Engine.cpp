@@ -156,8 +156,10 @@ namespace sw
         _coreScope.setParentScope( pHostScope );
         // 코어 범위는 호스트 값(명령줄 인자)을 서로 넘겨 만들고 수가 적어 등록 줄 없이 여기서 채운다. 안의 객체를 묶는 서브시스템 칸은 주인 서브시스템의 .cpp 가 등록한다(`SW_ENGINE_SUBSYSTEM_SLOT`).
         // 교착 탐지(`-deadlock-detection`)는 명령줄 표가 서기 전에 읽는다 — 진단 서브시스템이 코어 범위의 첫째라, 잠금 추적을 그보다 늦게 켜면 이미 쥔 잠금을 놓친다.
-        const bool            bDeadlockDetection = build::kDeadlockDetection && CommandLine::isFlagGivenBeforeParse( argc, pArgv, EngineDevArguments::kDeadlockDetection );
-        DiagnosticsSubsystem& diagnostics        = _coreScope.emplaceSubsystem<DiagnosticsSubsystem>( build::kMemoryDiagnostics, bDeadlockDetection );
+        // 할당 추적(`-memory-tracking`)도 같다 — 늦게 켜면 그 앞에 잡힌 블록을 세지 않아 살아 있는 양이 0 에 가깝게 나온다.
+        const bool            bDeadlockDetection = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, EngineDevArguments::kDeadlockDetection );
+        const bool            bMemoryTracking    = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, EngineDevArguments::kMemoryTracking );
+        DiagnosticsSubsystem& diagnostics        = _coreScope.emplaceSubsystem<DiagnosticsSubsystem>( build::kMemoryDiagnostics, bDeadlockDetection, bMemoryTracking );
         _coreScope.emplaceSubsystem<HashedStringPoolSubsystem>();
         CommandLineSubsystem& commandLine = _coreScope.emplaceSubsystem<CommandLineSubsystem>( argc, pArgv );
         _pCommandLineSubsystem            = &commandLine;

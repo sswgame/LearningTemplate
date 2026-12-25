@@ -27,7 +27,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import AbstractSet, Callable, Mapping, Sequence
+from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
 
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
@@ -47,7 +47,7 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.preflight.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.scenario.affected_scenarios import read_reach, select_reached
-from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
+from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
 from common.compile_database import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT, find_asset_id, make_source_disk_path
 from verify.preflight.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
@@ -59,11 +59,15 @@ CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아�
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `build/Verify/failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
-CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
+CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage` 가 이 상수를 제 이름으로 쓴다(그 단계의 줄로 묶인다)
 # 항목의 종류는 ctest 라벨이 정한다(Test/Integration/CMakeLists.txt). 이름 꼴로 고르면 이름을 바꾼 항목이 조용히 빠진다.
 UNIT_LABEL = "unit"                 # 단위 테스트 항목(`App --test` 몫 · 게임 · 온라인 키트)
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_LABEL = "unit-editor"
+LOAD_LABEL = "load"                 # 부하 측정 — load 단계가 예산과 함께 돈다
+SOAK_LABEL = "soak"                 # 긴 부하 실행 — `load-budget soak` 만 돈다
+MEASURE_LABELS = frozenset({LOAD_LABEL, SOAK_LABEL})   # 재기만 하는 항목. 같은 시나리오의 판정은 체인(`Scenario.load_check`, hostgpu)이 검증 층을 켜고 본다
+MEASURE_LABEL_REGEX = f"^({'|'.join(sorted(MEASURE_LABELS))})$"   # ctest `-LE` 로 재기만 하는 항목을 뺀다
 # Windows 명령줄 한도(32767 자)에서 다른 인자 몫을 뺀 값. 넘는 `--test-source` 는 좁히지 않고 그 항목을 통째로 돈다.
 TEST_SOURCE_LIMIT = 30000
 SCENARIOS_DEFINE = "-DSCENARIOS="   # 두 번 기동 쌍(`cmake -P RunStateDirPair.cmake`)이 도는 시나리오 둘(쉼표로 잇는다)
@@ -259,7 +263,7 @@ def _select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) 
     def read_text(path: str) -> str:
         return (project_root / path).read_text(encoding="utf-8", errors="replace")
 
-    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
+    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root, find_include_index_cache(project_root)), project_root)
     map_folder, selection = select_unit_tests(list_changed, map_test_reach, read_text)
     map_changed_file = {changed.path: changed for changed in list_changed}
     list_editor_file = select_editor_files(list_changed, read_text)
@@ -282,6 +286,11 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         list_item.append(CtestItem(test["name"], tuple(test["command"]), properties.get("WORKING_DIRECTORY", ""), timeout,
                                    tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output))
     return list_item
+
+
+def list_evaluated_items(list_item: Iterable[CtestItem]) -> list[CtestItem]:
+    """측정만 하는 항목을 뺀 것. 측정 항목으로 돈 부하 시나리오를 통과로 적으면 gpu-release 가 검증 층을 켠 체인에서 그 단계를 뺀다."""
+    return [item for item in list_item if not MEASURE_LABELS & set(item.labels)]
 
 
 def read_pair_scenarios(item: CtestItem) -> list[str]:
@@ -848,7 +857,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print(f"[Changed] ctest 항목을 읽지 못했다: {make_one_line(shown.stderr or shown.stdout)}")
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
-    list_item = parse_ctest_items(shown.stdout)
+    list_item = list_evaluated_items(parse_ctest_items(shown.stdout))
     output = build_dir / CHANGED_OUTPUT
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)

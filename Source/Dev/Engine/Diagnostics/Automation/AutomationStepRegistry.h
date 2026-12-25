@@ -109,7 +109,7 @@ namespace sw
         bool _bPressesAction{ false };
         /// 시나리오를 통과로 끝낸다 — 측정 창이 끝내는 부하 시나리오(`<Load>`)에는 둘 수 없다
         bool _bEndsWithPass{ false };
-        /// 부하 측정 창을 연다 — 이 단계가 있는 `<Load>` 시나리오는 시작 프레임에 창을 열지 않는다(`AutomationScenario::usesLoadWindowStep`)
+        /// 부하 측정 창을 연다 — `<Load>` 시나리오에 꼭 하나 있어야 한다(읽기가 센다)
         bool _bLoadWindowBegin{ false };
         /// 앞 프레임들의 값(측정 구간 · 감시 값 이력)을 읽는다 — `watch` 가 있으면 실행기가 그 값을 프레임마다 모으고, 렌더를 읽으면 앞의 대기가 그리기를 건너뛰지 못한다
         bool _bReadsFrameHistory{ false };

@@ -2,6 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -9,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
@@ -16,6 +18,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <iterator>
+#include <limits>
 
 // 동작의 칸 구조체는 단계가 그대로 들어 `LoadBotScenario.h` 에 있다. 여기는 시나리오 뿌리 · 단계 머리처럼 읽기만 쓰는 형식이다.
 namespace sw
@@ -25,12 +28,12 @@ namespace sw
     struct LoadBotLoad
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1, ExternalKey = "_clients" )
+        PROPERTY( Required, Min = 1, Max = LoadBotScenario::kMaxBotCount, ExternalKey = "_clients" )
         int32 _clients{ 0 }; ///< 봇 수(도착률 실행기는 봇 풀)
         PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_rampUp" )
         Duration _rampUp{}; ///< 봇을 고르게 띄우는 시간
         PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_duration" )
-        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
     };
 
     /**
@@ -171,6 +174,12 @@ namespace sw
                 if ( row._pAllowedText == nullptr || value.empty() )
                     return true;
                 return VectorUtil::contains( span<const string_view>( row._pAllowedText, row._allowedTextCount ), value );
+            }
+
+            static bool hasActionInSteps( const vector<LoadBotStep>& listStep, LoadBotAction action )
+            {
+                return ContainerUtil::containsIf( listStep, [action]( const LoadBotStep& step )
+                { return step._action == action || hasActionInSteps( step._listStep, action ); } );
             }
 
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
@@ -331,6 +340,30 @@ namespace sw
         if ( steps.has_value() == false )
             return unexpected( steps.error() );
         return scenario;
+    }
+
+    expected<void> LoadBotScenario::scaleToBotCount( const int32 botCount )
+    {
+        SW_ASSERT( _botCount > 0 && "읽은 시나리오만 규모를 바꾼다" );
+        const bool bInRange = 1 <= botCount && botCount <= kMaxBotCount;
+        if ( bInRange == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "봇 수가 범위(1..kMaxBotCount) 밖이다", to_string( botCount ) } );
+        if ( _executor == LoadBotExecutor::ConstantArrivalRate )
+        {
+            const int64 scaledRate   = static_cast<int64>( _arrivalRatePerSecond ) * botCount; // int32 끼리 곱하면 넘친다
+            const int64 rate         = scaledRate / _botCount;
+            const bool  bWholeNumber = scaledRate % _botCount == 0;
+            if ( bWholeNumber == false || rate > std::numeric_limits<int32>::max() )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "이 봇 수로 바꾸면 도착률(_arrivalRatePerSecond × 봇 수 / _clients)이 정수 범위에 들지 않는다", to_string( botCount ) } );
+            _arrivalRatePerSecond = static_cast<int32>( rate );
+        }
+        _botCount = botCount;
+        return {};
+    }
+
+    bool LoadBotScenario::hasAction( const LoadBotAction action ) const
+    {
+        return LoadBotScenarioInternal::hasActionInSteps( _listStep, action );
     }
 
     LoadBotSchedule::LoadBotSchedule( LoadBotPacing pacing )

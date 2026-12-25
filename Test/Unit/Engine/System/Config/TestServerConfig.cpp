@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
@@ -15,7 +16,7 @@ SW_TEST_FILE_BEGIN( TestServerConfig )
 namespace
 {
     constexpr const utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
-                                               "_admin": { "_idleTimeout": 300 })";
+                                               "_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128)";
 } // namespace
 
 /**
@@ -106,6 +107,41 @@ SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
         sw::ConfigSubsystem manager;
         SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ), pOldKey );
     }
+}
+
+/**
+ * @brief [ServerConfigTest] 결함: 게임 포트 연결 상한이 설정에 없어 샤드마다 엔드포인트 기본값 16 명만 받았다. 상한은 필수라 빠지거나 0 이면 읽기가 거절하고, 저장소 설정은 적힌 값을 읽는다
+ */
+SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
+{
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    constexpr sw::string_view kLimitField = R"(, "_maxGameConnectionsPerShard": 128)";
+    for ( const sw::string_view replacement : { sw::string_view{}, sw::string_view{ R"(, "_maxGameConnectionsPerShard": 0)" } } )
+    {
+        const sw::string    text = sw::string( "{ " ) + sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement ) + " }";
+        sw::ConfigSubsystem manager;
+        SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( text, "inline" ), text.c_str() );
+    }
+    sw::ConfigSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Hub.json" ) );
+    SW_EXPECT_EQUAL( 128, manager.getConfig<sw::ServerConfig>()->_maxGameConnectionsPerShard );
+}
+
+/** @brief [ServerConfigTest] 결함: 쿠버네티스 예시의 서버 설정이 옛 칸 이름(단위 꼬리)으로 남아 서버가 기동을 거절했다. 어떤 테스트도 그 파일을 읽지 않았다 */
+SW_TEST_CASE( ServerConfigTest, KubernetesExampleLoads )
+{
+    const sw::AbsolutePath path = sw::ProcessRoots::get()._project.join( "deploy/kubernetes/server.yaml" );
+    sw::string             text;
+    SW_REQUIRE_TRUE_MSG( sw::FileUtil::readTextFile( path, text ).has_value(), path.c_str() );
+    constexpr sw::string_view kConfigKey = "server.json: |";
+    const size_t              keyBegin   = text.find( kConfigKey );
+    SW_REQUIRE_TRUE( keyBegin != sw::string::npos );
+    const size_t jsonBegin = keyBegin + kConfigKey.size();
+    const size_t jsonEnd   = text.find( "\n---", jsonBegin );
+    SW_REQUIRE_TRUE( jsonEnd != sw::string::npos );
+    sw::ConfigSubsystem manager;
+    SW_EXPECT_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( text.substr( jsonBegin, jsonEnd - jsonBegin ), path.c_str() ) );
 }
 
 namespace

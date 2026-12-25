@@ -28,6 +28,6 @@ ENV SW_USER_DATA_ROOT=/srv/userdata
 # 게임(UDP) · 서비스(TCP) · 운영 HTTP(`/metrics` `/healthz` `/readyz`, 평문 — 클러스터 안에서만 연다)
 EXPOSE 7777/udp 7780/tcp 9100/tcp
 
-# 컨테이너 종료 신호(SIGTERM)는 서버의 종료 신호 처리기가 받아 드레인한다(`_drainWaitSeconds`). 셸 없이 서버가 PID 1 이라 신호가 그대로 닿는다.
+# 컨테이너 종료 신호(SIGTERM)는 서버의 종료 신호 처리기가 받아 드레인한다(`_drainWait`). 셸 없이 서버가 PID 1 이라 신호가 그대로 닿는다.
 ENTRYPOINT ["/srv/game/Server"]
 CMD ["-server-config=/etc/swserver/server.json"]

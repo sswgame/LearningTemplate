@@ -180,7 +180,7 @@ namespace sw
         vector<uint32> _listCoopSeat{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
         PROPERTY( Transient )
         vector<uint64> _listBodyID{}; ///< 클라이언트: 협동 자리 → 몸 오브젝트 번호(0 은 없음)
-        PROPERTY( Transient )
+        PROPERTY( Transient, ReadOnly )
         uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
         PROPERTY( Transient )
         vector<uint64> _listPickupID{}; ///< 적어 둔 픽업의 씬 번호

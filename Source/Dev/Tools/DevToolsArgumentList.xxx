@@ -163,6 +163,14 @@ SW_REGISTER_ARGUMENT( ScenarioBackendSplitOffset, -1, "scenario-backend-split-of
 SW_REGISTER_ARGUMENT( ScenarioBackendSlots, 0, "scenario-backend-slots", 0, std::numeric_limits<int32>::max() )
 // 시나리오 여럿(`-scenario=a,b,c`)에서 한 단계가 실패해도 다음 단계를 돌려 실패를 한꺼번에 모은다(기본은 첫 실패에서 멈춘다). 건너뜀(13)은 실패로 세지 않고 이어 간다.
 SW_REGISTER_ARGUMENT( ScenarioKeepGoing, false, "scenario-keep-going" )
+// 부하 시나리오의 규모 — `<Load scales>` 에 있는 값 하나. 시나리오 안의 `{scale}` · `{scale*K}` 가 이 값이 된다(없는 규모면 읽기 오류).
+// 범위: 0 은 목록의 첫 값이다
+SW_REGISTER_ARGUMENT( ScenarioScale, 0, "scenario-scale", 0, std::numeric_limits<int32>::max() )
+// 부하 시나리오를 재지 않고 단계 · 판정만 본다 — 측정 세션을 열지 않아 여러 부하 시나리오를 한 체인으로 돈다(`Scenario.load_check`).
+SW_REGISTER_ARGUMENT( ScenarioLoadCheck, false, "scenario-load-check" )
+// 부하 시나리오의 측정 프레임 수를 `<Load frames>` 대신 이 값으로 둔다(긴 실행 — 메모리 기울기 · 뒤로 갈수록 느려지는 것을 본다).
+// 범위: 0 은 시나리오가 적은 값이다
+SW_REGISTER_ARGUMENT( ScenarioLoadFrames, 0, "scenario-load-frames", 0, std::numeric_limits<int32>::max() )
 // 플레이를 시나리오로 녹화한다 — 값은 `Automation/` 아래의 `.scenario.xml`. 씬 플레이 첫 프레임부터 입력을 적고 끝날 때 쓴다(`-scenario` 와 함께면 그 가상 입력도 적는다).
 SW_REGISTER_ARGUMENT( ScenarioRecord, "", "scenario-record" )
 // 녹화 끝 프레임의 검사점 — 쉼표로 가른 `감시 값`, `감시 값@대상`, `감시 값@대상@키`. 값이 녹화 끝에 `<Expect>` 로 실린다.

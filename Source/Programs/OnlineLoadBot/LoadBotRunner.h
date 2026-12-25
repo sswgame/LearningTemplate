@@ -8,9 +8,11 @@
  *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `update` 가 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
  *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `update` 가 false 다.
+ *          - 시한이 지났는데 끝나지 않은 봇은 하나마다 `run.timeout` 오류로 센다. 세지 않으면 서버가 답을 멈춘 실행이 오류 0 으로 통과한다. 단계가 남은 채 연결을 잃은 봇도 하나씩 센다(`LoadBot::fail`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -35,6 +37,8 @@ namespace sw
     {
         NetAddress    _serverAddress{};
         NetAddress    _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
+        string        _gameServerID{};         ///< 접속 티켓이 가리킬 게임 서버 이름(서버의 계정 키트 `gameConnect._serverName`). 비면 티켓 없이 평문으로 붙는다(로컬 서버)
+        uint32        _gameWireVersion{ 0 };   ///< 티켓으로 붙을 서버의 최종 와이어 버전(서버 로그 `NetSessionSubsystem.ListenWireVersion`). `_gameServerID` 가 있을 때만 쓴다
         ITLSContext*  _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
         const IClock* _pClock{ nullptr };      ///< 필수. 실행기 시각을 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock`). 빌려 쓴다
     };

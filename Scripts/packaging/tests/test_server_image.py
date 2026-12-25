@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.config_file import ConfigError  # noqa: E402
 from common.script_read_keys import ScriptMember  # noqa: E402
 from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_image_platform, read_stop_seconds, require_game_name, write_archive  # noqa: E402
 
@@ -67,6 +68,23 @@ class ServerImageTest(unittest.TestCase):
         self.assertEqual(modes["opt/swserver/Arena/tools/Server"], 0o644, "실행 파일은 설치 폴더 맨 위 Server 하나다")
         self.assertEqual(modes["opt/swserver/Arena/tools"], 0o755)
         self.assertEqual(modes["etc/swserver/Arena.json"], 0o644)
+
+    def test_archive_carries_what_the_config_points_to(self) -> None:
+        """옆 온라인 설정은 함께 묶고, 대상 기계에 없는 바탕(`_base`)을 가리키는 설정은 서버 · 온라인 어느 쪽이든 거절한다."""
+        with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
+            package_dir, archive_path = Path(folder) / "package", Path(folder) / "out.tar.gz"
+            package_dir.mkdir()
+            config_path, online_path = Path(folder) / "server.json", Path(folder) / "server.online.json"
+            config_path.write_text("{}", encoding="utf-8")
+            online_path.write_text("{}", encoding="utf-8")
+            write_archive(archive_path, package_dir, config_path, "Arena", "")
+            with tarfile.open(archive_path) as archive:
+                self.assertIn("etc/swserver/Arena.online.json", archive.getnames())
+            for path in (config_path, online_path):
+                path.write_text('{ "_base": "Base.json" }', encoding="utf-8")
+                with self.assertRaises(ConfigError, msg=path.name):
+                    write_archive(archive_path, package_dir, config_path, "Arena", "")
+                path.write_text("{}", encoding="utf-8")
 
     def test_image_platform_follows_the_binary(self) -> None:
         with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:

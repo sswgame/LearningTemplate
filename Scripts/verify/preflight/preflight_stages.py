@@ -2,6 +2,8 @@
 Scripts/verify/preflight/preflight_stages.py
 
 묶음 검증의 단계 — 클래스 하나가 단계 하나이고 적은 차례가 도는 차례다. 단계를 더하고 빼는 일은 클래스 하나를 더하고 빼는 일이다(목록 · 번호가 따로 없다).
+단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름이 모두 여기서 나온다.
+단계가 앞 단계에서 받는 것은 `inputs`, 스스로 마련하는 것과 겹쳐 도는 갈래는 `steps` 에만 적는다(만드는 쪽과 받는 쪽을 따로 적는 표가 없다 — 실행기가 `steps` 에서 읽는다).
 차례 · 겹침 · 기록 · 실패 처리는 `preflight_run.py`. 시간 판정이 CPU 경합에 흔들리는 일과 그렇지 않은 일을 가른다 — 시나리오는 벽시계 시한 · 프레임에 걸린 그림을
 판정하므로 GPU 단계는 혼자 돈다.
 """
@@ -14,22 +16,27 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from verify.preflight.changed_tests import CHANGED_RECORD, CHANGED_STAGE, LOAD_LABEL, MEASURE_LABEL_REGEX
 from verify.preflight.gpu_scope import GpuPlan
 from verify.preflight.history_store import make_ctest_name_regex
-from verify.preflight.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
+from verify.preflight.load_scope import LoadPlan, mark_passed
+from verify.preflight.preflight_run import BackgroundStage, Job, Prerequisite, Stage
+from verify.preflight.stage_context import SCRIPTS, StageContext, StageFailedError, list_tree_changes, read_lines
 from verify.preflight.verify_record import VERIFY_FOLDER
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
+from common.time_limits import read_script_time_limit
 from common.verify_config import get_machine_slots
-from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, OVER_BUDGET_LINE
+from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/verify/tidy/tidy.py 끝의 요약 줄
-LOAD_REPEAT_COUNT = 2                # 예산을 넘은 부하 시나리오를 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
+LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
+LOAD_LABEL_REGEX = f"^{LOAD_LABEL}$"
 LOAD_BUDGET_TAIL_LINES = 30
 
 
@@ -68,9 +75,12 @@ class CookedPacks(Prerequisite):
     ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
     굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
 
+    test = "Pack.CookedContent"
+
     def prepare(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex(("Pack.CookedContent",))):
-            raise StageFailedError(f"{RELEASE.preset} Pack.CookedContent")
+        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex((self.test,))):
+            raise StageFailedError(f"{RELEASE.preset} {self.test}")
+        shell.passed_tests.append(self.test)   # 이 커밋에서 통과했다 — 같은 실행의 gpu-release 가 다시 돌지 않는다
 
 
 @dataclass(frozen=True)
@@ -143,6 +153,7 @@ class ShippingBuildJob(Job):
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
     # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
     presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET)
+    provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:
         for preset in self.presets:
@@ -265,7 +276,6 @@ class BuildStage(Stage):
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
     steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
-    prepares = (RELEASE, SERVER, IMPORTED)
 
 
 class TidyStage(BackgroundStage):
@@ -279,7 +289,7 @@ class TidyStage(BackgroundStage):
     last_start = "gpu-release"
     record = "tidy"
     inputs = (RELEASE,)
-    title = "clang-tidy"
+    title = "바뀐 파일 clang-tidy"
     result_prefix = "TIDY_RESULT="
     log = f"build/{RELEASE.preset}/Testing/Logs/verify.tidy.log"
     lock = f"{LOG_FOLDER}/tidy.lock"
@@ -295,11 +305,12 @@ class ChangedStage(Stage):
     """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
 
-    name = "changed"
+    name = CHANGED_STAGE   # 자식(`verify-history changed`)이 실패 요약 · 이어 돌기 기록에 적는 이름과 같은 상수다
     time_limit = "_preflightChangedSeconds"
-    last_start = "changed"
-    record = "changed"
-    inputs = (RELEASE, IMPORTED, COOKED_PACKS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다
+    last_start = name
+    record = CHANGED_RECORD
+    inputs = (RELEASE, IMPORTED)   # ctest 고정 단계 없이 App 을 바로 띄운다
+    steps = (COOKED_PACKS,)        # ctest 의 DEPENDS 도 거치지 않는다 — 시나리오 앞에서 팩을 이 커밋 App 으로 굽는다
     log = f"{LOG_FOLDER}/changed.log"
 
     def run(self, shell: StageContext) -> None:
@@ -315,7 +326,8 @@ class ChangedStage(Stage):
             raise StageFailedError("changed")
 
     def make_failure(self, reason: str, sha: str) -> str:
-        return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
+        where = self.log if reason == self.name else reason   # changed 앞의 팩 굽기가 졌으면 이 로그는 이번에 쓰이지 않았다
+        return f"CHANGED_FAILED sha={sha} - {where} (cpu · gpu-release 를 시작하지 않는다)"
 
 
 class CpuStage(Stage):
@@ -331,7 +343,7 @@ class CpuStage(Stage):
 
 
 class GpuReleaseStage(Stage):
-    """Release ctest(부하 측정 라벨 load 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
+    """Release ctest(재기만 하는 라벨 load · soak 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     --full 이면 전체를 돈다. 진 ctest 이름을 build/Verify/failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
@@ -361,8 +373,8 @@ class GpuReleaseStage(Stage):
             shell.write_line("돌 항목이 없다 - 범위 항목이 없거나 changed 가 모두 통과시켰다")
             shell.record_failed_tests(self.record, [])
             return
-        filters = ("-LE", "^load$") if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", "^load$")
-        exclude = plan.list_excluded if plan.list_run is None else ()
+        filters = ("-LE", MEASURE_LABEL_REGEX) if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", MEASURE_LABEL_REGEX)
+        exclude = (*(plan.list_excluded if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
         skip_scenarios = plan.list_skip_scenario
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
         shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
@@ -371,18 +383,22 @@ class GpuReleaseStage(Stage):
 
 
 class LoadStage(Stage):
-    """부하 측정 시나리오(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 시나리오는 값만 기록하고(`profile.report.json`), 판정은
-    `load-budget check` 가 예산 표(Config/Verify/LoadBudgets.json)와 비율로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
-    예산을 넘은 시나리오만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 표 · 보고 결함(빈 예산 · 표에 없는
-    시나리오 · 조건 다름)은 다시 돌려도 같아 곧바로 진다."""
+    """부하 측정(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 항목은 값만 기록하고(`profile.report.json` · `loadbot.report.json`), 판정은
+    `load-budget check` 가 예산 표(Config/Verify/LoadBudgets.json)로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
+    규모마다 항목이라 모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(load_scope.py).
+    진 시나리오는 build/Verify/load_groups.json 에 남아 통과할 때까지 맨 앞에서 돌고, 남아 있으면 이 단계가 진다. 함께 돌았지만 예산 판정을 받지 못한 시나리오는 돈 것으로 치지 않는다.
+    시간이 예산 · 증가율을 넘은 항목만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 할당 수 · 메모리 · 표 결함은
+    다시 돌려도 같아 곧바로 진다. 같은 시나리오의 결함 판정(검증 층 · 교착 탐지)은 gpu-release 의 체인 `Scenario.load_check` 몫이다."""
 
     name = "load"
     time_limit = "_preflightLoadSeconds"
+    first_pass_limit = "_preflightLoadFirstPassSeconds"   # 첫 측정에 쓰는 초. 단계 시한의 나머지는 예산 판정과 다시 돌리기 몫이다
     last_start = "load"
     record = "load"
     inputs = (RELEASE,)
     log = f"{LOG_FOLDER}/loadbudget.log"   # ctest 항목 실패는 run_tests 가 제 로그로 적는다. 단계 줄은 예산 판정에만 남는다
-    marker = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log.start"   # run_tests(…, "load") 의 시작 표지. 다시 돈 보고도 이 뒤라 중앙값에 함께 든다
+    ctest_name = "load"                    # run_tests 의 이름(다시 돈 것은 `load.rerun`)
+    marker = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.{ctest_name}.log.start"   # run_tests 의 시작 표지. 다시 돈 보고도 이 뒤라 중앙값에 함께 든다
 
     def run(self, shell: StageContext) -> None:
         if shell.options.dry_run:
@@ -395,31 +411,56 @@ class LoadStage(Stage):
             shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
             self._measure(shell)
 
+    def _plan(self, shell: StageContext) -> LoadPlan:
+        try:
+            base = None if shell.options.full else shell.find_scope_base(self.record)
+            return shell.plan_load(RELEASE.preset, base, read_script_time_limit(self.first_pass_limit))
+        except (RuntimeError, OSError, ValueError, KeyError) as error:
+            if not shell.options.dry_run:
+                raise StageFailedError(f"load 범위를 정하지 못했다: {error}") from error
+            return LoadPlan((), (), f"[dry] 범위를 정하지 못해 전부로 찍는다({error})")
+
     def _measure(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
+        plan = self._plan(shell)
+        shell.write_line(f"[범위] {plan.reason}")
+        if plan.list_deferred:   # 일부만 돈 실행의 시간은 제 이름으로 쌓아 전부 돈 실행의 p50 을 흐리지 않는다(gpu-release 와 같다)
+            shell.record_stage_note(self.record, f"미룬 항목 {len(plan.list_deferred)}", f"{self.record}.scope")
+        self._run_plan(shell, plan)
+        if not shell.options.dry_run:
+            shell.update_load_groups(lambda map_record: mark_passed(map_record, plan))
+        if plan.list_failed_left:
+            raise StageFailedError(f"앞에서 진 부하 묶음 {len(plan.list_failed_left)} 개가 첫 측정 몫에 들지 않아 남았다 - --from load 로 다시 돌면 이것부터 돈다: {' '.join(plan.list_failed_left)}")
+
+    def _run_plan(self, shell: StageContext, plan: LoadPlan) -> None:
+        """@p plan 을 돌고 예산을 본다. 지면 `StageFailedError` 이고 진 시나리오는 그 앞에서 적힌다."""
+        scope = ("-R", make_ctest_name_regex(plan.list_run)) if plan.list_deferred else ()
+        if not shell.run_load_tests(self.record, RELEASE.preset, self.ctest_name, "-L", LOAD_LABEL_REGEX, *scope):
             raise StageFailedError(f"{RELEASE.preset} ctest load")
-        list_regressed = self._validate_budget(shell)
+        list_regressed = self._validate_budget(shell, plan)
         if not list_regressed:
             return
-        shell.write_line(f"[load] 예산을 넘은 {len(list_regressed)} 개를 {LOAD_REPEAT_COUNT} 번 더 돌려 중앙값으로 다시 본다: {' '.join(list_regressed)}")
-        rerun = rf"\.load\.({'|'.join(re.escape(stem) for stem in list_regressed)})$"
-        if not shell.run_tests(RELEASE.preset, "load.rerun", "-L", "^load$", "-R", rerun, "--repeat", f"until-fail:{LOAD_REPEAT_COUNT}"):
+        shell.write_line(f"[load] 시간이 예산 · 증가율을 넘은 {len(list_regressed)} 개를 {LOAD_REPEAT_COUNT} 번 더 돌려 중앙값으로 다시 본다: {' '.join(list_regressed)}")
+        if not shell.run_load_tests(self.record, RELEASE.preset, f"{self.ctest_name}.rerun", "-L", LOAD_LABEL_REGEX, "-R", make_ctest_name_regex(list_regressed), "--repeat", f"until-fail:{LOAD_REPEAT_COUNT}"):
             raise StageFailedError(f"{RELEASE.preset} ctest load.rerun")
-        if self._validate_budget(shell):
+        if self._validate_budget(shell, plan):
             raise StageFailedError(f"부하 예산 퇴행 - {self.log}")
 
-    def _validate_budget(self, shell: StageContext) -> list[str]:
-        """`load-budget check` — 통과면 빈 목록, 퇴행이면 다시 돌릴 파일 줄기(끝 줄 LOAD_OVER_BUDGET=). 줄기 없이 지면 표 · 보고 결함이라 여기서 진다."""
+    def _validate_budget(self, shell: StageContext, plan: LoadPlan) -> list[str]:
+        """`load-budget check` — 통과면 빈 목록, 시간만 넘었으면 다시 돌릴 ctest 항목(끝 줄 LOAD_OVER_BUDGET=). 그 줄 없이 지면 다시 돌려도 같은 결함이라 여기서 진다.
+        진 시나리오를 적는다. 판정이 이름을 대지 못하고 끊겼으면 이번에 돈 것 모두다."""
         shell.announce("load budget")
-        code = shell.run([*SCRIPTS, "load-budget", "check", "--since", self.marker], self.log)   # 보고를 읽는 프리셋은 명령의 기본값(Release)과 같다
+        deferred = ["--deferred", ",".join(plan.list_deferred)] if plan.list_deferred else []
+        code = shell.run([*SCRIPTS, "load-budget", "check", "--since", self.marker, *deferred], self.log)   # 보고를 읽는 프리셋은 명령의 기본값(Release)과 같다
         shell.show_tail(self.log, LOAD_BUDGET_TAIL_LINES)
         shell.write_line(f"load-budget exit={code}")
         if code == 0:
             return []
-        list_stem = next((line[len(OVER_BUDGET_LINE):].split() for line in reversed(read_lines(shell.root / self.log)) if line.startswith(OVER_BUDGET_LINE)), [])
-        if not list_stem:
+        list_line = read_lines(shell.root / self.log)
+        list_test, list_group = (next((line[len(head):].split() for line in reversed(list_line) if line.startswith(head)), None) for head in (OVER_BUDGET_LINE, LOAD_FAILED_LINE))
+        shell.record_failed_load(self.record, next((names for names in (list_test, list_group) if names is not None), plan.list_run))
+        if not list_test:
             raise StageFailedError(f"부하 예산 표 · 보고 결함 - {self.log}")
-        return list_stem
+        return list_test
 
 
 class FlakyStage(Stage):

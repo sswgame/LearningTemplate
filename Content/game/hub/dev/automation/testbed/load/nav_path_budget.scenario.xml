@@ -1,23 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 군중 경로 줄의 반복 예산(NavAgentTypeDef::_pathSearchIterationsPerUpdate, 기본 4096)을 잰다. 장면은 load/nav_crowd 와 같다(에이전트 1 천이 목적지를 바꿔 가며 걷는다).
+  부하 시나리오 — 군중 경로 줄의 반복 예산(NavAgentTypeDef::_pathSearchIterationsPerUpdate, 기본 4096)을 잰다. 장면은 load/nav_crowd 와 같다(에이전트 {scale} 이 목적지를 바꿔 가며 걷는다).
   볼 값: Task.Navigation.pathQueue 구간(군중 갱신 하나가 줄에 쓴 마이크로초 · 횟수)과 Task.Navigation.pathSearchesCarried 카운터(다음 갱신으로 넘어간 탐색 수).
   카운터가 0 이 아닌 프레임이 이어지면 예산이 모자라고, 구간 시간이 군중 워커 몫을 넘으면 예산이 크다. 비교 기준은 Detour MAX_ITERS_PER_UPDATE 100 · 유니티
   pathfindingIterationsPerFrame 기본 100(권장 50 ~ 500)이고, 이 엔진은 노드 풀(4096) 하나를 한 갱신에 준다. 상한은 통합이 잰 값으로 <Expect atMost> 를 건다.
-  측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.hub)이 줍지 않는다.
-  실행: ctest -L load (항목 Scenario.testbed.load.navpathbudget) · App -scenario=dev/game/automation/testbed/load/nav_path_budget.scenario.xml -unattended
+  생성 · 삭제는 nav_crowd 가 본다. 여기서 섞으면 새 에이전트의 첫 경로가 줄을 채워 예산을 재지 못한다.
+  실행: ctest -L ^load$ -R testbed.load.nav_path_budget · App -scenario=dev/game/automation/testbed/load/nav_path_budget.scenario.xml -scenario-scale=1000 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.nav_path_budget" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:fe5461afa06851bacfda1ca44b732199"/>
-	<Load duration="15"/>
+	<Launch variable="gv_stressTestPrefab" value="guid:3ce04e855bd448428f1d0da882d21ef3"/>
+	<Launch variable="gv_stressTestPrefabCount" value="{scale}"/>
+	<Launch variable="gv_stressTestPrefabSpacing" value="1.875"/>
+	<Load frames="900" scales="250,1000" scope="Task.Navigation.pathQueue"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Nav.AgentCount" atLeast="1000" timeoutFrames="120"/>
+	<WaitUntil watch="Nav.AgentCount" atLeast="{scale}" timeoutFrames="600"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터 · 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" atLeast="1" timeoutFrames="60"/>
 	<!-- 목적지를 한 바퀴 다 바꿀 때까지 기다린다. 에이전트마다 새 경로를 한 번씩 찾았다. -->
-	<WaitUntil watch="TestbedNav.WanderArrivals" atLeast="1000" timeout="12"/>
+	<WaitUntil watch="TestbedNav.WanderArrivals" atLeast="{scale}" timeout="12"/>
 	<Store watch="Profile.ScopeMicros" key="Task.Navigation.pathQueue" as="pathQueueMicros"/>
 	<Store watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" as="pathQueueCalls"/>
 	<Store watch="Profile.Count" key="Task.Navigation.pathSearchesCarried" as="pathSearchesCarried"/>
 	<DevCommand line="gpu.timings off"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Expect watch="Nav.AgentCount" atLeast="{scale}"/>
 </Scenario>

@@ -1,11 +1,11 @@
 {
-    "_load": { "_clients": 100, "_rampUp": 10, "_duration": 60 },
+    "_load": { "_clients": 100, "_rampUp": 5, "_duration": 30 },
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
     "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "game_connect" },
-        { "_action": "wait", "_minWait": 20000, "_maxWait": 30000 },
+        { "_action": "wait", "_minWait": 10000, "_maxWait": 15000 },
         { "_action": "game_disconnect" },
         { "_action": "logout" }
     ]

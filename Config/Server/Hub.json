@@ -1,5 +1,6 @@
 {
     "_listenAddress": "127.0.0.1",
+    "_maxGameConnectionsPerShard": 128,
     "_servicePort": 0,
     "_ops": {
         "_maxConnections": 64,

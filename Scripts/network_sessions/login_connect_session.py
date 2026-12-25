@@ -1,5 +1,5 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room` · `.bots`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
@@ -7,6 +7,7 @@
   py -3 -m Scripts login-connect-session respawn --preset Ninja-Release  # 두 사람이 한 매치 서버에서 동시에 둔다: 서로 쏘아(서버 판정) 쓰러짐 → 같은 매치에서 다시 태어남(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session kick --preset Ninja-Release     # 허브 세션 투표 추방: 두 표 → 사유와 함께 내보냄 → 재입장 거절 → 다른 계정은 들어온다(서버 둘 · 클라이언트 넷)
   py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session bots --preset Ninja-Release     # 부하 봇 32 가 함께 로그인 → 티켓 → 게임 UDP 접속(허브 서버 하나 · OnlineLoadBot 하나)
 
 준비(`<Bin>/Automation/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
@@ -29,14 +30,15 @@ from pathlib import Path
 
 from common.script_command import Command, ScriptContext
 from common import app_arguments
-from common.config_file import require_config
+from common.config_file import require_config_copy
 from common.exit_code import ExitCode
-from common.project_constants import ENV_SW_USER_DATA_ROOT
+from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT
 from common.project_paths import get_project_root
-from common.script_read_keys import ScriptMember
+from common.script_read_keys import NetWireVersionLineKey, ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
                                               ChildProcess, MultiProcessSession, finish_session)
 from common.http_server import free_port
+from common.log_lines import payloads
 from network_sessions.network_test_items import CtestItem
 
 # 서버 설정의 칸 이름(C++ 멤버)
@@ -55,6 +57,7 @@ _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내�
 # 서버 사건의 로그 id
 _CONNECTED_ID = "Net.ClientConnected"
 _DISCONNECTED_ID = "NetSessionSubsystem.NetSessionClientDisconnected"   # 서버가 나간 연결을 알아챘다
+_WIRE_VERSION_ID = "NetSessionSubsystem.ListenWireVersion"  # 서버의 최종 와이어 버전 — `NET_LISTENING_ID` 줄보다 먼저 나온다
 _HUB_ENTERED_ID = "Hub.Admitted"
 _HUB_SAVED_ID = "Hub.ProfileSaved"
 _DOWNED_ID = "ShooterPlayer.YouOverrunWaveAfter"
@@ -67,7 +70,7 @@ def _scenario(name: str) -> str:
 
 def _make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], ...], server_name: str) -> dict:
     """저장소의 허브 온라인 설정에서 @p kits 만 남긴 사본. @p accounts 는 시드 계정의 이름 · 비밀번호, @p server_name 은 게임 접속 티켓이 가리키는 서버다. 배정받는 주소는 비운다."""
-    config = require_config((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
+    config = require_config_copy((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
     del config[_OnlineField._publicAddress]
     config[_OnlineField._backfillRolloutHours] = 0  # 옛 판의 서버가 없다
     map_kit = config[_OnlineField._mapKit] = {name: config[_OnlineField._mapKit][name] for name in kits}
@@ -79,9 +82,9 @@ def _make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], 
     return config
 
 
-def _write_server(out_dir: Path, name: str, game_port: int, service_port: int, online_config: dict, store: dict, cache: dict) -> Path:
+def write_server(out_dir: Path, name: str, game_port: int, service_port: int, online_config: dict, store: dict, cache: dict) -> Path:
     """저장소의 허브 서버 설정에서 포트 · 저장소 · 캐시를 바꾼 사본 `<name>.json` 과 옆 온라인 설정을 쓴다. 서버 설정 경로를 돌려준다."""
-    server_config = require_config(get_project_root() / HUB_SERVER_CONFIG)
+    server_config = require_config_copy(get_project_root() / HUB_SERVER_CONFIG)
     del server_config[_ServerField._adminServicePort]  # 관리 서비스를 열지 않는다 - 고정 포트는 나란히 도는 서버와 겹친다
     server_config.update({
         _ServerField._gamePort: game_port,
@@ -136,7 +139,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
         accounts = (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS))
         online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
-        server_config = _write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
+        server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
         # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
         # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
         server_user_data = group.out_dir / "server_userdata"
@@ -196,6 +199,11 @@ _KICK_REMOVED_ID = "HubKick.Removed"
 _KICK_REFUSED_ID = "HubKick.RejoinRefused"
 _ROOM_SCENARIOS = (_scenario("room_owner"), _scenario("room_guest"))  # 게임 서버의 방장 추방 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
 
+# 부하 봇 — 샤드 하나에 엔진 기본 연결 상한(16)보다 많은 수를 함께 붙인다(결함: 서버 설정이 상한을 옮기지 않아 샤드마다 16 명만 받았다).
+_BOT_COUNT = 32
+_BOT_SCENARIO = Path("Source") / "Programs" / "OnlineLoadBot" / "Scenarios" / "game_udp_session.json"
+_DEV_CERTIFICATE = Path(DIR_CACHE) / "Certificates" / "devserver.pem"  # 개발 서버가 만드는 인증서(C++ `NetSecurity::kDevCertificateFolder` · `kDevCertificateBundleFile`)
+
 CTEST_ITEMS = (
     CtestItem(("login-connect-session", "mmo"), 1500, (*_MMO_SCENARIOS, *(scenario for scenario, _ in _MMO_PAWN_CLIENTS))),
     CtestItem(("login-connect-session", "match"), 900, (_MATCH_SCENARIO,)),
@@ -203,6 +211,7 @@ CTEST_ITEMS = (
     CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
     CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS),
     CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
+    CtestItem(("login-connect-session", "bots"), 600),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
@@ -414,8 +423,8 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     cache = {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     hub_online, match_online = make_match_online_configs(accounts, server_kind)
-    hub_config = _write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
-    match_config = _write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
+    hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
+    match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     list_server = []
     for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_arguments.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
@@ -548,16 +557,47 @@ def _run_room(argument: argparse.Namespace) -> int:
     return _finish(list_server, list_client, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
 
 
-_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room}
+def make_bots_online_config() -> dict:
+    """봇이 모두 한 주소에서 함께 붙어 로그인하므로 주소마다의 연결 · 요청 · 로그인 상한을 봇 수에 맞춘 사본. 저장소 설정의 상한은 그대로다."""
+    config = _make_online_config(("account", "gameConnect"), (), _MMO_SERVER_NAME)
+    config[_OnlineField._maxConnectionsPerRemote] = _BOT_COUNT * 2  # 끊긴 연결을 서버가 치우기 전에 다시 붙는 몫까지
+    config[_OnlineField._requestBurstPerRemote] = _BOT_COUNT * 10
+    config[_OnlineField._mapKit]["account"][_AccountField._login][ScriptMember.LoginSettings._attemptBurst] = _BOT_COUNT * 10
+    return config
+
+
+def _run_bots(argument: argparse.Namespace) -> int:
+    """부하 봇이 전용 서버의 게임 포트에 붙는 길 — 와이어 버전은 서버가 로그로 알린 값을 봇에 준다(봇에는 게임 콘텐츠가 없다)."""
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/bots", clean=True, budget_seconds=_MAP_ITEM["bots"].session_seconds) as group:
+        list_exe = group.require("Server", "OnlineLoadBot")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
+        server_config = write_server(group.out_dir, "Hub", game_port, service_port, make_bots_online_config(), {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
+        server = group.start("server", [list_exe[0], app_arguments.option("server-config", server_config)], environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY})
+        if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
+            return group.fail(f"the server never opened its game port (log: {server.log})")
+        wire_version = payloads(server.text(), _WIRE_VERSION_ID)[0][NetWireVersionLineKey.wireVersion]
+        root = get_project_root()
+        bots = group.start("bots", [list_exe[1], f"--scenario={root / _BOT_SCENARIO}", f"--server=127.0.0.1:{service_port}", f"--tls={root / _DEV_CERTIFICATE}",
+                                    f"--game=127.0.0.1:{game_port}", f"--game-server-id={_MMO_SERVER_NAME}", f"--game-wire-version={wire_version}",
+                                    f"--clients={_BOT_COUNT}", "--max-error-percent=0", app_arguments.flag("unattended")], stdin=False)
+        bots.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    problems = _find_count_problems(server, (_CONNECTED_ID, _BOT_COUNT), (_HUB_ENTERED_ID, _BOT_COUNT))
+    return _finish([server], [bots], problems, f"{_BOT_COUNT} load bots login -> ticket -> encrypted game port of the dedicated server at once, no server errors or warnings")
+
+
+_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "bots": _run_bots}
 
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room)"
+    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room · bots)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))
-        parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
+        parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App, bots 는 Server · OnlineLoadBot 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         return _MODES[args.mode](args)

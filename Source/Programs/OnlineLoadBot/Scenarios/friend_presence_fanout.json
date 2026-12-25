@@ -1,16 +1,16 @@
 {
-    "_load": { "_clients": 1000, "_rampUp": 20, "_duration": 300 },
+    "_load": { "_clients": 100, "_rampUp": 5, "_duration": 60 },
     "_seed": 11,
     "_region": "kr",
     "_pacing": "open",
     "_executor": "per_vu_iterations",
     "_listStep": [
         { "_action": "login", "_mode": "guest" },
-        { "_action": "repeat", "_count": 200, "_listStep": [
+        { "_action": "repeat", "_count": 20, "_listStep": [
             { "_action": "social_friend_random" },
-            { "_action": "wait", "_minWait": 20, "_maxWait": 60 }
+            { "_action": "wait", "_minWait": 200, "_maxWait": 600 }
         ] },
-        { "_action": "repeat", "_count": 30, "_listStep": [
+        { "_action": "repeat", "_count": 4, "_listStep": [
             { "_action": "social_presence", "_status": "online", "_activity": "lobby" },
             { "_action": "wait", "_minWait": 2000, "_maxWait": 4000 },
             { "_action": "social_presence", "_status": "online", "_activity": "match" },

@@ -14,6 +14,9 @@
             "hash",
             "name"
         ],
+        "NetWireVersionLineKey": [
+            "wireVersion"
+        ],
         "PairedAnimationEventLineKey": [
             "session",
             "anchor"
@@ -74,14 +77,26 @@
                     "_build",
                     "_platform",
                     "_rhiBackend",
+                    "_scale",
+                    "_pacingMedianMicro",
                     "_p95FrameMicro",
                     "_allocationTracked",
-                    "_listMemoryTag"
+                    "_allocationsPerFrameX10",
+                    "_bMemoryBaseline",
+                    "_listMemoryTag",
+                    "_listScope"
                 ],
                 "FrameProfileMemoryTag": [
                     "_name",
                     "_peakBytes",
-                    "_budgetBytes"
+                    "_budgetBytes",
+                    "_slopeBytesPerRound",
+                    "_slopeBlocksPerRound"
+                ],
+                "FrameProfileScopeSummary": [
+                    "_name",
+                    "_p50Micro",
+                    "_callsPerFrameX10"
                 ]
             }
         },
@@ -261,6 +276,7 @@
                     "_serverKind",
                     "_publicAddress",
                     "_backfillRolloutHours",
+                    "_maxConnectionsPerRemote",
                     "_requestBurstPerRemote",
                     "_mapKit"
                 ]
@@ -301,6 +317,25 @@
             "types": {
                 "ServerDirectoryKitConfig": [
                     "_channel"
+                ]
+            }
+        },
+        "Programs/OnlineLoadBot/LoadBotMetrics.h": {
+            "source": "Programs/OnlineLoadBot/LoadBotMetrics.cpp",
+            "types": {
+                "LoadBotReport": [
+                    "_botCount",
+                    "_listAction",
+                    "_droppedArrivalCount",
+                    "_connection"
+                ],
+                "LoadBotConnectionReport": [
+                    "_failed"
+                ],
+                "LoadBotActionSummary": [
+                    "_actionName",
+                    "_p95Us",
+                    "_errorCount"
                 ]
             }
         }

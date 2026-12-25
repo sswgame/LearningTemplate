@@ -52,6 +52,8 @@ namespace sw
         atomic<uint64>   s_clockPacked{ 0 };
         constexpr uint64 kClockFrameBit   = uint64( 1 ) << 63;
         constexpr uint64 kClockNumberMask = kClockFrameBit - 1;
+        /// @brief 남긴 Error 줄 수입니다(`Logger::getErrorCount`). 백엔드보다 오래 산다.
+        atomic<uint64> s_errorCount{ 0 };
 
         /**
          * @brief 로그보다 아래 층의 보고(`SW_LOW_LEVEL_*`)를 로그 줄로 넘깁니다. 백엔드가 아직 없으면 false 를 돌려주어 stderr 로 가게 합니다(`reportLowLevel`).
@@ -166,6 +168,8 @@ namespace sw
     {
         if ( ScopedDeferredLog::tryDefer( event ) )
             return;
+        if ( event._level == LogLevel::Error )
+            s_errorCount.fetch_add( 1, std::memory_order_relaxed );
         ILogBackend* pBackend = s_globalBackend.get();
         if ( pBackend == nullptr )
         {
@@ -191,6 +195,11 @@ namespace sw
         }
 
         pBackend->writeEvent( event );
+    }
+
+    uint64 Logger::getErrorCount()
+    {
+        return s_errorCount.load( std::memory_order_relaxed );
     }
 
     Subscription Logger::registerGlobalListener( const LogWrittenDelegate& listener )

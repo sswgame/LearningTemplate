@@ -27,7 +27,7 @@ import re
 import socket
 from pathlib import Path
 
-from common.config_file import require_config
+from common.config_file import require_config_copy
 from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
@@ -77,9 +77,7 @@ CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
     """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). (사본 경로, 서비스 포트)."""
     field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
-    config = require_config(server_config)
-    if "_base" in config:   # `_base` 는 적은 파일의 폴더 기준이라, 사본은 원본 옆의 바탕을 절대 경로로 가리킨다
-        config["_base"] = (server_config.parent / config["_base"]).resolve().as_posix()
+    config = require_config_copy(server_config)
     config[field._gamePort] = free_port(socket.SOCK_DGRAM)
     config[field._servicePort] = free_port(socket.SOCK_STREAM)
     if config.get(field._adminServicePort, 0) > 0:
@@ -87,17 +85,15 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     copied = out_dir / server_config.name
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
-    if extra_accounts or server_kind:
-        kits = require_config(online)
-        if server_kind:
-            kits[online_field._serverKind] = server_kind
+    kits = require_config_copy(online)
+    if server_kind:
+        kits[online_field._serverKind] = server_kind
+    if extra_accounts:
         kits[online_field._mapKit]["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
-        if request_burst:
-            kits[online_field._requestBurstPerRemote] = request_burst
-            kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
-        (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
-    else:
-        (out_dir / online.name).write_bytes(online.read_bytes())
+    if request_burst:
+        kits[online_field._requestBurstPerRemote] = request_burst
+        kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
+    (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     return copied, config[field._servicePort]
 
 

@@ -194,6 +194,7 @@
         "Source/Core/Log/Logger.cpp|s_backlogMutex": "로그 바닥 — SW_LOG 매크로는 Core 의 아래 층에서 문맥 없이 불리고(정적 초기화 · 크래시 처리기 · 할당기 안), 서비스 범위가 서기 전 줄과 내린 뒤 줄도 받아야 한다. 범위가 소유하면 기동 · 종료 줄을 잃는다(언리얼 GLog 와 같은 프로세스 자리).",
         "Source/Core/Log/Logger.cpp|s_clockPacked": "로그 바닥 — SW_LOG 매크로는 Core 의 아래 층에서 문맥 없이 불리고(정적 초기화 · 크래시 처리기 · 할당기 안), 서비스 범위가 서기 전 줄과 내린 뒤 줄도 받아야 한다. 범위가 소유하면 기동 · 종료 줄을 잃는다(언리얼 GLog 와 같은 프로세스 자리).",
         "Source/Core/Log/Logger.cpp|s_droppedBacklogCount": "로그 바닥 — SW_LOG 매크로는 Core 의 아래 층에서 문맥 없이 불리고(정적 초기화 · 크래시 처리기 · 할당기 안), 서비스 범위가 서기 전 줄과 내린 뒤 줄도 받아야 한다. 범위가 소유하면 기동 · 종료 줄을 잃는다(언리얼 GLog 와 같은 프로세스 자리).",
+        "Source/Core/Log/Logger.cpp|s_errorCount": "로그 바닥 — 엔진과 로그 백엔드가 다 내려간 뒤의 Error 줄까지 세어 자동화 종료 코드에 싣는다(`Logger::getErrorCount`). 범위가 소유하면 종료 중의 오류를 잃는다.",
         "Source/Core/Log/Logger.cpp|s_globalBackend": "로그 바닥 — SW_LOG 매크로는 Core 의 아래 층에서 문맥 없이 불리고(정적 초기화 · 크래시 처리기 · 할당기 안), 서비스 범위가 서기 전 줄과 내린 뒤 줄도 받아야 한다. 범위가 소유하면 기동 · 종료 줄을 잃는다(언리얼 GLog 와 같은 프로세스 자리).",
         "Source/Core/Log/Logger.cpp|s_lowLevelReporterRegistration": "로그 바닥 — 아래 층 보고자 등록 토큰이다. 로그가 기동 때 한 번 걸고 프로세스 끝까지 쥐며, 칸은 상수 초기화돼 정적 초기화 순서를 타지 않는다.",
         "Source/Core/Log/Logger.cpp|s_runtimeVerbosity": "로그 바닥 — SW_LOG 매크로는 Core 의 아래 층에서 문맥 없이 불리고(정적 초기화 · 크래시 처리기 · 할당기 안), 서비스 범위가 서기 전 줄과 내린 뒤 줄도 받아야 한다. 범위가 소유하면 기동 · 종료 줄을 잃는다(언리얼 GLog 와 같은 프로세스 자리).",
@@ -404,7 +405,7 @@
     "_processEntrance": {
         "Scripts/common/run_process.py": "자식 프로세스 입구 자체다(run_process · spawn_process · kill_process_tree)",
         "Scripts/common/git.py": "run_git_bytes 는 바이트를 넣고 바이트를 받는다(run_process 는 UTF-8 글로 읽는다) — git 입구다",
-        "Scripts/verify/platform/linux_verify.py": "run_in_shell 은 셸 줄(파이프 · && · 리디렉션)과 check · stdout 인자를 받는 이 파일의 bash 입구다",
+        "Scripts/verify/platform/linux_run.py": "run_in_shell 은 셸 줄(파이프 · && · 리디렉션)과 check · stdout 인자를 받는 Linux 검증(linux_*.py)의 bash 입구다",
         "Scripts/verify/platform/hot_reload_debug_check.py": "lldb 임베드 Python 안에서 도는 드라이버 글이라 Scripts 를 들여오지 못한다",
         "Scripts/verify/preflight/tests/test_preflight.py": "자손을 남기는 자식 프로그램 글(python -c)이다 — 프로세스 트리 끊기를 테스트한다"
     },
