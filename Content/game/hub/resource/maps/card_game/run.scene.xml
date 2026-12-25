@@ -56,6 +56,9 @@
 					                          _winReward="60" _playSound="CardBattlePlay" _endTurnSound="CardBattleEndTurn"
 					                          _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">
 						<_battleSettings _playerHP="40" _energyPerTurn="3" _drawPerTurn="5" _handLimit="10" />
+						<_listOtherRun>
+							<item>crossroads</item>
+						</_listOtherRun>
 						<_listGenreMinigame>
 							<item>nightswarm</item>
 							<item>lanebattle</item>

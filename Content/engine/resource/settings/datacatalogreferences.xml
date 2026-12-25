@@ -199,6 +199,7 @@
 	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
 	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
 	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
+	<Field owner="CardRunGameModeComponent" field="_listOtherRun" tag="CardRunDef"/>
 	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
 	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
 	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>

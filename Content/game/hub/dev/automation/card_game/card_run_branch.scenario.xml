@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  갈라지는 여정(card_run.deckbattle.xml 의 crossroads) — 첫 노드를 고르기 전에 여정을 바꾸고, 왼쪽이 아닌 열로 들어가 보상 카드를 받고(덱 6 → 7) 쉼터에서 한 장을 던다(7 → 6).
+  감시 값: CardRun.RunID · .Column. 실행: App -scenario=dev/game/automation/card_game/card_run_branch.scenario.xml -unattended
+-->
+<Scenario name="game.card_game.card_run_branch" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cardrun"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="120"/>
+	<Expect watch="CardRun.RunID" is="descent"/>
+	<Expect watch="CardRun.SlotCount" equals="1"/>
+	<!-- 여정은 돌아가며 바뀐다 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.RunID" is="crossroads" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.RunID" is="descent" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.RunID" is="crossroads" timeoutFrames="30"/>
+	<Expect watch="CardRun.SlotCount" atLeast="2"/>
+	<Expect watch="CardRun.Column" equals="-1"/>
+	<!-- 둘째 자리는 맨 왼쪽 열이 아니다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="CardRun.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Battle" timeoutFrames="30"/>
+	<Expect watch="CardRun.Column" atLeast="1"/>
+	<Expect watch="CardRun.Floor" equals="0"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.EnemyHP" equals="6" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Reward" timeoutFrames="30"/>
+	<Expect watch="CardRun.SlotCount" equals="3"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.DeckSize" equals="7" timeoutFrames="30"/>
+	<Expect watch="CardRun.Step" is="Map"/>
+	<!-- 길에 오른 뒤에는 여정을 바꾸지 못한다 -->
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절은 시간이 내용 -->
+	<Expect watch="CardRun.RunID" is="crossroads"/>
+	<Expect watch="CardRun.DeckSize" equals="7"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Rest" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="CardRun.SelectedSlot" atLeast="1" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.DeckSize" equals="6" timeoutFrames="30"/>
+	<Expect watch="CardRun.Step" is="Map"/>
+	<Expect watch="CardRun.Floor" equals="1"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>
