@@ -4,6 +4,9 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleField.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleVehicle.h"
@@ -163,8 +166,8 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonStatNamesAreRequired )
 /** @brief [BattleRoyaleFieldTest] 출하 섬의 시즌 통계 다섯은 허브 통계 표의 행이다 — 표에서 이름을 바꾸면 여기서 진다 */
 SW_TEST_CASE( BattleRoyaleFieldTest, ShippedSeasonStatsAreRowsOfTheHubStatTable )
 {
-    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::acquire( AssetID{ "game/data/battle_royale/island.battleroyale.xml" } ).snapshot();
-    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::acquire( AssetID{ "game/data/hub/hub.stats.xml" } ).snapshot();
+    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::acquire( "game/data/battle_royale/island.battleroyale.xml" ).snapshot();
+    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::acquire( "game/data/hub/hub.stats.xml" ).snapshot();
     SW_REQUIRE_TRUE( pCatalog != nullptr );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const BattleRoyaleSeasonDef& season = pCatalog->getSeasonSettings();

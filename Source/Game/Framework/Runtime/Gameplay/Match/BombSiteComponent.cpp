@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"

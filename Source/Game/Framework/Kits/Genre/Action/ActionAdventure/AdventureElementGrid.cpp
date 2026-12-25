@@ -30,7 +30,7 @@ namespace sw
     optional<AdventureElementGrid::RuleIndices> AdventureElementGrid::findRuleIndices( const ElementRuleCatalog& table )
     {
         bool       bAllFound = true;
-        const auto require   = [&bAllFound]( const optional<int32>& found, const utf8* pElement, const utf8* pName )
+        const auto require   = [&bAllFound]( const optional<int32>& found, const utf8* pElement, const utf8* pName ) -> int32
         {
             if ( found.has_value() )
                 return *found;

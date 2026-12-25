@@ -12,7 +12,7 @@ namespace sw
         constexpr Duration kRESPFirstBackoff = Duration::fromMilliseconds( 100 ); ///< 두 번째 실패부터의 첫 대기(`ExponentialBackoff`)
     } // namespace
 
-    RESPConnection::RESPConnection( bool bPushMode, const IClock& clock )
+    RESPConnection::RESPConnection( bool bPushMode, ClockReference clock )
         : _clock{ clock }
         , _parser{}
         , _listAwaitTag{}

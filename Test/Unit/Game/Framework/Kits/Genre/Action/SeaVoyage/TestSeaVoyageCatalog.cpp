@@ -40,7 +40,7 @@ namespace
         /** @brief 적을 멀리 두고 낚싯줄을 던진 판으로 만듭니다. */
         static void castLine( sw::SeaVoyageSimulation& outSimulation, const sw::SeaShipDef& ship )
         {
-            outSimulation.initialize( ship, ship, {} );
+            outSimulation.initialize( ship, ship, getCurrency(), {} );
             outSimulation.setPose( sw::SeaVoyageSimulation::kEnemyShip, makePose( 500.0f, 0.0f ) );
             sw::SeaVoyageCommand fish;
             fish._bFish = SW_TRUE;
@@ -248,7 +248,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
     sw::SeaVoyageSnapshot snapshot;
     sim.makeSnapshot( snapshot );
     sw::SeaVoyageSimulation client; // 규칙을 돌리지 않는 쪽도 입질을 본다
-    client.initialize( ship, ship, { port }, { island } );
+    client.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island } );
     SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
     SW_EXPECT_TRUE( client.isBiting() );
     sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
