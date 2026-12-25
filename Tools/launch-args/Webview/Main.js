@@ -36,6 +36,11 @@
         vscodeApi.postMessage({ type, ...payload });
     }
 
+    /** @brief 확장의 명령(package.json `contributes.commands`)을 부릅니다. */
+    function postCommand(commandId, listArgument) {
+        vscodeApi.postMessage({ type: 'command', id: commandId, listArgument });
+    }
+
     /**
      * @brief 화면 하나를 맡습니다.
      */
@@ -77,10 +82,9 @@
                 }
             });
 
-            findElement('copyButton').addEventListener('click', () => postIntent('copyCommandLine', {}));
-            findElement('debugButton').addEventListener('click', () => postIntent('debug', {}));
-            findElement('runButton').addEventListener('click', () => postIntent('run', {}));
-            findElement('disableAllButton').addEventListener('click', () => postIntent('disableAll', {}));
+            // 단추는 확장의 명령을 부른다 — `data-command` 에 명령 id 를 적으면 걸린다(명령 팔레트와 같은 명령).
+            for (const button of document.querySelectorAll('[data-command]'))
+                button.addEventListener('click', () => postCommand(button.dataset.command, []));
 
             const addCustom = () => {
                 const input = findElement('customInput');
@@ -630,8 +634,8 @@
                 issueList.appendChild(createElement('div', 'note error', `${issue.message} — 넣지 않음`));
             findElement('powerShellNote').hidden = state.bPowerShellSplit === false;
 
-            for (const id of ['debugButton', 'runButton', 'disableAllButton', 'copyButton'])
-                findElement(id).disabled = state.bInitialized === false;
+            for (const button of document.querySelectorAll('[data-command]'))
+                button.disabled = state.bInitialized === false;
         }
 
         /** @brief 카탈로그가 비었을 때 왜 비었는지 보입니다. */

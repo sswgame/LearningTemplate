@@ -4,7 +4,8 @@
  * @file LaunchArgumentController.js
  * @brief 카탈로그 · 선택 · CMake Tools 설정 · 상태 파일을 한자리에서 맞춥니다. 웹뷰는 의도만 보내고 화면 상태만 받습니다.
  * @details 흐름은 한 방향입니다.
- *          1. 웹뷰가 의도(`setGlobalVariable` …)를 보내면 선택을 고치고 바로 화면 상태를 다시 보냅니다(미리보기는 즉시).
+ *          1. 웹뷰가 의도(`setGlobalVariable` …)를 보내면 선택을 고치고(`SelectionEdit`) 바로 화면 상태를 다시 보냅니다(미리보기는 즉시).
+ *             웹뷰의 단추(실행 · 디버그 · 복사 …)는 package.json 의 명령을 부르고, 명령은 이 클래스의 같은 이름 메서드입니다.
  *          2. 디스크 쓰기는 `kWriteDelayMs` 동안 모았다가 한 번 합니다: `cmake.debugConfig`(켜진 것) · 상태 파일(꺼진 값 · 프리셋).
  *          3. 설정이 밖에서 바뀌면(손으로 고침 · git pull) 그 명령줄을 원본으로 읽어 들입니다. 자기가 쓴 메아리는 서명으로 거릅니다.
  *          4. 소스가 바뀌면 그 파일만 다시 읽어 카탈로그를 고칩니다. 무엇을 읽을지는 설정 `launchArgs.catalog` 의 프로필이 정하고,
@@ -14,8 +15,9 @@
 const vscode = require('vscode');
 
 const CatalogProfile = require('./CatalogProfile');
-const { CatalogScanner, ValueKind, kGeneralGroup } = require('./CatalogScanner');
+const { CatalogScanner } = require('./CatalogScanner');
 const LaunchArgumentUtil = require('./LaunchArgumentUtil');
+const SelectionEdit = require('./SelectionEdit');
 const { SelectionStore } = require('./SelectionStore');
 const { BuildContextProvider, kCmakeToolsExtensionId } = require('./BuildContextProvider');
 const { DebugConfigWriter } = require('./DebugConfigWriter');
@@ -107,37 +109,30 @@ class LaunchArgumentController {
         this._viewEmitter = new vscode.EventEmitter();
         /** @brief 화면 상태가 바뀐 뒤 부르는 이벤트입니다. */
         this.onDidChangeView = this._viewEmitter.event;
-        /** @brief 웹뷰 의도 이름 → 처리 함수입니다. */
-        this._mapMessageHandler = new Map([
-            ['setGlobalVariable', this._setGlobalVariable],
-            ['resetGlobalVariable', this._resetGlobalVariable],
-            ['removeGlobalVariable', this._removeGlobalVariable],
-            ['setArgument', this._setArgument],
-            ['resetArgument', this._resetArgument],
-            ['removeArgument', this._removeArgument],
-            ['setExclusiveChoice', this._setExclusiveChoice],
-            ['addCustomArgument', this._addCustomArgument],
-            ['setCustomArgument', this._setCustomArgument],
-            ['removeCustomArgument', this._removeCustomArgument],
-            ['addEnvironment', this._addEnvironment],
-            ['setEnvironment', this._setEnvironment],
-            ['removeEnvironment', this._removeEnvironment],
+        /** @brief 선택을 고치지 않는 웹뷰 의도 → 처리 함수입니다(선택을 고치는 의도는 `SelectionEdit`, 단추는 명령). */
+        this._mapViewIntent = new Map([
             ['savePreset', this._savePreset],
             ['loadPreset', this._loadPreset],
             ['deletePreset', this._deletePreset],
-            ['disableAll', this.disableAll],
-            ['run', this.run],
-            ['debug', this.debug],
-            ['copyCommandLine', this.copyCommandLine],
-            ['refresh', this.refresh],
             ['openLocation', this._openLocation],
         ]);
     }
 
-    /** @brief 상태 파일 → 소스 스캔 → 설정 읽기 순으로 첫 상태를 만듭니다. CMake Tools 문맥은 기다리지 않고 뒤따라 옵니다. */
+    /**
+     * @brief 상태 파일 → 소스 스캔 → 설정 읽기 순으로 첫 상태를 만들고, 이어서 CMake Tools 문맥을 읽습니다.
+     * @return 둘 다 끝나면 풀리는 약속입니다. 화면 · 명령은 앞의 것(`whenInitialized`)만 기다립니다.
+     */
     initialize() {
         this._initialization = this._initializeNow();
-        return this._initialization;
+        return this._initialization.then(() => this._buildContext.initialize());
+    }
+
+    /**
+     * @brief 첫 스캔 · 설정 읽기가 끝나면 풀립니다. 초기화가 실패했으면 그 오류로 거절합니다.
+     * @details 명령(실행 · 디버그 · 복사 · 모두 빼기)은 이것을 기다린 뒤에 돕니다 — 빈 선택으로 `cmake.debugConfig` 를 덮어쓰지 않게 합니다.
+     */
+    whenInitialized() {
+        return this._initialization === null ? Promise.reject(new Error('Launch Args 가 아직 시작되지 않았습니다')) : this._initialization;
     }
 
     /** @brief `initialize` 의 본체입니다. */
@@ -154,7 +149,6 @@ class LaunchArgumentController {
         this._listDisposable.push(this._buildContext.onDidChange(() => this._notifyView()));
         this._bInitialized = true;
         this._notifyView();
-        await this._buildContext.initialize();
     }
 
     /** @brief 타이머 · 구독을 풉니다. 미뤄 둔 쓰기는 바로 시작합니다(끝까지 기다리지는 못한다). */
@@ -172,12 +166,14 @@ class LaunchArgumentController {
 
     /**
      * @brief 웹뷰가 보낸 의도 하나를 처리합니다. 모르는 의도는 출력 창에 남기고 버립니다.
+     * @details 선택을 고치는 의도는 `SelectionEdit` 의 함수가, 나머지는 `_mapViewIntent` 가 맡습니다.
      */
     async handleMessage(message) {
         if (message === null || typeof message !== 'object' || typeof message.type !== 'string')
             return;
-        const handler = this._mapMessageHandler.get(message.type);
-        if (handler === undefined) {
+        const edit = SelectionEdit.findSelectionEdit(message.type);
+        const intent = this._mapViewIntent.get(message.type);
+        if (edit === null && intent === undefined) {
             this._logger.warn(`unknown view message: ${message.type}`);
             return;
         }
@@ -186,7 +182,10 @@ class LaunchArgumentController {
             return;
         }
         try {
-            await handler.call(this, message);
+            if (edit === null)
+                await intent.call(this, message);
+            else if (edit(this._selection, message, this._catalog, this._makeOptions()))
+                this._commitChange();
         } catch (error) {
             this._logger.error(`${message.type} failed: ${error.stack || error.message}`);
             void vscode.window.showErrorMessage(`Launch Args: ${message.type} 실패 — ${error.message}`);
@@ -266,16 +265,7 @@ class LaunchArgumentController {
 
     /** @brief 모든 항목을 끕니다. 값은 기억합니다. */
     async disableAll() {
-        for (const state of this._selection.mapGlobalVariable.values())
-            state.bEnabled = false;
-        for (const state of this._selection.mapArgument.values())
-            state.bEnabled = false;
-        this._selection.mapExclusiveChoice.clear();
-        for (const item of this._selection.listCustomArgument)
-            item.bEnabled = false;
-        for (const item of this._selection.listEnvironment)
-            item.bEnabled = false;
-        this._commitChange();
+        await this.handleMessage({ type: 'disableAll' });
     }
 
     /** @brief 상태 파일(꺼진 값 · 프리셋)을 지웁니다. 지금 켜진 것은 설정에 남아 있으므로 다시 읽어 들입니다. */
@@ -576,166 +566,6 @@ class LaunchArgumentController {
     /** @brief 화면 상태가 바뀌었다고 알립니다. */
     _notifyView() {
         this._viewEmitter.fire();
-    }
-
-    /** @brief 전역 변수 칸을 켜고 끄거나 값을 바꿉니다. 값을 바꾸면 켭니다(고친다는 것은 넘기고 싶다는 뜻). */
-    _setGlobalVariable(message) {
-        const name = String(message.name);
-        const variable = LaunchArgumentUtil.findGlobalVariable(this._catalog, name, this._buildContext.getContext().mapCacheValue);
-        const previous = this._selection.mapGlobalVariable.get(name);
-        const state = previous === undefined ? { bEnabled: false, value: variable === null ? '' : LaunchArgumentUtil.makeInitialValue(variable) } : { ...previous };
-        if (typeof message.value === 'string') {
-            state.value = message.value;
-            if (typeof message.bEnabled !== 'boolean')
-                state.bEnabled = true;
-        }
-        if (typeof message.bEnabled === 'boolean')
-            state.bEnabled = message.bEnabled;
-        this._selection.mapGlobalVariable.set(name, state);
-        this._commitChange();
-    }
-
-    /** @brief 전역 변수 값을 기본값으로 되돌립니다(켜짐 상태는 그대로). */
-    _resetGlobalVariable(message) {
-        const name = String(message.name);
-        const variable = LaunchArgumentUtil.findGlobalVariable(this._catalog, name, this._buildContext.getContext().mapCacheValue);
-        const state = this._selection.mapGlobalVariable.get(name);
-        if (variable === null || state === undefined)
-            return;
-        state.value = variable.defaultText;
-        this._commitChange();
-    }
-
-    /** @brief 카탈로그에 없는(소스에서 사라진) 전역 변수 칸을 선택에서 지웁니다. */
-    _removeGlobalVariable(message) {
-        if (this._selection.mapGlobalVariable.delete(String(message.name)))
-            this._commitChange();
-    }
-
-    /** @brief 인자 칸을 켜고 끄거나 값을 바꿉니다. 값을 바꾸면 켭니다. */
-    _setArgument(message) {
-        const name = String(message.name);
-        const argument = this._catalog.listArgument.find((item) => item.name === name && item.group === kGeneralGroup);
-        const previous = this._selection.mapArgument.get(name);
-        let state;
-        if (previous !== undefined)
-            state = { ...previous };
-        else if (argument !== undefined)
-            state = { bEnabled: false, value: LaunchArgumentUtil.makeInitialValue(argument), spelling: argument.listSpelling[0] };
-        else
-            state = { bEnabled: false, value: '', spelling: '' };
-        if (argument !== undefined)
-            state.spelling = argument.listSpelling[0];
-        if (argument !== undefined && argument.valueKind === ValueKind.Boolean)
-            state.value = 'true';
-        if (typeof message.value === 'string') {
-            state.value = message.value;
-            if (typeof message.bEnabled !== 'boolean')
-                state.bEnabled = true;
-        }
-        if (typeof message.bEnabled === 'boolean')
-            state.bEnabled = message.bEnabled;
-        this._selection.mapArgument.set(name, state);
-        this._commitChange();
-    }
-
-    /** @brief 인자 값을 기본값으로 되돌립니다. */
-    _resetArgument(message) {
-        const name = String(message.name);
-        const argument = this._catalog.listArgument.find((item) => item.name === name);
-        const state = this._selection.mapArgument.get(name);
-        if (argument === undefined || state === undefined)
-            return;
-        state.value = argument.defaultText;
-        this._commitChange();
-    }
-
-    /** @brief 카탈로그에 없는 인자 칸을 선택에서 지웁니다. */
-    _removeArgument(message) {
-        if (this._selection.mapArgument.delete(String(message.name)))
-            this._commitChange();
-    }
-
-    /** @brief 배타 묶음(예: 그래픽 백엔드)에서 인자 하나를 고릅니다. 빈 글이면 고르지 않습니다(프로그램 기본값). */
-    _setExclusiveChoice(message) {
-        const groupId = String(message.groupId);
-        const name = typeof message.name === 'string' ? message.name : '';
-        if (name === '')
-            this._selection.mapExclusiveChoice.delete(groupId);
-        else
-            this._selection.mapExclusiveChoice.set(groupId, name);
-        this._commitChange();
-    }
-
-    /**
-     * @brief 사용자 인자를 더합니다. 여러 개를 한 줄로 붙여 넣어도 되고, 카탈로그가 아는 것은 제 칸(전역 변수 · 인자)으로 갑니다.
-     */
-    _addCustomArgument(message) {
-        const listText = LaunchArgumentUtil.splitCommandLineText(String(message.text));
-        if (listText.length === 0)
-            return;
-        for (const text of listText)
-            this._selection.listCustomArgument.push({ text, bEnabled: true });
-        LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeOptions());
-        this._commitChange();
-    }
-
-    /** @brief 사용자 인자 한 줄의 글 · 켜짐을 바꿉니다. 고치는 중인 글은 제 칸으로 옮기지 않습니다(치는 도중에 사라지지 않게). */
-    _setCustomArgument(message) {
-        const item = this._selection.listCustomArgument[message.index];
-        if (item === undefined)
-            return;
-        if (typeof message.text === 'string')
-            item.text = message.text;
-        if (typeof message.bEnabled === 'boolean')
-            item.bEnabled = message.bEnabled;
-        this._commitChange();
-    }
-
-    /** @brief 사용자 인자 한 줄을 지웁니다. */
-    _removeCustomArgument(message) {
-        if (this._selection.listCustomArgument[message.index] === undefined)
-            return;
-        this._selection.listCustomArgument.splice(message.index, 1);
-        this._commitChange();
-    }
-
-    /** @brief 환경 변수를 더합니다. 같은 이름이 있으면 그 값을 바꾸고 켭니다. */
-    _addEnvironment(message) {
-        const name = String(message.name).trim();
-        if (name === '')
-            return;
-        const value = typeof message.value === 'string' ? message.value : '';
-        const existing = this._selection.listEnvironment.find((item) => item.name === name);
-        if (existing !== undefined) {
-            existing.value = value;
-            existing.bEnabled = true;
-        } else {
-            this._selection.listEnvironment.push({ name, value, bEnabled: true });
-        }
-        this._commitChange();
-    }
-
-    /** @brief 환경 변수 한 줄의 이름 · 값 · 켜짐을 바꿉니다. */
-    _setEnvironment(message) {
-        const item = this._selection.listEnvironment[message.index];
-        if (item === undefined)
-            return;
-        if (typeof message.name === 'string')
-            item.name = message.name;
-        if (typeof message.value === 'string')
-            item.value = message.value;
-        if (typeof message.bEnabled === 'boolean')
-            item.bEnabled = message.bEnabled;
-        this._commitChange();
-    }
-
-    /** @brief 환경 변수 한 줄을 지웁니다. */
-    _removeEnvironment(message) {
-        if (this._selection.listEnvironment[message.index] === undefined)
-            return;
-        this._selection.listEnvironment.splice(message.index, 1);
-        this._commitChange();
     }
 
     /** @brief 지금 선택을 이름 붙여 프리셋으로 둡니다(같은 이름은 덮어쓴다). */

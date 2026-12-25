@@ -45,6 +45,11 @@ async function runChecks() {
     await api.initialization;
     const controller = api.controller;
 
+    // 0) package.json 의 명령이 모두 걸려 있다(명령 → 컨트롤러의 같은 이름 메서드)
+    const listRegisteredCommand = await vscode.commands.getCommands(true);
+    for (const contribution of extension.packageJSON.contributes.commands)
+        assert.ok(listRegisteredCommand.includes(contribution.command), `${contribution.command} is registered`);
+
     // 1) 카탈로그 — 엔진과 무관한 프로필(Fixture/profile.json)
     let state = controller.makeViewState(true);
     assert.deepEqual(state.catalog.listGlobalVariable.map((variable) => variable.name), ['fog_density', 'fog_mode']);
@@ -78,8 +83,11 @@ async function runChecks() {
     assert.equal(state.selection.exclusiveChoice.gpu, 'USE_GL');
     assert.deepEqual(state.selection.listCustomArgument, [{ text: '--unknown-flag', bEnabled: true }]);
 
-    // 4) 모두 끄면 cmake.debugConfig 에서 args 가 빠진다(다른 키만 남는다)
-    await controller.disableAll();
+    // 4) 모두 끄면 cmake.debugConfig 에서 args 가 빠진다(다른 키만 남는다) — 웹뷰 단추의 길로 부른다(이 확장의 명령만 돈다)
+    api.provider.handleMessage({ type: 'command', id: 'workbench.action.files.newUntitledFile' });
+    api.provider.handleMessage({ type: 'command', id: 'launchArgs.disableAll', listArgument: [] });
+    await waitUntil(() => controller.makeCommandLineSummary().argumentCount === 0, 'the view button runs the command');
+    assert.deepEqual(vscode.workspace.textDocuments.filter((document) => document.isUntitled), [], 'a command that is not ours is not run from the view');
     await controller.flush();
     await waitUntil(() => {
         const value = vscode.workspace.getConfiguration('cmake').inspect('debugConfig').workspaceValue;
