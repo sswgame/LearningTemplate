@@ -6,7 +6,6 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
 - 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 - 이름만 보고 역할을 알 수 없는 형식 · 파일(사용자 지적 2026-12-26, 갈래 `w-typenames`): `InboxHub`(주제 발행 · 구독), `PathText`(`PathUtil`), `AsyncLoadSlot`(`AsyncResult`), `ConsumerLock`(잠금이 아닌 단일 소비자 표). `Source` 공개 이름 전수를 표로 만든다.
@@ -53,7 +52,7 @@
 - 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
 - DLC 남은 몫: 스토어 SDK 의 소유 조회(그전까지 배포본은 DLC 를 붙이지 않는다, 견본 AppID 는 자리표시), 본편에 없는 셰이더 변형을 쓰는 DLC, 씬을 싣는 DLC 의 항상 담기 규칙 · 청크 나누기, 전용 서버의 DLC 마운트, 출시한 본편 빌드 기록과의 비교.
 - Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다.
-- automation 이 배속(`gv_timeScale`)을 쓰게 한다(사용자 결정 2026-12-24). 적용한 시나리오의 판정이 1 배속과 같은지 본다.
+- automation 배속(실행기 배속은 main 에 있다): 손으로 적은 배율을 옮긴 `w-timescale` dd63c10d3bb 병합 뒤 1 배속과 8 배속의 판정을 대조한다.
 - 시나리오 실행 시간을 줄인다(사용자 지시 2026-12-24): 단계별 시간을 재서 느린 것부터 고치고, 긴 고정 진행은 조건 대기로 바꾸고 작은 시나리오는 모은다. 게임 걸음(프레임 시간)은 그대로 둔다.
 - 시나리오 전수 점검(사용자 지시 2026-12-25): 코드의 기능(키트 · 런타임 · 엔진 · 에디터 · 온라인)과 사용자가 요청한 기능 목록을 대조해, 누락됐다가 넣은 기능까지 결과를 `Expect` 로 단언하는 시나리오가 있게 한다. 파일만 있고 단언이 없으면 없는 것으로 친다. 구현이 없는 요청 기능은 구현한다. `Source/Core` · `Source/Foundation`(리플렉션) · `Source/Dev` · `Source/Host/App` · `Source/Programs` 도 대조한다(사용자 지적 2026-12-25). 화면이 없는 층은 시나리오 대신 결과를 단언하는 단위 테스트 · 벤치로 본다.
 - 기능에 맞는 에디터 플러그인(사용자 지적 2026-12-25): 키트 · 런타임 · 엔진 기능마다 데이터를 만들고 고치고 보는 에디터 도구가 있는지 대조해 빠진 것을 만든다(상용 엔진이 그 일에 전용 에디터를 두는 것을 기준으로 한다). 지금 키트의 에디터 플러그인은 `NetSequence` · `Admin` · `Housing` · `ThemePark` · `RealTimeStrategy` 5 개다. 만든 도구는 에디터 시나리오로 단언한다.
@@ -64,13 +63,14 @@
 
 - 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 차례는 `w-scenfill-*` · `w-hardcode` 다음.
 - 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
-- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고치는 중.
+- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고쳐 머리 d6a6bd80e7e. `w-contentin` 병합을 기다린다.
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 중. `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
 - 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
 - 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 필수 3 건(웹 · Android 패키지에 라이선스 고지 누락, 아이콘 단추의 화면 읽기 이름, 굵은 글꼴 이중 굵게)은 Kenney 삭제 커밋 뒤에 고친다(`reports/review_fonts.md`). 통합 때 한글 골든을 다시 기록한다.
 - Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
+- 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 7f2a70bd9ce): 약 880 곳과 `cpp-style` 린트. 검토 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
