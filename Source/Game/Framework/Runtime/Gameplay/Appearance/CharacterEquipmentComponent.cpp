@@ -80,8 +80,6 @@ namespace sw
         /** @brief 장비가 건 이펙트의 건 길 앞말입니다. 세이브가 건 길째 싣고, 불러온 장비는 이 이름으로 다시 찾아 든다(핸들을 따로 들지 않는다). */
         constexpr const utf8* kEquipmentSourcePrefix = "equip:";
         constexpr const utf8* kStatSource            = "equip:stats";
-        /** @brief 능력치 모디파이어를 담는 카탈로그 이펙트입니다. 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다. */
-        constexpr const utf8* kStatEffectID = "GE_EquipmentStats";
 
         /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
         const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
@@ -403,8 +401,7 @@ namespace sw
         if ( listModifier.empty() )
             return;
         const hashed_string source( kStatSource );
-        const hashed_string effectID( kStatEffectID );
-        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
+        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, _statEffectID, source, inoutListKept ) )
         {
             bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
             for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
@@ -419,10 +416,10 @@ namespace sw
             }
         }
         const AbilityCatalog* const              pCatalog = ability.findCatalog();
-        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
+        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( _statEffectID ) : nullptr;
         if ( isLastingEffect( pBase.get() ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), kStatEffectID );
+            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), _statEffectID.c_str() );
             return;
         }
         const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( *pBase );
