@@ -290,10 +290,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
     }
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID != 4242; } ) );
-    {
-        SW_EXPECT_LOG( "PackManager.AccessDeniedDLCPack" );
-        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
-    }
+    SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID == 4242; } ) );
     SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) );

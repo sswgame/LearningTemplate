@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사지 않은 DLC — 팩 폴더에 DLC 팩이 있어도 붙지 않는다. 게임은 뜨고 본편 데이터는 읽히며 DLC 데이터만 없다.
+  쿠킹한 팩으로만 뜻이 있다 — 소스 콘텐츠로 돌면 DLC 폴더가 늘 보인다. Pack.CookedContent(Test/Integration/Pack/RunCookedContent.cmake)가 DLC 팩을 구운 뒤 띄운다.
+  실행: App -scenario=dev/game/automation/hub/dlc/not_owned.scenario.xml -unattended -cooked-content
+-->
+<Scenario name="game.hub.dlc.not_owned" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/editor/maps/outdoor/fog_showcase.scene.xml"/>
+	<Expect watch="Content.GameDataReadable" target="recipes" key="restaurantsim" equals="1"/>
+	<Expect watch="Content.GameDataReadable" target="recipes" key="winterlarder" equals="0"/>
+	<Pass/>
+</Scenario>

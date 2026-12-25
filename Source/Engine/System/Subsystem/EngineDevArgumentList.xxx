@@ -27,6 +27,8 @@ SW_REGISTER_ARGUMENT( ShaderRequestLog, CommandLineDiskPath::makeOutput( "Shader
 
 // 개발 구성에서도 배포처럼 쿠킹한 팩만 읽는다(낱개 파일 · 씬 XML · 라이브 셰이더 컴파일 없이) — 배포 읽기 경로를 배포 빌드 없이 확인한다. 팩이 먼저 있어야 한다(`-cook-all`)
 SW_REGISTER_ARGUMENT( CookedContent, false, "cooked-content" )
+// `-cooked-content` 와 함께: 산 것으로 칠 DLC 의 AppID(팩 매니페스트의 `dlcAppID`, 쉼표로 여럿). 적지 않은 DLC 의 팩은 폴더에 있어도 붙지 않는다 — 스토어 없이 산 플레이어 · 사지 않은 플레이어를 확인한다
+SW_REGISTER_ARGUMENT( OwnDLC, "", "own-dlc" )
 
 // 자동화 시나리오 — 값은 시나리오 파일(에셋 경로 `dev/<도메인>/automation/<묶음>/x.scenario.xml` 또는 절대 경로). 끝나면 결과를 종료 코드로 낸다
 // (0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀). 형식은 `Source/Dev/Engine/Diagnostics/Automation/` 의 헤더 주석.

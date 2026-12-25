@@ -82,6 +82,26 @@ SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
     SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size() ), listEntry[0]._contentHash );
 }
 
+/** @brief [PackPatchBuilderTest] DLC 팩(AppID > 0)의 파일은 빌드 내용에 들지 않고, 뒤따르는 본편 팩은 그대로 센다 — 패치 팩에 담기면 사지 않은 플레이어에게도 붙는다 */
+SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
+{
+    const AbsolutePath folder    = test::makeScratchPath( "WithDLC" );
+    const AbsolutePath dlcFolder = folder.join( PackFolderLayout::findDomainFolder( "dlc/winter" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dlcFolder ).has_value() );
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
+    desc._dlcAppID      = 4242;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlcFolder.join( "dlc_winter.pack" ), desc, {
+                                                                                             { "a.txt", vector<uint8>{ 'd' } }
+    } ) );
+    SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
+                                                                       { "a.txt", "1" }
+    } ) );
+    vector<PackContentEntry> listEntry;
+    SW_REQUIRE_TRUE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEntry.size() ) );
+    SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[0]._path );
+}
+
 /** @brief [PackPatchBuilderTest] 같은 전체 경로가 두 팩에 있으면 어느 쪽이 배포되는지 정할 수 없어 오류다 */
 SW_TEST_CASE( PackPatchBuilderTest, SamePathInTwoPacksIsRejected )
 {

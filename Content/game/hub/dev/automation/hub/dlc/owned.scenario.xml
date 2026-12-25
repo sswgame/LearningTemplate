@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  산 DLC — 소유한 AppID 의 DLC 팩이 붙어, 본편 데이터와 DLC 데이터(겨울 저장고 레시피)가 함께 읽힌다.
+  쿠킹한 팩으로만 뜻이 있다 — 소스 콘텐츠로 돌면 DLC 폴더가 늘 보인다. Pack.CookedContent(Test/Integration/Pack/RunCookedContent.cmake)가 DLC 팩을 구운 뒤 띄운다.
+  실행: App -scenario=dev/game/automation/hub/dlc/owned.scenario.xml -unattended -cooked-content -own-dlc=1000001
+-->
+<Scenario name="game.hub.dlc.owned" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/editor/maps/outdoor/fog_showcase.scene.xml"/>
+	<Expect watch="Content.GameDataReadable" target="recipes" key="restaurantsim" equals="1"/>
+	<Expect watch="Content.GameDataReadable" target="recipes" key="winterlarder" equals="1"/>
+	<Pass/>
+</Scenario>

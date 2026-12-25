@@ -3,6 +3,7 @@
 #include "Dev/Tools/Cook/PackDependencySet.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
@@ -89,7 +90,8 @@ namespace sw
                 unordered_set<const PackDependencyEntry*>        _uniqueVisitedEntry;
                 unordered_map<string, vector<OpenEntry>>         _mapOpenEntry;   ///< 항목 열쇠 → 열린 카탈로그의 그 항목들(연 순서)
                 unordered_map<string, const PackDependencyFile*> _mapOpenCatalog; ///< 카탈로그 파일 id → 그 사실(주소는 그래프가 고정한다)
-                uint8                                            _bFailed : 1;
+                uint8                                            _bFailed       : 1;
+                uint8                                            _bBaseGameOnly : 1; ///< DLC 의 뿌리를 쓰지 않는다(`PackDependencySet::collectBaseGame`)
 
                 ReachTraversal( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, unordered_set<string>& uniqueIncluded, unordered_set<string>& uniqueReferencedExcluded )
                     : _graph{ graph }
@@ -104,8 +106,12 @@ namespace sw
                     , _mapOpenEntry{}
                     , _mapOpenCatalog{}
                     , _bFailed{ SW_FALSE }
+                    , _bBaseGameOnly{ SW_FALSE }
                 {
                 }
+
+                /** @brief 뿌리 @p id(에셋 id 나 도메인)를 이 고르기가 쓰지 않으면 true 입니다. */
+                bool isSkippedRoot( string_view id ) const { return _bBaseGameOnly == SW_TRUE && AssetPaths::findDLCDomain( id ).empty() == false; }
 
                 /** @brief 글 하나의 참조와 부르는 항목을 따라갑니다. */
                 void follow( const PackDependencyText& text, const string& referrer )
@@ -252,7 +258,8 @@ namespace sw
                     uint32 rootCount = 0;
                     for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
-                        if ( matchesAlwaysCook( assetID ) == false || ContainerUtil::contains( _uniqueDeferredRoot, assetID ) )
+                        const bool bHeldBack = ContainerUtil::contains( _uniqueDeferredRoot, assetID ) || isSkippedRoot( assetID );
+                        if ( bHeldBack || matchesAlwaysCook( assetID ) == false )
                             continue;
                         ++rootCount;
                         if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) )
@@ -296,7 +303,8 @@ namespace sw
                     // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
                     for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
-                        if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID ) != assetID )
+                        const bool bDomainTable = AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID;
+                        if ( bDomainTable == false || isSkippedRoot( assetID ) )
                             continue;
                         if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) == false )
                         {
@@ -321,6 +329,8 @@ namespace sw
                     uint32 rootCount = 0;
                     for ( const string& domain : _graph.getFiles()._listDomain )
                     {
+                        if ( isSkippedRoot( domain ) )
+                            continue;
                         const bool                          bEngine  = domain == constant::path::kEnginePack;
                         const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? ManifestNeed::Required : ManifestNeed::Optional );
                         if ( manifest.has_value() == false )
@@ -369,6 +379,8 @@ namespace sw
                     {
                         for ( const string& root : listRoot )
                         {
+                            if ( isSkippedRoot( root ) )
+                                continue;
                             resolve( root, "_listAssetLayer", root, PackCatalogDependency::Whole );
                             ++rootCount;
                         }
@@ -435,7 +447,10 @@ namespace sw
                  */
                 optional<ContentPackList> loadPackList( string_view packRoot ) const
                 {
-                    expected<ContentPackList> list = ContentPackList::loadWith( packRoot, [this]( string_view listedRoot )
+                    // DLC 는 게임 팩의 목록에만 붙는다 — 공용 팩의 목록(`<RequiredData pack>`)에는 없다(`ContentPackList::load` 와 같은 규칙).
+                    const bool                bGame           = VectorUtil::contains( _graph.getFiles()._listGameDomain, string{ packRoot } );
+                    const vector<string>      listDLCPackRoot = bGame ? ContentPackList::selectDLCPackRoots( _graph.getFiles()._listDomain ) : vector<string>{};
+                    expected<ContentPackList> list            = ContentPackList::loadWith( packRoot, listDLCPackRoot, [this]( string_view listedRoot )
                     { return readManifest( listedRoot ); } );
                     if ( list.has_value() )
                         return std::move( *list );
@@ -479,6 +494,8 @@ namespace sw
                         }
                         for ( const ContentPackListEntry& pack : packs->getPacks() )
                         {
+                            if ( isSkippedRoot( pack._packRoot ) )
+                                continue;
                             const bool bPackIncluded = ContentPackList::isSharedPack( pack._packRoot ) == false && isCookedPack( pack ) && includeManifest( makeManifestID( pack._packRoot ) );
                             if ( bPackIncluded == false )
                                 continue;
@@ -575,6 +592,20 @@ namespace sw
                         openCatalog( file );
                     else
                         follow( file._text, assetID );
+                }
+
+                /** @brief 쿠킹의 뿌리 전부를 담고 끝까지 따라갑니다. 뿌리 수를 돌려준다. */
+                uint32 runFromCookRoots()
+                {
+                    uint32 rootCount = addCodeRoots();
+                    rootCount += addConfigRoots();
+                    rootCount += addAlwaysCookRoots();
+                    rootCount += addRequiredDataRoots();
+                    rootCount += addRedirectTableRoots();
+                    rootCount += addDeclarationTableRoots();
+                    rootCount += addLayerRoots();
+                    run();
+                    return rootCount;
                 }
 
                 void run()
@@ -861,6 +892,12 @@ namespace sw
         }
     }
 
+    bool PackDependencyGraph::hasDLC() const
+    {
+        return ContainerUtil::containsIf( _files._listDomain, []( const string& domain )
+        { return AssetPaths::findDLCDomain( domain ).empty() == false; } );
+    }
+
     // ------------------------------------------------------------------------------
     // PackDependencySet
     // ------------------------------------------------------------------------------
@@ -868,17 +905,53 @@ namespace sw
     {
         outResult._uniqueIncluded.clear();
         outResult._uniqueReferencedExcluded.clear();
-        outResult._rootCount = 0;
         PackDependencySetInternal::ReachTraversal traversal( graph, uniqueDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
-        outResult._rootCount += traversal.addCodeRoots();
-        outResult._rootCount += traversal.addConfigRoots();
-        outResult._rootCount += traversal.addAlwaysCookRoots();
-        outResult._rootCount += traversal.addRequiredDataRoots();
-        outResult._rootCount += traversal.addRedirectTableRoots();
-        outResult._rootCount += traversal.addDeclarationTableRoots();
-        outResult._rootCount += traversal.addLayerRoots();
-        traversal.run();
+        outResult._rootCount = traversal.runFromCookRoots();
         return traversal._bFailed == SW_FALSE;
+    }
+
+    bool PackDependencySet::collectBaseGame( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackDependencySet& outResult )
+    {
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
+        PackDependencySetInternal::ReachTraversal traversal( graph, uniqueDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
+        traversal._bBaseGameOnly = SW_TRUE;
+        outResult._rootCount     = traversal.runFromCookRoots();
+        return traversal._bFailed == SW_FALSE;
+    }
+
+    bool PackDependencySet::validateBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, PackDependencySet& outBaseReach )
+    {
+        if ( collectBaseGame( graph, {}, outBaseReach ) == false )
+            return false;
+        vector<string> listDLCInBase;     // 본편이 가리킨 DLC 에셋
+        vector<string> listBaseInDLCOnly; // DLC 만 닿는 본편 에셋
+        const auto     compare = [&]( const unordered_set<string>& uniqueBase, const unordered_set<string>& uniqueAll )
+        {
+            for ( const string& assetID : uniqueBase )
+            {
+                if ( AssetPaths::findDLCDomain( assetID ).empty() == false )
+                    listDLCInBase.push_back( assetID );
+            }
+            for ( const string& assetID : uniqueAll )
+            {
+                if ( ContainerUtil::contains( uniqueBase, assetID ) == false && AssetPaths::findDLCDomain( assetID ).empty() )
+                    listBaseInDLCOnly.push_back( assetID );
+            }
+        };
+        compare( outBaseReach._uniqueIncluded, reach._uniqueIncluded );
+        compare( outBaseReach._uniqueReferencedExcluded, reach._uniqueReferencedExcluded );
+        VectorUtil::sort( listDLCInBase );
+        VectorUtil::sort( listBaseInDLCOnly );
+        for ( const string& assetID : listDLCInBase )
+        {
+            SW_LOG_ERROR_ID( "PackReachability.BaseGameUsesDLC", "팩 쿠킹: 본편이 DLC 의 에셋 '%#' 을 가리킨다 - 그 DLC 를 사지 않은 플레이어에게는 없다. 가리키는 쪽을 DLC 로 옮긴다", assetID );
+        }
+        for ( const string& assetID : listBaseInDLCOnly )
+        {
+            SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 내보낸 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_listAlwaysCook)에 넣어 본편이 늘 싣게 한다", assetID );
+        }
+        return listDLCInBase.empty() && listBaseInDLCOnly.empty();
     }
 
     bool PackDependencySet::collectFromRoots( PackDependencyGraph& graph, const vector<string>& listRoot, PackDependencySet& outResult )

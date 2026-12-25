@@ -41,6 +41,9 @@ SW_REGISTER_ARGUMENT( ShaderPlan, CommandLineDiskPath::makeOutput( "ShaderPlans"
 // `-cook-packs` · `-cook-all` 이 팩을 쓸 폴더
 SW_REGISTER_ARGUMENT( PackDir, CommandLineDiskPath::makeOutput( "CookedPacks" ), "pack-dir" )
 
+// `-cook-packs` · `-cook-all` 과 함께: 이 이름의 DLC(`dlc/<이름>`) 팩만 쓴다 — 본편 팩과 빌드 기록은 그대로 둔다. 따로 배포할 폴더를 `-pack-dir` 로 주면 그 DLC 의 팩만 든다. 없는 이름이면 실패한다
+SW_REGISTER_ARGUMENT( CookDLC, "", "cook-dlc" )
+
 // `-cook-packs` · `-cook-all` 이 배포 빌드의 팩을 굽는다 — 자동화 시나리오를 담지 않는다. 쿠킹하는 App 이 개발 구성이어도(교차 빌드는 호스트 개발 App 이 굽는다) 팩은 대상 구성을 따른다
 SW_REGISTER_ARGUMENT( PackForShipping, false, "pack-for-shipping" )
 

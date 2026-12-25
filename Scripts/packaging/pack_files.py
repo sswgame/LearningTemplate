@@ -65,6 +65,7 @@ class PackManifest:
     """팩 매니페스트(C++ `ContentPackManifest`)에서 팩 목록이 보는 칸."""
     list_dependency: list[PackDependency]   # 적은 순서로
     automation_only: bool                   # 머리 `<ContentPack automationOnly="true">` — 자동화 · 편집기 전용 팩
+    has_dlc_app_id: bool                    # 머리에 `dlcAppID` 를 적었는가 — 본편 패키지가 담는 팩은 적지 못한다
 
 
 def make_manifest_path(project_root: Path, pack_root: str) -> Path:
@@ -92,7 +93,7 @@ def _read_pack_manifest(manifest_path: Path) -> PackManifest:
     if root.tag != "ContentPack":
         raise ConfigError(manifest_path, f"팩 매니페스트의 뿌리가 <ContentPack> 이 아니다(<{root.tag}>)")
     list_dependency = [PackDependency(pack, _read_flag(manifest_path, line, "automationOnly")) for line in root.iter("Depends") if (pack := line.get("pack", ""))]
-    return PackManifest(list_dependency, _read_flag(manifest_path, root, "automationOnly"))
+    return PackManifest(list_dependency, _read_flag(manifest_path, root, "automationOnly"), root.get("dlcAppID", "0") != "0")
 
 
 def read_pack_list(project_root: Path, game_pack_root: str) -> list[str]:
@@ -100,6 +101,7 @@ def read_pack_list(project_root: Path, game_pack_root: str) -> list[str]:
 
     C++ `ContentPackList::loadWith` 와 같은 규칙이다 — 끝의 `/` 를 떼고 대소문자를 무시해 같은 팩을 가린다. 목록의 팩마다 매니페스트가 있어야 하고,
     자동화 전용 의존(`<Depends automationOnly="true">`)만 매니페스트가 없으면(그 팩을 굽지 않은 배포본) 빠진다. 의존 줄의 `automationOnly` 는 그 팩 머리와 같아야 한다.
+    DLC 팩은 이 목록에 없다 — 따로 파는 팩이라 본편 패키지에 담지 않고, 의존으로 적으면 오류다(사지 않은 플레이어가 기동하지 못한다). C++ 만 붙은 DLC 를 뒤에 잇는다.
     두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
     """
     return [pack for pack, _ in read_pack_list_manifests(project_root, game_pack_root)]
@@ -124,8 +126,12 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
             list_manifest.append(None)
             continue
         list_manifest.append(manifest)
+        if manifest.has_dlc_app_id:
+            raise ConfigError(manifest_path, "dlcAppID 는 DLC 팩(dlc/<이름>)의 매니페스트에만 적는다")
         for dependency in manifest.list_dependency:
             root = dependency.pack.rstrip("/")
+            if root.lower().startswith(f"{_LAYOUT.dlc_folder}/"):
+                raise ConfigError(manifest_path, f"<Depends pack=\"{dependency.pack}\"> 가 DLC 팩을 적었다 — 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다")
             if root and root.lower() not in map_index:
                 map_index[root.lower()] = len(list_pending)
                 list_pending.append((root, dependency.automation_only))

@@ -33,26 +33,25 @@ class PackFilesTest(unittest.TestCase):
             (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text(json.dumps({ScriptMember.GameConfig._packRoot: "game"}), encoding="utf-8")
             with self.assertRaises(ConfigError):   # 매니페스트가 없으면 함께 담을 팩을 모른다
                 list_pack_name_of_game(root, "Sample", include_automation=False)
-            for pack, text in (("game", '<ContentPack><Depends pack="common"/><Depends pack="dlc/arena"/><Depends pack="dev/game" automationOnly="true"/></ContentPack>'),
-                               ("common", "<ContentPack/>"), ("dlc/arena", '<ContentPack><Depends pack="dlc/extra"/></ContentPack>'),
-                               ("dlc/extra", "<ContentPack/>"), ("dev/game", '<ContentPack automationOnly="true"/>')):
+            for pack, text in (("game", '<ContentPack><Depends pack="common"/><Depends pack="dev/game" automationOnly="true"/></ContentPack>'),
+                               ("common", "<ContentPack/>"), ("dev/game", '<ContentPack automationOnly="true"/>'), ("dlc/arena", '<ContentPack dlcAppID="10"/>')):
                 make_manifest_path(root, pack).parent.mkdir(parents=True, exist_ok=True)
                 make_manifest_path(root, pack).write_text(text, encoding="utf-8")
-            # 배포 패키지는 자동화 전용 팩(dev/game)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
-            list_base = ["engine/engine.pack", "common/common.pack", "game/game.pack", "dlc/dlc_arena.pack", "dlc/dlc_extra.pack"]
+            # 배포 패키지는 자동화 전용 팩(dev/game)과 따로 파는 DLC 팩(arena)을 뺀다.
+            list_base = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
             self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), list_base)
-            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base[:4], "dev/dev_game.pack", list_base[4]])
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base, "dev/dev_game.pack"])
             # 패키지는 고른 팩 · 그 형제 팩(도메인 폴더와 chunks/)과 빌드 기록을 싣는다. 빌드 기록이 없으면 나중의 패치가 설치된 빌드를 몰라 멈춘다.
             pack_dir = root / "Packs"
             list_sibling = ["game/game.1.pack", "chunks/game.map_a.0.pack"]
-            for name in (*list_base, *list_sibling, "dlc/dlc_other.pack", "chunks/dlc_other.map_a.0.pack"):
+            for name in (*list_base, *list_sibling, "dlc/dlc_arena.pack", "chunks/dlc_arena.map_a.0.pack"):
                 (pack_dir / name).parent.mkdir(parents=True, exist_ok=True)
                 (pack_dir / name).write_bytes(b"x")
             with self.assertRaises(PackageError):
                 select_staged_packs(root, pack_dir, "Sample", include_automation=False)
             (pack_dir / BUILD_RECORD_FILE_NAME).write_bytes(b"x")
             self.assertEqual([path.relative_to(pack_dir).as_posix() for path in select_staged_packs(root, pack_dir, "Sample", include_automation=False)],
-                             [*list_base[:3], *list_sibling, *list_base[3:], BUILD_RECORD_FILE_NAME])
+                             [*list_base, *list_sibling, BUILD_RECORD_FILE_NAME])
 
     def test_shared_cases_match_the_cpp_list(self) -> None:
         document = json.loads((get_project_root() / CASES_PATH).read_text(encoding="utf-8"))

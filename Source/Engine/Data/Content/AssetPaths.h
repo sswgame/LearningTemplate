@@ -110,6 +110,11 @@ namespace sw
         /** @brief @p domain 이 검색 목록(`EngineConfig._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
         [[nodiscard]] static bool isSearchDomain( string_view domain );
         /**
+         * @brief 에셋 id(또는 도메인) @p assetID 가 든 DLC 의 도메인 `dlc/<이름>`(소문자)입니다. 그 DLC 의 개발 전용 · 원본(`dev/dlc/<이름>` · `raw/dlc/<이름>`)도 같은 답이고, DLC 가 아니면 빈 글입니다.
+         * @details "이 팩이 DLC 자신인가" 는 답이 그 팩 루트와 같은지로 본다(개발 전용 팩은 DLC 의 것이지만 파는 팩이 아니다).
+         */
+        [[nodiscard]] static string findDLCDomain( string_view assetID );
+        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
          * @details 콘텐츠를 종류로 훑는 곳(에셋 DB · 임포트 · 에디터 색인)이 쓴다. 폴더는 `joinContentPath( contentRoot, 도메인 )` 이다.
          */

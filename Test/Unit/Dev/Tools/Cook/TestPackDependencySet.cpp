@@ -448,6 +448,49 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
     }
 }
 
+/**
+ * @brief [PackReachabilityTest] DLC 의 매니페스트 줄은 전체 고르기에만 들고 본편만의 고르기에는 없다. DLC 가 본편이 이미 싣는 에셋을 쓰는 것은 되고, 본편 도메인에 에셋을 더하거나 본편이 DLC 를 가리키면 오류다
+ * @details 이미 내보낸 본편 팩은 DLC 를 따로 구워도 바뀌지 않아야 한다.
+ */
+SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    const auto validate = [&params]( const utf8* pSceneText, const utf8* pDLCText, PackDependencySet& outReach, PackDependencySet& outBase )
+    {
+        PackDependencyFiles files;
+        Util::MemorySource  source;
+        Util::addGame( files, source, "" );
+        files._listDomain = { "common", "game/x", "dlc/winter" };
+        Util::addText( files, source, "game/x/maps/a.scene.xml", pSceneText );
+        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "dlc/winter/data/crops.xml", pDLCText );
+        source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
+        Util::addBinary( files, "common/models/shared.mesh" );
+        Util::addBinary( files, "common/models/extra.mesh" );
+        const PackCookRules             rules = Util::makeRules();
+        const DataCatalogReferenceRules catalogKeys;
+        PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+        return graph.hasDLC() && PackDependencySet::collect( graph, {}, outReach ) && PackDependencySet::validateBaseGame( graph, outReach, outBase );
+    };
+    const utf8* const pBaseScene = R"(<Scene><Entity mesh="common/models/shared.mesh"/></Scene>)";
+    const utf8* const pDLCShared = R"(<Crops><Part mesh="common/models/shared.mesh"/></Crops>)";
+    PackDependencySet reach;
+    PackDependencySet base;
+    SW_EXPECT_TRUE( validate( pBaseScene, pDLCShared, reach, base ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/data/crops.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( base._uniqueIncluded, string( "dlc/winter/data/crops.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( base._uniqueIncluded, string( "dlc/winter/winter.pack.xml" ) ) );
+    {
+        SW_EXPECT_LOG( "PackReachability.DLCAddsToBaseGame" );
+        SW_EXPECT_FALSE( validate( pBaseScene, R"(<Crops><Part mesh="common/models/extra.mesh"/></Crops>)", reach, base ) );
+    }
+    {
+        SW_EXPECT_LOG( "PackReachability.BaseGameUsesDLC" );
+        SW_EXPECT_FALSE( validate( R"(<Scene><Entity mesh="common/models/shared.mesh" material="dlc/winter/data/crops.xml"/></Scene>)", pDLCShared, reach, base ) );
+    }
+}
+
 /** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
 SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
 {

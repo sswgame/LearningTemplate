@@ -56,6 +56,19 @@ SW_TEST_CASE( CollectContentFilesTest, ProjectDomainsAreTheOnesWithAFolder )
     SW_EXPECT_TRUE( AssetPaths::collectProjectDomains( root.join( "game/hub" ) ).empty() );
 }
 
+/** @brief [CollectContentFilesTest] DLC 의 배포 · 개발 전용 · 원본 id 는 같은 DLC 를 답하고, 이름이 없거나 DLC 가 아니면 빈 글이다 */
+SW_TEST_CASE( CollectContentFilesTest, DLCDomainCoversItsDevelopmentAndSourceIDs )
+{
+    for ( const string_view assetID : { "dlc/winter", "DLC/Winter/maps/a.xml", "dev/dlc/winter/maps/a.xml", "raw/dlc/winter/a.png" } )
+    {
+        SW_EXPECT_EQUAL( string( "dlc/winter" ), AssetPaths::findDLCDomain( assetID ) );
+    }
+    for ( const string_view assetID : { "", "dlc", "dev/dlc", "game/dlc/a.xml", "dev/game/a.xml", "maps/a.xml" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::findDLCDomain( assetID ).empty() );
+    }
+}
+
 /** @brief [CollectContentFilesTest] 에셋 id 와 디스크 자리는 종류 · 도메인마다 서로 되돌아오고, 도메인이 빠졌거나 종류 폴더 밖이면 짝이 없다 */
 SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
 {

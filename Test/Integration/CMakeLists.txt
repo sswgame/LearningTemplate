@@ -217,16 +217,26 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderWarm.cmake")
 endif()
 
-# 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다
+# ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.
+function(sw_register_scenarios)
+	set_property(GLOBAL APPEND PROPERTY SW_REGISTERED_SCENARIOS ${ARGN})
+endfunction()
+
+# 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오 → DLC 하나만 다시 굽기 → 산 · 사지 않은 플레이어(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다
 # (상대 `--cooked-dir` 의 스테이징이 팩에서 빠졌다 — 감사 A-13). 배포 쿠킹(shipping-check)은 절대 경로 · 배포 구성이라 이 길을 지나지 않는다.
 # Release 하나 · 게임 하나(Hub) · 백엔드 하나(DX12 — Windows)다: 셰이더 굽기가 길어 구성 · 백엔드를 늘릴 일이 아니다. 시나리오가 그림을 그려 hostgpu 다.
 # 굽기는 CPU 를 다 써서 Release 의 CPU 무거운 항목(`SW_CPU_HEAVY_TEST`)이다 — 시간 판정이 있는 시나리오는 이것 뒤에 돈다.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT SW_ENABLE_SANITIZER AND WIN32)
+	set(owned_scenario dev/game/automation/hub/dlc/owned.scenario.xml)
+	set(not_owned_scenario dev/game/automation/hub/dlc/not_owned.scenario.xml)
+	# SCENARIOS 는 바뀐 시나리오만 도는 단계(changed_tests.py 의 `read_pair_scenarios`)가 이 항목을 찾는 선언이다.
 	sw_add_test(Pack.CookedContent LABEL hostgpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -DSKIP_CODE=${SW_EXIT_CODE_Skipped}
+			-DOWNED_SCENARIO=${owned_scenario} -DNOT_OWNED_SCENARIO=${not_owned_scenario} "-DSCENARIOS=${owned_scenario},${not_owned_scenario}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunCookedContent.cmake"
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	set(SW_CPU_HEAVY_TEST Pack.CookedContent)
+	sw_register_scenarios(${owned_scenario} ${not_owned_scenario})
 endif()
 
 # 리플렉션 파서 — Engine 을 링크하지 못해 단위 테스트 틀에 들어가지 못한다. 사례 헤더 하나마다 실제 실행 파일을 돌려 산출물 · 오류를 대조한다(`ReflectionParser/RunParserFixture.cmake`, 왜 이 모양인지 거기 적었다).
@@ -318,11 +328,6 @@ set_tests_properties(${list_imported_user_test} PROPERTIES FIXTURES_REQUIRED Imp
 if(SW_CPU_HEAVY_TEST AND list_portrait_test)
 	set_tests_properties(${list_portrait_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()
-
-# ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.
-function(sw_register_scenarios)
-	set_property(GLOBAL APPEND PROPERTY SW_REGISTERED_SCENARIOS ${ARGN})
-endfunction()
 
 add_subdirectory(Net)
 add_subdirectory(Scenario)
