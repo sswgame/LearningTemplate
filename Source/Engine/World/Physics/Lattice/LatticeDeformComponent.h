@@ -70,8 +70,8 @@ namespace sw
         bool isAttached( const MeshComponent& meshComponent ) const;
         /** @brief 원본 메시의 CPU 정점을 복사해 GPU 변형용 메시로 바꿔 끼웁니다. 아직 읽는 중이거나 받지 않는 메시면 false 입니다. */
         [[nodiscard]] bool attachMesh( MeshComponent& meshComponent );
-        /** @brief 힘장에서 제어점마다의 가속을 구합니다. */
-        void collectAcceleration( vector<float3>& outListAcceleration ) const;
+        /** @brief 힘장에서 제어점마다의 가속을 구합니다. 미는 힘이 하나도 없으면 false 입니다(목록은 비었거나 모두 0). */
+        [[nodiscard]] bool collectAcceleration( vector<float3>& outListAcceleration ) const;
         /** @brief 지금 제어점으로 프로그램을 다시 겁니다(틱 뒤 게임 스레드). */
         void uploadProgram();
 
@@ -113,6 +113,8 @@ namespace sw
         vector<float3> _listOffset;
         PROPERTY( Transient )
         vector<float3> _listVelocity;
+        PROPERTY( Transient )
+        vector<float3> _listAcceleration; ///< 이번 틱의 제어점 가속(할당을 틱마다 다시 쓴다)
         PROPERTY( Transient )
         shared_ptr<Mesh> _sourceMesh;
         PROPERTY( Transient )

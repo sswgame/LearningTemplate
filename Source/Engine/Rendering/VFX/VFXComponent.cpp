@@ -124,6 +124,7 @@ namespace sw
         , _listEmitterTexturePath{}
         , _listMeshEmitter{}
         , _listMeshLoad{}
+        , _forceEnvironment{}
         , _listEmitterEnabled{}
         , _pEffect{}
         , _worldSpaceFrame{}
@@ -185,7 +186,8 @@ namespace sw
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
         const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.inverse() : float4x4{};
 
-        bool bAllFinished = true;
+        bool bAllFinished     = true;
+        bool bEnvironmentRead = false;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
         {
             if ( isEmitterEnabled( emitterIndex ) == false )
@@ -196,16 +198,20 @@ namespace sw
             const VFXEmitterDef& def            = getSimulationDef( simulation );
             if ( def._force.needsEnvironment() )
             {
-                const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
-                const float3               position   = getWorldPosition();
-                VFXForceEnvironment        environment;
-                if ( def._force._fieldScale > 0.0f )
-                    forceField.collectFieldList( position, environment._listField );
-                environment._windVelocity = forceField.computeWindVelocity( position );
+                // 방출기는 모두 이 컴포넌트 자리에서 잰다 — 컴포넌트마다 한 번 모아 방출기마다 넘긴다(방출기가 든 목록의 용량을 다시 쓴다).
+                if ( bEnvironmentRead == false )
+                {
+                    const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
+                    const float3               position   = getWorldPosition();
+                    forceField.collectFieldList( position, _forceEnvironment._listField );
+                    _forceEnvironment._windVelocity = forceField.computeWindVelocity( position );
+                    bEnvironmentRead                = true;
+                }
+                // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션 모두 배율을 곱해 0 이 된다.
                 if ( pCPUSimulation != nullptr )
-                    pCPUSimulation->setForceEnvironment( std::move( environment ), getEmitterWorldMatrix( emitterIndex ) );
+                    pCPUSimulation->setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitterIndex ) );
                 else
-                    pGPUEmitter->setForceEnvironment( std::move( environment ) ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
+                    pGPUEmitter->setForceEnvironment( _forceEnvironment ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
             }
             if ( pCPUSimulation != nullptr )
             {

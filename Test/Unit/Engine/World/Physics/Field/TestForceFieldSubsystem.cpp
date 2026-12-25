@@ -79,6 +79,7 @@ SW_TEST_CASE( ForceFieldTest, EffectOnlyImpulseSkipsBodies )
     GameObjectManager    manager;
     ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
     forceField.addRadialImpulse( float3{}, 4.0f, 8.0f, false );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration.getLength() );
     SW_EXPECT_NEAR( 6.0f, forceField.computeAirVelocity( float3{ 1.0f, 0.0f, 0.0f }, float3{} )._x, 1.0e-4f );
 }
@@ -105,6 +106,8 @@ SW_TEST_CASE( ForceFieldTest, GravityScaleIsReadInsideAndTallColumnIsKept )
     column._halfExtents  = float3{ 1.0f, 20.0f, 1.0f };
     column._gravityScale = 0.0f;
     forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>{ column } );
+    SW_EXPECT_EQUAL( 1.0f, forceField.computeGravityScale( float3{ 0.0f, 15.0f, 0.0f } ) ); // 게시한 프레임의 읽기는 틱 순서와 무관하게 옛 목록이다
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 0.0f, forceField.computeGravityScale( float3{ 0.0f, 15.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( 1.0f, forceField.computeGravityScale( float3{ 3.0f, 0.0f, 0.0f } ) );
 
@@ -113,6 +116,7 @@ SW_TEST_CASE( ForceFieldTest, GravityScaleIsReadInsideAndTallColumnIsKept )
     box._center      = float3{ 12.0f, 15.0f, 0.0f };
     box._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
     forceField.publishFieldList( 2u, vector<shadermath::VFXForceField>( SW_VFX_MAX_FORCE_FIELD, box ) );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
     vector<shadermath::VFXForceField> listCollected;
     forceField.collectFieldList( float3{ 0.0f, 15.0f, 0.0f }, listCollected );
     SW_REQUIRE_TRUE( listCollected.size() == SW_VFX_MAX_FORCE_FIELD );
@@ -127,19 +131,27 @@ SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
     vector<shadermath::VFXForceField> listField( SW_VFX_MAX_FORCE_FIELD + 2u );
     for ( size_t index = 0; index < listField.size(); ++index )
     {
-        listField[index]._center      = float3{ static_cast<float32>( index ) * 10.0f, 0.0f, 0.0f };
+        // 먼 것부터 게시한다 — 고르기가 순서를 뒤집어야 한다
+        listField[index]._center      = float3{ static_cast<float32>( listField.size() - 1u - index ) * 10.0f, 0.0f, 0.0f };
         listField[index]._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
     }
     forceField.publishFieldList( 1u, listField );
     forceField.publishFieldList( 1u, listField );
     SW_EXPECT_EQUAL( static_cast<uint32>( listField.size() ), forceField.getFieldCount() );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
 
     vector<shadermath::VFXForceField> listCollected;
     forceField.collectFieldList( float3{}, listCollected );
     SW_REQUIRE_TRUE( listCollected.size() == SW_VFX_MAX_FORCE_FIELD );
-    SW_EXPECT_EQUAL( 0.0f, listCollected[0]._center._x );
+    for ( size_t index = 0; index < listCollected.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( static_cast<float32>( index ) * 10.0f, listCollected[index]._center._x );
+    }
     forceField.removeFieldList( 1u );
     SW_EXPECT_EQUAL( 0u, forceField.getFieldCount() );
+    SW_EXPECT_TRUE( forceField.hasSource() );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_FALSE( forceField.hasSource() );
 }
 
 SW_TEST_FILE_END()
