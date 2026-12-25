@@ -688,10 +688,10 @@ namespace sw
         }
         for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) ) )
         {
-            // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
+            // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알리고 멈췄다.
             const size_t      equalsPosition = token.find( '=' );
             const string_view key            = equalsPosition == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) );
-            if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationLookup::canAcceptOnEvent( key ) == false )
+            if ( AnnotationLookup::canAcceptOnEvent( key ) == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEventEvent", CursorReader::makeSourceSite( cursor ),
                                         "PROPERTY() on event '%#' has '%#'. An event (multicast delegate) takes display metadata only (%#).", owner, token,

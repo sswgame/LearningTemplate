@@ -367,7 +367,6 @@
     "_staticAccessors": {
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥 — 프로세스마다 하나인 파일 세션이다(자식 프로세스에 id 를 물려주고 서비스 범위 밖의 파일 IO 가 쓴다). 저장소는 Process.cpp 의 s_session 이다.",
         "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "프로세스 뿌리 — 실행 파일 위치로 한 번 정하는 경로 묶음이다. 정적 초기화 · 도구 · 테스트가 엔진보다 먼저 묻는다(언리얼 FPaths 자리).",
-        "Source/Core/Log/LogRecord.h|LogContext::getCurrent": "스레드 자기 칸 — 로그 줄이 이 스레드의 문맥(thread_local)을 읽는다. 공유 상태가 아니다.",
         "Source/Core/Diagnostics/MemoryProfiler.h|MemoryProfiler::findActive": "private 이라 자기 정적 함수와 Core 테스트 접근자만 부른다.",
         "Source/Foundation/File/IContentFileSource.h|IContentFileSource::getCurrent": "파일 IO 바닥 — 엔진 없이 도는 도구(쿠커)도 팩을 읽으므로 서비스 범위 밖 프로세스 칸이다.",
         "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::getBound": "리플렉션 바닥 — 엔진이 건 서비스 칸을 읽는 창구다. Foundation 은 위층의 engine::getSubsystem 을 부를 수 없다.",
