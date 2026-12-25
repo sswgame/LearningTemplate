@@ -7,6 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+
 namespace sw
 {
     namespace
@@ -40,7 +42,7 @@ namespace sw
         const auto enterHeadless = [&context, leakBaseline]
         {
             if ( leakBaseline == CommandletLeakBaseline::Capture )
-                context._state.enterHeadless();
+                context._state.enterHeadless( engine::findSubsystem<MemoryProfiler>() );
             else
                 context._state.markHeadless();
         };

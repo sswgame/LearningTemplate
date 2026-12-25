@@ -751,8 +751,7 @@ namespace sw
 
     void AutomationSessionSubsystem::Runtime::runPerBackend( string_view backends, CommandLine& commandLine, CommandletState& inoutState )
     {
-        // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
-        inoutState.enterHeadless();
+        // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다. 헤드리스 표시와 누수 기준선은 작업을 고른 `CommandletRegistration::selectAndRun` 이 이미 잡았다.
         const auto failLoad = [&inoutState]()
         {
             inoutState._bFailed = SW_TRUE;

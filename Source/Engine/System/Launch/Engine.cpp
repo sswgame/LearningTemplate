@@ -187,7 +187,7 @@ namespace sw
         // 이 모드에서는 크래시 핸들러(죽으면 보고 프로세스를 또 띄운다) · 콘텐츠 루트를 세우지 않았다.
         if ( crashHandler.isCrashReporterProcess() )
         {
-            _headlessState.enterHeadless();
+            _headlessState.enterHeadless( diagnostics.findMemoryProfiler() );
             return true;
         }
         // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
@@ -332,7 +332,7 @@ namespace sw
         if ( bDedicatedServer == false )
             _netFrameSubscription = _frameHooks.add( engine::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
 
-        MemoryProfiler::captureMemoryLeakBaseline();
+        MemoryProfiler::captureMemoryLeakBaseline( diagnostics.findMemoryProfiler() );
 
         return true;
     }
