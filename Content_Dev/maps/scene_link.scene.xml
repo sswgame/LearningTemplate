@@ -182,7 +182,7 @@
 		<node id="14" name="Gate2DWalker">
 			<GameObject _schemaVersion="0" _name="Gate2DWalker" _bActive="true">
 				<_listComponent>
-					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-50,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-90,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
 						<_listShape>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="2,2" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
 								<_listPoint />
@@ -197,14 +197,14 @@
 		<node id="15" name="Exit2DWalker">
 			<GameObject _schemaVersion="0" _name="Exit2DWalker" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="6301528874120931002" _localPosition="-50,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SceneComponent _localID="6301528874120931002" _localPosition="-90,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="16" name="Walker2D">
 			<GameObject _schemaVersion="0" _name="Walker2D" _bActive="true">
 				<_listComponent>
-					<CharacterController2DComponent _localID="17067313868497496670" _localPosition="-50,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.4" _maxSlopeAngle="45" _gravityScale="1" _layer="Character" _bInnerBody="true" />
+					<CharacterController2DComponent _localID="17067313868497496670" _localPosition="-90,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.4" _maxSlopeAngle="45" _gravityScale="1" _layer="Character" _bInnerBody="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

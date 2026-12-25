@@ -17,7 +17,7 @@
 
 	<!-- 따개를 줍고 창고 문을 딴다. 안에는 통나무 6 개가 있다 -->
 	<DevCommand line="object.place Player -6 0.05 -7"/>
-	<DevCommand line="object.turn Player 0"/>
+	<DevCommand line="object.turn Player -90"/> <!-- 앞의 +90 을 되돌린다(각은 지금 방향에서 도는 양이다) -->
 	<WaitUntil watch="Interaction.Focus" target="Player" is="LockpickPile" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Player" key="lockpick" equals="2" timeoutFrames="30"/>

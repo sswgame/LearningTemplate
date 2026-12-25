@@ -9,7 +9,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<DevCommand line="object.place Player 7 0.05 -10"/>
-	<DevCommand line="object.turn Player 0"/>
 	<WaitUntil watch="Interaction.Focus" target="Player" is="CoreCrate" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Player" key="power_core" equals="2" timeoutFrames="30"/>

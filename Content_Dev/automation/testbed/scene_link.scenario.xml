@@ -38,7 +38,7 @@
 
 	<!-- ④ 2D: 떨어지던 상자 · 캐릭터가 90도 도는 링크를 지나 옆(+X)으로 난다. 속도를 돌리지 않으면 X 가 그대로다. -->
 	<WaitUntil watch="Object.X" target="Crate2D" atLeast="-28" timeoutFrames="300"/>
-	<WaitUntil watch="Object.X" target="Walker2D" atLeast="-48" timeoutFrames="300"/>
+	<WaitUntil watch="Object.X" target="Walker2D" atLeast="-88" timeoutFrames="300"/>
 	<Expect watch="Object.Property" target="Gate2DBox" key="TeleportTriggerComponent._fireCount" equals="1"/>
 	<Expect watch="Object.Property" target="Gate2DWalker" key="TeleportTriggerComponent._fireCount" equals="1"/>
 	<Pass/>

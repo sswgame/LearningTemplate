@@ -27,7 +27,8 @@
 						               _visibilityObject="0"
 						               _target="MainView"
 						               _bShadows="false"
-						               _bPostProcess="false" />
+						               _bPostProcess="true" />
+						<_postProcess _bloomScale="0" />
 					</CameraComponent>
 					<PixelPerfectCameraComponent _localID="3993705257342556561" _pixelsPerUnit="16"
 					                             _referenceResolution="320,180"
