@@ -128,6 +128,9 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_REQUIRE_TRUE( pBefore != nullptr );
     const float3 centerBefore = pBefore->_boundsCenter;
 
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_EXPECT_TRUE( pFirst->getDynamicVertices() == pBefore ); // 정점이 그대로면(잠든 천 · LOD 로 내린 천) 다시 올리지 않는다
+
     for ( float3& vertex : listVertex )
     {
         vertex._x += 1.0f;

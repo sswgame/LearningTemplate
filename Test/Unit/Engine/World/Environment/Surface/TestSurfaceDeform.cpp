@@ -26,7 +26,19 @@ namespace
     /** @brief 격자의 칸 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct SurfaceDeformGridTestAccess
     {
-        static constexpr const utf8* kTexelListField = "_listTexel";
+        static constexpr const utf8* kTexelListField      = "_listTexel";
+        static constexpr const utf8* kActiveTileListField = "_listActiveTile";
+
+        /** @brief 자국이 남았다고 적힌 타일 수입니다(메우기가 읽는 타일). */
+        static uint32 countActiveTiles( const SurfaceDeformGrid& grid )
+        {
+            uint32 tileCount = 0;
+            for ( const uint8 bActive : test::ReflectedFieldRead::readReference<vector<uint8>>( grid, kActiveTileListField ) )
+            {
+                tileCount += bActive == SW_TRUE ? 1u : 0u;
+            }
+            return tileCount;
+        }
 
         /** @brief 높이가 0 이 아닌 칸 수입니다. */
         static uint32 countActiveTexels( const SurfaceDeformGrid& grid )
@@ -192,6 +204,56 @@ SW_TEST_CASE( SurfaceDeformGridTest, DirtyRectsStayNearEachMark )
     grid.fill( 0.1f );
     grid.collectDirtyRects( listRect );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() );
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 메우기는 자국이 남은 타일만 읽는다 — 멀리 떨어진 자국 둘은 타일 둘만 켜고(사이 타일은 꺼진 채), 다 메워지면 켜진 타일이 없다
+ * @details 변이: 자국을 감싸는 사각형 하나로 훑으면 창 대각선의 자국 둘이 타일 16 개를 프레임마다 읽게 한다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, FillVisitsOnlyTilesWithMarks )
+{
+    SurfaceDeformGrid grid;
+    grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m — 4 × 4 타일
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+
+    // 타일 가운데에 찍는다(닿는 반경 0.25 m 가 타일 하나 안이다).
+    const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
+    grid.applyStamp( def, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f );
+    grid.applyStamp( def, 1.5f, 1.5f, 0.0f, 0.0f, 0.0f );
+    SW_EXPECT_EQUAL( 2u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+
+    grid.fill( 1.0f ); // 깊이 0.05 m · 0.01 m/s — 아직 남는다
+    SW_EXPECT_TRUE( grid.getHeightAt( -1.5f, -1.5f ) < 0.0f );
+    SW_EXPECT_EQUAL( 2u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+
+    grid.fill( 5.0f );
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 창을 옮겨 밀린 자국과 보관했다가 되살린 자국도 끝까지 메워진다 — 옮겨 놓은 자리의 타일이 자국이 남은 타일로 적힌다
+ * @details 변이: 옮기거나 되살린 칸의 타일을 켜지 않으면 메우기가 그 타일을 읽지 않아 자국이 영영 남는다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, MovedAndRestoredMarksKeepFilling )
+{
+    SurfaceStampDef def = SurfaceDeformTestUtil::makePrint(); // 깊이 0.05 m, 메움 0.01 m/s
+    def._size           = float2{ 0.5f, 0.5f };
+    def._rimHeight      = 0.0f;
+    def._rimWidth       = 0.0f;
+    SurfaceDeformGrid grid;
+    grid.reset( 64, 8.0f, 0.0f, 0.0f ); // 창 [-4, 4)
+    grid.setStoreByteBudget( 1u << 20 );
+    grid.applyStamp( def, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );  // 창을 옮겨도 창 안이다(칸만 밀린다)
+    grid.applyStamp( def, -3.5f, 0.0f, 0.0f, 0.0f, 0.0f ); // 창 밖으로 나가 보관된다
+    SW_EXPECT_TRUE( grid.recenter( 2.0f, 0.0f ) );         // 창 [-2, 6)
+    SW_EXPECT_TRUE( grid.recenter( 0.0f, 0.0f ) );         // 보관한 자국이 돌아온다
+    SW_EXPECT_TRUE( grid.getHeightAt( 1.0f, 1.0f ) < 0.0f );
+    SW_EXPECT_TRUE( grid.getHeightAt( -3.5f, 0.0f ) < 0.0f );
+
+    grid.fill( 6.0f );
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 }
 
 /**
@@ -481,8 +543,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, WetPrintsEncodeInBlueAndMoveWithTheWindow )
 }
 
 /**
- * @brief [SurfaceDeformGridTest] 큰 격자의 메우기(행을 작업으로 나눈다)가 칸마다의 셈과 같고, 남은 사각형이 남은 자국을 모두 품는다
- * @details 변이: 구간마다 모은 남은 사각형을 합치지 않으면 다음 메우기가 그 구간 밖의 자국을 건너뛰어 영영 남는다.
+ * @brief [SurfaceDeformGridTest] 큰 격자의 메우기(타일 행을 작업으로 나눈다)가 칸마다의 셈과 같고, 자국이 남은 타일이 끝까지 메워진다
+ * @details 변이: 작업이 자국이 남은 타일의 깃발을 잘못 끄면 다음 메우기가 그 타일을 건너뛰어 자국이 영영 남는다.
  */
 SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
 {

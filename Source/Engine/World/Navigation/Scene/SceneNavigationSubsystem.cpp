@@ -1403,8 +1403,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
-        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸과
-        // `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
+        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
+        // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
         _listAgentWriteResult.resize( _listAgent.size() );
         engine::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
@@ -1412,8 +1412,9 @@ namespace sw
             outResult                    = NavAgentWriteResult{};
             if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _listRuntime.size() )
                 return;
-            if ( NavAgentCrowdSync::canWriteOnWorker( agent ) )
-                outResult = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+            NavMeshState& runtime = *_listRuntime[agent._crowdIndex];
+            if ( NavAgentCrowdSync::canWriteOnWorker( agent, *runtime._pCrowd ) )
+                outResult = NavAgentCrowdSync::writeAgentResult( agent, runtime, _crowdDeltaTime );
             else
                 outResult._bNeedsGameThread = true;
         } );

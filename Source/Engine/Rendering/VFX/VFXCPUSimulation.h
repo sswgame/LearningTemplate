@@ -78,9 +78,9 @@ namespace sw
         /** @brief 사용자 값을 정합니다. 다음 `writeParticles` 부터 색 · 크기에 곱합니다(시뮬레이션 상태는 그대로다). */
         void setUserValues( const VFXEmitterUserValues& values ) { _userValues = values; }
         /** @brief 다음 단계부터 먹일 바람 · 힘장(월드)과 시뮬레이션 → 월드 행렬입니다(`VFXForceDef` 의 배율이 0 인 방출기는 넘기지 않는다). */
-        void setForceEnvironment( VFXForceEnvironment environment, const float4x4& simulationToWorld )
+        void setForceEnvironment( const VFXForceEnvironment& environment, const float4x4& simulationToWorld )
         {
-            _environment       = std::move( environment );
+            _environment       = environment;
             _simulationToWorld = simulationToWorld;
             _worldToSimulation = simulationToWorld.inverse();
         }

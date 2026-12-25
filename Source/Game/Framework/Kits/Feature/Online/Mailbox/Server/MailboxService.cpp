@@ -121,6 +121,7 @@ namespace sw
         , _presenceFinds{}
         , _arrExpiredCounter{}
         , _now{ 0 }
+        , _sweepPass{}
         , _sweepJob{}
         , _campaignJob{}
         , _notificationJob{}
@@ -215,10 +216,10 @@ namespace sw
         if ( _sweepJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._sweepBatchCount;
-            _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
+            _store.submit( [now, batchCount, pass = _sweepPass]( IServiceStoreConnection& connection )
             {
                 MailboxSweepStats stats;
-                MailboxStoreLogic::sweepExpired( connection, now, batchCount, stats );
+                MailboxStoreLogic::sweepExpired( connection, now, batchCount, pass, stats );
                 return stats;
             }, [this]( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
             { completeSweep( stats, completion ); } );
@@ -370,6 +371,7 @@ namespace sw
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
         _sweepJob.finish();
+        _sweepPass             = stats._pass;
         const int32 arrCount[] = { stats._discardedCount, stats._returnedCount, stats._removedCount };
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( arrCount ) ); ++actionIndex )
         {
@@ -378,16 +380,16 @@ namespace sw
         }
         if ( _settings._pBalanceNotification != nullptr )
             _settings._pBalanceNotification->notifyChanges( stats._listChange ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
-        if ( stats._failedCount > 0 && completion.isCancelled() == false )       // 종료 때문에 취소된 정리는 경고하지 않는다
-            SW_LOG_WARNING_ID( "MailboxService.MailSweepLeftExpired", "Mail sweep left %# expired mails for the next pass", stats._failedCount );
-        if ( stats._bMore == SW_TRUE )
+        if ( _sweepPass.hasMore() )
         {
-            _sweepJob.request(); // 상한까지 채웠으므로 다음 틱에 바로 다시 정리한다
+            _sweepJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
             return;
         }
+        if ( _sweepPass._failedCount > 0 && completion.isCancelled() == false ) // 종료 때문에 취소된 정리는 경고하지 않는다
+            SW_LOG_WARNING_ID( "MailboxService.MailSweepLeftExpired", "Mail sweep left %# expired mails for the next pass", _sweepPass._failedCount );
         ScheduledRun run;
         if ( _sweepJob.takeHeldRun( run ) )
-            _settings._pScheduler->completeRun( run, stats._failedCount == 0 ); // 남은 것이 있으면 실패로 적어 다음 회차가 다시 본다
+            _settings._pScheduler->completeRun( run, _sweepPass._failedCount == 0 ); // 남은 것이 있으면 실패로 적어 다음 회차가 다시 본다
     }
 
     void MailboxService::completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion )

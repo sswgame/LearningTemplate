@@ -111,6 +111,43 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
     SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 4 ) ); // 대기 시한
 }
 
+/** @brief [ChannelLogicTest] 채널마다 대기열이 따로다 — 막힌 채널이 다른 채널의 대기를 막지 않고, 묶음은 함께 앉고, 떠난 사람 몫은 대기 인원에서 빠진다 */
+SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
+{
+    sw::ChannelSettings policy = makePolicy();
+    policy._queueCapacity      = 4;
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3, 4 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 2, position );
+    SW_EXPECT_TRUE( logic.enter( { 8 }, 2, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, position );
+
+    logic.leave( 1 ); // 한 자리로는 5 · 6 묶음이 앉지 못하고, 뒤의 7 도 앞지르지 않는다
+    logic.leave( 3 );
+    logic.update( kNow );
+    SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 7 ) );
+    SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 8 ) );
+    SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 8 ) );
+
+    logic.leave( 6 ); // 남은 5 가 앉고, 7 은 자리가 없어 앞에 선다
+    logic.update( kNow );
+    SW_EXPECT_EQUAL( 1u, logic.getChannelOf( 5 ) );
+    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, position );
+    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 1, kNow, position ) == sw::ChannelResult::Queued ); // 떠난 6 · 앉은 5 몫이 비어 상한 4 안이다
+    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 2, kNow, position ) == sw::ChannelResult::Queued ); // 채널을 바꾸면 앞 대기열에서 빠진다
+    SW_EXPECT_EQUAL( 2u, logic.getQueuedChannel( 9 ) );
+
+    logic.setClosed( 1, true, kNow );
+    SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 7 ) ); // 닫은 채널의 대기만 버린다
+    SW_EXPECT_EQUAL( 2u, logic.getQueuedChannel( 10 ) );
+}
+
 /** @brief [ChannelLogicTest] 채널 경험치 이벤트는 열린 동안에만 그 채널의 배율을 곱한다. 배율 없는 이벤트 설정은 거절한다 */
 SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 {
@@ -270,6 +307,40 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     request._number = 2; // 맡지 않은 채널
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
+}
+
+/** @brief [ChannelLogicTest] 제재 다시 읽기는 주기마다 앉은 사람을 묶음으로 나눠 한 번씩 내고, 읽는 사이 채널을 옮긴 사람은 내보내지 않는다 */
+SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
+{
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+
+    sw::vector<sw::ChannelSeat> listFirst;
+    sw::vector<sw::ChannelSeat> listSecond;
+    sw::vector<sw::ChannelSeat> listThird;
+    logic.takeRecheckSeats( kNow, 2, listFirst );
+    logic.takeRecheckSeats( kNow, 2, listSecond );
+    logic.takeRecheckSeats( kNow, 2, listThird );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
+    SW_EXPECT_TRUE( listThird.empty() ); // 이번 회차는 끝났다
+    const uint64 accountSum = listFirst[0]._accountID + listFirst[1]._accountID + listSecond[0]._accountID;
+    SW_EXPECT_EQUAL( uint64{ 6 }, accountSum );
+
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    logic.leaveSeat( sw::ChannelSeat{ 1, 1 } ); // 채널 1 의 금지를 읽는 사이 2 로 옮겼다
+    SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 1 ) );
+    logic.leaveSeat( sw::ChannelSeat{ 2, 1 } );
+    SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
+
+    logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, listThird );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
+    const sw::UnixMilliseconds past = kNow - sw::Duration::fromHours( 1 );
+    logic.takeRecheckSeats( past, 8, listThird ); // 시계가 되돌아가도 멈추지 않는다
+    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
 }
 
 SW_TEST_FILE_END()

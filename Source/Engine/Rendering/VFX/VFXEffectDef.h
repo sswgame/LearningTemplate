@@ -318,6 +318,8 @@ namespace sw
 
         /** @brief 씬의 바람 · 힘장을 읽으면 true 입니다(`ForceFieldSubsystem`). */
         bool needsEnvironment() const { return _windResponse > 0.0f || _fieldScale > 0.0f; }
+        /** @brief 모아 둔 힘장 @p collectedCount 개 가운데 입자마다 볼 수입니다. 배율이 0 이면 0 입니다 — 바람만 받는 방출기가 입자마다 필드 깊이를 구하고 버리지 않게. */
+        uint32 computeFieldCount( uint32 collectedCount ) const { return _fieldScale > 0.0f ? collectedCount : 0u; }
         /** @brief 시뮬레이션 공간 @p position 의 난류 가속(세기를 곱한 값)입니다. 세기가 0 이면 0 입니다. */
         [[nodiscard]] float3 computeTurbulence( const float3& position ) const;
         /** @brief 단계 @p stepSeconds 의 항력 배율입니다(0 ~ 1). */

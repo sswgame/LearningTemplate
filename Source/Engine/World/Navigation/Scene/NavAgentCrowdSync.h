@@ -78,9 +78,11 @@ namespace sw
          */
         static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /**
-         * @brief `writeAgentResult` 를 워커에서 불러도 되는 에이전트면 true 입니다 — 자기 칸과 자기 결과만 쓴다(가상 이동 · 컨트롤러 방식 · 부모 있는 트랜스폼이 아니다).
+         * @brief `writeAgentResult` 를 워커에서 불러도 되는 에이전트면 true 입니다 — 자기 칸 · 자기 결과 · 자기 컨트롤러의 잠근 입력 칸만 쓴다.
+         * @details 가상 이동(군중을 옮긴다) · 부모 있는 트랜스폼(세터) · 링크를 건너는 컨트롤러 방식(컨트롤러를 군중의 자리로 옮긴다)은 게임 스레드 몫이다.
+         *          링크 위인지는 진행이 끝난 @p crowd 의 지금 상태로 본다 — 지난 갱신의 칸(`isOnOffMeshLink`)으로 보면 이번에 오른 에이전트를 놓친다.
          */
-        [[nodiscard]] static bool canWriteOnWorker( const NavMeshAgentComponent& agent );
+        [[nodiscard]] static bool canWriteOnWorker( const NavMeshAgentComponent& agent, const INavCrowd& crowd );
         /**
          * @brief 군중이 낸 자리 · 속도 · 상태를 에이전트에 쓰고, 방식에 따라 오브젝트를 옮기거나 컨트롤러에 속도를 넘깁니다. 이어서 `finishAgentResult` 를 불러야 합니다.
          * @details 오브젝트의 자리(`Transform` 방식) · 몸 돌리기는 부모 없는 트랜스폼이면 결과의 `_write` 에 싣는다(월드가 곧 로컬) — 부모가 있으면

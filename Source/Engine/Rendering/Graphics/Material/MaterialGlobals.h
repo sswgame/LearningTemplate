@@ -25,10 +25,14 @@ namespace sw
     /** @struct MaterialGlobals @brief 한 프레임의 전역 머티리얼 값입니다(파일 머리말 참고). */
     struct MaterialGlobals
     {
-        float4 _weather{};     ///< x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — FrameCB `g_MaterialGlobalWeather`
-        float4 _rain{};        ///< x 비 세기(0..1), yzw 0(예비) — FrameCB `g_MaterialGlobalRain`
-        float4 _environment{}; ///< xyz 환경의 기준 시점(게임 카메라 위치), w 환경 시간(초, 바람). FrameCB `g_MaterialGlobalEnvironment`
-        float4 _wind{};        ///< xy 바람이 부는 방향(xz 평면 단위 벡터), z 풍속(m/s), w 흔들림 세기(m). 씬에 `WindComponent` 가 없으면 0 — FrameCB `g_MaterialGlobalWind`
+        /** @brief 셰이더가 보는 식생을 눕히는 구의 수입니다(상수 `g_MaterialGlobalFoliageInfluencer0..3`). */
+        static constexpr uint32 kFoliageInfluencerCount = 4;
+
+        float4 _weather{};                                       ///< x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — FrameCB `g_MaterialGlobalWeather`
+        float4 _rain{};                                          ///< x 비 세기(0..1), yzw 0(예비) — FrameCB `g_MaterialGlobalRain`
+        float4 _environment{};                                   ///< xyz 환경의 기준 시점(게임 카메라 위치), w 환경 시간(초, 바람). FrameCB `g_MaterialGlobalEnvironment`
+        float4 _wind{};                                          ///< xy 바람이 부는 방향(xz 평면 단위 벡터), z 풍속(m/s), w 흔들림 세기(m). 씬에 `WindComponent` 가 없으면 0 — FrameCB `g_MaterialGlobalWind`
+        float4 _arrFoliageInfluencer[kFoliageInfluencerCount]{}; ///< 시점에 가까운 식생을 눕히는 구(xyz 중심, w 반지름 — 0 이면 빈 칸, `FoliageInfluencerComponent::collectNearest`). FrameCB `g_MaterialGlobalFoliageInfluencer0..3`
 
         /**
          * @brief 지난번 그린 값 @p previous 와 이번 값 @p current 로 화면 속도가 쓸 지난 환경 시간을 고릅니다(FrameCB `g_PrevEnvironmentTime`).

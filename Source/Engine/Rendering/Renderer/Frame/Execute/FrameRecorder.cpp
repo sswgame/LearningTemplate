@@ -1253,20 +1253,18 @@ namespace sw
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
+        // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트 큐가 쓰면 포크하자마자 조인해야 한다 — 그런 프레임은 계획이 모두 그래픽스 큐로 돌린다.
+        frameGraph.setReadsAfterGraph( _framePassRecorder.getReadsAfterFrameGraph() );
         frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
-        if ( frameGraph.getNodeCount() > 0 && frameGraph.getAsyncBatchCount() > 0 )
+        if ( frameGraph.getNodeCount() > 0 && frameGraph.hasAsyncBatch() )
         {
-            // 비동기 묶음이 있다 — 컴퓨트 큐 리스트를 그래프가 포크마다 열고 닫는다. 프리패스 리스트는 포크 · 조인에서 잘려 큐에 나가고 다시 열린다.
+            // 비동기 묶음이 있다 — 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
             if ( _asyncComputeCommand == nullptr )
                 _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
             const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
             bOk = _asyncComputeCommand != nullptr &&
                   frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred );
-            // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트가 쓰고 있으면 여기서 조인한다: 인스턴스 · 변형 정점(메시 드로우),
-            // 입자 빛을 쓰는 프레임의 라이트 버퍼(그림자 · 비 가림 맵). 라이트 버퍼를 읽기만 하는 묶음(라이트 그리드)은 겹쳐 돈다.
-            if ( FramePassRecorder::isMeshInputPending( frameGraph ) || _state._particleRenderer.getGPUSimulation().writesParticleLights() )
-                frameGraph.joinPendingAsync( _pCmd );
         }
         else if ( frameGraph.getNodeCount() > 0 )
         {

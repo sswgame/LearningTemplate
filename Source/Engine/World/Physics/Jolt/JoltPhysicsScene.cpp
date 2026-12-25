@@ -1511,6 +1511,7 @@ namespace sw
         , _mapHandle{}
         , _grid{ kCellSize }
         , _nextSequence{ 0 }
+        , _emptyEntryCount{ 0 }
     {
     }
 
@@ -1524,12 +1525,24 @@ namespace sw
 
     void JoltCharacterSnapshotCollision::remove( const JPH::CharacterVirtual* pCharacter )
     {
-        const Entry* pEntry = findEntry( pCharacter );
-        if ( pEntry == nullptr )
+        const auto it = _mapHandle.find( pCharacter );
+        if ( it == _mapHandle.end() )
             return;
+        Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, it->second );
+        SW_ASSERT( pEntry != nullptr );
         _grid.remove( pEntry->_gridHandle );
         _mapHandle.erase( pCharacter );
-        VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
+        // 칸은 비워만 둔다 — 지울 때마다 한 칸씩 당기면 지우는 수 × 남은 수만큼 옮긴다(한 프레임에 수백을 지우는 웨이브 · 셀 언로드).
+        // 핸들 순서가 그대로라 이분 찾기는 빈 칸을 지나치고, 빈 칸의 핸들은 격자 · 표에 없어 찾을 일이 없다.
+        pEntry->_pCharacter = nullptr;
+        pEntry->_pMirror    = nullptr;
+        ++_emptyEntryCount;
+        if ( static_cast<size_t>( _emptyEntryCount ) * 2 <= _listEntry.size() )
+            return;
+        // 절반 넘게 비면 한 번에 당긴다(남은 것의 차례는 그대로다) — 지우기 하나의 몫은 평균 상수다.
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._pMirror == nullptr; } );
+        _emptyEntryCount = 0;
     }
 
     void JoltCharacterSnapshotCollision::clear()
@@ -1537,6 +1550,7 @@ namespace sw
         _listEntry.clear();
         _mapHandle.clear();
         _grid.clear();
+        _emptyEntryCount = 0;
     }
 
     const JoltCharacterSnapshotCollision::Entry* JoltCharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter ) const

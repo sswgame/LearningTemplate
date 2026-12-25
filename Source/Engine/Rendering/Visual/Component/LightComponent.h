@@ -117,8 +117,9 @@ namespace sw
         /**
          * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightFeatureFlags::LightProfile` — 점광 · 스폿)가 정한다.
          * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 읽어 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
+         *          쿠키(`getCookieTexturePath`)와 같이 넣을 때 만든 열쇠를 돌려준다 — 수집이 빛마다 프레임마다 경로 글을 견주지 않는다.
          */
-        const string& getIESProfilePath() const { return _iesProfile.path(); }
+        const hashed_string& getIESProfilePath() const { return _iesProfile.getKey(); }
         /** @brief IES 프로필 경로를 정합니다. 빈 경로는 프로필을 끈다. */
         void setIESProfilePath( string_view path );
         /**
