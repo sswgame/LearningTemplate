@@ -944,6 +944,9 @@ namespace sw
         /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
+        /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameRecorder::registerDeclaredInputs`). */
+        [[nodiscard]] bool usesAttachmentAsTarget( const hashed_string& name ) const;
+
         /** @brief 선언한 입력(`_listResolvedInput`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
         [[nodiscard]] const ResolvedAttachment* findInputByRole( EngineTextureRole role ) const;
 

@@ -53,6 +53,11 @@ namespace sw
         return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
     }
 
+    bool RenderGraphPassDesc::usesAttachmentAsTarget( const hashed_string& name ) const
+    {
+        return name.empty() == false && ( VectorUtil::contains( _listOutput, name ) || _depthAttachment == name );
+    }
+
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
     {
         if ( _listOutput.empty() )

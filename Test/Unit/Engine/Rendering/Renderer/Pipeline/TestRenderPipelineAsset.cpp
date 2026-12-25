@@ -884,6 +884,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
     SW_REQUIRE_TRUE( pOpaque != nullptr );
     SW_EXPECT_TRUE( ContainerUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
+    // 실행은 여는 첨부가 아닌 선언 입력을 모두 건다(FrameRecorder::registerDeclaredInputs) — AO 는 걸리고 그리는 색 · 깊이는 걸리지 않는다.
+    SW_EXPECT_FALSE( pOpaque->usesAttachmentAsTarget( hashed_string{ "AOColor" } ) );
+    SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneColor" } ) );
+    SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneDepth" } ) );
+    SW_EXPECT_FALSE( pOpaque->usesAttachmentAsTarget( hashed_string{} ) );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassAONormalSource" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );

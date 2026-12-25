@@ -577,7 +577,7 @@ namespace sw
             static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
             {
                 return ContainerUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                { return isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
+                { return pass.usesAttachmentAsTarget( input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
             }
 
             /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */
@@ -663,12 +663,6 @@ namespace sw
                 return role == EngineTextureRole::SceneDepth || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
             }
 
-            /** @brief @p pass 가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. */
-            static bool isOpenedAttachment( const RenderGraphPassDesc& pass, const hashed_string& name )
-            {
-                return VectorUtil::contains( pass._listOutput, name ) || pass._depthAttachment == name;
-            }
-
             /**
              * @brief 읽는 쪽이 없는 첨부의 마지막 쓰기를 버리게 정합니다(`RenderGraphPassDesc::_listDiscardedAttachment`, `RenderPassAttachment::_bRenderPassLocal`). 묶음(`resolveRenderPassGroups`)을 본다.
              * @details 버리는 첨부: 다른 패스의 텍스처 입력 · 기록 · 지난 프레임 잇기(`Load`) · RW(컴퓨트) · 엔진 읽기가 없다. 마지막으로 여는 래스터 패스 하나만 DontCare 로 닫고 앞 패스는 저장한다 —
@@ -696,7 +690,7 @@ namespace sw
                     for ( size_t passIndex = 0; passIndex < desc._listPass.size() && bRead == false; ++passIndex )
                     {
                         const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                        if ( isOpenedAttachment( pass, name ) )
+                        if ( pass.usesAttachmentAsTarget( name ) )
                         {
                             listOpener.push_back( passIndex );
                         }
@@ -738,7 +732,7 @@ namespace sw
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
                         bRead = bRead || VectorUtil::contains( pass._listInput, attachment._name );
-                        if ( isOpenedAttachment( pass, attachment._name ) )
+                        if ( pass.usesAttachmentAsTarget( attachment._name ) )
                             ++useCount;
                     }
                     if ( bRead || useCount > 1 )
