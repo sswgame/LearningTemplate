@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄 리플레이 왕복 — 전투가 열린 뒤 기록을 시작해 컴퓨터 분대가 움직이는 동안 걷고 쏜 600 프레임을 다시 튼다. 재생은 기록을 시작한 틱의 상태로 되돌아가 틱마다 상태 해시를 견준다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_replay.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_replay" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>
+	<ReplayStartRecording keyIntervalTicks="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<AdvanceSimulation frames="30"/>
+	<Press slot="Key.J"/>
+	<AdvanceSimulation frames="570"/> <!-- 사격을 누른 채의 전투(시간이 내용) -->
+	<Release slot="Key.J"/>
+	<ReplayStopRecording file="battle_royale_roundtrip.swreplay"/>
+	<Expect watch="Replay.Recording" equals="0"/>
+	<ReplayStartPlayback file="battle_royale_roundtrip.swreplay"/>
+	<ExpectReplayFinished timeoutFrames="1800"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<Pass/>
+</Scenario>
