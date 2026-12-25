@@ -23,7 +23,7 @@ namespace sw
 
     const utf8* TestReportWriter::getKindName( TestReportKind kind )
     {
-        static constexpr auto kArrName = makeKeyedEnumTable<TestReportKind, const utf8*>( {
+        static constexpr auto kArrName = EnumArray<TestReportKind, const utf8*>::makeKeyed( {
             {      TestReportKind::UnitTest,       "UnitTest"},
             {      TestReportKind::Scenario,       "Scenario"},
             {TestReportKind::ScenarioParent, "ScenarioParent"},

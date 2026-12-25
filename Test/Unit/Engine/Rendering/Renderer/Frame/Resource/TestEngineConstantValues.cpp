@@ -90,7 +90,7 @@ SW_TEST_CASE( EngineConstantValuesTest, BufferVersionMovesOnlyWithItsOwnConstant
                        EngineConstantInfo::getBuffer( EngineConstant::KeyLightColor ) == EngineConstantBuffer::Frame &&
                        EngineConstantInfo::getBuffer( EngineConstant::Flags ) == EngineConstantBuffer::Pass,
                    "이 테스트가 고른 칸의 버퍼가 표와 다르다" );
-    const EngineConstantNames& names = getEngineConstantNames();
+    const EngineConstantNames& names = EngineConstantNames::getBuiltin();
     EngineConstantValues       seed;
     seed.setFloat4( names.get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
     seed.setFloat4( names.get( EngineConstant::KeyLightColor ), float4{ 1.0f, 1.0f, 1.0f, 1.0f } );

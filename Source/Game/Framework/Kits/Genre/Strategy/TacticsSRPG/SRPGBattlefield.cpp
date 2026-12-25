@@ -372,7 +372,7 @@ namespace sw
                 continue;
             if ( listOccupant[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
                 listOccupant[*offset] = static_cast<int32>( index );
-            if ( bZoc == false || isHostileTeam( other._team, unit._team ) == false )
+            if ( bZoc == false || TeamAttitudeInfo::isHostileTeam( other._team, unit._team ) == false )
                 continue;
             for ( int32 direction = 0; direction < GridTopology::kOrthogonalCount; ++direction ) // 맨해튼 거리 1 인 네 이웃
             {
@@ -392,7 +392,7 @@ namespace sw
             [&]( const int2& fromCell, const int2& toCell )
         {
             const optional<int32> occupant = findOccupant( toCell );
-            if ( occupant.has_value() && isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
+            if ( occupant.has_value() && TeamAttitudeInfo::isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
                 return kSRPGBlockedCost; // 적이 선 셀은 막는다
             const optional<size_t> fromOffset = _topology.findOffset( fromCell );
             const bool             bInZone    = bZoc && fromOffset.has_value() && listEnemyZone[*fromOffset] == SW_TRUE;
@@ -811,7 +811,7 @@ namespace sw
         int32 nearest = constant::invalid_index::kInt32;
         for ( const SRPGUnit& other : getUnits() )
         {
-            if ( other._bAlive == SW_FALSE || isHostileTeam( unit._team, other._team ) == false )
+            if ( other._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( unit._team, other._team ) == false )
                 continue;
             const int32 distance = GridTopology::getManhattanDistance( other._cell, cell );
             if ( nearest < 0 || distance < nearest )
@@ -1066,7 +1066,7 @@ namespace sw
         const SRPGUnit* pAttacker = findUnit( attackerIndex );
         const SRPGUnit* pDefender = findUnit( defenderIndex );
         const bool      bTargetOk = pAttacker != nullptr && pDefender != nullptr && pAttacker->_bAlive == SW_TRUE && pDefender->_bAlive == SW_TRUE &&
-                                    isHostileTeam( pAttacker->_team, pDefender->_team );
+                                    TeamAttitudeInfo::isHostileTeam( pAttacker->_team, pDefender->_team );
         if ( bTargetOk == false )
             return outForecast._status = SRPGWeaponStatus::InvalidTarget;
         outForecast._status = computeWeaponStatus( *pAttacker, weaponIndex, bAfterMove );
@@ -1177,7 +1177,7 @@ namespace sw
             const optional<int32> targetIndex = findUnitAt( cell );
             if ( targetIndex.has_value() == false || targetIndex == attackerIndex )
                 continue;
-            if ( bFriendlyFire == false && isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
+            if ( bFriendlyFire == false && TeamAttitudeInfo::isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
                 continue;
             listStrike.push_back( computeStrike( attackerIndex, pAttacker->_cell, weaponIndex, *targetIndex, cell ) );
         }

@@ -147,7 +147,7 @@ namespace sw
         };
 
         // 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 VolumetricClouds 가 묻지 않는다.
-        constexpr auto kFeaturePassTable = makeKeyedEnumTable<RenderPipelineFeature, RenderPipelineFeaturePasses>( {
+        constexpr auto kFeaturePassTable = EnumArray<RenderPipelineFeature, RenderPipelineFeaturePasses>::makeKeyed( {
             {         RenderPipelineFeature::DBufferDecal,                                                                                { { RenderPassKind::Decal } }},
             {         RenderPipelineFeature::DepthPrepass,                                                                         { { RenderPassKind::DepthPrepass } }},
             {     RenderPipelineFeature::AmbientOcclusion,                                                                                 { { RenderPassKind::SSAO } }},
@@ -512,7 +512,7 @@ namespace sw
                 }
                 const size_t targetCount = pass._listBlendTarget.size();
                 // 스왑체인 출력은 컬러 출력 목록에 들지 않는다 — 그 패스는 타깃이 하나다.
-                const size_t colorCount = VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) ? 1u : pass._listResolvedColorOutput.size();
+                const size_t colorCount = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() ) ? 1u : pass._listResolvedColorOutput.size();
                 if ( targetCount > 1 && targetCount != colorCount )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendTargetCount", "[%#] pass '%#': %# blend targets for %# color outputs - write one (for all) or one per output", sourcePath, pass._name,
@@ -1482,7 +1482,7 @@ namespace sw
                 {
                     // 스왑체인은 파이프라인이 선언하는 첨부가 아니라 디바이스가 주는 백버퍼다. 포맷이 대상마다 달라 PSO 를 대상 포맷마다 만드는
                     // 출력 패스(kOutputPass)만 쓸 수 있다 — 다른 패스가 쓰면 PSO 의 렌더 타깃 포맷을 정할 근거가 없다(짐작하지 않는다).
-                    if ( outputName == getSwapchainOutputName() )
+                    if ( outputName == RenderGraphPassDesc::getSwapchainOutputName() )
                     {
                         if ( RenderPassKindInfo::find( pass._type ).isOutputPass() == false )
                         {
@@ -1807,7 +1807,7 @@ namespace sw
                 const RenderGraphPassDesc* pCanvas = nullptr;
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool bWritesSwapchain = VectorUtil::contains( pass._listOutput, getSwapchainOutputName() );
+                    const bool bWritesSwapchain = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() );
                     if ( pass._type == RenderPassKind::Canvas )
                     {
                         if ( bWritesSwapchain == false )

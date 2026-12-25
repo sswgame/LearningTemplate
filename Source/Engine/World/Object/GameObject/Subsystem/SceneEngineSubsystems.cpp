@@ -22,7 +22,7 @@ namespace sw
         sceneServices._pTaskManager       = engine::findSubsystem<TaskSubsystem>();
         sceneServices._pTypeRegistry      = engine::findSubsystem<TypeRegistry>();
         sceneServices._pTickBatchRegistry = engine::findSubsystem<TickBatchRegistrySubsystem>();
-        sceneServices._pEngineSubsystems  = engine::getEngineSubsystems();
+        sceneServices._pEngineSubsystems  = engine::EngineScopeUtil::getEngineSubsystems();
         sceneServices._pObjectIDAllocator = engine::findSubsystem<ObjectIDAllocatorSubsystem>();
         return sceneServices;
     }

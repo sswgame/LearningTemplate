@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( Fighting, &activateCatalogFeature<FighterCatalog> );
+    SW_GAME_FEATURE( Fighting, &GameFeatureScope::activateCatalogFeature<FighterCatalog> );
 } // namespace sw

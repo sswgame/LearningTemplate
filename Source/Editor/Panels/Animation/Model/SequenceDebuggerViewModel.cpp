@@ -30,7 +30,7 @@ namespace sw::editor
             static void collectPlayers( vector<SequencePlayerComponent*>& outListPlayer )
             {
                 outListPlayer.clear();
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
@@ -109,7 +109,7 @@ namespace sw::editor
             if ( pInfo != nullptr && pInfo->_bSpawns )
                 uniqueSpawnBinding.insert( item._binding );
         }
-        GameObjectManager* const pManager = editor::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
+        GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
         for ( const SequenceBinding& binding : asset._listBinding )
         {
             SequenceDebuggerBindingRow& row = outState._listBinding.emplace_back();

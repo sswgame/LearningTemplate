@@ -58,7 +58,7 @@ namespace sw
                 if ( pScene == nullptr )
                     return false;
                 const float4x4 world  = pScene->getWorldMatrix();
-                const float2   angles = computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
+                const float2   angles = CameraModeState::computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
                 outPosition           = world.getTranslation();
                 outYaw                = angles._x;
                 outPitch              = angles._y;
@@ -166,7 +166,7 @@ namespace sw
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
     {
-        const GameObjectManager* const       pManager  = engine::findActiveObjectManager();
+        const GameObjectManager* const       pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
         const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
         if ( pDirector == nullptr )
             return nullopt;

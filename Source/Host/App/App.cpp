@@ -555,7 +555,7 @@ namespace sw
         if ( tryAdvanceRunClock() == false )
             return true; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
         const FrameTime frameTime =
-            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
+            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
         if ( _frameClock.isStepCapped() && _bStepCapLogged == SW_FALSE )
         {
             _bStepCapLogged = SW_TRUE;

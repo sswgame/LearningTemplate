@@ -166,7 +166,7 @@ namespace sw
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
-         * @details 씬 라이트 수집(`collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
+         * @details 씬 라이트 수집(`GPULightBuffer::collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
          */
         void appendGPULights( vector<GPULight>& outList ) const;
 

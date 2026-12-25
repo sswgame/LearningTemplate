@@ -158,7 +158,7 @@ namespace sw
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
-    inline constexpr auto kArrRenderViewModeInfo = makeKeyedEnumTable<RenderViewMode, RenderViewModeInfo>( {
+    inline constexpr auto kArrRenderViewModeInfo = EnumArray<RenderViewMode, RenderViewModeInfo>::makeKeyed( {
         {               RenderViewMode::Lit,                                                                               { nullptr, false, false, false, false }},
         {             RenderViewMode::Unlit,                                                                 { "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
         {         RenderViewMode::Wireframe,                                                                                { nullptr, true, false, false, false }},
@@ -181,7 +181,7 @@ namespace sw
         {          RenderViewMode::Velocity,           { nullptr, false, false, false, false, RenderViewScreenBuffer::Velocity, RenderViewModePass::ScreenBuffer }},
         {RenderViewMode::PreTonemapHDRColor, { nullptr, false, false, false, false, RenderViewScreenBuffer::PreTonemapHDRColor, RenderViewModePass::ScreenBuffer }},
         {RenderViewMode::ExposureFalseColor,      { nullptr, false, false, false, false, RenderViewScreenBuffer::ExposureFalseColor, RenderViewModePass::Tonemap }},
-    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
     inline bool RenderViewModeInfo::isValidMode( int32 value )

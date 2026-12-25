@@ -74,7 +74,7 @@ namespace sw::editor
                 const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
-                const CameraComponent* pCamera = EditorCamera::ensure( editor::getActiveScene() );
+                const CameraComponent* pCamera = EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );
                 if ( pCamera == nullptr )
                     return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem* pQueue   = &editor::getSubsystem<DebugDrawQueueSubsystem>();

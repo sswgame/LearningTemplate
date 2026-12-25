@@ -32,7 +32,7 @@ namespace sw
             return false;
         // 표를 거쳐 써야 변경 콜백이 불리고 전역 변수 패널이 같은 값을 본다(C++ 대입은 콜백을 부르지 않는다).
         GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( pActive->_pVariableName );
-        if ( pInfo != nullptr && pInfo->_pData == getGlobalVariableData( *pActive->_pValue ) )
+        if ( pInfo != nullptr && pInfo->_pData == GlobalVariableUtil::getGlobalVariableData( *pActive->_pValue ) )
             (void)pInfo->setValue<int32>( bOn ? 1 : 0 ); // 타입이 int32 라 실패하지 않는다
         else
             *pActive->_pValue = bOn ? 1 : 0;

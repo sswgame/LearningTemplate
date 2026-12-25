@@ -35,7 +35,7 @@ namespace sw
         /**
          * @struct StaticRegistrationState
          * @brief 살아 있는 정적 등록자(`StaticRegistrarSite`)의 사슬과, 겹친 이름으로 거절된 정적 등록의 수 · 앞의 몇 줄입니다.
-         * @details 시작 단계가 거절 줄을 읽어 로드 오류로 멈춘다(`collectRejectedStaticRegistrations`). 정적 초기화 중에 쓰므로 할당하지 않는 고정 칸이고 상수 초기화다 —
+         * @details 시작 단계가 거절 줄을 읽어 로드 오류로 멈춘다(`RegistrationListBase::collectRejectedStaticRegistrations`). 정적 초기화 중에 쓰므로 할당하지 않는 고정 칸이고 상수 초기화다 —
          *          칸은 한 번 쓰면 바꾸지 않는다(수가 칸을 넘으면 수만 센다).
          */
         struct StaticRegistrationState
@@ -140,7 +140,7 @@ namespace sw
         return pSite->_site;
     }
 
-    vector<string> collectRejectedStaticRegistrations()
+    vector<string> RegistrationListBase::collectRejectedStaticRegistrations()
     {
         uint32 count = 0;
         {
@@ -162,17 +162,17 @@ namespace sw
         return listLine;
     }
 
-    void reportDevRegistrationMissing( const utf8* pSlotName )
+    void RegistrationListBase::reportDevRegistrationMissing( const utf8* pSlotName )
     {
         reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
     }
 
-    void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
+    void internal::RegistrationChainFailure::reportDuplicate( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
     {
         reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pKinds, pFirstName, pSecondName );
     }
 
-    void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
+    void RegistrationUtil::reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
     {
         switch ( result )
         {

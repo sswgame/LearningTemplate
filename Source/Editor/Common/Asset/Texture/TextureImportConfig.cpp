@@ -74,7 +74,7 @@ namespace sw::editor
         [[nodiscard]] string makeKindListInternal()
         {
             string                text;
-            const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+            const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
             if ( pKindInfo == nullptr )
                 return text;
             StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
@@ -149,7 +149,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "TextureImportConfig.KindsMissing", "TextureImportConfig: \"kinds\" 객체(쓰임마다 압축 설정)가 없습니다." );
             return false;
         }
-        const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+        const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
         if ( pKindInfo == nullptr )
         {
             SW_LOG_ERROR_ID( "TextureImportConfig.KindEnumMissing", "TextureImportConfig: TextureKind 열거가 등록되지 않았습니다(리플렉션 등록 결함)." );

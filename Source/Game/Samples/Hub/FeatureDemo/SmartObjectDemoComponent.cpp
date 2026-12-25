@@ -42,7 +42,7 @@ namespace sw
     {
         if ( acquireRequired( _scheduleDataPath, _pCatalog ) == false )
             return false;
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() != findManager() )
         {
             SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNotInActiveScene", "Smart object demo: it is not in the active scene - the reservations cannot name its objects" );

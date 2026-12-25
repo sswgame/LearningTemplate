@@ -32,7 +32,7 @@ namespace sw
 
     Subscription SharedAssetCacheLookup::registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload )
     {
-        // 모듈 서브시스템은 엔진 서비스가 선 뒤에 선다(`engine::registerModuleTypes`).
+        // 모듈 서브시스템은 엔진 서비스가 선 뒤에 선다(`engine::ModuleRegistrationUtil::registerModuleTypes`).
         AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
         {

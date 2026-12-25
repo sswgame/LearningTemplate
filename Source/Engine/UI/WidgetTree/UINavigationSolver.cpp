@@ -86,7 +86,7 @@ namespace sw
                 return false;
             }
 
-            static constexpr auto kArrOpposite = makeKeyedEnumTable<UINavigationDirection, UINavigationDirection>( {
+            static constexpr auto kArrOpposite = EnumArray<UINavigationDirection, UINavigationDirection>::makeKeyed( {
                 {      UINavigationDirection::Up,     UINavigationDirection::Down},
                 {    UINavigationDirection::Down,       UINavigationDirection::Up},
                 {    UINavigationDirection::Left,    UINavigationDirection::Right},
@@ -187,7 +187,7 @@ namespace sw
 
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
-        static constexpr auto kArrEntry = makeKeyedEnumTable<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>( {
+        static constexpr auto kArrEntry = EnumArray<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>::makeKeyed( {
             {      UINavigationDirection::Up,       &WidgetNavigation::_up},
             {    UINavigationDirection::Down,     &WidgetNavigation::_down},
             {    UINavigationDirection::Left,     &WidgetNavigation::_left},

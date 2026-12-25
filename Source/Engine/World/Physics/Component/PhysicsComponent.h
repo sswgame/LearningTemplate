@@ -215,7 +215,7 @@ namespace sw
         template <auto TMethod>
         void registerFixedStep( GameObjectManager& manager, FixedStepGroup group )
         {
-            registerFixedStepFunction( manager, group, &runFixedStepBatch<TMethod> );
+            registerFixedStepFunction( manager, group, &FixedStepContext::runBatch<TMethod> );
         }
         /**
          * @brief 백엔드 객체(바디 · 관절 · 캐릭터)를 놓습니다. 몇 번 불려도 됩니다.

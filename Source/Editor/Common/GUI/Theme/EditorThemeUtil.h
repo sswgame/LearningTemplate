@@ -139,7 +139,7 @@ namespace sw::editor
         template <typename E>
         static const Color& findEnumColor( E value )
         {
-            return findColor( getEnumeratorEditorMetadata( value )._color );
+            return findColor( EnumNameCache::getEnumeratorEditorMetadata( value )._color );
         }
         /** @brief 지금 테마의 수치 토큰 @p key 입니다(96 DPI 픽셀 · 비율, DPI 배율은 곱하지 않은 값). 없으면 키마다 한 번 오류를 남기고 0 입니다. `SW_THEME_METRIC` 을 쓴다. */
         static float32 findMetric( const hashed_string& key );

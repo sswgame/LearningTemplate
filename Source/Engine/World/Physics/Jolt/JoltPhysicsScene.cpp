@@ -57,7 +57,7 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
 
-            static constexpr auto kArrMotionType = makeKeyedEnumTable<PhysicsBodyType, JPH::EMotionType>( {
+            static constexpr auto kArrMotionType = EnumArray<PhysicsBodyType, JPH::EMotionType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    JPH::EMotionType::Static},
                 {PhysicsBodyType::Kinematic, JPH::EMotionType::Kinematic},
                 {  PhysicsBodyType::Dynamic,   JPH::EMotionType::Dynamic},

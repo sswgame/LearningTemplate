@@ -62,9 +62,9 @@ SW_TEST_CASE( ShardedCounterTest, SumIncludesEveryAddFromEveryThread )
  */
 SW_TEST_CASE( ShardedCounterTest, CurrentThreadShardIsStableAndInRange )
 {
-    const uint32 firstShard = sw::getThreadShardIndex();
+    const uint32 firstShard = sw::ThreadShardUtil::getCurrentIndex();
     SW_EXPECT_TRUE( firstShard < sw::kThreadShardCount );
-    SW_EXPECT_EQUAL( firstShard, sw::getThreadShardIndex() );
+    SW_EXPECT_EQUAL( firstShard, sw::ThreadShardUtil::getCurrentIndex() );
 }
 
 /**
@@ -90,7 +90,7 @@ SW_TEST_CASE( ShardedCounterTest, CrossShardDecrementKeepsTheSum )
 SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
 {
     sw::ShardedCounter<int64> counter;
-    const uint32              longLivedShard = sw::getThreadShardIndex();
+    const uint32              longLivedShard = sw::ThreadShardUtil::getCurrentIndex();
     counter.addToShard( longLivedShard, 1 ); // 테스트 내내 살아 있는 항목
 
     sw::atomic<bool>        bStop{ false };
@@ -102,7 +102,7 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
         {
             while ( bStop.load( std::memory_order_relaxed ) == false )
             {
-                const uint32 shard = sw::getThreadShardIndex();
+                const uint32 shard = sw::ThreadShardUtil::getCurrentIndex();
                 counter.addToShard( shard, 1, std::memory_order_seq_cst );
                 counter.addToShard( shard, -1, std::memory_order_seq_cst );
             }

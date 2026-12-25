@@ -499,7 +499,7 @@ namespace sw
 
             static const DxcTargetRow& getDxcTargetRow( RHIBackend format )
             {
-                static const auto kArrDxcTargetRow = makeKeyedEnumTable<RHIBackend, DxcTargetRow>( {
+                static const auto kArrDxcTargetRow = EnumArray<RHIBackend, DxcTargetRow>::makeKeyed( {
                     {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
                     {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
                     {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSPIRVVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},

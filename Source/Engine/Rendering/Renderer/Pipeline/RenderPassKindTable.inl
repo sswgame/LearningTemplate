@@ -845,14 +845,11 @@ namespace sw
     /** @brief 패스 종류 표입니다(항목 번호 = `RenderPassKind` 값). `RenderPassKindInfo::find` 로 읽는다. */
     inline constexpr RenderPassKindTable::InfoTable kRenderPassKindTable = RenderPassKindTable::makeTable();
 
-    /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-    [[noreturn]] SW_API void reportRenderPassKindOutOfRange( uint32 value );
-
     constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
     {
         const uint32 index = static_cast<uint32>( type );
         if ( index >= kRenderPassKindCount )
-            reportRenderPassKindOutOfRange( index );
+            RenderPassKindInfo::reportOutOfRange( index );
         return kRenderPassKindTable._arrRow[index];
     }
 } // namespace sw

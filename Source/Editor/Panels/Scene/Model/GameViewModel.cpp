@@ -48,7 +48,7 @@ namespace sw::editor
 
     void GameViewModel::refreshNoCameraHint()
     {
-        Scene*                 pScene      = editor::getActiveScene();
+        Scene*                 pScene      = editor::EditorSceneUtil::getActiveScene();
         const CameraComponent* pGameCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
         _bNoCameraHintShown                = CameraRegistry::isUsableCamera( pGameCamera ) == false;
     }
@@ -131,7 +131,7 @@ namespace sw::editor
 
     bool GameViewModel::findCameraPosition( float3& outPosition )
     {
-        const Scene*           pScene  = editor::getActiveScene();
+        const Scene*           pScene  = editor::EditorSceneUtil::getActiveScene();
         const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
         if ( pCamera == nullptr )
             return false;

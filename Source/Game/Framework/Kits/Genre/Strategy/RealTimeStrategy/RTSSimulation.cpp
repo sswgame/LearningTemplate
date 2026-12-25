@@ -815,7 +815,7 @@ namespace sw
     {
         const RTSPlayer* pA = findPlayer( playerA );
         const RTSPlayer* pB = findPlayer( playerB );
-        return pA != nullptr && pB != nullptr && isHostileTeam( pA->_team, pB->_team );
+        return pA != nullptr && pB != nullptr && TeamAttitudeInfo::isHostileTeam( pA->_team, pB->_team );
     }
 
     bool RTSSimulation::canAttack( const RTSUnit& attacker, const RTSUnit& target ) const
@@ -904,7 +904,7 @@ namespace sw
         const RTSPlayer* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return false;
-        if ( unit._owner != kNoOwner && isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
+        if ( unit._owner != kNoOwner && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
             return true;
         const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
         if ( unit.isMobile() )

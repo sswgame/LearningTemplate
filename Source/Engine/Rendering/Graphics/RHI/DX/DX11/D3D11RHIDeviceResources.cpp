@@ -457,7 +457,7 @@ namespace sw
             }
             unmapRead( _immediateContext, readback._staging.Get() );
             if ( readback._bDepth != SW_FALSE )
-                convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), readback._width * readback._height );
             return true;
         } );
     }

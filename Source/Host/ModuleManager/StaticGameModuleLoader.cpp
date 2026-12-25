@@ -39,13 +39,13 @@ namespace sw
 
     bool StaticGameModuleLoader::registerModuleTypes( string_view /*moduleName*/ )
     {
-        return true; // 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::registerHostLibraryTypes`)
+        return true; // 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::ModuleRegistrationUtil::registerHostLibraryTypes`)
     }
 
     void StaticGameModuleLoader::unregisterModuleTypes( string_view moduleName )
     {
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::unregisterModuleTypes( moduleName );
+            engine::ModuleRegistrationUtil::unregisterModuleTypes( moduleName );
     }
 
     // 링크된 `exportGameAPI` 는 정적 구성에만 있다 — 이 함수만 전처리로 가른다. 동적 구성의 호스트는 이 적재기를 만들지 않는다

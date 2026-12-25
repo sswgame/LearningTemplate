@@ -295,7 +295,7 @@ namespace sw::editor
                 if ( pStore == nullptr )
                     return;
                 const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-                const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 vector<uint64>                  listSelectedObjectID;
                 for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
                 {
@@ -350,10 +350,10 @@ namespace sw::editor
                 vector<GameObject*> listObject;
                 for ( const uint64 objectID : listSelectedObjectID )
                 {
-                    if ( GameObject* pObject = editor::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
+                    if ( GameObject* pObject = editor::EditorSceneUtil::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
                         listObject.push_back( pObject );
                 }
-                EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 if ( listObject.empty() == false )
                     selection.selectObjects( listObject, SelectionMode::Replace );
                 if ( listSelectedAsset.empty() == false )
@@ -799,7 +799,7 @@ namespace sw::editor
         // 되돌리기 알림이 남긴 선택 고칠 일 — 선택은 UI 상태라 기록 쪽은 id 만 남기고 UI 가 입힌다(`EditorSelectionUpdateQueue`). 게임 단계 · 자동화가 움직인 스택의 몫이다.
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.selectionUpdates" );
-            _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::getMainSceneSelection() );
+            _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::EditorFocusUtil::getMainSceneSelection() );
         }
         // History 창이 읽는 되돌리기 스냅샷도 UI 바로 앞에서 다시 짓는다 — 게임 단계 끝 스냅샷 뒤에 스택이 바뀐 몫(씬 틱 · 자동화 · 리로드 뒤 첫 프레임 · 포커스 바뀜)이 한 프레임 늦지 않게(켜짐 값 묶음과 같은 자리).
         {
@@ -1058,7 +1058,7 @@ namespace sw::editor
     CameraComponent* ImGuiEditor::getSceneViewCamera() const
     {
         // 씬 뷰는 Play 와 Simulate 중에도 에디터 카메라를 쓴다. 게임 카메라 출력은 게임 뷰가 그린다.
-        return EditorCamera::ensure( editor::getActiveScene() );
+        return EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );
     }
 
     bool ImGuiEditor::isPlaying() const
@@ -1080,7 +1080,7 @@ namespace sw::editor
     void ImGuiEditor::requestBackgroundStop()
     {
         _bAppExiting = SW_TRUE; // 호스트는 종료(`FlushReason::Shutdown`) 앞에서만 부른다 — 인스턴스를 내릴 때 자동 저장 세션을 닫는 근거다
-        requestEditorBackgroundStop();
+        EditorBackgroundJobSubsystem::requestStop();
     }
 
     void ImGuiEditor::onHostFrameEnd()

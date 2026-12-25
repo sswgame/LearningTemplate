@@ -70,9 +70,9 @@ namespace sw
         static_assert( std::is_base_of_v<Component, T>, "T must derive from sw::Component" );
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY() (cannot slice to a base class StaticType)" );
 #if !defined( SW_SHIPPING )
-        if ( pComponent != nullptr && isComponentOfType( *pComponent, findStaticType<T>() ) == false )
+        if ( pComponent != nullptr && isComponentOfType( *pComponent, TypeCastUtil::findStaticType<T>() ) == false )
         {
-            reportTypedResolveMismatch( handle, *pComponent, findStaticType<T>() );
+            reportTypedResolveMismatch( handle, *pComponent, TypeCastUtil::findStaticType<T>() );
             return false;
         }
 #endif
@@ -98,7 +98,7 @@ namespace sw
     {
         static_assert( std::is_base_of_v<Component, T>, "T must derive from sw::Component" );
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY() (cannot slice to a base class StaticType)" );
-        const TypedHandleResult result = resolveTypedHandleResult( handle, findStaticType<T>() );
+        const TypedHandleResult result = resolveTypedHandleResult( handle, TypeCastUtil::findStaticType<T>() );
         if ( result == TypedHandleResult::Success )
             outHandle = TComponentHandle<T>( ComponentHandleCastAccess::getKey(), handle );
         return result;

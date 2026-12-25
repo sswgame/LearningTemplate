@@ -180,7 +180,7 @@ namespace
 
         OnlineServiceClient& getClient() { return _rig._clients.getClient( _clientIndex ); }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void poll() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         vector<AccountClientReply> takeAll()
         {

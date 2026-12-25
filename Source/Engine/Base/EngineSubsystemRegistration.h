@@ -286,6 +286,12 @@ namespace sw
             const ISubsystemLocator*                                 _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
         };
 
+        /** @brief 등록 줄의 공장 자리에 두면 인자 없이 만든다(`EngineRegistrationOps::emplace`). */
+        struct EngineDefaultSubsystemFactory
+        {
+        };
+        inline constexpr EngineDefaultSubsystemFactory kDefaultSubsystemFactory{};
+
         /** @brief 등록 줄이 쓰는 타입별 함수입니다. */
         template <class T>
         struct EngineRegistrationOps
@@ -297,25 +303,10 @@ namespace sw
             {
                 (void)scope.emplaceSubsystem<T>();
             }
+            /** @brief 등록 줄의 공장 자리를 공장으로 바꿉니다 — 기본 공장 표지면 인자 없이 만드는 공장, 그 밖에는 받은 함수(갈무리 없는 람다)다. */
+            static constexpr EngineSubsystemFactory makeFactory( EngineDefaultSubsystemFactory ) noexcept { return &EngineRegistrationOps::emplace; }
+            static constexpr EngineSubsystemFactory makeFactory( EngineSubsystemFactory pfnFactory ) noexcept { return pfnFactory; }
         };
-
-        /** @brief 등록 줄의 공장 자리에 두면 인자 없이 만든다(`EngineRegistrationOps::emplace`). */
-        struct EngineDefaultSubsystemFactory
-        {
-        };
-        inline constexpr EngineDefaultSubsystemFactory kDefaultSubsystemFactory{};
-
-        /** @brief 등록 줄의 공장 자리를 공장으로 바꿉니다 — 기본 공장 표지면 인자 없이 만드는 공장, 그 밖에는 받은 함수(갈무리 없는 람다)다. */
-        template <class T>
-        constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineDefaultSubsystemFactory ) noexcept
-        {
-            return &EngineRegistrationOps<T>::emplace;
-        }
-        template <class T>
-        constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineSubsystemFactory pfnFactory ) noexcept
-        {
-            return pfnFactory;
-        }
 
         /**
          * @brief 등록 줄 형식 @p T 의 할당 용도입니다 — 서브시스템이면 그 형식의 `kSubsystemMemoryTag`, 인터페이스만 거는 줄(서브시스템이 아닌 창구)은 `Subsystem` 기본값과 같은 EngineMisc 다.
@@ -369,12 +360,12 @@ namespace sw
  *     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
  * @endcode
  */
-#define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                            \
-    static_assert( ::sw::kSubsystemLifetimeConsistent<Type>,                                                                                                                    \
-                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" ); \
-    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                 \
-    {                                                                                                                                                                           \
-        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                \
-            ::sw::engine::makeEngineSubsystemFactory<Type>( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
+#define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                                    \
+    static_assert( ::sw::kSubsystemLifetimeConsistent<Type>,                                                                                                                            \
+                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" );         \
+    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                         \
+    {                                                                                                                                                                                   \
+        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                        \
+            ::sw::engine::EngineRegistrationOps<Type>::makeFactory( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
     }
 // NOLINTEND(bugprone-macro-parentheses)

@@ -1616,7 +1616,7 @@ namespace sw
             float32& getOutputValue( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
 
         private:
-            static constexpr auto kArrOutputPin = makeKeyedEnumTable<OutputPin, RigOutputPin>( {
+            static constexpr auto kArrOutputPin = EnumArray<OutputPin, RigOutputPin>::makeKeyed( {
                 {OutputPin::PelvisOffset,     { "pelvis_offset" }},
                 {    OutputPin::FootLift,         { "foot_lift" }},
                 {  OutputPin::GroundHits,       { "ground_hits" }},

@@ -334,7 +334,7 @@ static float CommonMath::computeInterleavedGradientNoise( float2 pixel )
 }
 
 // ------------------------------------------------------------------------------
-// 6) 정점 입력 — **정본은 C++ 의 메시 정점 표(`constant::render::getMeshVertexAttributes`)다.** location 은 표의 칸 번호와 같다.
+// 6) 정점 입력 — **정본은 C++ 의 메시 정점 표(`constant::render::MeshVertexTable::getMeshVertexAttributes`)다.** location 은 표의 칸 번호와 같다.
 // ------------------------------------------------------------------------------
 // DX 는 시맨틱 이름으로 묶지만 Vulkan·OpenGL 은 location 으로 묶는다. location 을 `SW_VK_LOCATION` 으로 **명시**한다 — 선언 순서로 매기게 두면
 // 중간 속성을 빼는 순간 그 뒤가 한 칸씩 당겨져 색을 읽으려던 셰이더가 노멀을 읽는다(DX 에서는 멀쩡하고 그 둘에서만 조용히 틀린다).

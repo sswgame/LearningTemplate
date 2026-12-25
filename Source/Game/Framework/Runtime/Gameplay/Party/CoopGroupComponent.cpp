@@ -101,7 +101,7 @@ namespace sw
     {
         const AIStimulusSourceComponent* const pSelf  = self.getComponent<AIStimulusSourceComponent>();
         const AIStimulusSourceComponent* const pOther = other.getComponent<AIStimulusSourceComponent>();
-        return pSelf != nullptr && pOther != nullptr && isFriendlyTeam( pSelf->getTeam(), pOther->getTeam() );
+        return pSelf != nullptr && pOther != nullptr && TeamAttitudeInfo::isFriendlyTeam( pSelf->getTeam(), pOther->getTeam() );
     }
 
     bool CoopGroupComponent::placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target )

@@ -22,7 +22,7 @@ namespace sw::editor
             /** @brief 오버라이드를 볼 프리팹 인스턴스 — 메인 씬에 놓인 인스턴스다(언리얼 레벨의 프리팹 · 블루프린트 인스턴스 패널처럼 레벨 선택). */
             static GameObject* getPrefabTargetInstance()
             {
-                return editor::getMainSceneSelection().getPrimaryObject();
+                return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
             }
         };
     } // namespace

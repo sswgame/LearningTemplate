@@ -1,4 +1,4 @@
-// resolveRHIDiagnosticSwitch — EngineConfig `_rhi` 의 진단 칸(`_validationLayer` · `_dred`)이 기본값이고 시작 인자(`-rhi-validation` · `-rhi-dred`, `=0` 은 끔)가 이긴다. 값이 없으면 짐작하지 않고 오류다.
+// RHIDiagnosticSwitches::resolveSwitch — EngineConfig `_rhi` 의 진단 칸(`_validationLayer` · `_dred`)이 기본값이고 시작 인자(`-rhi-validation` · `-rhi-dred`, `=0` 은 끔)가 이긴다. 값이 없으면 짐작하지 않고 오류다.
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
@@ -27,7 +27,7 @@ namespace
     /** @brief 검증 층 칸을 @p configValue · @p build 로 풉니다(값이 있다고 단언한다). */
     bool resolveValidation( RHIDiagnosticSwitch configValue, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
-        const expected<bool> result = resolveRHIDiagnosticSwitch( configValue, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
+        const expected<bool> result = RHIDiagnosticSwitches::resolveSwitch( configValue, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
         SW_EXPECT_TRUE( result.has_value() );
         return result.has_value() && *result;
     }
@@ -68,7 +68,7 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, EachSwitchReadsItsOwnArgument )
 {
     CommandLine commandLine;
     parseDiagnosticCommandLine( commandLine, "-rhi-dred" );
-    const expected<bool> dred = resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), &commandLine, RHIDiagnosticBuild::Shipping );
+    const expected<bool> dred = RHIDiagnosticSwitches::resolveSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), &commandLine, RHIDiagnosticBuild::Shipping );
     SW_EXPECT_TRUE( dred.has_value() && *dred );
     SW_EXPECT_FALSE( resolveValidation( RHIDiagnosticSwitch::DebugBuildOnly, &commandLine, RHIDiagnosticBuild::Release ) );
 }
@@ -78,12 +78,12 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, BreadcrumbsArgumentDecidesAtStartup )
 {
     CommandLine commandLineOff;
     parseDiagnosticCommandLine( commandLineOff, "-rhi-breadcrumbs=0" );
-    const expected<bool> off = resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), &commandLineOff, RHIDiagnosticBuild::Release );
+    const expected<bool> off = RHIDiagnosticSwitches::resolveSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), &commandLineOff, RHIDiagnosticBuild::Release );
     SW_EXPECT_TRUE( off.has_value() && *off == false );
 
     CommandLine commandLineOn;
     parseDiagnosticCommandLine( commandLineOn, "-rhi-breadcrumbs" );
-    const expected<bool> on = resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), &commandLineOn, RHIDiagnosticBuild::Shipping );
+    const expected<bool> on = RHIDiagnosticSwitches::resolveSwitch( RHIDiagnosticSwitch::NonShippingOnly, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), &commandLineOn, RHIDiagnosticBuild::Shipping );
     SW_EXPECT_TRUE( on.has_value() && *on );
     SW_EXPECT_TRUE( resolveValidation( RHIDiagnosticSwitch::DebugBuildOnly, &commandLineOn, RHIDiagnosticBuild::Debug ) );
 }
@@ -93,7 +93,7 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, MissingConfigValueIsAnError )
 {
     CommandLine commandLine;
     parseDiagnosticCommandLine( commandLine, "-rhi-dred" );
-    const expected<bool> result = resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch::None, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), &commandLine, RHIDiagnosticBuild::Debug );
+    const expected<bool> result = RHIDiagnosticSwitches::resolveSwitch( RHIDiagnosticSwitch::None, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), &commandLine, RHIDiagnosticBuild::Debug );
     SW_EXPECT_FALSE( result.has_value() );
     SW_EXPECT_TRUE( result.error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( result.error().detail() == "rhi-dred" );
@@ -112,18 +112,18 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, SwitchSetDropsValidationLayerInShipping )
     config._dred            = RHIDiagnosticSwitch::On;
     config._gpuBreadcrumbs  = RHIDiagnosticSwitch::Off;
 
-    const expected<RHIDiagnosticSwitches> shipping = resolveRHIDiagnosticSwitches( config, &commandLine, RHIDiagnosticBuild::Shipping );
+    const expected<RHIDiagnosticSwitches> shipping = RHIDiagnosticSwitches::resolve( config, &commandLine, RHIDiagnosticBuild::Shipping );
     SW_REQUIRE_TRUE( shipping.has_value() );
     SW_EXPECT_FALSE( shipping->_bValidationLayer );
     SW_EXPECT_TRUE( shipping->_bDRED );
     SW_EXPECT_FALSE( shipping->_bGPUBreadcrumbs );
 
-    const expected<RHIDiagnosticSwitches> release = resolveRHIDiagnosticSwitches( config, &commandLine, RHIDiagnosticBuild::Release );
+    const expected<RHIDiagnosticSwitches> release = RHIDiagnosticSwitches::resolve( config, &commandLine, RHIDiagnosticBuild::Release );
     SW_REQUIRE_TRUE( release.has_value() );
     SW_EXPECT_TRUE( release->_bValidationLayer );
 
     config._gpuBreadcrumbs                      = RHIDiagnosticSwitch::None;
-    const expected<RHIDiagnosticSwitches> unset = resolveRHIDiagnosticSwitches( config, &commandLine, RHIDiagnosticBuild::Release );
+    const expected<RHIDiagnosticSwitches> unset = RHIDiagnosticSwitches::resolve( config, &commandLine, RHIDiagnosticBuild::Release );
     SW_EXPECT_FALSE( unset.has_value() );
     SW_EXPECT_TRUE( unset.has_value() == false && unset.error().detail() == "rhi-breadcrumbs" );
 }

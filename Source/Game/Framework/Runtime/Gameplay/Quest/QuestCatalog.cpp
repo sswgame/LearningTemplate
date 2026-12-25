@@ -48,7 +48,7 @@ namespace sw
         }
 
         /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = makeKeyedEnumTable<QuestTrackedObjectiveKind, bool>( {
+        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveKind, bool>::makeKeyed( {
             {  QuestTrackedObjectiveKind::Defeat,  true},
             {QuestTrackedObjectiveKind::Interact, false},
             {     QuestTrackedObjectiveKind::Cue, false},
@@ -57,10 +57,10 @@ namespace sw
 
     hashed_string QuestObjective::getCountedKindName( QuestTrackedObjectiveKind kind )
     {
-        const EnumInfo* const pInfo = findEnumInfo<QuestTrackedObjectiveKind>();
+        const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveKind>();
         if ( pInfo == nullptr )
         {
-            reportEnumInfoMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            EnumNameCache::reportEnumInfoMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
             return hashed_string{};
         }
         return pInfo->getNameByValue( static_cast<int64>( kind ) );

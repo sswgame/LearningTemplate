@@ -527,7 +527,7 @@ namespace sw
 
     void StressTestScene::despawn()
     {
-        Scene* const       pScene       = game::findActiveScene();
+        Scene* const       pScene       = game::ActiveSceneUtil::findActiveScene();
         GameObjectManager* pObjects     = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         uint32             removedCount = 0;
         if ( pObjects != nullptr )
@@ -1573,7 +1573,7 @@ namespace sw
 
     void StressTestScene::refreshFraming()
     {
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr )
             return;
         applyFraming( pScene, _framingMode );
@@ -1686,7 +1686,7 @@ namespace sw
 
         // 큐브는 씬이 소유합니다. 여기에는 핸들만 있으므로 씬이 통째로 바뀌어도(상태 복원) 해제된 주소를
         // 건드릴 수 없습니다. 핸들로 찾은 결과가 nullptr 이면 그 큐브는 이미 없는 것입니다.
-        Scene* const       pScene   = game::findActiveScene();
+        Scene* const       pScene   = game::ActiveSceneUtil::findActiveScene();
         GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
             return;

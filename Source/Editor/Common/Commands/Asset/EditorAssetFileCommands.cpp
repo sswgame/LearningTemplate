@@ -710,7 +710,7 @@ namespace sw::editor
         const IEditorPanelSubsystem* const pPanelSubsystem = editor::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
         if ( pPanelSubsystem != nullptr )
             pPanelSubsystem->collectOpenDocuments( outList );
-        const Scene* const pScene = editor::getActiveScene();
+        const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return;
         const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();

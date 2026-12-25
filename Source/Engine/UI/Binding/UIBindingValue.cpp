@@ -136,7 +136,7 @@ namespace sw
         };
         static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrKindOps ) == UIBindingValueInternal::kKindCount, "kind table must have one row per ReflectBuiltinKind" );
         // 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다
-        static_assert( isEnumKeyedTableOrdered( UIBindingValueInternal::kArrKindOps, &UIBindingValueInternal::KindOps::kind ), "kind table rows must follow the ReflectBuiltinKind value order" );
+        static_assert( EnumTableUtil::isEnumKeyedTableOrdered( UIBindingValueInternal::kArrKindOps, &UIBindingValueInternal::KindOps::kind ), "kind table rows must follow the ReflectBuiltinKind value order" );
     } // namespace
 
     UIBindingValue UIBindingValue::makeBool( bool bValue )

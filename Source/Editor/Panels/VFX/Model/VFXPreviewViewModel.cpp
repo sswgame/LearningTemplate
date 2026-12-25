@@ -183,7 +183,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::hasTarget( Scene* pScene ) const
     {
-        return findObjectInScene( pScene, _target.getObject() ) != nullptr;
+        return EditorSceneUtil::findObjectInScene( pScene, _target.getObject() ) != nullptr;
     }
 
     void VFXPreviewViewModel::syncPlayback( Scene* pScene, float32 frameDeltaSeconds )
@@ -203,7 +203,7 @@ namespace sw::editor
         const GameObjectManager* pObjects   = Scene::findObjectManager( pScene );
         const float32            sceneScale = pObjects != nullptr ? pObjects->getTimeClocks().computeScale( SceneTimeClocks::kWorldClock ) : 1.0f;
         _orbitAngle += frameDeltaSeconds * sceneScale * kTargetOrbitSpeed;
-        GameObject*     pTarget = findObjectInScene( pScene, _target.getObject() );
+        GameObject*     pTarget = EditorSceneUtil::findObjectInScene( pScene, _target.getObject() );
         SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot != nullptr )
             pRoot->setLocalPosition( computeOrbitPosition( _orbitAngle ) );
@@ -295,7 +295,7 @@ namespace sw::editor
 
     void VFXPreviewViewModel::populateScene( Scene& scene )
     {
-        GameObject* pSubject = editor::spawnPreviewSubject( scene );
+        GameObject* pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         if ( pSubject != nullptr )
             (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
         _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
@@ -306,7 +306,7 @@ namespace sw::editor
 
     VFXComponent* VFXPreviewViewModel::findSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = findObjectInScene( pScene, _subject );
+        GameObject* pSubject = EditorSceneUtil::findObjectInScene( pScene, _subject );
         return pSubject != nullptr ? pSubject->getComponent<VFXComponent>() : nullptr;
     }
 

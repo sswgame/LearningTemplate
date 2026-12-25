@@ -120,30 +120,34 @@ namespace sw
             }
         };
 
-        template <class... TInterface>
-        constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
+        /** @brief 선언한 형식 목록에서 제공 키트의 이름 배열을 짓습니다. */
+        struct KitNameUtil
         {
-            KitNameList<sizeof...( TInterface ) + 1> names{};
-            ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
-            return names;
-        }
+            template <class... TInterface>
+            static constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
+            {
+                KitNameList<sizeof...( TInterface ) + 1> names{};
+                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
+                return names;
+            }
+
+            /** @brief 선택 형식의 제공 키트 뒤에 구현 형식마다 그 제공 키트 목록을 이어 붙인 배열입니다. 둘 다 설정에 있을 때만 먼저 선다. */
+            template <class... TOptional, class... TImplementation>
+            static constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
+            {
+                constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
+                KitNameList<kCapacity> names{};
+                ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
+                ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
+                return names;
+            }
+        };
 
         template <class... TInterface>
-        inline constexpr KitNameList<sizeof...( TInterface ) + 1> kMultiServerKitNames = makeMultiServerKitNames<TInterface...>();
-
-        /** @brief 선택 형식의 제공 키트 뒤에 구현 형식마다 그 제공 키트 목록을 이어 붙인 배열입니다. 둘 다 설정에 있을 때만 먼저 선다. */
-        template <class... TOptional, class... TImplementation>
-        constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
-        {
-            constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
-            KitNameList<kCapacity> names{};
-            ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
-            ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
-            return names;
-        }
+        inline constexpr KitNameList<sizeof...( TInterface ) + 1> kMultiServerKitNames = KitNameUtil::makeMultiServerKitNames<TInterface...>();
 
         template <class TOptional, class TImplementationList>
-        inline constexpr auto kOptionalKitNames = makeOptionalKitNames( TOptional{}, TImplementationList{} );
+        inline constexpr auto kOptionalKitNames = KitNameUtil::makeOptionalKitNames( TOptional{}, TImplementationList{} );
     } // namespace internal
 
     /** @brief 키트가 받는 서버 조립의 문맥입니다. 런타임이 채우는 기반 칸과 키트끼리 인터페이스를 거는 지역 범위가 있습니다. 포인터는 모두 빌려 쓰며 키트보다 오래 삽니다. */

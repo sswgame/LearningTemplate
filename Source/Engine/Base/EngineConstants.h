@@ -172,7 +172,7 @@ namespace sw
     /**
      * @brief 두 값의 비교입니다. 리플렉션 열거(애니메이션 그래프 XML "op" · 머티리얼 · 파이프라인 XML 의 깊이 · 스텐실 비교가 이름으로 적는다)입니다.
      * @details 조건식 · 애니메이션 전이 · 행동 트리 블랙보드 조건과 GPU 깊이 · 스텐실 비교가 같은 열거를 쓴다. 유니티 `UnityEngine.Rendering.CompareFunction` 이 깊이 · 스텐실 ·
-     *          셰이더 속성에 한 열거인 자리다. 열거자 순서는 Vulkan `VkCompareOp` · D3D `D3D12_COMPARISON_FUNC`(1 부터) 순서다. 백엔드 표는 `makeKeyedEnumTable` 이라
+     *          셰이더 속성에 한 열거인 자리다. 열거자 순서는 Vulkan `VkCompareOp` · D3D `D3D12_COMPARISON_FUNC`(1 부터) 순서다. 백엔드 표는 `EnumArray::makeKeyed` 이라
      *          순서가 틀려도 컴파일이 잡는다.
      */
     ENUM()

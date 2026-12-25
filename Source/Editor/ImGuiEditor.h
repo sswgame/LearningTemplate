@@ -110,7 +110,7 @@ namespace sw::editor
         void stopSimulation();
         /** @brief 월드 틱 뒤에 Step 을 소비합니다. */
         void onHostFrameEnd();
-        /** @brief 앱이 끝나는 중입니다. 에디터 백그라운드 잡에게 종료 신호를 올립니다(`requestEditorBackgroundStop`, 종료 대기 앞에서 한 번). */
+        /** @brief 앱이 끝나는 중입니다. 에디터 백그라운드 잡에게 종료 신호를 올립니다(`EditorBackgroundJobSubsystem::requestStop`, 종료 대기 앞에서 한 번). */
         void requestBackgroundStop();
 
     private:

@@ -39,9 +39,12 @@ namespace sw
      *          돌리 곡선은 프리셋에서 다시 만드는 파생이라 싣지 않는다(`_bDollyPathBuilt` 도 함께 빠져 처음 평가가 다시 짓는다).
      */
     REFLECT()
-    struct CameraModeState
+    struct SW_GAME_API CameraModeState
     {
         REFLECT_BODY();
+
+        /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
+        static float2 computeLookAngles( const float3& from, const float3& to );
 
         PROPERTY( Transient )
         SplinePath _dollyPath{}; ///< 돌리 레일 곡선. 처음 평가할 때 `<Dolly>` 의 점으로 한 번 만든다
@@ -122,6 +125,4 @@ namespace sw
         [[nodiscard]] SW_GAME_API static CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target );
     };
 
-    /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
-    SW_GAME_API float2 computeLookAngles( const float3& from, const float3& to );
 } // namespace sw

@@ -234,8 +234,8 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction{ "Snap to Ground" };                                                              // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        EditorTransaction         transaction{ "Snap to Ground" };                                                                               // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( listObject.empty() )
             return;
 
@@ -264,7 +264,7 @@ namespace sw::editor
     void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
-        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
         if ( listSel.size() < 2 )
             return;
 
@@ -309,7 +309,7 @@ namespace sw::editor
     void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
-        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).
         VectorUtil::removeIf( listSel, []( const GameObject* pGo )
         { return pGo->getPrimarySceneComponent() == nullptr; } );

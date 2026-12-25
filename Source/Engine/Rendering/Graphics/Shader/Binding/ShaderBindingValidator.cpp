@@ -62,7 +62,7 @@ namespace sw
                 GlNamespace   _glNamespace;
             };
 
-            static constexpr auto kArrBindingKindRow = makeKeyedEnumTable<ShaderBindingKind, BindingKindRow>( {
+            static constexpr auto kArrBindingKindRow = EnumArray<ShaderBindingKind, BindingKindRow>::makeKeyed( {
                 {    ShaderBindingKind::ConstantBuffer,  { RegisterClass::ConstantBuffer, GlNamespace::UniformBuffer }},
                 {           ShaderBindingKind::Texture,    { RegisterClass::ShaderResource, GlNamespace::TextureUnit }},
                 {           ShaderBindingKind::Sampler,           { RegisterClass::Sampler, GlNamespace::TextureUnit }},
@@ -84,7 +84,7 @@ namespace sw
             // SPIR-V 는 읽기/쓰기 구조버퍼를 구분하지 않으므로 t/u 범위 모두 StorageBuffer 를 받습니다.
             static constexpr uint32 kStorageKindMask = makeKindBit( ShaderBindingKind::StructuredBuffer ) | makeKindBit( ShaderBindingKind::RwStructuredBuffer );
 
-            static constexpr auto kArrRegisterClassRow = makeKeyedEnumTable<RegisterClass, RegisterClassRow>( {
+            static constexpr auto kArrRegisterClassRow = EnumArray<RegisterClass, RegisterClassRow>::makeKeyed( {
                 { RegisterClass::ConstantBuffer, { "b", shaderslot::kConstantBufferSlotCount, makeKindBit( ShaderBindingKind::ConstantBuffer ), shaderslot::vk::kBShift }},
                 { RegisterClass::ShaderResource,                                            { "t", shaderslot::kSRVSlotCount, kStorageKindMask, shaderslot::vk::kTShift }},
                 {RegisterClass::UnorderedAccess,                                     { "u", shaderslot::kComputeUAVSlotCount, kStorageKindMask, shaderslot::vk::kUShift }},
@@ -92,7 +92,7 @@ namespace sw
                 {          RegisterClass::Other,                                                                                                         { "?", 0, 0, 0 }},
             } );
 
-            static constexpr auto kArrGlNamespaceName = makeKeyedEnumTable<GlNamespace, const utf8*>( {
+            static constexpr auto kArrGlNamespaceName = EnumArray<GlNamespace, const utf8*>::makeKeyed( {
                 {GlNamespace::UniformBuffer,          "UBO"},
                 {  GlNamespace::TextureUnit, "texture unit"},
                 {GlNamespace::StorageBuffer,         "SSBO"},
@@ -123,7 +123,7 @@ namespace sw
 
             /**
              * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstants` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
-             *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
+             *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
              */
             static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
@@ -133,7 +133,7 @@ namespace sw
                         return EngineConstantInfo::getBuffer( constant ) == buffer;
                 }
                 shaderslot::BindlessIndexField indexField{};
-                return buffer == EngineConstantBuffer::Pass && shaderslot::tryParseBindlessIndexField( name, indexField );
+                return buffer == EngineConstantBuffer::Pass && shaderslot::BindlessIndexField::tryParse( name, indexField );
             }
 
             /**
@@ -811,7 +811,7 @@ namespace sw
             }
 
             /**
-             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
+             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::MeshVertexTable::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
              * @details DX 는 시맨틱 이름으로 묶어 순서가 달라도 맞지만, 두 백엔드는 선언 순서가 location 이라 중간 속성을
              *          빼먹으면 그 뒤가 한 칸씩 당겨진다(색을 읽으려다 노멀을 읽는다). 픽셀로는 늦게 드러난다.
              */
@@ -826,7 +826,7 @@ namespace sw
                     const string label = labelBuilder.toString();
                     if ( pAttribute == nullptr || input._semanticIndex != 0 )
                     {
-                        report( label, "정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 없는 정점 입력입니다 — 정점을 받는 셰이더는 VertexInput 을 쓸 것" );
+                        report( label, "정점 레이아웃 표(constant::render::MeshVertexTable::getMeshVertexAttributes)에 없는 정점 입력입니다 — 정점을 받는 셰이더는 VertexInput 을 쓸 것" );
                         continue;
                     }
                     const bool bLocationByDeclaration = _targetFormat == RHIBackend::Vulkan || _targetFormat == RHIBackend::OpenGL;

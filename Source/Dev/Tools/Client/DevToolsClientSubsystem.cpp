@@ -294,7 +294,7 @@ namespace sw
             static void applyMeshLODForce()
             {
                 const int32              forcedLOD = gv_meshLodForce;
-                GameObjectManager* const pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();

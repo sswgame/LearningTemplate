@@ -74,7 +74,7 @@ namespace sw
 
     optional<float32> RTSUnitViewComponent::findViewLagMax()
     {
-        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         if ( pManager == nullptr )
             return nullopt;
         float32 lagMax        = 0.0f;

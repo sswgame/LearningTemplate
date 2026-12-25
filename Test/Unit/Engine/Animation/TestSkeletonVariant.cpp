@@ -30,7 +30,7 @@ namespace
     struct SkeletonVariantTestUtil
     {
         /** @brief 부모 사슬 bone0 → bone1 → bone2 입니다(본마다 Y 로 1 m). */
-        static Skeleton makeBase() { return test::makeChainSkeleton( 3u ); }
+        static Skeleton makeBase() { return test::PlayableTestUtil::makeChainSkeleton( 3u ); }
 
         static SkeletonBoneOverride makeOverride( const utf8* pBone, float32 translationScale, RetargetTranslationMode mode )
         {
@@ -55,7 +55,7 @@ namespace
         {
             const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
-            SW_REQUIRE_TRUE( outClip.compressFrom( test::makeChainRawClip( skeleton, 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
+            SW_REQUIRE_TRUE( outClip.compressFrom( test::PlayableTestUtil::makeChainRawClip( skeleton, 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
         }
     };
 } // namespace
@@ -173,7 +173,7 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
 SW_TEST_CASE( SkeletonVariantTest, ClipRulesFollowTranslationMode )
 {
     using Util          = SkeletonVariantTestUtil;
-    const Skeleton base = test::makeChainSkeleton( 4u );
+    const Skeleton base = test::PlayableTestUtil::makeChainSkeleton( 4u );
 
     SkeletonVariant variant{};
     variant._pelvisBone = hashed_string( "bone1" );
@@ -249,7 +249,7 @@ SW_TEST_CASE( SkeletonVariantTest, ClipTracksMissingFromSkeletonAreReported )
     AnimationClip clip;
     Util::makeClip( Util::makeBase(), clip );
 
-    Skeleton                 shorter = test::makeChainSkeleton( 2u );
+    Skeleton                 shorter = test::PlayableTestUtil::makeChainSkeleton( 2u );
     vector<optional<uint32>> listTrackToBone;
     SW_EXPECT_LOG( "AnimationClip.TracksNotInSkeleton" );
     SW_EXPECT_FALSE( clip.makeTrackToBoneMap( shorter, listTrackToBone ) );

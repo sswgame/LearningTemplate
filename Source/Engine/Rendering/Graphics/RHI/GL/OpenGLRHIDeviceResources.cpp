@@ -50,7 +50,7 @@ namespace sw
             GLenum _pixelType;
         };
 
-        constexpr auto kArrFormatRow = makeKeyedEnumTable<RHIFormat, OpenGLFormatRow>( {
+        constexpr auto kArrFormatRow = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( {
             {       RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
             {       RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
             // half 는 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는

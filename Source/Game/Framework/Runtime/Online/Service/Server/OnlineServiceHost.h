@@ -235,7 +235,7 @@ namespace sw
         template <typename TMessages, typename TReply>
         bool respondReply( const NetRequestToken& token, const TReply& reply )
         {
-            return writeAndRespond<TMessages>( token, reply, isOnlineReplyRetryable( reply ) ? NetResponseRetention::Discard : NetResponseRetention::Keep );
+            return writeAndRespond<TMessages>( token, reply, OnlineReplyUtil::isOnlineReplyRetryable( reply ) ? NetResponseRetention::Discard : NetResponseRetention::Keep );
         }
         /** @brief 공통 오류로 응답합니다. 다시 시도할 오류(`OnlineError::isRetryable`)는 멱등 키가 있어도 기억하지 않습니다. */
         bool respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail = nullptr );

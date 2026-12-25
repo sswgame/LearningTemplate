@@ -138,7 +138,7 @@ namespace sw
     private:
         void writeLengthPrefixed( const uint8* pData, size_t byteCount )
         {
-            const optional<uint32> length = narrowLength<uint32>( byteCount );
+            const optional<uint32> length = WriteLimits::narrowLength<uint32>( byteCount );
             if ( length.has_value() == false )
             {
                 _bFailed = SW_TRUE;

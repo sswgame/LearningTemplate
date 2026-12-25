@@ -320,7 +320,7 @@ namespace sw
         NearestTracker<const ArenaUnitSnapshot*, NearestTie::Last> nearest( maxRange ); // 같은 거리면 목록에서 나중 쪽
         for ( const ArenaUnitSnapshot& candidate : _listUnitView )
         {
-            const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || isHostileTeam( pFrom->_team, candidate._team ) == false;
+            const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( pFrom->_team, candidate._team ) == false;
             if ( bNotHostileTarget )
                 continue;
             nearest.offer( float3::getDistance( pFrom->_position._value, candidate._position._value ), &candidate );
@@ -854,7 +854,7 @@ namespace sw
         GameModeComponent::onRegister( manager );
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
-            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( getGameEventChannel(), this );
+            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( GameEventUtil::getGameEventChannel(), this );
     }
 
     void ArenaGameModeComponent::onUnregister( GameObjectManager& manager )

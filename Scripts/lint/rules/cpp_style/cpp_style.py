@@ -89,6 +89,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름(전체 경로)의 블록이 둘이면 사이에 무엇이 있든 짚는다. `#if` 갈래는 블록
    안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/namespace_blocks.py`).
    블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
+33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
+   연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
+   `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 테스트 프레임워크처럼 헤더 전체가 자유 함수 어휘인 곳은 `경로|*` 다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -120,8 +123,9 @@ from lint.rules.cpp_style.member_shapes import (extract_header_property_defaults
 from lint.rules.cpp_style.statement_shapes import (find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems,
                                                    find_if_init_problems, find_long_condition_problems, find_loop_brace_problems,
                                                    find_range_check_problems)
-from lint.rules.cpp_style.type_shapes import (find_multiple_base_problems, find_pass_key_base_problems, find_pure_interface_export_problems,
-                                              find_state_mutator_problems, find_static_owner_problems, find_std_member_problems)
+from lint.rules.cpp_style.type_shapes import (find_free_function_problems, find_multiple_base_problems, find_pass_key_base_problems,
+                                              find_pure_interface_export_problems, find_state_mutator_problems, find_static_owner_problems,
+                                              find_std_member_problems, FREE_FUNCTION)
 
 
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -440,7 +444,7 @@ def _find_split_namespace_problems(text: str, code: str, path: str) -> list[Find
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw · 헤더의 자유 함수"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
     caches_inspect = True   # 델리게이트 별칭처럼 저장소 전체가 정하는 판정은 evaluate 가 내고, inspect 는 파일 글만 본다
@@ -474,6 +478,7 @@ class CppStyleRule(LintRule):
             list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
         list_finding += find_static_owner_problems(code, file.path)
         list_finding += find_std_member_problems(code, file.path)
+        list_finding += find_free_function_problems(code, file.path)
         list_plain += _find_include_inside_brace_problems(file.text, code)
         list_plain += _find_file_tag_problems(file.text, file.path)
         list_plain += _find_shared_test_temp_problems(code, file.path)
@@ -502,9 +507,13 @@ class CppStyleRule(LintRule):
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION)
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
         delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
+
+        def is_allowed(section: str, key: str) -> bool:
+            """예외 표에 있는 자리인가. 자유 함수(규칙 33)는 헤더 전체(`경로|*`)도 받는다."""
+            return table.allows(section, key) or (section == FREE_FUNCTION and table.allows(section, f"{key.partition('|')[0]}|*"))
 
         def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""
@@ -513,7 +522,7 @@ class CppStyleRule(LintRule):
                 if section == DELEGATE_PENDING:
                     if message in delegate_names:
                         set_problem.add((line, DELEGATE_CREATE_MESSAGE))
-                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key)):
+                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and is_allowed(section, key)):
                     set_problem.add((line, message))
             return sorted(set_problem)
 
@@ -535,6 +544,10 @@ class CppStyleRule(LintRule):
         nested = "namespace sw\n{\n    namespace internal\n    {\n    } // namespace internal\n    class A;\n    namespace internal\n    {\n    } // namespace internal\n} // namespace sw\n"
         assert split_lines(nested) == [7], "a reopened inner block is flagged"
         assert split_lines(split.replace("sw\n{\n    class B", "sw::editor\n{\n    class B")) == [], "another name passes"
+        free = ("namespace sw\n{\n    enum class Mode : uint8\n    {\n        A,\n    };\n    struct Foo\n    {\n        static void run();\n    };\n"
+                "    void reset( Foo& foo );\n    const utf8* toString( Mode mode );\n    bool isLit( Mode mode );\n} // namespace sw\n")
+        assert [key for *_, key in find_free_function_problems(free, "Source/X/A.h")] == ["Source/X/A.h|reset"], "only the free function on our type is flagged"
+        assert find_free_function_problems(free, "Source/X/A.cpp") == [], ".cpp free functions are not this rule's job"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
         assert [line for line, _ in find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"

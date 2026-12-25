@@ -727,7 +727,7 @@ namespace sw
 
     bool MechArenaSimulation::isEnemyTarget( int32 team, int32 other ) const
     {
-        return isTargetable( other ) && isHostileTeam( team, _listPilot[static_cast<size_t>( other )]._team );
+        return isTargetable( other ) && TeamAttitudeInfo::isHostileTeam( team, _listPilot[static_cast<size_t>( other )]._team );
     }
 
     float3 MechArenaSimulation::computeCenter( const MechPilot& pilot ) const
@@ -886,7 +886,7 @@ namespace sw
                 remaining.clear();
             }
             ++target._deaths;
-            if ( bAttacker && isHostileTeam( _listPilot[static_cast<size_t>( attacker )]._team, target._team ) )
+            if ( bAttacker && TeamAttitudeInfo::isHostileTeam( _listPilot[static_cast<size_t>( attacker )]._team, target._team ) )
                 ++_listPilot[static_cast<size_t>( attacker )]._kills;
             pushEvent( MechArenaEvent::Kind::Destroyed, victim, instigator, 0.0f, pVictimMech->_id );
             _match.reportKill( victimParticipant, attackerParticipant );

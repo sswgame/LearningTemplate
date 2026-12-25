@@ -62,7 +62,7 @@ namespace sw
                 const WalletComponent* const pWallet = findDebugTarget<WalletComponent>( writer );
                 if ( pWallet == nullptr )
                     return;
-                const GameStateComponent* const pWorld = GameStateComponent::findOpen( engine::findActiveObjectManager() );
+                const GameStateComponent* const pWorld = GameStateComponent::findOpen( engine::ActiveSceneUtil::findActiveObjectManager() );
                 const InventoryComponent* const pBag   = pWallet->getOwner().getComponent<InventoryComponent>();
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 if ( pWorld != nullptr )

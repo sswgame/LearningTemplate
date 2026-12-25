@@ -23,7 +23,7 @@ namespace sw
      * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 표면이 반사로 받는 빛입니다. 언리얼 Box Reflection Capture, 유니티 Reflection Probe 의 자리입니다.
      * @details 베이크(`ReflectionProbeCapture::captureProbes`, 에디터 `lighting.bakeReflectionProbes`)가 이 위치에서 면 여섯을 GPU 로 찍어 접고 거른 `.reflprobe` 를 쓰고 `_probeDataPath` 에 적는다.
      *          읽은 데이터의 찍은 위치가 지금 위치와 다르면(옮기고 다시 베이크하지 않았다) 쓰지 않고 오류를 남긴다 — 옛 자리의 반사를 새 자리에 비추지 않는다(폴백 없음).
-     *          셰이더 소비는 라이트 목록의 `SW_LIGHT_TYPE_REFLECTION_PROBE` 원소(그리드 항목)다(`collectSceneLights`). 상자 밖은 받지 않고, 경계 안쪽 `_blendDistance` 동안
+     *          셰이더 소비는 라이트 목록의 `SW_LIGHT_TYPE_REFLECTION_PROBE` 원소(그리드 항목)다(`GPULightBuffer::collectSceneLights`). 상자 밖은 받지 않고, 경계 안쪽 `_blendDistance` 동안
      *          앰비언트 반사로 섞여 사라진다. 상자에 닿는 점으로 반사 방향을 고친다(시차 보정, 셰이더 `LightData::sampleReflectionProbe`) — 상자가 방과 맞을수록 가까운 벽의 반사가 맞다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Reflection Probe", Tooltip = "Baked reflection of the surroundings for surfaces inside a box", Meta = "Icon=LightPoint, IconColor=Light" )

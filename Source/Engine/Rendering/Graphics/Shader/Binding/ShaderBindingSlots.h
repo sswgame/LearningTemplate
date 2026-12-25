@@ -318,7 +318,7 @@ namespace sw
          * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
-         *          표(`shaderslot::kEngineConstants`)의 줄이 이름과 함께 버퍼를 든다. 열거자를 더하고 줄을 빠뜨리면 표가 컴파일되지 않는다(`makeKeyedEnumTable`).
+         *          표(`shaderslot::kEngineConstants`)의 줄이 이름과 함께 버퍼를 든다. 열거자를 더하고 줄을 빠뜨리면 표가 컴파일되지 않는다(`EnumArray::makeKeyed`).
          */
         [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( EngineConstant constant );
     };
@@ -812,7 +812,7 @@ namespace sw
             const utf8* _pName;
             uint32      _slot;
         };
-        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = makeKeyedEnumTable<EngineConstantBuffer, EngineConstantBufferRow>( {
+        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = EnumArray<EngineConstantBuffer, EngineConstantBufferRow>::makeKeyed( {
             { EngineConstantBuffer::Pass,   { cbname::kPass, kPassConstantBuffer }},
             { EngineConstantBuffer::View,   { cbname::kView, kViewConstantBuffer }},
             {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
@@ -820,7 +820,7 @@ namespace sw
         /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
         {
-            return tryGetEnumIf( [name]( EngineConstantBuffer buffer )
+            return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
             { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
         }
 
@@ -838,7 +838,7 @@ namespace sw
             EngineConstantBuffer _buffer;
         };
         /** @brief 엔진 상수 칸의 셰이더 이름과 버퍼입니다(binding.hlsli 의 선언 이름 · 자리와 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
-        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = makeKeyedEnumTable<EngineConstant, EngineConstantRow>( {
+        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
             {                   EngineConstant::LightViewProj,                     { "g_LightViewProj", EngineConstantBuffer::Pass }},
             {                        EngineConstant::ViewProj,                          { "g_ViewProj", EngineConstantBuffer::View }},
             {                     EngineConstant::InvViewProj,                       { "g_InvViewProj", EngineConstantBuffer::View }},
@@ -965,7 +965,7 @@ namespace sw
         } );
 
         /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
-        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
+        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
             {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
             {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
             {    EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
@@ -1140,19 +1140,23 @@ namespace sw
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
         /** @brief SRV 띠의 버퍼 칸을 이어진 차례로 나열한 표입니다. 차례가 곧 띠의 번호이고, 띠 끝이 `kSRVSlotCount` 다(셰이더 `binding_slots.hlsli` 의 선언 차례). */
-        inline constexpr uint32      kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
-                                                           kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
-                                                           kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
-        [[nodiscard]] constexpr bool isSRVBandContiguous()
+        inline constexpr uint32 kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
+                                                      kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
+                                                      kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
+        /** @brief SRV 띠의 버퍼 칸이 `kArrSRVBandSlot` 차례로 이어지는지 컴파일 때 봅니다. */
+        struct SRVBandCheck
         {
-            for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+            [[nodiscard]] static constexpr bool isContiguous()
             {
-                if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
-                    return false;
+                for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+                {
+                    if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
+                        return false;
+                }
+                return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
             }
-            return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
-        }
-        static_assert( isSRVBandContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
+        };
+        static_assert( SRVBandCheck::isContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
@@ -1201,14 +1205,6 @@ namespace sw
             {
                 return kRWTextureNames[slot];
             }
-            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
-            [[nodiscard]] inline bool isRWTextureName( string_view name )
-            {
-                ComputeRWTextureSlot found{};
-                return tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
-                { return name == string_view( kRWTextureNames[slot] ); }, found );
-            }
-
             /**
              * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
@@ -1242,46 +1238,58 @@ namespace sw
                 EngineTexture,          ///< `_ordinal` 이 EngineTextureRole 이다
                 EngineStructuredBuffer, ///< `_ordinal` 이 EngineStructuredBuffer 이다
             };
+            /**
+             * @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다.
+             * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
+             */
+            [[nodiscard]] SW_API static bool tryParse( string_view fieldName, BindlessIndexField& outField );
+
             Source _source{ Source::EngineTexture };
             uint32 _ordinal{ 0 };
         };
 
-        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
         /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
         inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
         /// @brief 머티리얼 원소(`SW_MATERIAL_BEGIN`)의 채움 칸 이름은 `<앞말><번호>` 다. 셰이더는 binding.hlsli 의 `SW_MATERIAL_PADDING( n )` 으로만 적고, 앞말은 매크로 `kMaterialPaddingMacro` 의 값으로
-        ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
+        ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`ShaderFieldNameUtil::isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
         inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";
         inline constexpr const utf8* kMaterialPaddingMacro       = "SW_MATERIAL_PADDING_FIELD";
 
-        /** @brief 필드 @p fieldName 이 `SW_MATERIAL_PADDING` 이 지은 채움 칸(앞말 뒤에 십진 번호만 있다)이면 true 입니다. 채움 칸은 머티리얼 속성이 아니다. */
-        [[nodiscard]] inline bool isMaterialPaddingField( string_view fieldName )
+        /** @brief 셰이더 리플렉션이 준 선언 이름이 엔진이 지은 이름인지 봅니다. */
+        struct ShaderFieldNameUtil
         {
-            const size_t prefixSize = kMaterialPaddingFieldPrefix.size();
-            if ( fieldName.size() <= prefixSize || fieldName.substr( 0, prefixSize ) != kMaterialPaddingFieldPrefix )
-                return false;
-            for ( const utf8 letter : fieldName.substr( prefixSize ) )
+            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
+            [[nodiscard]] static bool isRWTextureName( string_view name )
             {
-                if ( CharUtil::isDigit( letter ) == false )
-                    return false;
+                ComputeRWTextureSlot found{};
+                return EnumTableUtil::tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
+                { return name == string_view( emulated::kRWTextureNames[slot] ); }, found );
             }
-            return true;
-        }
+
+            /** @brief 필드 @p fieldName 이 `SW_MATERIAL_PADDING` 이 지은 채움 칸(앞말 뒤에 십진 번호만 있다)이면 true 입니다. 채움 칸은 머티리얼 속성이 아니다. */
+            [[nodiscard]] static bool isMaterialPaddingField( string_view fieldName )
+            {
+                const size_t prefixSize = kMaterialPaddingFieldPrefix.size();
+                if ( fieldName.size() <= prefixSize || fieldName.substr( 0, prefixSize ) != kMaterialPaddingFieldPrefix )
+                    return false;
+                for ( const utf8 letter : fieldName.substr( prefixSize ) )
+                {
+                    if ( CharUtil::isDigit( letter ) == false )
+                        return false;
+                }
+                return true;
+            }
+        };
 
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
         {
-            return tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+            return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
             { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
         }
-
-        /**
-         * @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다.
-         * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
-         */
-        [[nodiscard]] SW_API bool tryParseBindlessIndexField( string_view fieldName, BindlessIndexField& outField );
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
         inline constexpr NumberedNameTable<StaticSampler> kStaticSamplerNames = NumberedNameTable<StaticSampler>::make( "g_SwSampler" );

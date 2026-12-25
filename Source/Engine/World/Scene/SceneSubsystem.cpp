@@ -385,7 +385,7 @@ namespace sw
         _loadHandle                    = _services._pTaskManager->emplaceTask(
             "SceneLoadAsync",
             SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubsystem::loadSceneAsyncJob ),
-            MakeTaskArgs( slot, string( path ), _asyncLoad->_stop.getToken() ) );
+            TaskArgs::make( slot, string( path ), _asyncLoad->_stop.getToken() ) );
 
         _services._pTaskManager->addToTaskGroup( _loadStage, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
         _loadHandle.submit();
@@ -1383,19 +1383,19 @@ namespace sw
 
     namespace engine
     {
-        GameObjectManager* findActiveObjectManager()
+        GameObjectManager* ActiveSceneUtil::findActiveObjectManager()
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
-        Scene* findActiveScene()
+        Scene* ActiveSceneUtil::findActiveScene()
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         }
 
-        GameObject* findActiveObject( const hashed_string& name )
+        GameObject* ActiveSceneUtil::findActiveObject( const hashed_string& name )
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;

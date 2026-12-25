@@ -39,7 +39,7 @@ namespace sw
 
             [[nodiscard]] static expected<SkirmishGameModeComponent*, DevCommandFailure> findDirector()
             {
-                GameObjectManager* const   pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const   pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 SkirmishGameModeComponent* pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
                     return DevCommandFailure::make( "skirmish: no skirmish director in the active scene" );

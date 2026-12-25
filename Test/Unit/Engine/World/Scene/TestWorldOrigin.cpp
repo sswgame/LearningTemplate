@@ -199,7 +199,7 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 {
     const test::ScopedScratchDomain domain;
-    const string                    inner = test::makeMinimalSceneXML( "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
+    const string                    inner = test::SceneXMLTestUtil::makeMinimalSceneXML( "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
                                                                                                   "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
     Scene scene{ "Origin" };

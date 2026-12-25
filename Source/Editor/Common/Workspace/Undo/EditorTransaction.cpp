@@ -99,7 +99,7 @@ namespace sw::editor
                 const GameObjectManager* pManager = object.getManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
                 {
                     const Scene* pScene = pSelection->getScene();
                     if ( pScene != nullptr && pScene->getObjectManager() == pManager )
@@ -134,7 +134,7 @@ namespace sw::editor
                 CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
                 if ( pGlobal != nullptr )
                     outListStack.push_back( pGlobal );
-                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
                 {
                     CommandStack* pStack = pSelection->findPreviewCommandStack();
                     if ( pStack != nullptr && pStack != pGlobal )

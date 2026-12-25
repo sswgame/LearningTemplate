@@ -52,7 +52,7 @@ namespace sw
         struct NetSessionSubsystemInternal
         {
             /** @brief 라우터 보류 시한의 시계(`NetMessageRouter::ClockFunction`) — 프레임 장벽으로 도는 동안은 엔진 시계다. */
-            static MonotonicNanoseconds readRunClock() { return engine::getRunPolicy().getClock().now(); }
+            static MonotonicNanoseconds readRunClock() { return DeterministicRunUtil::getRunPolicy().getClock().now(); }
 
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
@@ -556,7 +556,7 @@ namespace sw
             }
         }
         // 장벽으로 도는 동안은 `pollTransport` 가 엔진 시계로 갱신한다. 스레드를 띄우면 첫 갱신이 벽시계 시각을 연결에 찍어 두 시계가 섞인다
-        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
+        if ( DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr )
             return true;
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
@@ -715,7 +715,7 @@ namespace sw
 
     void NetSessionSubsystem::pollTransport()
     {
-        const DeterministicRunPolicy& policy = engine::getRunPolicy();
+        const DeterministicRunPolicy& policy = DeterministicRunUtil::getRunPolicy();
         if ( policy.getFrameBarrier() == nullptr )
             return;
         _router.setClock( &NetSessionSubsystemInternal::readRunClock );
@@ -993,7 +993,7 @@ namespace sw
         }
         vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
-        _digestComparer.update( engine::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
+        _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
@@ -1051,7 +1051,7 @@ namespace sw
         AssetDigestEntry entry;
         entry._assetID = std::move( *assetID );
         entry._hash    = body._hash;
-        if ( _digestComparer.addPeerLine( context._connectionID, entry, engine::getRunPolicy().getClock().now() ) == false )
+        if ( _digestComparer.addPeerLine( context._connectionID, entry, DeterministicRunUtil::getRunPolicy().getClock().now() ) == false )
         {
             SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# asset composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
             _peers.disconnect( context._connectionID, NetLinger::none() );

@@ -507,7 +507,7 @@ namespace sw
         };
 
         // `getTypeTraits` 가 열거자 값으로 줄을 고른다
-        static_assert( isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
+        static_assert( EnumTableUtil::isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
     } // namespace

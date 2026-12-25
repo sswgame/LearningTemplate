@@ -1025,7 +1025,7 @@ namespace sw::editor
                         listStaleResult.push_back( result );
                 }
                 vector<uint8> listStaleRemoved;
-                (void)engine::removePaths( listStaleResult, engine::PathRemovalKind::File, listStaleRemoved );
+                (void)engine::PathRemovalUtil::removePaths( listStaleResult, engine::PathRemovalKind::File, listStaleRemoved );
                 for ( size_t index = 0; index < listStaleResult.size(); ++index )
                 {
                     if ( listStaleRemoved[index] == SW_TRUE )
@@ -1302,7 +1302,7 @@ namespace sw::editor
             listMetaOwner.push_back( index );
         }
         vector<uint8> listMetaRemoved;
-        (void)engine::removePaths( listMeta, engine::PathRemovalKind::File, listMetaRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listMeta, engine::PathRemovalKind::File, listMetaRemoved );
         vector<uint8> listOK( listTarget.size(), SW_TRUE ); // 지워야 할 것이 없거나 지웠으면 SW_TRUE
         for ( size_t metaIndex = 0; metaIndex < listMeta.size(); ++metaIndex )
         {
@@ -1319,7 +1319,7 @@ namespace sw::editor
             listFileOwner.push_back( index );
         }
         vector<uint8> listFileRemoved;
-        (void)engine::removePaths( listFile, engine::PathRemovalKind::File, listFileRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::File, listFileRemoved );
         for ( size_t fileIndex = 0; fileIndex < listFile.size(); ++fileIndex )
         {
             if ( listFileRemoved[fileIndex] == SW_FALSE )

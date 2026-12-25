@@ -76,7 +76,7 @@ namespace
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
             SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
-            _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePEM );
+            _trustFile                                = test::OnlineEndpointTestUtil::writeScratchText( "store-trust.pem", settings._certificatePEM );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();
@@ -157,11 +157,11 @@ namespace
             NetPublicKey          publicKey;
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
             StringBuilder<constant::buffer::kMax4096> accountJSON;
-            accountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( googleKey ) );
+            accountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::OnlineEndpointTestUtil::escapeJSONText( googleKey ) );
             _googleAccountJSON = string( accountJSON.view() );
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
             SW_REQUIRE_TRUE( _appleSigner.make( security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
-            _appleRootFile = test::writeScratchText( "apple-root.pem", _appleSigner.getRootPEM() );
+            _appleRootFile = test::OnlineEndpointTestUtil::writeScratchText( "apple-root.pem", _appleSigner.getRootPEM() );
             _steamEnv      = make_unique<test::ScopedEnvironmentVariable>( kSteamEnv, kSteamKey );
             _googleEnv     = make_unique<test::ScopedEnvironmentVariable>( kGoogleEnv, _googleAccountJSON );
             _appleEnv      = make_unique<test::ScopedEnvironmentVariable>( kAppleEnv, _appleSigningKey );
@@ -187,7 +187,7 @@ namespace
             ]})",
                                       kSteamEnv, baseURL, kAppID, kGoogleEnv, baseURL, baseURL, kAppID, kAppleEnv, _appleRootFile, baseURL );
             const string text{ textBuilder.view() };
-            return test::writeScratchText( "receipts.json", text );
+            return test::OnlineEndpointTestUtil::writeScratchText( "receipts.json", text );
         }
     };
 
@@ -241,7 +241,7 @@ namespace
             uint64 ticket = 0;
             SW_EXPECT_TRUE( _registry.submitValidation( storeName, payload, kBuyer, WallClock::nowUnixMilliseconds(), ticket ) == ReceiptSubmitStatus::Submitted );
             vector<ReceiptValidationResult> listResult;
-            const bool                      bDone = test::pollUntil( [this]()
+            const bool                      bDone = test::OnlineEndpointTestUtil::pollUntil( [this]()
             { poll(); }, [this, &listResult]()
             {
                 _registry.pollCompletions( listResult );
@@ -288,7 +288,7 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, GoogleReachesTheEndpoint )
     task._deliveryKey = result._deliveryKey;
     SW_REQUIRE_TRUE( _registry.confirmDelivery( task, WallClock::nowUnixMilliseconds() ) );
     vector<ReceiptDeliveryResult> listServiceResult;
-    SW_REQUIRE_TRUE( test::pollUntil( [this]()
+    SW_REQUIRE_TRUE( test::OnlineEndpointTestUtil::pollUntil( [this]()
     { poll(); }, [this, &listServiceResult]()
     {
         _registry.pollDeliveryResults( listServiceResult );
@@ -344,13 +344,13 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     NetPublicKey          publicKey;
     SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
     StringBuilder<constant::buffer::kMax4096> googleAccountJSON;
-    googleAccountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( googleKey ) );
+    googleAccountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::OnlineEndpointTestUtil::escapeJSONText( googleKey ) );
     const test::ScopedEnvironmentVariable    googleEnv{ kGoogleEnv, googleAccountJSON.view() };
     const string                             baseURL = endpoint.makeBaseURL();
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
     const string providersFile =
-        test::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
+        test::OnlineEndpointTestUtil::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
 
     constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
@@ -384,7 +384,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
         const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( trustOption ), WallClock::nowUnixMilliseconds() );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
-    SW_REQUIRE_TRUE( test::pollUntil( [&rig, &endpoint]()
+    SW_REQUIRE_TRUE( test::OnlineEndpointTestUtil::pollUntil( [&rig, &endpoint]()
     {
         rig.updateAll( test::OnlineTestClock{ WallClock::nowUnixMilliseconds() }, 1 );
         endpoint._server.update();

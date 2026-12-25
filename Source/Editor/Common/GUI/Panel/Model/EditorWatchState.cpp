@@ -33,13 +33,13 @@ namespace sw::editor
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset, "", "감시 값 Editor.ReferenceCount · 미리보기 창의 DocumentIsWatchAsset 이 볼 에셋 (guid: 참조나 에셋 id, 시나리오용)" );
 
-    const EditorPanel* findWatchedPanel()
+    const EditorPanel* EditorWatchUtil::findWatchedPanel()
     {
         const EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
     }
 
-    optional<string> findWatchedAssetPath()
+    optional<string> EditorWatchUtil::findWatchedAssetPath()
     {
         expected<string> path = gv_editorWatchAsset.readPath();
         if ( path.has_value() )
@@ -49,21 +49,21 @@ namespace sw::editor
         return nullopt;
     }
 
-    GameObject* findPrimarySelectedObject()
+    GameObject* EditorWatchUtil::findPrimarySelectedObject()
     {
-        EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+        EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
         return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
     }
 
-    const GameObject* findWatchedObject()
+    const GameObject* EditorWatchUtil::findWatchedObject()
     {
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         return pManager != nullptr ? pManager->findGameObjectByName( hashed_string( gv_editorWatchObject.get().c_str() ) ) : nullptr;
     }
 
-    bool tryGetWatchedObjectLocalPosition( float3& outPosition )
+    bool EditorWatchUtil::tryGetWatchedObjectLocalPosition( float3& outPosition )
     {
-        const GameObject*     pObject = findWatchedObject();
+        const GameObject*     pObject = EditorWatchUtil::findWatchedObject();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )
             return false;
@@ -71,13 +71,13 @@ namespace sw::editor
         return true;
     }
 
-    uint64 findWatchedObjectID()
+    uint64 EditorWatchUtil::findWatchedObjectID()
     {
-        const GameObject* pObject = findWatchedObject();
+        const GameObject* pObject = EditorWatchUtil::findWatchedObject();
         return pObject != nullptr ? pObject->getObjectID() : 0;
     }
 
-    bool tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty )
+    bool EditorWatchUtil::tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty )
     {
         const string watchedProperty = gv_editorWatchProperty.get();
         string_view  typeName;
@@ -95,9 +95,9 @@ namespace sw::editor
         return true;
     }
 
-    bool tryGetSelectedObjectLocalRotation( float3& outRotation )
+    bool EditorWatchUtil::tryGetSelectedObjectLocalRotation( float3& outRotation )
     {
-        const GameObject*     pObject = findPrimarySelectedObject();
+        const GameObject*     pObject = EditorWatchUtil::findPrimarySelectedObject();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )
             return false;

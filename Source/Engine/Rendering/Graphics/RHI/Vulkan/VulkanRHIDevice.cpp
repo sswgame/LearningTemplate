@@ -739,14 +739,14 @@ namespace sw
             /**
              * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
              * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
-             *          열거자마다 줄이 있어야 컴파일된다(`makeKeyedEnumTable`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             *          열거자마다 줄이 있어야 컴파일된다(`EnumArray::makeKeyed`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
                 using Core                            = VkPhysicalDeviceFeatures;
                 using V11                             = VkPhysicalDeviceVulkan11Features;
                 using V12                             = VkPhysicalDeviceVulkan12Features;
-                static constexpr auto kArrFeatureSlot = makeKeyedEnumTable<RHIDeviceFeature, FeatureSlot>( {
+                static constexpr auto kArrFeatureSlot = EnumArray<RHIDeviceFeature, FeatureSlot>::makeKeyed( {
                     { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
                     { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
                     { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
@@ -3716,7 +3716,7 @@ namespace sw
         // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
         //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). 서술은 RHIStaticSamplerDesc.h 의 표다.
         {
-            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, VkSamplerAddressMode>( {
+            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, VkSamplerAddressMode>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          VK_SAMPLER_ADDRESS_MODE_REPEAT},
                 { RHISamplerAddress::Clamp,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT},

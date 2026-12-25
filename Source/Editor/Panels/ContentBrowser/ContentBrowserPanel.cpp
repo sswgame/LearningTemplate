@@ -156,7 +156,7 @@ namespace sw::editor
                 {
                     if ( panel.isReferenceIndexCurrent() == false )
                         return false;
-                    const optional<string> wanted = findWatchedAssetPath();
+                    const optional<string> wanted = EditorWatchUtil::findWatchedAssetPath();
                     if ( wanted.has_value() == false )
                         return false;
                     outValue = static_cast<float64>( panel.getReferenceIndex().countReferrerFiles( *wanted ) );

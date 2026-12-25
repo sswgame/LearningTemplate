@@ -35,9 +35,9 @@ namespace sw
         public:
             void* findInScope( uint64 typeHash ) const override
             {
-                if ( engine::isHostOnlySubsystem( typeHash ) )
+                if ( engine::EngineScopeUtil::isHostOnlySubsystem( typeHash ) )
                     return nullptr;
-                for ( const ISubsystemLocator* pScope = engine::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
+                for ( const ISubsystemLocator* pScope = engine::EngineScopeUtil::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
                 {
                     void* const pFound = pScope->findInScope( typeHash );
                     if ( pFound != nullptr )
@@ -74,13 +74,13 @@ namespace sw
             s_gameSubsystemState._pGameScope = pScope;
         }
 
-        SW_GAME_API Scene* findActiveScene()
+        Scene* ActiveSceneUtil::findActiveScene()
         {
             const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         }
 
-        SW_GAME_API GameObjectManager* findActiveObjectManager()
+        GameObjectManager* ActiveSceneUtil::findActiveObjectManager()
         {
             const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
@@ -92,7 +92,7 @@ namespace sw
             {
                 // 호스트가 게임 서비스를 묶지 않은 실행(쿠커 · 테스트 하네스 · 체인 단계 사이)은 엔진 범위를 보되, 묶인 게임 모듈과 같은 노출 규칙으로 거른다.
                 if ( s_gameSubsystemState._pHostSubsystems == nullptr )
-                    return engine::getEngineSubsystems() != nullptr ? &s_gameVisibleEngineLocator : nullptr;
+                    return engine::EngineScopeUtil::getEngineSubsystems() != nullptr ? &s_gameVisibleEngineLocator : nullptr;
                 return s_gameSubsystemState._pHostSubsystems;
             }
         } // namespace internal

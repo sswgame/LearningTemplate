@@ -17,7 +17,7 @@ namespace sw
         };
     } // namespace
 
-    uint32 computeVehicleLampFlags( const VehicleLampInput& input )
+    uint32 VehicleLampInput::computeVehicleLampFlags( const VehicleLampInput& input )
     {
         using Internal = VehicleLampInternal;
         uint32 flags   = 0;

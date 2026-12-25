@@ -7,7 +7,7 @@
 폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/Game/Framework/Kits/<묶음>/<이름>/`
   `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
-  Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletionUtil` 를 이미 쓴다
+  Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `TeamAttitudeInfo::isHostileTeam` · 체력 칸 + `DepletionUtil` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
   Editor/                      에디터 확장 `Game_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
   Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
@@ -48,7 +48,7 @@ def _make_manifest(name: str, kind: str, description: str, dependencies: list[st
 def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
     """
     판을 돌리는 디렉터 틀. 이웃 키트를 베껴 시작하면 팀 · 결과 · 체력을 저마다 다시 짜게 되므로, 틀이 정본을 이미 쓴다:
-    결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletionUtil`(실드 · 기절이 필요하면 `HealthStateMachine`).
+    결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `TeamAttitudeInfo::isHostileTeam`, 체력은 칸 + `DepletionUtil`(실드 · 기절이 필요하면 `HealthStateMachine`).
     """
     format_tag = (name.upper() + "GMGM")[:4]
     files: dict[str, str] = {}
@@ -56,7 +56,7 @@ def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
  * @file {name}GameModeComponent.h
  * @brief {name} 키트의 디렉터 — 판 한 번을 돌리고 결과로 미니게임을 끝냅니다.
  * @details 팀 · 결과 · 체력은 런타임 정본을 쓴다(언리얼 Lyra 의 `ULyraHealthComponent` · 팀 서브시스템 · `AGameModeBase::HasMatchEnded` 자리):
- *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletionUtil::take`.
+ *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `TeamAttitudeInfo::isHostileTeam`, 체력은 칸 + `DepletionUtil::take`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -146,7 +146,7 @@ namespace sw
 
     void {name}GameModeComponent::applyPlayerDamage( int32 attackerTeam, float32 amount )
     {{
-        if ( isAcceptingInput() == false || isHostileTeam( attackerTeam, _playerTeam ) == false )
+        if ( isAcceptingInput() == false || TeamAttitudeInfo::isHostileTeam( attackerTeam, _playerTeam ) == false )
             return;
         if ( DepletionUtil::take( _playerHealth, amount )._bDepleted == SW_TRUE )
             finishMatch( MatchResult::Lose );

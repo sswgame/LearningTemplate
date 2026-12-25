@@ -53,6 +53,18 @@ namespace sw
      */
     using MatchmakingServiceResult = OnlineServiceResult<MatchmakingResult>;
 
+    /** @brief 매칭의 상한 값들입니다. */
+    struct MatchmakingLimit
+    {
+        static constexpr int32 kMaxTeamCount   = 16;
+        static constexpr int32 kMaxTeamSize    = 16;
+        static constexpr int32 kMaxIDSize      = 32;
+        static constexpr int32 kMaxMemberCount = kMaxTeamCount * kMaxTeamSize; ///< 경기 하나의 인원 상한이며 경기에 든 티켓 수의 상한이다
+
+        /** @brief 모드 id 규칙(`[0-9a-z_]`, 1~32바이트)에 맞으면 true 입니다. 캐시 키와 버스 주제에 그대로 들어가기 때문입니다. */
+        SW_KIT_API static bool isValidMatchModeID( string_view modeID );
+    };
+
     /** @brief 파티와 로비의 상한 값들입니다. */
     struct PartyLobbyLimit
     {
@@ -231,18 +243,6 @@ namespace sw
         MatchTicket          _ticket{};
         int32                _team{ 0 };
     };
-
-    /** @brief 매칭의 상한 값들입니다. */
-    struct MatchmakingLimit
-    {
-        static constexpr int32 kMaxTeamCount   = 16;
-        static constexpr int32 kMaxTeamSize    = 16;
-        static constexpr int32 kMaxIDSize      = 32;
-        static constexpr int32 kMaxMemberCount = kMaxTeamCount * kMaxTeamSize; ///< 경기 하나의 인원 상한이며 경기에 든 티켓 수의 상한이다
-    };
-
-    /** @brief 모드 id 규칙(`[0-9a-z_]`, 1~32바이트)에 맞으면 true 입니다. 캐시 키와 버스 주제에 그대로 들어가기 때문입니다. */
-    SW_KIT_API bool isValidMatchModeID( string_view modeID );
 
     /**
      * @brief 파티 하나의 스냅샷입니다. 캐시 기록, 알림, 응답이 같은 형식을 씁니다. 실력은 두지 않으며, 줄을 설 때 모드의 실력 통계(`_ratingStat`)를 `IAccountStatSource` 에서 읽습니다.

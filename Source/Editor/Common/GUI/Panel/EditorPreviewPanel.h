@@ -36,11 +36,11 @@ namespace sw::editor
      *            `populatePreviewScene` 을 한 번 부른다. 포커스가 바뀌면 초점 씬을 등록하거나 해제한다(Undo 스택은 문서 패널 기반의 것을 패널 관리자가 건다).
      *          - 뷰포트 위치에서 `drawPreviewViewport( size )` 를 부른다. 이 함수를 부른 프레임만 그리므로, 가려진 탭은 그리지 않는다.
      *          - 미리보기 씬의 오브젝트 편집은 거래(`EditorTransaction::recordModify` — 오브젝트의 씬으로 스택을 고른다)와 `getDocumentCommandStack` 으로 창의 스택(문서의 스택)에 남긴다. 창이 포커스일 때
-     *            Ctrl+Z 는 이 스택만 되돌리고(`editor::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
+     *            Ctrl+Z 는 이 스택만 되돌리고(`editor::EditorFocusUtil::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
      *            (되돌리기 어려운 결정 4). 문서 텍스트 편집(`DocumentEditRecorder`)도 이 스택에 남는다(`getDocumentCommandStack`, 감사 P0-2) —
      *            창에 포커스를 둔 Ctrl+Z 가 그 편집을 되돌리고, 창을 닫으면(`releasePreview`) 씬 편집과 함께 버린다.
      *          - 선택은 창마다 따로 있다(`getPreviewSelection`, 이 창의 씬과 스택에 묶인 `EditorSelectionSubsystem`). 창이 포커스를 얻거나 선택이 바뀌면
-     *            인스펙터가 그 선택을 대상으로 삼는다(`editor::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
+     *            인스펙터가 그 선택을 대상으로 삼는다(`editor::EditorFocusUtil::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
      *            이 창의 스택에 남는다. `EditorTransaction` 이 오브젝트가 있는 씬으로 스택을 고르기 때문이다.
      *          - 미저장은 창 스택의 판 번호가 저장 지점과 다른 것이다(`EditorDocumentPanelBase::isDocumentDirty`). 그래서 파생 창이 미리보기 씬 편집을
      *            따로 알릴 필요가 없다. 저장 경로 밖에서 문서를 쓰면 `clearDocumentDirty`, 문서를 다시 만들면 `resetDocumentHistory` 를 부른다.
@@ -73,7 +73,7 @@ namespace sw::editor
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
         /**
          * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(`guid:` 참조나 에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
-         *        `guid:` 를 풀지 못하면 false 입니다(값 없음, `findWatchedAssetPath`).
+         *        `guid:` 를 풀지 못하면 false 입니다(값 없음, `EditorWatchUtil::findWatchedAssetPath`).
          */
         [[nodiscard]] bool tryGetDocumentIsWatchAsset( float64& outValue ) const;
 

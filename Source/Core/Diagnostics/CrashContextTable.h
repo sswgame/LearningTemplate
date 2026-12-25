@@ -88,7 +88,7 @@ namespace sw
         }
 
     private:
-        static constexpr auto kArrKeyName = makeKeyedEnumTable<CrashContextKey, const utf8*>( {
+        static constexpr auto kArrKeyName = EnumArray<CrashContextKey, const utf8*>::makeKeyed( {
             {             CrashContextKey::LogFile,                 "LogFile"},
             {               CrashContextKey::Build,                   "Build"},
             {            CrashContextKey::Platform,                "Platform"},

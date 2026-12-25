@@ -500,13 +500,6 @@ namespace sw
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 
-    /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
-    inline const hashed_string& getSwapchainOutputName()
-    {
-        static const hashed_string s_name{ kSwapchainOutputName };
-        return s_name;
-    }
-
     /**
      * @enum RenderHistoryBlend
      * @brief 기록 첨부(`RenderPassAttachment::_history`)를 쓰는 패스가 지난 기록을 섞는 방식입니다. 사진 앞 정착이 어느 조건으로 그 기록을 기다리는지가 이것으로 정해진다.
@@ -688,6 +681,13 @@ namespace sw
     struct SW_API RenderGraphPassDesc : public FixedRenderState
     {
         REFLECT_BODY();
+
+        /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
+        static const hashed_string& getSwapchainOutputName()
+        {
+            static const hashed_string s_name{ kSwapchainOutputName };
+            return s_name;
+        }
 
         /// 패스 이름입니다. 그래프 노드 · PSO 의 열쇠와 같은 형식이라(대소문자 무시) 프레임마다 intern 하지 않고, 로그 · GPU 표지 · 프로파일 구간은 적은 철자(`c_str` · `view`)를 그대로 쓴다.
         PROPERTY( Required, InheritKey )

@@ -8,7 +8,7 @@ namespace sw
 {
     const utf8* toString( AdminRole role )
     {
-        static constexpr auto kArrName = makeKeyedEnumTable<AdminRole, const utf8*>( {
+        static constexpr auto kArrName = EnumArray<AdminRole, const utf8*>::makeKeyed( {
             {    AdminRole::None,     "none"},
             {  AdminRole::Viewer,   "viewer"},
             { AdminRole::Support,  "support"},

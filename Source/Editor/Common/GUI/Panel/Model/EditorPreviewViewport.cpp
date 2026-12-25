@@ -296,12 +296,12 @@ namespace sw::editor
 
     bool EditorPreviewViewport::hasFloor() const
     {
-        return findObjectInScene( _pScene, _floor ) != nullptr;
+        return EditorSceneUtil::findObjectInScene( _pScene, _floor ) != nullptr;
     }
 
     void EditorPreviewViewport::setFloorVisible( bool bVisible )
     {
-        GameObject* pFloor = findObjectInScene( _pScene, _floor );
+        GameObject* pFloor = EditorSceneUtil::findObjectInScene( _pScene, _floor );
         if ( pFloor != nullptr && pFloor->isActiveSelf() != bVisible )
             pFloor->setActive( bVisible );
     }

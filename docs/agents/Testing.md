@@ -16,7 +16,7 @@
 
 ## 시나리오
 
-- 여러 프로세스 시나리오도 고정 프레임 시간으로 돈다. 벽시계를 따라가게 만드는 선언은 없고, 세션 스크립트의 프레임 장벽(`Scripts/network_sessions/frame_barrier.py`, `MultiProcessSession( frame_barrier_paced=… )`)이 프로세스들의 시뮬레이션 시각을 맞춘다(사용자 결정 2026-12-24). 전용 서버 · 저장소 워커처럼 벽시계 일이 있는 세션은 `True`(벽시계보다 빠르지 않게), 앱 프로세스끼리면 `False`(전속)다. 게임 스레드에서 읽는 네트워크 시한은 `engine::getRunPolicy().getClock()` 을 쓴다(OS 시계를 직접 읽으면 장벽에서 선 시간이 시한에 든다). 장벽에서는 `<AdvanceSimulation>` · 그리지 않는 대기를 쓰지 않는다.
+- 여러 프로세스 시나리오도 고정 프레임 시간으로 돈다. 벽시계를 따라가게 만드는 선언은 없고, 세션 스크립트의 프레임 장벽(`Scripts/network_sessions/frame_barrier.py`, `MultiProcessSession( frame_barrier_paced=… )`)이 프로세스들의 시뮬레이션 시각을 맞춘다(사용자 결정 2026-12-24). 전용 서버 · 저장소 워커처럼 벽시계 일이 있는 세션은 `True`(벽시계보다 빠르지 않게), 앱 프로세스끼리면 `False`(전속)다. 게임 스레드에서 읽는 네트워크 시한은 `DeterministicRunUtil::getRunPolicy().getClock()` 을 쓴다(OS 시계를 직접 읽으면 장벽에서 선 시간이 시한에 든다). 장벽에서는 `<AdvanceSimulation>` · 그리지 않는 대기를 쓰지 않는다.
 - 골든 · `<Record>` 는 혼자 돈 실행에서만 기록하고 체인으로 검증한다.
 - 기다림은 `<WaitUntil>` · `<Expect watch>` 조건 대기로 한다. 짧은 고정 대기 · 시나리오마다 `gv_timeScale` 적기(그리지 않는 프레임의 배속은 실행기가 `gv_scenarioTimeScale` 로 한 번에 건다. 그리며 기다리는 구간만 [시나리오 README](../../Test/Integration/Scenario/README.md) "대기" 대로 감싼다) · 사진 수 줄이기 · 백엔드 함께 돌리기는 하지 않는다.
 - 새 시나리오의 시간 기준은 백엔드당 5 초(`py -3 -m Scripts verify-history report` 의 중앙값)다. 넘으면 씬 로드 · 고정 진행 · 그리는 대기 가운데 무엇이 드는지 재서 커밋 본문에 적는다. `<AdvanceSimulation>` 은 시간이 내용인 구간에만 그 길이만큼 쓰고, `render="true"` 는 그린 프레임을 읽는 단계가 있을 때만 쓴다(없으면 읽기 오류). 같은 씬을 여는 확인은 새 시나리오를 만들지 않고 있는 시나리오에 단계를 더한다.

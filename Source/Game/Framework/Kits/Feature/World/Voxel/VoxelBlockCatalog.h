@@ -60,8 +60,12 @@ namespace sw
     };
 
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */
-    struct VoxelCoord
+    struct SW_KIT_API VoxelCoord
     {
+
+        /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
+        static VoxelCoord getFaceOffset( VoxelFace face );
+
         int32 _x{ 0 };
         int32 _y{ 0 };
         int32 _z{ 0 };
@@ -76,9 +80,6 @@ namespace sw
         constexpr bool       operator!=( const VoxelCoord& other ) const { return ( *this == other ) == false; }
         constexpr VoxelCoord operator+( const VoxelCoord& other ) const { return VoxelCoord{ _x + other._x, _y + other._y, _z + other._z }; }
     };
-
-    /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
-    SW_KIT_API VoxelCoord getVoxelFaceOffset( VoxelFace face );
 
     /**
      * @brief 블록 한 종입니다.

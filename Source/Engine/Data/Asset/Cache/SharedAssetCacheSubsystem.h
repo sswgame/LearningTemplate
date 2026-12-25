@@ -217,7 +217,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, getAssetCacheReloadFunction<SharedAssetCache<AssetType>>() );
+            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, AssetCacheRegistrationUtil::getAssetCacheReloadFunction<SharedAssetCache<AssetType>>() );
             return _registration.isActive() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         /** @brief 레지스트리에서 내립니다. 쥔 쪽의 에셋은 그 `shared_ptr` 가 놓을 때까지 산다. */

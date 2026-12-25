@@ -26,7 +26,7 @@ from lint.rules.cpp_style.member_shapes import (PROPERTY_CTOR_PENDING, extract_h
                                                 find_property_ctor_problems, inspect_property_ctor_constants)
 from lint.rules.cpp_style.statement_shapes import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                                    find_loop_brace_problems, find_range_check_problems, find_statement_end)
-from lint.rules.cpp_style.type_shapes import find_pure_interface_export_problems  # noqa: E402
+from lint.rules.cpp_style.type_shapes import find_free_function_problems, find_pure_interface_export_problems  # noqa: E402
 
 HEADER = """REFLECT( Category = "Test" )
 class Turret
@@ -427,6 +427,26 @@ class ForwardDeclarationTest(unittest.TestCase):
         template = CATALOG.replace("class ModuleCatalog", "template <typename T>\nclass ModuleCatalog")
         self.assertEqual(_forward_candidates(self.LOADER.replace("{body}", "    void load( const ModuleCatalog<int32>& catalog );").replace("}}", "}"), template), [],
                          "클래스 템플릿은 `class X;` 로 앞 선언할 수 없다")
+
+
+class FreeFunctionTest(unittest.TestCase):
+    HEADER = "namespace sw\n{\n    enum class Mode : uint8\n    {\n        A,\n    };\n{body}\n} // namespace sw\n"
+
+    def names(self, body: str, path: str = "Source/X/A.h") -> list[str]:
+        return [key.partition("|")[2] for *_, key in find_free_function_problems(strip_code(self.HEADER.replace("{body}", body)), path)]
+
+    def test_free_functions_in_headers_are_flagged(self) -> None:
+        self.assertEqual(self.names("    SW_API void reset( Foo& foo );"), ["reset"])
+        self.assertEqual(self.names("    template <typename T>\n    inline T* find( const Foo& foo )\n    {\n        return nullptr;\n    }"), ["find"])
+        self.assertEqual(self.names("    inline void reset( Foo& foo ) {}", "Source/X/A.inl"), ["reset"])
+        self.assertEqual(self.names("    struct ModeInfo\n    {\n        int32 _x;\n    };\n    bool isLit( Mode mode );"), ["isLit"], "딸린 형식이 있는 열거는 그 형식의 멤버다")
+
+    def test_exempt_shapes_pass(self) -> None:
+        self.assertEqual(self.names("    struct Foo\n    {\n        static void run();\n        friend bool operator==( const Foo& a, const Foo& b );\n    };"), [])
+        self.assertEqual(self.names("    bool operator==( const Foo& a, const Foo& b );\n    string toString( const Foo& foo );\n    void swap( Foo& a, Foo& b );"), [])
+        self.assertEqual(self.names("    bool isLit( Mode mode );"), [], "딸린 형식이 없는 열거만의 함수")
+        self.assertEqual(self.names("    inline void Foo::run()\n    {\n    }", "Source/X/A.inl"), [], "멤버의 바깥 정의")
+        self.assertEqual(self.names("    void reset( Foo& foo );", "Source/X/A.cpp"), [], ".cpp 는 규칙 3 이 본다")
 
 
 if __name__ == "__main__":

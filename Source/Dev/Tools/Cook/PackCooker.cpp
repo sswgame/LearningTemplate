@@ -1460,7 +1460,7 @@ namespace sw
                 }
                 // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                (void)engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                (void)engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllGone = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -1615,7 +1615,7 @@ namespace sw
                 listOrphanPack.push_back( packOutputDir.join( domainFolder ).join( name ) );
             }
             vector<uint8> listPackRemoved;
-            (void)engine::removePaths( listOrphanPack, engine::PathRemovalKind::File, listPackRemoved );
+            (void)engine::PathRemovalUtil::removePaths( listOrphanPack, engine::PathRemovalKind::File, listPackRemoved );
             if ( VectorUtil::contains( listPackRemoved, static_cast<uint8>( SW_FALSE ) ) )
             {
                 bAllGone = false;

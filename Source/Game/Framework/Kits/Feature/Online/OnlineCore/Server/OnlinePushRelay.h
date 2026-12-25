@@ -80,7 +80,7 @@ namespace sw
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             const hashed_string pushEnum = typeFqn<TPushName>();
-            const utf8*         pName    = findEnumName( pushEnum, static_cast<int64>( pushName ) );
+            const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
             if ( pName == nullptr )
             {
                 recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );

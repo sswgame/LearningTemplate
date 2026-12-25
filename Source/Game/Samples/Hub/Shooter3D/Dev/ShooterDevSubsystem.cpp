@@ -86,7 +86,7 @@ namespace sw
 
             void update( GameSeconds deltaTime ) override
             {
-                GameObjectManager* const pManager = game::findActiveObjectManager();
+                GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 if ( gv_shooterMotionTrace.get().empty() )

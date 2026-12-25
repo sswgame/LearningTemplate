@@ -115,7 +115,7 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     SW_REQUIRE_NOT_NULL( pObjects );
     vector<GPULight>         listLight;
     LightProbeElementBuilder builder;
-    collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() ); // 면광원이 없으면 표도 없다(비용 0)
 
     GameObject* pObject = pObjects->createGameObject( hashed_string( "Panel" ) );
@@ -127,7 +127,7 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     pLight->setRadius( 5.0f );
     pLight->setTwoSided( true );
     pLight->setLocalPosition( float3{ 1.0f, 2.0f, 3.0f } );
-    collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), listLight.size() );
     const GPULight& light      = listLight[0];

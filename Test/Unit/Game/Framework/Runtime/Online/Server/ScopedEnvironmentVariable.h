@@ -34,46 +34,51 @@ namespace sw::test
     /** @brief 끝단 테스트가 실제 소켓을 기다리는 시한입니다. 넉넉히 두되 통과하는 케이스는 왕복만큼만 걸립니다. */
     inline constexpr Duration kEndpointTimeout = Duration::fromSeconds( 20 );
 
-    /**
-     * @brief @p isDone 이 참이 될 때까지 @p poll 를 돌립니다. 실제 소켓의 답은 시간이 들어 라운드 수로 셀 수 없습니다.
-     * @return 시한 안에 끝났으면 true 입니다.
-     */
-    template <typename TPoll, typename TDone>
-    [[nodiscard]] bool pollUntil( TPoll&& poll, TDone&& isDone )
+    /** @brief 실제 소켓을 쓰는 끝단 테스트의 기다리기와 설정 글 짓기입니다. */
+    struct OnlineEndpointTestUtil
     {
-        return waitUntil( [&poll, &isDone]()
+        /**
+         * @brief @p isDone 이 참이 될 때까지 @p poll 를 돌립니다. 실제 소켓의 답은 시간이 들어 라운드 수로 셀 수 없습니다.
+         * @return 시한 안에 끝났으면 true 입니다.
+         */
+        template <typename TPoll, typename TDone>
+        [[nodiscard]] static bool pollUntil( TPoll&& poll, TDone&& isDone )
         {
-            if ( isDone() )
-                return true;
-            poll();
-            return false;
-        }, kEndpointTimeout );
-    }
-
-    /** @brief 케이스 폴더에 글 파일 하나를 쓰고 절대 경로를 돌려줍니다(제공자 파일 · 신뢰 PEM). */
-    [[nodiscard]] inline string writeScratchText( string_view name, string_view text )
-    {
-        AbsolutePath path = makeScratchPath( name );
-        SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
-        return path.str();
-    }
-
-    /** @brief 글을 JSON 문자열 안에 넣을 수 있게 고칩니다(PEM 의 줄바꿈 · 경로의 역슬래시). */
-    [[nodiscard]] inline string escapeJSONText( string_view text )
-    {
-        string escaped;
-        escaped.reserve( text.size() );
-        for ( const utf8 character : text )
-        {
-            if ( character == '\n' )
+            return waitUntil( [&poll, &isDone]()
             {
-                escaped += "\\n";
-                continue;
-            }
-            if ( character == '\\' || character == '"' )
-                escaped.push_back( '\\' );
-            escaped.push_back( character );
+                if ( isDone() )
+                    return true;
+                poll();
+                return false;
+            }, kEndpointTimeout );
         }
-        return escaped;
-    }
+
+        /** @brief 케이스 폴더에 글 파일 하나를 쓰고 절대 경로를 돌려줍니다(제공자 파일 · 신뢰 PEM). */
+        [[nodiscard]] static string writeScratchText( string_view name, string_view text )
+        {
+            AbsolutePath path = makeScratchPath( name );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
+            return path.str();
+        }
+
+        /** @brief 글을 JSON 문자열 안에 넣을 수 있게 고칩니다(PEM 의 줄바꿈 · 경로의 역슬래시). */
+        [[nodiscard]] static string escapeJSONText( string_view text )
+        {
+            string escaped;
+            escaped.reserve( text.size() );
+            for ( const utf8 character : text )
+            {
+                if ( character == '\n' )
+                {
+                    escaped += "\\n";
+                    continue;
+                }
+                if ( character == '\\' || character == '"' )
+                    escaped.push_back( '\\' );
+                escaped.push_back( character );
+            }
+            return escaped;
+        }
+    };
+
 } // namespace sw::test

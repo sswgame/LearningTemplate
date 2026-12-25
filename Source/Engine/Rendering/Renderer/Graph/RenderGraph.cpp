@@ -218,7 +218,7 @@ namespace sw
     /**
      * @brief `executeParallel` 이 기록하는 레벨의 패스와 그것을 기록할 리스트입니다(몸통이 묶인 노드만). 리스트는 노드가 가지고 있는 것을 빌립니다(소유하지 않습니다).
      * @details 태스크는 이 엔트리의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
-     *          주의: `MakeTaskArgs` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
+     *          주의: `TaskArgs::make` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
      *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
      *          엔트리 목록은 태스크를 넣기 전에 모두 채우므로 기록 중에 옮겨지지 않는다.
      */
@@ -439,7 +439,7 @@ namespace sw
             uint8           _bTexture : 1; ///< 텍스처에 뜻이 있는 접근이다
         };
 
-        constexpr auto kArrAccessStateRow = makeKeyedEnumTable<RenderGraphAccess, RenderGraphAccessStateRow>( {
+        constexpr auto kArrAccessStateRow = EnumArray<RenderGraphAccess, RenderGraphAccessStateRow>::makeKeyed( {
             {         RenderGraphAccess::ShaderRead,   { RHIBufferState::ShaderResource, RHITextureState::ShaderResource, 1, 1 }},
             {    RenderGraphAccess::UnorderedAccess, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
             {RenderGraphAccess::UnorderedAccessRead, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},

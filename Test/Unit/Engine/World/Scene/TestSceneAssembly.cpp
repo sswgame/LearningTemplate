@@ -52,7 +52,7 @@ namespace
         {
             test::SceneSettingsFixture settings{};
             settings._extraChildren = pLayers;
-            return test::makeGameObjectsXML( pName, listGameObject, settings, pRootExtra );
+            return test::SceneXMLTestUtil::makeGameObjectsXML( pName, listGameObject, settings, pRootExtra );
         }
 
         /** @brief 부모(1) 와 부모에 붙은 자식(2) 을 가진 내부 씬입니다. */
@@ -1109,7 +1109,7 @@ SW_TEST_CASE( SceneAssemblyTest, CellKeyKeepsLayerSetsApart )
     settings._cellSize                     = 10;
     settings._loadingRadius                = 10;
     settings._extraChildren = "<_listDataLayer><SceneDataLayerDef _name=\"A|B\" /><SceneDataLayerDef _name=\"A\" /><SceneDataLayerDef _name=\"B\" /></_listDataLayer>";
-    Util::write( domain, "cellkey.scene.xml", test::makeMinimalSceneXML( "CellKey", gameObjectElements.view(), settings ) );
+    Util::write( domain, "cellkey.scene.xml", test::SceneXMLTestUtil::makeMinimalSceneXML( "CellKey", gameObjectElements.view(), settings ) );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "cellkey.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "cellkey.scene.xml" ) );

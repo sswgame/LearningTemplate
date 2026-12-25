@@ -29,6 +29,16 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Scene subsystem";
 
+        /**
+         * @brief 서브시스템을 만들어 씬 범위에 넣는 함수입니다. 서브시스템 타입이 완전한 자리(그 서브시스템의 .cpp)에서 실체화합니다. `TService( GameObjectManager& )` 생성자가 있어야 합니다.
+         * @details 범위는 넣은 타입으로 찾고 그 타입으로 지운다(정렬 할당 타입도 된다).
+         */
+        template <typename TService>
+        static ISceneSubsystem& createSceneSubsystem( GameObjectManager& manager, SubsystemCollection& scope )
+        {
+            return scope.emplaceSubsystem<TService>( manager ); // 만드는 동안 그 형식의 `kSubsystemMemoryTag` 가 걸린다
+        }
+
         const utf8*                  _pName{};                               ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
         CreateSceneSubsystemFunction _pCreate{};                             ///< 서브시스템을 만드는 함수
         SceneFrameStep               _frameStep;                             ///< `update` 를 부를 프레임 단계
@@ -60,26 +70,10 @@ namespace sw
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SceneSubsystemRegistrar, SceneSubsystemRegistration );
 
     /** @brief 형식 @p T 가 `kSimulationState` 를 선언했고 그 선언이 멤버(`writeSimulationState` · `restoreSimulationState`)와 맞으면 true 입니다(`SW_SCENE_SUBSYSTEM` 이 거는 검사). */
+    template <typename T, typename = void>
+    inline constexpr bool kSceneSubsystemSimulationStateMatches = false;
     template <typename T>
-    constexpr bool isSceneSubsystemSimulationStateMatching()
-    {
-        if constexpr ( kSubsystemSimulationStateDeclared<T> )
-            return T::kSimulationState.template matches<T>();
-        else
-            return false;
-    }
-    template <typename T>
-    inline constexpr bool kSceneSubsystemSimulationStateMatches = isSceneSubsystemSimulationStateMatching<T>();
-
-    /**
-     * @brief 서브시스템을 만들어 씬 범위에 넣는 함수입니다. 서브시스템 타입이 완전한 자리(그 서브시스템의 .cpp)에서 실체화합니다. `TService( GameObjectManager& )` 생성자가 있어야 합니다.
-     * @details 범위는 넣은 타입으로 찾고 그 타입으로 지운다(정렬 할당 타입도 된다).
-     */
-    template <typename TService>
-    ISceneSubsystem& createSceneSubsystem( GameObjectManager& manager, SubsystemCollection& scope )
-    {
-        return scope.emplaceSubsystem<TService>( manager ); // 만드는 동안 그 형식의 `kSubsystemMemoryTag` 가 걸린다
-    }
+    inline constexpr bool kSceneSubsystemSimulationStateMatches<T, std::enable_if_t<kSubsystemSimulationStateDeclared<T>>> = T::kSimulationState.template matches<T>();
 } // namespace sw
 
 /**
@@ -95,12 +89,12 @@ namespace sw
  * @brief `SW_SCENE_SUBSYSTEM` 와 같되 `update` 가 워커에 일을 넘기고 @p completeStep 단계 본문 앞에서 `completeFrameJob` 으로 마칩니다(파일 머리말의 "프레임 일").
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
-#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                       \
-    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                     \
-                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                       \
-    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
-                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                              \
-    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                         \
-    {                                                                                                                                                                                                     \
-        return sw_sceneService_##Type;                                                                                                                                                                    \
+#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                                   \
+    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                                                 \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                                                   \
+    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::SceneSubsystemRegistration::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
+                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                                                          \
+    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                                                     \
+    {                                                                                                                                                                                                                                 \
+        return sw_sceneService_##Type;                                                                                                                                                                                                \
     }

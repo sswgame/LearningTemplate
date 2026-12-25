@@ -88,7 +88,7 @@ namespace sw
             vector<ModuleObjectRegistrar*>& listAttached = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
             for ( size_t index = listRegistrar.size(); index > 0; --index )
             {
-                listRegistrar[index - 1]->attach( *engine::getEngineSubsystems() );
+                listRegistrar[index - 1]->attach( *engine::EngineScopeUtil::getEngineSubsystems() );
                 listAttached.push_back( listRegistrar[index - 1] );
             }
         }
@@ -122,7 +122,7 @@ namespace sw
                 for ( size_t index = listAttached.size(); index > 0; --index )
                 {
                     if ( listAttached[index - 1]->getDetachPass() == pass )
-                        listAttached[index - 1]->detach( *engine::getEngineSubsystems() );
+                        listAttached[index - 1]->detach( *engine::EngineScopeUtil::getEngineSubsystems() );
                 }
                 ModulePhasePublisher::publish( ModulePhase::ObjectsDetached, moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
             }
@@ -143,7 +143,7 @@ namespace sw
 
     namespace engine
     {
-        bool verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads )
+        bool ModuleRegistrationUtil::verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads )
         {
             bool bMatched = true;
             for ( const GlobalVariableRegistrar* pRegistrar = heads._pVariable; pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
@@ -167,19 +167,19 @@ namespace sw
         /** @brief 등록자를 차례로 올립니다. 기본 설정이나 모듈 서브시스템이 서지 못하면 그 뒤 단계를 하지 않고 false 다(실패는 각 단계가 로그로 남겼다). */
         [[nodiscard]] static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync );
 
-        bool registerHostLibraryTypes()
+        bool ModuleRegistrationUtil::registerHostLibraryTypes()
         {
-            ModuleRegistrarHeads heads = peekGlobalRegistrarHeads();
+            ModuleRegistrarHeads heads = ModuleRegistrationUtil::peekGlobalRegistrarHeads();
             // 기본 설정 등록자는 사슬에 남긴다. 엔진 기본 에셋을 읽은 뒤 `EngineDefaultAssetsSubsystem` 이 걷는다(리플렉션은 그보다 먼저 선다).
             ModuleRegistrarHeads leftHeads{};
             leftHeads._pDefaultSettings = heads._pDefaultSettings;
             heads._pDefaultSettings     = nullptr;
-            setGlobalRegistrarHeads( leftHeads );
+            ModuleRegistrationUtil::setGlobalRegistrarHeads( leftHeads );
             // 타입 머리 캐시 · 모듈 서브시스템 자리의 이름 — 호스트 라이브러리는 내리지 않는다. 씬 관리자는 아직 서지 않았다(초기화 의존 검사가 잡은 자리).
             return registerTypesFromHeads( "Engine", heads, SceneSync::None );
         }
 
-        ModuleRegistrarHeads peekGlobalRegistrarHeads()
+        ModuleRegistrarHeads ModuleRegistrationUtil::peekGlobalRegistrarHeads()
         {
             ModuleRegistrarHeads heads;
             heads._pType            = TypeRegistrar::getChain().getHead();
@@ -191,7 +191,7 @@ namespace sw
             return heads;
         }
 
-        void setGlobalRegistrarHeads( const ModuleRegistrarHeads& heads )
+        void ModuleRegistrationUtil::setGlobalRegistrarHeads( const ModuleRegistrarHeads& heads )
         {
             TypeRegistrar::getChain().resetHead( heads._pType );
             EnumRegistrar::getChain().resetHead( heads._pEnum );
@@ -201,12 +201,12 @@ namespace sw
             EngineDefaultSettingsRegistrar::getChain().resetHead( heads._pDefaultSettings );
         }
 
-        bool registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
+        bool ModuleRegistrationUtil::registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
         {
             if ( registerTypesFromHeads( moduleName, heads, SceneSync::WithScenes ) )
                 return true;
             // 반쯤 오른 모듈은 남기지 않는다. 이미 올린 타입 · 변수 · 기본 설정 · 한 범위의 서브시스템을 걷어야 부르는 쪽이 모듈 로드를 되돌릴 수 있다.
-            unregisterModuleTypes( moduleName );
+            ModuleRegistrationUtil::unregisterModuleTypes( moduleName );
             return false;
         }
 
@@ -270,14 +270,14 @@ namespace sw
             return true;
         }
 
-        bool registerGlobalVariableEnumNames()
+        bool ModuleRegistrationUtil::registerGlobalVariableEnumNames()
         {
             GlobalVariableManager& variables = getSubsystem<GlobalVariableManager>();
             variables.setEnumTextParser( SW_DELEGATE_FUNCTION( GlobalVariableEnumTextParser, parseGlobalVariableEnumText ) );
             return variables.applyPendingEnumText();
         }
 
-        void unregisterGlobalVariableEnumNames()
+        void ModuleRegistrationUtil::unregisterGlobalVariableEnumNames()
         {
             // 파서는 매니저의 멤버다 — 매니저가 이미 내려갔으면 뗄 것도 함께 사라졌다.
             GlobalVariableManager* const pVariables = findSubsystem<GlobalVariableManager>();
@@ -285,7 +285,7 @@ namespace sw
                 pVariables->setEnumTextParser( GlobalVariableEnumTextParser{} );
         }
 
-        void unregisterModuleTypes( string_view moduleName )
+        void ModuleRegistrationUtil::unregisterModuleTypes( string_view moduleName )
         {
             getRegistrationHost().removeHeads( moduleName );
             // 모듈 타입의 인스턴스를 든 쪽(UI 화면 · 어빌리티 · 편집기)이 타입의 모듈 이름으로 자기 것을 놓는다 — 타입과 코드가 아직 있을 때다.

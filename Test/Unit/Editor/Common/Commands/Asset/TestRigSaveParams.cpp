@@ -34,7 +34,7 @@ using namespace sw::editor;
 
 namespace
 {
-    /// @brief 노드 저작 테스트의 바탕 리그입니다 — 대상 `Grip`(사슬 스켈레톤의 뿌리 본)과 노드 둘(스케일 · 위치 제약). 본은 `test::makeChainSkeleton( 5 )` 의 것이다.
+    /// @brief 노드 저작 테스트의 바탕 리그입니다 — 대상 `Grip`(사슬 스켈레톤의 뿌리 본)과 노드 둘(스케일 · 위치 제약). 본은 `test::PlayableTestUtil::makeChainSkeleton( 5 )` 의 것이다.
     constexpr const utf8* kAuthoringRigText = R"(<RigAsset><targets><item name="Grip" bone="bone0" /></targets><nodes>
         <item type="ScaleBone" name="Shrink" bone="bone4" scale="0.5,0.5,0.5" weight="0.5" />
         <item type="Position" name="Follow" bone="bone3" target="Grip" maintain_offset="true" />
@@ -132,7 +132,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
     SW_EXPECT_EQUAL( string( "bone2" ), pBone->_value );
     SW_EXPECT_TRUE( pBone->_kind == RigNodeAttributeKind::Bone );
 
-    const Skeleton skeleton = test::makeChainSkeleton( 5u );
+    const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
     SW_EXPECT_TRUE( RigSaveParams::canBindNodes( written, "authoring.rig.xml", skeleton ) );
 }
 
@@ -169,7 +169,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddedNodeSurvivesTheNextRewrite )
  */
 SW_TEST_CASE( RigFileRewriteTest, EveryNodeTypeTemplateLoads )
 {
-    const Skeleton skeleton = test::makeChainSkeleton( 5u );
+    const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
     for ( const hashed_string& typeName : engine::getSubsystem<RigNodeRegistrySubsystem>().getTypeNames() )
     {
         if ( RigSaveParams::hasNodeTemplate( typeName ) == false )
@@ -214,7 +214,7 @@ SW_TEST_CASE( RigFileRewriteTest, UnknownBoneDoesNotBind )
     params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ hashed_string( "Shrink" ), "bone", "no_such_bone" } );
     string written;
     SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) ); // 글의 규칙은 지킨다(본 이름은 스켈레톤이 정한다)
-    const Skeleton skeleton = test::makeChainSkeleton( 5u );
+    const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
     SW_EXPECT_LOG( "Rig.RigUnknownBone" );
     SW_EXPECT_LOG( "RigInstance.RigNodeCouldNot" );
     SW_EXPECT_FALSE( RigSaveParams::canBindNodes( written, "authoring.rig.xml", skeleton ) );

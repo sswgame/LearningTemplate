@@ -15,18 +15,22 @@ namespace sw
 {
     struct TypeInfo;
 
-    /**
-     * @brief 타입 테이블 세대의 카운터입니다(`TypeRegistry::getGeneration` 과 같은 값). 인라인 적중 경로가 모듈마다 한 번 받아 둡니다.
-     * @details 카운터는 Engine 안의 정적 저장소라 프로세스 수명 동안 주소가 고정이다. 데이터 export 대신 함수로 주소를 내준다(데이터 export 는 모듈 경계에 걸린다).
-     */
-    SW_API const atomic<uint32>& getTypeTableGenerationCounter();
-
-    /** @brief 지금 타입 테이블 세대입니다. 처음 한 번만 DLL 경계를 넘어 카운터 주소를 받고, 그 뒤로는 원자 로드 하나입니다. */
-    inline uint32 getTypeTableGeneration()
+    /** @brief 타입 테이블 세대(`TypeRegistry::getGeneration`)를 잠금 없이 읽습니다. */
+    struct SW_API TypeTableGeneration
     {
-        static const atomic<uint32>& s_generationCounter = getTypeTableGenerationCounter();
-        return s_generationCounter.load( std::memory_order_acquire );
-    }
+        /**
+         * @brief 타입 테이블 세대의 카운터입니다(`TypeRegistry::getGeneration` 과 같은 값). 인라인 적중 경로가 모듈마다 한 번 받아 둡니다.
+         * @details 카운터는 Engine 안의 정적 저장소라 프로세스 수명 동안 주소가 고정이다. 데이터 export 대신 함수로 주소를 내준다(데이터 export 는 모듈 경계에 걸린다).
+         */
+        static const atomic<uint32>& getCounter();
+
+        /** @brief 지금 타입 테이블 세대입니다. 처음 한 번만 DLL 경계를 넘어 카운터 주소를 받고, 그 뒤로는 원자 로드 하나입니다. */
+        static uint32 getCurrent()
+        {
+            static const atomic<uint32>& s_generationCounter = getCounter();
+            return s_generationCounter.load( std::memory_order_acquire );
+        }
+    };
 
     /**
      * @brief 타입 캐시 한 칸입니다. 찾은 포인터와 그것을 찾은 타입 테이블 세대를 한 쌍으로 쓰고 읽습니다.
@@ -74,7 +78,7 @@ namespace sw
      *
      *          `TypeInfo` 의 주소는 한 레지스트리 안에서만 고정이다(묘비). 레지스트리를 파괴하면 객체도 지워지므로, 포인터만 들고 있으면
      *          엔진을 다시 만든 뒤 해제된 `TypeInfo` 를 가리킨다. 그래서 다른 타입 캐시와 같이 세대를 담은 칸(`TypeCacheSlot`)에 둔다.
-     *          적중 경로는 인라인이고 DLL 경계 호출이 없다(세대는 `getTypeTableGeneration`). 캐스트마다 두 번 거치는 경로다.
+     *          적중 경로는 인라인이고 DLL 경계 호출이 없다(세대는 `TypeTableGeneration::getCurrent`). 캐스트마다 두 번 거치는 경로다.
      *          핫 리로드로 모듈이 사라지면 그 모듈의 정적 캐시도 같이 사라지고, 다시 로드된 모듈의 캐시는 비어 있어서 첫 호출에 찾는다.
      */
     struct SW_API TypeLookupCache
@@ -82,7 +86,7 @@ namespace sw
         TypeCacheSlot<TypeInfo> _slot;
         /**
          * @brief 세대 카운터의 주소입니다. 첫 `findSlow` 가 받아 둔다(그 전에는 nullptr 이라 적중하지 않는다).
-         * @details 적중 경로가 `getTypeTableGeneration` 의 함수 지역 정적(부를 때마다 스레드 안전 초기화 확인)을 거치지 않게 칸이 스스로 든다. 카운터는 Engine 안의 정적 저장소라 주소가 고정이다.
+         * @details 적중 경로가 `TypeTableGeneration::getCurrent` 의 함수 지역 정적(부를 때마다 스레드 안전 초기화 확인)을 거치지 않게 칸이 스스로 든다. 카운터는 Engine 안의 정적 저장소라 주소가 고정이다.
          */
         mutable atomic<const atomic<uint32>*> _pGenerationCounter{ nullptr };
 

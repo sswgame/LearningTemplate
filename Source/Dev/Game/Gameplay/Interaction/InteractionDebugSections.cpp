@@ -40,7 +40,7 @@ namespace sw
 
             static void writeInteraction( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const   pManager    = engine::findActiveObjectManager();
+                const GameObjectManager* const   pManager    = engine::ActiveSceneUtil::findActiveObjectManager();
                 const InteractorComponent* const pInteractor = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<InteractorComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 const GameObject* const          pOwner      = pInteractor != nullptr ? &pInteractor->getOwner() : nullptr;
                 if ( pManager == nullptr )

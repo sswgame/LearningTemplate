@@ -5,7 +5,7 @@
  *          세이브의 컴포넌트 핸들 · 정체(`ObjectStateSerializer`), 에디터 선택 복원이 이 키로 컴포넌트를 되찾습니다. 규칙은 여기 하나입니다.
  *          예전 키 `이름#n`(같은 이름 가운데 몇 번째)은 순번이라 앞 형제를 지우거나 끼우면 덮어쓰기 · 쌓인 세이브가 경고 없이 다른 대상으로 갔다 —
  *          유니티 fileID, 언리얼 SCS 노드의 변수 GUID, Godot 의 고유 노드 이름처럼 저작 때 정한 id 로 바꿨다.
- *          옛 키(`이름#n`) 글은 받지 않는다 — 저장소의 씬 · 프리팹은 모두 id 키로 옮겼다(`findComponent` · `matchesKey` 는 지역 id 키만 푼다).
+ *          옛 키(`이름#n`) 글은 받지 않는다 — 저장소의 씬 · 프리팹은 모두 id 키로 옮겼다(`EditorSceneUtil::findComponent` · `matchesKey` 는 지역 id 키만 푼다).
  *          id 를 적지 않은 컴포넌트(이름으로 막 만든 것)는 이름과 순번에서 결정적으로 정하고(`resolveLocalIDs`), 구조를 바꾸기 전(지우기 · 순서 바꾸기 ·
  *          이름 바꾸기)에 굳힌다(`freezeLocalIDs`). 코드가 붙인 것(`GameObject::addComponent`)은 같은 값을 붙일 때 적는다(`freezeLocalID`). 난수 id 는 에디터 복사만 쓴다.
  */

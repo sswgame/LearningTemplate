@@ -66,7 +66,7 @@ namespace sw
         BC7_UNORM_SRGB,        ///< BC7, sRGB 색
         ASTC_4x4_UNORM_SRGB,   ///< ASTC 4x4 LDR, sRGB 색
         ETC2_RGBA8_UNORM_SRGB, ///< ETC2 RGB + EAC 알파, sRGB 색
-        Count,                 ///< 형식 수. 공통 · 백엔드 형식 표(`makeKeyedEnumTable`)의 크기다. 새 형식은 이 앞에 잇는다
+        Count,                 ///< 형식 수. 공통 · 백엔드 형식 표(`EnumArray::makeKeyed`)의 크기다. 새 형식은 이 앞에 잇는다
     };
 
     /**
@@ -135,7 +135,7 @@ namespace sw
         VertexOrConstant = 5,
         Index            = 6,
         CopySource       = 7, ///< `IRHICommandList::copyBufferToReadback` 의 원본. 복사가 끝나면 쓰던 상태로 되돌린다
-        Count,                ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
+        Count,                ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
     };
 
     /**
@@ -148,7 +148,7 @@ namespace sw
         ShaderResource  = 0, ///< 샘플링(`transitionTextureToShaderRead`) — 깊이면 깊이 읽기 전용
         RenderTarget    = 1, ///< 컬러 또는 깊이 첨부(`transitionTextureToRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
         UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`transitionTextureToUnorderedAccess`)
-        Count,               ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
+        Count,               ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
     };
 
     /**

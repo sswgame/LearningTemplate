@@ -1,7 +1,7 @@
 /**
  * @file RealtimeProbeUpdater.h
  * @brief 실시간 라이트 프로브 갱신의 렌더 스레드 쪽입니다 — 복셀 · 기록(history) · 입력 행 버퍼를 갖추고 컴퓨트(`probe_update.hlsl`)를 기록합니다.
- * @details 흐름: 게임 스레드의 `collectSceneLights` 가 실시간 볼륨마다 `RealtimeProbeRequest`(볼륨 원소 사본, 갱신 값, 복셀 격자)를 만든다. 이 클래스는
+ * @details 흐름: 게임 스레드의 `GPULightBuffer::collectSceneLights` 가 실시간 볼륨마다 `RealtimeProbeRequest`(볼륨 원소 사본, 갱신 값, 복셀 격자)를 만든다. 이 클래스는
  *          (1) `prepare` 가 기록 전에 버퍼를 갖춘다 - 복셀 칠하기(장면이 바뀐 프레임에 바뀐 구간만, `SceneVoxelizer::planVoxelize`), 기록(볼륨 정체마다 구간. 새로 든 볼륨만 0 에서 쌓는다),
  *          입력 행(프레임마다);
  *          (2) `recordUploads` 가 프레임 업로드 단계에서 칠할 메시의 위치 흐름(렌더 프록시 버퍼)을 위치 버퍼로 GPU 복사하고, `dispatchVoxelPass` 가

@@ -142,7 +142,7 @@ namespace sw
         // (DbgHelp 와 backtrace_symbols).
         UniqueLock<mutex> lock{ s_symbolMutex, std::defer_lock };
         if ( lock.try_lock() == false )
-            return formatRawCallStackFrames( ppFrame, frameCount );
+            return CallStackCapture::formatRawFrames( ppFrame, frameCount );
 
         // 32프레임 × (심볼 + 전체 파일 경로 + 줄 번호)는 2KB 를 쉽게 넘긴다.
         StringBuilder<constant::buffer::kMax8192> sb;

@@ -138,7 +138,7 @@ namespace sw
         struct D3D12RHICommandContextInternal
         {
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
-            static constexpr auto kArrBeginningAccess = makeKeyedEnumTable<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>( {
+            static constexpr auto kArrBeginningAccess = EnumArray<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>::makeKeyed( {
                 {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
                 {    RHIRenderPassLoadOp::Load, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE},
                 {RHIRenderPassLoadOp::DontCare,  D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD},
@@ -156,7 +156,7 @@ namespace sw
 
     namespace
     {
-        constexpr auto kArrD3D12BufferState = makeKeyedEnumTable<RHIBufferState, D3D12_RESOURCE_STATES>( {
+        constexpr auto kArrD3D12BufferState = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
             {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
             {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
             { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},

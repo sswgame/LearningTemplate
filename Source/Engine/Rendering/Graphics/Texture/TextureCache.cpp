@@ -803,7 +803,7 @@ namespace sw
         const uint32 maxCount = maxUpgrades.getMaxCount();
         if ( pDevice == nullptr )
             return 0;
-        const bool bFinishThisFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bFinishThisFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         uint32     upgradedCount    = 0;
         // 항목의 올리는 중 표시를 내리고 결과를 반영한다 — 마지막 참조가 그사이 놓였으면 표에서 지우고 잠금 밖에서 내린다(`reload` 와 같다).
         const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const RHIBindlessTexture& retired )
@@ -1696,15 +1696,15 @@ namespace sw
         _impl->_entryTable.dropRetention();
     }
 
-    // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
+    // AssetRefCountTable::isCached · getCachedCount 가 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
     bool TextureCache::isCached( string_view relativePath ) const SW_NO_THREAD_SAFETY_ANALYSIS
     {
-        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
+        return _impl != nullptr && _impl->_entryTable.isCached( _impl->_mutex, relativePath );
     }
 
     size_t TextureCache::getCachedCount() const SW_NO_THREAD_SAFETY_ANALYSIS
     {
-        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
+        return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
     }
 
     void TextureCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const

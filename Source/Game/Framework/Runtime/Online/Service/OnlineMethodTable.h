@@ -269,20 +269,24 @@ namespace sw
         [[nodiscard]] static constexpr bool isRetryable( TResult ) { return false; }
     };
 
-    /** @brief 응답의 업무 결과 `_result` 가 다시 시도할 결과인지입니다(`OnlineResultRetry`). 결과 칸이 없는 응답은 늘 끝난 결과입니다. */
-    template <typename TReply>
-    [[nodiscard]] constexpr bool isOnlineReplyRetryable( const TReply& reply )
+    /** @brief 응답 형식의 업무 결과 칸을 읽습니다. */
+    struct OnlineReplyUtil
     {
-        if constexpr ( OnlineReplyHasResult<TReply>::value )
+        /** @brief 응답의 업무 결과 `_result` 가 다시 시도할 결과인지입니다(`OnlineResultRetry`). 결과 칸이 없는 응답은 늘 끝난 결과입니다. */
+        template <typename TReply>
+        [[nodiscard]] static constexpr bool isOnlineReplyRetryable( const TReply& reply )
         {
-            return OnlineResultRetry<decltype( reply._result )>::isRetryable( reply._result );
+            if constexpr ( OnlineReplyHasResult<TReply>::value )
+            {
+                return OnlineResultRetry<decltype( reply._result )>::isRetryable( reply._result );
+            }
+            else
+            {
+                (void)reply;
+                return false;
+            }
         }
-        else
-        {
-            (void)reply;
-            return false;
-        }
-    }
+    };
 
     /** @brief 메서드 하나의 끝난 호출입니다. @p TReply 는 메서드 서술자의 응답 타입입니다. 원격 클라이언트(`OnlineProtocolClient`)와 같은 프로세스의 호출(`EconomyService::submitCall`)이 같은 모양으로 받습니다. */
     template <typename TReply>
@@ -306,7 +310,7 @@ namespace sw
                 return true;
         }
         /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다. 공통 범주(`OnlineError::isRetryable`)이거나, 오류 없이 받은 응답의 업무 결과가 다시 시도할 결과(`OnlineResultRetry`, 스토어 대기)입니다. */
-        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ) || ( _errorCode == OnlineError::kOk && isOnlineReplyRetryable( _reply ) ); }
+        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ) || ( _errorCode == OnlineError::kOk && OnlineReplyUtil::isOnlineReplyRetryable( _reply ) ); }
     };
 
     /**

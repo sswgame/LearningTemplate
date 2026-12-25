@@ -258,7 +258,7 @@ namespace sw
             listOutputPath.push_back( outputPath );
         }
         vector<uint8> listRemoved;
-        const uint32  removedCount = engine::removePaths( listOutputPath, engine::PathRemovalKind::File, listRemoved );
+        const uint32  removedCount = engine::PathRemovalUtil::removePaths( listOutputPath, engine::PathRemovalKind::File, listRemoved );
         for ( size_t index = 0; index < listOutputPath.size(); ++index )
         {
             if ( listRemoved[index] == SW_TRUE )

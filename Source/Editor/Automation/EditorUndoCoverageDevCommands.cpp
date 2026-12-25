@@ -110,7 +110,7 @@ namespace sw::editor
             static void restoreSelection( GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
                 vector<GameObject*> listObject;
-                editor::collectObjectsByID( manager, listSelectedID, listObject );
+                editor::EditorSceneUtil::collectObjectsByID( manager, listSelectedID, listObject );
                 (void)EditorSceneCommands::selectObjects( listObject ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 
@@ -127,12 +127,12 @@ namespace sw::editor
             {
                 const string commandID = desc._id; // 실행이 레지스트리를 다시 지으면 desc 가 사라진다 — 알림에 쓸 id 는 미리 둔다
                 uint64       before    = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                if ( EditorWatchUtil::computeEditedSceneHash( before ) == false )
                     return false;
                 const size_t indexBefore = stack.getCurrentIndex();
                 (void)EditorCommandSubsystem::executeDesc( desc, target ); // 켜짐은 부른 쪽이 이미 봤다
                 uint64 after = 0;
-                if ( computeEditedSceneHash( after ) == false )
+                if ( EditorWatchUtil::computeEditedSceneHash( after ) == false )
                     return false;
                 const size_t indexAfter = stack.getCurrentIndex();
                 if ( after != before && indexAfter == indexBefore )
@@ -149,7 +149,7 @@ namespace sw::editor
                 {
                 }
                 uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false )
+                if ( EditorWatchUtil::computeEditedSceneHash( restored ) == false )
                     return false;
                 if ( restored != before )
                 {
@@ -163,14 +163,14 @@ namespace sw::editor
             /** @brief `editor.undoCoverage [건너뛸 명령 id…]` — 결과 줄을 답하고, 실패가 하나라도 있으면 false 입니다. */
             static DevCommandResult run( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
 
                 vector<uint64> listSelectedID;
-                editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
 
                 // 실행이 레지스트리를 다시 지을 수 있으므로(모듈 적재) id 로 돌고 명령마다 다시 찾는다.
                 vector<string> listCommandID;
@@ -287,7 +287,7 @@ namespace sw::editor
             static void validatePropertyRow( PropertyGridViewModel& model, const PropertyValueRow& row, CommandStack& stack, PropertyCoverageCount& inoutCount )
             {
                 uint64 before = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                if ( EditorWatchUtil::computeEditedSceneHash( before ) == false )
                 {
                     ++inoutCount._failed;
                     return;
@@ -302,7 +302,7 @@ namespace sw::editor
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
                     getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
-                    if ( computeEditedSceneHash( after ) == false )
+                    if ( EditorWatchUtil::computeEditedSceneHash( after ) == false )
                     {
                         ++inoutCount._failed;
                         return;
@@ -334,7 +334,7 @@ namespace sw::editor
                 {
                 }
                 uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false || restored != before )
+                if ( EditorWatchUtil::computeEditedSceneHash( restored ) == false || restored != before )
                 {
                     ++inoutCount._failed;
                     SW_LOG_ERROR_ID( "Editor.UndoCoveragePropertyMismatch",
@@ -346,11 +346,11 @@ namespace sw::editor
             /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
             static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& /*listArgument*/ )
             {
-                if ( editor::getActiveObjectManager() == nullptr )
+                if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&       stack = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 vector<EditorPropertyGridTarget> listTarget;
                 for ( const GameObject* pObject : listSelected )
                 {
@@ -401,7 +401,7 @@ namespace sw::editor
                 uint32 count = 0;
                 if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], count ) == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 const hashed_string name( "UndoScale" );

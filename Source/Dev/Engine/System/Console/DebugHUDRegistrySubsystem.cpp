@@ -146,7 +146,7 @@ namespace sw
         { return registration._pName; };
         const auto hasBody = []( const DebugHUDSectionRegistration& registration )
         { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr || registration._pWatchGroup != nullptr; };
-        if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
+        if ( RegistrationUtil::validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
             return {};
         const string_view name          = pRegistration->_pName;
         const bool        bHasSeparator = name[0] == '-' || name.find_first_of( DebugHUDRegistrySubsystemInternal::kSeparators ) != string_view::npos;

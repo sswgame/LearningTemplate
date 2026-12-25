@@ -193,7 +193,7 @@ namespace
     SceneSubsystemRegistration makeProbeLine( uint32 version )
     {
         SW_ASSERT( version <= 1 );
-        const CreateSceneSubsystemFunction pCreate = version == 0 ? &createSceneSubsystem<StateProbeSubsystem> : &createSceneSubsystem<StateProbeV1Subsystem>;
+        const CreateSceneSubsystemFunction pCreate = version == 0 ? &SceneSubsystemRegistration::createSceneSubsystem<StateProbeSubsystem> : &SceneSubsystemRegistration::createSceneSubsystem<StateProbeV1Subsystem>;
         return SceneSubsystemRegistration{ "StateProbeSubsystem", pCreate, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{} };
     }
 

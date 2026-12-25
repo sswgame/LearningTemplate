@@ -26,7 +26,7 @@
 
 namespace sw::editor
 {
-    string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
+    string EditorBakeSubsystem::makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
     {
         // 씬 저작본의 접미사를 떼고 오브젝트 이름을 붙인다.
         const string_view stem = SceneDocument::kAssetType.findStem( sceneAssetID, { AssetSuffixRole::CookSource } );
@@ -67,7 +67,7 @@ namespace sw::editor
 
     bool EditorBakeSubsystem::isCommandEnabled()
     {
-        return editor::getActiveObjectManager() != nullptr;
+        return editor::EditorSceneUtil::getActiveObjectManager() != nullptr;
     }
 
     uint32 EditorBakeSubsystem::getActiveSceneFinishedRunCount() const
@@ -77,8 +77,8 @@ namespace sw::editor
 
     void EditorBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        if ( editor::getActiveScene() == nullptr || pManager == nullptr )
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+        if ( editor::EditorSceneUtil::getActiveScene() == nullptr || pManager == nullptr )
         {
             SW_LOG_WARNING_ID( "EditorBake.BakeRefusedNoScene", "%# refused: there is no active scene", _text._pTitle );
             return;
@@ -136,13 +136,13 @@ namespace sw::editor
             _bDeferFirstSlice = SW_FALSE;
             return;
         }
-        bakeSlice( *editor::getActiveScene() ); // 멈출 이유가 없으면 활성 씬이 있다
+        bakeSlice( *editor::EditorSceneUtil::getActiveScene() ); // 멈출 이유가 없으면 활성 씬이 있다
     }
 
     const utf8* EditorBakeSubsystem::findStopReason() const
     {
         const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        const Scene*          pScene        = editor::getActiveScene();
+        const Scene*          pScene        = editor::EditorSceneUtil::getActiveScene();
         const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
             return "the active scene changed during the bake";
@@ -167,7 +167,7 @@ namespace sw::editor
             reportFailure( "the scene has never been saved - save it before baking" );
             return {};
         }
-        const string assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        const string assetPath = pOwner != nullptr ? EditorBakeSubsystem::makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
         string       failure; // 갈래마다 한 번만 쓰고 바로 돌아온다
         if ( assetPath.empty() )
         {
@@ -238,7 +238,7 @@ namespace sw::editor
     {
         outListObjectID.clear();
         vector<GameObject*> listSelected;
-        editor::getMainSceneSelection().getSelectedObjects( listSelected );
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
         for ( GameObject* pObject : listSelected )
         {
             if ( pObject != nullptr && pObject->getComponent<TComponent>() != nullptr )
@@ -256,7 +256,7 @@ namespace sw::editor
     template <class TComponent>
     TComponent* EditorBakeSubsystem::findTargetOf( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<TComponent>() : nullptr;
     }
@@ -264,7 +264,7 @@ namespace sw::editor
     template <class TComponent>
     bool EditorBakeSubsystem::tryGetBakedTargetCount( const GameObjectManager* /*pManager*/, float64& outValue )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         uint32             count{ 0 };
         if ( pManager != nullptr )
         {

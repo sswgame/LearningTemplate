@@ -55,13 +55,6 @@ namespace sw::editor
         /** @brief id 로 기본값 모디파이어를 만들고 id · 이름(표시 이름)을 채웁니다. 모르는 id 면 nullptr 입니다. */
         static unique_ptr<MeshModifier> create( string_view id );
     };
-
-    /** @brief `SW_GAME_MESH_MODIFIER` 가 쓰는 생성 함수입니다. */
-    template <typename TModifier>
-    unique_ptr<MeshModifier> createMeshModifier()
-    {
-        return make_unique<TModifier>();
-    }
 } // namespace sw::editor
 
 /**
@@ -73,7 +66,7 @@ namespace sw::editor
  * @param gpuKind GPU 프로그램의 종류 번호(`SW_MODIFIER_*`) 또는 CPU 전용 · 묶음이면 `nullopt`. 빼면 컴파일되지 않는다
  */
 #define SW_GAME_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory, gpuKind ) \
-    SW_GAME_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, &::sw::editor::createMeshModifier<TModifier>, gpuKind )
+    SW_GAME_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, []() -> ::sw::unique_ptr<::sw::editor::MeshModifier> { return ::sw::make_unique<TModifier>(); }, gpuKind )
 
 /**
  * @brief 같은 모디파이어 형식을 시작 값만 바꿔 다른 id 로 하나 더 등록합니다(3ds Max FFD 2x2x2 · 3x3x3 · 4x4x4 처럼). 값만 다른 파생 형식을 만들지 않으려고 둔다.

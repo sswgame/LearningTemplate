@@ -367,7 +367,7 @@ namespace sw
             static constexpr uint32 kCursorShapeVersion        = 1; ///< 판 1 의 모양 목록만 쓴다(`mapCursorShape`)
 
             /** @brief 엔진 커서 모양을 `wp_cursor_shape_device_v1` 의 모양 번호로 바꿉니다. */
-            static constexpr auto kArrCursorShape = makeKeyedEnumTable<CursorShape, uint32>( {
+            static constexpr auto kArrCursorShape = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT},
                 {            CursorShape::Hand,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER},
                 {        CursorShape::TextBeam,        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT},

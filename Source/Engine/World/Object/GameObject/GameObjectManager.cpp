@@ -1124,7 +1124,7 @@ namespace sw
 
     bool GameObjectManager::isComponentOfType( const Component& component, const TypeInfo* pToType )
     {
-        return isTypeDerivedFrom( component.getCachedTypeInfo(), pToType );
+        return TypeCastUtil::isTypeDerivedFrom( component.getCachedTypeInfo(), pToType );
     }
 
     TypedHandleResult GameObjectManager::resolveTypedHandleResult( ComponentHandle handle, const TypeInfo* pToType ) const

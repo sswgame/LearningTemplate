@@ -596,7 +596,7 @@ namespace sw
                 float32 plantX       = 0.0f;
                 for ( const ConquestSite& site : _listSite )
                 {
-                    if ( isHostileTeam( unit._team, site._owner ) == false || site._gateHealth <= 0.0f )
+                    if ( TeamAttitudeInfo::isHostileTeam( unit._team, site._owner ) == false || site._gateHealth <= 0.0f )
                         continue;
                     const float32 candidateX = computeGateX( site, unit._team ) - direction * ConquestSimulationInternal::kGateStandOff;
                     const float32 ahead      = ( candidateX - unit._x ) * direction;
@@ -873,7 +873,7 @@ namespace sw
             for ( int32 siteIndex = 0; siteIndex < static_cast<int32>( _listSite.size() ); ++siteIndex )
             {
                 const ConquestSite& site = _listSite[static_cast<size_t>( siteIndex )];
-                if ( isHostileTeam( team, site._owner ) == false )
+                if ( TeamAttitudeInfo::isHostileTeam( team, site._owner ) == false )
                     continue;
                 // 성문은 누구나 노린다(사다리가 걸쳐 있으면 넘으므로 노리지 않는다). 성벽은 충차만 노리며, `bUnits` 가 거짓인 구조물 전용 탐색이다.
                 const bool bGate = site._gateHealth > 0.0f && isLaddered( siteIndex, team ) == false;
@@ -1018,7 +1018,7 @@ namespace sw
         };
         for ( int32 enemyTeam = 0; enemyTeam < kConquestTeamCount; ++enemyTeam )
         {
-            if ( isHostileTeam( team, enemyTeam ) == false )
+            if ( TeamAttitudeInfo::isHostileTeam( team, enemyTeam ) == false )
                 continue;
             const int32 right = findOrderPosition( enemyTeam, x ); // 이 팀에서 x 이상인 첫 병사
             const int32 end   = findOrderPosition( enemyTeam + 1, -ConquestSimulationInternal::kFarAway );
@@ -1052,7 +1052,7 @@ namespace sw
         for ( int32 siteIndex = 0; siteIndex < static_cast<int32>( _listSite.size() ); ++siteIndex )
         {
             const ConquestSite& site             = _listSite[static_cast<size_t>( siteIndex )];
-            const bool          bGateNotBlocking = isHostileTeam( team, site._owner ) == false || site._gateHealth <= 0.0f || isLaddered( siteIndex, team );
+            const bool          bGateNotBlocking = TeamAttitudeInfo::isHostileTeam( team, site._owner ) == false || site._gateHealth <= 0.0f || isLaddered( siteIndex, team );
             if ( bGateNotBlocking )
                 continue;
             const float32 stopX = computeGateX( site, team ) - direction * ConquestSimulationInternal::kGateStandOff;

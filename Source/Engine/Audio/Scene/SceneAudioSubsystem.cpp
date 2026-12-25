@@ -150,7 +150,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( validateUnnamedRegistration( pEmitter, "Audio emitter" ) == false )
+        if ( RegistrationUtil::validateUnnamedRegistration( pEmitter, "Audio emitter" ) == false )
             return {};
         if ( _emitter.insert( pEmitter ).second == false )
             return {}; // 이미 올라 있다 — 먼저 받은 구독이 쥔다

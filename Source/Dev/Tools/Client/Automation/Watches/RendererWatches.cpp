@@ -33,7 +33,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
                 return true;
             }
 
@@ -44,7 +44,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
                 return true;
             }
 
@@ -55,7 +55,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
                 return true;
             }
 

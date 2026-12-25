@@ -357,8 +357,10 @@ namespace sw
      */
     struct RenderPassKindInfo
     {
-        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
+        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`RenderPassKindInfo::reportOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
         [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKind type );
+        /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
+        [[noreturn]] SW_API static void reportOutOfRange( uint32 value );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.

@@ -47,16 +47,9 @@ namespace sw::editor
 
         unique_ptr<IPropertyDrawer> ( *_pCreate )();
     };
-
-    /** @brief 등록 줄이 가리키는 그리기 생성 함수입니다. */
-    template <typename TDrawer>
-    unique_ptr<IPropertyDrawer> createPropertyDrawer()
-    {
-        return make_unique<TDrawer>();
-    }
 } // namespace sw::editor
 
 /** @brief 프로퍼티 타입 그리기를 등록합니다. 예: `SW_EDITOR_PROPERTY_DRAWER( FloatCurve, "FloatCurve", FloatCurvePropertyDrawer );` */
 #define SW_EDITOR_PROPERTY_DRAWER( name, pTypeName, TDrawer )                                                    \
     SW_EDITOR_REGISTER( ::sw::editor::EditorPropertyDrawerRegistration, PropertyDrawer_##name, { pTypeName, 0 }, \
-                        &::sw::editor::createPropertyDrawer<TDrawer> )
+                        []() -> ::sw::unique_ptr<::sw::editor::IPropertyDrawer> { return ::sw::make_unique<TDrawer>(); } )

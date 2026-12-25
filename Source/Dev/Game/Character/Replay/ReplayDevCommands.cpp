@@ -98,7 +98,7 @@ namespace sw
                 {
                     replay.update( GameSeconds{} );
                 }
-                const GameObjectManager* const pManager = game::findActiveObjectManager();
+                const GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( replay.isPlaying() == false || pManager == nullptr )
                 {
                     replay.stopPlayback();

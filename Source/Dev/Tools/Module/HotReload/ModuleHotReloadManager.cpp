@@ -709,7 +709,7 @@ namespace sw
         {
             // 불변 조건: 올릴 때마다 전역 헤드를 비우므로(`ModuleLibrary::open`) 여기에 들어올 때 헤드는 항상 비어 있다(연쇄 교체의 두 번째 모듈 이후도 마찬가지다).
             // abort 는 이 스냅샷을 되돌리므로, 정상 상태에서는 빈 값으로 되돌리는 것이 올바른 결과다.
-            outShadow._previousHeads = engine::peekGlobalRegistrarHeads();
+            outShadow._previousHeads = engine::ModuleRegistrationUtil::peekGlobalRegistrarHeads();
 
             // 새 이미지의 정적 등록자는 옛 이미지가 도는 동안 만들어지지만 사슬에만 달리고(`ScopedModuleLibraryLoad`), 커밋이 옛 이미지를 뗀 뒤 붙인다 — 같은 이름이 겹치지 않는다.
             // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. `open` 이 대조하고, 걸리면 적용 전에 거절한다(옛 라이브러리는 그대로).
@@ -856,7 +856,7 @@ namespace sw
     {
         context._libraryName._current = context._libraryName._loaded;
         // 로드에 실패한 라이브러리가 정적 등록자를 일부 달았을 수 있어 라이브러리가 없어도 머리를 되돌린다(로드 전 값이라 정상이면 빈 값).
-        engine::setGlobalRegistrarHeads( prepared._previousHeads );
+        engine::ModuleRegistrationUtil::setGlobalRegistrarHeads( prepared._previousHeads );
         prepared._library.unload(); // 타입을 올리기 전이라 걷을 등록이 없다
 
         prepared._previousHeads = engine::ModuleRegistrarHeads{};

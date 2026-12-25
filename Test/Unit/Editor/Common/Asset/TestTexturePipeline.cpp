@@ -34,7 +34,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
 {
-    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
     for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
@@ -55,7 +55,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
  */
 SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
 {
-    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
     for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {

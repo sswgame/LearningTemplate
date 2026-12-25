@@ -81,7 +81,7 @@ namespace sw::editor
 
     void MeshPreviewViewModel::populateScene( Scene& scene )
     {
-        GameObject* pSubject = editor::spawnPreviewSubject( scene );
+        GameObject* pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         if ( pSubject != nullptr )
             (void)pSubject->addComponent<MeshComponent>(); // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
         _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
@@ -93,13 +93,13 @@ namespace sw::editor
 
     MeshComponent* MeshPreviewViewModel::findSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = findObjectInScene( pScene, _subject );
+        GameObject* pSubject = EditorSceneUtil::findObjectInScene( pScene, _subject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 
     StrandHairComponent* MeshPreviewViewModel::findGroomSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = _bGroomDocument == SW_TRUE ? findObjectInScene( pScene, _subject ) : nullptr;
+        GameObject* pSubject = _bGroomDocument == SW_TRUE ? EditorSceneUtil::findObjectInScene( pScene, _subject ) : nullptr;
         return pSubject != nullptr ? pSubject->getComponent<StrandHairComponent>() : nullptr;
     }
 

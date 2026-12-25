@@ -165,10 +165,10 @@ SW_TEST_CASE( AutomationRunResultTest, ParentResultLineNamesTheExitCode )
 {
     SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=PASSED stages=3 failed=0 notRun=0" ), AutomationPerBackend::makeResultLine( 0, 3, 0, 0 ) );
     SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" ),
-                     AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
+                     AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getAutomationExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getAutomationExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getAutomationExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getAutomationExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
 }
 
 SW_TEST_FILE_END()

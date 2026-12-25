@@ -123,7 +123,7 @@ namespace sw::editor
             static constexpr Duration kToast = Duration::fromSeconds( 6 );
 
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
-            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::getActiveObjectManager() ); }
+            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::EditorSceneUtil::getActiveObjectManager() ); }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
             static uint64 makeRevisionKey( const SceneValidationIssuesSubsystem* pLog )
@@ -246,9 +246,9 @@ namespace sw::editor
         }
         outState._counts = _counts;
 
-        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
-        const GameObject*        pPrimary = editor::getMainSceneSelection().getPrimaryObject();
+        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `EditorSceneUtil::findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+        const GameObject*        pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         for ( MapCheckRow& row : outState._listRow )
         {
             const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
@@ -280,7 +280,7 @@ namespace sw::editor
         const vector<ValidationIssue> listIssue = _listIssue;
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listIssue]( EditorTransaction& /*transaction*/ )
         {
-            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
+            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
         } );
     }
 
@@ -289,22 +289,22 @@ namespace sw::editor
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issue]( EditorTransaction& /*transaction*/ )
         {
             const utf8* pUndoLabel = issue._fix._description.empty() ? "Map Check: Fix" : issue._fix._description.c_str();
-            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), { issue }, pUndoLabel );
+            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), { issue }, pUndoLabel );
         } );
     }
 
     bool MapCheckViewModel::selectObject( const uint64 objectID )
     {
-        GameObject* pObject = editor::findActiveObject( objectID );
+        GameObject* pObject = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pObject == nullptr )
             return false;
-        editor::getMainSceneSelection().selectObject( pObject );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
         return true;
     }
 
     void MapCheckViewModel::focusObject( const uint64 objectID )
     {
-        const GameObject*     pObject         = editor::findActiveObject( objectID );
+        const GameObject*     pObject         = editor::EditorSceneUtil::findActiveObject( objectID );
         const SceneComponent* pSceneComponent = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pSceneComponent != nullptr )
             (void)SceneViewModel::requestFocus( pSceneComponent->getWorldPosition(), MapCheckViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
@@ -312,7 +312,7 @@ namespace sw::editor
 
     uint32 MapCheckViewModel::validateActiveScene()
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return 0;
         const Stopwatch     stopwatch;

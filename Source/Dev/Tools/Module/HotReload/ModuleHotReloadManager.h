@@ -181,7 +181,7 @@ namespace sw
         DynamicLibraryView getModuleHandle( string_view moduleName ) const;
         /**
          * @brief 등록된 모듈 @p moduleName 의 타입을 그 라이브러리로 올립니다(`ModuleLibrary::registerTypes`). 이미 올랐으면 그대로다.
-         * @details 게임 호스트 루프가 인스턴스를 부수며 걷은(`unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
+         * @details 게임 호스트 루프가 인스턴스를 부수며 걷은(`ModuleRegistrationUtil::unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
          * @return 그 모듈의 라이브러리를 들고 있지 않으면 false 입니다.
          */
         [[nodiscard]] bool registerModuleTypes( string_view moduleName );

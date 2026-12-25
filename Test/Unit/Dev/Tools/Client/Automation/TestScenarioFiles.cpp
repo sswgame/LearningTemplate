@@ -28,16 +28,16 @@ SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
     for ( const string_view domain : { "engine", "game" } )
     {
         bool bAnyScenario = false; // 묶음마다는 시나리오가 없어도 되지만 도메인 전체에 하나도 없으면 폴더를 잘못 짚었다
-        for ( const string& groupFolder : test::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
-            bAnyScenario = test::validateScenarioFolder( groupFolder, pModuleLoader ) || bAnyScenario;
+            bAnyScenario = test::ScenarioFileCheck::validateFolder( groupFolder, pModuleLoader ) || bAnyScenario;
             // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, net_pair: 여러 프로세스(Test/Integration/Net),
             // render · rhi_swap: 조건이 붙은 시나리오, debugger · web: 도구가 띄우는 것(Config/Verify/ManualScenarios.json) — 손으로만 도는 것일수록 여기서 이름(감시 값 · 명령)이 썩지 않는지 본다
             for ( const string_view subFolder : { "desktop", "sequence", "showcase", "load", "net_pair", "render", "rhi_swap", "debugger", "web" } )
             {
                 StringBuilder<constant::buffer::kMax256> folder;
                 folder.appendFormat( "%#/%#", groupFolder, subFolder );
-                (void)test::validateScenarioFolder( folder.view(), pModuleLoader );
+                (void)test::ScenarioFileCheck::validateFolder( folder.view(), pModuleLoader );
             }
         }
         SW_EXPECT_TRUE( bAnyScenario );

@@ -34,7 +34,7 @@ namespace sw::editor
                 {
                     constexpr const utf8* kObjectName = "MapCheckSelfTestObject";
 
-                    GameObjectManager* pManager  = editor::getActiveObjectManager();
+                    GameObjectManager* pManager  = editor::EditorSceneUtil::getActiveObjectManager();
                     MapCheckTestState& probe     = context.getTestState<MapCheckTestState>();
                     const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
@@ -55,7 +55,7 @@ namespace sw::editor
                         issue._typeName    = hashed_string( "sw::PointLightComponent" );
                         issue._severity    = LogLevel::Error;
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( probe._objectID, { issue } );
-                        editor::getMainSceneSelection().clearObjectSelection();
+                        editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
                         (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
                         return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
@@ -67,13 +67,13 @@ namespace sw::editor
                     {
                         if ( pPanel->selectRowObject( rowIndex ) == false )
                             continue;
-                        const GameObject* pPrimary = editor::getMainSceneSelection().getPrimaryObject();
+                        const GameObject* pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                         bSelected                  = pPrimary != nullptr && pPrimary->getObjectID() == probe._objectID;
                     }
                     (void)context.expect( bSelected, "clicking the issue row did not select its object" );
 
                     pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( probe._objectID );
-                    editor::getMainSceneSelection().clearObjectSelection();
+                    editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
                     GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
@@ -93,7 +93,7 @@ namespace sw::editor
                 static test::TestStep runMapCheckFixTargetsItsComponent( test::TestStepContext& context )
                 {
                     constexpr float32     kFixedRadius = 7.0f;
-                    GameObjectManager*    pManager     = editor::getActiveObjectManager();
+                    GameObjectManager*    pManager     = editor::EditorSceneUtil::getActiveObjectManager();
                     MapCheckFixTestState& probe        = context.getTestState<MapCheckFixTestState>();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;

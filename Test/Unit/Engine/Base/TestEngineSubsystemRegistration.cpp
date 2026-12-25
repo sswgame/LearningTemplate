@@ -466,7 +466,7 @@ SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
     engine::unlinkEngineSubsystems( otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
     SW_EXPECT_TRUE( engine::isEveryEngineSubsystemBound() );
     SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );
-    SW_EXPECT_TRUE( engine::getEngineSubsystems() != &otherScope );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getEngineSubsystems() != &otherScope );
 }
 
 /**

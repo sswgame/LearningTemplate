@@ -110,7 +110,7 @@ namespace sw
         /**
          * @brief 붙잡은 단계가 맡긴 상태를 걷습니다(그 단계가 놓였거나 포기했거나 실행이 끝났다).
          * @details 상태는 바로 지우지 않고 `_pRetiredStepState` 로 옮겨 대기 함수가 돌아올 때(`AutomationRunner::onFrameEnd`)까지 둔다 — 대기 함수가 `waitUntilReady` · `giveUpWait`
-         *          뒤에도 `readHeldProperties` 가 돌려준 참조를 쓸 수 있다.
+         *          뒤에도 `AutomationHeldProperties::read` 가 돌려준 참조를 쓸 수 있다.
          */
         void clearHeldStepState()
         {

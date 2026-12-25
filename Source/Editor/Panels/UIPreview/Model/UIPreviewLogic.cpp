@@ -55,7 +55,7 @@ namespace sw::editor
                 float32     _maxX;
                 float32     _maxY;
             };
-            static constexpr auto kArrAnchorPreset = makeKeyedEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
+            static constexpr auto kArrAnchorPreset = EnumArray<UIPreviewAnchorPreset, AnchorPresetRow>::makeKeyed( {
                 {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
                 {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
                 {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},

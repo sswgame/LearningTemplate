@@ -312,7 +312,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( Func&& func ) const
         {
-            forEachComponentOfType<TComponent>( findStaticType<TComponent>(), std::forward<Func>( func ) );
+            forEachComponentOfType<TComponent>( TypeCastUtil::findStaticType<TComponent>(), std::forward<Func>( func ) );
         }
 
         /**
@@ -419,7 +419,7 @@ namespace sw
             assertParallelTickRead();
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -435,7 +435,7 @@ namespace sw
         I* findInterfacePortOf() const
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -457,7 +457,7 @@ namespace sw
             if constexpr ( build::kVerboseProfileCounters )
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
-            const TypeInfo* pToType = findStaticType<T>();
+            const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )

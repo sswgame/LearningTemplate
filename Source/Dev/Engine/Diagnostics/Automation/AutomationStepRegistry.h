@@ -3,9 +3,9 @@
  * @brief 시나리오 단계 종류의 레지스트리를 정의합니다. 엔진 단계(입력 · 단언 · 끝)와 GameFramework(액션 계층 의도), 에디터(ImGui), 플랫폼(창 메시지)의 단계가 모두 여기 등록합니다.
  */
 #pragma once
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/map.h"
@@ -52,16 +52,18 @@ namespace sw
     {
         Duration _time{};
         uint32   _frames{ 0 }; ///< 시나리오 프레임 수(고정 델타를 곱한다)
+
+        /** @brief `optional<uint32> _timeoutFrames` 칸을 가진 인자 형식의 `AutomationStepWaitFunction` 입니다. */
+        template <typename TParams>
+        [[nodiscard]] static AutomationDeclaredWait readFrameWait( const AutomationStep& step )
+        {
+            const expected<TParams> read = step.readProperties<TParams>();
+            return AutomationDeclaredWait{ Duration{}, read.has_value() ? read->_timeoutFrames.value_or( 0u ) : 0u };
+        }
     };
+
     /** @brief 이 단계에 적은 대기 시한을 냅니다. */
     using AutomationStepWaitFunction = AutomationDeclaredWait ( * )( const AutomationStep& step );
-    /** @brief `optional<uint32> _timeoutFrames` 칸을 가진 인자 형식의 `AutomationStepWaitFunction` 입니다. */
-    template <typename TParams>
-    [[nodiscard]] AutomationDeclaredWait readDeclaredFrameWait( const AutomationStep& step )
-    {
-        const expected<TParams> read = step.readProperties<TParams>();
-        return AutomationDeclaredWait{ Duration{}, read.has_value() ? read->_timeoutFrames.value_or( 0u ) : 0u };
-    }
 
     /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
     enum class AutomationStepReference : uint8

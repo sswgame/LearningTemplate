@@ -340,7 +340,7 @@ namespace sw::editor
         _selectedObject.clear();
         _pPreviewScene       = &scene;
         _pPreviewStack       = &stack;
-        _previewRegistration = editor::registerPreviewSelection( *this );
+        _previewRegistration = editor::EditorFocusUtil::registerPreviewSelection( *this );
     }
 
     void EditorSelectionSubsystem::unlinkPreviewScope()
@@ -353,7 +353,7 @@ namespace sw::editor
 
     Scene* EditorSelectionSubsystem::getScene() const
     {
-        return _pPreviewScene != nullptr ? _pPreviewScene : editor::getActiveScene();
+        return _pPreviewScene != nullptr ? _pPreviewScene : editor::EditorSceneUtil::getActiveScene();
     }
 
     GameObjectManager* EditorSelectionSubsystem::findObjectManager() const
@@ -390,7 +390,7 @@ namespace sw::editor
     {
         ++_revision;
         // 바뀐 선택이 겨누는 선택이 된다 — 미리보기 창에서 고르면 그 창의 것, 메인에서 고르면 메인으로 돌아온다.
-        editor::setFocusedSelection( isPreviewScope() ? this : nullptr );
+        editor::EditorFocusUtil::setFocusedSelection( isPreviewScope() ? this : nullptr );
         // 동기화 채널에 자기 문맥으로 알린다 — 선택은 옮기지 않고, 받는 쪽이 따를 문맥을 고른다(`EditorSelectionSyncSubsystem`).
         EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         if ( pSync != nullptr )

@@ -57,8 +57,8 @@ namespace sw
     {
         // 핫 리로드 · 종료 · 진단이 다른 에셋 캐시와 같은 길로 간다.
         AssetManager& assetManager = engine::getSubsystem<AssetManager>();
-        _documentRegistration      = assetManager.registerAssetCache( &_documents, getAssetCacheReloadFunction<UITextAssetCache>() );
-        _styleSheetRegistration    = assetManager.registerAssetCache( &_styleSheets, getAssetCacheReloadFunction<UITextAssetCache>() );
+        _documentRegistration      = assetManager.registerAssetCache( &_documents, AssetCacheRegistrationUtil::getAssetCacheReloadFunction<UITextAssetCache>() );
+        _styleSheetRegistration    = assetManager.registerAssetCache( &_styleSheets, AssetCacheRegistrationUtil::getAssetCacheReloadFunction<UITextAssetCache>() );
         return SubsystemInitResult::Succeeded;
     }
 

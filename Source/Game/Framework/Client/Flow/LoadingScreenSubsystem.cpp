@@ -144,9 +144,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( getGameEventChannel(), this );
-        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( getGameEventChannel(), this );
-        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( getGameEventChannel(), this );
+        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( GameEventUtil::getGameEventChannel(), this );
+        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( GameEventUtil::getGameEventChannel(), this );
+        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( GameEventUtil::getGameEventChannel(), this );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -270,7 +270,7 @@ namespace sw
         {
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( std::move( loadProgress ) );
-            const bool bSkipMinimum    = engine::getRunPolicy().shouldSkipLoadingScreenMinimum();
+            const bool bSkipMinimum    = DeterministicRunUtil::getRunPolicy().shouldSkipLoadingScreenMinimum();
             const bool bHoldForMinimum = bSkipMinimum == false && _shownSeconds < _settings._minimum.toSecondsFloat32();
             if ( bLoading || bHoldForMinimum )
             {

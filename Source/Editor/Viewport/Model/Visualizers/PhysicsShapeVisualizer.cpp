@@ -67,8 +67,8 @@ namespace sw::editor
                     return;
                 EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::PhysicsShape };
                 // 씬 전체를 훑지 않고 물리 레지스트리의 바디 단계만 본다(빌보드 · 카메라 시각화와 같은 방식).
-                const TypeInfo*              pBody3DType = findStaticType<RigidBodyComponent>();
-                const TypeInfo*              pBody2DType = findStaticType<RigidBody2DComponent>();
+                const TypeInfo*              pBody3DType = TypeCastUtil::findStaticType<RigidBodyComponent>();
+                const TypeInfo*              pBody2DType = TypeCastUtil::findStaticType<RigidBody2DComponent>();
                 const ScenePhysicsSubsystem& physics     = args._pObjectManager->getSubsystem<ScenePhysicsSubsystem>();
                 for ( PhysicsComponent* pComponent : physics.getComponents( PhysicsComponentPhase::Body ) )
                 {

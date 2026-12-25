@@ -58,7 +58,7 @@ namespace sw
             T* const pItem = get();
 #if !defined( SW_SHIPPING )
             if ( pItem == nullptr )
-                reportDevRegistrationMissing( getListName() );
+                RegistrationListBase::reportDevRegistrationMissing( getListName() );
 #endif
             return pItem;
         }

@@ -10,7 +10,7 @@
  *          - "0 이 됐나" 를 보는 카운터는 올리고 내리는 짝을 같은 칸에서 합니다. 올린 칸과 내린 칸이 다르면, 합을 읽는 도중에 생겨서
  *            끝난 항목이 내린 몫만 보여 합이 실제보다 작아지고, 살아 있는 항목이 있는데도 0 을 볼 수 있습니다. 짝을 같은 칸에 두면 칸마다
  *            값이 "그 칸에서 생겨 아직 살아 있는 수" 라 0 아래로 내려가지 않고, 읽기 내내 살아 있던 항목은 반드시 셉니다.
- *            올릴 때 `getThreadShardIndex()` 를 받아 항목에 적어 두고, 내릴 때 그 번호로 `addToShard` 를 부릅니다.
+ *            올릴 때 `ThreadShardUtil::getCurrentIndex()` 를 받아 항목에 적어 두고, 내릴 때 그 번호로 `addToShard` 를 부릅니다.
  *          - 칸 수보다 스레드가 많으면 칸을 나눠 씁니다. 칸은 원자 값이라 값은 맞고, 그 칸에서만 경합이 생깁니다.
  *          - 누계처럼 내려가지 않는 값은 아무 칸에나 더해도 됩니다(`add`).
  */
@@ -33,12 +33,16 @@ namespace sw
     inline constexpr uint32 kThreadShardMask = kThreadShardCount - 1;
     static_assert( ( kThreadShardCount & kThreadShardMask ) == 0, "kThreadShardCount must be a power of two" );
 
-    /**
-     * @brief 지금 스레드의 칸 번호(0 ~ `kThreadShardCount` - 1)입니다.
-     * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 칸을 따로
-     *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
-     */
-    SW_API uint32 getThreadShardIndex();
+    /** @brief 스레드마다 정해 둔 칸 번호를 줍니다. */
+    struct SW_API ThreadShardUtil
+    {
+        /**
+         * @brief 지금 스레드의 칸 번호(0 ~ `kThreadShardCount` - 1)입니다.
+         * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 칸을 따로
+         *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
+         */
+        static uint32 getCurrentIndex();
+    };
 
     /**
      * @class ShardArray
@@ -54,7 +58,7 @@ namespace sw
         /** @brief 칸 @p shardIndex 의 블록입니다(읽기). */
         const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kThreadShardMask]._block; }
         /** @brief 지금 스레드의 칸입니다. */
-        TBlock& getCurrentThreadShard() { return getShard( getThreadShardIndex() ); }
+        TBlock& getCurrentThreadShard() { return getShard( ThreadShardUtil::getCurrentIndex() ); }
 
     private:
         /** @brief 칸 하나입니다. 이웃 칸과 캐시 라인을 나눠 쓰지 않게(false sharing) 64 바이트 경계에서 시작합니다. */
@@ -77,7 +81,7 @@ namespace sw
     {
     public:
         /** @brief 지금 스레드의 칸에 @p delta 를 더합니다. */
-        void add( T delta, std::memory_order order = std::memory_order_relaxed ) { addToShard( getThreadShardIndex(), delta, order ); }
+        void add( T delta, std::memory_order order = std::memory_order_relaxed ) { addToShard( ThreadShardUtil::getCurrentIndex(), delta, order ); }
         /** @brief 칸 @p shardIndex 에 @p delta 를 더합니다. 올린 칸에서 내려야 할 때 씁니다. */
         void addToShard( uint32 shardIndex, T delta, std::memory_order order = std::memory_order_relaxed ) { _shard.getShard( shardIndex ).fetch_add( delta, order ); }
 

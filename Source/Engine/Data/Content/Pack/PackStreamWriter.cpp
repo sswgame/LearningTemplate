@@ -127,7 +127,7 @@ namespace sw
     {
         if ( _state != State::Closed || _packPath.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
-        if ( isPackBlockSizeValid( desc._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( desc._blockSize ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );

@@ -166,7 +166,7 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
         /**
          * @brief 모듈 라이브러리를 내립니다. 그 라이브러리가 끌어온 의존 라이브러리(GameFramework 같은 공유 모듈)는 먼저 프로세스 끝까지 고정해 남긴다. 빈 값이 됩니다.
-         * @details 그 라이브러리를 가리키는 등록은 부르는 쪽(모듈 경로)이 먼저 뗐다. 구독은 소유자가, 모듈 등록자 · 타입은 `engine::unregisterModuleTypes` 가 뗀다.
+         * @details 그 라이브러리를 가리키는 등록은 부르는 쪽(모듈 경로)이 먼저 뗐다. 구독은 소유자가, 모듈 등록자 · 타입은 `engine::ModuleRegistrationUtil::unregisterModuleTypes` 가 뗀다.
          *          의존 라이브러리가 언제 함께 언로드되는지는 로더만 알아서 그 코드를 미리 해제할 수 없다. Windows 는 지연 로드가 의존 DLL 을 프로세스 끝까지 붙잡으므로 원래 그렇고,
          *          리눅스는 `DT_NEEDED` 참조가 함께 풀려 언로드되므로 여기서 고정한다(Windows import 표는 `GET_MODULE_HANDLE_EX_FLAG_PIN`, 리눅스는 `RTLD_NODELETE | RTLD_NOLOAD`).
          *          핫 리로드(`ModuleHotReloadManager`)는 언로드를 미룬다(`DeferredLibraryUnloadQueue`).

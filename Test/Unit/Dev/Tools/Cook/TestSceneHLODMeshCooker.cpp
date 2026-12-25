@@ -58,7 +58,7 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = "_hlodMergeMaxInstanceCount=\"2\"";
-            const string scene                     = test::makeGameObjectsXML( "HLODMesh", { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) }, settings );
+            const string scene                     = test::SceneXMLTestUtil::makeGameObjectsXML( "HLODMesh", { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) }, settings );
             return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadFromFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }

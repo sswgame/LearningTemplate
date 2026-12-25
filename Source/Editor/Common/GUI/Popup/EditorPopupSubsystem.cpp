@@ -91,7 +91,7 @@ namespace sw::editor
             if ( VectorUtil::findBy<&EditorPopupEntry::_id>( _listPopup, popupID ) != nullptr )
             {
                 // Reject: 언리얼 탭 스포너 · Godot 에디터 플러그인처럼 먼저 것을 둔다. 팝업은 에디터 안에서만 쓰여 멈출 까닭이 없다.
-                reportRegistrationRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
+                RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
                 continue;
             }
             EditorPopupEntry entry;

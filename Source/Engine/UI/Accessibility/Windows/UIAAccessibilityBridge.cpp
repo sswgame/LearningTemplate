@@ -641,7 +641,7 @@ namespace sw
     namespace
     {
         /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */
-        constexpr auto kArrControlType = makeKeyedEnumTable<AccessibleRole, int32>( {
+        constexpr auto kArrControlType = EnumArray<AccessibleRole, int32>::makeKeyed( {
             {       AccessibleRole::None,                            0},
             {      AccessibleRole::Group,       UIA_GroupControlTypeId},
             {       AccessibleRole::Text,        UIA_TextControlTypeId},

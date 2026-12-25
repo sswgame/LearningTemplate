@@ -49,7 +49,7 @@ namespace sw
         input._turnIntent = _turnIntent;
         input._bHazard    = _bHazard == SW_TRUE;
         input._bDark      = isDark( context );
-        _lampFlags        = computeVehicleLampFlags( input );
+        _lampFlags        = VehicleLampInput::computeVehicleLampFlags( input );
 
         const CameraComponent* pCamera = context.getManager().getCameraRegistry().selectCamera( CameraRole::Game );
         const SceneComponent*  pRoot   = findOwnerScene();

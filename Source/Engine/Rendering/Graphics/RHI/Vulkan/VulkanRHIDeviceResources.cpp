@@ -103,7 +103,7 @@ namespace sw
         }
 
         /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
-        constexpr auto kArrVkVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, VkFormat>( {
+        constexpr auto kArrVkVertexFormat = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
             {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
             {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
@@ -785,7 +785,7 @@ namespace sw
             Memory::copy( outBytes.data(), readback._pMapped + pending._dataOffsetBytes, pending._sizeBytes );
             RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
             if ( pending._depth24TexelCount != 0 )
-                convertRHIDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
             return true;
         } );
     }
@@ -1201,7 +1201,7 @@ namespace sw
         // 바인딩이 없어 정점 버퍼 없이 그린다. stride 는 슬롯의 원소 크기(위치 · 인스턴스 슬롯 · 형식의 속성), 인스턴스 슬롯 스트림만 인스턴스 스텝이다.
         const uint32                    consumedMask    = stages._consumedAttributeMask;
         const uint32                    vertexSlotMask  = stages._vertexSlotMask;
-        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getMeshVertexAttributes( desc._meshVertexFormat );
         VkVertexInputBindingDescription arrBindingDescription[constant::render::kVertexBufferSlotCount]{};
         uint32                          bindingCount{ 0 };
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
@@ -1209,7 +1209,7 @@ namespace sw
             if ( ( vertexSlotMask & ( 1u << slot ) ) == 0 )
                 continue;
             const VkVertexInputRate inputRate     = slot == constant::render::kInstanceSlotStreamSlot ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
-            arrBindingDescription[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
+            arrBindingDescription[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
         }
         VkVertexInputAttributeDescription arrAttributeDescription[constant::render::kVertexAttributeCount]{};
         uint32                            attributeCount{ 0 };

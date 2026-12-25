@@ -38,8 +38,8 @@ namespace sw
                 // 두 처리기가 한 번호를 쥐면 양 끝이 같은 바이트를 다른 형식으로 읽는다. 언리얼의 겹친 네트 메시지 번호처럼 멈춘다.
                 StringBuilder<constant::buffer::kMax32> kindText;
                 kindText.appendFormat( "0x%02x", kind );
-                reportRegistrationRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", kindText.view(), nullptr,
-                                            DuplicateNamePolicy::Fatal );
+                RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", kindText.view(), nullptr,
+                                                              DuplicateNamePolicy::Fatal );
                 return false;
             }
         }

@@ -50,7 +50,7 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                return game::findActiveObjectManager();
+                return game::ActiveSceneUtil::findActiveObjectManager();
             }
 
             static void requestQuit( ProcessExitCode exitCode )

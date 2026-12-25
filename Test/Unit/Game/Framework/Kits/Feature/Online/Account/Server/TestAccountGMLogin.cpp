@@ -87,7 +87,7 @@ namespace
 
         OnlineServiceClient& getClient() { return _rig._clients.getClient( _clientIndex ); }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void poll() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         /** @brief Ready 알림을 흉내 내고 왕복을 돌린 뒤 응답을 꺼냅니다. */
         void readyAndSettle()

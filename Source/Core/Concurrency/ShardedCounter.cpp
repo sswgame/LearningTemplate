@@ -14,7 +14,7 @@ namespace sw
         thread_local uint32 t_threadShard = constant::invalid_index::kUint32;
     } // namespace
 
-    uint32 getThreadShardIndex()
+    uint32 ThreadShardUtil::getCurrentIndex()
     {
         if ( t_threadShard == constant::invalid_index::kUint32 )
             t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kThreadShardMask;

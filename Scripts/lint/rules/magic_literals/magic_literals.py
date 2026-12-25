@@ -132,7 +132,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
     list_row: list[LiteralRow] = []
     paren_depth = 0       # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
-    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kArrRow = makeKeyedEnumTable<…>( {` — 행이 그 표의 행이다)
+    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kArrRow = EnumArray<…>::makeKeyed( {` — 행이 그 표의 행이다)
     for index, line in enumerate(file.code.split("\n")):
         in_call = paren_depth > 0 and not b_named_call
         if paren_depth == 0:
@@ -232,7 +232,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("static constexpr Row kArrRow[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
         assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"
         assert counted_values("foo( a );\n    { 3.5f, 12 },") == [], "a closed call does not leak into the next line"
-        assert counted_values("constexpr auto kArrRow = makeKeyedEnumTable<Kind, Row>( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
+        assert counted_values("constexpr auto kArrRow = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
         assert counted_values("int32 _target = -1;") == ["-1"], "an index sentinel -1 is counted"
         assert counted_values("io.check( 0 <= a && -1 <= b );") == ["-1"], "-1 after a logical operator is unary"
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"

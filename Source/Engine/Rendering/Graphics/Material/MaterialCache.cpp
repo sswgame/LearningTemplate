@@ -308,7 +308,7 @@ namespace sw
 
     size_t MaterialCache::getCachedCount() const
     {
-        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
+        return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
     }
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
@@ -478,7 +478,7 @@ namespace sw
 
     bool MaterialCache::isCached( string_view relativePath ) const
     {
-        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
+        return _impl != nullptr && _impl->_entryTable.isCached( _impl->_mutex, relativePath );
     }
 
     AssetPin MaterialCache::pinAsset( string_view relativePath )

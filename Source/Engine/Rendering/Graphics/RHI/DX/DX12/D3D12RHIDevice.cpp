@@ -2475,12 +2475,12 @@ namespace sw
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         // 서술은 RHIStaticSamplerDesc.h 의 표다. 비교 샘플러는 그림자 맵이 밉 하나라 밉 필터를 최근접으로 둔다.
         D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        constexpr auto            kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D12_FILTER>( {
+        constexpr auto            kArrFilter  = EnumArray<RHISamplerFilter, D3D12_FILTER>::makeKeyed( {
             {      RHISamplerFilter::Point,  D3D12_FILTER_MIN_MAG_MIP_POINT},
             {     RHISamplerFilter::Linear, D3D12_FILTER_MIN_MAG_MIP_LINEAR},
             {RHISamplerFilter::Anisotropic,        D3D12_FILTER_ANISOTROPIC},
         } );
-        constexpr auto            kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>( {
+        constexpr auto            kArrAddress = EnumArray<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>::makeKeyed( {
             {  RHISamplerAddress::Wrap,   D3D12_TEXTURE_ADDRESS_MODE_WRAP},
             { RHISamplerAddress::Clamp,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP},
             {RHISamplerAddress::Mirror, D3D12_TEXTURE_ADDRESS_MODE_MIRROR},

@@ -16,7 +16,7 @@ namespace sw
 {
     /**
      * @class VehicleLampControlComponent
-     * @brief 램프 깃발을 정하는 컴포넌트입니다. 규칙은 `computeVehicleLampFlags` 이고 여기는 입력을 모읍니다.
+     * @brief 램프 깃발을 정하는 컴포넌트입니다. 규칙은 `VehicleLampInput::computeVehicleLampFlags` 이고 여기는 입력을 모읍니다.
      * @details 어두움은 게임 모드의 시각(`ITimeOfDaySource`, 없으면 밤으로 치지 않는다)과 날씨의 젖음(`wetness`)으로 정한다. 점광 · 스폿은 게임 카메라에서
      *          `_lightDistance` 안의 차만 켠다(발광 메시는 늘 켠다).
      */

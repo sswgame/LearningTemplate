@@ -195,20 +195,25 @@ namespace sw
      */
     inline constexpr RHIFormat kRHIDepthReadbackFormat = RHIFormat::R32_FLOAT;
 
-    /**
-     * @brief D24 깊이 텍셀(32비트, 아래 24비트가 깊이) @p count 개를 제자리에서 0..1 float32 로 바꿉니다. 위 8비트(스텐실 또는 미정)는 버립니다.
-     * @details D3D11 과 D3D12 의 깊이 평면 복사, Vulkan `D24_UNORM_S8_UINT` 의 깊이 aspect 복사가 이 배치를 낸다.
-     */
-    inline void convertRHIDepth24ToFloat( uint8* pTexel, uint32 count )
+    /** @brief 깊이 되읽기의 텍셀 바꾸기입니다. */
+    struct RHIDepthTexelUtil
     {
-        constexpr uint32  kDepth24Mask = 0x00FFFFFFu;
-        constexpr float32 kDepth24Max  = static_cast<float32>( kDepth24Mask );
-        for ( uint32 texelIndex = 0; texelIndex < count; ++texelIndex )
+        /**
+         * @brief D24 깊이 텍셀(32비트, 아래 24비트가 깊이) @p count 개를 제자리에서 0..1 float32 로 바꿉니다. 위 8비트(스텐실 또는 미정)는 버립니다.
+         * @details D3D11 과 D3D12 의 깊이 평면 복사, Vulkan `D24_UNORM_S8_UINT` 의 깊이 aspect 복사가 이 배치를 낸다.
+         */
+        static void convertDepth24ToFloat( uint8* pTexel, uint32 count )
         {
-            uint32 packed = 0;
-            Memory::copy( &packed, pTexel + static_cast<size_t>( texelIndex ) * 4u, sizeof( packed ) );
-            const float32 depth = static_cast<float32>( packed & kDepth24Mask ) / kDepth24Max;
-            Memory::copy( pTexel + static_cast<size_t>( texelIndex ) * 4u, &depth, sizeof( depth ) );
+            constexpr uint32  kDepth24Mask = 0x00FFFFFFu;
+            constexpr float32 kDepth24Max  = static_cast<float32>( kDepth24Mask );
+            for ( uint32 texelIndex = 0; texelIndex < count; ++texelIndex )
+            {
+                uint32 packed = 0;
+                Memory::copy( &packed, pTexel + static_cast<size_t>( texelIndex ) * 4u, sizeof( packed ) );
+                const float32 depth = static_cast<float32>( packed & kDepth24Mask ) / kDepth24Max;
+                Memory::copy( pTexel + static_cast<size_t>( texelIndex ) * 4u, &depth, sizeof( depth ) );
+            }
         }
-    }
+    };
+
 } // namespace sw

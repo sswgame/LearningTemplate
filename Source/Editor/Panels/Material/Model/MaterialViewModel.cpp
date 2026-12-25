@@ -141,7 +141,7 @@ namespace sw::editor
 
     void MaterialViewModel::populateScene( Scene& scene )
     {
-        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        GameObject*    pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setMeshID( "Sphere" );
@@ -183,7 +183,7 @@ namespace sw::editor
 
     MeshComponent* MaterialViewModel::findPreviewSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = findObjectInScene( pScene, _previewSubject );
+        GameObject* pSubject = EditorSceneUtil::findObjectInScene( pScene, _previewSubject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 } // namespace sw::editor

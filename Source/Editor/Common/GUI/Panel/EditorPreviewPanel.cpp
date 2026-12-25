@@ -418,7 +418,7 @@ namespace sw::editor
 
     bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
     {
-        const optional<string> wanted = findWatchedAssetPath();
+        const optional<string> wanted = EditorWatchUtil::findWatchedAssetPath();
         if ( wanted.has_value() == false )
             return false;
         outValue = wanted->empty() == false && hasDocument( *wanted ) ? 1.0 : 0.0;
@@ -434,7 +434,7 @@ namespace sw::editor
                 return;
             (void)editor::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
             if ( _pSelection->isPreviewScope() )
-                setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`getFocusedSelection`)
+                EditorFocusUtil::setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`EditorFocusUtil::getFocusedSelection`)
             _bFocusApplied = SW_TRUE;
             return;
         }

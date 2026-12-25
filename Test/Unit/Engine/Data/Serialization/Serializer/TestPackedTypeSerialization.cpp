@@ -282,7 +282,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ArgumentConversionReadsAndWritesPack
     TaskValue converted;
 
     // 같은 이름 - 압축 타입의 이름은 표의 정규 이름이다.
-    SW_EXPECT_TRUE( getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
     SW_EXPECT_TRUE( ReflectBuiltinOf<OctahedralNormal>::kIndex == ReflectBuiltinIndex::kOctahedralNormal );
 
     // 글 -> half (숫자 글)

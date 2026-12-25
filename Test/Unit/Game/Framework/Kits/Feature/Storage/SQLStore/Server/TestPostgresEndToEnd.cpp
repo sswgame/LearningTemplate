@@ -767,7 +767,7 @@ namespace
         {
             int32 completeCount = 0;
             rig._runtime.getContext()._pStore->submit( sw::make_unique<PostgresTestJob<TFunction>>( std::move( function ), completeCount ) );
-            return test::pollUntil( [&rig]()
+            return test::OnlineEndpointTestUtil::pollUntil( [&rig]()
             { rig.updateAll( test::OnlineTestClock{ kNow }, 1 ); }, [&completeCount]()
             { return completeCount == 1; } );
         }

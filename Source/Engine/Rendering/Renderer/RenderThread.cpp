@@ -114,7 +114,7 @@ namespace sw
             /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 냅니다(패킷 사진 · 실행 중 요청). */
             static void submitWrite( const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
             {
-                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), MakeTaskArgs( pWrite ) ).submit();
+                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) ).submit();
             }
 
             /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 묶이지 않는 디바이스는 할 일이 없습니다. */

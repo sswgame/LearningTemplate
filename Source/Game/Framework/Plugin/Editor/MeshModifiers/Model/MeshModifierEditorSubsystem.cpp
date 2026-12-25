@@ -46,7 +46,7 @@ namespace sw::editor
         {
             static GameObject* findObjectByName( string_view name )
             {
-                GameObjectManager* pManager = getActiveObjectManager();
+                GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr || name.empty() )
                     return nullptr;
                 return pManager->findGameObjectByName( hashed_string( name ) );
@@ -238,14 +238,14 @@ namespace sw::editor
 
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
-        return setTarget( editor::getMainSceneSelection().getPrimaryObject() );
+        return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
     }
 
     void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const
     {
         outListName.clear();
         outbAnyMatch                 = false;
-        GameObjectManager*  pManager = getActiveObjectManager();
+        GameObjectManager*  pManager = EditorSceneUtil::getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
             pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
@@ -272,7 +272,7 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::tryPickSelectedReference( const utf8* pRequiredComponentHint, string& outName ) const
     {
-        const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+        const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         if ( pObject == nullptr )
         {
             SW_LOG_WARNING_ID( "MeshModifiersPanel.SelectObjectSceneFirst", "Select an object in the scene first" );
@@ -501,7 +501,7 @@ namespace sw::editor
 
     GameObject* MeshModifierEditorSubsystem::findTarget() const
     {
-        return _target.isValid() ? findGameObject( _target ) : nullptr;
+        return _target.isValid() ? EditorSceneUtil::findGameObject( _target ) : nullptr;
     }
 
     void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )

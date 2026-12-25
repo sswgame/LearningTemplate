@@ -67,7 +67,7 @@ namespace sw
 
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
-        return _transientPool.find( getAttachmentNames()._sceneDepth );
+        return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
     }
 
     void FrameViewTarget::clearTransparentOrder()
@@ -516,7 +516,7 @@ namespace sw
         const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( getAttachmentNames()._gbufferAlbedo );
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( AttachmentNames::getBuiltin()._gbufferAlbedo );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
@@ -588,7 +588,7 @@ namespace sw
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bShareable = name != getAttachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
                                          attachment.isFixedSize() == false && bCompute == false;

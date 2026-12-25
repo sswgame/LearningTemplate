@@ -46,7 +46,7 @@ namespace sw::editor
                     outState._supportedViewModeMask |= 1u << modeIndex;
             }
         }
-        outState._selectedObjectCount = static_cast<uint32>( editor::getMainSceneSelection().getSelectedObjectCount() );
+        outState._selectedObjectCount = static_cast<uint32>( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() );
         outState._gizmoTool           = workspace.getGizmoTool();
     }
 

@@ -64,6 +64,15 @@ namespace sw
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
 
+        /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
+        [[noreturn]] static void reportDevRegistrationMissing( const utf8* pSlotName );
+
+        /**
+         * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
+         * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
+         */
+        [[nodiscard]] static vector<string> collectRejectedStaticRegistrations();
+
     protected:
         /** @brief 전역 연결 목록에 오릅니다. */
         explicit RegistrationListBase( const utf8* pListName );
@@ -83,14 +92,6 @@ namespace sw
         Insertion,       ///< 등록한 순서(빼도 남은 것의 순서는 그대로)
         ByOrderThenName, ///< (순서 값, 이름) 사전순 — 정적 초기화 순서가 번역 단위마다 다른 등록자(에디터 확장)를 위해
     };
-
-    /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
-    [[noreturn]] SW_API void reportDevRegistrationMissing( const utf8* pSlotName );
-    /**
-     * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
-     * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
-     */
-    [[nodiscard]] SW_API vector<string> collectRejectedStaticRegistrations();
 
     namespace internal
     {
@@ -342,7 +343,7 @@ namespace sw
         {
             T* const                 pRaw   = pItem.get();
             const RegistrationResult result = addShadowing( pRaw, name, order, true );
-            reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
+            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
@@ -434,7 +435,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pExistingItem = findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
+            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
         }
 
@@ -885,7 +886,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = _list.findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
+            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
 

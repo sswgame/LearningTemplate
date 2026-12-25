@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( SeaVoyage, &activateCatalogFeature<SeaVoyageCatalog> );
+    SW_GAME_FEATURE( SeaVoyage, &GameFeatureScope::activateCatalogFeature<SeaVoyageCatalog> );
 } // namespace sw

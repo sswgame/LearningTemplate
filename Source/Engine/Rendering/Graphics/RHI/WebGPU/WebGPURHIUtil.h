@@ -90,7 +90,7 @@ namespace sw
 
         // R16G16_SNORM 은 코어에 없다 — `texture-formats-tier1` 이 있으면 그대로, 없으면 장치가 RG16Float 로 만든다(`WebGPURHIDevice::toTextureFormat`).
         // D24S8 은 복사 원본이 될 수 없어 장치가 Depth32FloatStencil8 을 먼저 고른다. R32G32B32_FLOAT 는 텍스처 형식이 없다(Texture2D 가 네 채널로 편다).
-        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
+        static constexpr auto kArrTextureFormatRow = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( {
             {       RHIFormat::R8G8B8A8_UNORM,                                     { WGPUTextureFormat_RGBA8Unorm, kNoFeature }},
             {       RHIFormat::B8G8R8A8_UNORM,                                     { WGPUTextureFormat_BGRA8Unorm, kNoFeature }},
             {   RHIFormat::R16G16B16A16_FLOAT,                                    { WGPUTextureFormat_RGBA16Float, kNoFeature }},
@@ -145,7 +145,7 @@ namespace sw
             return view.length == WGPU_STRLEN ? string_view( view.data ) : string_view( view.data, view.length );
         }
 
-        static constexpr auto kArrBlendFactor      = makeKeyedEnumTable<BlendFactor, WGPUBlendFactor>( {
+        static constexpr auto kArrBlendFactor      = EnumArray<BlendFactor, WGPUBlendFactor>::makeKeyed( {
             {               BlendFactor::Zero,              WGPUBlendFactor_Zero},
             {                BlendFactor::One,               WGPUBlendFactor_One},
             {           BlendFactor::SrcColor,               WGPUBlendFactor_Src},
@@ -158,14 +158,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha,  WGPUBlendFactor_OneMinusDstAlpha},
             {   BlendFactor::SrcAlphaSaturate, WGPUBlendFactor_SrcAlphaSaturated},
         } );
-        static constexpr auto kArrBlendOperation   = makeKeyedEnumTable<BlendOp, WGPUBlendOperation>( {
+        static constexpr auto kArrBlendOperation   = EnumArray<BlendOp, WGPUBlendOperation>::makeKeyed( {
             {            BlendOp::Add,             WGPUBlendOperation_Add},
             {       BlendOp::Subtract,        WGPUBlendOperation_Subtract},
             {BlendOp::ReverseSubtract, WGPUBlendOperation_ReverseSubtract},
             {            BlendOp::Min,             WGPUBlendOperation_Min},
             {            BlendOp::Max,             WGPUBlendOperation_Max},
         } );
-        static constexpr auto kArrCompareFunction  = makeKeyedEnumTable<CompareOp, WGPUCompareFunction>( {
+        static constexpr auto kArrCompareFunction  = EnumArray<CompareOp, WGPUCompareFunction>::makeKeyed( {
             {       CompareOp::Never,        WGPUCompareFunction_Never},
             {        CompareOp::Less,         WGPUCompareFunction_Less},
             {       CompareOp::Equal,        WGPUCompareFunction_Equal},
@@ -175,7 +175,7 @@ namespace sw
             {CompareOp::GreaterEqual, WGPUCompareFunction_GreaterEqual},
             {      CompareOp::Always,       WGPUCompareFunction_Always},
         } );
-        static constexpr auto kArrStencilOperation = makeKeyedEnumTable<StencilOp, WGPUStencilOperation>( {
+        static constexpr auto kArrStencilOperation = EnumArray<StencilOp, WGPUStencilOperation>::makeKeyed( {
             {          StencilOp::Keep,           WGPUStencilOperation_Keep},
             {          StencilOp::Zero,           WGPUStencilOperation_Zero},
             {       StencilOp::Replace,        WGPUStencilOperation_Replace},
@@ -185,19 +185,19 @@ namespace sw
             { StencilOp::IncrementWrap,  WGPUStencilOperation_IncrementWrap},
             { StencilOp::DecrementWrap,  WGPUStencilOperation_DecrementWrap},
         } );
-        static constexpr auto kArrCullMode         = makeKeyedEnumTable<CullMode, WGPUCullMode>( {
+        static constexpr auto kArrCullMode         = EnumArray<CullMode, WGPUCullMode>::makeKeyed( {
             { CullMode::None,  WGPUCullMode_None},
             {CullMode::Front, WGPUCullMode_Front},
             { CullMode::Back,  WGPUCullMode_Back},
         } );
         /** @brief 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIDevice::createPipelineState`). 표 칸은 삼각형 리스트로 둔다. */
-        static constexpr auto kArrTopology     = makeKeyedEnumTable<RHIPrimitiveTopology, WGPUPrimitiveTopology>( {
+        static constexpr auto kArrTopology     = EnumArray<RHIPrimitiveTopology, WGPUPrimitiveTopology>::makeKeyed( {
             {RHIPrimitiveTopology::TriangleList, WGPUPrimitiveTopology_TriangleList},
             {    RHIPrimitiveTopology::LineList,     WGPUPrimitiveTopology_LineList},
             {   RHIPrimitiveTopology::PointList,    WGPUPrimitiveTopology_PointList},
             {  RHIPrimitiveTopology::PatchList3, WGPUPrimitiveTopology_TriangleList},
         } );
-        static constexpr auto kArrVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, WGPUVertexFormat>( {
+        static constexpr auto kArrVertexFormat = EnumArray<RHIVertexAttributeFormat, WGPUVertexFormat>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2, WGPUVertexFormat_Float32x2},
             {  RHIVertexAttributeFormat::Float3, WGPUVertexFormat_Float32x3},
             {  RHIVertexAttributeFormat::Float4, WGPUVertexFormat_Float32x4},

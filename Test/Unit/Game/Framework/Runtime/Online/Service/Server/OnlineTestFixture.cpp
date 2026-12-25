@@ -10,7 +10,7 @@ namespace sw::test
         const OnlineProtocolEntry kTestLoginProtocol{ "OnlineHostTestUtil.Login", TestEmptyProtocolTable<OnlineMethodRange::kGame>{} };
     } // namespace
 
-    const OnlineProtocolEntry& getTestLoginProtocol()
+    const OnlineProtocolEntry& OnlineTestProtocolUtil::getTestLoginProtocol()
     {
         return kTestLoginProtocol;
     }

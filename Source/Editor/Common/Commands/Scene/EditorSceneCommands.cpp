@@ -130,10 +130,10 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`findSelectionOf`). */
+            /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`EditorFocusUtil::findSelectionOf`). */
             static void removeFromSelection( GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy )
             {
-                EditorSelectionSubsystem* pSelection = editor::findSelectionOf( manager );
+                EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::findSelectionOf( manager );
                 if ( pSelection != nullptr )
                     pSelection->selectObjects( listPendingDestroy, SelectionMode::Remove );
             }
@@ -503,7 +503,7 @@ namespace sw::editor
         if ( pMyScene != nullptr && pObject->getWorldBox( myBox ) )
             bottomOffset = pMyScene->getWorldPosition()._y - myBox._min._y;
 
-        Scene* pScene = editor::getActiveScene();
+        Scene* pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
         {
             translation._y = bottomOffset;
@@ -622,7 +622,7 @@ namespace sw::editor
         labelBuilder.appendFormat( "Paste %# GameObject(s)", listCopy.size() );
         EditorSceneCommandsInternal::recordCopies( transaction, labelBuilder.view(), listCopied, listCopy, editor::findSubsystem<EditorWorkspaceSubsystem>() );
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
-        EditorSelectionSubsystem* pSelection = editor::findSelectionOf( *pManager );
+        EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::findSelectionOf( *pManager );
         if ( pSelection != nullptr )
             pSelection->selectObjects( outListCreated, SelectionMode::Replace );
     }

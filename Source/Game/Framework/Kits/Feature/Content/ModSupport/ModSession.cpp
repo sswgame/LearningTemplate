@@ -498,7 +498,7 @@ namespace sw
         _listOverridePath.clear();
         _listLayerPath.clear();
         vector<uint8> listBuiltRemoved;
-        (void)engine::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
+        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
         for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
             if ( listBuiltRemoved[index] == SW_FALSE )

@@ -59,7 +59,7 @@ namespace sw
             static const PolicyRow& getPolicyRow( ShaderEnginePolicy::Value value )
             {
                 using Value                      = ShaderEnginePolicy::Value;
-                static constexpr auto kArrPolicy = makeKeyedEnumTable<Value, PolicyRow>( {
+                static constexpr auto kArrPolicy = EnumArray<Value, PolicyRow>::makeKeyed( {
                     {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
                    { return render._taaHistoryWeight; } }},
                     {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
@@ -966,7 +966,7 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::tryParseBindlessIndexField)과 같은 앞말 · 뒷말로 짓는다.
+        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::BindlessIndexField::tryParse)과 같은 앞말 · 뒷말로 짓는다.
         const auto makeIndexFieldName = []( string_view key )
         {
             StringBuilder<constant::buffer::kMax64> fieldBuilder;

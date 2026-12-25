@@ -72,7 +72,7 @@ namespace sw::editor
 
             static SkirmishGameModeComponent* findDirector()
             {
-                const GameObjectManager* pManager = Scene::findObjectManager( editor::getActiveScene() );
+                const GameObjectManager* pManager = Scene::findObjectManager( editor::EditorSceneUtil::getActiveScene() );
                 return pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
             }
 

@@ -2,8 +2,8 @@
  * @file ModuleRegistrationHostSubsystem.h
  * @brief 모듈마다의 등록 상태(타입 등록자 머리 캐시 · 붙인 모듈 객체 등록자 · 모듈 서브시스템의 자식 범위)를 가진 서브시스템, 그리고 모듈이 공개한 것만 보는 조회 창구입니다.
  * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`Module/ModuleRegistrarHeads.cpp`)의 상태는 모두 여기 있다(정적 맵을 두지 않는다).
- *          모듈을 올리는 길(`engine::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
- *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
+ *          모듈을 올리는 길(`engine::ModuleRegistrationUtil::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
+ *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::ModuleRegistrationUtil::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
  *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameHostLoop::fillModuleSubsystemScope`)
  *          게임 모듈이 호스트 전용 서비스는 못 보고 모듈이 공개한 구현(암호 제공자 …)만 찾게 한다. 에디터 모듈의 창구(`getHostModuleLocator`)는 거기에 더해
@@ -35,7 +35,7 @@ namespace sw
     enum class ModuleSubsystemScope : uint8;
 
     /**
-     * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::registerModuleTypes` · `engine::unregisterModuleTypes`)이 보낸다.
+     * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::ModuleRegistrationUtil::registerModuleTypes` · `engine::ModuleRegistrationUtil::unregisterModuleTypes`)이 보낸다.
      * @details 언리얼 `FModuleManager::OnModulesChanged` 가 모듈 이름과 바뀐 까닭을 함께 넘기는 자리다. 단계마다 구독 목록이 따로라 받는 쪽은 제 단계만 듣는다.
      */
     ENUM()

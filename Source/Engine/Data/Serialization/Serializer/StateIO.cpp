@@ -525,7 +525,7 @@ namespace sw
             return _pArchive->isOk() ? count : 0u;
         }
         // 목록 크기를 잘라 쓰면 개수와 뒤에 쓴 원소가 어긋나 읽는 쪽이 원소를 개수로 읽는다.
-        const optional<uint32> count = narrowLength<uint32>( writtenCount );
+        const optional<uint32> count = WriteLimits::narrowLength<uint32>( writtenCount );
         if ( count.has_value() == false )
         {
             _pArchive->setError();

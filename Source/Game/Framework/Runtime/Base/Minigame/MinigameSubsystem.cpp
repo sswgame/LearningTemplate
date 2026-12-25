@@ -222,7 +222,7 @@ namespace sw
 
     Scene* MinigameSubsystem::findActivePlayScene()
     {
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         return ( pScene != nullptr && pScene->getObjectManager() != nullptr ) ? pScene : nullptr;
     }
 

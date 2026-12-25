@@ -32,7 +32,7 @@ namespace sw
                 const float32 duration = channel._duration.toSecondsFloat32();
                 const float32 delay    = channel._delay.toSecondsFloat32();
                 const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
-                const float32 weight   = evaluateUICurve( channel._curve, progress );
+                const float32 weight   = UIAnimatedProperty::evaluateCurve( channel._curve, progress );
                 for ( uint32 index = 0; index < WidgetStyle::kComponentCount; ++index )
                 {
                     outArr[index] = MathUtil::lerp( channel._arrFrom[index], channel._arrTo[index], weight );

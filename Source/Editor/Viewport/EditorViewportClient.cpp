@@ -218,7 +218,7 @@ namespace sw::editor
         // 캔버스(이미지)의 호버와 클릭은 지금 읽는다. 뒤에서 시각화가 레이블 위치에 항목을 추가하면(빌보드) "마지막 항목" 이 바뀐다.
         const bool bCanvasHovered = ImGui::IsItemHovered();
         const bool bCanvasClicked = EditorInputGUI::wasItemClicked();
-        // 씬 뷰(메인 월드)가 포커스면 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다 — 미리보기 창이 걸어 둔 것을 푼다(`editor::getFocusedSelection`).
+        // 씬 뷰(메인 월드)가 포커스면 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다 — 미리보기 창이 걸어 둔 것을 푼다(`editor::EditorFocusUtil::getFocusedSelection`).
         if ( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ) )
             EditorViewportClientViewModel::focusMainSelection();
 

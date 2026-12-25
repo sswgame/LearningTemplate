@@ -30,7 +30,7 @@ namespace
         OnlineServiceClient* _pBound{ nullptr };
 
         void                       initialize( OnlineServiceClient* pClient ) { _pBound = pClient; }
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getTestLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -42,7 +42,7 @@ namespace
     class UnregisteredTestClient final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getTestLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {

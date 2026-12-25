@@ -13,7 +13,7 @@
 namespace sw
 {
     /**
-     * @brief 정적 초기화로 서술자 @p TDesc(`TypeDesc` · `EnumInfoDesc`)를 사슬(`getChain`)에 다는 등록자입니다. 올리는 쪽(`engine::registerModuleTypes`)이 이미지마다 걷어 간다.
+     * @brief 정적 초기화로 서술자 @p TDesc(`TypeDesc` · `EnumInfoDesc`)를 사슬(`getChain`)에 다는 등록자입니다. 올리는 쪽(`engine::ModuleRegistrationUtil::registerModuleTypes`)이 이미지마다 걷어 간다.
      * @details 사슬과 생성자는 `TypeRegistry.cpp` 가 두 서술자로 명시적 인스턴스화해 Engine 이미지에서만 정의한다 — 헤더에 정의하면 모듈 이미지마다 사슬이 따로 생긴다.
      */
     template <typename TDesc>

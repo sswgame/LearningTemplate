@@ -255,7 +255,7 @@ namespace sw::editor
             }
         };
 
-        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = makeKeyedEnumTable<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>( {
+        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
             {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
             {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
             {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},

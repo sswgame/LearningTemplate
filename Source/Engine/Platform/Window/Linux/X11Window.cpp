@@ -1078,7 +1078,7 @@ namespace sw
         uint64&  cached   = _arrShapeCursor[static_cast<size_t>( shape )];
         if ( cached == 0 )
         {
-            static constexpr auto kArrFontCursorID = makeKeyedEnumTable<CursorShape, uint32>( {
+            static constexpr auto kArrFontCursorID = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,          XC_left_ptr},
                 {            CursorShape::Hand,             XC_hand2},
                 {        CursorShape::TextBeam,             XC_xterm},

@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( MonsterCollector, &activateCatalogFeature<MonsterCollectorCatalog> );
+    SW_GAME_FEATURE( MonsterCollector, &GameFeatureScope::activateCatalogFeature<MonsterCollectorCatalog> );
 } // namespace sw

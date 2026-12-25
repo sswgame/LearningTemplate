@@ -49,7 +49,7 @@ namespace sw
         struct OnlineServiceHostInternal
         {
             /// 전송 누계 칸마다 지표 하나다. 칸을 더하면 줄이 모자라 컴파일이 멈춘다 — 세기만 하고 내보내지 않는 칸이 생기지 않는다.
-            static constexpr auto kArrStreamStatMetric = makeKeyedEnumTable<StreamTransportStat, StreamStatMetric>( {
+            static constexpr auto kArrStreamStatMetric = EnumArray<StreamTransportStat, StreamStatMetric>::makeKeyed( {
                 {          StreamTransportStat::AcceptedCount,                                                         { "service_stream_accepted_total", "Service stream connections accepted" }},
                 {         StreamTransportStat::ConnectedCount,                                             { "service_stream_connected_total", "Service stream connections this process opened" }},
                 {            StreamTransportStat::ClosedCount,                                                             { "service_stream_closed_total", "Service stream connections closed" }},
@@ -415,7 +415,7 @@ namespace sw
             // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
             StringBuilder<constant::buffer::kMax32> rangeName;
             rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
         if ( _bInitialized == SW_TRUE )

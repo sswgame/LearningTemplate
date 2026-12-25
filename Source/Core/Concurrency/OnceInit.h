@@ -29,17 +29,6 @@ namespace sw
             static constexpr bool kIsPointerLike = true;
         };
 
-        /** @brief 맨 포인터는 그대로, 스마트 포인터는 가리키는 객체, 값은 그 주소입니다. */
-        template <class T>
-        auto getArrowOf( const T& value )
-        {
-            if constexpr ( std::is_pointer_v<T> )
-                return value;
-            else if constexpr ( PointerTraits<T>::kIsPointerLike )
-                return value.get();
-            else
-                return &value;
-        }
     } // namespace internal
 
     /**
@@ -76,9 +65,21 @@ namespace sw
         const T& get() const { return _value; }
 
         /** @brief 값이면 그 주소, 포인터류면 가리키는 객체입니다. */
-        auto operator->() const { return internal::getArrowOf( _value ); }
+        auto operator->() const { return OnceInit::getArrowOf( _value ); }
 
     private:
+        /** @brief 맨 포인터는 그대로, 스마트 포인터는 가리키는 객체, 값은 그 주소입니다. */
+        template <class T>
+        static auto getArrowOf( const T& value )
+        {
+            if constexpr ( std::is_pointer_v<T> )
+                return value;
+            else if constexpr ( PointerTraits<T>::kIsPointerLike )
+                return value.get();
+            else
+                return &value;
+        }
+
         T            _value{};
         atomic<bool> _bSet{ false };
     };

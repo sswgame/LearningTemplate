@@ -782,7 +782,7 @@ namespace sw
             return false;
         }
 
-        if ( isPackBlockSizeValid( _header._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( _header._blockSize ) == false )
         {
             SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath.str() );
             return false;

@@ -145,21 +145,21 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, ReRegisterAfterUnregisterRemountsSubsyst
     engine::ModuleRegistrarHeads heads;
     heads._pObject    = &objectRegistrar;
     heads._pSubsystem = &subsystemRegistrar;
-    SW_REQUIRE_TRUE( engine::verifyModuleRegistrars( Util::kModuleName, heads ) );
+    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::verifyModuleRegistrars( Util::kModuleName, heads ) );
 
-    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 1, objectRegistrar._attachCount );
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
 
-    engine::unregisterModuleTypes( Util::kModuleName );
+    engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName );
     SW_EXPECT_EQUAL( 1, objectRegistrar._detachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 
-    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 2, objectRegistrar._attachCount );
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
 
-    engine::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
+    engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
     SW_EXPECT_EQUAL( 2, objectRegistrar._detachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 }
@@ -186,7 +186,7 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, FailedSubsystemMountRollsBackTheModule )
     SW_REQUIRE_TRUE( failingRegistrar.getNext() == &probeRegistrar );
 
     SW_EXPECT_LOG( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed" );
-    SW_EXPECT_FALSE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    SW_EXPECT_FALSE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 0, objectRegistrar._attachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 }
@@ -210,15 +210,15 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, PhasesArePublishedInOrderAndStopAfterRes
     engine::ModuleRegistrarHeads heads;
     heads._pObject = &objectRegistrar;
 
-    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
-    engine::unregisterModuleTypes( Util::kModuleName );
+    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
+    engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName );
     const ModulePhase kArrFullCycle[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::Unloading, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
     SW_EXPECT_TRUE( recorder.matches( kArrFullCycle ) );
 
     recorder._listPhase.clear();
     recorder._arrSubscription[static_cast<uint32>( ModulePhase::Unloading )].reset();
-    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
-    engine::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
+    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
+    engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
     const ModulePhase kArrWithoutUnloading[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
     SW_EXPECT_TRUE( recorder.matches( kArrWithoutUnloading ) );
 }

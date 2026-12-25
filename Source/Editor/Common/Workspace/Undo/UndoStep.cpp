@@ -42,7 +42,7 @@ namespace sw::editor
     {
         const auto isComplete = []( const UndoStepHandler& handler )
         { return handler._functionHash != 0 && handler._invoker != nullptr; };
-        if ( validateUnnamedRegistration( pHandler, "Undo step handler", isComplete ) == false )
+        if ( RegistrationUtil::validateUnnamedRegistration( pHandler, "Undo step handler", isComplete ) == false )
             return {};
         return UndoStepInternal::getHandlers().subscribe( pHandler, "Undo step handler" );
     }

@@ -50,7 +50,7 @@ namespace sw
             };
 
             /** @brief 종류마다 한 줄, 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 경로 값은 엔진 기본 에셋 표에 있다. */
-            static constexpr EnumArray<UserSettingKind, RowWidgetDesc> kArrRowWidget = makeKeyedEnumTable<UserSettingKind, RowWidgetDesc>( {
+            static constexpr EnumArray<UserSettingKind, RowWidgetDesc> kArrRowWidget = EnumArray<UserSettingKind, RowWidgetDesc>::makeKeyed( {
                 {      UserSettingKind::Bool,         { "_bChecked", &EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool }},
                 {       UserSettingKind::Int,              { "_value", &EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt }},
                 {     UserSettingKind::Float,          { "_value", &EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat }},

@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value )
+    const utf8* EnumNameCache::findEnumName( const hashed_string& enumTypeFqn, int64 value )
     {
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();
         if ( pRegistry == nullptr )
@@ -18,7 +18,7 @@ namespace sw
         return pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
     }
 
-    const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
+    const EnumeratorEditorMetadata& EnumNameCache::findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
     {
         if ( pInfo == nullptr || pInfo->isValidValue( value ) == false )
             return EnumeratorEditorMetadata::getDefault();
@@ -40,7 +40,7 @@ namespace sw
         return pInfo;
     }
 
-    void reportEnumInfoMissing( const hashed_string& enumTypeFqn )
+    void EnumNameCache::reportEnumInfoMissing( const hashed_string& enumTypeFqn )
     {
         const bool bBound = TypeRegistry::findBound() != nullptr;
         SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFqn.c_str(),

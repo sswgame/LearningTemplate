@@ -552,7 +552,7 @@ namespace sw
     // 부모 링크는 칸 접근이 아니라 형식 접근으로 막는다 — 칸 접근을 섞지 않아야 표준 배치가 남는다(위 offsetof).
     static_assert( std::is_standard_layout_v<TypeParentLink> && sizeof( TypeParentLink ) == sizeof( atomic<const TypeInfo*> ), "TypeParentLink must stay a bare atomic pointer" );
 
-    bool isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget )
+    bool TypeCastUtil::isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget )
     {
         return pType->isDerivedFromSlow( pTarget );
     }

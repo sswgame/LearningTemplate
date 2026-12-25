@@ -191,7 +191,7 @@ namespace sw
         _listModeID.clear();
         for ( const MatchModeDef& mode : listMode )
         {
-            if ( isValidMatchModeID( mode._modeID ) == false )
+            if ( MatchmakingLimit::isValidMatchModeID( mode._modeID ) == false )
             {
                 SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdBreaks", "MatchQueue: mode id '%#' breaks the id rule — skipped", mode._modeID );
                 continue;

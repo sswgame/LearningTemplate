@@ -37,7 +37,7 @@ namespace sw
         }
     };
 
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedTestComponent, "ValidatedTestComponent", &findStaticType<ValidatedTestComponent>, nullptr,
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedTestComponent, "ValidatedTestComponent", &TypeCastUtil::findStaticType<ValidatedTestComponent>, nullptr,
                             &ValidatedTestComponent::validateSpeed );
 } // namespace sw
 

@@ -57,7 +57,7 @@ namespace sw
         return symbolizeFrames( stack._arrFrame, stack._frameCount, pFrameProgress );
     }
 
-    string formatRawCallStackFrames( void* const* ppFrame, uint32 frameCount )
+    string CallStackCapture::formatRawFrames( void* const* ppFrame, uint32 frameCount )
     {
         if ( ppFrame == nullptr || frameCount == 0 )
             return kEmptyCallStackText;

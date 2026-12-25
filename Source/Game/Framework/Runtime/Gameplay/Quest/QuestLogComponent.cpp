@@ -112,9 +112,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
-        _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent, &QuestLogComponent::handleOwnerDied>( getGameEventChannel(), this );
-        _interactionCompletedSubscription = pDispatcher->subscribe<InteractionCompletedEvent, &QuestLogComponent::handleInteractionCompleted>( getGameEventChannel(), this );
-        _cueSubscription                  = pDispatcher->subscribe<GimmickCueEvent, &QuestLogComponent::handleCue>( getGameEventChannel(), this );
+        _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent, &QuestLogComponent::handleOwnerDied>( GameEventUtil::getGameEventChannel(), this );
+        _interactionCompletedSubscription = pDispatcher->subscribe<InteractionCompletedEvent, &QuestLogComponent::handleInteractionCompleted>( GameEventUtil::getGameEventChannel(), this );
+        _cueSubscription                  = pDispatcher->subscribe<GimmickCueEvent, &QuestLogComponent::handleCue>( GameEventUtil::getGameEventChannel(), this );
     }
 
     void QuestLogComponent::onUnregister( GameObjectManager& manager )

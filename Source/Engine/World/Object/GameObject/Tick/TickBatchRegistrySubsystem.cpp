@@ -23,7 +23,7 @@ namespace sw
             return {};
         const auto isComplete = []( const Entry& candidate )
         { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };
-        if ( validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
+        if ( RegistrationUtil::validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
             return {};
         Subscription subscription;
         {
@@ -69,7 +69,7 @@ namespace sw
         return dispatch;
     }
 
-    void tickBatchVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
+    void TickBatchUtil::tickBatchVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tickBatch.virtual" );
         uint32 tickCount = 0;
@@ -78,7 +78,7 @@ namespace sw
             const TickBatchElement& element = pElement[index];
             threadState._pTickingObject     = element._pObject;
             threadState._pTickWriter        = element._pObject;
-            if ( tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, element._clock, call ) )
+            if ( TickBatchUtil::tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, element._clock, call ) )
                 ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );

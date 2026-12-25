@@ -73,7 +73,7 @@ namespace
 
         static string makeScene( const utf8* pName, const string& inner )
         {
-            return test::makeMinimalSceneXML( pName, inner );
+            return test::SceneXMLTestUtil::makeMinimalSceneXML( pName, inner );
         }
     };
     using Util = XEntranceTestUtil;

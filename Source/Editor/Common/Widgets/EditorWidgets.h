@@ -719,7 +719,7 @@ namespace sw::editor
         static bool comboEnum( EditorWidgetID id, E& inoutValue )
         {
             int64 value = static_cast<int64>( inoutValue );
-            if ( comboEnum( id, findEnumInfo<E>(), value ) == false )
+            if ( comboEnum( id, EnumNameCache::findEnumInfo<E>(), value ) == false )
                 return false;
             inoutValue = static_cast<E>( value );
             return true;

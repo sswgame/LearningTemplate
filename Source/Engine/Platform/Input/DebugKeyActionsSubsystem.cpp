@@ -16,7 +16,7 @@ namespace sw
     namespace
     {
         /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
-        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = makeKeyedEnumTable<DebugKeyAction, const utf8*>( {
+        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
             {DebugKeyAction::ReloadShaders, InputMapDefaults::kReloadShadersAction},
             {   DebugKeyAction::ReloadGame,    InputMapDefaults::kReloadGameAction},
             { DebugKeyAction::ReloadEditor,  InputMapDefaults::kReloadEditorAction},

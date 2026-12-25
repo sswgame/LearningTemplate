@@ -4,7 +4,7 @@
  * @details 왜 전역 선택 하나가 아닌가. 선택은 문맥마다 따로다(`EditorSelectionSubsystem` — 메인 하나, 미리보기 창마다 하나). 하나로 합치면 미리보기 창에서 고른 부품이
  *          메인 씬 선택 · 인스펙터 · 콘텐츠 브라우저를 덮는다. 이 채널은 선택을 옮기지 않는다 — 바뀐 선택이 어느 문맥의 무슨 애셋인지(놓은 프리팹 · 메시 · 스프라이트 텍스처)만
  *          문맥의 칸에 적고 번호(`_sequence`)를 올린다. 받는 쪽이 따를 문맥의 칸을 읽는다: 콘텐츠 브라우저는 메인 씬 칸만 따라 그 애셋을 표시하고(미리보기 선택은 보지 않는다),
- *          인스펙터는 지금처럼 겨누는 선택(`editor::getFocusedSelection`)을 본다. 언리얼의 "Sync to Content Browser"(메인 레벨 선택 → 애셋) · 유니티의 Ping 과 같은 뜻이고,
+ *          인스펙터는 지금처럼 겨누는 선택(`editor::EditorFocusUtil::getFocusedSelection`)을 본다. 언리얼의 "Sync to Content Browser"(메인 레벨 선택 → 애셋) · 유니티의 Ping 과 같은 뜻이고,
  *          둘 다 프리팹/애셋 편집 창의 선택은 레벨 선택과 따로 둔다.
  *          쓰는 곳은 모든 오브젝트 선택 변경이 모이는 `EditorSelectionSubsystem::notifyChanged` 하나다(자기 문맥 — 메인 · 미리보기). 미리보기 칸은 시나리오 감시 값이 읽는다.
  */

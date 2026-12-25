@@ -472,7 +472,7 @@ namespace sw
         for ( auto iter = listScreen.rbegin(); iter != listScreen.rend(); ++iter )
         {
             const UIScreen* const pScreen = iter->get();
-            if ( pScreen->isClosing() == false && isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
+            if ( pScreen->isClosing() == false && TypeCastUtil::isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
                 return pScreen;
         }
         return nullptr;

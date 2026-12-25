@@ -50,7 +50,7 @@ namespace
 SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
 {
     EngineConfig        config{};
-    SubsystemCollection scope{ engine::getEngineSubsystems() };
+    SubsystemCollection scope{ engine::EngineScopeUtil::getEngineSubsystems() };
     config._audio._occlusionChecksPerFrame = 1;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
@@ -95,7 +95,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
 SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder )
 {
     EngineConfig        config{};
-    SubsystemCollection scope{ engine::getEngineSubsystems() };
+    SubsystemCollection scope{ engine::EngineScopeUtil::getEngineSubsystems() };
     config._audio._occlusionChecksPerFrame = 1;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
@@ -144,7 +144,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
 SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSides )
 {
     EngineConfig        config{};
-    SubsystemCollection scope{ engine::getEngineSubsystems() };
+    SubsystemCollection scope{ engine::EngineScopeUtil::getEngineSubsystems() };
     config._audio._occlusionChecksPerFrame = 1;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();

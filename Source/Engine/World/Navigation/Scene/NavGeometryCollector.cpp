@@ -201,10 +201,10 @@ namespace sw
         const bool              bColliders = source == NavGeometrySource::PhysicsColliders || source == NavGeometrySource::Both;
         AABB                    surfaceBox{};
         const bool              bSurfaceBox  = Internal::tryGetSurfaceBox( pSurface, surfaceBox );
-        const TypeInfo*         pMeshType    = findStaticType<MeshComponent>();
-        const TypeInfo*         pBodyType    = findStaticType<RigidBodyComponent>();
-        const TypeInfo*         pSkinnedType = findStaticType<SkeletalMeshComponent>();
-        const TypeInfo*         pLinkType    = findStaticType<NavMeshLinkComponent>();
+        const TypeInfo*         pMeshType    = TypeCastUtil::findStaticType<MeshComponent>();
+        const TypeInfo*         pBodyType    = TypeCastUtil::findStaticType<RigidBodyComponent>();
+        const TypeInfo*         pSkinnedType = TypeCastUtil::findStaticType<SkeletalMeshComponent>();
+        const TypeInfo*         pLinkType    = TypeCastUtil::findStaticType<NavMeshLinkComponent>();
         uint32                  pendingMeshCount{ 0 };
         manager.forEachGameObject( key, [&]( GameObject* pObject )
         {

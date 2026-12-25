@@ -75,7 +75,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         }
         // 호스트 이미지의 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지)일 수 있다(`EngineDefaultSettingsRegistrar`).
-        // 사슬을 걷어 비운다. 다음에 올리는 모듈 라이브러리는 제 등록자만 단다(`engine::registerHostLibraryTypes` 가 이 머리를 남겨 두었다).
+        // 사슬을 걷어 비운다. 다음에 올리는 모듈 라이브러리는 제 등록자만 단다(`engine::ModuleRegistrationUtil::registerHostLibraryTypes` 가 이 머리를 남겨 두었다).
         releaseAllDefaultSettings();
         if ( loadDefaultSettings( "Engine", EngineDefaultSettingsRegistrar::getChain().takeAll() ) == false )
             return SubsystemInitResult::Failed;

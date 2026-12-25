@@ -522,7 +522,7 @@ namespace sw
 
     void TypeRegistry::registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead )
     {
-        // 프로파일 구간은 부르는 쪽(`engine::registerModuleTypes` 의 `Reflection.registerModuleTypes`)이 연다. 프로파일러는 Engine 이라 반사 몸통이 열지 못한다.
+        // 프로파일 구간은 부르는 쪽(`engine::ModuleRegistrationUtil::registerModuleTypes` 의 `Reflection.registerModuleTypes`)이 연다. 프로파일러는 Engine 이라 반사 몸통이 열지 못한다.
         // 감시 값: 배치 하나의 등록 시간과 수(서술자 표에서 리플렉션 정보를 짓는 몫).
         Stopwatch batchTimer;
         uint32    classCount = 0;
@@ -1058,7 +1058,7 @@ namespace sw
         return findTypeLocked( nameOrFqn, false );
     }
 
-    const atomic<uint32>& getTypeTableGenerationCounter()
+    const atomic<uint32>& TypeTableGeneration::getCounter()
     {
         return s_typeTableGeneration;
     }
@@ -1100,7 +1100,7 @@ namespace sw
         if ( pCstr == nullptr || *pCstr == 0 )
             return nullptr;
         const string_view fqnView{ pCstr };
-        const string_view leaf = constant::reflection::getScopeLeaf( fqnView );
+        const string_view leaf = ReflectionNameUtil::getScopeLeaf( fqnView );
         if ( leaf.size() == fqnView.size() )
             return nullptr; // 범위가 없다. 위에서 이미 그 이름으로 찾았다
         const EnumInfo* pLeafInfo = findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );

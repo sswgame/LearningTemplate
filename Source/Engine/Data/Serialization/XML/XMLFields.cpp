@@ -186,7 +186,7 @@ namespace sw
 
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
-        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
+        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : ReflectionNameUtil::makePropertyAttributeName( prop._name.view() );
     }
 
     bool XMLFields::isCommonHeaderName( string_view name )

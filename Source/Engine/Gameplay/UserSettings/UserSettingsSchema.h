@@ -323,16 +323,16 @@ namespace sw
     };
 
     /** @brief 플랫폼 비트입니다(`platforms="windows linux android web"`). */
-    namespace UserSettingsPlatform
+    struct UserSettingsPlatform
     {
-        inline constexpr uint8 kWindows = BitUtil::bit( 0 );
-        inline constexpr uint8 kLinux   = BitUtil::bit( 1 );
-        inline constexpr uint8 kAndroid = BitUtil::bit( 2 );
-        inline constexpr uint8 kWeb     = BitUtil::bit( 3 );
-        inline constexpr uint8 kAll     = 0xFF;
+        static constexpr uint8 kWindows = BitUtil::bit( 0 );
+        static constexpr uint8 kLinux   = BitUtil::bit( 1 );
+        static constexpr uint8 kAndroid = BitUtil::bit( 2 );
+        static constexpr uint8 kWeb     = BitUtil::bit( 3 );
+        static constexpr uint8 kAll     = 0xFF;
         /** @brief 이 빌드의 플랫폼 비트입니다. */
-        SW_API uint8 getCurrent();
-    } // namespace UserSettingsPlatform
+        SW_API static uint8 getCurrent();
+    };
 
     /**
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.

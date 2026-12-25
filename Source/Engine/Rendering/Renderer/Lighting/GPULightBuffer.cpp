@@ -389,8 +389,8 @@ namespace sw
         _pElements = std::move( pElements );
     }
 
-    void collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight, LightProbeElementBuilder* pOutProbeElement,
-                             vector<GPULightCookie>* pOutListCookie, vector<RealtimeProbeRequest>* pOutListRealtimeProbe, const SkyLightData* pSkyLight )
+    void GPULightBuffer::collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight, LightProbeElementBuilder* pOutProbeElement,
+                                             vector<GPULightCookie>* pOutListCookie, vector<RealtimeProbeRequest>* pOutListRealtimeProbe, const SkyLightData* pSkyLight )
     {
         outList.clear();
         if ( pOutListRealtimeProbe != nullptr )

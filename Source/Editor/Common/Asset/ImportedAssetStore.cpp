@@ -277,7 +277,7 @@ namespace sw::editor
                 listUnreferenced.push_back( stored );
             }
             vector<uint8> listRemoved;
-            removedCount += engine::removePaths( listUnreferenced, engine::PathRemovalKind::File, listRemoved );
+            removedCount += engine::PathRemovalUtil::removePaths( listUnreferenced, engine::PathRemovalKind::File, listRemoved );
             for ( size_t index = 0; index < listUnreferenced.size(); ++index )
             {
                 if ( listRemoved[index] == SW_TRUE )

@@ -165,7 +165,7 @@ namespace sw
             (void)library.unloadModule();
             return false;
         }
-        if ( engine::isModuleBuiltWithThisEngine( library.getView(), pInfo->_pModuleName ) == false )
+        if ( engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), pInfo->_pModuleName ) == false )
         {
             (void)library.unloadModule();
             return false;

@@ -1,7 +1,7 @@
 /**
  * @file RHIFormatInfo.h
- * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · sRGB 짝)을 적은 공통 표입니다. 백엔드 표도 같은 `makeKeyedEnumTable` 로 적습니다.
- * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `makeKeyedEnumTable` 이라
+ * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · sRGB 짝)을 적은 공통 표입니다. 백엔드 표도 같은 `EnumArray::makeKeyed` 로 적습니다.
+ * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `EnumArray::makeKeyed` 이라
  *          빠뜨림과 칸 밀림이 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
  */
 #pragma once
@@ -101,7 +101,7 @@ namespace sw
     struct RHIFormatInfoTable
     {
         // 칸: 블록, 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(적지 않으면 Unknown).
-        static constexpr auto kArrRow = makeKeyedEnumTable<RHIFormat, RHIFormatInfo>( {
+        static constexpr auto kArrRow = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( {
             {       RHIFormat::R8G8B8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::R8G8B8A8_UNORM_SRGB }},
             {       RHIFormat::B8G8R8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::B8G8R8A8_UNORM_SRGB }},
             {   RHIFormat::R16G16B16A16_FLOAT,                                    { { 1, 1, 8 }, 4, 1, 0, 1, 0 }},

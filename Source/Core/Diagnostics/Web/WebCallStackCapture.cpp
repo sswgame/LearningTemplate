@@ -42,7 +42,7 @@ namespace sw
             const int32 written = emscripten_get_callstack( EM_LOG_C_STACK | EM_LOG_NO_PATHS, arrText, static_cast<int32>( sizeof( arrText ) ) );
             return written > 0 ? string( arrText ) : string( kEmptyCallStackText );
         }
-        return formatRawCallStackFrames( ppFrame, frameCount );
+        return CallStackCapture::formatRawFrames( ppFrame, frameCount );
     }
 } // namespace sw
 #endif

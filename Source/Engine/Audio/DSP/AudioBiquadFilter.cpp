@@ -84,7 +84,7 @@ namespace sw
 
         using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
 
-        constexpr auto kArrBiquadFormula = makeKeyedEnumTable<AudioBiquadKind, BiquadFormula>( {
+        constexpr auto kArrBiquadFormula = EnumArray<AudioBiquadKind, BiquadFormula>::makeKeyed( {
             {  AudioBiquadKind::LowPass,   &makeLowPass},
             { AudioBiquadKind::HighPass,  &makeHighPass},
             { AudioBiquadKind::BandPass,  &makeBandPass},

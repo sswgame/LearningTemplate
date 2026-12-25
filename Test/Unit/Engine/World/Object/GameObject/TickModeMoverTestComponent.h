@@ -281,7 +281,7 @@ namespace sw
     };
 
     /**
-     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
+     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`TickBatchOf::makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
      * @details 예전 트레이트는 바깥 부분 특수화에서 `&T::onTick` 을 물어 이 모양에서 하드 오류였다.
      */
     REFLECT( HideInMenu )

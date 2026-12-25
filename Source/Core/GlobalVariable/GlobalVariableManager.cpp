@@ -19,7 +19,7 @@ namespace sw
     {
         struct GlobalVariableManagerInternal : private KeyIssuer<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
         {
-            /** @brief 값 칸(`GlobalValueStorage<TBits>`, `getGlobalVariableData` 가 낸 주소)입니다. */
+            /** @brief 값 칸(`GlobalValueStorage<TBits>`, `GlobalVariableUtil::getGlobalVariableData` 가 낸 주소)입니다. */
             template <typename TBits>
             static GlobalValueStorage<TBits>& getStorage( void* pData )
             {
@@ -385,10 +385,10 @@ namespace sw
             };
         }
 
-        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`makeKeyedEnumTable`). */
+        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`EnumArray::makeKeyed`). */
         struct GlobalVariableTypeTable
         {
-            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = makeKeyedEnumTable<GlobalVariableType, GlobalVariableTypeOps>( {
+            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeKeyed( {
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<bool>>( GlobalVariableType::Boolean, "Bool" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<int32>>( GlobalVariableType::Int32, "Int32" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<float32>>( GlobalVariableType::Float, "Float" ),
@@ -688,7 +688,7 @@ namespace sw
         if ( ContainerUtil::find( _mapVariable, desc._name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
 

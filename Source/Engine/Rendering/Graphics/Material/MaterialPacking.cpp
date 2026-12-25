@@ -398,7 +398,7 @@ namespace sw
                 uint8                _bNumeric : 1;
             };
 
-            static constexpr auto kArrKindRow = makeKeyedEnumTable<MaterialPropertyKind, KindRow>( {
+            static constexpr auto kArrKindRow = EnumArray<MaterialPropertyKind, KindRow>::makeKeyed( {
                 {         MaterialPropertyKind::Float,        { "Float", 4, MaterialPropertyKind::Float, ShaderScalarKind::Float, 1 }},
                 {        MaterialPropertyKind::Float2,      { "Float2", 8, MaterialPropertyKind::Float2, ShaderScalarKind::Float, 1 }},
                 {        MaterialPropertyKind::Float3,     { "Float3", 12, MaterialPropertyKind::Float3, ShaderScalarKind::Float, 1 }},

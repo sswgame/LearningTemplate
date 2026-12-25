@@ -342,7 +342,7 @@ namespace sw::editor
 
     FractureComponent* DestructionPreviewViewModel::findSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = findObjectInScene( pScene, _subject );
+        GameObject* pSubject = EditorSceneUtil::findObjectInScene( pScene, _subject );
         return pSubject != nullptr ? pSubject->getComponent<FractureComponent>() : nullptr;
     }
 

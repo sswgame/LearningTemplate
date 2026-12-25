@@ -222,11 +222,16 @@ namespace sw
         {
         };
 
-        /** @brief 틀린 쪽을 읽었을 때 멈춥니다(std 는 `bad_expected_access` 를 던진다 — 엔진은 예외를 쓰지 않는다). */
-        [[noreturn]] inline void failExpectedAccess( const utf8* pWhat )
+        /** @brief `expected` 이 틀린 쪽을 읽었을 때의 멈춤입니다. */
+        struct ExpectedUtil
         {
-            SW_LOW_LEVEL_FATAL( "sw::expected: %s", pWhat );
-        }
+            /** @brief 틀린 쪽을 읽었을 때 멈춥니다(std 는 `bad_expected_access` 를 던진다 — 엔진은 예외를 쓰지 않는다). */
+            [[noreturn]] static void failAccess( const utf8* pWhat )
+            {
+                SW_LOW_LEVEL_FATAL( "sw::expected: %s", pWhat );
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -649,7 +654,7 @@ namespace sw
         void requireValue() const
         {
             if ( _bHasValue == false )
-                internal::failExpectedAccess( "value() on a result that holds an error" );
+                internal::ExpectedUtil::failAccess( "value() on a result that holds an error" );
         }
 
         void reportMissingValue( const utf8* pSubject ) const
@@ -661,7 +666,7 @@ namespace sw
         void requireError() const
         {
             if ( _bHasValue )
-                internal::failExpectedAccess( "error() on a result that holds a value" );
+                internal::ExpectedUtil::failAccess( "error() on a result that holds a value" );
         }
 
         void destroy() noexcept
@@ -789,7 +794,7 @@ namespace sw
         void value() const
         {
             if ( _bHasValue == false )
-                internal::failExpectedAccess( "value() on a result that holds an error" );
+                internal::ExpectedUtil::failAccess( "value() on a result that holds an error" );
         }
 
         [[nodiscard]] const E& error() const&
@@ -854,7 +859,7 @@ namespace sw
         void requireError() const
         {
             if ( _bHasValue )
-                internal::failExpectedAccess( "error() on a result that holds a value" );
+                internal::ExpectedUtil::failAccess( "error() on a result that holds a value" );
         }
 
         void destroy() noexcept

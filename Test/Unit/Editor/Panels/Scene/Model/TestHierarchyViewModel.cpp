@@ -48,7 +48,7 @@ namespace
 SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags = "editorApp" )
 {
     using Internal                        = HierarchyViewModelTestInternal;
-    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
     sw::GameObject* const pObject = pManager->createGameObject( sw::hashed_string( "HierarchyRenameProbe" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -76,7 +76,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags 
 SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, ._tags = "editorApp" )
 {
     using Internal                        = HierarchyViewModelTestInternal;
-    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
     sw::GameObject* const pObject = pManager->createGameObject( sw::hashed_string( "HierarchyTextProbe" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -110,7 +110,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, .
  */
 SW_TEST_CASE( HierarchyViewModelTest, IsolateSelectionRestoresOnlyWhatItHid, ._tags = "editorApp" )
 {
-    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
     sw::GameObject* const pKept   = pManager->createGameObject( sw::hashed_string( "IsolateKept" ) );
     sw::GameObject* const pOther  = pManager->createGameObject( sw::hashed_string( "IsolateOther" ) );

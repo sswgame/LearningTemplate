@@ -882,8 +882,8 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
     const sw::string* pIcon = first.findCustomMeta( sw::hashed_string( "Icon" ) );
     SW_REQUIRE_NOT_NULL( pIcon );
     SW_EXPECT_TRUE( *pIcon == "One" );
-    // 값으로 찾는 길(`getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
-    const sw::EnumeratorEditorMetadata& byValue = sw::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
+    // 값으로 찾는 길(`EnumNameCache::getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
+    const sw::EnumeratorEditorMetadata& byValue = sw::EnumNameCache::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
     SW_EXPECT_TRUE( &byValue == &first );
     SW_EXPECT_TRUE( first._color == sw::hashed_string( "Signal.Error" ) );
     SW_EXPECT_TRUE( first._unit == "B/s" );
@@ -1449,15 +1449,15 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistr
     SW_REQUIRE_NOT_NULL( pFound );
 
     const sw::TypeInfo* pCached = nullptr;
-    SW_EXPECT_TRUE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_TRUE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     SW_EXPECT_TRUE( pCached == pFound );
-    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::getTypeTableGeneration() );
+    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::TypeTableGeneration::getCurrent() );
 
     {
         const sw::TypeRegistry discardedRegistry;
     }
     pCached = nullptr;
-    SW_EXPECT_FALSE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_FALSE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     // 엔진의 레지스트리는 그대로 살아 있으므로 다시 찾으면 같은 객체다.
     SW_EXPECT_TRUE( cache.find( fqn ) == pFound );
 }

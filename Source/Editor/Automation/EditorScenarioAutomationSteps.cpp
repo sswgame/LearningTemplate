@@ -213,7 +213,7 @@ namespace sw::editor
                 // 켤 범위가 없으면 단계가 돌며 실패를 적는다. 호버 풀기 · 누른 것 놓기는 누를 곳이 없어 기다리지 않는다.
                 if ( EditorAutomationTags::setEnabled( true ) == false )
                     return AutomationStepReadiness::Run;
-                const TParams& params = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
+                const TParams& params = AutomationHeldProperties<TParams>::read( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
                 if ( isRelease( params ) )
                     return runner.waitUntilReady( step, input, true, 0, {} ); // 바로 놓는다 — 맡긴 속성 상태도 함께 걷힌다
                 bool bDrawn  = true;
@@ -275,7 +275,7 @@ namespace sw::editor
             {
                 if ( EditorAutomationTags::setEnabled( true ) == false )
                     return AutomationStepReadiness::Run;
-                if ( isRelease( readHeldProperties<EditorKeyParams>( runner, step ) ) )
+                if ( isRelease( AutomationHeldProperties<EditorKeyParams>::read( runner, step ) ) )
                     return runner.waitUntilReady( step, input, true, 0, {} );
                 const bool bReady = EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isKeyboardTargetStable();
                 return waitForInputTarget( runner, step, input, bReady, "the keyboard focus to settle (no pending input)", "KeyboardFocus" );
@@ -554,7 +554,7 @@ namespace sw::editor
                 const uint32                   expectedCount = params._count;
                 const uint32                   bSelected     = params._selected;
                 const hashed_string            name( params._name );
-                GameObjectManager*             pManager = editor::getActiveObjectManager();
+                GameObjectManager*             pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     runner.recordFailure( step, "no active scene" );
@@ -575,7 +575,7 @@ namespace sw::editor
                     if ( bNameMismatch )
                         continue;
                     ++foundCount;
-                    if ( editor::getMainSceneSelection().hasObject( pObject ) )
+                    if ( editor::EditorFocusUtil::getMainSceneSelection().hasObject( pObject ) )
                         ++pickCount;
                 }
                 if ( foundCount != expectedCount )

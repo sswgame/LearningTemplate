@@ -20,7 +20,7 @@ namespace sw::editor
     void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {
         // 오버레이 버튼 차례(`ViewportOverlayFaceButton`)의 패드 버튼이다.
-        static constexpr auto kArrPadButton = makeKeyedEnumTable<ViewportOverlayFaceButton, GamepadButton>( {
+        static constexpr auto kArrPadButton = EnumArray<ViewportOverlayFaceButton, GamepadButton>::makeKeyed( {
             {ViewportOverlayFaceButton::A, GamepadButton::A},
             {ViewportOverlayFaceButton::B, GamepadButton::B},
             {ViewportOverlayFaceButton::X, GamepadButton::X},

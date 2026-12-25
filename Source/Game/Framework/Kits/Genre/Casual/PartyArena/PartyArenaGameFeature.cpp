@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( PartyArena, &activateCatalogFeature<PartyRoundSeries> );
+    SW_GAME_FEATURE( PartyArena, &GameFeatureScope::activateCatalogFeature<PartyRoundSeries> );
 } // namespace sw
