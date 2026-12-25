@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
