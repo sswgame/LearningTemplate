@@ -72,6 +72,8 @@ namespace sw::editor
 
         /** @brief 저장이 쓰는 파일은 연 클립이 아니라 원본 모델의 곁 데이터다. 고칠 수 없는 클립은 쓸 파일이 없다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        /** @brief 문서 읽기는 곁 데이터를 읽지 않는다 — 기준은 `ClipTrackEditModel::openSource` 가 읽기 앞에 뜬다. */
+        void collectFilesLoaded( vector<DiskPath>& /*outListPath*/ ) const override {}
 
         /** @brief 몸이 지금 재생하는 클립의 길이(초)입니다. 몸이 없거나 클립을 읽지 못했으면 false 입니다(감시 값 `Editor.ClipPreviewDuration`). */
         [[nodiscard]] bool findPreviewClipDuration( float32& outSeconds ) const;

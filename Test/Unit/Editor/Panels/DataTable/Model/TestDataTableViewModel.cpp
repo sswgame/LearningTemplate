@@ -486,6 +486,41 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     (void)FileUtil::removeFolder( folder );
 }
 
+// 결함: 번역 표는 디스크 기준이 없어, 읽은 뒤 바깥에서 고친 번역을 저장이 말없이 덮었다.
+SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
+{
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    AssetWriter        writer;
+    const AbsolutePath folder          = test::makeScratchPath( "SwDataTableOutside" );
+    const AbsolutePath projectPath     = folder.join( "t.locproject.xml" );
+    const AbsolutePath translationPath = folder.join( "ko.translation.xml" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" /></entries></TranslationTable>" ).has_value() );
+
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
+    model.revertLocalization( writer ); // 디스크에서 읽으며 기준을 뜬다
+
+    const string outsideText = "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"바깥\" /></entries></TranslationTable>";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, outsideText ).has_value() );
+    model.editSheet()._listRecord[0]._source = "New";
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
+    model.saveLocalization( writer );
+    SW_EXPECT_TRUE( model.isLocalizationDirty() );
+    string onDisk;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( translationPath, onDisk ).has_value() );
+    SW_EXPECT_EQUAL( outsideText, onDisk );
+
+    model.saveLocalization( writer ); // 알고 다시 저장하면 쓴다
+    SW_EXPECT_FALSE( model.isLocalizationDirty() );
+    (void)FileUtil::removeFolder( folder );
+}
+
 // 결함: 원문 표를 쓴 뒤 번역 표 쓰기가 지면 원문만 바뀐 프로젝트가 남았다. 지금은 저널이 원문 표도 되돌린다.
 SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTable )
 {

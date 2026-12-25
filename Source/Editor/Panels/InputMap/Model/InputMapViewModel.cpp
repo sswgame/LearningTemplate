@@ -176,24 +176,42 @@ namespace sw::editor
             _selectedAction.clear();
     }
 
+    ToolAssetLoadResult InputMapViewModel::openDocument( AssetWriter& writer, string_view path )
+    {
+        // 묶음의 원본은 문서 패널이 모르는 파일이라 기준을 여기서 뜬다. 읽기 바로 앞이라 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
+        vector<AssetID> listAsset;
+        if ( isSourceListPath( path ) && InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) )
+        {
+            for ( const AssetID& asset : listAsset )
+            {
+                const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( asset.view() );
+                if ( filePath.has_value() )
+                    writer.capture( *filePath );
+            }
+        }
+        return loadDocument( path );
+    }
+
     bool InputMapViewModel::saveDocument( AssetWriter& writer, string_view path )
     {
         // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 읽기(`loadDocument`)와 같은 형식, 같은 위치에 쓴다.
         // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
-        const string pathText{ path };
-        if ( isSourceListPath( path ) )
+        const string     pathText{ path };
+        const bool       bSourceList = isSourceListPath( path );
+        AssetWriteResult saved       = AssetWriteResult::Failed;
+        if ( bSourceList )
         {
-            if ( saveSources( writer, path ) == false )
-            {
-                SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
-                return false;
-            }
-            return true;
+            saved = saveSources( writer, path );
         }
-        const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
-        const AssetWriteResult   saved        = inputMapFile.has_value() ? writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
-        { return _pInputMap->saveToAsset( writable ); } )
-                                                                         : AssetWriteResult::Failed;
+        else
+        {
+            const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
+            if ( inputMapFile.has_value() )
+            {
+                saved = writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
+                { return _pInputMap->saveToAsset( writable ); } );
+            }
+        }
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
         if ( saved == AssetWriteResult::Failed )
@@ -201,7 +219,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
+        if ( bSourceList == false ) // 묶음은 쓴 파일마다 알렸다
+            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
         return true;
     }
 
@@ -210,31 +229,43 @@ namespace sw::editor
         return InputMapSourceList::isSettingsFile( path );
     }
 
-    bool InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
+    AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
     {
         // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 다른 게임과 함께 쓰는 공통 파일의 주석과 차례를 지키고, 함께 쓰는 파일을 말없이 바꾸지 않는다.
-        vector<AssetID> listAsset;
-        InputMap        onDisk;
-        const InputMap& inputMap = *_pInputMap;
-        const bool      bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        vector<AssetID>  listAsset;
+        InputMap         onDisk;
+        const InputMap&  inputMap = *_pInputMap;
+        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        vector<uint32>   listSourceIndex;
+        vector<DiskPath> listFile;
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string editedText;
             string diskText;
             if ( _pInputMap->writeSourceText( sourceIndex, editedText ) == false )
-                return false;
+                return AssetWriteResult::Failed;
             const bool bSameAsDisk = bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText;
             if ( bSameAsDisk )
                 continue;
-            const string&            assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
-            const optional<DiskPath> filePath  = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-            const bool               bSaved    = filePath.has_value() && writer.save( *filePath, [this, sourceIndex]( const AbsolutePath& writable )
-            { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
-            if ( bSaved == false )
-                return false;
-            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", assetPath.c_str() );
+            const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( _pInputMap->getSourceAssetPath( sourceIndex ) );
+            if ( filePath.has_value() == false )
+                return AssetWriteResult::Failed;
+            listSourceIndex.push_back( sourceIndex );
+            listFile.push_back( *filePath );
         }
-        return true;
+        // 쓰기 전에 모두 본다 — 뒤 파일이 거절될 때 앞 파일만 저장된 묶음이 남지 않는다.
+        if ( writer.validateSave( listFile ) == false )
+            return AssetWriteResult::Refused;
+        for ( size_t writeIndex = 0; writeIndex < listFile.size(); ++writeIndex )
+        {
+            const uint32           sourceIndex = listSourceIndex[writeIndex];
+            const AssetWriteResult written     = writer.save( listFile[writeIndex], [this, sourceIndex]( const AbsolutePath& writable )
+            { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } );
+            if ( written != AssetWriteResult::Written )
+                return written;
+            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", _pInputMap->getSourceAssetPath( sourceIndex ).c_str() );
+        }
+        return AssetWriteResult::Written;
     }
 
     string InputMapViewModel::describeActionSource( const hashed_string& action ) const

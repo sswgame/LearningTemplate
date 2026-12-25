@@ -79,6 +79,12 @@ namespace sw::editor
         _model.collectFilesToSave( outListPath );
     }
 
+    void DataTablePanel::collectFilesLoaded( vector<DiskPath>& outListPath ) const
+    {
+        if ( _model.getGameDataPath().empty() == false )
+            outListPath.push_back( _model.getGameDataPath() );
+    }
+
     bool DataTablePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return EditorContentScan::isDataXMLPath( assetPath ); // Data 종류 가운데 XML 문서만(JSON 데이터는 표로 열지 않는다)
@@ -92,7 +98,7 @@ namespace sw::editor
 
     void DataTablePanel::revertDocument()
     {
-        _model.revertLocalization();
+        _model.revertLocalization( getAssetWriter() );
         EditorDocumentPanel::revertDocument(); // 게임 데이터 표는 디스크에서 다시 읽는다
         syncDocumentDirty();
     }
@@ -144,7 +150,7 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
-        _model.pollBackgroundJobs();
+        _model.pollBackgroundJobs( getAssetWriter() );
 
         if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##DataTableTabs" ) )
         {

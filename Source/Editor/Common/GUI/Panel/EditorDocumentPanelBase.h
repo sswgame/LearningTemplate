@@ -184,8 +184,13 @@ namespace sw::editor
         [[nodiscard]] virtual bool saveDocument( AssetWriter& writer ) = 0;
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`getEditorDocument`). */
         AssetWriter& getAssetWriter();
-        /** @brief 문서가 디스크와 같아졌을 때(읽은 직후) 저장이 쓸 파일의 지금 내용을 기준으로 적습니다(`AssetWriter::capture`). */
+        /** @brief 문서가 디스크와 같아졌을 때(읽은 직후) 방금 읽은 파일(`collectFilesLoaded`)의 지금 내용을 기준으로 적습니다(`AssetWriter::capture`). */
         void captureDiskBaseline();
+        /**
+         * @brief 문서 읽기가 방금 디스크에서 읽은 파일을 @p outListPath 에 더합니다. 기본은 저장이 쓸 파일(`collectFilesToSave`)입니다.
+         * @details 다시 읽지 않은 파일(미저장으로 든 다른 표)이나 모델이 읽기 앞에 스스로 기준을 뜨는 파일은 빼야 한다. 그 파일의 기준을 여기서 새로 뜨면 바깥에서 고친 것을 저장이 덮는다.
+         */
+        virtual void collectFilesLoaded( vector<DiskPath>& outListPath ) const { collectFilesToSave( outListPath ); }
         /**
          * @brief 지금 저장해도 되면 true 입니다. false 이면 `saveDocumentAndClearDirty` 가 `saveDocument` 를 호출하지 않고 false 를 반환합니다.
          * @details 문서를 읽지 못한 패널(깨졌거나 새 형식)은 이전 문서의 데이터를 가지고 있다. 그대로 쓰면 읽지 못한 파일을 이전 문서로 덮어쓴다.

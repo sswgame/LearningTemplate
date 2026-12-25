@@ -124,7 +124,7 @@ namespace sw::editor
     void EditorDocumentPanelBase::captureDiskBaseline()
     {
         vector<DiskPath> listPath;
-        collectFilesToSave( listPath );
+        collectFilesLoaded( listPath );
         for ( const DiskPath& path : listPath )
         {
             getAssetWriter().capture( path );

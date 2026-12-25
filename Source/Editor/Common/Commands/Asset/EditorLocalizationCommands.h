@@ -31,6 +31,8 @@ namespace sw::editor
          * @brief 프로젝트 하나를 테이블로 읽습니다. 번역 테이블이 없으면 그 문화권은 빈 항목이고, 있는데 못 읽으면 읽은 데까지 채운 뒤 경고하고 false 입니다.
          */
         [[nodiscard]] static bool loadLocalizationProject( string_view projectPath, LocalizationSheet& outSheet );
+        /** @brief 프로젝트의 원문 · 번역 표 지금 내용을 @p writer 의 기준으로 적습니다. 표를 읽기 바로 앞에 부른다 — 그 뒤 바깥에서 바뀐 표를 저장이 말없이 덮지 않는다. */
+        static void captureLocalizationBaseline( AssetWriter& writer, string_view projectPath );
         /**
          * @brief 고친 줄을 원문 테이블과 번역 테이블에 씁니다. 번역을 고친 항목은 지금 원문의 해시를 받고 검토 표시가 해제됩니다. 원문만 고친 줄의 번역은 낡은 것이 됩니다.
          * @details 표 하나라도 읽지 못했거나 줄 모양(표 번호 · 번역 칸 수)이 어긋나면 아무것도 쓰지 않는다. 깨진 번역 테이블을 덮어쓰면 그 문화권의 번역이 모두 지워진다.

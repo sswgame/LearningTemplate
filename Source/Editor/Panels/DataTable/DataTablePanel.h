@@ -50,6 +50,8 @@ namespace sw::editor
         [[nodiscard]] bool findGameDataRowCount( uint32& outRowCount ) const;
 
     protected:
+        /** @brief 문서 읽기는 게임 데이터 표만 읽는다. 현지화 표의 기준은 모델이 그 표를 읽기 앞에 뜬다. */
+        void collectFilesLoaded( vector<DiskPath>& outListPath ) const override;
         /** @brief 데이터 XML(`.xml`)을 받습니다 — 어떤 데이터 XML 이든 원소 표(또는 원문)로 연다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 고친 현지화 표를 되돌리고 열린 게임 데이터 표를 디스크에서 다시 읽습니다("저장 안 함" · `panel.reloadDocument`). */

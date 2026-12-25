@@ -972,7 +972,7 @@ namespace sw::editor
 
     ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
     {
-        return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
+        return _document.openDocument( getAssetWriter(), path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
     }
 
     string InputMapPanel::getDefaultDocumentPath() const
