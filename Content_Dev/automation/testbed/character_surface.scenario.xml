@@ -34,7 +34,7 @@
 	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Teardrop" atLeast="0.3" timeout="4"/>
 	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Flush" atLeast="0.8" timeout="4"/>
 	<Screenshot file="face.ppm"/>
-	<ExpectImagesDiffer first="hit.ppm" second="face.ppm" region="0.37,0.28,0.45,0.42" minDiffering="0.02"/>
+	<ExpectImagesDiffer first="hit.ppm" second="face.ppm" region="0.395,0.34,0.422,0.385" minDiffering="0.05"/> <!-- 두 눈 밑에서 볼까지 -->
 	<ExpectImage file="face.ppm" golden="face"/>
 	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Flush" atMost="0.1" timeout="12"/>
 
