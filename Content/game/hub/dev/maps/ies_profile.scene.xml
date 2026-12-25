@@ -1,0 +1,36 @@
+<Scene formatVersion="0" name="IESProfile">
+	<!-- 시나리오 testbed/ies_profile 의 무대. 카메라 앞 벽을 같은 자리 · 같은 원뿔의 스폿광 둘이 비춘다. PlainSpot 은 프로필이 없고 ProfileSpot 은 IES 프로필(textures/ies/oval_spot.ies)을 건다. 시나리오가 하나씩 켠다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Wall">
+			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,1,5" _localRotation="0,0,0" _localScale="14,8,0.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="9" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="PlainSpot">
+			<GameObject _schemaVersion="0" _name="PlainSpot" _bActive="true">
+				<_listComponent>
+					<SpotLightComponent _localID="5120387746120934417" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="0.55" _outerConeAngle="0.65" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="ProfileSpot">
+			<GameObject _schemaVersion="0" _name="ProfileSpot" _bActive="true">
+				<_listComponent>
+					<SpotLightComponent _localID="5120387746120934418" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="0.55" _outerConeAngle="0.65" _iesProfile="guid:d5e091aeb4754717a0183423413f6439" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>
