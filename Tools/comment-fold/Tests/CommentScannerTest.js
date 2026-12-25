@@ -8,13 +8,16 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { scanComments, collectFoldRanges } = require('../Source/CommentScanner');
-
-const kDefaultOptions = { minimumLineCount: 2, excludeFileHeader: false };
+const { FoldKind, scanComments, collectFoldRanges } = require('../Source/CommentScanner');
 
 /** @brief 글의 접을 범위를 `[start, end]` 쌍으로 돌려줍니다. */
-function foldRanges(listLine, options = kDefaultOptions, newLine = '\n') {
-    return collectFoldRanges(scanComments(listLine.join(newLine)), options).map((range) => [range.start, range.end]);
+function foldRanges(listLine, minimumLineCount = 2, newLine = '\n') {
+    return collectFoldRanges(scanComments(listLine.join(newLine)), minimumLineCount).map((range) => [range.start, range.end]);
+}
+
+/** @brief 글의 접을 범위를 `[start, end, kind]` 로 돌려줍니다. */
+function foldKinds(listLine) {
+    return collectFoldRanges(scanComments(listLine.join('\n')), 2).map((range) => [range.start, range.end, range.kind]);
 }
 
 test('comment markers inside string and character literals are not comments', () => {
@@ -102,7 +105,8 @@ test('end-of-line comments never fold and break a run', () => {
 
 test('a single-line comment does not fold; minimumLineCount raises the bar', () => {
     assert.deepEqual(foldRanges(['// a', 'int x;', '/* b */']), []);
-    assert.deepEqual(foldRanges(['/* a', ' b */', '// c', '// d', '// e'], { minimumLineCount: 3, excludeFileHeader: false }), [[2, 4]]);
+    assert.deepEqual(foldRanges(['/* a', ' b */', '// c', '// d', '// e'], 3), [[2, 4]]);
+    assert.deepEqual(foldRanges(['// a', '// b'], 0), [[0, 1]], 'a count below two still needs two lines');
 });
 
 test('code after */ on the last line keeps that line visible', () => {
@@ -112,11 +116,11 @@ test('code after */ on the last line keeps that line visible', () => {
 
 test('CRLF text gives the same ranges as LF', () => {
     const listLine = ['/**', ' * doc', ' */', 'int x; // t', '// a', '// b \\', '   c', 'const char* s = "// q";'];
-    assert.deepEqual(foldRanges(listLine, kDefaultOptions, '\r\n'), foldRanges(listLine));
+    assert.deepEqual(foldRanges(listLine, 2, '\r\n'), foldRanges(listLine));
     assert.deepEqual(foldRanges(listLine), [[0, 2], [4, 6]]);
 });
 
-test('excludeFileHeader keeps leading comments and @file blocks open', () => {
+test('leading comments and @file blocks are the file header; #pragma once does not end it', () => {
     const listLine = [
         '// Copyright line 1',      // 0
         '// Copyright line 2',      // 1
@@ -130,12 +134,30 @@ test('excludeFileHeader keeps leading comments and @file blocks open', () => {
         'class A {};',              // 9
         '/* \\file also a header */', // 10
     ];
-    assert.deepEqual(foldRanges(listLine), [[0, 1], [3, 5], [7, 8]]);
-    assert.deepEqual(foldRanges(listLine, { minimumLineCount: 2, excludeFileHeader: true }), [[7, 8]]);
+    assert.deepEqual(foldKinds(listLine), [[0, 1, FoldKind.Header], [3, 5, FoldKind.Header], [7, 8, FoldKind.Doc]]);
 });
 
-test('collectFoldRanges requires every option', () => {
-    assert.throws(() => collectFoldRanges(scanComments(''), { minimumLineCount: 2 }), /required/);
+test('each fold range carries its kind: header, doc or plain', () => {
+    assert.deepEqual(foldKinds([
+        '#include <a>',         // 0
+        '/// doc run',          // 1
+        '/// second line',      // 2
+        '// plain run',         // 3
+        '// second line',       // 4
+        '/*! doc block',        // 5
+        ' */',                  // 6
+        '/* plain block',       // 7
+        ' */',                  // 8
+        '/** late header',      // 9
+        ' *  \\file Late.h */', // 10
+    ]), [[1, 2, FoldKind.Doc], [3, 4, FoldKind.Plain], [5, 6, FoldKind.Doc], [7, 8, FoldKind.Plain], [9, 10, FoldKind.Header]]);
+    assert.deepEqual(foldKinds(['/// only', '/// comments', '', '// in this', '// file']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Header]], 'without any code every comment is the header');
+    assert.deepEqual(foldKinds(['// license', '// text', 'int x;', '// after', '// code']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Plain]]);
+});
+
+test('collectFoldRanges requires an integer line count', () => {
+    assert.throws(() => collectFoldRanges(scanComments(''), undefined), /integer/);
+    assert.throws(() => collectFoldRanges(scanComments(''), { minimumLineCount: 2 }), /integer/);
 });
 
 test('a large file scans quickly', () => {
