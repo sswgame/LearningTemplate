@@ -599,4 +599,39 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FollowerOfSameSkeletonTakesLeaderFina
     SW_EXPECT_NEAR( bodyTip._y + RootRaiseTask::kRaise, listRaised[ScriptedSwingTask::kTipBone].getTranslation()._y, 1e-4f );
 }
 
+/**
+ * @brief [AnimationVisibilityTickTest] 모델 공간 번호는 본을 다시 구한 때에만 달라진다 — 포즈를 만들지 않는 프레임(화면 밖)은 그대로라 본에서 파생한 값(소켓 부품 자리)을 다시 구하지 않는다
+ * @details 변이: 번호를 프레임마다 올리면 화면 밖 유닛의 소켓 부품을 매 프레임 다시 놓고, 평가 밖 포즈 쓰기(`applyExternalPose`)에서 올리지 않으면 소켓이 그 포즈를 따라가지 않는다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, ModelSpaceRevisionChangesOnlyWhenBonesAreRebuilt )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const AnimationLODSettings settings = makeSettings();
+    GameObjectManager          manager;
+    GameObject*                pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    ScriptedSwingTask  task;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
+    const float32      deltaSeconds = 1.0f / 60.0f;
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.5f, true, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 1 );
+    const uint64 firstRevision = pMesh->getModelSpaceRevision();
+    runFrame( *pMesh, deltaSeconds, 2 );
+    const uint64 visibleRevision = pMesh->getModelSpaceRevision();
+    SW_EXPECT_TRUE( visibleRevision != firstRevision ); // 보이는 프레임은 본을 다시 구한다
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.0f, false, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 3 );
+    runFrame( *pMesh, deltaSeconds, 4 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+    SW_EXPECT_EQUAL( visibleRevision, pMesh->getModelSpaceRevision() ); // 화면 밖 — 시간만 흐르고 본은 그대로다
+
+    pMesh->applyExternalPose();
+    SW_EXPECT_TRUE( pMesh->getModelSpaceRevision() != visibleRevision ); // 평가 밖에서 고친 포즈도 번호를 올린다
+}
+
 SW_TEST_FILE_END()

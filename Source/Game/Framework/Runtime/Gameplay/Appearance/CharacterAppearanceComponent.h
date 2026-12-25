@@ -474,6 +474,7 @@ namespace sw
         /**
          * @brief 소켓 작업의 캡처 훅입니다(워커). 몸의 모델 공간(묶음을 나누면 묶음의 것)을 `_bodyBonesCapture` 에 떠 두고, 마무리 `refreshSocketTransforms` 가 맞바꿉니다.
          * @details `_bodyBones` 는 마무리까지 지난 포즈로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `tryGetSocketWorldTransform` 으로 읽는다.
+         *          몸의 본이 지난번 뜬 뒤로 그대로면(`_socketPoseRevision` — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음) 뜨지 않고, 마무리도 소켓 부품을 다시 놓지 않는다.
          */
         void captureSocketPose( const SkeletalMeshComponent& body );
         /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
@@ -697,6 +698,8 @@ namespace sw
         string _loadedSurfaceChannels; ///< 지금 상태가 읽은 채널 파일 경로(바뀌었는지 가른다)
         PROPERTY( Transient )
         uint64 _surfaceAppliedRevision; ///< 머티리얼에 마지막으로 올린 상태 번호(같은 번호는 다시 올리지 않는다)
+        PROPERTY( Transient )
+        uint64 _socketPoseRevision; ///< `_bodyBones` 에 뜬 몸 포즈의 번호(`SkeletalMeshComponent::getModelSpaceRevision`). 같은 번호면 뜨지도 소켓 부품을 다시 놓지도 않는다
         PROPERTY( Transient )
         uint32 _surfaceRegionCount; ///< 상태가 가진 영역 수(피팅 표의 영역 수)
         PROPERTY( Transient )

@@ -195,6 +195,7 @@ namespace sw
         , _updatePhase{ 0 }
         , _framesSinceEvaluation{ 0 }
         , _effectiveDivisor{ 1 }
+        , _modelSpaceRevision{ 0 }
         , _listMorphWeight{}
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
@@ -301,6 +302,7 @@ namespace sw
     void SkeletalMeshComponent::applyExternalPose()
     {
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         _bPoseDirty = SW_FALSE;
     }
@@ -574,6 +576,7 @@ namespace sw
     {
         _localPose.setToReference( *_skeleton );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         _leaderMapSkeletonID.reset();
         _bPoseDirty          = SW_TRUE;
@@ -810,6 +813,7 @@ namespace sw
             leaveCrowd();
             AnimationCrowd::addReference( &bucket );
             _pCrowdBucket = &bucket;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _crowdMode = AnimationCrowdMode::Shared;
         AnimationCrowd::countMember( bucket, bVisible );
@@ -825,6 +829,7 @@ namespace sw
         {
             AnimationCrowd::releaseReference( _pCrowdBucket );
             _pCrowdBucket = nullptr;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _pVertexAnimationClip = nullptr;
         _crowdMode            = AnimationCrowdMode::Own;
@@ -921,6 +926,7 @@ namespace sw
             _localPose = _pCrowdBucket->getLocalPose();
             AnimationCrowd::releaseReference( _pCrowdBucket );
             _pCrowdBucket = nullptr;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _pVertexAnimationClip = nullptr;
         if ( getMesh() != _skinSourceMesh )
@@ -1027,6 +1033,7 @@ namespace sw
         const float32 alpha = MathUtil::min( static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor ), 1.0f );
         Pose::blend( _interpolationFrom, _interpolationTarget, alpha, _localPose );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
     }
 
     void SkeletalMeshComponent::runTasks( AnimationPhase phase )
@@ -1150,6 +1157,7 @@ namespace sw
                     _listModelSpace = pLeader->getModelSpaceTransforms();
                 else
                     _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE;
                 break;
             }
@@ -1171,6 +1179,7 @@ namespace sw
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "post-process pose" );
 #endif
                 _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE; // 다시 구했다 — 이 유닛을 따르는 같은 스켈레톤의 유닛이 이 모델 공간을 받는다
                 break;
             }
@@ -1197,6 +1206,7 @@ namespace sw
             return false;
         _localPose = pose;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         return true;
     }

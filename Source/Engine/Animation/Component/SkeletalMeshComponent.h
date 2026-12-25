@@ -117,6 +117,12 @@ namespace sw
         const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
+        /**
+         * @brief 모델 공간 본 행렬(`getModelSpaceTransforms`)을 다시 구할 때마다 달라지는 번호입니다. 묶음과 나누는 중이면 묶음이 포즈를 만든 횟수를 아래 절반에 싣습니다.
+         * @details 본에서 파생 값을 두는 쪽(외형의 소켓 부품 자리)이 지난번에 본 번호와 같으면 다시 구하지 않는다 — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음의 유닛은 본이 그대로다.
+         *          묶음에 들고 날 때도 올라 자기 번호와 묶음 번호가 우연히 같아 보이지 않는다.
+         */
+        uint64 getModelSpaceRevision() const { return ( static_cast<uint64>( _modelSpaceRevision ) << 32 ) | ( _pCrowdBucket != nullptr ? _pCrowdBucket->getPoseRevision() : 0u ); }
         /** @brief 스킨 팔레트(메시의 역 바인드 × 모델 공간)입니다. 렌더러가 스냅샷으로 옮깁니다. 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
@@ -453,6 +459,8 @@ namespace sw
         uint32 _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
         PROPERTY( Transient )
         uint32 _effectiveDivisor; ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
+        PROPERTY( Transient )
+        uint32 _modelSpaceRevision; ///< `_listModelSpace` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
         PROPERTY( Transient )
         vector<float32>       _listMorphWeight;      ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
