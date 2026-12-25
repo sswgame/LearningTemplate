@@ -928,6 +928,129 @@ SW_TEST_CASE( NavSimulationStateTest, ActiveAgentCountFollowsAddAndRemove )
 }
 
 /**
+ * @brief [NavSimulationStateTest] 결함: 바깥이 옮긴 자리(`syncAgentPosition` — 컨트롤러 · 폰이 걸은 자리)를 받을 때마다 게임 스레드가 에이전트 하나씩 내비메시를 물었다
+ *        — 자리만 적어 두고 다음 `update` 의 준비 단계가 청크로 나눠 받는다: 갱신 뒤에는 옮긴 자리에서 이어 가고, 그 사이의 순간이동 · 빼기 · 같은 칸의 새 에이전트는 적어 둔 자리를 버린다
+ * @details 목적지가 없어 에이전트는 서 있다 — 갱신 뒤의 자리가 곧 받은 자리다. 시간이 서 있는 갱신(0 초)도 자리를 받는다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, PushedPositionIsAppliedByTheNextUpdate )
+{
+    constexpr float32 kNear = 1.0e-3f;
+    NavRestoreWorld   world;
+    SW_REQUIRE_TRUE( world.prepare() );
+    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pCrowd );
+    const NavCrowdAgentID pushed     = pCrowd->addAgent( float3{ -6.0f, 0.5f, -4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    const NavCrowdAgentID teleported = pCrowd->addAgent( float3{ -6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    const NavCrowdAgentID removed    = pCrowd->addAgent( float3{ -6.0f, 0.5f, 4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    const NavCrowdAgentID paused     = pCrowd->addAgent( float3{ 6.0f, 0.5f, -4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    for ( const NavCrowdAgentID id : { pushed, teleported, removed, paused } )
+    {
+        SW_REQUIRE_TRUE( id != NavCrowdAgentID{} );
+    }
+    pCrowd->update( NavRestoreWorld::kDeltaTime );
+    NavCrowdAgentState before{};
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( pushed, before ) );
+    SW_REQUIRE_TRUE( before._bOnNavMesh );
+
+    // 알린 자리는 갱신 전에는 군중에 들지 않는다(질의를 미뤘다).
+    pCrowd->syncAgentPosition( pushed, float3{ -5.6f, 0.5f, -4.0f } );
+    NavCrowdAgentState pending{};
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( pushed, pending ) );
+    SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( before._position, pending._position ) );
+    // 순간이동은 그 앞에 알린 자리를 이긴다.
+    pCrowd->syncAgentPosition( teleported, float3{ -5.6f, 0.5f, 0.0f } );
+    pCrowd->teleportAgent( teleported, float3{ -3.0f, 0.5f, 0.0f } );
+    // 뺀 칸에 새로 든 에이전트는 옛 에이전트에게 알린 자리를 받지 않는다.
+    pCrowd->syncAgentPosition( removed, float3{ -5.6f, 0.5f, 4.0f } );
+    pCrowd->removeAgent( removed );
+    SW_REQUIRE_TRUE( pCrowd->addAgent( float3{ 5.0f, 0.5f, 5.0f }, NavCrowdAgentParams{}, removed ) == removed );
+
+    pCrowd->update( NavRestoreWorld::kDeltaTime );
+    NavCrowdAgentState state{};
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( pushed, state ) );
+    SW_EXPECT_NEAR( -5.6f, state._position._x, kNear );
+    SW_EXPECT_NEAR( -4.0f, state._position._z, kNear );
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( teleported, state ) );
+    SW_EXPECT_NEAR( -3.0f, state._position._x, kNear );
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( removed, state ) );
+    SW_EXPECT_NEAR( 5.0f, state._position._x, kNear );
+    SW_EXPECT_NEAR( 5.0f, state._position._z, kNear );
+
+    // 시간이 서 있는 갱신도 알린 자리를 받는다 — 받지 않은 자리는 리플레이 키(`writeAgentState`)에 실리지 않는다.
+    pCrowd->syncAgentPosition( paused, float3{ 6.4f, 0.5f, -4.0f } );
+    pCrowd->update( 0.0f );
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( paused, state ) );
+    SW_EXPECT_NEAR( 6.4f, state._position._x, kNear );
+    // 알린 것이 없으면 다음 갱신은 그 자리 그대로다.
+    pCrowd->update( NavRestoreWorld::kDeltaTime );
+    NavCrowdAgentState nextState{};
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( paused, nextState ) );
+    SW_EXPECT_NEAR( state._position._x, nextState._position._x, kNear );
+}
+
+/**
+ * @brief [NavSimulationStateTest] 바깥 자리 받기를 준비 단계의 청크들이 나눠 돌아도 같은 입력의 군중은 모든 에이전트의 상태가 비트까지 같다
+ * @details 96 명이 걷는 동안 틱마다 모두를 옆으로 2 cm 민다(컨트롤러가 군중과 다르게 걸은 것과 같다). 칸 256 개를 32 개씩 자르므로 청크는 여덟이다.
+ *          청크끼리 질의 객체나 칸을 나눠 쓰면 실행마다 갈려 걸린다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, PushedPositionsAreRepeatableAcrossChunks )
+{
+    const auto simulate = []( vector<vector<uint8>>& outListState )
+    {
+        constexpr uint32 kAgentCount  = 96;
+        constexpr uint32 kColumnCount = 6;
+        constexpr uint32 kTickCount   = 30;
+        NavRestoreWorld  world;
+        if ( world.prepare() == false )
+            return false;
+        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        if ( pCrowd == nullptr )
+            return false;
+        vector<NavCrowdAgentID> listAgentID;
+        for ( uint32 index = 0; index < kAgentCount; ++index )
+        {
+            const uint32          slot = index % ( kAgentCount / 2 );
+            const float32         side = index < kAgentCount / 2 ? -1.0f : 1.0f;
+            const float32         x    = side * ( 2.0f + static_cast<float32>( slot % kColumnCount ) );
+            const float32         z    = -6.3f + 1.8f * static_cast<float32>( slot / kColumnCount );
+            const NavCrowdAgentID id   = pCrowd->addAgent( float3{ x, 0.5f, z }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+            if ( id == NavCrowdAgentID{} || pCrowd->requestMoveTarget( id, float3{ -x, 0.5f, z } ) == false )
+                return false;
+            listAgentID.push_back( id );
+        }
+        for ( uint32 tick = 0; tick < kTickCount; ++tick )
+        {
+            for ( const NavCrowdAgentID id : listAgentID )
+            {
+                NavCrowdAgentState agentState{};
+                if ( pCrowd->tryGetAgentState( id, agentState ) == false )
+                    return false;
+                pCrowd->syncAgentPosition( id, agentState._position + float3{ 0.0f, 0.0f, 0.02f } );
+            }
+            pCrowd->update( NavRestoreWorld::kDeltaTime );
+        }
+        for ( const NavCrowdAgentID id : listAgentID )
+        {
+            vector<uint8> state;
+            if ( pCrowd->writeAgentState( id, state ) == false )
+                return false;
+            outListState.push_back( std::move( state ) );
+        }
+        return true;
+    };
+
+    vector<vector<uint8>> listFirst;
+    vector<vector<uint8>> listSecond;
+    SW_REQUIRE_TRUE( simulate( listFirst ) );
+    SW_REQUIRE_TRUE( simulate( listSecond ) );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listFirst[index] == listSecond[index] );
+    }
+}
+
+/**
  * @brief [NavSimulationStateTest] 결함: 경로 줄의 예산 탐색이 군중 일 첫머리에서 직렬로 돌아 게임 스레드의 합류(`GT.Navigation.waitCrowd`)가 그만큼 길었다
  *        — 회피 청크와 함께 내도 예산은 갱신마다 한 번 그대로 든다: 넉넉한 예산이면 먼 탐색이 몇 갱신 안에 끝나고, 반복 1 이면 같은 갱신 수에 남는다
  * @details 청크가 하나인 군중(2 명 — 줄을 먼저 돌린다)과 여럿인 군중(70 명 — 줄이 회피 청크와 함께 돈다) 두 길을 모두 지난다.

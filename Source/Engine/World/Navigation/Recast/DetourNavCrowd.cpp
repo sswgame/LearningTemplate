@@ -274,6 +274,62 @@ namespace sw
         atomic<int32>              _sampleCount;
     };
 
+    /**
+     * @brief 갱신의 준비 단계입니다 — 적어 둔 바깥 자리(`syncAgentPosition`)를 통로를 따라 받고, 갱신 직전의 자리와 마지막 모퉁이의 링크를 적습니다. 갱신 하나 동안만 삽니다.
+     * @details 칸의 시작 포인터는 부른 스레드가 span 으로 한 번 집는다(워커는 컨테이너를 만지지 않는다). 청크는 칸을 고르게 자른 구간이고 자기 스크래치 질의를 쓴다.
+     */
+    class DetourNavCrowd::PrepareStep final
+    {
+    public:
+        PrepareStep( dtCrowd& crowd, const vector<StepScratch>& listScratch, span<LinkTraversal> listLink, span<uint8> listPushed, span<const float3> listPushedPosition, uint32 chunkCount )
+            : _crowd{ crowd }
+            , _listScratch{ listScratch }
+            , _listLink{ listLink }
+            , _listPushed{ listPushed }
+            , _listPushedPosition{ listPushedPosition }
+            , _chunkCount{ chunkCount }
+        {
+        }
+
+        /** @brief 병렬 본문 — 청크는 자기 스크래치 질의와 자기 구간의 칸(에이전트 · 링크 기록 · 바깥 자리 표시)만 쓰고 내비메시는 읽기만 합니다. 결과는 청크 수와 상관없다. */
+        void runChunkRange( uint32 chunkStart, uint32 chunkEnd ) const
+        {
+            const uint64 slotCount = _listLink.size();
+            for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
+            {
+                const size_t          slotBegin = static_cast<size_t>( slotCount * chunk / _chunkCount );
+                const size_t          slotEnd   = static_cast<size_t>( slotCount * ( chunk + 1 ) / _chunkCount );
+                dtNavMeshQuery* const pQuery    = _listScratch[chunk]._pNavQuery;
+                for ( size_t slot = slotBegin; slot < slotEnd; ++slot )
+                {
+                    dtCrowdAgent* pAgent = _crowd.getEditableAgent( static_cast<int32>( slot ) );
+                    if ( pAgent->active == false )
+                        continue;
+                    if ( _listPushed[slot] == SW_TRUE )
+                    {
+                        _listPushed[slot] = SW_FALSE;
+                        // 통로를 따라 새 위치로 끌어 옮긴다(벽을 넘지 않는다). 경로는 유지한다.
+                        if ( pAgent->corridor.movePosition( &_listPushedPosition[slot]._x, pQuery, _crowd.getFilter( 0 ) ) )
+                            dtVcopy( pAgent->npos, pAgent->corridor.getPos() );
+                    }
+                    // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
+                    LinkTraversal& traversal    = _listLink[slot];
+                    const bool     bLastIsLink  = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
+                    traversal._previousPosition = float3( pAgent->npos );
+                    traversal._pendingPoly      = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
+                }
+            }
+        }
+
+    private:
+        dtCrowd&                   _crowd;
+        const vector<StepScratch>& _listScratch;
+        span<LinkTraversal>        _listLink;
+        span<uint8>                _listPushed;
+        span<const float3>         _listPushedPosition;
+        uint32                     _chunkCount;
+    };
+
     void DetourNavCrowd::LinkTraversal::serializeState( StateIO& io )
     {
         // 폴리곤 참조는 64 비트 정수로 싣는다(쓰기 · 읽기가 같은 줄을 지나도록 지역 값으로 오간다).
@@ -345,6 +401,10 @@ namespace sw
         , _listTarget{}
         , _listLink{}
         , _listSearchCarried{}
+        , _listPushedPosition{}
+        , _listPushed{}
+        , _pushedCount{ 0 }
+        , _prepareChunkCount{ 0 }
         , _maxAgentCount{ 0 }
         , _activeAgentCount{ 0 }
         , _pathSearchIterationsPerUpdate{ 0 }
@@ -391,6 +451,8 @@ namespace sw
         _listTarget.assign( capacity, float3{} );
         _listLink.assign( capacity, LinkTraversal{} );
         _listSearchCarried.assign( capacity, SW_FALSE );
+        _listPushedPosition.assign( capacity, float3{} );
+        _listPushed.assign( capacity, SW_FALSE );
         return true;
     }
 
@@ -411,6 +473,9 @@ namespace sw
         _listTarget.clear();
         _listLink.clear();
         _listSearchCarried.clear();
+        _listPushedPosition.clear();
+        _listPushed.clear();
+        _pushedCount                   = 0;
         _maxAgentCount                 = 0;
         _activeAgentCount              = 0;
         _pathSearchIterationsPerUpdate = 0;
@@ -455,6 +520,8 @@ namespace sw
         _listTarget.resize( grownCapacity, float3{} );
         _listLink.resize( grownCapacity, LinkTraversal{} );
         _listSearchCarried.resize( grownCapacity, SW_FALSE );
+        _listPushedPosition.resize( grownCapacity, float3{} );
+        _listPushed.resize( grownCapacity, SW_FALSE );
         return true;
     }
 
@@ -499,6 +566,7 @@ namespace sw
         _listFailed[static_cast<size_t>( agentIndex )] = SW_FALSE;
         _listTarget[static_cast<size_t>( agentIndex )] = position;
         _listLink[static_cast<size_t>( agentIndex )]   = LinkTraversal{};
+        discardPushedPosition( static_cast<size_t>( agentIndex ) ); // 이 칸을 쓰던 에이전트의 것이다
         ++_activeAgentCount;
         return NavCrowdAgentID{ agentIndex };
     }
@@ -508,6 +576,7 @@ namespace sw
         if ( isActiveAgent( agentID ) == false )
             return;
         _pCrowd->removeAgent( agentID.getValue() );
+        discardPushedPosition( static_cast<size_t>( agentID.getValue() ) );
         --_activeAgentCount;
     }
 
@@ -549,7 +618,8 @@ namespace sw
     {
         if ( isActiveAgent( agentID ) == false )
             return;
-        // Detour 의 addAgent 가 하는 것과 같은 초기화다. 통로를 새 위치에서 다시 시작한다.
+        // Detour 의 addAgent 가 하는 것과 같은 초기화다. 통로를 새 위치에서 다시 시작한다 — 그 앞에 알린 바깥 자리는 옛 통로의 것이라 버린다.
+        discardPushedPosition( static_cast<size_t>( agentID.getValue() ) );
         dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentID.getValue() );
         float32       arrNearest[3]{ position._x, position._y, position._z };
         // 못 찾거나 상자 밖이면 ref 0 이고 붙은 점 대신 요청한 위치를 쓴다.
@@ -592,14 +662,36 @@ namespace sw
             teleportAgent( agentID, position );
             return;
         }
-        // 통로를 따라 새 위치로 끌어 옮긴다(벽을 넘지 않는다). 경로는 유지한다.
-        if ( pAgent->corridor.movePosition( &position._x, _pQuery, _pCrowd->getFilter( 0 ) ) )
-            dtVcopy( pAgent->npos, pAgent->corridor.getPos() );
+        // 통로를 따라 끌어 옮기는 내비메시 질의는 다음 `update` 의 준비 단계가 청크로 나눠 한다 — 여기(게임 스레드, 에이전트마다 직렬)는 자리만 적는다.
+        const size_t slot = static_cast<size_t>( agentID.getValue() );
+        if ( _listPushed[slot] == SW_FALSE )
+            ++_pushedCount;
+        _listPushed[slot]         = SW_TRUE;
+        _listPushedPosition[slot] = position;
+    }
+
+    void DetourNavCrowd::discardPushedPosition( size_t slot )
+    {
+        if ( _listPushed[slot] == SW_FALSE )
+            return;
+        _listPushed[slot] = SW_FALSE;
+        --_pushedCount;
     }
 
     void DetourNavCrowd::update( float32 deltaTime )
     {
-        if ( _pCrowd == nullptr || deltaTime <= 0.0f )
+        using Internal          = DetourNavCrowdInternal;
+        const bool bTimeStopped = deltaTime <= 0.0f;
+        const bool bNothingToDo = bTimeStopped && _pushedCount == 0;
+        if ( _pCrowd == nullptr || bNothingToDo )
+            return;
+        // 준비 단계 — 바깥이 옮긴 자리는 시간이 서 있는 갱신에서도 받는다(받지 않으면 그 자리가 다음 키에 실리지 않는다). 받을 자리가 있으면 질의가 있어 잘게 나눈다.
+        const uint32      minSlotsPerChunk = _pushedCount > 0 ? Internal::kMinAgentsPerChunk : Internal::kMinAgentsPerLightChunk;
+        const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _listStepScratch.size() ), MathUtil::divideAndRoundUp( static_cast<uint32>( _listLink.size() ), minSlotsPerChunk ) );
+        const PrepareStep prepare{ *_pCrowd, _listStepScratch, span<LinkTraversal>( _listLink ), span<uint8>( _listPushed ), span<const float3>( _listPushedPosition ), chunkCount };
+        engine::parallelFor( chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareStep::runChunkRange, &prepare ) );
+        _pushedCount = 0;
+        if ( bTimeStopped )
             return;
         // Detour 는 줄을 읽기 전용(`getPathQueue`)으로만 내준다. 줄은 군중이 쥔 상수가 아닌 칸이라 const 를 벗겨 돌려도 된다.
         dtPathQueue& pathQueue = *const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
@@ -610,16 +702,6 @@ namespace sw
             if ( _pCrowd == nullptr )
                 return; // 줄을 다시 열지 못해 군중을 내렸다
         }
-        // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
-        engine::parallelFor( span<LinkTraversal>( _listLink ), ParallelSchedule::byCost(), [this]( uint32 agentIndex, LinkTraversal& traversal )
-        {
-            const dtCrowdAgent* pAgent = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
-            if ( pAgent->active == false )
-                return;
-            const bool bLastIsLink      = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
-            traversal._previousPosition = float3( pAgent->npos );
-            traversal._pendingPoly      = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
-        } );
         StepRunner runner{ _listStepScratch, pathQueue, _pathSearchIterationsPerUpdate };
         _pCrowd->update( deltaTime, nullptr, &runner );
         // 본문은 군중(진행이 끝나 읽기만 한다)과 줄(읽기)을 읽고, 자기 칸의 링크 기록과 "탐색이 남았다" 표시에만 쓴다.
@@ -873,10 +955,11 @@ namespace sw
 
         const int32   agentIndex = agentID.getValue();
         dtCrowdAgent* pAgent     = _pCrowd->getEditableAgent( agentIndex );
-        pAgent->state            = state._state;
-        pAgent->partial          = state._bPartial;
-        pAgent->topologyOptTime  = state._topologyOptTime;
-        pAgent->desiredSpeed     = state._desiredSpeed;
+        discardPushedPosition( static_cast<size_t>( agentIndex ) ); // 통로를 통째로 입힌다
+        pAgent->state           = state._state;
+        pAgent->partial         = state._bPartial;
+        pAgent->topologyOptTime = state._topologyOptTime;
+        pAgent->desiredSpeed    = state._desiredSpeed;
         dtVcopy( pAgent->npos, &state._arrMotion[0]._x );
         dtVcopy( pAgent->dvel, &state._arrMotion[1]._x );
         dtVcopy( pAgent->nvel, &state._arrMotion[2]._x );

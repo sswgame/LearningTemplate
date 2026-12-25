@@ -17,6 +17,10 @@
  *          수확 → 예산)는 직렬로 돌 때와 같다. 예산은 반복 수라 끊기는 자리가 실행마다 같다. 탐색 진행은 리플레이 키에 실을 수 없어 키를 뜨거나 입힌 뒤의 첫 갱신은
  *          `restartQueuedSearches` 로 두 쪽 줄을 같은 빈 줄로 맞춘다.
  *
+ *          바깥이 옮긴 자리. `syncAgentPosition` 은 자리만 적고(게임 스레드, 에이전트마다 직렬), 통로를 따라 끌어 옮기는 내비메시 질의는 다음 `update` 의 준비 단계가
+ *          청크로 나눠 한다(`PrepareStep` — 링크 기록과 같은 훑기). 그 사이의 요청(목적지 · 멈춤 · 몸 값)은 통로 자리를 읽지 않아 그 자리에서 받던 때와 결과가 같고,
+ *          통로를 다시 세우는 요청(순간이동 · 빼기 · 같은 칸의 새 에이전트 · 상태 입히기)은 적어 둔 자리를 버린다.
+ *
  *          칸. 상한(`NavAgentTypeDef::_maxCrowdAgentCount`)까지 필요할 때 두 배로 늘린다. 늘려도 번호와 상태는 그대로이고, 갱신 결과는 칸 수와 상관없다.
  */
 #pragma once
@@ -95,6 +99,8 @@ namespace sw
         };
         /** @brief Detour 의 갱신 단계를 작업 풀에 나눠 냅니다(정의는 `.cpp`). */
         class StepRunner;
+        /** @brief 갱신의 준비 단계(적어 둔 바깥 자리 받기 · 링크 기록)를 작업 풀에 나눠 냅니다(정의는 `.cpp`). */
+        class PrepareStep;
 
         /** @brief 에이전트 @p agentCount 개를 나눌 청크만큼 스크래치 질의를 엽니다. */
         [[nodiscard]] bool reserveStepScratch( uint32 agentCount );
@@ -106,6 +112,8 @@ namespace sw
         void forEachActiveAgent( TFunction&& function ) const;
         /** @brief 에이전트가 링크를 건너기 시작했으면 그 링크(폴리곤 · 번호 · 오른 끝)를 기록합니다. */
         void beginLinkTraversal( LinkTraversal& inoutTraversal ) const;
+        /** @brief 칸 @p slot 에 적어 둔 바깥 자리를 버립니다(통로를 다시 세우는 요청이 부른다). 게임 스레드. */
+        void discardPushedPosition( size_t slot );
         /**
          * @brief 줄을 새로 열고(진행 중 탐색 · 주인 잃은 칸 · 줄 차례를 버린다) 경로를 기다리는 에이전트의 탐색을 다시 세워 끝까지 돌립니다.
          * @details 끝까지 돌리므로 다시 세운 차례(에이전트 번호)가 결과에 닿지 않는다 — 되돌린 쪽은 에이전트를 다른 번호로 넣을 수 있다. 줄을 못 열면 오류를 남기고 군중을 내린다.
@@ -121,6 +129,9 @@ namespace sw
         vector<float3>        _listTarget;                    ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
         vector<LinkTraversal> _listLink;                      ///< 에이전트마다 기록한다.
         vector<uint8>         _listSearchCarried;             ///< 에이전트마다 기록한다. 갱신 끝에 경로 탐색이 아직 남았다 — 갱신의 뒤 단계가 제 칸에 쓰고 진단 카운터가 더한다(칸을 따로 훑지 않는다)
+        vector<float3>        _listPushedPosition;            ///< 에이전트마다 기록한다. 바깥이 옮긴 자리(`syncAgentPosition`) — `_listPushed` 가 선 칸만 뜻이 있다
+        vector<uint8>         _listPushed;                    ///< 에이전트마다 기록한다. 바깥이 옮긴 자리를 다음 갱신의 준비 단계가 받아야 한다
+        uint32                _pushedCount;                   ///< `_listPushed` 가 선 칸 수 — 준비 단계를 얼마나 잘게 나눌지 정한다
         uint32                _maxAgentCount;                 ///< 데이터의 상한. 지금 칸 수는 `_listLink.size()` 다
         uint32                _activeAgentCount;              ///< 쓰는 중인 에이전트 수. 넣고 뺄 때 센다 — 묻는 쪽(갱신마다 `SceneNavigationSubsystem::launchCrowdUpdates`)이 칸을 훑지 않는다
         int32                 _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
