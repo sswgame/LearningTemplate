@@ -23,6 +23,7 @@ namespace sw
     class MetricRegistry;
     struct OnlineCallContext;
     class OnlineServiceHost;
+    class IBalanceChangedListener;
     class IExperienceRateSource;
 
     /**
@@ -38,6 +39,8 @@ namespace sw
         void initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         /** @brief 길드 활동 경험치에 곱할 배율입니다. nullptr 이면 100 % 입니다. */
         void setExperienceRate( const IExperienceRateSource* pExperienceRate ) { _pExperienceRate = pExperienceRate; }
+        /** @brief 길드 창고 · 납품으로 바뀐 잔액을 알릴 창구(경제 키트)를 겁니다. 빌려 쓰며 없으면 알리지 않는다. */
+        void setBalanceNotification( IBalanceChangedListener* pBalanceNotification ) { _pBalanceNotification = pBalanceNotification; }
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 
@@ -109,5 +112,6 @@ namespace sw
         GuildLogic*                  _pGuildLogic;
         AccountPresence*             _pPresence;
         const IExperienceRateSource* _pExperienceRate;
+        IBalanceChangedListener*     _pBalanceNotification; ///< 원장이 바꾼 계정 잔액을 그 계정의 지갑에 알린다(`setBalanceNotification`)
     };
 } // namespace sw

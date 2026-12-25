@@ -1019,6 +1019,8 @@ namespace sw
                     const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, transferResult );
                     if ( staged != LedgerResult::Ok )
                         return failLedger( staged );
+                    if ( transferResult._bReplayed == SW_FALSE )
+                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 커밋이 지면 시도가 결과를 비운다
                 }
                 inoutTransaction.erase( GuildLogic::getDepositorTable(), depositorKey.view(), depositorRecord._version );
                 return ServiceStoreResult::Ok;
@@ -1299,6 +1301,7 @@ namespace sw
                     const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                     if ( committed != LedgerResult::Ok )
                         return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
+                    transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
                 }
                 const AccountID                            itemDepositorID = bShare ? depositorID : kInvalidAccountID;
                 const LedgerTransferResult::HolderBalance* pStorageBalance =
@@ -1551,6 +1554,7 @@ namespace sw
                         const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                         if ( committed != LedgerResult::Ok )
                             return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
+                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange );
                     }
                     else
                     {
@@ -2127,6 +2131,7 @@ namespace sw
             completion._listGrant         = std::move( serviceResult._listGrant );
             completion._activity          = std::move( serviceResult._activity );
             completion._browse            = std::move( serviceResult._browse );
+            completion._listBalanceChange = std::move( serviceResult._listBalanceChange );
             _completionBuffer.push( std::move( completion ) );
         }
         if ( serviceResult._result != SocialResult::Ok )
