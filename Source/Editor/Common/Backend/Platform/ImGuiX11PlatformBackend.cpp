@@ -289,7 +289,8 @@ namespace sw::editor
         template <auto pfnMethod, typename TResult, typename... TArgs>
         static TResult forwardToActive( TArgs... args )
         {
-            ImGuiX11PlatformBackend* const pActive = static_cast<ImGuiX11PlatformBackend*>( getActive() ); // 이 콜백은 X11 백엔드만 걸어 다른 종류일 수 없다
+            // 뷰포트 콜백은 뷰포트만 받아 `bindWindow` 가 건 백엔드를 컨텍스트에서 읽는다(imgui_impl_win32 와 같다). X11 백엔드만 이 콜백을 걸어 다른 종류일 수 없다.
+            ImGuiX11PlatformBackend* const pActive = static_cast<ImGuiX11PlatformBackend*>( static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetIO().BackendPlatformUserData ) );
             if constexpr ( std::is_void_v<TResult> )
             {
                 if ( pActive != nullptr )

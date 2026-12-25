@@ -372,7 +372,6 @@
         "Source/Editor/Common/EditorSubsystem.h|getInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h|ImGuiLinuxPlatformBackendBase::getActive": "지금 ImGui 컨텍스트(BackendPlatformUserData)에 걸린 백엔드다. 뷰포트 콜백(Platform_CreateWindow 등)은 ImGuiViewport 만 받아 백엔드를 넘길 인자가 없다. protected 다.",
         "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다.",
         "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다."
     },
