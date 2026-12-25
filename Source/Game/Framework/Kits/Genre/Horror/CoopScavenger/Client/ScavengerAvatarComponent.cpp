@@ -157,7 +157,7 @@ namespace sw
         AxisStepEdge _turnEdge; ///< 1인칭에서 좌우로 눌린 동안 한 번만 돈다
         PROPERTY( Transient )
         int32 _selectedCrew; ///< 보기 액션으로 고른 승무원(화면의 상태라 싣지 않는다)
-        PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew" )
+        PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew", Tooltip = "Index of the crew member on screen" )
         int32 _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
         PROPERTY( Transient )
         VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다

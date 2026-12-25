@@ -24,6 +24,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( HubServerBagComponent );
 
         explicit HubServerBagComponent( GameObject& owner );
         ~HubServerBagComponent() override;

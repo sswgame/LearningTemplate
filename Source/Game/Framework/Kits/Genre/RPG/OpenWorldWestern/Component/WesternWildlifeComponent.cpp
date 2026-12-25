@@ -30,8 +30,8 @@ namespace sw
         const int32 day = GameStateComponent::readDay( getOwner().getManager() );
         if ( day + 1 == _seenDay && _placedCount == _migrationCount )
             return;
-        context.deferPostTickOnComponent( *this, [day]( WesternWildlifeComponent& self, GameObjectManager& manager )
-        { self.advanceTo( manager, day ); } );
+        context.deferPostTickOnComponent( *this, []( WesternWildlifeComponent& self, GameObjectManager& manager )
+        { self.advanceToToday( manager ); } );
     }
 
     int32 WesternWildlifeComponent::computeReturns( int32 living, int32 used, int32 minLiving, int32 regrowDays, int32 elapsedDays, int32& inoutProgress )
@@ -123,8 +123,9 @@ namespace sw
         return living;
     }
 
-    void WesternWildlifeComponent::advanceTo( GameObjectManager& manager, int32 day )
+    void WesternWildlifeComponent::advanceToToday( GameObjectManager& manager )
     {
+        const int32 day     = GameStateComponent::readDay( &manager );
         const int32 elapsed = _seenDay > 0 ? day + 1 - _seenDay : 0;
         _seenDay            = day + 1;
 

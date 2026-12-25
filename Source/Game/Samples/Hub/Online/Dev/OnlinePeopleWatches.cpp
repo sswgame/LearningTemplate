@@ -129,9 +129,7 @@ namespace sw
             static const Inventory* findServerBag()
             {
                 GameObjectManager* const           pManager = game::findActiveObjectManager();
-                const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubServerBagComponent>( []( const HubServerBagComponent& )
-                { return true; } )
-                                                                                  : nullptr;
+                const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUniqueActive<HubServerBagComponent>() : nullptr;
                 return pMirror != nullptr ? pMirror->findBag() : nullptr;
             }
 

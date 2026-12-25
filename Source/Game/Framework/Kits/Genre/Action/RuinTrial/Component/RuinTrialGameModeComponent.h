@@ -66,51 +66,51 @@ namespace sw
         optional<float32> findPlayerHealth() const;
         FUNCTION( Watch = "RuinTrial.BossHealth", Tooltip = "Giant health ratio, 0 to 1" )
         optional<float32> findBossHealth() const;
-        FUNCTION( Watch = "RuinTrial.PlayerX" )
+        FUNCTION( Watch = "RuinTrial.PlayerX", Tooltip = "Player position x" )
         optional<float32> findPlayerX() const;
-        FUNCTION( Watch = "RuinTrial.PlayerZ" )
+        FUNCTION( Watch = "RuinTrial.PlayerZ", Tooltip = "Player position z" )
         optional<float32> findPlayerZ() const;
         FUNCTION( Watch = "RuinTrial.WindX", Tooltip = "Guiding wind direction x" )
         optional<float32> findWindX() const;
-        FUNCTION( Watch = "RuinTrial.Ash" )
+        FUNCTION( Watch = "RuinTrial.Ash", Tooltip = "Ash the player carries" )
         optional<int32> findAsh() const;
         FUNCTION( Watch = "RuinTrial.Stain", Tooltip = "1 while a bloodstain waits to be recovered" )
         optional<int32> findStain() const;
-        FUNCTION( Watch = "RuinTrial.Mounted" )
+        FUNCTION( Watch = "RuinTrial.Mounted", Tooltip = "1 while the player rides" )
         optional<int32> findMounted() const;
-        FUNCTION( Watch = "RuinTrial.Climbing" )
+        FUNCTION( Watch = "RuinTrial.Climbing", Tooltip = "1 while the player climbs" )
         optional<int32> findClimbing() const;
-        FUNCTION( Watch = "RuinTrial.Stance" )
+        FUNCTION( Watch = "RuinTrial.Stance", Tooltip = "Index of the current stance" )
         optional<int32> findStance() const;
-        FUNCTION( Watch = "RuinTrial.Transformed" )
+        FUNCTION( Watch = "RuinTrial.Transformed", Tooltip = "1 while the player is transformed" )
         optional<int32> findTransformed() const;
-        FUNCTION( Watch = "RuinTrial.Clones" )
+        FUNCTION( Watch = "RuinTrial.Clones", Tooltip = "Player clones still fighting" )
         optional<int32> findClones() const;
-        FUNCTION( Watch = "RuinTrial.Immobilized" )
+        FUNCTION( Watch = "RuinTrial.Immobilized", Tooltip = "1 while the giant is held in place" )
         optional<int32> findImmobilized() const;
-        FUNCTION( Watch = "RuinTrial.Messages" )
+        FUNCTION( Watch = "RuinTrial.Messages", Tooltip = "Player messages in the level" )
         optional<int32> findMessages() const;
-        FUNCTION( Watch = "RuinTrial.Kills" )
+        FUNCTION( Watch = "RuinTrial.Kills", Tooltip = "Foes killed in this run" )
         optional<int32> findKills() const;
-        FUNCTION( Watch = "RuinTrial.Rolls" )
+        FUNCTION( Watch = "RuinTrial.Rolls", Tooltip = "Dodge rolls in this run" )
         optional<int32> findRolls() const;
-        FUNCTION( Watch = "RuinTrial.Summons" )
+        FUNCTION( Watch = "RuinTrial.Summons", Tooltip = "Allies summoned in this run" )
         optional<int32> findSummons() const;
-        FUNCTION( Watch = "RuinTrial.Invasions" )
+        FUNCTION( Watch = "RuinTrial.Invasions", Tooltip = "Invasions in this run" )
         optional<int32> findInvasions() const;
-        FUNCTION( Watch = "RuinTrial.Deaths" )
+        FUNCTION( Watch = "RuinTrial.Deaths", Tooltip = "Player deaths in this run" )
         optional<int32> findDeaths() const;
-        FUNCTION( Watch = "RuinTrial.Revives" )
+        FUNCTION( Watch = "RuinTrial.Revives", Tooltip = "Player revives in this run" )
         optional<int32> findRevives() const;
-        FUNCTION( Watch = "RuinTrial.Recoveries" )
+        FUNCTION( Watch = "RuinTrial.Recoveries", Tooltip = "Bloodstains recovered in this run" )
         optional<int32> findRecoveries() const;
-        FUNCTION( Watch = "RuinTrial.StandoffWins" )
+        FUNCTION( Watch = "RuinTrial.StandoffWins", Tooltip = "Standoffs won in this run" )
         optional<int32> findStandoffWins() const;
         FUNCTION( Watch = "RuinTrial.Terrified", Tooltip = "Foes sent fleeing" )
         optional<int32> findTerrified() const;
-        FUNCTION( Watch = "RuinTrial.Climbs" )
+        FUNCTION( Watch = "RuinTrial.Climbs", Tooltip = "Climbs finished in this run" )
         optional<int32> findClimbs() const;
-        FUNCTION( Watch = "RuinTrial.Monochrome" )
+        FUNCTION( Watch = "RuinTrial.Monochrome", Tooltip = "1 while the picture is black and white" )
         optional<int32> findMonochrome() const;
 
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.

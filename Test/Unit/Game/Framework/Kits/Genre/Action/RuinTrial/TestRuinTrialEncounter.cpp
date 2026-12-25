@@ -26,9 +26,9 @@ namespace
             <Gear id="light" weight="12" damage="20" reach="2.5"/>
             <Gear id="heavy" weight="50" damage="40" reach="3"/>
             <Stance id="wind" strongAgainst="spear"/>
-            <Foe id="duelist" kind="sword" x="0" z="14" bDuelist="true" aggroRange="5"/>
+            <Foe id="duelist" kind="sword" x="0" z="14" duelist="true" aggroRange="5"/>
             <Foe id="spear" kind="spear" x="0" z="17" aggroRange="5"/>
-            <Foe id="intruder" kind="sword" x="20" z="-10" bInvader="true"/>
+            <Foe id="intruder" kind="sword" x="20" z="-10" invader="true"/>
             <Phrase id="beware" text="beware"/>
             <Word id="giant" text="giant"/>
             <Boss kind="brute" x="30" z="0" reach="4" aggroRange="10" invasionRatio="0.5"><Health maxHealth="900" poiseMax="200"/></Boss>

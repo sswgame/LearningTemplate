@@ -80,8 +80,8 @@ namespace sw
         int32 getHabitatIndex() const { return _habitat; }
 
     private:
-        /** @brief 날짜 @p day 까지 생태를 돌리고 사냥 자리에 옮깁니다. */
-        void advanceTo( GameObjectManager& manager, int32 day );
+        /** @brief 씬의 오늘 날짜까지 생태를 돌리고 사냥 자리에 옮깁니다. */
+        void advanceToToday( GameObjectManager& manager );
         /** @brief 무리의 사냥 자리를 지금 서식지에 모읍니다. */
         void placeHerd( GameObjectManager& manager );
         /** @brief @p animal 을 잡는 자리 가운데 아직 잡을 수 있는 수입니다. */

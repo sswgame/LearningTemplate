@@ -117,7 +117,7 @@ namespace sw
         float3 _toolSize{ 0.3f, 0.15f, 0.15f };
         PROPERTY( Transient )
         int32 _shownInk{ 0 };
-        PROPERTY( Watch = "Metroidvania.AreaEffects", Transient, ReadOnly )
+        PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", Transient, ReadOnly )
         int32 _playingAreaEffects{ 0 };
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
         float3 _enemySize{ 0.9f, 1.0f, 0.9f };

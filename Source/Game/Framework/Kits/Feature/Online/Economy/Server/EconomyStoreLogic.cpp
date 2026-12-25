@@ -408,27 +408,6 @@ namespace sw
                 return remaining == 0 ? EconomyServiceResult{ EconomyResult::Ok } : EconomyServiceResult::fail( OnlineError::kInsufficientFunds );
             }
 
-            /**
-             * @brief 같은 분개 키의 분개가 이미 있으면 그 결과를 돌려주고(재생이면 Ok 이고 @p outReply 에 잔액을 넣는다, 다른 구매의 키이면 `kInvalidRequest`) 없으면 빈 값입니다.
-             * @details 지금 잔액 · 새 난수로는 처음 분개를 다시 짤 수 없다(재원이 비었거나 다른 개체를 뽑는다). 그래서 사유 · 메모로 같은 구매인지 보고 저장된 분개의 답을 그대로 돌려준다.
-             */
-            template <typename TReply>
-            [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, const LedgerTransferRequest& request, uint64 accountID, TReply& outReply )
-            {
-                LedgerJournalEntry       entry;
-                LedgerTransferResult     replay;
-                const ServiceStoreResult found = Ledger::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
-                if ( found == ServiceStoreResult::Unavailable )
-                    return EconomyServiceResult::fail( OnlineError::kUnavailable ); // 이미 산 것인지 모른다
-                if ( found != ServiceStoreResult::Ok )
-                    return nullopt;
-                if ( entry._reason != request._reason || entry._memo != request._memo )
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 다른 구매에 쓴 멱등 키이다
-                EconomyStoreLogic::collectAccountBalances( replay, accountID, outReply._listBalance );
-                outReply._bReplayed = SW_TRUE;
-                return EconomyServiceResult{ EconomyResult::Ok };
-            }
-
             /** @brief 결제 상품 영수증의 결제 금액(상품 `payAmount` × 수)의 합입니다. 모르는 상품은 지급 쪽이 거절하므로 0 으로 셉니다. */
             static int64 computePaidAmount( const OfferCatalog& offers, const ReceiptValidationResult& receipt )
             {
@@ -490,7 +469,7 @@ namespace sw
                     const EconomyServiceResult priced = appendPriceLegs( connection, currencies, price, price._amount * count, account, outRequest );
                     if ( priced == EconomyResult::Ok )
                         continue;
-                    if ( const optional<EconomyServiceResult> replayed = findReplay( connection, outRequest, input._accountID, outReply ) )
+                    if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, outRequest, input._accountID, outReply ) )
                         return replayed;
                     return priced;
                 }
@@ -511,7 +490,7 @@ namespace sw
                     const int64 cap = currencies.getLedgerPolicy().getBalanceCap( drop._assetID.getText() );
                     if ( cap <= 0 || balance._amount <= cap - drop._amount )
                         continue;
-                    if ( const optional<EconomyServiceResult> replayed = findReplay( connection, outRequest, input._accountID, outReply ) )
+                    if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, outRequest, input._accountID, outReply ) )
                         return replayed;
                     return EconomyServiceResult::fail( OnlineError::kCapExceeded );
                 }
@@ -698,7 +677,7 @@ namespace sw
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
         // 재시도는 상품 · 판매 기간 · 잔액 · 한도 판정보다 먼저 지난 결과를 확인한다. 응답을 잃은 사이 판매 기간이 끝났거나 카탈로그가 바뀌어 상품이 빠져도
         // 이미 결제한 구매는 Ok 다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.
-        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( currencies, input, input._offerID ), input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( currencies, input, input._offerID ), input._accountID, outReply ) )
             return EconomyStoreLogicInternal::finish( outReply, *replayed );
 
         const OfferDef* pOffer = offers.findOffer( input._offerID );
@@ -726,7 +705,7 @@ namespace sw
                 // 동시에 온 같은 멱등 키의 확률 구매는 굴림이 달라 내용이 다르다 — 저장된 분개로 재생한다
                 if ( staged == LedgerResult::InsufficientFunds || staged == LedgerResult::JournalKeyReused )
                 {
-                    if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( attempt, request, input._accountID, outReply ) )
+                    if ( const optional<EconomyServiceResult> replayed = findReplay( attempt, request, input._accountID, outReply ) )
                         return EconomyStoreLogicInternal::finish( outReply, *replayed );
                 }
                 return EconomyStoreLogicInternal::finish( outReply, Ledger::toRequestResult<EconomyResult>( staged ) );
@@ -744,7 +723,7 @@ namespace sw
                 return nullopt; // 잔액이나 구매 수가 그사이 바뀌었으므로 다시 읽어 다시 짠다
             if ( committed == LedgerResult::JournalKeyReused )
             {
-                if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( attempt, request, input._accountID, outReply ) )
+                if ( const optional<EconomyServiceResult> replayed = findReplay( attempt, request, input._accountID, outReply ) )
                     return EconomyStoreLogicInternal::finish( outReply, *replayed );
             }
             if ( committed != LedgerResult::Ok )
@@ -814,7 +793,7 @@ namespace sw
         probe._reason     = "shop.refund";
         probe._memo       = purchased._memo;
         // 재생은 상품 · 기한 판정보다 먼저다(응답을 잃은 사이 기한이 지나도 이미 환불한 것은 Ok)
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, probe, input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = findReplay( connection, probe, input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
         const OfferDef* pOffer = offers.findOffer( purchased._memo );
         if ( pOffer == nullptr || pOffer->_refundDays <= 0 )
@@ -888,7 +867,7 @@ namespace sw
         probe._journalKey = input._journalKey;
         probe._reason     = "shop.gift";
         probe._memo       = input._offerID;
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, probe, input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = findReplay( connection, probe, input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
         const OfferDef* pOffer = offers.findOffer( input._offerID );
         if ( pOffer == nullptr )
@@ -1000,7 +979,7 @@ namespace sw
         probe._memo          = memo.toString();
         probe._bOwnerStorage = input._bDeposit; // 귀속 장비도 본인 창고에는 맡긴다
         // 재시도는 칸 · 잔액 판정보다 먼저 지난 결과를 확인한다(첫 시도가 창고를 채웠을 수 있다)
-        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, probe, input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = findReplay( connection, probe, input._accountID, outReply ) )
             return EconomyStoreLogicInternal::finishStashReplay( connection, policy, input._accountID, *replayed, outReply );
         if ( bDeposit && ledgerPolicy.isTransferable( input._assetID.getText() ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotTransferable );
@@ -1042,7 +1021,7 @@ namespace sw
         LedgerTransferRequest probe{ currencies.getLedgerPolicy() };
         probe._journalKey = input._journalKey;
         probe._reason     = "stash.expand";
-        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, probe, input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = findReplay( connection, probe, input._accountID, outReply ) )
             return EconomyStoreLogicInternal::finishStashReplay( connection, policy, input._accountID, *replayed, outReply );
 
         const optional<LedgerAssetID> currency = LedgerAssetID::tryParse( policy._expansionCurrency );

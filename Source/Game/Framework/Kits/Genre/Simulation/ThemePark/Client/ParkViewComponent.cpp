@@ -218,9 +218,8 @@ namespace sw
 
     void ParkViewComponent::pickGuest( const GameModeInput& input, const ParkGameModeComponent& director )
     {
-        GameObjectManager* const pManager = getOwner().getManager();
-        float3                   point{};
-        if ( pManager == nullptr || input.tryFindCursorPoint( findCameraRig( *pManager ), point ) == false )
+        float3 point{};
+        if ( input.tryFindCursorPoint( findCameraRig( input.getManager() ), point ) == false )
             return;
         const ParkGuest* pNearest = nullptr;
         float32          best     = ParkViewComponentInternal::kPickRadius * ParkViewComponentInternal::kPickRadius;

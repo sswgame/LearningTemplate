@@ -228,15 +228,15 @@ namespace sw
         shared_ptr<MaterialInstance> _arrGuestLook[3];
         PROPERTY( Transient )
         uint32 _shownRevision; ///< 모습을 세운 공원의 번호(0 이면 아직 — 열린 디렉터는 1 부터다)
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement" )
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
         int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest" )
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
         uint32 _selectedGuest{ 0 }; ///< 고른 손님 id(0 은 없음)
         PROPERTY( Transient )
         uint8 _bTiltShift : 1;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listStaffView{};
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.StaffModelCount" )
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.StaffModelCount", Tooltip = "Staff drawn with a person mesh" )
         uint32 _staffModelCount{ 0 }; ///< 사람 메시로 그리는 직원 수(자리 표시 캡슐이면 0)
         PROPERTY( Transient )
         vector<GameObjectHandle> _listLitterView{};

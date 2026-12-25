@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -236,6 +237,27 @@ namespace sw
         static EconomyServiceResult             readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply );
         /** @brief 이동 결과에서 @p accountID 의 잔액만 골라냅니다. */
         static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outListBalance );
+        /**
+         * @brief 같은 분개 키의 분개가 이미 있으면 그 결과이고 없으면 빈 값입니다. 재생이면 Ok 이고 @p outReply 에 그 이동 뒤의 잔액을 넣습니다. 다른 내용에 쓴 키이면 `kInvalidRequest` 입니다.
+         * @details 상점 · 창고 · 거래소가 다른 판정보다 먼저 부른다. 지금 잔액 · 새 난수로는 처음 분개를 다시 짤 수 없다(재원이 비었거나 다른 개체를 뽑는다). 그래서 키 · 사유 · 메모(@p request)로
+         *          같은 요청인지 보고 저장된 분개의 답을 그대로 돌려준다. 분개를 읽지 못했으면(장애 · 깨진 레코드) 이미 끝난 요청인지 모르므로 `kUnavailable` 이다.
+         */
+        template <typename TReply>
+        [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, const LedgerTransferRequest& request, uint64 accountID, TReply& outReply )
+        {
+            LedgerJournalEntry       entry;
+            LedgerTransferResult     replay;
+            const ServiceStoreResult found = Ledger::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
+            if ( ServiceStoreResultInfo::isReadAnswered( found ) == false )
+                return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            if ( found == ServiceStoreResult::NotFound )
+                return nullopt;
+            if ( entry._reason != request._reason || entry._memo != request._memo )
+                return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+            collectAccountBalances( replay, accountID, outReply._listBalance );
+            outReply._bReplayed = SW_TRUE;
+            return EconomyServiceResult{ EconomyResult::Ok };
+        }
         /**
          * @brief 이동 @p request 를 레코드 쓰기 @p inoutTransaction 에 붙여 커밋합니다(창고 · 시장이 함께 씁니다).
          * @return 비어 있으면 그사이 바뀌었으니 다시 읽어 다시 합니다. 같은 분개가 먼저 끝났으면 다시 쓰지 않고 Ok 이며 @p outLedger 의 `_bReplayed` 가 선다.

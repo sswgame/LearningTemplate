@@ -71,7 +71,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             child.stop(timeout_seconds=30)
         self.assertEqual(child.return_code, 0)
         self.assertIn("[id:Child.Got] quit", child.text())
-        self.assertEqual(child.log, Path(self._folder.name) / "Bin" / "Run" / "child.log")
+        self.assertEqual(child.log, Path(self._folder.name) / "Bin" / DIR_AUTOMATION / "Run" / "child.log")
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:

@@ -210,6 +210,11 @@ namespace sw
          * @return 마지막 걸음입니다.
          */
         [[nodiscard]] FrameTime runExtraGameSteps( FrameTime step );
+        /**
+         * @brief 지난 걸음의 패킷을 소켓에 실은 뒤 결정적 실행의 시계를 한 걸음 밉니다(`DeterministicRunSubsystem::advanceFrameClock`).
+         * @return 프레임 장벽(여러 프로세스 실행)에서 다른 프로세스가 같은 시각을 아직 끝내지 않았으면 false 입니다. 걸음을 돌지 않고 다시 부릅니다.
+         */
+        [[nodiscard]] static bool tryAdvanceRunClock();
 
         /** @brief 설정 파일을 다시 읽었습니다. EngineConfig 면 프레임 시간 정책(최대 델타 · 고정 스텝)을 다시 정합니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
@@ -545,13 +550,9 @@ namespace sw
             return false;
         }
 
-        // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다.
-        // 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
-        // 프레임 장벽(여러 프로세스 실행)이 있으면 지난 프레임의 패킷을 소켓에 실은 뒤 알리고, 다른 프로세스가 같은 시각을 끝낼 때까지 프레임을 돌지 않는다.
-        if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
-            pSession->pollTransport();
-        if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() == false )
-            return true;
+        // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다. 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
+        if ( tryAdvanceRunClock() == false )
+            return true; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
         const FrameTime frameTime =
             _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
         if ( _frameClock.isStepCapped() && _bStepCapLogged == SW_FALSE )
@@ -613,6 +614,13 @@ namespace sw
         return true;
     }
 
+    bool App::tryAdvanceRunClock()
+    {
+        if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
+            pSession->pollTransport();
+        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
+    }
+
     FrameTime App::runExtraGameSteps( FrameTime step )
     {
         /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
@@ -625,7 +633,13 @@ namespace sw
             float32 getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
             void    advanceGameStep( GameSeconds deltaTime ) { _engine.advanceGameStep( deltaTime ); }
             // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
-            void advanceStepClock() { engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock(); }
+            // 프레임 장벽이 있으면 걸음마다 남을 기다린다 — 건너뛰면 프로세스마다 걸음 수가 갈린다. 조정자가 연결을 끊으면 장벽이 실행을 끝낸다.
+            void advanceStepClock()
+            {
+                while ( tryAdvanceRunClock() == false )
+                {
+                }
+            }
             void updateGameStep( const FrameTime& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
         };
         GameStepHost host{ _launch.getEngine(), *getHostLoop() };

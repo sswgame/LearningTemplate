@@ -43,22 +43,6 @@ namespace sw
             /** @brief 판매처 이름입니다. `-` 는 구분자라 받지 않는다(`a-b` + `c` 와 `a` + `b-c` 가 같은 범위가 된다). */
             [[nodiscard]] static bool isScopeName( string_view name ) { return StringUtil::isTokenText( name, kMaxScopeNameSize, "_" ); }
 
-            /** @brief 같은 분개 키가 이미 있으면 재시도다 — 같은 내용이면 Ok, 다른 내용에 쓴 키면 `kInvalidRequest` 다. */
-            [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, string_view journalKey, string_view reason, string_view memo,
-                                                                            EconomyPurchaseReply& outReply )
-            {
-                LedgerJournalEntry       entry;
-                const ServiceStoreResult read = Ledger::findJournal( connection, journalKey, entry );
-                if ( read == ServiceStoreResult::NotFound )
-                    return nullopt;
-                if ( read != ServiceStoreResult::Ok )
-                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                if ( entry._reason != reason || entry._memo != memo )
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                outReply._bReplayed = SW_TRUE;
-                return EconomyServiceResult{ EconomyResult::Ok };
-            }
-
             [[nodiscard]] static bool readSeller( IServiceStoreConnection& connection, uint64 accountID, EconomySellerRecord& outRecord, uint64& outVersion )
             {
                 const ServiceStoreResult read = EconomyMarketLogic::getSellerTable().read( connection, ServiceKeyUtil::makeHex64( accountID ), outRecord, &outVersion );
@@ -140,7 +124,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> memo;
         memo.appendFormat( "%#:%#:%#", input._assetID.getText(), input._amount, input._price );
         const string memoText = memo.toString();
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.sell", memoText, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.sell", memoText ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
         // 화폐끼리의 판매는 현금 거래 창구가 되고, 양도 불가 자산(유료 재화)은 계정 사이로 옮길 수 없다
         const bool bCurrency = input._assetID.getKind() == LedgerAssetKind::Currency;
@@ -197,7 +181,7 @@ namespace sw
         const bool bValidKey = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey ) && LedgerHolder::isValidEscrowToken( input._listingID );
         if ( bValidKey == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.buy", input._listingID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.buy", input._listingID ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
 
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
@@ -258,7 +242,7 @@ namespace sw
         const bool bValidKey = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey ) && LedgerHolder::isValidEscrowToken( input._listingID );
         if ( bValidKey == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.cancel", input._listingID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.cancel", input._listingID ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
 
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();

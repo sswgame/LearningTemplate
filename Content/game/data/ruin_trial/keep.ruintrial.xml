@@ -21,12 +21,12 @@
 	<Stance id="wind" name="바람" strongAgainst="spear" damageScale="1.0" poiseScale="2"/>
 	<Stance id="moon" name="달" strongAgainst="brute" damageScale="1.1" poiseScale="1.8"/>
 
-	<Foe id="ronin" name="낭인" kind="sword" x="0" z="14" health="80" poise="30" damage="30" reach="2.2" aggroRange="5" bDuelist="true" ash="80"/>
+	<Foe id="ronin" name="낭인" kind="sword" x="0" z="14" health="80" poise="30" damage="30" reach="2.2" aggroRange="5" duelist="true" ash="80"/>
 	<Foe id="spearman" name="창병" kind="spear" x="0" z="17" health="60" poise="30" damage="15" reach="3" aggroRange="5" ash="40"/>
 	<Foe id="swordsman" name="검병" kind="sword" x="16" z="-3" health="60" poise="30" damage="12" aggroRange="7" ash="40"/>
 	<Foe id="shieldman" name="방패병" kind="shield" x="17" z="3" health="90" poise="50" damage="12" aggroRange="7" ash="50"/>
-	<Foe id="captain" name="우두머리" kind="brute" x="19" z="0" health="120" poise="60" damage="20" aggroRange="7" bLeader="true" ash="120"/>
-	<Foe id="intruder" name="침입자" kind="sword" x="24" z="-8" health="90" poise="40" damage="18" speed="4" aggroRange="30" bInvader="true" ash="200"/>
+	<Foe id="captain" name="우두머리" kind="brute" x="19" z="0" health="120" poise="60" damage="20" aggroRange="7" leader="true" ash="120"/>
+	<Foe id="intruder" name="침입자" kind="sword" x="24" z="-8" health="90" poise="40" damage="18" speed="4" aggroRange="30" invader="true" ash="200"/>
 
 	<Boss name="폐허의 거인" kind="brute" x="32" z="0" damage="30" reach="4" speed="2" aggroRange="10" windup="1.1" interval="2" ash="800" invasionRatio="0.5">
 		<Health maxHealth="900" poiseMax="200" poiseRegenRate="10" poiseBreakDuration="4"/>
