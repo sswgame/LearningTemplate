@@ -24,15 +24,15 @@
 
 ### 값 고르기
 
-값 고르기 목록은 지금 값, 최근 값, 후보, 기본값 순이고 켜진 항목은 끝에 "명령줄에서 빼기" 가 붙습니다. 후보는 열거자(enum) · `true`/`false` · 값 출처의 파일입니다. 목록에 없는 값은 그 자리에서 쳐서 넣습니다(값 종류로 검사).
+값 고르기 목록은 지금 값, 최근 값, 후보, 기본값 순이고 켜진 항목은 끝에 "명령줄에서 빼기" 가 붙습니다. 후보는 열거자(enum) · `true`/`false` · 값 출처의 파일입니다. 목록에 없는 값은 그 자리에서 쳐서 넣습니다(값 종류로 검사). 파일과 열거자는 친 글로 거른 후보가 먼저이고 친 값은 끝 줄("입력한 값 쓰기")이며, 숫자 · 글은 친 값이 첫 줄입니다.
 
 - **값 출처**: 프로필 `value_sources` 가 "이 인자 · 전역 변수의 값은 이 glob 의 파일" 과 경로를 값으로 바꾸는 규칙(`strip_prefix` · `prefix`)을 적습니다. `separator` 가 있으면 여럿을 골라 그 글로 이어 넘깁니다. 이 저장소는 `-scenario`(`Content_Dev/automation/**/*.scenario.xml` → `dev/automation/…`, 쉼표로 여럿)와 씬 변수(`-gv_firstScene` · `-gv_editorStartupScene` · `-gv_stressTestSceneLoadPath`)를 적어 두었습니다.
-- **최근 값**: 실행 · 디버그를 시작할 때 넘어간 값을 항목마다 기억합니다(치는 도중의 값과 true/false · 열거자는 적지 않음). 글 칸의 제안 목록과 값 고르기의 "최근" 줄로 나옵니다. CMake Tools 의 ▷(디버그 없이 실행)은 확장을 거치지 않아 적히지 않습니다.
+- **최근 값**: 실행 · 디버그를 시작할 때 넘어간 값을 항목마다 기억합니다(치는 도중의 값과 true/false · 열거자는 적지 않음). 글 칸의 제안 목록과 값 고르기의 "최근" 줄로 나옵니다. 이 확장의 인자를 받지 않은 디버그 세션은 적지 않고, CMake Tools 의 ▷(디버그 없이 실행)은 확장을 거치지 않아 적히지 않습니다.
 
 ### 프리셋
 
 - **내 프리셋**: 지금 고른 것 전체(체크 · 값 · 사용자 인자 · 환경 변수)를 이름 붙여 둡니다. PC 마다 따로입니다.
-- **공유 프리셋**: 프로필 `presets` 에 이름 · 설명 · 명령줄 글(`arguments`) · 환경 변수를 적으면 저장소와 함께 갑니다. 목록에 "공유" 로 뜨고 뷰에서는 불러오기만 됩니다. 불러오면 그 명령줄을 읽어 들입니다 — 지금 선택에서 꺼 둔 값은 남고, 카탈로그가 모르는 글은 사용자 인자가 됩니다.
+- **공유 프리셋**: 프로필 `presets` 에 이름 · 설명 · 명령줄 글(`arguments`) · 환경 변수를 적으면 저장소와 함께 갑니다. 목록에 "공유" 로 뜨고 뷰에서는 불러오기만 됩니다. 불러오면 지금 체크를 모두 풀고(값 · 사용자 인자 · 환경 변수는 남음) 그 명령줄을 읽어 들입니다. 카탈로그가 모르는 글은 사용자 인자가 됩니다.
 
 ### `launch.json` 구성에서 쓰기
 
@@ -63,7 +63,7 @@
 
 ```bash
 py -3 -m Scripts vscode-extension install Tools/launch-args              # 단위 테스트 → dist/launch-args-<판>.vsix → 설치
-py -3 -m Scripts vscode-extension test Tools/launch-args                 # 단위 테스트(vscode 를 모르는 모듈)
+py -3 -m Scripts vscode-extension test Tools/launch-args                 # 단위 테스트(vscode 는 Tests/VscodeStub.js 로 대신한다)
 py -3 -m Scripts vscode-extension test --integration Tools/launch-args   # + 격리된 VS Code 확장 호스트(CMake Tools 필요)
 ```
 

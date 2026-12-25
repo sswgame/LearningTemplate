@@ -57,10 +57,10 @@ test('a second scan reads no source file and gives the same catalog', async () =
         const cachePath = path.join(root, 'storage', 'CatalogScan.json');
         const first = await scanOnce(root, makeProfile(), cachePath);
         assert.deepEqual(first.listRead, ['Empty.cc', 'Fog.cc']);
-        assert.deepEqual(first.scanned, { fileCount: 2, cachedCount: 0 });
+        assert.deepEqual(first.scanned, { fileCount: 2, cachedCount: 0, cacheProblem: '' });
         const second = await scanOnce(root, makeProfile(), cachePath);
         assert.deepEqual(second.listRead, [], 'unchanged files - also the one with nothing in it - are not read again');
-        assert.deepEqual(second.scanned, { fileCount: 2, cachedCount: 2 });
+        assert.deepEqual(second.scanned, { fileCount: 2, cachedCount: 2, cacheProblem: '' });
         assert.deepEqual(second.listName, first.listName);
         assert.deepEqual(second.listName, ['fog']);
     });
@@ -112,6 +112,40 @@ test('an unreadable or malformed cache file starts empty', async () => {
         const repaired = await scanOnce(root, makeProfile(), cachePath);
         assert.deepEqual(repaired.listRead, ['Fog.cc'], 'an entry with the wrong shape is dropped, the rest is kept');
         assert.deepEqual(repaired.listName, first.listName);
+    });
+});
+
+test('a cache that cannot be saved still gives the catalog and names the problem', async () => {
+    await withWorkspace(async (root) => {
+        const fileSystem = { ...fs.promises, rename: () => Promise.reject(new Error('EPERM')) };
+        const scanner = new CatalogScanner(root, makeProfile());
+        const scanned = await scanner.scanAll(new ScanCache(path.join(root, 'storage', 'CatalogScan.json'), '1.0.0', fileSystem));
+        assert.equal(scanned.cacheProblem, 'EPERM');
+        assert.deepEqual(scanner.makeCatalog().listGlobalVariable.map((variable) => variable.name), ['fog']);
+    });
+});
+
+test('overlapping scans of two profiles do not leave results of one under the signature of the other', async () => {
+    await withWorkspace(async (root) => {
+        const cachePath = path.join(root, 'storage', 'CatalogScan.json');
+        const cache = new ScanCache(cachePath, '1.0.0');
+        // 앞 스캔(OTHER)의 읽기를 뒤 스캔(CVAR)이 캐시를 연 뒤까지 붙잡고, 뒤 스캔은 앞 스캔이 끝난 뒤에 캐시를 찾는다.
+        let releaseRead;
+        const readGate = new Promise((resolve) => {
+            releaseRead = resolve;
+        });
+        const slowFileSystem = { ...fs.promises, readFile: async (...args) => {
+            await readGate;
+            return fs.promises.readFile(...args);
+        } };
+        const slowScan = new CatalogScanner(root, makeProfile('OTHER'), slowFileSystem).scanAll(cache);
+        const lateFileSystem = { ...fs.promises, stat: async (...args) => {
+            releaseRead();
+            await slowScan;
+            return fs.promises.stat(...args);
+        } };
+        await new CatalogScanner(root, makeProfile(), lateFileSystem).scanAll(cache);
+        assert.deepEqual((await scanOnce(root, makeProfile(), cachePath)).listName, ['fog']);
     });
 });
 

@@ -16,8 +16,7 @@ const LaunchArgumentUtil = require('./LaunchArgumentUtil');
 function applyValueAndEnabledInternal(state, message) {
     if (typeof message.value === 'string') {
         state.value = message.value;
-        if (typeof message.bEnabled !== 'boolean')
-            state.bEnabled = true;
+        state.bEnabled = true;
     }
     if (typeof message.bEnabled === 'boolean')
         state.bEnabled = message.bEnabled;

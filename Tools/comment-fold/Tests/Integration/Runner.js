@@ -70,6 +70,26 @@ async function openSampleEditor() {
     return vscode.window.showTextDocument(document);
 }
 
+/**
+ * @brief 편집기의 접기 모델이 이 확장의 범위를 받을 때까지 기다립니다. 첫 계산은 비동기이고 끝났다는 이벤트가 없어, 첫 줄의 주석이 실제로 접히는지로 봅니다.
+ */
+async function waitForFoldingModel(editor) {
+    try {
+        await waitUntil(async () => {
+            await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');   // 시작할 때 다른 입력 칸이 포커스를 가져가면 editor.fold 가 그리로 간다
+            await vscode.commands.executeCommand('editor.fold', { levels: 1, direction: 'down', selectionLines: [0] });
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            return collectHiddenLines(editor).length > 0;
+        }, 'the folding model has the ranges of this extension', 30000);
+    } catch (error) {
+        // 범위를 못 받은 것인지, 편집기가 활성이 아니라 명령이 다른 곳에 간 것인지 가린다.
+        const listProvided = await vscode.commands.executeCommand('vscode.executeFoldingRangeProvider', editor.document.uri);
+        throw new Error(`${error.message} (provided ${JSON.stringify(listProvided)}, editor active ${vscode.window.activeTextEditor === editor}, window focused ${vscode.window.state.focused})`);
+    }
+    await vscode.commands.executeCommand('editor.unfoldAll');
+    await waitForHiddenLines(editor, [], 'unfolded after the wait');
+}
+
 /** @brief 컨트롤러가 아는 접힌 종류를 정렬한 배열로 줄입니다. */
 function listFoldedKinds(controller, document) {
     return Array.from(controller.getFoldedKinds(document)).sort();
@@ -86,8 +106,7 @@ async function runChecks() {
         assert.ok(listRegisteredCommand.includes(contribution.command), `${contribution.command} is registered`);
     assert.deepEqual(controller.getFoldRanges(editor.document).map((range) => [range.start, range.end, range.kind]), [[0, 1, 'header'], [3, 4, 'plain'], [7, 8, 'plain'], [11, 12, 'doc']]);
     assert.deepEqual(controller.getSettings(editor.document), { kinds: ['header', 'doc', 'plain'], foldOnOpen: false, rememberState: true, minimumLineCount: 2 }, 'settings are read by their package.json names');
-    // 접기 모델이 제공자 범위를 받을 때까지(첫 계산은 비동기) 기다린다.
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await waitForFoldingModel(editor);
 
     // 1) 토글: 주석만 접고, 다시 누르면 다 편다
     await vscode.commands.executeCommand('commentFold.toggle');
@@ -131,6 +150,14 @@ async function runChecks() {
     await vscode.commands.executeCommand('commentFold.toggle');
     await waitForHiddenLines(editor, [], 'and unfolds');
 
+    //    다른 입력 칸(디버그 콘솔 · 채팅도 코드 편집기다)에 포커스가 있어도 활성 편집기의 주석을 접는다 — 상태 표시줄 단추를 누를 때 흔하다
+    await vscode.commands.executeCommand('workbench.debug.action.focusRepl');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await vscode.commands.executeCommand('commentFold.toggle');
+    await waitForHiddenLines(editor, [1, 4, 8, 12], 'the toggle reaches the text editor while another input has the focus');
+    await vscode.commands.executeCommand('commentFold.toggle');
+    await waitForHiddenLines(editor, [], 'and unfolds');
+
     // 5) 설정 kinds: 전체 토글이 고른 종류만 접는다(파일 머리를 열어 둔다)
     await vscode.workspace.getConfiguration('commentFold').update('kinds', ['doc', 'plain'], vscode.ConfigurationTarget.Global);
     await waitUntil(() => controller.getSettings(editor.document).kinds.length === 2, 'the kinds setting is read again');
@@ -155,7 +182,7 @@ async function runChecks() {
         controller.forgetDocument(fileEditor.document);
         await controller.handleActiveEditor(fileEditor);
     };
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await waitForFoldingModel(fileEditor);
     await vscode.commands.executeCommand('commentFold.toggleDoc');
     await waitForHiddenLines(fileEditor, [12], 'the documentation comment folds in the file');
     await vscode.commands.executeCommand('editor.unfoldAll');
@@ -174,6 +201,27 @@ async function runChecks() {
     await reopen();
     await waitForHiddenLines(fileEditor, [1, 4, 8, 12], 'without rememberState foldOnOpen decides');
     await vscode.workspace.getConfiguration('commentFold').update('rememberState', undefined, vscode.ConfigurationTarget.Global);
+
+    //    foldOnOpen 이 저절로 접은 것은 기억이 아니다 — 열기만 한 파일은 바뀐 kinds · foldOnOpen 을 따른다
+    const untouchedPath = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'Untouched.cpp');
+    fs.writeFileSync(untouchedPath, kListSampleLine.join('\n'));
+    const untouchedEditor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(untouchedPath));
+    await waitForHiddenLines(untouchedEditor, [1, 4, 8, 12], 'foldOnOpen folds the file');
+    const reopenUntouched = async () => {
+        await vscode.commands.executeCommand('editor.unfoldAll');
+        await waitForHiddenLines(untouchedEditor, [], 'unfolded before the reopen');
+        controller.forgetDocument(untouchedEditor.document);
+        await controller.handleActiveEditor(untouchedEditor);
+    };
+    await vscode.workspace.getConfiguration('commentFold').update('kinds', ['doc', 'plain'], vscode.ConfigurationTarget.Global);
+    await waitUntil(() => controller.getSettings(untouchedEditor.document).kinds.length === 2, 'the kinds setting is read again');
+    await reopenUntouched();
+    await waitForHiddenLines(untouchedEditor, [4, 8, 12], 'a file that was only opened follows the new kinds');
+    await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', false, vscode.ConfigurationTarget.Global);
+    await waitUntil(() => controller.getSettings(untouchedEditor.document).foldOnOpen === false, 'the foldOnOpen setting is read again');
+    await reopenUntouched();
+    assert.deepEqual(listFoldedKinds(controller, untouchedEditor.document), [], 'and the new foldOnOpen');
+    await vscode.workspace.getConfiguration('commentFold').update('kinds', undefined, vscode.ConfigurationTarget.Global);
     await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', undefined, vscode.ConfigurationTarget.Global);
 
     // 8) 기본 단축키가 다른 기본 단축키와 겹치지 않는다

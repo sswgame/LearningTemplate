@@ -21,6 +21,11 @@
         return document.getElementById(id);
     }
 
+    /** @brief 사용자가 지금 이 칸에 치고 있는지 묻습니다. 포커스가 웹뷰 밖(명령 팔레트)에 있으면 `activeElement` 로 남아 있어도 치는 중이 아닙니다. */
+    function isEditing(input) {
+        return document.hasFocus() && document.activeElement === input;
+    }
+
     /** @brief 요소를 만들고 클래스 · 글을 붙입니다. */
     function createElement(tagName, className, text) {
         const element = document.createElement(tagName);
@@ -478,7 +483,7 @@
                 record.checkbox.checked = bEnabled;
                 record.element.classList.toggle('enabled', bEnabled);
                 const value = selected !== undefined ? selected.value : this._makeInitialValue(record);
-                if (record.editor !== null && document.activeElement !== record.editor && this._mapInputTimer.has(rowKey) === false) {
+                if (record.editor !== null && isEditing(record.editor) === false && this._mapInputTimer.has(rowKey) === false) {
                     if (record.editor.tagName === 'SELECT' && Array.from(record.editor.options).some((option) => option.value === value) === false)
                         record.editor.appendChild(new Option(value, value));
                     record.editor.value = value;
@@ -757,7 +762,7 @@
                 const item = listItem[index];
                 record.checkbox.checked = item.bEnabled;
                 for (const binding of record.listInput) {
-                    if (document.activeElement !== binding.input)
+                    if (isEditing(binding.input) === false)
                         binding.input.value = item[binding.field];
                 }
             }

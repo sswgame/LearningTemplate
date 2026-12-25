@@ -133,8 +133,9 @@ class CommentFoldController {
     /**
      * @brief 편집기에서 @p listKind 종류의 주석을 모두 접거나(bFold) 폅니다. `editor.fold` 는 활성 편집기에 하므로 먼저 활성으로 만듭니다.
      * @details 그 종류의 주석이 문서에 없으면 아무것도 하지 않습니다(없는 것을 "접힘" 으로 적지 않는다).
+     * @param bRemember 파일별 기억에 쓸지입니다. 사용자가 토글한 것만 true 입니다 — 열 때 저절로 접은 것을 쓰면 그 뒤의 설정 변경이 그 파일에 듣지 않습니다.
      */
-    async setKindsFolded(editor, listKind, bFold) {
+    async setKindsFolded(editor, listKind, bFold, bRemember) {
         const listLine = this.getFoldRanges(editor.document).filter((range) => listKind.includes(range.kind)).map((range) => range.start);
         if (listLine.length === 0)
             return;
@@ -150,7 +151,7 @@ class CommentFoldController {
             else
                 uniqueFoldedKind.delete(kind);
         }
-        this._setFoldedKinds(editor.document, uniqueFoldedKind, true);
+        this._setFoldedKinds(editor.document, uniqueFoldedKind, bRemember);
     }
 
     /** @brief 편집기가 활성이 되면: 처음 보는 문서는 기억한 대로(없으면 `foldOnOpen` 대로) 접고, 상태 표시줄을 고칩니다. */
@@ -170,7 +171,7 @@ class CommentFoldController {
         else if (settings.foldOnOpen)
             listKind = this._getTargetKinds(editor.document);
         if (listKind.length > 0)
-            await this.setKindsFolded(editor, listKind, true);
+            await this.setKindsFolded(editor, listKind, true, false);
     }
 
     /** @brief 편집기의 보이는 줄이 바뀌면(스크롤 · 손으로 접고 펴기) 아는 상태를 화면에 맞춰 고칩니다. 기억 파일에는 쓰지 않습니다. */
@@ -231,7 +232,11 @@ class CommentFoldController {
         } else {
             // 토글 대상과 다르게 접혀 있으면(종류별 명령 · 손으로 접음) 무엇이 접혀 있는지 적는다.
             this._statusItem.text = bExactlyTarget ? '$(fold) Comments' : `$(fold) Comments: ${listFoldedKind.join(' · ')}`;
-            this._statusItem.tooltip = `Folded: ${listFoldedKind.join(', ')} comments - click to unfold them`;
+            // 접힌 것이 토글 대상이 아니면 누를 때 펴지지 않는다 — 대상 종류가 접히고, 대상이 문서에 없으면 아무 일도 없다.
+            let clickText = ' - click to unfold them';
+            if (shouldFoldOnToggle(listTargetKind, uniqueFoldedKind))
+                clickText = listTargetKind.length === 0 ? '' : ` - click to fold ${listTargetKind.join(', ')} comments`;
+            this._statusItem.tooltip = `Folded: ${listFoldedKind.join(', ')} comments${clickText}`;
         }
         this._statusItem.show();
     }
@@ -259,7 +264,12 @@ class CommentFoldController {
             return;
         const uniquePresentKind = this._getPresentKinds(editor.document);
         const listKind = chooseKinds(editor.document).filter((kind) => uniquePresentKind.has(kind));
-        await this.setKindsFolded(editor, listKind, shouldFoldOnToggle(listKind, this._reconcile(editor)));
+        // `editor.fold` 는 포커스가 있는 코드 편집기에 가고, 채팅 · 디버그 콘솔의 입력 칸도 코드 편집기다 — 활성 편집기로 포커스를 옮긴다.
+        // diff 는 옮기면 늘 오른쪽으로 가므로 그대로 둔다. 열 때 저절로 접는 길은 포커스를 뺏지 않는다(탐색기에서 미리 보는 중일 수 있다).
+        const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+        if (activeTab === undefined || (activeTab.input instanceof vscode.TabInputTextDiff) === false)
+            await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+        await this.setKindsFolded(editor, listKind, shouldFoldOnToggle(listKind, this._reconcile(editor)), true);
     }
 
     /** @brief 아는 접힘 상태를 편집기에 보이는 줄로 바로잡은 것입니다. */

@@ -126,6 +126,13 @@ test('validateTypedValue checks typed text against the value kind', () => {
     assert.equal(PickModel.validateTypedValue(kSceneEntry, 'any text'), '');
 });
 
+test('isTypedValueFirst: files and enumerators are searched, other values are typed', () => {
+    assert.equal(PickModel.isTypedValueFirst(kCountEntry, false), true);
+    assert.equal(PickModel.isTypedValueFirst(kSceneEntry, false), true);
+    assert.equal(PickModel.isTypedValueFirst(kSceneEntry, true), false);
+    assert.equal(PickModel.isTypedValueFirst(kModeEntry, false), false);
+});
+
 test('makePresetPickList shows what loading passes and marks shared presets', () => {
     const listPick = PickModel.makePresetPickList([
         { name: 'mine', bShared: false, description: '', createdAt: '2026-12-25T00:00:00.000Z', argumentCount: 1, shellText: '-dx12' },

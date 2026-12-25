@@ -318,22 +318,16 @@ class CatalogScanner {
      * @brief 소스 전체와 인자 파일을 읽어 카탈로그 재료를 다시 만듭니다.
      * @param scanCache 파일마다의 결과를 두는 `ScanCache` 입니다. null 이면 모든 파일을 읽습니다.
      * @param bReuseCached false 면 캐시에 담긴 것을 버리고 모든 파일을 읽어 새로 채웁니다(사용자가 다시 읽기를 고른 때).
-     * @return `{ fileCount, cachedCount }` — 본 소스 파일 수와 그중 읽지 않고 캐시에서 가져온 수입니다.
+     * @return `{ fileCount, cachedCount, cacheProblem }` — 본 소스 파일 수, 그중 읽지 않고 캐시에서 가져온 수, 캐시를 쓰지 못한 까닭(썼으면 빈 글)입니다.
      */
     async scanAll(scanCache = null, bReuseCached = true) {
-        if (scanCache !== null) {
-            // 파일 결과는 전역 변수 매크로 · 타입 표 · 모듈 규칙에만 달려 있다 — 그 칸이 같으면 프로필의 다른 칸이 바뀌어도 캐시를 쓴다.
-            const signature = JSON.stringify([this._profile.globalVariable, this._profile.module]);
-            if (bReuseCached)
-                await scanCache.load(signature);
-            else
-                scanCache.reset(signature);
-        }
+        // 파일 결과는 전역 변수 매크로 · 타입 표 · 모듈 규칙에만 달려 있다 — 그 칸이 같으면 프로필의 다른 칸이 바뀌어도 캐시를 쓴다.
+        const scanRecord = scanCache === null ? null : await scanCache.open(JSON.stringify([this._profile.globalVariable, this._profile.module]), bReuseCached);
         const listFile = await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.globalVariable.listFileGlob, this._fileSystem);
         const listFileResult = new Array(listFile.length).fill(null);
         let cachedCount = 0;
         await FileGlob.runPooled(listFile.map((relativePath, fileIndex) => fileIndex), FileGlob.kFileConcurrency, async (fileIndex) => {
-            const scanned = await this._scanSourceFile(listFile[fileIndex], scanCache);
+            const scanned = await this._scanSourceFile(listFile[fileIndex], scanRecord);
             listFileResult[fileIndex] = scanned.fileResult;
             if (scanned.bCached)
                 cachedCount += 1;
@@ -345,10 +339,16 @@ class CatalogScanner {
                 mapFileResult.set(listFile[fileIndex], listFileResult[fileIndex]);
         }
         this._mapFileResult = mapFileResult;
-        if (scanCache !== null)
-            await scanCache.save(listFile);
+        let cacheProblem = '';
+        if (scanRecord !== null) {
+            try {
+                await scanRecord.save(listFile);
+            } catch (error) {
+                cacheProblem = error.message;   // 캐시가 없어도 카탈로그는 온전하다 — 다음 시작이 소스를 다시 읽을 뿐이다
+            }
+        }
         await this._scanArguments();
-        return { fileCount: listFile.length, cachedCount };
+        return { fileCount: listFile.length, cachedCount, cacheProblem };
     }
 
     /**
@@ -430,11 +430,11 @@ class CatalogScanner {
     }
 
     /**
-     * @brief `scanAll` 의 파일 하나입니다. 캐시가 있고 고친 시각 · 크기가 같으면 읽지 않습니다.
+     * @brief `scanAll` 의 파일 하나입니다. 캐시 기록(`ScanRecord`)이 있고 고친 시각 · 크기가 같으면 읽지 않습니다.
      * @return `{ fileResult, bCached }` — `fileResult` 는 담긴 것이 없거나 읽지 못하면 null 입니다.
      */
-    async _scanSourceFile(relativePath, scanCache) {
-        if (scanCache === null)
+    async _scanSourceFile(relativePath, scanRecord) {
+        if (scanRecord === null)
             return { fileResult: await this._parseSourceFile(relativePath), bCached: false };
         // 읽기 전에 stat 한다 — 그 사이에 파일이 바뀌면 적어 둔 시각이 낡아 다음에 다시 읽는다(낡은 결과가 새 시각으로 남지 않는다).
         let stat;
@@ -443,14 +443,14 @@ class CatalogScanner {
         } catch (error) {
             return { fileResult: null, bCached: false };
         }
-        const cached = scanCache.find(relativePath, stat.mtimeMs, stat.size);
+        const cached = scanRecord.find(relativePath, stat.mtimeMs, stat.size);
         if (cached !== undefined)
             return { fileResult: cached.result, bCached: true };
         const text = await this._readSourceText(relativePath);
         if (text === null)
             return { fileResult: null, bCached: false };   // 읽지 못한 것(잠긴 파일)은 "담긴 것 없음" 으로 적지 않는다
         const fileResult = this._parseSourceText(relativePath, text);
-        scanCache.put(relativePath, stat.mtimeMs, stat.size, fileResult);
+        scanRecord.put(relativePath, stat.mtimeMs, stat.size, fileResult);
         return { fileResult, bCached: false };
     }
 

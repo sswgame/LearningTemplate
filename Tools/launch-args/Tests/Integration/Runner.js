@@ -203,7 +203,7 @@ async function runChecks() {
 
     prompt.queue((listItem, params) => {
         assert.equal(params.validateTypedValue('typed.map'), '');
-        return { label: 'typed.map', bTyped: true };
+        return { value: 'typed.map', bTyped: true };
     });
     await picker.pickValue('globalVariable', 'fog_map');
     assert.equal(readSelection().globalVariable.fog_map.value, 'typed.map', 'a typed value that is not a file is taken too');
@@ -221,7 +221,7 @@ async function runChecks() {
         assert.deepEqual(listItem.filter((item) => item.bEnabled).map((item) => item.text), ['--fog_map', '--fog_mode'], 'what is on comes first');
         return listItem.find((item) => item.text === '--width');
     });
-    prompt.queue(() => ({ label: '1024', bTyped: true }));
+    prompt.queue(() => ({ value: '1024', bTyped: true }));
     prompt.queue((listItem) => listItem.find((item) => item.text === 'GPU'));
     prompt.queue((listItem) => listItem.find((item) => item.label === 'USE_GL'));
     prompt.queue((listItem) => listItem.find((item) => item.text === '--verbose'));
@@ -286,6 +286,33 @@ async function runChecks() {
     const pendingClosed = realPrompt.pickOne([{ label: 'first' }], { title: 'closed', placeholder: '' });
     await acceptAfterShown('workbench.action.closeQuickOpen');
     assert.equal(await pendingClosed, undefined);
+
+    // 글을 친 뒤의 Enter: 파일 · 열거자는 거른 후보가, 숫자는 친 값이 이긴다. 줄의 순서는 VS Code 가 거르고 정렬한 뒤에 정해져 진짜 창으로만 볼 수 있다
+    const typeAndAccept = async (listLabel, typedText, bTypedValueFirst) => {
+        const originalCreate = vscode.window.createQuickPick;
+        let quickPick;
+        vscode.window.createQuickPick = () => {
+            quickPick = originalCreate();
+            return quickPick;
+        };
+        let pending;
+        try {
+            pending = realPrompt.pickOne(listLabel.map((label) => ({ label, value: label })), { title: 'type', placeholder: '', validateTypedValue: () => '', bTypedValueFirst });
+        } finally {
+            vscode.window.createQuickPick = originalCreate;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        quickPick.value = typedText;
+        await waitUntil(() => quickPick.items.some((item) => item.bTyped === true), 'the typed value is offered');
+        await acceptAfterShown('workbench.action.acceptSelectedQuickOpenItem');
+        return (await pending).value;
+    };
+    const listScenario = ['dev/Fog.scenario.xml', 'dev/HubWalk.scenario.xml'];
+    assert.equal(await typeAndAccept(listScenario, 'hub', false), 'dev/HubWalk.scenario.xml', 'Enter takes the file the text filters to');
+    assert.equal(await typeAndAccept(listScenario, 'zzz-new', false), 'zzz-new', 'text no file matches is taken as typed');
+    assert.equal(await typeAndAccept(['Default', 'Deferred'], 'defer', false), 'Deferred');
+    assert.equal(await typeAndAccept(['800', '640'], '64', true), '64', 'a number is taken as typed');
+    assert.equal(await typeAndAccept(['800', '640'], '80', true), '80');
     await assert.rejects(realPrompt.pickOne(Promise.reject(new Error('walk failed')), { title: 'failed', placeholder: '' }), /walk failed/);
 }
 

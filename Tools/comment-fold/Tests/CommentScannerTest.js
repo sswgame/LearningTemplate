@@ -153,6 +153,7 @@ test('each fold range carries its kind: header, doc or plain', () => {
     ]), [[1, 2, FoldKind.Doc], [3, 4, FoldKind.Plain], [5, 6, FoldKind.Doc], [7, 8, FoldKind.Plain], [9, 10, FoldKind.Header]]);
     assert.deepEqual(foldKinds(['/// only', '/// comments', '', '// in this', '// file']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Header]], 'without any code every comment is the header');
     assert.deepEqual(foldKinds(['// license', '// text', 'int x;', '// after', '// code']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Plain]]);
+    assert.deepEqual(foldKinds(['int x;', '// @file Late.h', '// text']), [[1, 2, FoldKind.Header]], 'one tagged line makes the whole run the header');
 });
 
 test('collectFoldRanges requires an integer line count', () => {

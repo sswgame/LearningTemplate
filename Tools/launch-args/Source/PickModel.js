@@ -157,6 +157,15 @@ function canTypeValue(entry) {
 }
 
 /**
+ * @brief 값 고르기에서 친 글을 후보보다 먼저 둘지 묻습니다(Enter 가 첫 줄을 고른다).
+ * @details 파일 · 열거자는 글을 쳐서 목록을 거르는 것이고, 그 밖의 값(숫자 · 글)은 목록이 최근 값 · 기본값뿐이라 친 것이 곧 값입니다.
+ * @param bHasValueSource 값 출처(프로필 `value_sources`)가 있는 항목인지입니다.
+ */
+function isTypedValueFirst(entry, bHasValueSource) {
+    return bHasValueSource === false && entry.valueKind !== ValueKind.Enum;
+}
+
+/**
  * @brief 손으로 친 값이 그 항목의 값으로 읽히는지 봅니다(목록에 없는 값을 쓰려 할 때).
  * @return 문제 글, 쓸 수 있으면 빈 글입니다.
  */
@@ -196,6 +205,7 @@ module.exports = {
     makeValuePickList,
     makeMultiValuePickList,
     canTypeValue,
+    isTypedValueFirst,
     validateTypedValue,
     makePresetPickList,
     makeEntryEdit,

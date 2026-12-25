@@ -13,7 +13,7 @@ C · C++ · HLSL 파일(`.h` · `.hpp` · `.inl` · `.cpp` · `.c` · `.cc` · `
 | `Comment Fold: Toggle Documentation Comments` | 명령 팔레트 | 문서 주석만 |
 | `Comment Fold: Toggle Plain Comments` | 명령 팔레트 | 그 밖의 주석만 |
 
-토글은 대상 종류 가운데 하나라도 접혀 있으면 모두 펴고, 모두 펴져 있을 때만 접습니다(섞여 있으면 편다).
+토글은 대상 종류 가운데 하나라도 접혀 있으면 모두 펴고, 모두 펴져 있을 때만 접습니다(섞여 있으면 편다). 채팅 · 디버그 콘솔에 포커스가 있어도 활성 편집기에 하고, 포커스를 그 편집기로 옮깁니다.
 상태 표시줄 단추는 지금 상태를 보입니다: 펴짐 `$(unfold) Comments`, 토글 대상이 모두 접힘 `$(fold) Comments`, 일부만 접힘 `$(fold) Comments: doc · plain`.
 코드 블록의 접힘 상태는 건드리지 않습니다 — 주석 범위의 시작 줄에만 VS Code 의 `editor.fold` / `editor.unfold` 를 겁니다.
 
@@ -42,7 +42,7 @@ C/C++(`ms-vscode.cpptools`, `C_Cpp.codeFolding` 켜짐) · clangd 확장이 없�
 
 - 파일마다 어느 종류를 접었는지 기억해, 다시 열면 그대로 접습니다. 작업 영역 저장소에 두므로 창을 다시 열어도 남습니다(설정 `commentFold.rememberState`. 가장 최근에 토글한 파일부터 `FoldState.js` 의 `kMaxRememberedFileCount` 개까지).
 - "모두 폈다" 도 기억입니다. `foldOnOpen` 으로 접혀 열린 파일을 편 뒤에는 그 파일이 펴진 채로 열립니다.
-- 기억이 없는 파일은 `foldOnOpen` 을 따릅니다. 제목 없는 문서는 기억하지 않습니다.
+- 기억이 없는 파일은 `foldOnOpen` 을 따릅니다. 그렇게 저절로 접힌 것은 기억하지 않으므로 `kinds` · `foldOnOpen` 을 바꾸면 다음에 열 때 바로 듣습니다. 제목 없는 문서는 기억하지 않습니다.
 - VS Code 는 "이 범위가 접혀 있는가" 를 알려 주지 않습니다. 그래서 확장이 접고 편 것을 기억하되, 편집기에 보이는 줄로 그 기억을 바로잡습니다 — 한 종류에서 화면에 있는 주석이 모두 펴져 있으면 "펴짐", 모두 접혀 있으면 "접힘" 입니다. `Unfold All` 로 밖에서 편 뒤의 토글이 헛돌지 않고 바로 접습니다.
 
 ## 설정
@@ -63,7 +63,7 @@ py -3 -m Scripts vscode-extension package Tools/comment-fold   # 단위 테스�
 code --install-extension Tools/comment-fold/dist/comment-fold-<판>.vsix
 ```
 
-`py -3 -m Scripts vscode-extension install Tools/comment-fold` 는 위 둘을 한 번에 합니다. Node.js · npm 은 필요 없습니다(VS Code 안의 Node 로 테스트를 돌리고, VSIX 는 파이썬이 씁니다). 런타임 의존은 없습니다.
+`py -3 -m Scripts vscode-extension install Tools/comment-fold` 는 위 둘을 한 번에 합니다(늘 새로 패키징합니다). Node.js · npm 은 필요 없습니다(VS Code 안의 Node 로 테스트를 돌리고, VSIX 는 파이썬이 씁니다). 런타임 의존은 없습니다.
 
 ## 테스트
 

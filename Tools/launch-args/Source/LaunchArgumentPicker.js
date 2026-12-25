@@ -198,10 +198,11 @@ class LaunchArgumentPicker {
                 title: `${flagText} 값 고르기`,
                 placeholder: `${sourceText}${PickModel.canTypeValue(entry) ? '고르거나, 목록에 없는 값을 적고 Enter' : '고르기'}`,
                 validateTypedValue: PickModel.canTypeValue(entry) ? (text) => PickModel.validateTypedValue(entry, text) : undefined,
+                bTypedValueFirst: PickModel.isTypedValueFirst(entry, valueSource !== null),
             });
             if (picked === undefined)
                 return;
-            pick = picked.bTyped === true ? { action: PickModel.PickAction.Set, value: picked.label } : picked;
+            pick = picked.bTyped === true ? { action: PickModel.PickAction.Set, value: picked.value } : picked;
         }
         await this._controller.handleMessage(PickModel.makeEntryEdit(entryKind, entry.name, pick));
     }

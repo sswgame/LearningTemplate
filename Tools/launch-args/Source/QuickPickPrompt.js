@@ -9,7 +9,7 @@
 
 const vscode = require('vscode');
 
-/** @brief 손으로 친 값을 받는 항목의 설명 글입니다. */
+/** @brief 손으로 친 값을 받는 줄의 글입니다. */
 const kTypedValueText = '입력한 값 쓰기';
 
 /**
@@ -19,8 +19,10 @@ class QuickPickPrompt {
     /**
      * @brief 목록에서 하나를 고릅니다.
      * @param listItem `[{ label, description, detail, … }]` 또는 그 약속입니다. 고른 원소를 그대로 돌려줍니다.
-     * @param params `{ title, placeholder, validateTypedValue }` — `validateTypedValue( 글 ) → 문제 글(빈 글이면 쓸 수 있음)` 을 주면
-     *               목록에 없는 글을 쳐서 값으로 쓸 수 있고, 그때는 `{ label: 글, bTyped: true }` 를 돌려줍니다.
+     * @param params `{ title, placeholder, validateTypedValue, bTypedValueFirst }` — `validateTypedValue( 글 ) → 문제 글(빈 글이면 쓸 수 있음)` 을 주면
+     *               목록에 없는 글을 쳐서 값으로 쓸 수 있고, 그때는 `{ value: 글, bTyped: true }` 가 든 원소를 돌려줍니다.
+     *               Enter 는 첫 줄을 고릅니다: `bTypedValueFirst` 면 친 값이 첫 줄이고(숫자 `64` 가 후보 `640` 에 지지 않는다),
+     *               아니면 친 글로 거른 후보가 먼저이고 친 값은 끝 줄입니다(`hub` 가 `HubWalk…` 를 고른다).
      */
     pickOne(listItem, params) {
         const quickPick = vscode.window.createQuickPick();
@@ -37,7 +39,12 @@ class QuickPickPrompt {
                 return;
             }
             const problem = params.validateTypedValue(typedText);
-            quickPick.items = [{ label: typedText, description: problem === '' ? kTypedValueText : problem, alwaysShow: true, bTyped: true, bInvalid: problem !== '' }].concat(listLoaded);
+            const typedItem = { value: typedText, alwaysShow: true, bTyped: true, bInvalid: problem !== '' };
+            // VS Code 는 이름이 친 글과 맞는 줄을 앞으로 올린다 — 끝에 둘 줄은 친 글을 이름이 아니라 설명에 싣는다. 틀린 값은 후보를 가리지 않게 늘 끝이다.
+            if (params.bTypedValueFirst === true && problem === '')
+                quickPick.items = [{ ...typedItem, label: typedText, description: kTypedValueText }].concat(listLoaded);
+            else
+                quickPick.items = listLoaded.concat([{ ...typedItem, label: problem === '' ? kTypedValueText : problem, description: typedText }]);
         };
         return this._showQuickPick(quickPick, listItem, (listResolved) => {
             listLoaded = listResolved;
@@ -91,6 +98,8 @@ class QuickPickPrompt {
             let answer;
             let failure = null;
             quickPick.onDidAccept(() => {
+                if (quickPick.busy)
+                    return;   // 목록이 아직 없다 — 여럿 고르기의 빈 답은 "명령줄에서 빼기" 라 받으면 안 된다
                 const accepted = readAnswer();
                 if (accepted === null)
                     return;

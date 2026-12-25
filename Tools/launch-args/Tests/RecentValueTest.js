@@ -56,8 +56,9 @@ test('recordRecentValues keeps the newest first, without duplicates', () => {
 
 test('recordRecentValues leaves out what is off, invalid, empty or picked from a fixed list', () => {
     const mapRecentValue = new Map();
-    const selection = makeSelection({ gv_count: 'many', gv_flag: 'true', gv_mode: 'Unlit', gv_scene: '', gv_late: 'x' }, { WIDTH: '640', EDITOR: 'true' });
+    const selection = makeSelection({ gv_count: 'many', gv_flag: 'true', gv_mode: 'Unlit', gv_scene: '', gv_late: 'x', gv_off: 'y' }, { WIDTH: '640', EDITOR: 'true' });
     selection.mapArgument.get('WIDTH').bEnabled = false;
+    selection.mapGlobalVariable.get('gv_off').bEnabled = false;
     assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, selection, kOptions), true);
     assert.deepEqual(Array.from(mapRecentValue.keys()), ['globalVariable:gv_late'], 'a variable the catalog does not know is remembered as text');
 });
