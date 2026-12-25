@@ -13,10 +13,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 SW_TEST_FILE_BEGIN( TestRealtimeReflectionCapture )
 
-// 실시간 반사 프로브의 게임 스레드 쪽 — 렌더러 대신 우편함에 면을 올려 한 바퀴(여섯 면 → 접기 → 갈아 끼우기)를 돈다. 작업 풀이 없어 접기는 부른 자리에서 끝난다.
+// 실시간 반사 프로브의 게임 스레드 쪽 — 렌더러 대신 우편함에 면을 올려 한 바퀴(여섯 면 → 접기 → 갈아 끼우기)를 돈다. 접기는 워커가 하므로 갈아 끼운 수가 오를 때까지 갱신을 돌린다.
 
 using namespace sw;
 
@@ -70,12 +71,13 @@ namespace
         /** @brief 여섯 면을 그려 올리고 접은 데이터를 갈아 끼우는 갱신까지 돕니다. 첫 `update` 로 요청이 이미 있어야 한다. */
         void runCycle( float32 brightness )
         {
+            const uint32 updateCount = _capture.getUpdateCount();
             for ( uint32 faceIndex = 0; faceIndex < kFaceCount; ++faceIndex )
             {
                 renderRequest( brightness );
                 SW_EXPECT_TRUE( update() );
             }
-            SW_EXPECT_TRUE( update() );
+            SW_EXPECT_TRUE( test::waitUntil( [this, updateCount]() { return update() && _capture.getUpdateCount() != updateCount; } ) );
         }
     };
 } // namespace

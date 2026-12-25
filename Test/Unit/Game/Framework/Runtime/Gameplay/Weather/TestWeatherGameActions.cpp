@@ -43,6 +43,7 @@ SW_TEST_CASE( WeatherGameActionsTest, ForceActionSetsTheSessionWeather )
         SW_EXPECT_FALSE( pSwitch->activate( pPlayer ) );
         SW_EXPECT_TRUE( pState->getWeather().getCurrent() == hashed_string( "Clear" ) );
     }
+    SceneNetLinkTestBinding server( manager, NetPeerRole::Server ); // 클라이언트였던 월드는 링크가 비어도 정하지 않는다
     SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
     SW_EXPECT_TRUE( pState->getWeather().getCurrent() == hashed_string( "Storm" ) );
     SW_EXPECT_EQUAL( 7.0f, pState->getWeather().getRemaining() );

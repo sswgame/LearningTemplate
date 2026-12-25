@@ -170,6 +170,7 @@ SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
         SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
         SW_EXPECT_FALSE( pPlayer->isPlaying() );
     }
+    SceneNetLinkTestBinding server( manager, NetPeerRole::Server ); // 클라이언트였던 월드는 링크가 비어도 정하지 않는다
     SW_EXPECT_TRUE( pSwitch->activate( pRider ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
