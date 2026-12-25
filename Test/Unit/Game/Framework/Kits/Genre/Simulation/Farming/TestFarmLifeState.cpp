@@ -90,7 +90,7 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
 
     SW_REQUIRE_TRUE( state.castLine( data._life, spring, 8, false, 7 ) );
     state.updateFishing( 3.0f );
-    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_REQUIRE_TRUE( state._fishLine.isOpen() );
     const optional<hashed_string> fish = state.reelIn( bag, 2 );
     SW_REQUIRE_TRUE( fish.has_value() );
     SW_EXPECT_TRUE( *fish == hashed_string( "sardine" ) );
@@ -108,10 +108,10 @@ SW_TEST_CASE( FarmLifeTest, FullBagKeepsTheFishOnTheLine )
     SW_REQUIRE_EQUAL( bag.addItem( hashed_string( "herb" ), 1 ), 1 );
     SW_REQUIRE_TRUE( state.castLine( data._life, hashed_string( "Spring" ), 8, false, 7 ) );
     state.updateFishing( 3.0f );
-    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_REQUIRE_TRUE( state._fishLine.isOpen() );
 
     SW_EXPECT_FALSE( state.reelIn( bag, 1 ).has_value() );
-    SW_EXPECT_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_EXPECT_TRUE( state._fishLine.isOpen() );
     SW_EXPECT_EQUAL( state._fishCaught, 0 );
 
     SW_REQUIRE_TRUE( bag.consumeItem( hashed_string( "herb" ), 1 ) );
