@@ -11,10 +11,10 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaShipPoseTrack.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -82,6 +82,14 @@ namespace sw
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
 
+        // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
+        SeaFighter makeShownPlayer() const;
+        SeaFighter makeShownCrew( int32 ship, size_t index ) const;
+        SeaFighter makeShownBoarder( size_t index ) const;
+        float32    findShownDiveDepth() const;
+        /** @brief 포탄 @p ball 이 난 시간(초)입니다. 궤적이 정해져 있어 받은 시각에서 서버 시계만큼 이어 갑니다. 나는 시간을 넘을 수 있습니다. */
+        float32 computeShownBallTime( const SeaBall& ball ) const { return ball._time + _hostTrack.getSecondsSinceSample(); }
+
         FUNCTION( Watch = "SeaVoyage.Hits", Tooltip = "Cannon balls that hit the enemy ship" )
         optional<int32> findHitCount() const;
         FUNCTION( Watch = "SeaVoyage.EnemyHull", Tooltip = "Remaining hull of the enemy ship (1 = intact)" )
@@ -127,7 +135,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
         /**
          * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다. 프레임마다 부릅니다.
-         * @details 규칙은 받은 상태 그대로이고, 배 두 척은 월드 서버 시계를 따라 표본 사이를 이은 자세에 놓는다(`SeaShipPoseTrack`). @p sendInterval 은 호스트가 보내는 간격이다.
+         * @details 규칙은 받은 상태 그대로이고, 배 두 척과 갑판 위의 사람은 월드 서버 시계를 따라 표본 사이를 이은 자세로 보인다(`NetPoseTrack`). @p sendInterval 은 호스트가 보내는 간격이다.
          * @return 칸 수가 이 판과 맞지 않으면 false 입니다.
          */
         [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval );
@@ -141,6 +149,10 @@ namespace sw
         void writeFlood( GameObjectManager& manager ) const;
         /** @brief 승패가 났으면 판을 끝냅니다. */
         void finishIfDecided();
+        /** @brief 받은 상태(`_sim`)의 배 · 사람 자세를 표본으로 넣습니다. */
+        void observeHostPoses();
+        /** @brief 칸 @p slot 의 이은 갑판 자리 · 방향을 @p fighter 에 얹습니다. 표본이 없으면 그대로입니다. */
+        SeaFighter makeShownFighter( size_t slot, const SeaFighter& fighter ) const;
         /** @brief 배 번호 @p ship 의 씬 오브젝트 핸들입니다. */
         const GameObjectHandle& getShipHandle( int32 ship ) const { return ship == SeaVoyageSimulation::kPlayerShip ? _playerShip : _enemyShip; }
 
@@ -158,7 +170,7 @@ namespace sw
         PROPERTY( RuntimeState )
         SeaVoyageSimulation _sim{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
         PROPERTY( Transient )
-        SeaShipPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 자세
+        NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 · 사람 자세
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )

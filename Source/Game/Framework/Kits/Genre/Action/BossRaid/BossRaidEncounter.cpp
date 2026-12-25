@@ -18,7 +18,6 @@ namespace sw
             static constexpr float32  kZoneCosine        = 0.7071f; ///< 앞 · 뒤 90 도
             static constexpr float32  kArriveDistance    = 0.3f;
             static constexpr float32  kBossReach         = 4.0f; ///< 대상이 이보다 멀면 보스가 다가간다
-            static constexpr float32  kBossSpeed         = 2.0f;
             static constexpr float32  kBossRoam          = 4.0f; ///< 보스가 가운데에서 벗어나는 한계
             static constexpr float32  kItemRange         = 6.0f;
             static constexpr Duration kReviveDelay       = Duration::fromSeconds( 3 );
@@ -597,7 +596,7 @@ namespace sw
         const float2 turned   = _bossFacing + ( wanted - _bossFacing ) * MathUtil::min( 1.0f, gate._turnRate * deltaTime );
         _bossFacing           = turned.normalizedOr( wanted, MathUtil::kLooseEpsilon );
         if ( toTarget.getLength() > Internal::kBossReach )
-            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( Internal::kBossSpeed * deltaTime ), Internal::kBossRoam );
+            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( kBossSpeed * deltaTime ), Internal::kBossRoam );
 
         (void)_interval.update( frameTime );
         if ( _interval.isActive() == false )

@@ -208,17 +208,18 @@ namespace sw
             const BossRaidMember& member = encounter.getMembers()[static_cast<size_t>( index )];
             if ( member._health.isAlive() == false && bEnded == false )
                 continue;
-            const float32   lift  = bEnded && index == mvp ? kMvpLift : 0.0f;
-            const SRGBColor color = bColorGimmick ? arrColor[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
+            const float2    position = director.findShownMemberPosition( index );
+            const float32   lift     = bEnded && index == mvp ? kMvpLift : 0.0f;
+            const SRGBColor color    = bColorGimmick ? arrColor[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
             (void)_partyViews.show( manager, _fighterPrefab, AbsolutePosition{
-                                                                 float3{ member._position._x, lift, member._position._y }
+                                                                 float3{ position._x, lift, position._y }
             },
                                     float3{ 1.0f, 1.0f, 1.0f }, 0.0f, color );
         }
 
         // 보스: 몸 + 머리(보는 쪽) + 꼬리(반대쪽). 카운터 창이면 몸이 빛난다.
-        const float2& boss   = encounter.getBossPosition();
-        const float2& facing = encounter.getBossFacing();
+        const float2  boss   = director.findShownBossPosition();
+        const float2  facing = director.findShownBossFacing();
         const float32 reach  = BossRaidEncounter::kBossRadius;
         const float2  head   = boss + facing * reach;
         const float2  tail   = boss - facing * reach;

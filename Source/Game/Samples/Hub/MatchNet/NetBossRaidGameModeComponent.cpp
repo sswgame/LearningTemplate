@@ -5,7 +5,6 @@
  *          호스트는 공격대 0 번이고 원격 사람은 온 차례대로 1 번부터 맡는다. 원격 사람의 조작(`BossRaidMemberInput`)은 호스트 판의 그 공격대원을 몰고,
  *          자동 플레이를 켠 사람과 떠난 사람의 자리는 동료 판단이 다시 맡는다. 준비 화면(관문 · 편성)은 호스트가 고른다(공격대장이 관문을 정하는 로스트아크와 같다).
  *          shortcut: 원격 사람의 직업 · 갈래는 호스트가 정한 편성의 동료 자리 그대로다, 준비 화면을 사람마다 따로 복제할 때 자리별 빌드를 싣는다.
- *          shortcut: 클라이언트는 받은 판 사이를 보간하지 않아 보내는 간격만큼 끊겨 움직인다, 그림이 문제면 공격대 · 보스 자리만 보간한다.
  */
 #include "pch.h"
 
@@ -156,8 +155,9 @@ namespace sw
         if ( snapshot._tick != _seenTick )
         {
             _seenTick = snapshot._tick;
-            (void)applyHostSnapshot( snapshot );
+            (void)applyHostSnapshot( snapshot, _netSendInterval );
         }
+        followHostClock();
         _sinceInput += frameTime.count();
         _sinceSentInput += frameTime.count();
         if ( _sinceInput < kInputInterval.toSecondsFloat32() )

@@ -1,14 +1,13 @@
 #include "pch.h"
 
-#include "Framework/TestCaseRegistration.h"
-
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaShipPoseTrack.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
+
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
 
@@ -234,8 +233,8 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
 SW_TEST_CASE( SeaVoyageSimulationTest, HelmApproachesThenTurnsBroadside )
 {
     const sw::SeaPose self = SeaVoyageCatalogTestInternal::makePose( 0.0f, 0.0f );
-    float32       rudder{};
-    float32       throttle{};
+    float32           rudder{};
+    float32           throttle{};
     sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder > 0.0f );
     SW_EXPECT_TRUE( throttle == 1.0f );
@@ -381,68 +380,6 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     sw::SeaVoyageSnapshot shortHull = snapshot;
     shortHull._enemy._listSection.clear();
     SW_EXPECT_FALSE( client.applySnapshot( shortHull ) );
-}
-
-/**
- * @brief [SeaShipPoseTrackTest] 0.1 초마다 온 자세를 60 Hz 로 그리면 프레임마다 같은 거리를 간다.
- *        결함: 받은 자리에 바로 놓아 한 프레임에 여섯 프레임치를 뛰고 다섯 프레임을 서서, 항적 세기가 스냅숏마다 튀었다
- */
-SW_TEST_CASE( SeaShipPoseTrackTest, SnapshotsBecomeEvenSteps )
-{
-    constexpr float32 kShipSpeed = 6.0f;
-    const sw::SeaPose enemy      = SeaVoyageCatalogTestInternal::makePose( 50.0f, 0.0f );
-    sw::NetClock      clock;
-    clock.reset( sw::NetClockSide::Replica );
-    sw::SeaShipPoseTrack track;
-    SW_EXPECT_FALSE( track.findPose( sw::SeaVoyageSimulation::kPlayerShip ).has_value() );
-
-    sw::SeaPose player;
-    uint32      sampleTick = 0;
-    float32     previousZ  = 0.0f;
-    for ( uint32 frame = 0; frame < 120; ++frame )
-    {
-        if ( frame % 6 == 0 )
-        {
-            sampleTick = frame;
-            player     = SeaVoyageCatalogTestInternal::makePose( 0.0f, kShipSpeed * sw::NetClock::kTickStep * static_cast<float32>( frame ) );
-            clock.observe( sampleTick );
-        }
-        track.observe( sampleTick, sw::Duration::fromMilliseconds( 100 ), player, enemy ); // 디렉터는 마지막 스냅숏을 프레임마다 다시 넣는다
-        track.follow( clock );
-        const sw::optional<sw::SeaShipTrackPose> pose = track.findPose( sw::SeaVoyageSimulation::kPlayerShip );
-        SW_REQUIRE_TRUE( pose.has_value() );
-        if ( frame > 30 )
-            SW_EXPECT_NEAR( kShipSpeed * sw::NetClock::kTickStep, pose->_position._z - previousZ, 2.0e-3f );
-        previousZ = pose->_position._z;
-        clock.advance( sw::GameSeconds{ sw::NetClock::kTickStep } );
-    }
-    SW_EXPECT_NEAR( 50.0f, track.findPose( sw::SeaVoyageSimulation::kEnemyShip )->_position._x, 1.0e-4f );
-}
-
-/**
- * @brief [SeaShipPoseTrackTest] 배가 낼 수 없는 거리는 잇지 않고 뒤 표본의 시각에 옮기며, 서버 틱이 줄면(새 월드) 새 표본만 쓴다
- */
-SW_TEST_CASE( SeaShipPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
-{
-    const sw::Duration interval = sw::Duration::fromMilliseconds( 100 );
-    const sw::SeaPose  enemy{};
-    sw::NetClock       clock;
-    clock.reset( sw::NetClockSide::Replica );
-    sw::SeaShipPoseTrack track;
-    track.observe( 100, interval, SeaVoyageCatalogTestInternal::makePose( 0.0f, 0.0f ), enemy );
-    track.observe( 106, interval, SeaVoyageCatalogTestInternal::makePose( 0.0f, 300.0f ), enemy );
-    clock.observe( 115 ); // 그리는 시각은 12 틱 뒤인 103 이다
-    track.follow( clock );
-    SW_EXPECT_NEAR( 0.0f, track.findPose( sw::SeaVoyageSimulation::kPlayerShip )->_position._z, 1.0e-4f );
-    clock.observe( 118 );
-    track.follow( clock );
-    SW_EXPECT_NEAR( 300.0f, track.findPose( sw::SeaVoyageSimulation::kPlayerShip )->_position._z, 1.0e-4f );
-
-    clock.reset( sw::NetClockSide::Replica );
-    clock.observe( 6 );
-    track.observe( 6, interval, SeaVoyageCatalogTestInternal::makePose( 0.0f, 20.0f ), enemy );
-    track.follow( clock );
-    SW_EXPECT_NEAR( 20.0f, track.findPose( sw::SeaVoyageSimulation::kPlayerShip )->_position._z, 1.0e-4f );
 }
 
 /**

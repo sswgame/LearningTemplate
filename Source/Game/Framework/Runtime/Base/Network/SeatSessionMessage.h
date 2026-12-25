@@ -66,7 +66,7 @@ namespace sw
         using Welcome = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; ///< 판 1 은 입력 번호
         using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호
+        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 2>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호, 판 2 는 숨은 역할 상태의 서버 틱
         using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; // 본문 판 1: 순번 + Opus
         using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>;                                                   // 본문 판 1: 흐름 · 순번 + Opus

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/WallClock.h"
 
@@ -11,6 +12,9 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
@@ -26,6 +30,7 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "BRAD" };
             static constexpr const utf8*     kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
             static constexpr int64           kMillisecondsPerSecond = 1000;
+            static constexpr size_t          kBossSlot              = BossRaidEncounter::kPartySize; ///< `NetPoseTrack` 의 칸. 그 앞은 공격대원 번호다
 
             static_assert( BossRaidSnapshot::kNoMember == BossRaidEncounter::kPartySize, "the snapshot's 'no member' value is the party size" );
 
@@ -80,10 +85,11 @@ namespace sw
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
         openProgress();
-        _row            = 0;
-        _gateIndex      = 0;
-        _bPreparing     = SW_TRUE;
-        _command        = BossRaidCommand{};
+        _row        = 0;
+        _gateIndex  = 0;
+        _bPreparing = SW_TRUE;
+        _command    = BossRaidCommand{};
+        _hostTrack.clear();
         _localMember    = 0;
         _bFollowingHost = SW_FALSE;
         _bSpectator     = SW_FALSE;
@@ -468,10 +474,11 @@ namespace sw
             return false;
         }
         outSnapshot._stateBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        outSnapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         return true;
     }
 
-    bool BossRaidGameModeComponent::applyHostSnapshot( const BossRaidSnapshot& snapshot )
+    bool BossRaidGameModeComponent::applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval )
     {
         if ( hasRun() == false )
             return false;
@@ -491,14 +498,56 @@ namespace sw
             SW_LOG_WARNING_ID( "BossRaid.HostStateRejected", "[BossRaid] 호스트가 보낸 판(%# 바이트)을 읽지 못했거나 이쪽 데이터와 맞지 않아 버렸다", snapshot._stateBytes.size() );
             return false;
         }
-        const bool bSeated   = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
-        _localMember         = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
-        _bSpectator          = bSeated ? SW_FALSE : SW_TRUE;
-        _bFollowingHost      = SW_TRUE;
+        const bool bSeated = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
+        _localMember       = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
+        _bSpectator        = bSeated ? SW_FALSE : SW_TRUE;
+        _bFollowingHost    = SW_TRUE;
+        if ( _bPreparing == SW_TRUE )
+        {
+            _hostTrack.clear(); // 다음 관문의 자리를 지난 판에서 이어 그리지 않는다
+        }
+        else if ( _hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
+        {
+            const vector<BossRaidMember>& listMember = _encounter.getMembers();
+            for ( size_t index = 0; index < listMember.size(); ++index )
+            {
+                const BossRaidMember&   member   = listMember[index];
+                const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
+                _hostTrack.observe( index, float3{ member._position._x, 0.0f, member._position._y }, 0.0f, classDef._speed );
+            }
+            const float2& boss   = _encounter.getBossPosition();
+            const float2& facing = _encounter.getBossFacing();
+            _hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3{ boss._x, 0.0f, boss._y }, OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } ), BossRaidEncounter::kBossSpeed );
+        }
         const bool bFighting = _bPreparing == SW_FALSE && isMatchEnded() == false;
         if ( bFought && bFighting )
             settle( before, counterCount, staggerCount );
         return true;
+    }
+
+    void BossRaidGameModeComponent::followHostClock()
+    {
+        SceneNetContextSubsystem& link = getOwner().getMutableManager()->getSubsystem<SceneNetContextSubsystem>();
+        if ( link.isBound() )
+            _hostTrack.follow( link.getServerClock() );
+    }
+
+    float2 BossRaidGameModeComponent::findShownMemberPosition( int32 index ) const
+    {
+        const optional<NetTrackPose> pose = _hostTrack.findPose( static_cast<size_t>( index ) );
+        return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getMembers()[static_cast<size_t>( index )]._position;
+    }
+
+    float2 BossRaidGameModeComponent::findShownBossPosition() const
+    {
+        const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getBossPosition();
+    }
+
+    float2 BossRaidGameModeComponent::findShownBossFacing() const
+    {
+        const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        return pose.has_value() ? float2{ MathUtil::sin( pose->_yaw ), MathUtil::cos( pose->_yaw ) } : _encounter.getBossFacing();
     }
 
     void BossRaidGameModeComponent::applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input )

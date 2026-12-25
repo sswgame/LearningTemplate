@@ -221,9 +221,9 @@ namespace sw
             const bool                   bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
-                for ( const SeaFighter& crew : state._listCrew )
+                for ( size_t index = 0; index < state._listCrew.size(); ++index )
                 {
-                    (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, crew );
+                    (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, director.makeShownCrew( ship, index ) );
                 }
             }
         }
@@ -231,17 +231,17 @@ namespace sw
         _playerObject                          = GameObjectHandle{};
         if ( deckFrame.has_value() && sim.isDiving() == false )
         {
-            if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, sim.getPlayer() ) )
+            if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, director.makeShownPlayer() ) )
                 _playerObject = pPlayer->getHandle();
-            for ( const SeaFighter& boarder : sim.getBoarders() )
+            for ( size_t index = 0; index < sim.getBoarders().size(); ++index )
             {
                 if ( sim.isBoarding() )
-                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, boarder );
+                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, director.makeShownBoarder( index ) );
             }
         }
         for ( const SeaBall& ball : sim.getBalls() )
         {
-            const float32 ratio = MathUtil::saturate( ball._time / ball._flightTime );
+            const float32 ratio = MathUtil::saturate( director.computeShownBallTime( ball ) / ball._flightTime );
             const float3  position{ ball._from._x + ( ball._to._x - ball._from._x ) * ratio, kBallBaseHeight + kBallArc * 4 * ratio * ( 1.0f - ratio ), ball._from._y + ( ball._to._y - ball._from._y ) * ratio };
             (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ position }, float3{ kBallSize, kBallSize, kBallSize }, 0.0f, _ballColor );
         }
@@ -279,7 +279,7 @@ namespace sw
         if ( director.getSimulation().isDiving() )
         {
             // 물 아래로 내려가면 바다의 물속 안개(`WaterBodyComponent`)가 시야를 만든다.
-            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.getSimulation().getDiveDepth(), 0.0f };
+            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.findShownDiveDepth(), 0.0f };
             pitch    = 0.0f;
         }
         else
