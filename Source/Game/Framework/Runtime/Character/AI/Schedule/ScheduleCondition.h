@@ -67,6 +67,8 @@ namespace sw
 
         /** @brief 시계에서 날, 계절의 날, 계절과 그 순서, 하루의 때를 채웁니다. 계절 순서는 @p clock 의 설정을 가리킵니다. 요일과 날씨는 게임의 달력이 채웁니다. */
         void fillFromClock( const WorldClock& clock );
+        /** @brief 규칙 @p rules 의 달력에서 @p day (0 부터 센 전체 날)의 날, 계절의 날, 계절과 그 순서를 채웁니다. 계절 순서는 @p rules 를 가리킵니다. 계절 목록이 비었으면 계절은 빈 이름입니다. */
+        void fillFromDay( const WorldClockRules& rules, int32 day );
         /** @brief 이 문맥을 게임플레이 문맥의 칸으로 옮깁니다(플래그 · 태그 · 달력 · 날과 키의 씨앗). 이 객체보다 오래 쓰지 않습니다. 행동 트리 · 대화도 이것으로 달력 이름를 씁니다. */
         void fillGameplayContext( GameplayContext& outContext ) const;
     };

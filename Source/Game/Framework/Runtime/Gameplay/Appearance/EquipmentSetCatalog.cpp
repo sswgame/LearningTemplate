@@ -162,9 +162,8 @@ namespace sw
                     if ( hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
                 }
-                const EquipmentSetBonusDef* const pUnreachable = CountTierUtil::findUnreachable<&EquipmentSetBonusDef::_pieces>( def._listBonus, static_cast<int32>( def._listPiece.size() ) );
-                if ( pUnreachable != nullptr )
-                    context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), pUnreachable->_pieces );
+                CountTierUtil::forEachUnreachable<&EquipmentSetBonusDef::_pieces>( def._listBonus, static_cast<int32>( def._listPiece.size() ), [&]( const EquipmentSetBonusDef& bonus )
+                { context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), bonus._pieces ); } );
                 (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }

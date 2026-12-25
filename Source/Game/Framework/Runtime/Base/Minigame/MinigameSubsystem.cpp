@@ -739,6 +739,11 @@ namespace sw
 
     void MinigameSubsystem::requestLeave( const hashed_string& resultName )
     {
+        if ( _stack.isEmpty() )
+        {
+            SW_LOG_ERROR_ID( "MinigameSubsystem.NothingToLeave", "There is no minigame to leave" );
+            return;
+        }
         if ( _pendingLeave.has_value() )
         {
             SW_LOG_WARNING_ID( "MinigameSubsystem.LeaveAlreadyRequested", "Minigame leave with result '%#' is dropped - a leave with result '%#' was requested first in this frame",
@@ -752,14 +757,17 @@ namespace sw
 
     void MinigameSubsystem::requestQuit()
     {
-        if ( rejectIfLoadPending( "quit" ) )
-            return;
-        if ( _stack.isEmpty() )
-        {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.NothingToLeave", "There is no minigame to leave" );
-            return;
-        }
-        requestLeave( hashed_string( kQuitResult ) );
+        if ( rejectIfLoadPending( "quit" ) == false )
+            requestLeave( hashed_string( kQuitResult ) );
+    }
+
+    bool MinigameSubsystem::isInMinigame( const MinigameReturnPoint& returnPoint, const GameObject& object )
+    {
+        const MinigameSubLevelReturn* const pSubLevel = std::get_if<MinigameSubLevelReturn>( &returnPoint );
+        if ( pSubLevel == nullptr )
+            return true; // 씬 전환 — 활성 씬이 통째로 그 미니게임이다
+        const GameObjectManager* const pManager = object.getManager();
+        return pManager != nullptr && pManager->getSubsystem<SceneSubLevelSubsystem>().isObjectInSubLevel( pSubLevel->_subLevelName.view(), object.getObjectID() );
     }
 
     void MinigameSubsystem::collectDirectorResults( vector<MinigameResultValue>& outListValue ) const
@@ -767,15 +775,12 @@ namespace sw
         Scene* const pScene = MinigameSubsystem::findActivePlayScene();
         if ( pScene == nullptr )
             return; // 맵이 없다 — 디렉터도 없다
-        GameObjectManager&                                            manager    = *pScene->getObjectManager();
-        const MinigameSubLevelReturn* const                           pSubLevel  = std::get_if<MinigameSubLevelReturn>( &_stack.findTop()->_returnPoint );
-        const ComponentRegistry::InterfaceView<IMinigameResultSource> listSource = manager.getComponentRegistry().getAllInterfaces<IMinigameResultSource>();
+        const MinigameReturnPoint&                                    returnPoint = _stack.findTop()->_returnPoint;
+        const ComponentRegistry::InterfaceView<IMinigameResultSource> listSource  = pScene->getObjectManager()->getComponentRegistry().getAllInterfaces<IMinigameResultSource>();
         for ( size_t index = 0; index < listSource.size(); ++index )
         {
-            const Component* const pComponent = listSource.getComponent( index );
-            const GameObject&      owner      = pComponent->getOwner();
-            const bool             bInMinigame =
-                ( pSubLevel == nullptr || manager.getSubsystem<SceneSubLevelSubsystem>().isObjectInSubLevel( pSubLevel->_subLevelName.view(), owner.getObjectID() ) );
+            const Component* const pComponent  = listSource.getComponent( index );
+            const bool             bInMinigame = isInMinigame( returnPoint, pComponent->getOwner() );
             // 열린 판의 디렉터만 낸다 — 시작하지 못한 디렉터의 값은 한 판 상태가 아니다.
             const GameModeComponent* const pGameMode = castTo<GameModeComponent>( pComponent );
             const bool                     bStarted  = pGameMode != nullptr && pGameMode->isStarted();

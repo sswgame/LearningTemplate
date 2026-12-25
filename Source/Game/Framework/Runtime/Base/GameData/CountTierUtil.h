@@ -25,16 +25,15 @@ namespace sw
             }
         }
 
-        /** @brief 모두 모아도(@p maxCount) 채울 수 없는 첫 단계입니다. 없으면 nullptr 입니다. */
-        template <auto CountMember, typename TTier>
-        [[nodiscard]] static const TTier* findUnreachable( const vector<TTier>& listTier, int32 maxCount )
+        /** @brief 모두 모아도(@p maxCount) 채울 수 없는 단계마다 @p visit( 단계 ) 를 적은 순서로 부릅니다. */
+        template <auto CountMember, typename TTier, typename TVisit>
+        static void forEachUnreachable( const vector<TTier>& listTier, int32 maxCount, TVisit&& visit )
         {
             for ( const TTier& tier : listTier )
             {
                 if ( maxCount < tier.*CountMember )
-                    return &tier;
+                    visit( tier );
             }
-            return nullptr;
         }
     };
 } // namespace sw

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   씬 데이터의 승 · 패 조건으로 끝나는 판(maps/kit_demos/kit_demo_goal, MatchGoalGameModeComponent). 50 골드를 모으면 이겨 허브로 돌아가고, 다시 들어가면 새 판이다. 이틀 뒤 여름이 되면 진다.
+  이긴 판의 결과에는 목표 디렉터의 승리 보상과 곁의 밭 디렉터가 센 돈이 함께 실려 허브 지갑에 얹힌다.
   실행: ctest -R Scenario.game.kit_demos.kit_demo_goal
 -->
 <Scenario name="game.kit_demos.kit_demo_goal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_goal"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_goal" timeoutWall="60"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<!-- 모자란 돈으로는 끝나지 않는다 -->
@@ -15,6 +17,8 @@
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<!-- 허브 시작 돈 20 + 승리 보상 5 + 밭 디렉터의 결과 50. 끝낸 디렉터의 값만 실으면 25 다 -->
+	<WaitUntil watch="Western.Money" target="Ranch" equals="75" timeoutFrames="60"/>
 	<!-- 다시 들어간 판은 지난 판의 돈으로 바로 이기지 않는다 -->
 	<DevCommand line="minigame.enter kitdemo_goal"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_goal" timeoutWall="60"/>

@@ -139,13 +139,13 @@ namespace sw
         }
         for ( const RunTagSetDef& tagSet : _listTagSet )
         {
-            const int32                 taggedCount  = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
+            const int32 taggedCount = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
             { return VectorUtil::contains( def._listTag, tagSet._tag ); } );
-            const RunTagBonusDef* const pUnreachable = CountTierUtil::findUnreachable<&RunTagBonusDef::_count>( tagSet._listBonus, taggedCount );
-            if ( pUnreachable == nullptr )
-                continue;
-            context.addError( "RunUpgradeCatalog.TagBonusUnreachable", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 은 그 태그의 선택지 수(%#)보다 많습니다", tagSet._tag.c_str(), pUnreachable->_count, taggedCount );
-            bValid = false;
+            CountTierUtil::forEachUnreachable<&RunTagBonusDef::_count>( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus )
+            {
+                context.addError( "RunUpgradeCatalog.TagBonusUnreachable", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 은 그 태그의 선택지 수(%#)보다 많습니다", tagSet._tag.c_str(), bonus._count, taggedCount );
+                bValid = false;
+            } );
         }
         return bValid;
     }

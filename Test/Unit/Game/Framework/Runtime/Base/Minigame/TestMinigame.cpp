@@ -578,6 +578,16 @@ SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
     SW_EXPECT_TRUE( director.isMatchEnded() );
 }
 
+/** @brief [MinigameTest] 하위 레벨 미니게임이 위에 있으면 바탕 씬의 디렉터는 그 미니게임의 것이 아니고, 씬 전환이면 활성 씬의 디렉터가 모두 그 미니게임의 것이다 */
+SW_TEST_CASE( MinigameTest, BaseSceneObjectIsOutsideTheSubLevelMinigame )
+{
+    Scene             scene{ "Hub" };
+    const GameObject* pDirector = scene.getObjectManager()->createGameObject( hashed_string( "Director" ) );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_EXPECT_TRUE( MinigameSubsystem::isInMinigame( MinigameReturnPoint{ MinigameEntranceReturn{} }, *pDirector ) );
+    SW_EXPECT_FALSE( MinigameSubsystem::isInMinigame( MinigameReturnPoint{ MinigameSubLevelReturn{ string( "game/maps/test/hub.scene.xml" ), hashed_string( "cardtable" ) } }, *pDirector ) );
+}
+
 /** @brief [MinigameTest] 넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절되고(폴백 없음), 하위 레벨 진입과 혼자 하는 게임의 씬 전환은 받는다 */
 SW_TEST_CASE( MinigameTest, SceneSwitchIsRefusedInANetSession )
 {

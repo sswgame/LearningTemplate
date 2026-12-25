@@ -33,16 +33,28 @@
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
-						<_openSettings>
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
+					<!-- 판 상태를 여는 디렉터이자, 이긴 판의 결과에 목표 디렉터의 승리 보상과 함께 실리는 번 돈의 출처다. 순무 한 칸은 이틀을 자라도 30 골드라 목표(50)에 닿지 않는다. -->
+					<FarmPlotGameModeComponent _localID="5093718264401927365" _componentName="FarmPlotGameModeComponent"
+					                           _bActive="true"
+					                           _playerState="2"
+					                           _bAutoPlay="false"
+					                           _cropDataPath="guid:5efbe5ce055cfd4987645616fe67011c"
+					                           _crop="turnip"
+					                           _harvestedFlag="farm.harvested"
+					                           _fieldWidth="1"
+					                           _fieldHeight="1"
+					                           _startingGold="0">
+						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
+						<_stateSettings _landWidth="1" _landHeight="1" _landCellSize="1">
 							<_clock _dayLength="600" _startHour="6" _daysPerSeason="2">
 								<_listSeason>
 									<item>Spring</item>
 									<item>Summer</item>
 								</_listSeason>
 							</_clock>
-						</_openSettings>
-					</GameStateComponent>
+						</_stateSettings>
+					</FarmPlotGameModeComponent>
 					<MatchGoalGameModeComponent _localID="4169608954724604251" _componentName="MatchGoalGameModeComponent"
 					                            _bActive="true"
 					                            _playerState="2"
