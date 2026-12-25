@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 에디터 시나리오(kart_racing/editor/kart_track_edit)의 테스트 코스 — 한 변 40 m 인 정사각형 조절점 넷, 체크포인트 하나와 아이템 상자 하나. 시나리오는 실행마다 새 사본을 연다. -->
+<KartTrackCatalog>
+	<Track id="square" name="Square" width="10" laps="1" samples="8" offroadScale="0.5">
+		<!-- 조절점을 곧게 이은 둘레가 160 m 다 -->
+		<Point x="20" z="20"/>
+		<Point x="-20" z="20"/>
+		<Point x="-20" z="-20"/>
+		<Point x="20" z="-20"/>
+		<Checkpoint at="0.5"/>
+		<ItemBox at="0.25" offset="0"/>
+	</Track>
+</KartTrackCatalog>
