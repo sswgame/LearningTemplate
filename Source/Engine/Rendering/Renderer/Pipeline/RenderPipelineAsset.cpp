@@ -1278,6 +1278,26 @@ namespace sw
             }
 
             /**
+             * @brief 2-0f) 모멘트 패스는 그림자 깊이(ShadowMap)와 앞 패스의 모멘트(ShadowMoment) 가운데 하나만 읽는다. 셰이더는 ShadowMoment 칸이 걸렸는지로 가로 · 세로 단계를 고른다.
+             * @details 계약 표는 두 역할을 모두 고를 수 있는 입력으로만 적는다(둘 중 하나라는 규칙을 적을 칸이 없다). 입력이 없으면 무효 번호를 읽고, 둘 다 적으면 깊이가 버려진다.
+             */
+            static uint32 validateShadowMomentInputs( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    const bool bReadsDepth  = pass.findInputByRole( EngineTextureRole::ShadowMap ) != nullptr;
+                    const bool bReadsMoment = pass.findInputByRole( EngineTextureRole::ShadowMoment ) != nullptr;
+                    if ( pass._type != RenderPassKind::ShadowMoment || bReadsDepth != bReadsMoment )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowMomentInput", "[%#] 패스 '%#': ShadowMoment 패스는 입력으로 그림자 깊이(역할 ShadowMap)나 앞 패스의 모멘트(역할 ShadowMoment) 하나만 읽는다 - %#",
+                                     sourcePath, pass._name, bReadsDepth ? "둘 다 적었다" : "둘 다 없다" );
+                    ++issueCount;
+                }
+                return issueCount;
+            }
+
+            /**
              * @brief 2-0c) 머티리얼 거르기(`_requiredMaterialDefine` · `_excludedMaterialDefine`)는 씬 메시를 그리는 패스만 적는다 — 다른 패스는 배치를 그리지 않아 읽는 쪽이 없다.
              *        같은 define 을 요구하면서 빼면 어느 배치도 그리지 않는다. 가중 누적(`WeightedTransparent`)이 그리는 배치를 정렬 반투명이 빼지 않으면 두 번 섞인다.
              */
@@ -2372,6 +2392,7 @@ namespace sw
         issueCount += Internal::validatePassMaterialFilters( _desc, sourcePath );
         issueCount += Internal::validateAttachmentHistories( _desc, sourcePath );
         issueCount += Internal::validateShadowDepthRoles( _desc, sourcePath );
+        issueCount += Internal::validateShadowMomentInputs( _desc, sourcePath );
         issueCount += Internal::validatePassRenderState( _desc, sourcePath );
         issueCount += Internal::validateComputePasses( _desc, sourcePath );
         issueCount += Internal::validateRequiredCapabilities( _desc, sourcePath );
