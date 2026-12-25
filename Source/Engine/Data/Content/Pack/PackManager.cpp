@@ -391,7 +391,7 @@ namespace sw
             }
             if ( dlcValidator( dlcAppID ) == false )
             {
-                SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
+                SW_LOG_INFO_ID( "PackManager.DLCPackNotOwned", "DLC 팩 %# 은 붙이지 않는다 - 이 플레이어는 DLC AppID %# 을 사지 않았다", packFilePath.str(), dlcAppID ); // 본편만 산 플레이어의 정상 상태다
                 return false;
             }
         }

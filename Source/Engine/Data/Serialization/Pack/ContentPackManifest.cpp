@@ -70,9 +70,10 @@ namespace sw
 
         auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
         if ( bHeadRead == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\"", sourceName } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and dlcAppID=\"<number>\"", sourceName } );
         ContentPackManifest manifest;
         manifest._bAutomationOnly = head._bAutomationOnly;
+        manifest._dlcAppID        = head._dlcAppID;
         for ( const XMLNode child : root.children() )
         {
             if ( child.isElement() == false )
@@ -126,6 +127,21 @@ namespace sw
         if ( AssetIO::readTextAsset( AssetID{ assetID }, text ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", assetID } );
         return parseText( text, assetID );
+    }
+
+    expected<void> ContentPackManifest::validateForPack( string_view packRoot ) const
+    {
+        if ( AssetPaths::isDLCPack( packRoot ) != ( _dlcAppID != 0 ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "dlcAppID=\"<스토어 AppID>\" 는 DLC 팩(dlc/<이름>)의 매니페스트에 꼭 적고 다른 팩에는 적지 않는다 - 없으면 사지 않은 플레이어에게도 붙는다(팩)", packRoot } );
+        for ( const ContentPackDependency& dependency : _listDependency )
+        {
+            if ( AssetPaths::isDLCPack( dependency._pack ) == false )
+                continue;
+            Error error{ ErrorKind::InvalidArgument, "<Depends> 가 DLC 팩을 적었다 - 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다(팩, 의존)", packRoot };
+            error.appendDetail( ", " ).appendDetail( dependency._pack );
+            return unexpected( error );
+        }
+        return {};
     }
 
     expected<string> ContentPackManifest::resolveType( string_view packRoot, string_view kind, string_view owner )
@@ -183,8 +199,28 @@ namespace sw
 
     expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
     {
-        return loadWith( gamePackRoot, []( string_view packRoot )
+        vector<string> listDLCPackRoot;
+        if ( ContentPackManifest::isSamePackRoot( gamePackRoot, constant::path::kGamePack ) )
+        {
+            vector<string> listContentRoot;
+            if ( ContentPackManifest::collectContentPackRoots( listContentRoot ) == false )
+                return unexpected( Error{ ErrorKind::NotFound, "쿠킹본을 읽는데 팩 매니저가 없어 게임에 붙은 DLC 팩을 모른다", gamePackRoot } );
+            listDLCPackRoot = selectDLCPackRoots( listContentRoot );
+        }
+        return loadWith( gamePackRoot, listDLCPackRoot, []( string_view packRoot )
         { return ContentPackManifest::load( packRoot ); } );
+    }
+
+    vector<string> ContentPackList::selectDLCPackRoots( const vector<string>& listPackRoot )
+    {
+        vector<string> listDLCPackRoot;
+        for ( const string& packRoot : listPackRoot )
+        {
+            if ( AssetPaths::isDLCPack( packRoot ) )
+                listDLCPackRoot.push_back( packRoot );
+        }
+        VectorUtil::sort( listDLCPackRoot );
+        return listDLCPackRoot;
     }
 
     bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState )
@@ -204,6 +240,18 @@ namespace sw
         {
             if ( listState[packIndex]._bMissing )
                 continue;
+            const expected<void> valid = _listPack[packIndex]._manifest.validateForPack( _listPack[packIndex]._packRoot );
+            if ( valid.has_value() == false )
+                return unexpected( valid.error() );
+            const uint32 dlcAppID = _listPack[packIndex]._manifest.getDLCAppID();
+            for ( size_t earlierIndex = 0; dlcAppID != 0 && earlierIndex < packIndex; ++earlierIndex )
+            {
+                if ( _listPack[earlierIndex]._manifest.getDLCAppID() != dlcAppID )
+                    continue;
+                Error error{ ErrorKind::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _listPack[earlierIndex]._packRoot };
+                error.appendDetail( ", " ).appendDetail( _listPack[packIndex]._packRoot );
+                return unexpected( error );
+            }
             for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
             {
                 const string root = PathText::trimTrailingSlashes( dependency._pack );

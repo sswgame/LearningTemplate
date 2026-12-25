@@ -119,9 +119,9 @@ namespace
 
     struct PackReaderTestUtil
     {
-        static PackImage makeValidImage()
+        static PackImage makeValidImage( string_view domain = "game/test" )
         {
-            PackImage image;
+            PackImage image( domain );
             image.add( "maps/town.xml", "<Town/>" );
             image.add( "maps/deep/cave.xml", "<Cave/>" );
             image.add( "top.txt", "hello" );
@@ -223,7 +223,7 @@ SW_TEST_CASE( PackReaderTest, MovedReaderKeepsTheFile )
 SW_TEST_CASE( PackReaderTest, MovedFromReaderIsClosed )
 {
     const PackTestFile file;
-    PackImage          image = Util::makeValidImage();
+    PackImage          image = Util::makeValidImage( "dlc/test" ); // AppID 는 DLC 팩만 갖는다
     image._header._dlcAppID  = 7;
     PackReader reader;
     SW_REQUIRE_TRUE( file.open( image, reader ) );
@@ -265,6 +265,27 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, DiskPath{} ) );
     SW_EXPECT_FALSE( reader.isOpen() );
+}
+
+/** @brief [PackReaderTest] AppID 는 DLC 팩(`dlc/<이름>`)에만 있고 꼭 있다 — 빠진 DLC 팩과 AppID 를 적은 본편 · 개발 전용 팩은 열지 않는다 */
+SW_TEST_CASE( PackReaderTest, DLCAppIDMustMatchTheDomain )
+{
+    SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+    struct Param
+    {
+        string_view _domain;
+        uint32      _dlcAppID;
+        bool        _bOpen;
+    };
+    const PackTestFile file;
+    for ( const Param& param : { Param{ "dlc/test", 7, true }, Param{ "dlc/test", 0, false }, Param{ "DLC/Test", 0, false }, Param{ "game", 7, false }, Param{ "dev/dlc/test", 0, true }, Param{ "dev/dlc/test", 7, false } } )
+    {
+        PackImage image         = Util::makeValidImage( param._domain );
+        image._header._dlcAppID = param._dlcAppID;
+        PackReader reader;
+        SW_EXPECT_EQUAL( param._bOpen, file.open( image, reader ) );
+        SW_EXPECT_EQUAL( param._bOpen, reader.isOpen() );
+    }
 }
 
 SW_TEST_CASE( PackReaderTest, WrongMagicAndVersionAreRefused )

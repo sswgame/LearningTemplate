@@ -38,6 +38,8 @@ namespace sw
             /**
              * @brief 팩 폴더의 도메인 폴더 · `chunks/` 의 팩(`PackFolderLayout`)을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다.
              *        청크 목록 항목은 세지 않는다 — 런타임은 설치된 기본 팩의 목록만 읽고 패치로 바꾸지 않는다.
+             *        DLC 팩(AppID > 0)도 뺀다 — 패치 팩에는 AppID 가 없어 바뀐 DLC 파일을 담으면 사지 않은 플레이어에게도 붙는다. DLC 는 그 팩을 다시 구워(`-cook-dlc`) 스토어가 갱신한다.
+             *        AppID 가 빠진 DLC 팩은 `PackReader::open` 이 열지 않아 오류로 멈춘다.
              * @param outListReader 연 팩(@p outListPackPath 차례). 바뀐 파일을 쓰는 쪽(`writeChangedFiles`)이 다시 열지 않고 읽는다
              */
             [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<PackReader>& outListReader, vector<Source>& outListSource )
@@ -69,23 +71,28 @@ namespace sw
                 {
                     listSubFolder.push_back( packsFolder.join( domainFolder ) );
                 }
+                vector<AbsolutePath> listFoundPack;
                 for ( const AbsolutePath& folder : listSubFolder )
                 {
-                    if ( FileUtil::isFolder( folder ) && FileUtil::collectFiles( folder, kPackExtension, outListPackPath, ScanDepth::TopOnly ) == false )
+                    if ( FileUtil::isFolder( folder ) && FileUtil::collectFiles( folder, kPackExtension, listFoundPack, ScanDepth::TopOnly ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", folder.str() );
                         return false;
                     }
                 }
-                VectorUtil::sort( outListPackPath );
-                for ( size_t packIndex = 0; packIndex < outListPackPath.size(); ++packIndex )
+                VectorUtil::sort( listFoundPack );
+                for ( const AbsolutePath& packPath : listFoundPack )
                 {
                     PackReader reader;
-                    if ( reader.open( DiskContentFileSource{}, outListPackPath[packIndex] ) == false )
+                    if ( reader.open( DiskContentFileSource{}, packPath ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", outListPackPath[packIndex].str() );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", packPath.str() );
                         return false;
                     }
+                    if ( reader.getDLCAppID() != 0 )
+                        continue;
+                    const size_t packIndex = outListPackPath.size(); // 연 팩의 차례와 같다
+                    outListPackPath.push_back( packPath );
                     // 도메인은 팩이 적은 마운트 도메인이다(파일 이름에서 추측하면 런타임 마운트와 같은 사실을 따로 셈한다).
                     const string domain = reader.getMountDomain();
                     if ( domain.empty() )

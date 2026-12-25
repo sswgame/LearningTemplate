@@ -112,6 +112,15 @@ namespace sw
         /** @brief @p domain 이 검색 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
         [[nodiscard]] static bool isSearchDomain( string_view domain );
         /**
+         * @brief 에셋 id(또는 도메인) @p assetID 가 든 DLC 의 도메인 `dlc/<이름>`(소문자)입니다. 그 DLC 의 개발 전용 · 원본(`dev/dlc/<이름>` · `raw/dlc/<이름>`)도 같은 답이고, DLC 가 아니면 빈 글입니다.
+         */
+        [[nodiscard]] static string findDLCDomain( string_view assetID );
+        /**
+         * @brief 팩 루트(마운트 도메인) @p packRoot 가 파는 DLC 팩 `dlc/<이름>` 자신이면 true 입니다(대소문자 · 끝 `/` 무시). 그 DLC 의 개발 전용 팩(`dev/dlc/<이름>`)은 파는 팩이 아니라 false 다.
+         * @details 이 팩만 스토어 AppID 를 갖는다. 매니페스트(`ContentPackManifest::validateForPack`)와 팩 헤더(`PackReader::open`)가 이 판정 하나로 본다.
+         */
+        [[nodiscard]] static bool isDLCPack( string_view packRoot );
+        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
          * @details 콘텐츠를 종류로 훑는 곳(에셋 DB · 임포트 · 에디터 색인)이 쓴다. 폴더는 `joinContentPath( contentRoot, 도메인 )` 이다.
          */

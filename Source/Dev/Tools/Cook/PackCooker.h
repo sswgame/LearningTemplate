@@ -12,6 +12,7 @@
  *          - 증분: 팩 하나가 쿠킹 작업 하나다(`CookCache::cookFile`). 입력은 읽은 파일마다의 내용 해시와 두 폴더의 목록이고, 설정(`PackConfig` 전체 · 셰이더 폴더 ·
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
+ *          - DLC: 매니페스트의 `dlcAppID` 를 그 도메인의 모든 팩 헤더에 적는다(마운트가 소유를 묻는다). 본편 팩은 DLC 가 있든 없든 같아야 하고 아니면 쿠킹 오류다(`PackDependencySet::validateBaseGame`).
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
@@ -75,6 +76,11 @@ namespace sw
          *          팩에 없다. 닿지 않은 출처만 요청한 것(쓰지 않는 개발 파이프라인)은 정보 줄이다. 원본이 닿아도 출처가 하나도 닿지 않은 변형은 싣지 않는다(`isStrippedShaderVariant`).
          */
         PackShaderBinaryMap _mapRequestedShaderBinary;
+        /**
+         * @brief 비지 않으면 이 이름의 DLC(`dlc/<이름>` 과 그 개발 전용 팩)의 팩만 씁니다(`-cook-dlc`). 없는 이름이면 오류다.
+         * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
+         */
+        string _onlyDLC;
     };
 
     /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */

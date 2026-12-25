@@ -16,9 +16,9 @@ using namespace sw;
 namespace
 {
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
-    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest )
+    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest, const vector<string>& listDLCPackRoot = {} )
     {
-        return ContentPackList::loadWith( gamePackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
+        return ContentPackList::loadWith( gamePackRoot, listDLCPackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
         {
             for ( const auto& [pack, text] : listManifest )
             {
@@ -110,6 +110,55 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
     SW_EXPECT_TRUE( ( listOwner == vector<string>{ "a", "b" } ) );
     SW_EXPECT_TRUE( list->contains( "GAME/B/" ) );
     SW_EXPECT_FALSE( list->contains( "common" ) );
+}
+
+/** @brief [ContentPackListTest] 붙은 DLC 팩은 본편 팩을 모두 담은 뒤에 이어지고 제 의존도 따라간다 — 본편 차례는 DLC 와 상관없이 같다 */
+SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
+{
+    vector<pair<string, string>> listManifest;
+    listManifest.emplace_back( "game", R"(<ContentPack><Depends pack="common"/></ContentPack>)" );
+    listManifest.emplace_back( "common", R"(<ContentPack><Depends pack="engine"/></ContentPack>)" );
+    listManifest.emplace_back( "engine", "<ContentPack/>" );
+    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="game"/><Depends pack="dev/dlc/summer" automationOnly="true"/></ContentPack>)" );
+    listManifest.emplace_back( "dev/dlc/summer", R"(<ContentPack automationOnly="true"/>)" );
+    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+
+    const vector<string> listDLC = ContentPackList::selectDLCPackRoots( { "dlc/winter", "game", "dev/dlc/summer", "dlc/summer" } );
+    SW_EXPECT_TRUE( ( listDLC == vector<string>{ "dlc/summer", "dlc/winter" } ) );
+    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, listDLC );
+    SW_REQUIRE_TRUE( list.has_value() );
+    SW_EXPECT_TRUE( ( list->collectPackRoots() == vector<string>{ "game", "common", "engine", "dlc/summer", "dev/dlc/summer", "dlc/winter" } ) );
+    SW_EXPECT_EQUAL( 20u, list->getPacks()[3]._manifest.getDLCAppID() );
+}
+
+/** @brief [ContentPackListTest] 두 DLC 가 같은 AppID 를 적으면 오류다 — 하나를 산 플레이어에게 둘 다 붙는다 */
+SW_TEST_CASE( ContentPackListTest, TwoDLCPacksCannotShareAnAppID )
+{
+    vector<pair<string, string>> listManifest;
+    listManifest.emplace_back( "game", "<ContentPack/>" );
+    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="10"/>)" );
+    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, { "dlc/summer", "dlc/winter" } );
+    SW_REQUIRE_FALSE( list.has_value() );
+    SW_EXPECT_TRUE( list.error().kind() == ErrorKind::AlreadyExists );
+}
+
+/** @brief [ContentPackListTest] DLC 팩은 AppID 를 꼭 적고 다른 팩(그 DLC 의 개발 전용 팩 포함)은 적지 못한다. DLC 를 의존으로 적은 팩은 오류다 — 사지 않은 플레이어가 그 팩 없이 기동한다 */
+SW_TEST_CASE( ContentPackListTest, OnlyDLCPacksCarryAnAppID )
+{
+    const auto isValid = []( string_view packRoot, string_view text )
+    {
+        const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, packRoot );
+        return manifest.has_value() && manifest->validateForPack( packRoot ).has_value();
+    };
+    SW_EXPECT_TRUE( isValid( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "dlc/winter", "<ContentPack/>" ) );
+    SW_EXPECT_FALSE( isValid( "DLC/Winter/", R"(<ContentPack dlcAppID="0"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "game", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "dev/dlc/winter", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_TRUE( isValid( "dev/dlc/winter", R"(<ContentPack automationOnly="true"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "game", R"(<ContentPack><Depends pack="dlc/winter"/></ContentPack>)" ) );
+    SW_EXPECT_FALSE( isValid( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="dlc/winter"/></ContentPack>)" ) );
 }
 
 /** @brief [ContentPackListTest] 데이터 줄은 제 팩의 에셋만 가리킨다 — 다른 팩의 에셋 · 팩 루트 자체 · 이름만 같은 이웃 팩은 오류, 팩 안이면 그 id */

@@ -854,6 +854,20 @@ namespace sw
         return AssetPathsLayoutInternal::findDomainRow( name ) != nullptr || AssetPathsLayoutInternal::isMark( name, SW_CONTENT_DLC_DOMAIN );
     }
 
+    string AssetPaths::findDLCDomain( string_view assetID )
+    {
+        const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+        if ( parts.has_value() == false || parts->_dlcName.empty() )
+            return {};
+        return PathText::joinPath( SW_CONTENT_DLC_DOMAIN, StringUtil::toLower( parts->_dlcName ) );
+    }
+
+    bool AssetPaths::isDLCPack( string_view packRoot )
+    {
+        const string dlcDomain = findDLCDomain( packRoot );
+        return dlcDomain.empty() == false && StringUtil::equals( dlcDomain, PathText::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase );
+    }
+
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
     {
         if ( isScratchAssetID( assetID ) )
