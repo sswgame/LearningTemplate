@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyEdits, composeEdits, NestedEdit } from '../../src/core/edits';
-import { includeChanges } from '../../src/core/includes';
+import { FileIndex, includeChanges } from '../../src/core/includes';
 import { databaseDirectory, unindexed } from '../../src/core/indexState';
 
 const edit = (start: number, end: number, text: string): NestedEdit => ({ start, end, build: () => text });
@@ -15,7 +15,7 @@ test('같은 자리의 삽입은 교체에 묻히지 않고 적은 순서를 지
 });
 
 test('include: 루트 기준은 끝이 하나뿐일 때만 고치고, 같은 이름이 둘이면 알린다', () => {
-    const files = ['/p/src/a/w.h', '/p/src/b/use.cpp', '/p/src/c/x.h', '/p/src/d/x.h'];
+    const files = new FileIndex(['/p/src/a/w.h', '/p/src/b/use.cpp', '/p/src/c/x.h', '/p/src/d/x.h']);
     const text = '#include "a/w.h"\n#include <a/w.h>\n#include "x.h"\n';
     const moved = includeChanges('/p/src/b/use.cpp', text, '/p/src/a/w.h', '/p/src/e/w.h', files);
     assert.equal(applyEdits(text, moved.edits), '#include "e/w.h"\n#include <e/w.h>\n#include "x.h"\n');

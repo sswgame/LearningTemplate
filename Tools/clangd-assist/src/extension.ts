@@ -5,6 +5,7 @@ import { Command, commandId, COMMANDS, cursorAt, Invocation } from './commands';
 import { databaseDirectory, unindexed } from './core/indexState';
 import { Style } from './core/initializerList';
 import { Lines } from './core/text';
+import { VersionCache } from './core/versionCache';
 import { AccessorStyle } from './features/generate';
 import { DocumentSymbol, FeatureResult, Host } from './features/host';
 import { Ui } from './ui';
@@ -160,13 +161,16 @@ export function activate(context: vscode.ExtensionContext): void {
         context.subscriptions.push(vscode.commands.registerTextEditorCommand(commandId(command), editor => runCommand(command, editor)));
     }
     // 전구는 커서 자리에 맞는 것만 띄운다. 나머지는 명령 팔레트에서 한다
+    const symbolCache = new VersionCache<DocumentSymbol[] | null>();
+    context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => symbolCache.delete(document.uri.toString())));
     const lights = COMMANDS.flatMap(command => (command.light ? [{ command, ...command.light }] : []));
     const kinds = [...new Set(lights.map(l => l.kind))].map(kind => vscode.CodeActionKind.Empty.append(kind));
     context.subscriptions.push(vscode.languages.registerCodeActionsProvider(['cpp', 'c'], {
         provideCodeActions: async (document, range) => {
+            const uri = document.uri.toString();
             // clangd 가 아직 뜨지 않았으면 전구를 띄우지 않는다
-            const symbols = await clangdHost().then(host => host.request<DocumentSymbol[] | null>(
-                'textDocument/documentSymbol', { textDocument: { uri: document.uri.toString() } })).catch(() => null);
+            const symbols = await symbolCache.get(uri, document.version, async () => (await clangdHost())
+                .request<DocumentSymbol[] | null>('textDocument/documentSymbol', { textDocument: { uri } })).catch(() => null);
             const cursor = cursorAt(symbols ?? [], range.start, document.lineAt(range.start.line).text, !range.isEmpty);
             return lights.filter(l => l.when(cursor)).map(({ command, kind }) => {
                 const item = new vscode.CodeAction(command.title, vscode.CodeActionKind.Empty.append(kind));

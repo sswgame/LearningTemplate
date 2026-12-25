@@ -42,8 +42,30 @@ export class Lines {
 
 export const eolOf = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n');
 
-/** 주석과 문자열 · 문자 리터럴 속을 공백으로 지운 같은 길이의 글. 괄호와 쉼표를 셀 때 쓴다. */
+/** 이보다 짧은 글은 다시 가려도 싸서 두지 않는다(짧은 조각이 문서를 밀어내지 않게). */
+const MASK_CACHE_MIN_LENGTH = 4096;
+const MASK_CACHE_SIZE = 8;
+const maskCache = new Map<string, string>();
+
+/**
+ * 주석과 문자열 · 문자 리터럴 속을 공백으로 지운 같은 길이의 글. 괄호와 쉼표를 셀 때 쓴다.
+ * 기능 하나가 같은 문서를 참조마다 · 선언마다 가리므로 최근 문서 몇 개의 결과를 둔다(91 KB 문서 한 번에 5 ms).
+ */
 export function maskCode(text: string): string {
+    if (text.length < MASK_CACHE_MIN_LENGTH) return maskUncached(text);
+    let masked = maskCache.get(text);
+    if (masked === undefined) {
+        masked = maskUncached(text);
+        if (maskCache.size >= MASK_CACHE_SIZE) maskCache.delete(maskCache.keys().next().value!);
+    } else {
+        // 다시 넣어 가장 최근으로 옮긴다(Map 은 넣은 순서로 돈다)
+        maskCache.delete(text);
+    }
+    maskCache.set(text, masked);
+    return masked;
+}
+
+function maskUncached(text: string): string {
     const out = text.split('');
     const blank = (from: number, to: number): void => {
         for (let i = from; i < to && i < out.length; i++) {
