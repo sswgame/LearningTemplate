@@ -19,6 +19,13 @@ using namespace sw;
 
 namespace
 {
+    ConfigSubsystem& requireConfig()
+    {
+        ConfigSubsystem* const pConfig = engine::findSubsystem<ConfigSubsystem>(); // 정적 칸이 없는 기동 범위 서브시스템이다
+        SW_EXPECT_TRUE( pConfig != nullptr ); // 테스트 호스트가 늘 세운다
+        return *pConfig;
+    }
+
     /** @brief 파일 하나를 맡는 처리기입니다 — 부른 횟수를 세고 정해 둔 결과를 돌려준다(편집기 도구 기본값 처리기의 모양). */
     struct ConfigReloadProbe
     {
@@ -59,7 +66,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
-    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     ConfigReloadProbe        probe;
     probe._path = test::makeScratchPath( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
@@ -101,7 +108,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
 SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAgain )
 {
     FileChangeWatcher        fileWatch;
-    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     ConfigReloadProbe        probe;
     probe._path        = test::makeScratchPath( "raced.json" );
     probe._outsideText = "{ \"_value\": 2 }";
@@ -118,7 +125,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAga
 SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAgain )
 {
     FileChangeWatcher        fileWatch;
-    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     ConfigReloadProbe        probe;
     probe._path   = test::makeScratchPath( "resaved.json" );
     probe._result = ReloadResult::Failed;
@@ -148,7 +155,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, UnhandledFileIsNotRecorded )
     HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
-    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     const AbsolutePath       path = test::makeScratchPath( "unhandled.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "{}" ).has_value() );
 

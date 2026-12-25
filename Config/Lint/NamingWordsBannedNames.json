@@ -4292,7 +4292,7 @@
     "check_content_modules": "_require_content_modules — 파이썬 check_ → 멈추면 require_",
     "check_staged_asset_identity": "find_staged_asset_guid_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_working_tree": "find_working_tree_reference_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
-    "check_read_bound": "_find_read_bound_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
+    "check_read_bound": "find_read_bound_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_declaration_order": "find_declaration_order_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_bool_flags": "_find_bool_flag_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_bit_field_runs": "find_bit_field_run_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",

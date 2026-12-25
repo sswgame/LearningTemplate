@@ -33,7 +33,7 @@ GAME_OBJECT = "Engine/World/Object/GameObject/GameObject.h"
 
 
 class TargetRuleTest(unittest.TestCase):
-    rules = read_target_rules(get_project_root())
+    rules = read_target_rules(get_project_root(), list_repo_files(get_project_root()))
 
     def find_problems(self, path: str, *includes: str, **through: list[str]) -> list[str]:
         return find_target_problems({path: list(includes), **through}, self.rules)
@@ -132,9 +132,10 @@ class TargetRuleTest(unittest.TestCase):
             ("Engine/NoSuchMovedHeader.h", map_rule, {**allow, "engine": ["Engine/NoSuchMovedHeader.h"]}, folder),
             ("NoSuchFolderName", map_rule, allow, {**folder, "engine": ["NoSuchFolderName"]}),
         )
+        list_source_file = [path.removeprefix("Source/") for path in list_repo_files(root) if path.startswith("Source/")]
         for stale, case_rule, case_allow, case_folder in cases:
             with self.subTest(stale=stale), self.assertRaises(ConfigError) as context:
-                collect_guards(root / "Source", case_rule, case_allow, case_folder, self.rules.list_module, rule_file)
+                collect_guards(list_source_file, case_rule, case_allow, case_folder, self.rules.list_module, rule_file)
             self.assertIn(stale, str(context.exception))
         with self.assertRaises(ConfigError):
             collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Rendering/Graphics/DebugDraw"]}, {"game": []}, rule_file)

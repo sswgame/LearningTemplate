@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
 
@@ -162,6 +163,17 @@ def list_file_entries_under(root: Path) -> tuple[os.DirEntry[str], ...]:
                 break
         _map_file_entries[key] = tuple(list_entry or scan_file_entries_under(root))
     return _map_file_entries[key]
+
+
+def collect_folders(list_path: Iterable[str]) -> frozenset[str]:
+    """@p list_path(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
+    set_folder: set[str] = set()
+    for path in list_path:
+        cut = path.rfind("/")
+        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            set_folder.add(folder)
+            cut = folder.rfind("/")
+    return frozenset(set_folder)
 
 
 @functools.lru_cache(maxsize=None)

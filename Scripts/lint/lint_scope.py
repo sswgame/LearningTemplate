@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import functools
+import hashlib
 import os
 import tempfile
 from dataclasses import dataclass
@@ -22,6 +23,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from common.git import list_hook_repository_paths, read_blobs, run_git_in_hook_repository
+from common.project_paths import collect_folders
 
 
 @functools.cache
@@ -69,6 +71,18 @@ def list_repo_files(project_root: Path) -> tuple[str, ...]:
     return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
 
 
+@functools.cache
+def list_repo_folders(project_root: Path) -> frozenset[str]:
+    """저장소 파일(`list_repo_files`)이 든 폴더 모두(저장소 기준 posix 경로, 뿌리는 뺀다). 경로가 있는지 묻는 규칙이 파일마다 앞머리를 모두 잘라 붙이지 않게 한 번만 낸다."""
+    return collect_folders(list_repo_files(project_root))
+
+
+@functools.cache
+def get_repo_digest(project_root: Path) -> str:
+    """저장소 파일 목록(`list_repo_files`)의 지문 — 파일이 있는지에 달린 판정을 기억하는 열쇠(`index_cache.remember_result`)에 넣는다."""
+    return hashlib.sha1("\n".join(list_repo_files(project_root)).encode("utf-8")).hexdigest()
+
+
 def is_under(relative: str, roots: Sequence[str]) -> bool:
     return any(root == "" or relative == root or relative.startswith(root.rstrip("/") + "/") for root in roots)
 
@@ -78,6 +92,7 @@ class LintScope:
     list_file: tuple[str, ...]      # 볼 파일(있는 것), 저장소 기준 posix 경로
     list_removed: tuple[str, ...]   # 이 커밋이 지우는 파일 — 역참조 규칙이 본다
     whole_repo: bool
+    remembers: bool = True          # 거짓이면 판정 기억(`LintRule.remember`)을 쓰지 않는다 — 판정이 실제로 읽는 파일을 세는 `lint-shape`
 
     def select(self, roots: Sequence[str] = ("",), suffixes: Sequence[str] = (), skip_parts: Sequence[str] = ()) -> list[str]:
         """`roots`(저장소 기준 폴더, `""` 은 전체) 아래, 접미사가 `suffixes`(비우면 모두)이고 `skip_parts` 마디가 없는 파일."""
@@ -158,8 +173,8 @@ def make_staged_scope(project_root: Path) -> LintScope:
     커밋 훅의 첫 물음이라 뒤의 규칙들이 함께 쓸 작업 트리 상태(`read_checkout_changes`)와 인덱스 키(`read_index_keys`)도 지금 것으로 같이 읽는다.
     git 다섯 번이 서로 기다리지 않아 동시에 띄운다(차례로 띄우면 약 0.34 초였다).
     """
-    read_checkout_changes.cache_clear()
-    read_index_keys.cache_clear()
+    for cached in (read_checkout_changes, read_index_keys, list_repo_files, list_repo_folders, get_repo_digest):
+        cached.cache_clear()
     with concurrent.futures.ThreadPoolExecutor() as pool:
         list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
         future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
@@ -237,7 +252,7 @@ def _read_bytes(key: str) -> bytes | None:
 def read_bytes(path: Path | str) -> bytes | None:
     """
     파일 바이트(없으면 None, 그 밖의 OSError 는 올린다). 규칙은 파일 내용을 이것(`SourceFile` · `read_text` · `read_texts`)이나 `index_cache` 로만 얻는다 — 커밋 훅은
-    규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint._find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
+    규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint.find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
     한 번뿐인지 본다(직접 `read_text` 하면 두 번째 열기로 걸린다). 크기 한도는 `--all` 이 저장소 전체를 붙잡지 않게 둔다(커밋 훅의 스테이지는 다 담는다).
     """
     # 규칙마다 부르는 자리라 abspath 로 둔다(pathlib 은 4 배: 1.6 만 경로 23 → 93 ms).
@@ -254,7 +269,7 @@ def read_text(path: Path | str, errors: str = "strict", encoding: str = "utf-8")
 
 
 def clear_read_cache() -> None:
-    """읽은 바이트를 잊는다 — `lint._find_read_bound_problems` 가 파일을 실제로 여는지 세기 전에 부른다."""
+    """읽은 바이트를 잊는다 — `lint.find_read_bound_problems` 가 파일을 실제로 여는지 세기 전에 부른다."""
     _read_bytes.cache_clear()
 
 

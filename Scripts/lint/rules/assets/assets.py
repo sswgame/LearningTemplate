@@ -498,6 +498,7 @@ class AssetsRule(LintRule):
     tables = ("Baseline",)
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE, CATALOG_TABLE_FILE)
     parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart, CookedRootPart)
+    caches_inspect = True   # inspect 하는 갈래는 cookedRoot 하나이고 헤더 글만 본다. 저장소 전체 실행이 Source 헤더를 매번 다시 읽었다
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")
 

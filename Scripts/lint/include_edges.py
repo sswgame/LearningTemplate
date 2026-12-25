@@ -11,7 +11,7 @@ from pathlib import Path
 from common.compile_database import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.project_paths import SOURCE_ROOT, THIRD_PARTY_FOLDER
-from lint.index_cache import open_facts
+from lint.index_cache import Facts, open_facts
 from lint.lint_scope import list_repo_files
 
 
@@ -49,14 +49,26 @@ def compute_closure(edges: dict[str, list[str]], start: str) -> set[str]:
     return result
 
 
-def read_edges(project_root: Path) -> dict[str, list[str]]:
-    """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
-    list_path = [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
-    facts = open_facts(project_root, "include-edges", [__file__], list_path,
-                       lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
-    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in list_path}
+def _list_sources(project_root: Path) -> list[str]:
+    return [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
+
+
+def open_include_facts(project_root: Path) -> Facts:
+    """Source 파일마다의 include 글 요약((파일, include) 토큰). 그래프는 `resolve_edges` 가 푼다 — 지문(`Facts.digest`)만 필요한 쪽은 풀지 않는다."""
+    return open_facts(project_root, "include-edges", [__file__], _list_sources(project_root),
+                      lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
+
+
+def resolve_edges(project_root: Path, facts: Facts) -> dict[str, list[str]]:
+    """`open_include_facts` 의 요약을 include 그래프(Source 기준 경로 → 그 파일이 include 하는 저장소 파일)로 푼다."""
+    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in _list_sources(project_root)}
     for token in facts.summary:
         relative, _, include = token.partition("	")
         if relative in map_include:
             map_include[relative].append(include)
     return _resolve_edges(map_include)
+
+
+def read_edges(project_root: Path) -> dict[str, list[str]]:
+    """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
+    return resolve_edges(project_root, open_include_facts(project_root))
