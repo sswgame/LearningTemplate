@@ -6,6 +6,7 @@
  *          `RHIReleaseQueue`(GPU 펜스), `IRHIDevice` 의 미룬 핸들(렌더 스레드가 끝낸 프레임 수), 에디터 draw 해제 큐(UI 스냅샷 번호), `SpanAllocator` 의 미룬 구간 반납(GPU 펜스).
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"

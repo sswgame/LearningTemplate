@@ -1152,7 +1152,7 @@ namespace sw
             while ( byteCount >= 8 )
             {
                 uint64 word = 0;
-                // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다(`Memory::copy` 는 함수 호출이다).
+                // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다.
                 Memory::copy( &word, pByte, 8 );
                 hash = absorbWord( hash, word );
                 pByte += 8;

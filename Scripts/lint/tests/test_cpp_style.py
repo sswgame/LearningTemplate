@@ -332,9 +332,9 @@ class FacilityBanTest(unittest.TestCase):
         list_line = ["std::thread::id i{};", "std::this_thread::yield();", "std::jthread t;", "std::condition_variable_any c;", "std::condition_variable c;", "std::call_once( o, f );", "std::once_flag o;",
                      "std::string_view v;", "std::wstring_view v;", "std::pair<int32, int32> p;", "auto p = std::make_pair( a, b );", "std::unique_ptr<T> p;", "auto p = std::make_shared<T>();",
                      "std::weak_ptr<T> p;", "std::memcpy( d, s, 4 );", "::memmove( d, s, 4 );", "memset( d, 0, 4 );", "if ( std::memcmp( a, b, 4 ) == 0 )", "x = std::sqrt( y );", "x = ::expf( y );",
-                     "x = fabsf( y );", "x = logf( y );", "x = log2f( y );","x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
+                     "x = fabsf( y );", "x = logf( y );", "x = log2f( y );", "x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
                      "b = std::any_of( v.begin(), v.end(), f );", "b = std::none_of( p->_list.begin(), p->_list.end(), f );", "std::reverse( v.begin(), v.end() );",
-                     "v.erase( std::remove_if( v.begin(), v.end(), f ), v.end() );"]
+                     "v.erase( std::remove_if( v.begin(), v.end(), f ), v.end() );", "std::reverse( a[i].begin(), a[i].end() );"]
         code = strip_code("\n".join(list_line) + "\n")
         self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
 
