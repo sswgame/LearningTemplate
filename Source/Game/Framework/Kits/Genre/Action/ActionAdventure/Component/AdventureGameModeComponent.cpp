@@ -233,7 +233,7 @@ namespace sw
         const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
         if ( _relicState.isBlocked( _playerPosition, next ) )
             return true;
-        if ( _shadowRules.isBlocked( _shadowWorld.getLayer(), next ) )
+        if ( _shadowRules.isMoveBlocked( _shadowWorld.getLayer(), _playerPosition, next ) )
             return false; // 지금 겹에만 선 벽 — 오르지 못한다
         if ( const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( _playerPosition, next, state.getFlags() ) )
         {

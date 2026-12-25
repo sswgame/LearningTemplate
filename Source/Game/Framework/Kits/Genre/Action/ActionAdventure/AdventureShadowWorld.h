@@ -81,6 +81,8 @@ namespace sw
 
         /** @brief 겹 @p layer 에만 선 벽 안이면 true 입니다. */
         bool isBlocked( AdventureWorldLayer layer, const float2& position ) const;
+        /** @brief 겹 @p layer 에서 @p from → @p to 걸음이 벽에 막히면 true 입니다. 이미 벽 안이면 막지 않는다 — 벽 데이터가 바뀐 옛 세이브의 플레이어가 걸어 나온다. */
+        bool isMoveBlocked( AdventureWorldLayer layer, const float2& from, const float2& to ) const { return isBlocked( layer, to ) && isBlocked( layer, from ) == false; }
     };
 
     /**

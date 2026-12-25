@@ -226,7 +226,10 @@
 					                          _campColor="0.95,0.4,0.1,1"
 					                          _playerColor="0.2,0.6,1,1"
 					                          _grassColor="0.25,0.55,0.2,1"
-					                          _burnColor="1,0.35,0.05,1" />
+					                          _burnColor="1,0.35,0.05,1"
+					                          _shadowColor="0.17,0.1,0.3,1"
+					                          _layerWallColor="0.75,0.8,1,1"
+					                          _portalColor="0.45,0.75,1,1" />
 					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"

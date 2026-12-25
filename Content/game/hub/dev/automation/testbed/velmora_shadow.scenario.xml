@@ -4,11 +4,14 @@
   거울은 유물 능력의 마지막(Magnet 에서 열두 번 넘긴다)이다. 자리는 maps/velmora/vale 의 _shadowRules: 틈 (0,1), 빛 세계에만 선 달의 문 x -9..-7 · z 5..7.
   ① 달의 부적 없이 어둠에 들어가면 변한 모습이라 능력이 듣지 않고, 어둠의 공기가 체력을 깎는다. 거울로 돌아오면 돌아갈 틈이 남는다
   ② 난롯마을 발판이 부적을 준다 ③ 빛 세계에서는 달의 문에 막힌다 ④ 부적을 지니고 들어간 어둠에서는 문을 지나가고, 문 안에서는 거울이 듣지 않는다.
+  그림: 겹마다 그 겹의 벽 · 틈 · 등불을 그리고(Adventure.ShownLayer 가 그린 수를 답한다) 어둠에서는 땅과 테두리의 색이 바뀐다. 같은 자리에서 넘기 직전 · 직후의 두 장을 견준다.
   실행: App -scenario=dev/game/automation/testbed/velmora_shadow.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.velmora_shadow" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Adventure.World" is="Light"/>
 	<Expect watch="Adventure.Health" equals="12"/>
 
@@ -37,8 +40,18 @@
 	<WaitUntil watch="Adventure.Power" is="ShieldSurf" timeoutFrames="10"/>
 	<Action name="Velmora.PowerNext"/>
 	<WaitUntil watch="Adventure.Power" is="Mirror" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.ShownLayer" is="wall:1 portal:1 lamp:0" timeoutFrames="10"/> <!-- 달의 문 · 틈 -->
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="velmora_light.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.World" is="Shadow" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.ShownLayer" is="wall:1 portal:0 lamp:1" timeoutFrames="10"/> <!-- 가시 · 등불 -->
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="velmora_shadow.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
 	<Expect watch="Adventure.Transformed" equals="1"/>
 	<WaitUntil watch="Session.Flag" key="velmora.world.shadow" atLeast="1" timeoutFrames="10"/>
 	<!-- 변한 모습은 거울 말고는 능력을 쓰지 못한다 — 자석이 듣지 않는다. 등불 밖 어둠은 2 초마다 4분의 1 하트를 깎는다 -->
@@ -76,6 +89,7 @@
 	<WaitUntil watch="Adventure.World" is="Light" timeoutFrames="10"/>
 	<Expect watch="Adventure.Transformed" equals="0"/>
 	<Expect watch="Adventure.ReturnPortal" equals="1"/>
+	<WaitUntil watch="Adventure.ShownLayer" is="wall:1 portal:2 lamp:0" timeoutFrames="10"/> <!-- 돌아갈 틈도 보인다 -->
 
 	<!-- ② 달의 부적: 쇠 궤짝(2,0)을 자석으로 들어 발판(-3.5,0)에 올린다 -->
 	<Action name="Velmora.PowerNext"/>
@@ -150,5 +164,7 @@
 	<WaitUntil watch="Adventure.World" is="Light" timeoutFrames="10"/>
 	<Expect watch="Adventure.ReturnPortal" equals="1"/>
 	<Expect watch="Adventure.Health" atLeast="6"/>
+	<!-- 화면 가운데는 거의 땅이다 — 어둠의 땅 판이 그려지면 절반 넘게 달라진다 -->
+	<ExpectImagesDiffer first="velmora_light.ppm" second="velmora_shadow.ppm" region="0.25,0.25,0.75,0.75" minDiffering="0.3"/>
 	<Pass/>
 </Scenario>

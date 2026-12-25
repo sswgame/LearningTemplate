@@ -83,6 +83,18 @@ SW_TEST_CASE( AdventureShadowWorldTest, OneLayerWallsBlockOnlyTheirLayerAndRefus
     SW_EXPECT_FALSE( other.isShadow() );
 }
 
+/** @brief [AdventureShadowWorldTest] 걸음은 밖에서 벽으로 들어갈 때만 막히고, 벽 안에서는 걸어 나온다. 다른 겹의 벽은 보지 않는다 */
+SW_TEST_CASE( AdventureShadowWorldTest, MoveIsBlockedOnlyIntoAWallFromOutside )
+{
+    const AdventureShadowWorldRules rules = makeRules();
+    const float2                    outside{ 3.5f, 0.0f };
+    const float2                    inside{ 4.5f, 0.0f };
+    SW_EXPECT_TRUE( rules.isMoveBlocked( AdventureWorldLayer::Light, outside, inside ) );
+    SW_EXPECT_FALSE( rules.isMoveBlocked( AdventureWorldLayer::Light, inside, float2{ 4.2f, 0.0f } ) ); // 벽 데이터가 바뀐 옛 세이브 — 아직 안이어도 움직인다
+    SW_EXPECT_FALSE( rules.isMoveBlocked( AdventureWorldLayer::Light, inside, outside ) );
+    SW_EXPECT_FALSE( rules.isMoveBlocked( AdventureWorldLayer::Shadow, outside, inside ) );
+}
+
 /** @brief [AdventureShadowWorldTest] 부적 없이 어둠에 들어가면 변한 모습이 되고, 부적을 얻거나 빛 세계로 돌아오면 풀린다 */
 SW_TEST_CASE( AdventureShadowWorldTest, EnteringWithoutTheCharmTransformsUntilTheCharmOrTheLight )
 {
