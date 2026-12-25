@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -50,7 +50,7 @@ namespace sw
         {
             if ( isPackEntry() == false )
                 return _filePath.str();
-            const string_view packName = PathText::getFileNamePart( _filePath.str() );
+            const string_view packName = PathUtil::getFileNamePart( _filePath.str() );
             string            line{ "[" };
             line.append( packName.data(), packName.size() );
             line.append( "]:" );

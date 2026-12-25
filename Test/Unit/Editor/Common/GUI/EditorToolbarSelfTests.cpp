@@ -38,7 +38,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         probe._registration._pValue = &probe._value;
-                        probe._pRegistrar           = make_unique<GameAutoplayRegistrar>( &probe._registration );
+                        probe._pAutoRegister           = make_unique<GameAutoplayAutoRegister>( &probe._registration );
                         return test::TestStep::Continue;
                     }
                     const bool bDrawn = getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar().getUIState()._bAutoplayOffered != SW_FALSE;
@@ -47,7 +47,7 @@ namespace sw::editor
                     (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );
                     probe._registration.setEnabled( true );
                     (void)context.expect( static_cast<int32>( probe._value ) == 1, "the autoplay switch did not turn the game's variable on" );
-                    probe._pRegistrar.reset();
+                    probe._pAutoRegister.reset();
                     probe._value = 0;
                     return test::TestStep::Done;
                 }
@@ -55,7 +55,7 @@ namespace sw::editor
             private:
                 GlobalValue<int32>                _value{ 0 };
                 GameAutoplayRegistration          _registration{ "SelfTestGame", "AI plays the self test", "gv_selfTestAutoPlay", nullptr };
-                unique_ptr<GameAutoplayRegistrar> _pRegistrar;
+                unique_ptr<GameAutoplayAutoRegister> _pAutoRegister;
             };
         };
     } // namespace

@@ -264,10 +264,10 @@ namespace sw
     AbsolutePath ModuleShadowCopy::findBuiltDebugSymbolPath( const AbsolutePath& libraryPath )
     {
         const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
-        const string_view  fileName      = PathText::getFileNamePart( besideLibrary.str() );
+        const string_view  fileName      = PathUtil::getFileNamePart( besideLibrary.str() );
         const AbsolutePath symbolFolder  = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
         const AbsolutePath groupFolder   = libraryPath.getParent(); // 심볼은 라이브러리와 같은 이름의 성격 폴더에 있다(`Modules/Game/X.dll` → `Symbols/Game/X.pdb`)
-        AbsolutePath       found         = symbolFolder.join( PathText::getFileNamePart( groupFolder.str() ) ).join( fileName );
+        AbsolutePath       found         = symbolFolder.join( PathUtil::getFileNamePart( groupFolder.str() ) ).join( fileName );
         if ( FileUtil::exists( found ) == false )
             found = FileUtil::exists( besideLibrary ) ? besideLibrary : AbsolutePath{};
         return found;

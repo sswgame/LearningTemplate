@@ -85,7 +85,7 @@ namespace sw
 /**
  * @brief 등록 사슬(`RegistrationChain<T>`)을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
  * @details 사슬은 상수 초기화라 다른 TU · DLL 의 등록자가 먼저 와도 빈 채로 서 있고, 소멸자가 없어 종료 순서도 타지 않는다.
- *          클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRATION_CHAIN( TypeRegistrar::getChain, TypeRegistrar )`).
+ *          클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRATION_CHAIN( TypeAutoRegister::getChain, TypeAutoRegister )`).
  */
 #define SW_DEFINE_REGISTRATION_CHAIN( getName, T )   \
     ::sw::RegistrationChain<T>& getName()            \

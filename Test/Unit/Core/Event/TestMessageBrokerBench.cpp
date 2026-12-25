@@ -1,8 +1,8 @@
 /**
- * @file TestInboxHubBench.cpp
- * @brief 받은편지함 배달(`InboxHub::deliver`)과 이벤트 전달자의 발행(`EventDispatcherSubsystem`) 비용입니다. 시간 문턱은 두지 않고 값을 로그(`InboxHubBenchTest.*`)로 남긴다.
- * @details 재는 법: Release `App --test --test-run-disabled --test-filter=InboxHubBenchTest.*` 5 번, 줄마다 중앙값.
- *          배달 하나는 그 주제를 구독한 받은편지함만 만져야 한다. 받은편지함마다 주제 하나를 고르게 나눠 구독하므로, 주제가 32 개면 배달 하나의 받는 쪽은 1/32 이다.
+ * @file TestMessageBrokerBench.cpp
+ * @brief 구독자에게 배달(`MessageBroker::deliver`)과 이벤트 전달자의 발행(`EventDispatcherSubsystem`) 비용입니다. 시간 문턱은 두지 않고 값을 로그(`MessageBrokerBenchTest.*`)로 남긴다.
+ * @details 재는 법: Release `App --test --test-run-disabled --test-filter=MessageBrokerBenchTest.*` 5 번, 줄마다 중앙값.
+ *          배달 하나는 그 주제를 구독한 쪽만 만져야 한다. 구독자마다 주제 하나를 고르게 나눠 구독하므로, 주제가 32 개면 배달 하나의 받는 쪽은 1/32 이다.
  */
 #include "pch.h"
 
@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Event/InboxHub.h"
+#include "Core/Event/MessageBroker.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -19,7 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-SW_TEST_FILE_BEGIN( TestInboxHubBench )
+SW_TEST_FILE_BEGIN( TestMessageBrokerBench )
 using namespace sw;
 
 namespace
@@ -32,9 +32,9 @@ namespace
         SW_DECLARE_GAMEPLAY_EVENT( ChannelBenchEvent );
     };
 
-    struct InboxHubBenchInternal
+    struct MessageBrokerBenchInternal
     {
-        static constexpr uint32 kArrInboxCount[]   = { 10, 1000 };
+        static constexpr uint32 kArrSubscriberCount[]   = { 10, 1000 };
         static constexpr uint32 kArrTopicCount[]   = { 1, 32 };
         static constexpr uint32 kDeliverRoundCount = 200; ///< 주제마다 배달하는 수. 상한(버리는 자리)에 닿지 않게 라운드마다 꺼낸다
         static constexpr uint32 kArrChannelCount[] = { 1, 32, 1000 };
@@ -55,25 +55,25 @@ namespace
 } // namespace
 
 /**
- * @brief [InboxHubBenchTest] 받은편지함 10 · 1000 개와 주제 1 · 32 개에서 배달 하나와 받는 쪽 하나 몫, 꺼내기 하나의 비용(ns)을 잽니다.
+ * @brief [MessageBrokerBenchTest] 구독자 10 · 1000 개와 주제 1 · 32 개에서 배달 하나와 받는 쪽 하나 몫, 꺼내기 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( InboxHubBenchTest, DeliverCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = InboxHubBenchInternal;
-    for ( const uint32 inboxCount : Internal::kArrInboxCount )
+    using Internal = MessageBrokerBenchInternal;
+    for ( const uint32 subscriberCount : Internal::kArrSubscriberCount )
     {
         for ( const uint32 topicCount : Internal::kArrTopicCount )
         {
             const vector<string> listTopic = Internal::makeNames( "topic.", topicCount );
-            InboxHub<uint32>     hub;
-            vector<uint64>       listInboxID;
+            MessageBroker<uint32>     broker;
+            vector<uint64>       listSubscriberID;
             vector<Subscription> listSubscription;
-            for ( uint32 index = 0; index < inboxCount; ++index )
+            for ( uint32 index = 0; index < subscriberCount; ++index )
             {
-                uint64 inboxID = 0;
-                listSubscription.push_back( hub.registerInbox( inboxID ) );
-                listInboxID.push_back( inboxID );
-                hub.subscribe( inboxID, listTopic[index % topicCount] );
+                uint64 subscriberID = 0;
+                listSubscription.push_back( broker.registerSubscriber( subscriberID ) );
+                listSubscriberID.push_back( subscriberID );
+                broker.subscribe( subscriberID, listTopic[index % topicCount] );
             }
 
             const auto     makeMessage   = []() { return 1u; };
@@ -87,32 +87,32 @@ SW_TEST_CASE( InboxHubBenchTest, DeliverCost, ._tags = "bench", ._disabledReason
                 const Stopwatch deliverWatch;
                 for ( const string& topic : listTopic )
                 {
-                    receiverCount += static_cast<uint64>( hub.deliver( topic, makeMessage ) );
+                    receiverCount += static_cast<uint64>( broker.deliver( topic, makeMessage ) );
                 }
                 deliverNanos += deliverWatch.getElapsed().toNanoseconds();
                 const Stopwatch takeWatch;
-                for ( const uint64 inboxID : listInboxID )
+                for ( const uint64 subscriberID : listSubscriberID )
                 {
                     listMessage.clear();
-                    takenCount += static_cast<uint64>( hub.takeMessages( inboxID, listMessage ) );
+                    takenCount += static_cast<uint64>( broker.takeMessages( subscriberID, listMessage ) );
                 }
                 takeNanos += takeWatch.getElapsed().toNanoseconds();
             }
             const int64 deliverCount = static_cast<int64>( Internal::kDeliverRoundCount ) * static_cast<int64>( topicCount );
-            SW_EXPECT_EQUAL( static_cast<uint64>( Internal::kDeliverRoundCount ) * inboxCount, receiverCount );
+            SW_EXPECT_EQUAL( static_cast<uint64>( Internal::kDeliverRoundCount ) * subscriberCount, receiverCount );
             SW_EXPECT_EQUAL( receiverCount, takenCount );
-            SW_LOG_INFO_ID( "InboxHubBenchTest.DeliverCost", "%# inboxes x %# topics: deliver %# ns (%# per receiver), take %# ns per inbox", inboxCount, topicCount, deliverNanos / deliverCount,
+            SW_LOG_INFO_ID( "MessageBrokerBenchTest.DeliverCost", "%# subscribers x %# topics: deliver %# ns (%# per receiver), take %# ns per subscriber", subscriberCount, topicCount, deliverNanos / deliverCount,
                             deliverNanos / static_cast<int64>( receiverCount ), takeNanos / static_cast<int64>( receiverCount ) );
         }
     }
 }
 
 /**
- * @brief [InboxHubBenchTest] 채널 1 · 32 · 1000 개에 구독자를 하나씩 두고, 바로 발행 · 큐를 거친 발행 · 구독자 없는 발행 하나의 비용(ns)을 잽니다.
+ * @brief [MessageBrokerBenchTest] 채널 1 · 32 · 1000 개에 구독자를 하나씩 두고, 바로 발행 · 큐를 거친 발행 · 구독자 없는 발행 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( InboxHubBenchTest, EventChannelCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = InboxHubBenchInternal;
+    using Internal = MessageBrokerBenchInternal;
     for ( const uint32 channelCount : Internal::kArrChannelCount )
     {
         vector<hashed_string> listChannel;
@@ -157,7 +157,7 @@ SW_TEST_CASE( InboxHubBenchTest, EventChannelCost, ._tags = "bench", ._disabledR
             dispatcher.processEvents();
         }
         const int64 queueNanos = queueWatch.getElapsed().toNanoseconds() / static_cast<int64>( Internal::kPublishCount );
-        SW_LOG_INFO_ID( "InboxHubBenchTest.EventChannelCost", "%# channels: publish %# / publish without subscribers %# / push + process %# ns per event", channelCount, publishNanos, silentNanos,
+        SW_LOG_INFO_ID( "MessageBrokerBenchTest.EventChannelCost", "%# channels: publish %# / publish without subscribers %# / push + process %# ns per event", channelCount, publishNanos, silentNanos,
                         queueNanos );
         SW_EXPECT_EQUAL( static_cast<uint64>( Internal::kPublishCount ) * 2u, sum );
     }

@@ -11,7 +11,7 @@
 
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -238,7 +238,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, ModuleReloadReleasesTheSceneAndR
     (void)cache.findTexture( "Cube", EditorThumbnailSubject::Mesh );
     Internal::update( cache, 1 );
     SW_EXPECT_EQUAL( pSceneManager->getPreviewScenes().size(), startCount + 1 );
-    const engine::ModuleRegistrarHeads heads; // 등록할 것이 없는 모듈 — 단계 알림만 낸다
+    const engine::ModuleAutoRegisterHeads heads; // 등록할 것이 없는 모듈 — 단계 알림만 낸다
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( "ThumbnailCacheTestModule", heads ) );
     SW_EXPECT_EQUAL( pSceneManager->getPreviewScenes().size(), startCount );
     (void)cache.findTexture( "Cube", EditorThumbnailSubject::Mesh );

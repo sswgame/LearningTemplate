@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 
 namespace sw
@@ -295,13 +295,13 @@ namespace sw
         } );
     }
 
-    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDesc& def, SourceLocation site ) noexcept
+    AssetTypeAutoRegister::AssetTypeAutoRegister( const AssetTypeDesc& def, SourceLocation site ) noexcept
         : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
-        , _registrar{ &_def, &AssetTypeRegistrar::subscribeType, site }
+        , _autoRegister{ &_def, &AssetTypeAutoRegister::subscribeType, site }
     {
     }
 
-    Subscription AssetTypeRegistrar::subscribeType( const AssetTypeDesc* pDef )
+    Subscription AssetTypeAutoRegister::subscribeType( const AssetTypeDesc* pDef )
     {
         using Internal = AssetTypeRegistryInternal;
         return Internal::getTypes().subscribe( pDef, [pDef]( Internal::TypeList& types, Internal::TypeList& rejected )

@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 namespace sw
 {

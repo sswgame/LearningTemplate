@@ -14,7 +14,7 @@ namespace sw
         struct UserSettingsHandlerRegistryInternal
         {
             /** @brief 핸들러 묶음 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, UserSettingsHandlerSetRegistrar )
+            static SW_DEFINE_REGISTRATION_CHAIN( getAutoRegisterChain, UserSettingsHandlerSetAutoRegister )
 
                 /**
                  * @brief 이름의 줄을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 줄입니다.
@@ -40,23 +40,23 @@ namespace sw
         };
     } // namespace
 
-    UserSettingsHandlerSetRegistrar::UserSettingsHandlerSetRegistrar( const utf8* pName, RegisterFunction pRegister )
+    UserSettingsHandlerSetAutoRegister::UserSettingsHandlerSetAutoRegister( const utf8* pName, RegisterFunction pRegister )
         : _pName{ pName }
         , _pRegister{ pRegister }
-        , _pNext{ UserSettingsHandlerRegistryInternal::getRegistrarChain().pushFront( this ) }
+        , _pNext{ UserSettingsHandlerRegistryInternal::getAutoRegisterChain().pushFront( this ) }
     {
     }
 
-    const UserSettingsHandlerSetRegistrar* UserSettingsHandlerSetRegistrar::getHead()
+    const UserSettingsHandlerSetAutoRegister* UserSettingsHandlerSetAutoRegister::getHead()
     {
-        return UserSettingsHandlerRegistryInternal::getRegistrarChain().getHead();
+        return UserSettingsHandlerRegistryInternal::getAutoRegisterChain().getHead();
     }
 
-    void UserSettingsHandlerSetRegistrar::registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration )
+    void UserSettingsHandlerSetAutoRegister::registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration )
     {
-        for ( const UserSettingsHandlerSetRegistrar* pRegistrar = getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const UserSettingsHandlerSetAutoRegister* pAutoRegister = getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            pRegistrar->_pRegister( registry, outListRegistration );
+            pAutoRegister->_pRegister( registry, outListRegistration );
         }
     }
 

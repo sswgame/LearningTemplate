@@ -18,7 +18,7 @@ namespace sw
 {
     struct AssetIdentityRules;
     struct EngineDefaultAssets;
-    struct EngineDefaultSettingsRegistrar;
+    struct EngineDefaultSettingsAutoRegister;
 
     /**
      * @class EngineDefaultAssetsSubsystem
@@ -46,7 +46,7 @@ namespace sw
 
         /**
          * @brief 기동이 읽어 둔 설정 값입니다. @p TSlot 은 `EngineDefaultSettings<…>` · `EngineStartupSettings<…>` · `ProjectDevSettings<…>` 입니다. 어느 스레드에서도 부른다.
-         * @details 값에 닿는 길은 주인인 이 서브시스템 하나다. 읽기 전이거나 이 프로세스가 읽지 않는 값이면 폴백 없이 멈춘다(`EngineDefaultSettingsRegistrar::requireLoaded`).
+         * @details 값에 닿는 길은 주인인 이 서브시스템 하나다. 읽기 전이거나 이 프로세스가 읽지 않는 값이면 폴백 없이 멈춘다(`EngineDefaultSettingsAutoRegister::requireLoaded`).
          */
         template <typename TSlot>
         const typename TSlot::Value& getSettings() const
@@ -63,17 +63,17 @@ namespace sw
          * @brief @p pHead 부터 이어진 등록자를 모두 읽어 칸에 겁니다. 하나라도 못 읽으면 오류를 남기고 false 입니다.
          * @details 기동이 호스트 이미지 몫("Engine")을, 모듈을 올리는 길(`engine::ModuleRegistrationUtil::registerModuleTypes`)이 그 이미지 몫을 넘긴다.
          */
-        [[nodiscard]] bool loadDefaultSettings( string_view moduleName, const EngineDefaultSettingsRegistrar* pHead );
+        [[nodiscard]] bool loadDefaultSettings( string_view moduleName, const EngineDefaultSettingsAutoRegister* pHead );
         /** @brief @p moduleName 이 건 기본 설정을 칸에서 떼고 놓습니다. 모듈을 내리기 전에 부른다(값의 소멸 코드가 그 이미지에 있다). */
         void releaseDefaultSettings( string_view moduleName );
 
         /** @brief 읽어 칸에 건 기본 설정 하나입니다. 지우면 칸에서 떼고 값을 놓는다. */
         struct LoadedSettings
         {
-            const EngineDefaultSettingsRegistrar* _pRegistrar;
-            shared_ptr<const void>                _pValue;
-            string                                _moduleName;
-            Subscription                          _binding; ///< 칸 걸기. 값보다 뒤에 두어 값을 놓기 전에 칸에서 뗀다
+            const EngineDefaultSettingsAutoRegister* _pAutoRegister;
+            shared_ptr<const void>                   _pValue;
+            string                                   _moduleName;
+            Subscription                             _binding; ///< 칸 걸기. 값보다 뒤에 두어 값을 놓기 전에 칸에서 뗀다
         };
         /** @brief 읽어 칸에 건 기본 설정들입니다(진단 · 테스트가 모두 읽었는지 본다). */
         const vector<LoadedSettings>& getLoadedSettings() const { return _listLoadedSettings; }

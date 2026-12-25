@@ -196,7 +196,7 @@ namespace sw
                     return;
                 for ( const AbsolutePath& folder : listFolder )
                 {
-                    if ( StringUtil::startsWith( PathText::getFileNamePart( folder.str() ), CrashReportSubsystem::kReportFolderPrefix ) )
+                    if ( StringUtil::startsWith( PathUtil::getFileNamePart( folder.str() ), CrashReportSubsystem::kReportFolderPrefix ) )
                         outListFolder.push_back( folder );
                 }
                 VectorUtil::sort( outListFolder );
@@ -255,7 +255,7 @@ namespace sw
                     suffix += ".txt";
                     for ( const AbsolutePath& path : listFile )
                     {
-                        const string name{ PathText::getFileNamePart( path.str() ) };
+                        const string name{ PathUtil::getFileNamePart( path.str() ) };
                         const bool   bDumpName = StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) == false && StringUtil::endsWith( name, suffix );
                         if ( bDumpName == false || FileUtil::isPathUnderFolder( crashFolder, path ) == false )
                             continue;
@@ -344,7 +344,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             string sessionID;
-            if ( Internal::tryGetSessionOfContextFile( PathText::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
+            if ( Internal::tryGetSessionOfContextFile( PathUtil::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
                 continue;
             if ( createReportFolder( sessionID, path ) )
                 ++createdCount;
@@ -514,7 +514,7 @@ namespace sw
         {
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
             const AbsolutePath&                      report     = listByTime[index].second;
-            const string_view                        reportName = PathText::getFileNamePart( report.str() );
+            const string_view                        reportName = PathUtil::getFileNamePart( report.str() );
             StringBuilder<constant::buffer::kMax256> claimedName;
             claimedName.appendFormat( "removing_%#", reportName );
             const AbsolutePath claimed = report.getParent().join( claimedName.view() );

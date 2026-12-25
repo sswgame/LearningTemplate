@@ -28,13 +28,13 @@
             return sw::make_unique<DeviceClass>( deviceGeneration ).release();               \
         }
 #else
-    #define SW_IMPLEMENT_RHI_MODULE( DeviceClass, Backend )                          \
-        static const ::sw::RHIStaticBackendRegistrar sw_rhiStaticBackendRegistrar    \
-        {                                                                            \
-            Backend, []( uint32 deviceGeneration ) -> ::sw::IRHIDevice*              \
-            {                                                                        \
-                return ::sw::make_unique<DeviceClass>( deviceGeneration ).release(); \
-            }                                                                        \
+    #define SW_IMPLEMENT_RHI_MODULE( DeviceClass, Backend )                             \
+        static const ::sw::RHIStaticBackendAutoRegister sw_rhiStaticBackendAutoRegister \
+        {                                                                               \
+            Backend, []( uint32 deviceGeneration ) -> ::sw::IRHIDevice*                 \
+            {                                                                           \
+                return ::sw::make_unique<DeviceClass>( deviceGeneration ).release();    \
+            }                                                                           \
         }
 #endif
 

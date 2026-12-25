@@ -7,7 +7,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

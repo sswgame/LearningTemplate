@@ -255,12 +255,12 @@ namespace sw
 
     ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
-        const ComparableDiskPath changedKey = PathText::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
+        const ComparableDiskPath changedKey = PathUtil::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
         for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
         {
-            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
-                                          ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
-            const bool bSourceChanged   = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
+            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
+                                          ( source._resolvedQualityPath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
+            const bool bSourceChanged   = PathUtil::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
             if ( source._pReload != nullptr && bSourceChanged )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
@@ -269,7 +269,7 @@ namespace sw
 
     AbsolutePath ConfigSubsystem::resolveConfigPath( const string& filePath )
     {
-        if ( PathText::isAbsolutePath( filePath ) )
+        if ( PathUtil::isAbsolutePath( filePath ) )
             return FileUtil::toDiskPath( filePath );
         return ProcessRoots::get()._project.join( filePath );
     }

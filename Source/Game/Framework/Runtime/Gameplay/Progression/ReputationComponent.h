@@ -31,7 +31,7 @@ namespace sw
      *          - 틱: 날이 넘어가면(월드 상태의 시계 알림) 평판을 한 번 식힌다. 참조해서 쓰는 키트는 식히지 않는다 — 키트 수만큼 거듭 식지 않게.
      *            시계 알림을 쓰는 월드 상태(`PrePhysics`)의 다음 그룹에서 읽는다 — 다른 오브젝트(조종자)의 같은 그룹 틱은 동시에 돌아 데이터 경쟁이다. 디렉터의 규칙은 틱 뒤에 돌아
      *            식힌 평판을 읽는다.
-     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
+     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다.
      */
     REFLECT( Category = "Framework", DisplayName = "Reputation", Tooltip = "One player's faction reputation, on the controller object (or the director object in a scene without a controller)" )
     class SW_GAME_API ReputationComponent : public Component

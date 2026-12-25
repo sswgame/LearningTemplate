@@ -43,7 +43,7 @@ namespace sw
                 ServiceAuditEntry audit;
                 audit._instigator = ServiceAuditLog::makeAccountInstigator( instigatorID );
                 audit._action     = request._action == ChannelModerateAction::Kick ? "channel.kick" : "channel.mute";
-                audit._subject    = ServiceKey<ServiceChannelScopeShape>{ static_cast<uint64>( request._number ) }.str();
+                audit._subject    = ServiceKey<ServiceChannelScopeFormat>{ static_cast<uint64>( request._number ) }.str();
                 audit._memo       = request._memo;
                 audit._time       = now;
                 StringBuilder<constant::buffer::kMax128> after;

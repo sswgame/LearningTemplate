@@ -20,7 +20,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -105,7 +105,7 @@ namespace sw
                 string         objectName;
                 vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
                 // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictRead( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
             }
 
             /**

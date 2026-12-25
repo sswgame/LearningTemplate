@@ -49,7 +49,7 @@ namespace sw
             static DiskPath resolveAbsolutePath( string_view path )
             {
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathUtil::normalizeSeparators( path ) );
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
             }
@@ -66,9 +66,9 @@ namespace sw
                 {
                     const bool bProject = StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase );
                     const bool bListed  = bProject && ContainerUtil::containsIf( inoutListProjectPath, [&filePath]( const string& listed )
-                    { return PathText::isSameDiskPath( listed, filePath.str() ); } ); // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
+                    { return PathUtil::isSameDiskPath( listed, filePath.str() ); } ); // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
                     if ( bProject && bListed == false )
-                        inoutListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
+                        inoutListProjectPath.push_back( PathUtil::normalizeSeparators( filePath.str() ) );
                 }
             }
 
@@ -493,22 +493,22 @@ namespace sw
                     return {}; // 코드 루트가 없으면 안쪽 루트도 없다 — 모든 팩의 프로젝트를 읽지 않는다
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
-                const ComparableDiskPath selfKey = PathText::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
+                const ComparableDiskPath selfKey = PathUtil::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
                 vector<string>           listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( PathText::isSameDiskPath( selfKey, otherPath ) )
+                    if ( PathUtil::isSameDiskPath( selfKey, otherPath ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
                         continue; // 그 프로젝트의 수집이 읽기 오류를 알린다
                     for ( const string& otherRoot : other._listCodeRoot )
                     {
-                        const string otherPath = PathText::normalizeSeparators( otherRoot );
+                        const string otherPath = PathUtil::normalizeSeparators( otherRoot );
                         for ( const string& ownRoot : project._listCodeRoot )
                         {
                             string_view rest;
-                            if ( otherRoot.size() > ownRoot.size() && PathText::tryStripFolderPrefix( otherPath, PathText::normalizeSeparators( ownRoot ), rest ) )
+                            if ( otherRoot.size() > ownRoot.size() && PathUtil::tryStripFolderPrefix( otherPath, PathUtil::normalizeSeparators( ownRoot ), rest ) )
                                 listNested.push_back( otherPath );
                         }
                     }
@@ -537,11 +537,11 @@ namespace sw
                         string relative;
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
-                        relative           = PathText::normalizeSeparators( relative );
+                        relative           = PathUtil::normalizeSeparators( relative );
                         const bool bNested = ContainerUtil::containsIf( listNestedRoot, [&relative]( const string& nestedRoot )
                         {
                             string_view rest;
-                            return PathText::tryStripFolderPrefix( relative, nestedRoot, rest );
+                            return PathUtil::tryStripFolderPrefix( relative, nestedRoot, rest );
                         } );
                         if ( bNested )
                             continue;
@@ -621,13 +621,13 @@ namespace sw
 
         const string localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
         // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
-        LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathText::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
+        LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {
             for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() ) )
             {
-                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( packDomain, localizationFolder ) ) );
+                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathUtil::joinPath( packDomain, localizationFolder ) ) );
             }
         }
         else

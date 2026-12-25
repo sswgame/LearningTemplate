@@ -10,7 +10,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"

@@ -58,11 +58,11 @@ namespace sw
     };
 
     /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( UIScreenSwitchRegistrar, UIScreenSwitchRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( UIScreenSwitchAutoRegister, UIScreenSwitchRegistration );
 } // namespace sw
 
 /**
  * @brief 화면 스위치를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @details Shipping 은 Engine 을 통째로 링크하므로(`sw_link_whole_archive_internal`) 등록자가 링크에서 빠지지 않는다.
  */
-#define SW_UI_SCREEN_SWITCH( id, pName, order, pFunction ) SW_STATIC_REGISTRATION( uiScreenSwitch, ::sw::UIScreenSwitchRegistration, ::sw::UIScreenSwitchRegistrar, id, pName, order, pFunction )
+#define SW_UI_SCREEN_SWITCH( id, pName, order, pFunction ) SW_STATIC_REGISTRATION( uiScreenSwitch, ::sw::UIScreenSwitchRegistration, ::sw::UIScreenSwitchAutoRegister, id, pName, order, pFunction )

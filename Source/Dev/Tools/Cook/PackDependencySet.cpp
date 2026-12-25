@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -275,7 +275,7 @@ namespace sw
                 {
                     for ( const string& root : _graph.getFiles()._listCodeRoot )
                     {
-                        resolve( PathText::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogDependency::Whole );
+                        resolve( PathUtil::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogDependency::Whole );
                     }
                     return static_cast<uint32>( _graph.getFiles()._listCodeRoot.size() );
                 }
@@ -285,7 +285,7 @@ namespace sw
                 {
                     for ( const string& root : _graph.getFiles()._listConfigRoot )
                     {
-                        resolve( PathText::normalizePath( root ).str(), "EngineConfig", "_listRenderPipeline", PackCatalogDependency::Whole );
+                        resolve( PathUtil::normalizePath( root ).str(), "EngineConfig", "_listRenderPipeline", PackCatalogDependency::Whole );
                     }
                     return static_cast<uint32>( _graph.getFiles()._listConfigRoot.size() );
                 }
@@ -397,7 +397,7 @@ namespace sw
                 };
 
                 /** @brief 팩 @p packRoot 의 매니페스트 에셋 id 입니다(쿠킹 입력의 정규화한 id). */
-                static string makeManifestID( string_view packRoot ) { return PathText::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str(); }
+                static string makeManifestID( string_view packRoot ) { return PathUtil::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str(); }
 
                 /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽기만 합니다(담지 않는다). 팩 목록(`ContentPackList::loadWith`)이 쓴다. */
                 expected<ContentPackManifest> readManifest( string_view packRoot ) const
@@ -468,7 +468,7 @@ namespace sw
                     const bool       bFound  = entry._guid.has_value() && _graph.getSource().tryGetAssetID( *entry._guid, guidAssetID );
                     expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, bFound ? optional<string>{ std::move( guidAssetID ) } : nullopt );
                     if ( assetID.has_value() )
-                        return PathText::normalizePath( PathText::trimTrailingSlashes( *assetID ) ).str();
+                        return PathUtil::normalizePath( PathUtil::trimTrailingSlashes( *assetID ) ).str();
                     SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
                     _bFailed = SW_TRUE;
                     return {};
@@ -787,7 +787,7 @@ namespace sw
         AssetCompanionRule::appendCompanionPaths( assetID, listCompanion );
         for ( const string& companion : listCompanion )
         {
-            string normalized = PathText::normalizePath( companion ).str();
+            string normalized = PathUtil::normalizePath( companion ).str();
             if ( ContainerUtil::contains( _files._uniquePackable, normalized ) )
                 outFile._listCompanion.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
         }
@@ -971,7 +971,7 @@ namespace sw
 
     string PackStagedSelection::makeStemKey( string_view assetID )
     {
-        const string_view                        fileName = PathText::getFileNamePart( assetID );
+        const string_view                        fileName = PathUtil::getFileNamePart( assetID );
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fileName.size() ), fileName.substr( 0, fileName.find( '.' ) ) );
         return builder.toString();

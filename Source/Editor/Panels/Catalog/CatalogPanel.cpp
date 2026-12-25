@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Catalog/CatalogPanel.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -148,7 +148,7 @@ namespace sw::editor
     {
         const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
-        const string_view                        fileName  = PathText::getFileNamePart( file._assetID );
+        const string_view                        fileName  = PathUtil::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;
         label.appendFormat( "%###%#", fileName, file._assetID );
         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )

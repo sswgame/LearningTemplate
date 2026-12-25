@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {

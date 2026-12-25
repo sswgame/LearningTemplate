@@ -112,13 +112,13 @@ namespace sw
 namespace sw::generated
 {
     /**
-     * @brief 생성 코드가 타입마다 특수화하는 등록기입니다. 선언만 여기 있고 정의는 .gen.cpp 가 냅니다.
-     * @details 등록기는 `offsetof( Foo, <private 멤버> )` 로 private 멤버를 만지므로 friend 여야 합니다.
-     *          등록기를 타입으로 특수화되는 템플릿으로 두면 타입마다 이름을 만들 필요가 없어
+     * @brief 생성 코드가 타입마다 특수화하는 서술자 공급자입니다(`getDesc` 가 상수 서술자를 돌려준다). 선언만 여기 있고 정의는 .gen.cpp 가 냅니다.
+     * @details 공급자는 `offsetof( Foo, <private 멤버> )` 로 private 멤버를 만지므로 friend 여야 합니다.
+     *          공급자를 타입으로 특수화되는 템플릿으로 두면 타입마다 이름을 만들 필요가 없어
      *          `template <typename> friend struct` 한 줄로 REFLECT_BODY() 안에 접힙니다(전방 선언도 필요 없습니다).
      */
     template <typename T>
-    struct Registrar;
+    struct DescProvider;
 
     /** @brief 생성 코드의 `revealHiddenEnum` 이 돌려주는 값입니다. 형식 이름만 나릅니다. */
     template <typename T>
@@ -176,7 +176,7 @@ namespace sw::generated
      */
     #define SW_REFLECT_BODY_MARK( Specifier )                                                                                           \
         template <typename>                                                                                                             \
-        friend struct ::sw::generated::Registrar;                                                                                       \
+        friend struct ::sw::generated::DescProvider;                                                                                    \
         template <typename>                                                                                                             \
         friend struct ::sw::ReflectAccess;                                                                                              \
         void                         __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) ); \
@@ -206,7 +206,7 @@ namespace sw::generated
      */
     #define SW_REFLECT_BODY_()                                                                       \
         template <typename>                                                                          \
-        friend struct ::sw::generated::Registrar;                                                    \
+        friend struct ::sw::generated::DescProvider;                                                 \
         template <typename>                                                                          \
         friend struct ::sw::ReflectAccess;                                                           \
         static const ::sw::TypeInfo* StaticType()                                                    \

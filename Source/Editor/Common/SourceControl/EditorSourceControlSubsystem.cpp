@@ -105,7 +105,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorSourceControlLockCount, "Editor.SourceControlLockCount", "File locks in the last lock listing", &EditorSourceControlSubsystemInternal::tryGetLockCount, Simulation );
 
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
-        : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
+        : _repositoryRoot{ PathUtil::normalizeSeparators( repositoryRoot ) }
         , _pProvider{ BasicSourceControlProvider::createNoneProvider() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
@@ -189,7 +189,7 @@ namespace sw::editor
         _mapLockIndex.clear();
         for ( uint32 index = 0; index < _listLock.size(); ++index )
         {
-            _mapLockIndex.emplace( PathText::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
+            _mapLockIndex.emplace( PathUtil::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
         }
     }
 
@@ -435,7 +435,7 @@ namespace sw::editor
         if ( repositoryPath.empty() )
             return nullptr;
         // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다. 파일 행마다 프레임마다 부르므로 색인으로 찾는다.
-        const auto itLock = _mapLockIndex.find( PathText::makeComparableDiskPath( repositoryPath ).str() );
+        const auto itLock = _mapLockIndex.find( PathUtil::makeComparableDiskPath( repositoryPath ).str() );
         return itLock != _mapLockIndex.end() ? &_listLock[itLock->second] : nullptr;
     }
 
@@ -455,7 +455,7 @@ namespace sw::editor
             return {};
         // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
         string relative;
-        if ( PathText::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
+        if ( PathUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
             return {};
         return relative;
     }

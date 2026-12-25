@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 
 #include "Core/String/StringBuilder.h"
 
@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    StrictRead::StrictRead( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing )
+    StrictReadResult::StrictReadResult( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing )
         : _pTypeInfo{ &typeInfo }
         , _listOrphan{ std::move( listOrphan ) }
         , _listMissing{ std::move( listMissing ) }
@@ -16,12 +16,12 @@ namespace sw
     {
     }
 
-    bool StrictRead::isRead() const noexcept
+    bool StrictReadResult::isRead() const noexcept
     {
         return _result == SerializeReadResult::Read && _listOrphan.empty() && _listMissing.empty();
     }
 
-    bool StrictRead::report( const string_view sourceName ) const
+    bool StrictReadResult::report( const string_view sourceName ) const
     {
         const utf8* const pTypeName = _pTypeInfo->_name.c_str();
         if ( _result == SerializeReadResult::NotParsed )
@@ -42,14 +42,14 @@ namespace sw
         return isRead();
     }
 
-    SerializeReadResult StrictRead::reportResult( const string_view sourceName ) const
+    SerializeReadResult StrictReadResult::reportResult( const string_view sourceName ) const
     {
         if ( report( sourceName.empty() ? string_view( _pTypeInfo->_name.c_str() ) : sourceName ) )
             return SerializeReadResult::Read;
         return _result == SerializeReadResult::NotParsed ? SerializeReadResult::NotParsed : SerializeReadResult::Rejected;
     }
 
-    string StrictRead::describe() const
+    string StrictReadResult::describe() const
     {
         if ( _result == SerializeReadResult::NotParsed )
             return string( "not a readable document" );

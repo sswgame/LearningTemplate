@@ -298,6 +298,6 @@ namespace sw::editor
     namespace
     {
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimulationGameRegistrar s_sequenceNetSimulationRegistrar{ SequenceNetSimulationGame::kName, &SequenceNetSimulationGame::create };
+        const NetSimulationGameAutoRegister s_sequenceNetSimulationAutoRegister{ SequenceNetSimulationGame::kName, &SequenceNetSimulationGame::create };
     } // namespace
 } // namespace sw::editor

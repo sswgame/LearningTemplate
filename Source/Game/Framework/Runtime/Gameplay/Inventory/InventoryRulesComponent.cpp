@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<InventoryRulesComponent> s_inventoryRulesStateRegistration{ "InventoryRulesComponent" };
+        const StatefulComponentAutoRegister<InventoryRulesComponent> s_inventoryRulesStateRegistration{ "InventoryRulesComponent" };
     } // namespace
 
     InventoryRulesComponent::InventoryRulesComponent( GameObject& owner )

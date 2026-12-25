@@ -28,7 +28,7 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
@@ -52,7 +52,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
+        const StatefulComponentAutoRegister<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
     } // namespace
 
     TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )

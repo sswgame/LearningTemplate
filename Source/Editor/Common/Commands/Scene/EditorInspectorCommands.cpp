@@ -160,7 +160,7 @@ namespace sw::editor
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
         // 연 문서가 없으므로 기준은 인스턴스가 나온 판이다. 지금 디스크를 기준으로 뜨면 밖에서 바뀐 내용을 옛 인스턴스가 말없이 덮는다.
-        const bool   bInstanceOfPrefab = PathText::isSameAssetID( pWorkspace->findPrefabPath( pObject ), assetID.view() );
+        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( pWorkspace->findPrefabPath( pObject ), assetID.view() );
         const uint64 sourceHash        = bInstanceOfPrefab ? EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject ) : 0;
         if ( sourceHash == 0 && AssetWriter::validateCreate( *filePath ) == false )
             return false; // 판을 모르는 채 이미 있는 프리팹을 덮지 않는다(이유는 문이 알렸다)
@@ -232,7 +232,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem& workspace = *pWorkspace;
         GameObjectManager*        pManager  = pObject->getMutableManager();
         // 적용한 인스턴스는 이제 쓴 판과 같은 내용이다. 쓴 글을 다시 읽지 못했으면 옛 판으로 남아 다음 적용이 거절하고 묻는다.
-        const bool   bInstanceOfPrefab = PathText::isSameAssetID( workspace.findPrefabPath( pObject ), prefabPath );
+        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( workspace.findPrefabPath( pObject ), prefabPath );
         const uint64 appliedSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
         const uint64 newSourceHash     = bCanRedo ? ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( newFileText.data() ), newFileText.size() ) : 0;
         const bool   bAdvanceApplied   = bInstanceOfPrefab && bCanRedo;
@@ -247,7 +247,7 @@ namespace sw::editor
                 if ( bNotOtherLiveObject )
                     return;
                 const string_view otherPrefab = workspace.findPrefabPath( pOther );
-                if ( otherPrefab.empty() == false && PathText::isSameAssetID( otherPrefab, prefabPath ) ) // 프리팹 경로는 에셋 id 다
+                if ( otherPrefab.empty() == false && PathUtil::isSameAssetID( otherPrefab, prefabPath ) ) // 프리팹 경로는 에셋 id 다
                     listInstance.push_back( pOther );
             } );
         }

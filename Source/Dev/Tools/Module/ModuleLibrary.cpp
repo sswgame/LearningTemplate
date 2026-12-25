@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/EngineABIDigest.h"
@@ -23,7 +23,7 @@ namespace sw
     {
     }
 
-    ModuleLibrary::ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleRegistrarHeads& heads )
+    ModuleLibrary::ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleAutoRegisterHeads& heads )
         : _name{ moduleName }
         , _library{ std::move( library ) }
         , _heads{ heads }
@@ -46,7 +46,7 @@ namespace sw
         , _bKeepLoaded{ other._bKeepLoaded }
         , _reserved{ 0 }
     {
-        other._heads            = engine::ModuleRegistrarHeads{};
+        other._heads            = engine::ModuleAutoRegisterHeads{};
         other._bTypesRegistered = SW_FALSE;
         other._bKeepLoaded      = SW_FALSE;
     }
@@ -61,7 +61,7 @@ namespace sw
             _heads                  = other._heads;
             _bTypesRegistered       = other._bTypesRegistered;
             _bKeepLoaded            = other._bKeepLoaded;
-            other._heads            = engine::ModuleRegistrarHeads{};
+            other._heads            = engine::ModuleAutoRegisterHeads{};
             other._bTypesRegistered = SW_FALSE;
             other._bKeepLoaded      = SW_FALSE;
         }
@@ -83,8 +83,8 @@ namespace sw
     {
         if ( libraryPath.empty() )
             return ModuleLibrary{};
-        const engine::ModuleRegistrarHeads previousHeads = engine::ModuleRegistrationUtil::peekGlobalRegistrarHeads();
-        DynamicLibrary                     library;
+        const engine::ModuleAutoRegisterHeads previousHeads = engine::ModuleRegistrationUtil::peekGlobalAutoRegisterHeads();
+        DynamicLibrary                        library;
         {
             // 이 구간에서 도는 정적 등록자는 사슬에 달려 `registerTypes` 가 붙인다(`ScopedModuleLibraryLoad`).
             const ScopedModuleLibraryLoad imageLoadScope;
@@ -93,13 +93,13 @@ namespace sw
         if ( library.isValid() == false )
         {
             // 초기화 도중 실패한 이미지가 단 등록자는 이미지와 함께 사라졌다. 머리를 되돌려 다음 라이브러리가 걷지 않게 한다.
-            engine::ModuleRegistrationUtil::setGlobalRegistrarHeads( previousHeads );
+            engine::ModuleRegistrationUtil::setGlobalAutoRegisterHeads( previousHeads );
             return ModuleLibrary{};
         }
         // 로드하는 순간 이 라이브러리의 정적 등록자가 전역 머리에 매달린다. 떼어 두어야 다음 라이브러리가 제 것만 단다(실패해도 남기지 않는다).
-        const engine::ModuleRegistrarHeads heads = engine::ModuleRegistrationUtil::peekGlobalRegistrarHeads();
-        engine::ModuleRegistrationUtil::setGlobalRegistrarHeads( engine::ModuleRegistrarHeads{} );
-        const bool bUsable = engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && engine::ModuleRegistrationUtil::verifyModuleRegistrars( moduleName, heads );
+        const engine::ModuleAutoRegisterHeads heads = engine::ModuleRegistrationUtil::peekGlobalAutoRegisterHeads();
+        engine::ModuleRegistrationUtil::setGlobalAutoRegisterHeads( engine::ModuleAutoRegisterHeads{} );
+        const bool bUsable = engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames( moduleName, heads );
         if ( bUsable == false )
             return ModuleLibrary{}; // 대조가 이유를 남겼다. 등록하지 않은 라이브러리는 소멸이 내린다
         return ModuleLibrary{ moduleName, std::move( library ), heads };
@@ -128,7 +128,7 @@ namespace sw
 
     void ModuleLibrary::unload()
     {
-        _heads = engine::ModuleRegistrarHeads{};
+        _heads = engine::ModuleAutoRegisterHeads{};
         if ( _library.isValid() == false )
             return;
         const bool bRegistrationOrphaned = _bTypesRegistered == SW_TRUE && engine::isEveryEngineSubsystemBound() == false;
@@ -146,7 +146,7 @@ namespace sw
     DynamicLibrary ModuleLibrary::releaseLibrary()
     {
         SW_ASSERT( _bTypesRegistered == SW_FALSE );
-        _heads       = engine::ModuleRegistrarHeads{};
+        _heads       = engine::ModuleAutoRegisterHeads{};
         _bKeepLoaded = SW_FALSE;
         return std::move( _library );
     }

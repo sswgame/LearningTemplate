@@ -576,7 +576,7 @@ namespace sw
         T* addComponentWithLocalID( bool bFreezeLocalID, Args&&... args );
         /**
          * @brief @p pOwner(`GameObject*`)에 T 를 기본 생성해 붙이고 그 `Component*` 를 돌려줍니다. @p pOwner 가 nullptr 이면 nullptr 입니다.
-         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 등록기(`generated::Registrar`, `REFLECT_BODY()` 의 friend)만 부른다.
+         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 서술자 공급자(`generated::DescProvider`, `REFLECT_BODY()` 의 friend)만 부른다.
          *          게임 코드는 `addComponent<T>`, 이름으로 붙이는 쪽은 `GameObjectManager::addComponentByName` 을 쓴다(언리얼 `UClass` 의 생성 칸도 엔진만 부른다).
          *          이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다. 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
          */

@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -287,7 +287,7 @@ namespace sw
             if ( pActive == nullptr )
                 return true; // 게임이 기동하며 연 씬이 아직 서는 중이다 — 선 뒤에 그 씬인지 본다
             // 색인이 푼 경로(`guid:` 로 적은 `<Launch>`)와 씬이 든 경로는 철자(대소문자 · 구분자)가 다를 수 있다.
-            if ( PathText::isSameAssetID( pActive->getSourcePath(), _startScenePath ) )
+            if ( PathUtil::isSameAssetID( pActive->getSourcePath(), _startScenePath ) )
             {
                 _startScenePath.clear();
                 return false;
@@ -1394,7 +1394,7 @@ namespace sw
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
     {
-        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputFolder.join( file );
+        return PathUtil::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputFolder.join( file );
     }
 
     void AutomationRunner::endRun()

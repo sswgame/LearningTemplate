@@ -174,7 +174,7 @@ namespace sw
     };
 
     /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CommandletRegistrar, CommandletRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CommandletAutoRegister, CommandletRegistration );
 } // namespace sw
 
 /**
@@ -184,6 +184,6 @@ namespace sw
  * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
  * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                         \
-    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                            \
+    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletAutoRegister, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
                             ::sw::CommandletContent::content, pIsRequested, pRun )

@@ -63,7 +63,7 @@ namespace sw
                     string relative;
                     if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
                         continue; // 복사가 그 파일에서 오류로 멈춘다
-                    const string              sourceID = PathText::joinPath( folder._sourceID, PathText::normalizeSeparators( relative ) );
+                    const string              sourceID = PathUtil::joinPath( folder._sourceID, PathUtil::normalizeSeparators( relative ) );
                     const optional<AssetGUID> guid     = rules.readIdentity( sourceFile, sourceID );
                     if ( guid.has_value() == false )
                         continue;
@@ -83,7 +83,7 @@ namespace sw
                                 outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outListIdentity.push_back( AssetIndexEntry{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( AssetIndexEntry{ copy, PathUtil::joinPath( folder._scratchID, PathUtil::normalizeSeparators( relative ) ) } );
                 }
             }
 
@@ -134,7 +134,7 @@ namespace sw
             return {};
         const string_view path = target.getPath().str();
         // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
-        if ( PathText::hasParentComponent( path ) )
+        if ( PathUtil::hasParentComponent( path ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
         // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
         // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.

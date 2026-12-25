@@ -120,7 +120,7 @@ namespace sw
             const EngineSubsystemSlotRegistration* _pNext;                       ///< 목록의 다음(먼저 단 쪽)
 
             EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                             Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 사슬에 다는 일뿐이다(`StaticRegistrarSite`)
+                                             Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 사슬에 다는 일뿐이다(`StaticAutoRegisterSite`)
             EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
             EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
 

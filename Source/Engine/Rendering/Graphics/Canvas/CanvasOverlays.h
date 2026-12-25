@@ -113,9 +113,9 @@ namespace sw
     };
 
     /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CanvasOverlayRegistrar, CanvasOverlayRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CanvasOverlayAutoRegister, CanvasOverlayRegistration );
 } // namespace sw
 
 /** @brief 캔버스 겹치기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_CANVAS_OVERLAY( id, pName, order, layer, pFunction ) \
-    SW_STATIC_REGISTRATION( canvasOverlay, ::sw::CanvasOverlayRegistration, ::sw::CanvasOverlayRegistrar, id, pName, order, layer, pFunction )
+    SW_STATIC_REGISTRATION( canvasOverlay, ::sw::CanvasOverlayRegistration, ::sw::CanvasOverlayAutoRegister, id, pName, order, layer, pFunction )

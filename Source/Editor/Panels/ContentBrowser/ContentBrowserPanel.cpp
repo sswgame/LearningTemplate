@@ -653,7 +653,7 @@ namespace sw::editor
 
         const AbsolutePath&     pendingDeleteAbs = _model.getPendingDeletePath();
         const EditorAssetIndex& referenceIndex   = ContentBrowserViewModel::getReferenceIndex();
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveToRecycleBin", TextArgumentList().addText( "file", PathText::getFileNamePart( pendingDeleteAbs.str() ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveToRecycleBin", TextArgumentList().addText( "file", PathUtil::getFileNamePart( pendingDeleteAbs.str() ) ) ).c_str() );
         // 지우기 전에 이 에셋을 쓰는 곳을 보여 준다. 언리얼의 Delete Assets 대화상자가 보여 주는 참조 수와 같다.
         if ( referenceIndex.isReady() )
         {
@@ -1140,7 +1140,7 @@ namespace sw::editor
             {
                 for ( const AbsolutePath& child : listChild )
                 {
-                    drawFolderTreeNode( child, PathText::getFileNamePart( child.str() ), depth + 1 );
+                    drawFolderTreeNode( child, PathUtil::getFileNamePart( child.str() ), depth + 1 );
                 }
             }
         }
@@ -1369,7 +1369,7 @@ namespace sw::editor
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                            const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathText::isSameAssetID( entry._relativePath, _syncedAssetID );
+                            const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathUtil::isSameAssetID( entry._relativePath, _syncedAssetID );
                             if ( bSyncedAsset )
                             {
                                 constexpr EditorPx kSelectionOutline{ 2.0f };

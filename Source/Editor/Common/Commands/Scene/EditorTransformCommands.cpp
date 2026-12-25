@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -165,7 +165,7 @@ namespace sw::editor
 
     string EditorTransformCommands::makeComponentPresetFileName( const Component* pComp, string_view presetName )
     {
-        if ( pComp == nullptr || PathText::isPlainFileName( presetName ) == false )
+        if ( pComp == nullptr || PathUtil::isPlainFileName( presetName ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, kComponentPresetSuffix );
@@ -176,7 +176,7 @@ namespace sw::editor
     {
         if ( pComp == nullptr )
             return {};
-        const string                             fileName{ PathText::getFileNamePart( presetFilePath ) };
+        const string                             fileName{ PathUtil::getFileNamePart( presetFilePath ) };
         StringBuilder<constant::buffer::kMax128> prefix;
         prefix.appendFormat( "%#_", pComp->getTypeName().c_str() );
         const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, kComponentPresetSuffix, TextCase::IgnoreCase ) == false ||
@@ -188,7 +188,7 @@ namespace sw::editor
 
     AssetWriteResult EditorTransformCommands::saveComponentPreset( const Component* pComp, string_view presetName )
     {
-        if ( PathText::isPlainFileName( presetName ) == false )
+        if ( PathUtil::isPlainFileName( presetName ) == false )
         {
             SW_LOG_WARNING_ID( "EditorTransformCommands.PresetNameNotFileName", "Component preset name '%#' must be a file name without a path character", presetName );
             return AssetWriteResult::Refused;

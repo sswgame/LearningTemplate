@@ -7,7 +7,7 @@
 // EXPECT-META: { Target::Property, Field::Tooltip, "_health", "Hit points" }
 // EXPECT-META: { Target::Property, Field::UIMaxRange, "_health", nullptr, nullptr, 50.0f }
 // EXPECT-META: { Target::Property, Field::InspectorExtension, "_health" }
-// EXPECT-META: TypeEditorMetadataRegistrar
+// EXPECT-META: TypeEditorMetadataAutoRegister
 // EXPECT-TYPE: sw::fixture::EditorMetadataSplitRecord
 #pragma once
 #include "Core/Base/TypeAliases.h"

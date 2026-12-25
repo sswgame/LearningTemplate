@@ -518,12 +518,12 @@ namespace sw::test
         }
     } // namespace
 
-    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept
-        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
+    TestCaseAutoRegister::TestCaseAutoRegister( const TestCaseRegistration* pRegistration ) noexcept
+        : StaticAutoRegister<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
     {
     }
 
-    TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
+    TestCaseEachAutoRegister::TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
                                                   const TestCaseParams& params ) noexcept
     {
         _listName.reserve( count );
@@ -551,13 +551,13 @@ namespace sw::test
         }
         for ( const TestCaseRegistration& registration : _listRegistration )
         {
-            _listRegistrar.push_back( make_unique<TestCaseRegistrar>( &registration ) );
+            _listAutoRegister.push_back( make_unique<TestCaseAutoRegister>( &registration ) );
         }
     }
 
-    TestCaseEachRegistrar::~TestCaseEachRegistrar()
+    TestCaseEachAutoRegister::~TestCaseEachAutoRegister()
     {
-        _listRegistrar.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
+        _listAutoRegister.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
     }
 
     void reportFailure( string_view message, SourceLocation location )

@@ -609,7 +609,7 @@ namespace sw::editor
         {
             string uniqueStem;
             string uniqueSuffix;
-            splitAssetName( PathText::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
+            splitAssetName( PathUtil::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
             StringBuilder<constant::buffer::kMax256> nameAttribute; // 파일에 쓰는 이름이라 자르지 않는다
             nameAttribute.appendFormat( "name=\"%#\"", uniqueStem );
             (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute.view() ); // 이름 속성이 없으면 템플릿 이름 그대로다
@@ -632,7 +632,7 @@ namespace sw::editor
         }
         string stem;
         string suffix;
-        splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
+        splitAssetName( PathUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 곁의 .meta 를 베끼지 않고 새 GUID 로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
         return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
@@ -684,9 +684,9 @@ namespace sw::editor
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
                 return false;
             }
-            if ( isValidAssetName( PathText::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
+            if ( isValidAssetName( PathUtil::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
             {
-                EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
+                EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathUtil::getFileNamePart( normalized._destinationAbs.str() ) );
                 return false;
             }
             if ( FileUtil::exists( normalized._destinationAbs ) || uniqueOldID.insert( oldID ).second == false )
@@ -904,12 +904,12 @@ namespace sw::editor
     expected<vector<EditorAssetMove>> EditorAssetFileCommands::collectFolderMoves( const AbsolutePath& sourceFolderAbs, const AbsolutePath& destinationParentAbs )
     {
         const AbsolutePath source      = sourceFolderAbs;
-        const AbsolutePath destination = destinationParentAbs.join( PathText::getFileNamePart( source.str() ) );
+        const AbsolutePath destination = destinationParentAbs.join( PathUtil::getFileNamePart( source.str() ) );
         if ( FileUtil::isFolder( source ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
-        if ( PathText::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathText::getFileNamePart( source.str() ) } );
+        if ( PathUtil::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
         vector<AbsolutePath> listFile;
@@ -921,7 +921,7 @@ namespace sw::editor
             listMove.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
         }
         if ( listMove.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", PathText::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
         return listMove;
     }
 
@@ -1020,7 +1020,7 @@ namespace sw::editor
             }
 
             // 에셋 id 는 소문자 규칙이라 파일 이름을 소문자로 담는다.
-            const string       fileName  = PathText::normalizePath( PathText::getFileNamePart( sourcePath.str() ) ).str();
+            const string       fileName  = PathUtil::normalizePath( PathUtil::getFileNamePart( sourcePath.str() ) ).str();
             const AbsolutePath plainPath = destinationFolderAbs.join( fileName );
             if ( sourcePath.isSamePath( plainPath ) )
             {
@@ -1031,7 +1031,7 @@ namespace sw::editor
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
             // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
-            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
+            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathUtil::getExtension( fileName ), FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
             if ( EditorAssetFileCommandsInternal::finishNewAsset( destinationPath, destinationPath.empty() == false && FileUtil::copyFile( sourcePath, destinationPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );
@@ -1049,7 +1049,7 @@ namespace sw::editor
         if ( absolutePath.empty() )
             return {};
 
-        const string path = PathText::normalizeSeparators( absolutePath );
+        const string path = PathUtil::normalizeSeparators( absolutePath );
         string       command;
 #if defined( SW_PLATFORM_WINDOWS )
         // explorer 는 백슬래시만 받는다. 슬래시를 주면 선택이 안 되고 내 문서를 연다.
@@ -1065,7 +1065,7 @@ namespace sw::editor
 #else
         // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
         StringBuilder<constant::buffer::kMax512> commandBuilder;
-        commandBuilder.appendFormat( "xdg-open \"%#\"", PathText::getFolderPart( path ) );
+        commandBuilder.appendFormat( "xdg-open \"%#\"", PathUtil::getFolderPart( path ) );
         command = commandBuilder.toString();
 #endif
         return command;
@@ -1083,7 +1083,7 @@ namespace sw::editor
         if ( record._bDryRun )
             return true;
         // 기다리지 않는다(Windows 는 셸 API, 리눅스는 분리 실행한 xdg-open). 알 수 있는 실패는 "열지 못했다" 뿐이다. `command` 는 기록 · 단언용 글이고 실행하지 않는다.
-        if ( Process::showInFileManager( PathText::normalizeSeparators( absolutePath ) ) == false )
+        if ( Process::showInFileManager( PathUtil::normalizeSeparators( absolutePath ) ) == false )
         {
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.FailedOpenFileExplorer", "Failed to open file explorer: %#", command.c_str() );
             return false;

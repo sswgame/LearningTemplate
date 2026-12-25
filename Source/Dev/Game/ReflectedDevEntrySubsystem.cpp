@@ -15,7 +15,7 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"

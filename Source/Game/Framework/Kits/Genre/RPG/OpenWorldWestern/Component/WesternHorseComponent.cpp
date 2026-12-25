@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
@@ -25,7 +25,7 @@ namespace sw
     namespace
     {
         /** @brief 말 상태(스태미나 · 유대)를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<WesternHorseComponent> s_horseStateRegistration{ "WesternHorseComponent" };
+        const StatefulComponentAutoRegister<WesternHorseComponent> s_horseStateRegistration{ "WesternHorseComponent" };
 
         /** @brief 말 사건을 한 줄 로그로 남깁니다(유대 단계 · 능력 · 지침 · 겁). */
         void logHorseEvent( const utf8* pHorseName, const WesternHorseEvent& horseEvent )

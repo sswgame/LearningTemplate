@@ -70,9 +70,9 @@ namespace sw::editor
     {
         if ( FileUtil::isFolder( sourceAbs ) )
             return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
-        const AbsolutePath destinationAbs = folderAbs.join( PathText::getFileNamePart( sourceAbs.str() ) );
+        const AbsolutePath destinationAbs = folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) );
         if ( destinationAbs.isSamePath( sourceAbs ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathText::getFileNamePart( sourceAbs.str() ) } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathUtil::getFileNamePart( sourceAbs.str() ) } );
         return vector<EditorAssetMove>{
             EditorAssetMove{ sourceAbs, destinationAbs }
         };
@@ -103,7 +103,7 @@ namespace sw::editor
         EditorAssetMovePlan            plan;
         if ( EditorAssetFileCommands::applyAssetMoves( listMove, inoutIndex, plan ) == false )
             return false; // 이유와 되돌림은 applyAssetMoves 가 알렸다
-        outDestinationAbs = bFolder ? folderAbs.join( PathText::getFileNamePart( sourceAbs.str() ) ) : listMove.front()._destinationAbs;
+        outDestinationAbs = bFolder ? folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) ) : listMove.front()._destinationAbs;
         if ( bFolder )
         {
             // 파일은 모두 옮겼다 — 빈 폴더 나무만 남았을 때만 지운다(`removeFolder` 는 재귀라, 그 사이 누가 넣은 파일이 있으면 지우지 않고 둔다)
@@ -113,7 +113,7 @@ namespace sw::editor
             if ( bRemoved == false )
             {
                 SW_LOG_WARNING_ID( "ContentBrowserFileActions.SourceFolderKept", "Moved every file of '%#' but kept the folder (not empty or could not be removed)",
-                                   PathText::getFileNamePart( sourceAbs.str() ) );
+                                   PathUtil::getFileNamePart( sourceAbs.str() ) );
             }
         }
         return true;
@@ -124,7 +124,7 @@ namespace sw::editor
         if ( absolutePath.empty() || FileUtil::isFolder( absolutePath ) )
             return false;
         string suffix;
-        EditorAssetFileCommands::splitAssetName( PathText::getFileNamePart( absolutePath.str() ), outStem, suffix );
+        EditorAssetFileCommands::splitAssetName( PathUtil::getFileNamePart( absolutePath.str() ), outStem, suffix );
         _renamingAbs = absolutePath;
         return true;
     }
@@ -151,9 +151,9 @@ namespace sw::editor
             return false;
         string stem;
         string suffix;
-        EditorAssetFileCommands::splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
+        EditorAssetFileCommands::splitAssetName( PathUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
         // 확장자는 그대로 둔다. 확장자까지 입력했으면 그것을 쓴다.
-        string fileName = PathText::normalizePath( newName ).str();
+        string fileName = PathUtil::normalizePath( newName ).str();
         if ( suffix.empty() == false && StringUtil::endsWith( fileName, suffix ) == false )
             fileName += suffix;
         outDestinationAbs = sourceAbs.getParent().join( fileName );

@@ -22,7 +22,7 @@ namespace sw
         {
             static bool isSpoolFile( string_view path )
             {
-                const string name{ PathText::getFileNamePart( path ) };
+                const string name{ PathUtil::getFileNamePart( path ) };
                 return StringUtil::startsWith( name, TelemetrySpool::kFilePrefix ) && StringUtil::endsWith( name, TelemetrySpool::kExtension );
             }
 

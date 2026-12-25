@@ -7,7 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -16,7 +16,7 @@ namespace sw
     namespace
     {
         /** @brief 굳힌 월드 조절점을 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentRegistrar<SplineComponent> s_splineComponentStateRegistration{ "SplineComponent" };
+        const StatefulComponentAutoRegister<SplineComponent> s_splineComponentStateRegistration{ "SplineComponent" };
     } // namespace
 
     SplineComponent::SplineComponent( GameObject& owner )

@@ -33,7 +33,7 @@ namespace sw
             }
         };
 
-        MonoAudioDecoder                   s_audioVoiceDecoder;
-        const IMonoAudioDecoder::Registrar s_audioVoiceDecoderRegistrar{ &s_audioVoiceDecoder };
+        MonoAudioDecoder                      s_audioVoiceDecoder;
+        const IMonoAudioDecoder::AutoRegister s_audioVoiceDecoderAutoRegister{ &s_audioVoiceDecoder };
     } // namespace
 } // namespace sw

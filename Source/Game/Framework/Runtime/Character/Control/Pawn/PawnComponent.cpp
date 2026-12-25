@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 
@@ -64,7 +64,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
+        const StatefulComponentAutoRegister<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
     } // namespace
 
     PawnComponent::PawnComponent( GameObject& owner )
@@ -146,6 +146,11 @@ namespace sw
     optional<int32> PawnComponent::findButton( const hashed_string& name ) const
     {
         return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
+    }
+
+    int32 PawnComponent::getButtonCount() const
+    {
+        return MathUtil::min( static_cast<int32>( _listButton.size() ), ControlIntent::kButtonCount );
     }
 
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )

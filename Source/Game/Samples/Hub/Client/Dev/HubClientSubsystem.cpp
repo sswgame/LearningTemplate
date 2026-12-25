@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -79,7 +79,7 @@ namespace sw
         [[nodiscard]] bool spawnOnStage()
         {
             const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
-            if ( pScene == nullptr || PathText::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
+            if ( pScene == nullptr || PathUtil::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
                 return false;
             const GameObjectManager* const pObjects = pScene->getObjectManager();
             if ( pObjects == nullptr || pObjects->hasBegunPlay() == false )

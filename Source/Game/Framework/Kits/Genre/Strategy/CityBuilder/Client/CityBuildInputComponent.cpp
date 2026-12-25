@@ -15,7 +15,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -27,7 +27,7 @@ namespace sw
     namespace
     {
         /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
-        const StatefulComponentRegistrar<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
+        const StatefulComponentAutoRegister<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
     } // namespace
 
     CityBuildInputComponent::CityBuildInputComponent( GameObject& owner )

@@ -33,7 +33,7 @@ namespace sw
             /** @brief 소스 절대 경로를 @p shadersDir 기준 소문자 상대 경로로 바꿉니다. 그 아래가 아니면 빈 글입니다. */
             static string makeRelativeKey( string_view absSourcePath, const string& shadersDir )
             {
-                const string norm = PathText::normalizeSeparators( absSourcePath );
+                const string norm = PathUtil::normalizeSeparators( absSourcePath );
                 if ( norm.size() <= shadersDir.size() + 1 )
                     return string{};
                 return StringUtil::toLower( norm.substr( shadersDir.size() + 1 ).c_str() );
@@ -134,7 +134,7 @@ namespace sw
 
     string ShaderSourceID::getStemLower() const
     {
-        return StringUtil::toLower( PathText::removeExtension( PathText::getFileNamePart( _id.view() ) ) );
+        return StringUtil::toLower( PathUtil::removeExtension( PathUtil::getFileNamePart( _id.view() ) ) );
     }
 
     optional<ShaderBinaryLocation> ShaderBinaryLocation::make( const ShaderSourceID& source, RHIBackend format )
@@ -147,13 +147,13 @@ namespace sw
 
     ShaderBinaryLocation ShaderBinaryLocation::makeForDomain( string_view domain, RHIBackend format )
     {
-        return makeUnderShadersFolder( PathText::joinPath( domain, constant::path::kShaderFolder ), format );
+        return makeUnderShadersFolder( PathUtil::joinPath( domain, constant::path::kShaderFolder ), format );
     }
 
     ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, RHIBackend format )
     {
         ShaderBinaryLocation location;
-        location._binFolder = PathText::joinPath( PathText::joinPath( shadersFolder, kBinFolder ), ShaderCooker::getSubfolderForFormat( format ) );
+        location._binFolder = PathUtil::joinPath( PathUtil::joinPath( shadersFolder, kBinFolder ), ShaderCooker::getSubfolderForFormat( format ) );
         return location;
     }
 
@@ -174,7 +174,7 @@ namespace sw
 
     AssetID ShaderBinaryLocation::makeFileID( string_view fileName ) const
     {
-        return AssetID{ PathText::joinPath( _binFolder, fileName ) };
+        return AssetID{ PathUtil::joinPath( _binFolder, fileName ) };
     }
 
     ShaderIncludeCache::ShaderIncludeCache()
@@ -272,7 +272,7 @@ namespace sw
         for ( const utf8* pDomain : constant::path::kArrSharedPack )
         {
             const string             domain{ pDomain };
-            const optional<DiskPath> folder = assetPaths.toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
+            const optional<DiskPath> folder = assetPaths.toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
             const bool               bFound = folder.has_value() && FileUtil::isFolder( *folder );
             // 엔진 헤더는 필수다. 공용 팩의 `shaders` 는 셰이더를 가진 때만 있다(git 은 빈 폴더를 두지 않는다) — 없으면 `#include` 뿌리가 아니다.
             if ( bFound == false && domain != constant::path::kEnginePack )
@@ -299,14 +299,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "Shader source file not found", source.str() } );
         const optional<DiskPath> shadersFolder = _pAssetPaths->toDiskPath( *shadersFolderID );
         const bool               bInsideFolder = shadersFolder.has_value() &&
-                                                 PathText::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
+                                                 PathUtil::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
         if ( bInsideFolder == false )
         {
             // 스탬프 키와 가림 검사는 소스가 자기 `shaders` 폴더 아래라는 데 기댄다 - 다른 자리로 풀린 소스(덮어쓴 도메인)를 고르지 않고 멈춘다.
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
         }
 
-        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathText::getFolderPart( sourceFile->str() ) );
+        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathUtil::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
         vector<DiskPath> listIncludeRoot{ *sourceDir };
@@ -319,7 +319,7 @@ namespace sw
 
     optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const
     {
-        const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
+        const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
         return folder.has_value() && FileUtil::isFolder( *folder ) ? folder : nullopt;
     }
 } // namespace sw

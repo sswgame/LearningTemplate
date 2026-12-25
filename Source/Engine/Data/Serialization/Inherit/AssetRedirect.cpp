@@ -109,6 +109,6 @@ namespace sw
 
     bool AssetRedirect::isTable( string_view assetID )
     {
-        return PathText::getFileNamePart( assetID ) == kFileName;
+        return PathUtil::getFileNamePart( assetID ) == kFileName;
     }
 } // namespace sw

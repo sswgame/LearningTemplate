@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -47,7 +47,7 @@ namespace sw::editor
     uint64 EditorDragPayload::registerAssetID( string_view assetID )
     {
         // 디스크 경로를 올리면 같은 에셋이 다른 id 가 된다.
-        SW_ASSERT( PathText::isAbsolutePath( assetID ) == false );
+        SW_ASSERT( PathUtil::isAbsolutePath( assetID ) == false );
         return registerName( EditorPayloadKind::Asset, assetID );
     }
 

@@ -25,7 +25,7 @@ namespace sw
         shared_ptr<const AssetIdentityRules> loadProjectIdentityRules()
         {
             shared_ptr<AssetIdentityRules> pLoaded = make_shared<AssetIdentityRules>();
-            if ( AssetIdentityProjectRules::load( EngineDefaultSettingsRegistrar::getProjectRoot(), *pLoaded ) == false )
+            if ( AssetIdentityProjectRules::load( EngineDefaultSettingsAutoRegister::getProjectRoot(), *pLoaded ) == false )
                 return nullptr;
             return pLoaded;
         }
@@ -42,22 +42,22 @@ namespace sw
         releaseAllDefaultSettings(); // 기동이 중간에 멈춰 종료를 부르지 않은 때도 칸을 비운다
     }
 
-    bool EngineDefaultAssetsSubsystem::loadDefaultSettings( string_view moduleName, const EngineDefaultSettingsRegistrar* pHead )
+    bool EngineDefaultAssetsSubsystem::loadDefaultSettings( string_view moduleName, const EngineDefaultSettingsAutoRegister* pHead )
     {
         bool bAllLoaded = true;
-        for ( const EngineDefaultSettingsRegistrar* pRegistrar = pHead; pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const EngineDefaultSettingsAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            if ( pRegistrar->_pIsNeeded != nullptr && pRegistrar->_pIsNeeded() == false )
+            if ( pAutoRegister->_pIsNeeded != nullptr && pAutoRegister->_pIsNeeded() == false )
                 continue; // 이 프로세스가 쓰지 않는 값이다. 칸이 비어 있어 부르면 멈춘다
-            shared_ptr<const void> pValue  = pRegistrar->_pLoad( *_defaultAssets );
-            Subscription           binding = pValue != nullptr ? pRegistrar->_slot.bind( pValue.get(), "Engine default settings" ) : Subscription{};
+            shared_ptr<const void> pValue  = pAutoRegister->_pLoad( *_defaultAssets );
+            Subscription           binding = pValue != nullptr ? pAutoRegister->_slot.bind( pValue.get(), "Engine default settings" ) : Subscription{};
             if ( binding.isActive() == false )
             {
                 SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine startup settings of '%#' could not be loaded (the reason is logged above)", moduleName );
                 bAllLoaded = false;
                 continue;
             }
-            _listLoadedSettings.push_back( LoadedSettings{ pRegistrar, std::move( pValue ), string{ moduleName }, std::move( binding ) } );
+            _listLoadedSettings.push_back( LoadedSettings{ pAutoRegister, std::move( pValue ), string{ moduleName }, std::move( binding ) } );
         }
         return bAllLoaded;
     }
@@ -80,7 +80,7 @@ namespace sw
 
     const AssetIdentityRules& EngineDefaultAssetsSubsystem::getIdentityRules() const
     {
-        return getSettings<EngineStartupSettings<AssetIdentityRules, &loadProjectIdentityRules, &EngineDefaultSettingsRegistrar::isSourceTree>>();
+        return getSettings<EngineStartupSettings<AssetIdentityRules, &loadProjectIdentityRules, &EngineDefaultSettingsAutoRegister::isSourceTree>>();
     }
 
     SubsystemInitResult EngineDefaultAssetsSubsystem::initializeSubsystem()
@@ -92,13 +92,13 @@ namespace sw
             SW_LOG_ERROR_ID( "EngineDefaultAssets.EngineDefaultAssetsCould", "Engine default assets could not be read - stopping startup" );
             return SubsystemInitResult::Failed;
         }
-        // 호스트 이미지의 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지)일 수 있다(`EngineDefaultSettingsRegistrar`).
+        // 호스트 이미지의 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지)일 수 있다(`EngineDefaultSettingsAutoRegister`).
         // 사슬을 걷어 비운다. 다음에 올리는 모듈 라이브러리는 제 등록자만 단다(`engine::ModuleRegistrationUtil::registerHostLibraryTypes` 가 이 머리를 남겨 두었다).
         releaseAllDefaultSettings();
-        if ( loadDefaultSettings( "Engine", EngineDefaultSettingsRegistrar::getChain().takeAll() ) == false )
+        if ( loadDefaultSettings( "Engine", EngineDefaultSettingsAutoRegister::getChain().takeAll() ) == false )
             return SubsystemInitResult::Failed;
         // 직렬화 · 현지화 폴더의 저장은 규칙 파일을 읽지 못한다(층 방향) - 읽은 값을 합성 상태에 넣어 준다. 패키지에는 규칙이 없고 에셋도 저장하지 않는다.
-        if ( EngineDefaultSettingsRegistrar::isSourceTree() )
+        if ( EngineDefaultSettingsAutoRegister::isSourceTree() )
             engine::getSubsystem<AssetComposition>().setIdentityRules( getIdentityRules() );
         // 문화권 표 · 시간대 표 · 엔진 문자열은 필수 칸이다 — 못 읽으면 숫자 · 날짜 형식과 설정 메뉴 글이 없으므로 기동을 멈춘다(이유는 각 읽기가 남긴다).
         LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();

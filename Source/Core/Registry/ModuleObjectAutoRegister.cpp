@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 
 namespace sw
 {
@@ -25,9 +25,9 @@ namespace sw
         return t_imageLoadDepth > 0;
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( ModuleObjectRegistrar::getChain, ModuleObjectRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( ModuleObjectAutoRegister::getChain, ModuleObjectAutoRegister )
 
-    ModuleObjectRegistrar::ModuleObjectRegistrar( ModuleObjectAttachTiming attachTiming ) noexcept
+    ModuleObjectAutoRegister::ModuleObjectAutoRegister( ModuleObjectAttachTiming attachTiming ) noexcept
         : _pNext{ attachTiming == ModuleObjectAttachTiming::Deferred ? getChain().pushFront( this ) : nullptr }
     {
     }

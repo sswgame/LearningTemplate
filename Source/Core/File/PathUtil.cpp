@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
@@ -19,32 +19,32 @@ namespace sw
         }
     } // namespace
 
-    void PathText::splitPath( string_view fullPath, string_view& outFolderPath, string_view& outFileName )
+    void PathUtil::splitPath( string_view fullPath, string_view& outFolderPath, string_view& outFileName )
     {
         const size_t nameStart = PathRules::findFileNameStart( fullPath );
         outFolderPath          = fullPath.substr( 0, nameStart );
         outFileName            = fullPath.substr( nameStart );
     }
 
-    string_view PathText::getFileNamePart( string_view fullPath )
+    string_view PathUtil::getFileNamePart( string_view fullPath )
     {
         return fullPath.substr( PathRules::findFileNameStart( fullPath ) );
     }
 
-    string_view PathText::getFolderPart( string_view fullPath )
+    string_view PathUtil::getFolderPart( string_view fullPath )
     {
         // 루트의 부모는 없다 — 위로 오르는 걸음(`FileWriteTarget::open` …)이 빈 글에서 멈춘다. 부모가 루트면 루트 구분자를 남긴다(`DiskPath::getParent` 와 한 규칙).
         const size_t parentLength = PathRules::findParentLength( fullPath );
         return parentLength == string_view::npos ? string_view{} : fullPath.substr( 0, parentLength );
     }
 
-    string_view PathText::getExtension( string_view fileName )
+    string_view PathUtil::getExtension( string_view fileName )
     {
         const size_t dot = PathRules::findExtensionDot( fileName );
         return dot == string_view::npos ? string_view{} : fileName.substr( dot );
     }
 
-    bool PathText::hasExtension( string_view fileName, string_view extension )
+    bool PathUtil::hasExtension( string_view fileName, string_view extension )
     {
         if ( extension.empty() || fileName.empty() )
             return false;
@@ -72,7 +72,7 @@ namespace sw
         return StringUtil::equals( actual, expected, TextCase::IgnoreCase );
     }
 
-    bool PathText::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
+    bool PathUtil::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
     {
         for ( string_view extension : listExtension )
         {
@@ -82,7 +82,7 @@ namespace sw
         return false;
     }
 
-    string PathText::replaceExtension( string_view fileName, string_view extension )
+    string PathUtil::replaceExtension( string_view fileName, string_view extension )
     {
         if ( fileName.empty() )
             return string( extension );
@@ -102,25 +102,25 @@ namespace sw
         return sb.toString();
     }
 
-    string_view PathText::removeExtension( string_view fileName )
+    string_view PathUtil::removeExtension( string_view fileName )
     {
         const size_t dot = PathRules::findExtensionDot( fileName );
         return dot == string_view::npos ? fileName : fileName.substr( 0, dot );
     }
 
-    bool PathText::isAbsolutePath( string_view path )
+    bool PathUtil::isAbsolutePath( string_view path )
     {
         return PathRules::hasDrivePrefix( path ) || ( path.empty() == false && CharUtil::isPathSeparator( path[0] ) );
     }
 
-    PathKey PathText::normalizePath( string_view path )
+    PathKey PathUtil::normalizePath( string_view path )
     {
         string outResult;
         normalizePathInto( path, outResult );
         return PathKey{ std::move( outResult ) };
     }
 
-    void PathText::normalizePathInto( string_view path, string& outPath )
+    void PathUtil::normalizePathInto( string_view path, string& outPath )
     {
         outPath.assign( path.data(), path.size() );
         for ( utf8& ch : outPath )
@@ -129,27 +129,27 @@ namespace sw
         }
     }
 
-    string PathText::normalizeSeparators( string_view path )
+    string PathUtil::normalizeSeparators( string_view path )
     {
         string outResult{ path };
         StringUtil::replaceChar( outResult, '\\', '/' );
         return outResult;
     }
 
-    string PathText::toNativeSeparators( string_view path )
+    string PathUtil::toNativeSeparators( string_view path )
     {
         string outResult{ path };
         StringUtil::replaceChar( outResult, PathRules::kNativeSeparator == '/' ? '\\' : '/', PathRules::kNativeSeparator );
         return outResult;
     }
 
-    bool PathText::isSameDiskPath( string_view lhs, string_view rhs )
+    bool PathUtil::isSameDiskPath( string_view lhs, string_view rhs )
     {
         // 접은 글 둘을 만들지 않고 글자마다 접어 견준다(반복문 · 프레임마다 부르는 호출처가 부를 때마다 할당 2 번을 냈다).
         return PathRules::isSameFoldedDiskText( PathRules::trimTrailingSlashes( lhs ), PathRules::trimTrailingSlashes( rhs ) );
     }
 
-    bool PathText::isSameDiskPath( const ComparableDiskPath& key, string_view path )
+    bool PathUtil::isSameDiskPath( const ComparableDiskPath& key, string_view path )
     {
         const string_view folded = key.view();
         const string_view text   = PathRules::trimTrailingSlashes( path );
@@ -163,7 +163,7 @@ namespace sw
         return true;
     }
 
-    bool PathText::isSameAssetID( string_view lhs, string_view rhs )
+    bool PathUtil::isSameAssetID( string_view lhs, string_view rhs )
     {
         if ( lhs.size() != rhs.size() )
             return false;
@@ -175,12 +175,12 @@ namespace sw
         return true;
     }
 
-    string PathText::trimTrailingSlashes( string_view path )
+    string PathUtil::trimTrailingSlashes( string_view path )
     {
         return string{ PathRules::trimTrailingSlashes( path ) };
     }
 
-    string PathText::joinPath( string_view root, string_view relative )
+    string PathUtil::joinPath( string_view root, string_view relative )
     {
         if ( root.empty() )
             return {};
@@ -207,7 +207,7 @@ namespace sw
         return result;
     }
 
-    bool PathText::hasParentComponent( string_view path )
+    bool PathUtil::hasParentComponent( string_view path )
     {
         bool bFound = false;
         PathRules::forEachComponent( path, [&bFound]( string_view component )
@@ -218,12 +218,12 @@ namespace sw
         return bFound;
     }
 
-    bool PathText::isPlainFileName( string_view name )
+    bool PathUtil::isPlainFileName( string_view name )
     {
         return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\:" ) == string_view::npos && name.find( '\0' ) == string_view::npos;
     }
 
-    bool PathText::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
+    bool PathUtil::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
     {
         if ( isPathUnderRoot( root, path, RootInclusion::ExcludeRoot ) == false )
             return false;
@@ -235,7 +235,7 @@ namespace sw
         return true;
     }
 
-    bool PathText::tryStripFolderPrefix( string_view key, string_view folderKey, string_view& outRest )
+    bool PathUtil::tryStripFolderPrefix( string_view key, string_view folderKey, string_view& outRest )
     {
         if ( key.size() < folderKey.size() || key.compare( 0, folderKey.size(), folderKey ) != 0 )
             return false;
@@ -250,7 +250,7 @@ namespace sw
         return true;
     }
 
-    bool PathText::isPathUnderRoot( string_view root, string_view path, RootInclusion inclusion )
+    bool PathUtil::isPathUnderRoot( string_view root, string_view path, RootInclusion inclusion )
     {
         if ( hasParentComponent( root ) || hasParentComponent( path ) )
             return false; // 글 비교라 `root/../x` 를 안으로 본다. 풀지 않고 거절한다(감사 C-18)
@@ -261,7 +261,7 @@ namespace sw
         return pathText.isAtOrUnderComponent( rootText ) && ( inclusion == RootInclusion::IncludeRoot || pathText != rootText );
     }
 
-    ComparableDiskPath PathText::makeComparableDiskPath( string_view path )
+    ComparableDiskPath PathUtil::makeComparableDiskPath( string_view path )
     {
         // 할당은 결과 하나다 — 끝 구분자를 뗀 뷰(두 구분자를 다 본다)를 한 번 복사하고 그 자리에서 접는다. 감시 디스패치가 사건마다 부른다.
         string text{ PathRules::trimTrailingSlashes( path ) };

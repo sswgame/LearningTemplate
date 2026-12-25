@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
@@ -11,13 +11,13 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -28,7 +28,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Foundation/Reflection/DescRegistrar.h"
+#include "Foundation/Reflection/DescAutoRegister.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -47,9 +47,9 @@ namespace sw
         }
 
         /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModulePhasePublishKey` 를 여기서만 낸다). */
-        struct ModulePhasePublisher : private KeyIssuer<ModulePhasePublishKey>
+        struct ModulePhasePublisher : private PassKeyAccess<ModulePhasePublishKey>
         {
-            static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( issueKey(), phase, moduleName ); }
+            static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( makeKey(), phase, moduleName ); }
         };
 
         /** @brief 모듈 이미지가 오르거나 내린 뒤 빌드 id 를 다시 적게 합니다. 크래시 처리기는 코어 범위라 바로 부르고, 기동 단계의 받는 쪽은 구독한다. */
@@ -75,47 +75,47 @@ namespace sw
         }
 
         /** @brief @p pHead 의 등록자 가운데 @p stage 차례인 것을 만든 순서(정적 초기화 순서)로 붙이고 @p moduleName 아래 기록합니다. */
-        void attachModuleObjects( string_view moduleName, ModuleObjectRegistrar* pHead, ModuleObjectAttachStage stage )
+        void attachModuleObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAttachStage stage )
         {
-            vector<ModuleObjectRegistrar*> listRegistrar;
-            for ( ModuleObjectRegistrar* pRegistrar = pHead; pRegistrar != nullptr; pRegistrar = pRegistrar->getNext() )
+            vector<ModuleObjectAutoRegister*> listAutoRegister;
+            for ( ModuleObjectAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
             {
-                if ( pRegistrar->getAttachStage() == stage )
-                    listRegistrar.push_back( pRegistrar );
+                if ( pAutoRegister->getAttachStage() == stage )
+                    listAutoRegister.push_back( pAutoRegister );
             }
-            if ( listRegistrar.empty() )
+            if ( listAutoRegister.empty() )
                 return;
-            vector<ModuleObjectRegistrar*>& listAttached = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
-            for ( size_t index = listRegistrar.size(); index > 0; --index )
+            vector<ModuleObjectAutoRegister*>& listAttached = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
+            for ( size_t index = listAutoRegister.size(); index > 0; --index )
             {
-                listRegistrar[index - 1]->attach( *engine::getEngineSubsystems() );
-                listAttached.push_back( listRegistrar[index - 1] );
+                listAutoRegister[index - 1]->attach( *engine::getEngineSubsystems() );
+                listAttached.push_back( listAutoRegister[index - 1] );
             }
         }
 
         /** @brief @p moduleName 아래 붙인 등록자 가운데 @p stage 차례인 것을 떼는 차례(`getDetachPass`)대로, 같은 차례 안에서는 붙인 역순으로 뗍니다. */
         void detachModuleObjects( string_view moduleName, ModuleObjectAttachStage stage )
         {
-            unordered_map<string, vector<ModuleObjectRegistrar*>>& mapRegistrar = getRegistrationHost().getAttachedObjects();
-            const auto                                             it           = ContainerUtil::find( mapRegistrar, moduleName );
-            if ( it == mapRegistrar.end() )
+            unordered_map<string, vector<ModuleObjectAutoRegister*>>& mapAutoRegister = getRegistrationHost().getAttachedObjects();
+            const auto                                                it              = ContainerUtil::find( mapAutoRegister, moduleName );
+            if ( it == mapAutoRegister.end() )
                 return;
-            vector<ModuleObjectRegistrar*> listAttached;
-            vector<ModuleObjectRegistrar*> listLeft;
-            for ( ModuleObjectRegistrar* const pRegistrar : it->second )
+            vector<ModuleObjectAutoRegister*> listAttached;
+            vector<ModuleObjectAutoRegister*> listLeft;
+            for ( ModuleObjectAutoRegister* const pAutoRegister : it->second )
             {
-                ( pRegistrar->getAttachStage() == stage ? listAttached : listLeft ).push_back( pRegistrar );
+                ( pAutoRegister->getAttachStage() == stage ? listAttached : listLeft ).push_back( pAutoRegister );
             }
             if ( listLeft.empty() )
-                mapRegistrar.erase( it );
+                mapAutoRegister.erase( it );
             else
                 it->second = std::move( listLeft );
             if ( listAttached.empty() )
                 return;
             uint32 lastPass{ 0 };
-            for ( const ModuleObjectRegistrar* pRegistrar : listAttached )
+            for ( const ModuleObjectAutoRegister* pAutoRegister : listAttached )
             {
-                lastPass = MathUtil::max( lastPass, pRegistrar->getDetachPass() );
+                lastPass = MathUtil::max( lastPass, pAutoRegister->getDetachPass() );
             }
             for ( uint32 pass = 0; pass <= lastPass; ++pass )
             {
@@ -143,15 +143,15 @@ namespace sw
 
     namespace engine
     {
-        bool ModuleRegistrationUtil::verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads )
+        bool ModuleRegistrationUtil::verifyModuleAutoRegisterNames( string_view moduleName, const ModuleAutoRegisterHeads& heads )
         {
             bool bMatched = true;
-            for ( const GlobalVariableRegistrar* pRegistrar = heads._pVariable; pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+            for ( const GlobalVariableAutoRegister* pAutoRegister = heads._pVariable; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
             {
-                if ( moduleName == pRegistrar->_desc._moduleName )
+                if ( moduleName == pAutoRegister->_desc._moduleName )
                     continue;
                 SW_LOG_ERROR_ID( "ModuleTypeRegistry.GlobalVariableBelongsModule", "Global variable %# belongs to module '%#' but was loaded with '%#' — load that module first (ModuleHotReloadManager::loadSharedModule)",
-                                 pRegistrar->_desc._name, pRegistrar->_desc._moduleName, moduleName );
+                                 pAutoRegister->_desc._name, pAutoRegister->_desc._moduleName, moduleName );
                 bMatched = false;
             }
             return bMatched;
@@ -165,43 +165,43 @@ namespace sw
             WithScenes ///< 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다
         };
         /** @brief 등록자를 차례로 올립니다. 기본 설정이나 모듈 서브시스템이 서지 못하면 그 뒤 단계를 하지 않고 false 다(실패는 각 단계가 로그로 남겼다). */
-        [[nodiscard]] static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync );
+        [[nodiscard]] static bool registerTypesFromHeads( string_view moduleName, const ModuleAutoRegisterHeads& heads, SceneSync sceneSync );
 
         bool ModuleRegistrationUtil::registerHostLibraryTypes()
         {
-            ModuleRegistrarHeads heads = ModuleRegistrationUtil::peekGlobalRegistrarHeads();
+            ModuleAutoRegisterHeads heads = ModuleRegistrationUtil::peekGlobalAutoRegisterHeads();
             // 기본 설정 등록자는 사슬에 남긴다. 엔진 기본 에셋을 읽은 뒤 `EngineDefaultAssetsSubsystem` 이 걷는다(리플렉션은 그보다 먼저 선다).
-            ModuleRegistrarHeads leftHeads{};
+            ModuleAutoRegisterHeads leftHeads{};
             leftHeads._pDefaultSettings = heads._pDefaultSettings;
             heads._pDefaultSettings     = nullptr;
-            ModuleRegistrationUtil::setGlobalRegistrarHeads( leftHeads );
+            ModuleRegistrationUtil::setGlobalAutoRegisterHeads( leftHeads );
             // 타입 머리 캐시 · 모듈 서브시스템 자리의 이름 — 호스트 라이브러리는 내리지 않는다. 씬 관리자는 아직 서지 않았다(초기화 의존 검사가 잡은 자리).
             return registerTypesFromHeads( "Engine", heads, SceneSync::None );
         }
 
-        ModuleRegistrarHeads ModuleRegistrationUtil::peekGlobalRegistrarHeads()
+        ModuleAutoRegisterHeads ModuleRegistrationUtil::peekGlobalAutoRegisterHeads()
         {
-            ModuleRegistrarHeads heads;
-            heads._pType            = TypeRegistrar::getChain().getHead();
-            heads._pEnum            = EnumRegistrar::getChain().getHead();
-            heads._pVariable        = GlobalVariableRegistrar::getChain().getHead();
-            heads._pObject          = ModuleObjectRegistrar::getChain().getHead();
-            heads._pSubsystem       = ModuleSubsystemRegistrar::getChain().getHead();
-            heads._pDefaultSettings = EngineDefaultSettingsRegistrar::getChain().getHead();
+            ModuleAutoRegisterHeads heads;
+            heads._pType            = TypeAutoRegister::getChain().getHead();
+            heads._pEnum            = EnumAutoRegister::getChain().getHead();
+            heads._pVariable        = GlobalVariableAutoRegister::getChain().getHead();
+            heads._pObject          = ModuleObjectAutoRegister::getChain().getHead();
+            heads._pSubsystem       = ModuleSubsystemAutoRegister::getChain().getHead();
+            heads._pDefaultSettings = EngineDefaultSettingsAutoRegister::getChain().getHead();
             return heads;
         }
 
-        void ModuleRegistrationUtil::setGlobalRegistrarHeads( const ModuleRegistrarHeads& heads )
+        void ModuleRegistrationUtil::setGlobalAutoRegisterHeads( const ModuleAutoRegisterHeads& heads )
         {
-            TypeRegistrar::getChain().resetHead( heads._pType );
-            EnumRegistrar::getChain().resetHead( heads._pEnum );
-            GlobalVariableRegistrar::getChain().resetHead( heads._pVariable );
-            ModuleObjectRegistrar::getChain().resetHead( heads._pObject );
-            ModuleSubsystemRegistrar::getChain().resetHead( heads._pSubsystem );
-            EngineDefaultSettingsRegistrar::getChain().resetHead( heads._pDefaultSettings );
+            TypeAutoRegister::getChain().resetHead( heads._pType );
+            EnumAutoRegister::getChain().resetHead( heads._pEnum );
+            GlobalVariableAutoRegister::getChain().resetHead( heads._pVariable );
+            ModuleObjectAutoRegister::getChain().resetHead( heads._pObject );
+            ModuleSubsystemAutoRegister::getChain().resetHead( heads._pSubsystem );
+            EngineDefaultSettingsAutoRegister::getChain().resetHead( heads._pDefaultSettings );
         }
 
-        bool ModuleRegistrationUtil::registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
+        bool ModuleRegistrationUtil::registerModuleTypes( string_view moduleName, const ModuleAutoRegisterHeads& heads )
         {
             if ( registerTypesFromHeads( moduleName, heads, SceneSync::WithScenes ) )
                 return true;
@@ -210,7 +210,7 @@ namespace sw
             return false;
         }
 
-        static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync )
+        static bool registerTypesFromHeads( string_view moduleName, const ModuleAutoRegisterHeads& heads, SceneSync sceneSync )
         {
             const ScopedMemoryTag memoryScope{ TypeRegistry::kSubsystemMemoryTag };
             // 모듈 이미지의 정적 등록 줄이 가장 먼저 붙는다. 타입 등록이 그 표(편집기 메타데이터)를 읽고, 서브시스템 초기화도 읽을 수 있다. 떼기는 타입을 걷은 뒤다.
@@ -221,8 +221,8 @@ namespace sw
                 getSubsystem<GlobalVariableManager>().registerPendingVariables( heads._pVariable );
             // 리로드로 같은 모듈이 다시 오면 머리가 비어 온다 — 캐시에 남은 것을 쓴다.
             const ModuleRegistrationHostSubsystem::HeadRecord merged    = getRegistrationHost().mergeHeads( moduleName, { heads._pType, heads._pEnum } );
-            TypeRegistrar* const                              pTypeHead = merged._pTypeHead;
-            EnumRegistrar* const                              pEnumHead = merged._pEnumHead;
+            TypeAutoRegister* const                           pTypeHead = merged._pTypeHead;
+            EnumAutoRegister* const                           pEnumHead = merged._pEnumHead;
 
             // 컴포넌트 생성 함수는 타입과 함께 오른다(`TypeInfo::_addComponent`) — 씬마다 팩토리 표를 다시 채울 일이 없다.
             // 등록은 바뀐 타입과 그 자손의 상속 캐시를 비우고 다시 짓는다 — 워커가 짓는 씬 로드가 그 캐시를 읽는 중이면 경합이다. 먼저 끝나기를 기다린다.
@@ -314,4 +314,4 @@ namespace sw
     } // namespace engine
 } // namespace sw
 
-#include "ModuleRegistrarHeads.cpp.gen.inl"
+#include "ModuleAutoRegisterHeads.cpp.gen.inl"

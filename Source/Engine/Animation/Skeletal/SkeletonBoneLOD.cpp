@@ -320,7 +320,7 @@ namespace sw
         if ( StringUtil::endsWith( boneLODPath, kExtension ) == false )
             return;
         const string_view                        stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
-        const string_view                        stem     = PathText::getFileNamePart( stemPath );
+        const string_view                        stem     = PathUtil::getFileNamePart( stemPath );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
         outImportedPath.assign( importedPath.view() ); // 임포트한 스켈레톤은 옆 폴더에 있다(`Skeleton::makeSidePath` 의 거꾸로)

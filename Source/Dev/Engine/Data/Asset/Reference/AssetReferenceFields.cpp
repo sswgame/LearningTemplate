@@ -150,7 +150,7 @@ namespace sw
 
     void AssetIDSet::addFile( string_view assetID )
     {
-        const string lowered = PathText::normalizePath( assetID ).str();
+        const string lowered = PathUtil::normalizePath( assetID ).str();
         // 이미 든 폴더에서 멈춘다(그 위 폴더들도 이미 들어 있다)
         PathRules::forEachAncestorFolder( lowered, [this]( string_view folder )
         { return _uniqueFolder.insert( string( folder ) ).second; } );
@@ -271,14 +271,14 @@ namespace sw
 
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const
     {
-        const string lowered = PathText::normalizePath( assetID ).str();
+        const string lowered = PathUtil::normalizePath( assetID ).str();
         return ContainerUtil::containsIf( _listTextExtension, [&lowered]( const string& extension )
         { return StringUtil::endsWith( lowered, extension ); } );
     }
 
     bool AssetReferenceFields::isReferrer( string_view assetID ) const
     {
-        const string lowered = PathText::normalizePath( assetID ).str();
+        const string lowered = PathUtil::normalizePath( assetID ).str();
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false )
             return false;
@@ -289,8 +289,8 @@ namespace sw
     bool AssetReferenceFields::isGeneratedReferrerName( string_view assetID ) const
     {
         // 임포터가 쓴 글(머티리얼 · 프리팹)은 그 원본 종류가 `_bGeneratedReferrers` 면 훑지 않는다 — 참조를 맞추는 것은 임포터의 몫이다.
-        const string      lowered  = PathText::normalizePath( assetID ).str();
-        const string_view fileName = PathText::getFileNamePart( lowered );
+        const string      lowered  = PathUtil::normalizePath( assetID ).str();
+        const string_view fileName = PathUtil::getFileNamePart( lowered );
         return ContainerUtil::containsIf( _identityRules._listImportedFolder, [fileName]( const AssetImportedFolder& folder )
         {
             return folder._bGeneratedReferrers && ContainerUtil::containsIf( folder._listOutputSuffix, [fileName]( const string& suffix )
@@ -412,7 +412,7 @@ namespace sw
             // 임포트 원본의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
             // 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
-            const string      normalized  = PathText::normalizePath( value ).str();
+            const string      normalized  = PathUtil::normalizePath( value ).str();
             const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) == ContentRootKind::Source;
             const bool        bDomainPath = AssetPaths::startsWithDomain( normalized, _listDomain ) && AssetPaths::isSearchDomain( normalized ) == false;
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || bDomainPath || bRootPath;
@@ -471,9 +471,9 @@ namespace sw
 
     AssetReferenceSyntax AssetReferenceFields::getSyntaxOf( string_view path )
     {
-        if ( PathText::hasExtension( path, ".json" ) )
+        if ( PathUtil::hasExtension( path, ".json" ) )
             return AssetReferenceSyntax::JSON;
-        const bool bCMake = PathText::hasExtension( path, ".cmake" ) || StringUtil::endsWith( PathText::normalizeSeparators( path ), "/CMakeLists.txt" ) || path == "CMakeLists.txt";
+        const bool bCMake = PathUtil::hasExtension( path, ".cmake" ) || StringUtil::endsWith( PathUtil::normalizeSeparators( path ), "/CMakeLists.txt" ) || path == "CMakeLists.txt";
         return bCMake ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML;
     }
 
@@ -505,11 +505,11 @@ namespace sw
                 // 글 칸(`_listTagAttribute` — 명령 글 · 전역 변수 값)의 `guid:` 도 같다: 받는 쪽이 푸는 참조라 검사 · 쿠킹이 따라간다.
                 reference._guid                 = AssetIndex::parseReferenceText( token );
                 const optional<string> resolved = reference._guid.and_then( AssetIndex::resolve );
-                reference._path                 = resolved.has_value() ? PathText::normalizePath( *resolved ).str() : string( token );
+                reference._path                 = resolved.has_value() ? PathUtil::normalizePath( *resolved ).str() : string( token );
             }
             else
             {
-                reference._path = PathText::normalizePath( token ).str();
+                reference._path = PathUtil::normalizePath( token ).str();
                 if ( AssetPaths::startsWithDomain( reference._path, _listDomain ) == false )
                     continue;
             }
@@ -733,8 +733,8 @@ namespace sw
 
     vector<AssetReferenceRewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const
     {
-        const string                      oldPath = PathText::normalizePath( oldID ).str();
-        const string                      newPath = PathText::normalizePath( newID ).str();
+        const string                      oldPath = PathUtil::normalizePath( oldID ).str();
+        const string                      newPath = PathUtil::normalizePath( newID ).str();
         vector<AssetReferenceRewriteRule> listRule{
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };

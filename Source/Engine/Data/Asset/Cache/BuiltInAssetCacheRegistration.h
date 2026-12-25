@@ -79,7 +79,7 @@ namespace sw
     };
 
     /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( BuiltInAssetCacheRegistrar, BuiltInAssetCacheRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( BuiltInAssetCacheAutoRegister, BuiltInAssetCacheRegistration );
 
 } // namespace sw
 
@@ -89,4 +89,4 @@ namespace sw
  * @details 리로드 함수는 형식이 정한다(`AssetCacheRegistrationUtil::getReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
  */
 #define SW_BUILT_IN_ASSET_CACHE( id, Type ) \
-    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltIn<Type>, ::sw::AssetCacheRegistrationUtil::getReloadFunction<Type>() )
+    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheAutoRegister, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltIn<Type>, ::sw::AssetCacheRegistrationUtil::getReloadFunction<Type>() )

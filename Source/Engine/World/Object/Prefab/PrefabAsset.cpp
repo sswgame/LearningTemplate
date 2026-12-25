@@ -11,7 +11,7 @@
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
@@ -488,7 +488,7 @@ namespace sw
         if ( rootParams._name.empty() == false )
             _name = rootParams._name;
         if ( _name.empty() )
-            _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
+            _name = PathUtil::removeExtension( PathUtil::getFileNamePart( origin.getItemPath() ) );
 
         const XMLNode bodyNode = root.findChild( PrefabAssetInternal::kGameObject );
         const string  basePath = DataInheritance::resolveBaseText( rootParams._base );

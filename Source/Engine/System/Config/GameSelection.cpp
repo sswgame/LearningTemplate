@@ -2,7 +2,7 @@
 
 #include "Engine/System/Config/GameSelection.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -28,6 +28,6 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.json", getName() );
-        return PathText::joinPath( folder, fileName.view() );
+        return PathUtil::joinPath( folder, fileName.view() );
     }
 } // namespace sw

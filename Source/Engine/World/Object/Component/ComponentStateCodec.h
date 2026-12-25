@@ -4,7 +4,7 @@
  * @details 리플렉션 PROPERTY 는 오브젝트 상태가 이미 옮긴다. 보통 클래스로 든 시뮬레이션(지형 편집 · 부지 배치 · 디렉터)은 그 밖이라, 오브젝트를 내렸다 다시 짓는 길(스트리밍 셀 ·
  *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneSubsystem::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
  *          길마다 다른 목록을 두면 한 길만 빠진 상태가 생긴다. 언리얼 `UObject::Serialize` 재정의가 레벨 스트리밍 · 세이브에 함께 실리는 자리다.
- *          등록: 게임 형식은 `StatefulComponentRegistrar` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
+ *          등록: 게임 형식은 `StatefulComponentAutoRegister` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
  *          상태에서 다시 세우는 오브젝트는 스냅샷 앞에 걷지 않는다. 세울 때 파생으로 적혀(`Component::recordSpawnedChild`) 씬 섹션에 실리지 않고, 복원이 (주인, 차례)로 짝짓는다.
  *
  *          컴포넌트 쪽 약속(`make` 가 static_assert 로 본다):
@@ -88,7 +88,7 @@ namespace sw
         bool ( *_pWrite )( Component& component, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord );
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap );
 
-        // ---- 정적 등록(`ComponentStateCodecRegistrar`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
+        // ---- 정적 등록(`ComponentStateCodecAutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
         // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
 
         static constexpr const utf8* kEntryKind = "Component state codec";
@@ -190,10 +190,10 @@ namespace sw
         }
     };
 
-    /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentRegistrar` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ComponentStateCodecRegistrar, ComponentStateCodec );
+    /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentAutoRegister` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ComponentStateCodecAutoRegister, ComponentStateCodec );
 } // namespace sw
 
 /** @brief 엔진 컴포넌트 @p Type 의 상태 코덱을 등록합니다(그 컴포넌트의 .cpp, 파일 범위, `namespace sw` 안). */
 #define SW_COMPONENT_STATE_CODEC( Type ) \
-    SW_STATIC_REGISTRATION( componentStateCodec, ::sw::ComponentStateCodec, ::sw::ComponentStateCodecRegistrar, Type, ::sw::ComponentStateCodec::make<Type>( #Type ) );
+    SW_STATIC_REGISTRATION( componentStateCodec, ::sw::ComponentStateCodec, ::sw::ComponentStateCodecAutoRegister, Type, ::sw::ComponentStateCodec::make<Type>( #Type ) );

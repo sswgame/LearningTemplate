@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 
@@ -64,7 +64,7 @@ namespace sw
          * @brief 표의 키입니다. 핫 리로드가 같은 칸을 찾도록 구분자를 맞춥니다.
          * @details 참조는 GUID 를 지금 경로로 풀어 온다(`AssetRefBase` · `DataPath`). 한 에셋의 경로는 하나라 옮긴 에셋이 두 칸에 오르지 않는다.
          */
-        static string                    makeKey( string_view path ) { return PathText::normalizeSeparators( path ); }
+        static string                    makeKey( string_view path ) { return PathUtil::normalizeSeparators( path ); }
         static shared_ptr<LoadOperation> createOperation( string_view path, const utf8* pKindName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pKindName, path, memoryTag ); }
         static void                      joinLoading( LoadOperation& /*operation*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) {}
         static bool                      acceptLive( ValueType& /*live*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) { return true; }

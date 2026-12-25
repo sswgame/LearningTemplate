@@ -36,7 +36,7 @@
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Engine/Base/EngineSharedPCH.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 namespace sw
 {
@@ -207,12 +207,12 @@ namespace sw
          */
         struct PreparedShadow
         {
-            ModuleLibrary                _library;       ///< 올려 대조만 한 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
-            AbsolutePath                 _tempPath;      ///< 그 이미지의 섀도 복사본
-            string                       _libraryName;   ///< 그 이미지의 라이브러리 이름(`ShadowLibraryNameState::_loaded` 가 될 값)
-            FileStat                     _sourceStat{};  ///< 원본의 도장(크기 · 100 ns 쓰기 시각) — 커밋하면 "로드한 원본" 이 된다
-            engine::ModuleRegistrarHeads _previousHeads; ///< 로드 전 전역 머리(중단하면 되돌린다)
-            bool                         _bSwapped{ false };
+            ModuleLibrary                   _library;       ///< 올려 대조만 한 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
+            AbsolutePath                    _tempPath;      ///< 그 이미지의 섀도 복사본
+            string                          _libraryName;   ///< 그 이미지의 라이브러리 이름(`ShadowLibraryNameState::_loaded` 가 될 값)
+            FileStat                        _sourceStat{};  ///< 원본의 도장(크기 · 100 ns 쓰기 시각) — 커밋하면 "로드한 원본" 이 된다
+            engine::ModuleAutoRegisterHeads _previousHeads; ///< 로드 전 전역 머리(중단하면 되돌린다)
+            bool                            _bSwapped{ false };
         };
 
         /** @brief 연쇄 리로드에서 준비를 마친 모듈 하나(기록과 로드해 둔 새 라이브러리)입니다. */

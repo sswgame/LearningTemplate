@@ -36,7 +36,7 @@ namespace sw
         static string sanitizeIdentifier( string_view fqn );
 
         /**
-         * @brief 내장 표의 TYPE 줄마다 primitive TypeRegistrar 를 담은 `ReflectBuiltins.gen.cpp` 의 내용입니다(`--emit-builtins-gen` 모드).
+         * @brief 내장 표의 TYPE 줄마다 primitive TypeAutoRegister 를 담은 `ReflectBuiltins.gen.cpp` 의 내용입니다(`--emit-builtins-gen` 모드).
          * @param moduleName 내장 타입이 오르는 런타임 모듈 이름(`--module`)입니다.
          */
         static string makeReflectBuiltinsText( string_view moduleName );
@@ -84,7 +84,7 @@ namespace sw
         /** @brief 이 헤더의 칸 가운데 `needsStateValue` 인 것이 있으면 true 입니다. */
         bool hasStateValueProperty() const;
         /** @brief 타입 서술자(`TypeDesc`)와 등록자를 출력합니다. */
-        void emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
+        void emitTypeAutoRegister( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
         /** @brief 프로퍼티 서술자 표(`kProperties`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
         void emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kProperties` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
@@ -106,7 +106,7 @@ namespace sw
         /** @brief 메서드 호출용 invoker 람다를 출력합니다. */
         void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;
         /** @brief 열거형 서술자(`EnumInfoDesc`)와 등록자를 출력합니다. */
-        void emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
+        void emitEnumAutoRegister( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
         /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */
         void emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const;
 

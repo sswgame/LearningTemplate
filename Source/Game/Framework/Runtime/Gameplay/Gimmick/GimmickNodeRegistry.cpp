@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"

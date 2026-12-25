@@ -347,7 +347,7 @@ namespace sw
     void LinuxFileWatcher::removeWatchTree( const DiskPath& folderPath )
     {
         removeWatchesIf( [&folderPath]( int32, const DiskPath& watchedPath )
-        { return PathText::isPathUnderRoot( folderPath.str(), watchedPath.str(), RootInclusion::IncludeRoot ); } );
+        { return PathUtil::isPathUnderRoot( folderPath.str(), watchedPath.str(), RootInclusion::IncludeRoot ); } );
     }
 
     bool LinuxFileWatcher::resyncWatches()
@@ -383,7 +383,7 @@ namespace sw
         // (감시 루트 기준 상대 경로) 여기서 루트 기준으로 되돌린다.
         const string absoluteFile = absoluteFolder.join( name ).str();
         string       relative;
-        const bool   bUnderRoot = PathText::tryMakePathUnderRoot( _folderPath.str(), absoluteFile, relative );
+        const bool   bUnderRoot = PathUtil::tryMakePathUnderRoot( _folderPath.str(), absoluteFile, relative );
 
         // 상한 · 넘침 표시 · 연속 중복 합치기는 FileWatcher::pushChange 가 한다.
         pushChange( action, _folderPath.str(), bUnderRoot ? string_view{ relative } : name );

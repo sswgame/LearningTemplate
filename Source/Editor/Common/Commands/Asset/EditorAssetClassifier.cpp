@@ -53,7 +53,7 @@ namespace sw::editor
         const string assetID = AssetPaths::normalizeAssetID( displayID );
         outEntry._kind       = pInfo->getType();
         outEntry._category   = pInfo->_pDisplayName;
-        outEntry._title      = PathText::getFileNamePart( displayID );
+        outEntry._title      = PathUtil::getFileNamePart( displayID );
         outEntry._detail     = assetID;
         outEntry._path       = assetID;
         return true;

@@ -23,10 +23,10 @@ namespace sw
         struct RHIBackendRegistrySubsystemInternal
         {
             /** @brief 정적 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendRegistrar )
+            static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendAutoRegister )
 
                 /** @brief 장치를 만드는 C 함수(정적 등록자의 `CreateFunction` · 모듈이 내보낸 `PFN_CreateRHIDevice`, 같은 서명)를 팩토리로 감쌉니다. */
-                [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendRegistrar::CreateFunction pCreate )
+                [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendAutoRegister::CreateFunction pCreate )
             {
                 return SW_DELEGATE_LAMBDA( RHIDeviceFactoryDelegate, [pCreate]( uint32 deviceGeneration ) -> sw::unique_ptr<IRHIDevice>
                 {
@@ -64,14 +64,14 @@ namespace sw
         };
     } // namespace
 
-    RHIStaticBackendRegistrar::RHIStaticBackendRegistrar( RHIBackend backend, CreateFunction pCreate )
+    RHIStaticBackendAutoRegister::RHIStaticBackendAutoRegister( RHIBackend backend, CreateFunction pCreate )
         : _backend{ backend }
         , _pCreate{ pCreate }
         , _pNext{ RHIBackendRegistrySubsystemInternal::getStaticChain().pushFront( this ) }
     {
     }
 
-    const RHIStaticBackendRegistrar* RHIStaticBackendRegistrar::getHead()
+    const RHIStaticBackendAutoRegister* RHIStaticBackendAutoRegister::getHead()
     {
         return RHIBackendRegistrySubsystemInternal::getStaticChain().getHead();
     }
@@ -81,9 +81,9 @@ namespace sw
         , _lastDeviceGeneration{ 0 }
     {
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
-        for ( const RHIStaticBackendRegistrar* pRegistrar = RHIStaticBackendRegistrar::getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const RHIStaticBackendAutoRegister* pAutoRegister = RHIStaticBackendAutoRegister::getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            registerBackend( pRegistrar->_backend, RHIBackendRegistrySubsystemInternal::makeFactory( pRegistrar->_pCreate ), DynamicLibrary{} );
+            registerBackend( pAutoRegister->_backend, RHIBackendRegistrySubsystemInternal::makeFactory( pAutoRegister->_pCreate ), DynamicLibrary{} );
         }
     }
 

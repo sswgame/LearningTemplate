@@ -6,14 +6,14 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<ForensicComponent> s_forensicComponentStateRegistration{ "ForensicComponent" };
+        const StatefulComponentAutoRegister<ForensicComponent> s_forensicComponentStateRegistration{ "ForensicComponent" };
     } // namespace
 
     bool ForensicTest::reveal( int32 x, int32 y, vector<int32>& inoutListRevealed ) const

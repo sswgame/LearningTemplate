@@ -86,7 +86,7 @@ namespace sw
     #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value ) [[maybe_unused]] static constexpr const Type* s_devOnlineShippingUnused##Type = &( Value )
 #else
     #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                         \
-        const ::sw::StaticRegistrar<const Type*> s_devOnlineRegistrar##Type                         \
+        const ::sw::StaticAutoRegister<const Type*> s_devOnlineAutoRegister##Type                   \
         {                                                                                           \
             &( Value ), &::sw::DevOnlineExtension<Type>::subscribe, ::sw::SourceLocation::current() \
         }

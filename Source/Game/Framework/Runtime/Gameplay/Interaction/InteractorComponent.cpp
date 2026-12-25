@@ -22,7 +22,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -129,7 +129,7 @@ namespace sw
         };
 
         /** @brief 진행 중인 상호작용과 연 페어드 세션을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<InteractorComponent> s_interactorComponentStateRegistration{ "InteractorComponent" };
+        const StatefulComponentAutoRegister<InteractorComponent> s_interactorComponentStateRegistration{ "InteractorComponent" };
     } // namespace
 
     InteractorComponent::InteractorComponent( GameObject& owner )

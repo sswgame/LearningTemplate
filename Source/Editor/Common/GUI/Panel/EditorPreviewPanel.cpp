@@ -6,7 +6,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -71,7 +71,7 @@ namespace sw::editor
             {
                 if ( prefabPath.empty() )
                     return SW_LOCKEY( "EdCommon", "PreviewSkyDefault" );
-                const string_view fileName = PathText::getFileNamePart( prefabPath );
+                const string_view fileName = PathUtil::getFileNamePart( prefabPath );
                 return EditorDisplayNameUtil::makeDisplayName( fileName.substr( 0, fileName.find( '.' ) ) );
             }
         };

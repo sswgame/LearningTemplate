@@ -52,7 +52,7 @@
         "Misc": "잡동사니 이름 — 하는 일 이름으로"
     },
     "_multiTypeHeaders": {
-        "Source/Engine/World/Object/HasSerializeState.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다. 이름 판정 HasSerializeState 는 StateIO.h 와 함께 쓰려고 Engine/Base/EngineFwd.h 로 옮겼다(이름을 바꾸면 생성기와 생성 단위 전부가 바뀐다)"
+        "Source/Engine/World/Object/GeneratedCodeIncludes.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다"
     },
     "_registrationFileSuffixes": [
         "Watches",

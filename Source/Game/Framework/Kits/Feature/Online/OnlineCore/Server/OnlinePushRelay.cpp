@@ -43,7 +43,7 @@ namespace sw
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
-        , _registrar{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
+        , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
 

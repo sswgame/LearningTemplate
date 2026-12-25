@@ -70,7 +70,7 @@ namespace sw
         , _mapValue{}
         , _mapScoreSet{}
         , _sweepThreshold{ kMinSweepThreshold }
-        , _inboxHub{}
+        , _messageBroker{}
     {
     }
 
@@ -367,8 +367,8 @@ namespace sw
 
     void MemoryCacheDatabase::executePublish( const CacheRequest& request, CacheReply& outReply )
     {
-        // 데이터 잠금을 쥔 채 허브 잠금을 잡는다(허브는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
-        outReply._integer = _inboxHub.deliver( request._key, [&request]()
+        // 데이터 잠금을 쥔 채 브로커 잠금을 잡는다(브로커는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
+        outReply._integer = _messageBroker.deliver( request._key, [&request]()
         {
             CacheMessage message;
             message._bytes.assign( request._value.reveal().data(), request._value.size() );
@@ -380,14 +380,14 @@ namespace sw
     MemoryCacheStore::MemoryCacheStore( MemoryCacheDatabase* pDatabase )
         : _replyBuffer{}
         , _pDatabase{ pDatabase }
-        , _inboxID{ 0 }
-        , _inboxSubscription{ pDatabase->registerInbox( _inboxID ) }
+        , _subscriberID{ 0 }
+        , _subscriberRegistration{ pDatabase->registerSubscriber( _subscriberID ) }
         , _requestIDAllocator{}
         , _bShutdown{ SW_FALSE }
     {
     }
 
-    MemoryCacheStore::~MemoryCacheStore() = default; // 받은편지함은 구독이 지운다(`shutdown` 했으면 이미 풀렸다)
+    MemoryCacheStore::~MemoryCacheStore() = default; // 구독자는 구독이 지운다(`shutdown` 했으면 이미 풀렸다)
 
     uint64 MemoryCacheStore::submit( const CacheRequest& request )
     {
@@ -413,20 +413,20 @@ namespace sw
     void MemoryCacheStore::subscribe( string_view channel )
     {
         if ( _bShutdown == SW_FALSE && CacheRequest::isValidKey( channel ) )
-            _pDatabase->subscribe( _inboxID, channel );
+            _pDatabase->subscribe( _subscriberID, channel );
     }
 
     void MemoryCacheStore::unsubscribe( string_view channel )
     {
         if ( _bShutdown == SW_FALSE )
-            _pDatabase->unsubscribe( _inboxID, channel );
+            _pDatabase->unsubscribe( _subscriberID, channel );
     }
 
     int32 MemoryCacheStore::pollMessages( vector<CacheMessage>& outListMessage )
     {
         if ( _bShutdown == SW_TRUE )
             return 0;
-        return _pDatabase->takeMessages( _inboxID, outListMessage );
+        return _pDatabase->takeMessages( _subscriberID, outListMessage );
     }
 
     void MemoryCacheStore::shutdown()
@@ -434,6 +434,6 @@ namespace sw
         if ( _bShutdown == SW_TRUE )
             return;
         _bShutdown = SW_TRUE;
-        _inboxSubscription.reset();
+        _subscriberRegistration.reset();
     }
 } // namespace sw

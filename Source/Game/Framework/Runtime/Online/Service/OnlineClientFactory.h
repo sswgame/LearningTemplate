@@ -46,26 +46,26 @@ namespace sw
     };
 
     /**
-     * @class OnlineClientRegistrar
+     * @class OnlineClientAutoRegister
      * @brief 키트 클라이언트 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_GAME_REGISTER_ONLINE_CLIENT` 로 씁니다.
      */
     template <typename TClient>
-    class OnlineClientRegistrar
+    class OnlineClientAutoRegister
     {
     public:
-        explicit OnlineClientRegistrar( const utf8* pName, SourceLocation site = SourceLocation::current() )
-            : OnlineClientRegistrar( pName, &OnlineClientRegistrar::create, site )
+        explicit OnlineClientAutoRegister( const utf8* pName, SourceLocation site = SourceLocation::current() )
+            : OnlineClientAutoRegister( pName, &OnlineClientAutoRegister::create, site )
         {
         }
         /** @param pCreate `initialize( &client )` 하나로 묶이지 않는 클라이언트(계정 — 빌드 글을 받는다)의 만듦 함수입니다. */
-        OnlineClientRegistrar( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, SourceLocation site = SourceLocation::current() )
+        OnlineClientAutoRegister( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, SourceLocation site = SourceLocation::current() )
             : _factory{ pName, pCreate, Hash::computeTypeKey<TClient>() }
-            , _registrar{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::subscribeEntry, site }
+            , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::subscribeEntry, site }
         {
         }
 
-        OnlineClientRegistrar( const OnlineClientRegistrar& )            = delete;
-        OnlineClientRegistrar& operator=( const OnlineClientRegistrar& ) = delete;
+        OnlineClientAutoRegister( const OnlineClientAutoRegister& )            = delete;
+        OnlineClientAutoRegister& operator=( const OnlineClientAutoRegister& ) = delete;
 
     private:
         static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionDesc& /*info*/ )
@@ -75,21 +75,21 @@ namespace sw
             return pClient;
         }
 
-        OnlineClientFactory                         _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const OnlineClientFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        OnlineClientFactory                            _factory;      ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const OnlineClientFactory*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
 
 /** @brief 키트 클라이언트 타입을 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안에서 한 번 씁니다. 등록 전에 타입이 완전해야 하므로 클라이언트 헤더를 include 한 뒤에 씁니다. */
-#define SW_GAME_REGISTER_ONLINE_CLIENT( Type )                            \
-    const ::sw::OnlineClientRegistrar<Type> s_onlineClientRegistrar##Type \
-    {                                                                     \
-        #Type                                                             \
+#define SW_GAME_REGISTER_ONLINE_CLIENT( Type )                                  \
+    const ::sw::OnlineClientAutoRegister<Type> s_onlineClientAutoRegister##Type \
+    {                                                                           \
+        #Type                                                                   \
     }
 
 /** @brief `SW_GAME_REGISTER_ONLINE_CLIENT` 와 같고 만듦 함수 @p pCreate 를 받습니다. */
-#define SW_GAME_REGISTER_ONLINE_CLIENT_WITH( Type, pCreate )              \
-    const ::sw::OnlineClientRegistrar<Type> s_onlineClientRegistrar##Type \
-    {                                                                     \
-        #Type, pCreate                                                    \
+#define SW_GAME_REGISTER_ONLINE_CLIENT_WITH( Type, pCreate )                    \
+    const ::sw::OnlineClientAutoRegister<Type> s_onlineClientAutoRegister##Type \
+    {                                                                           \
+        #Type, pCreate                                                          \
     }

@@ -116,7 +116,7 @@ namespace sw::editor
             case GameObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
-                formatTruncated( preview, "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                formatTruncated( preview, "%# / %#", PathUtil::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }
@@ -159,7 +159,7 @@ namespace sw::editor
         // 경로가 없는 씬(저장한 적 없음)은 참조를 만들 수 없다 — 제목을 비워 두면 그리는 쪽이 이유를 보인다.
         if ( GameObjectReferencePickerStateInternal::canReferenceInto( scene ) == false )
             return;
-        outRow._title = PathText::getFileNamePart( scene.getSourcePath() );
+        outRow._title = PathUtil::getFileNamePart( scene.getSourcePath() );
         uint64 currentID{ 0 };
         if ( GameObjectReference::resolveInScene( scene, current, currentID ) == GameObjectResolveResult::Resolved )
             outRow._currentObjectID = currentID;

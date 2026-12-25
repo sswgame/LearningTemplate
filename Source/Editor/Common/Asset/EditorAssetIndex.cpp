@@ -185,7 +185,7 @@ namespace sw::editor
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
-            static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
+            static string makeKey( string_view displayPath ) { return PathUtil::normalizePath( displayPath ).str(); }
 
             /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == ReadResult::Read; }
@@ -353,7 +353,7 @@ namespace sw::editor
 
     bool EditorAssetIndex::isTextAsset( string_view path )
     {
-        const string lowerPath = PathText::normalizePath( path ).str();
+        const string lowerPath = PathUtil::normalizePath( path ).str();
         // 자동화 시나리오는 텍스트지만 테스트 입력이라 참조자로 세지 않는다(세면 이름 바꾸기가 시나리오를 고쳐 쓴다).
         if ( StringUtil::endsWith( lowerPath, AutomationScenario::kExtension ) )
             return false;
@@ -410,7 +410,7 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outListLink.push_back( Internal::makeLink( PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, text, offset, comment, element ) );
+            outListLink.push_back( Internal::makeLink( PathUtil::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, text, offset, comment, element ) );
             offset = endOffset;
         }
     }
@@ -582,7 +582,7 @@ namespace sw::editor
         for ( const string& changed : listChangedID )
         {
             EditorAssetIndexChangeRequest request{};
-            request._displayPath = PathText::normalizeSeparators( changed );
+            request._displayPath = PathUtil::normalizeSeparators( changed );
             const string assetID = EditorAssetIndexInternal::makeKey( request._displayPath );
             const auto   itEntry = _data._mapEntry.find( assetID );
             if ( itEntry != _data._mapEntry.end() )
@@ -663,7 +663,7 @@ namespace sw::editor
 
     void EditorAssetIndex::applyText( string_view assetID, string_view text, const FileStat& fileStat )
     {
-        const string displayPath = PathText::normalizeSeparators( assetID );
+        const string displayPath = PathUtil::normalizeSeparators( assetID );
         const string copy{ text };
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> listMountedDomain;
@@ -675,7 +675,7 @@ namespace sw::editor
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const
     {
-        const auto itEntry = _data._mapEntry.find( PathText::normalizePath( assetID ).str() );
+        const auto itEntry = _data._mapEntry.find( PathUtil::normalizePath( assetID ).str() );
         return itEntry == _data._mapEntry.end() ? nullptr : &itEntry->second;
     }
 
@@ -689,7 +689,7 @@ namespace sw::editor
 
     optional<AssetGUID> EditorAssetIndex::findGUID( string_view assetID ) const
     {
-        const auto itGUID = _data._mapPathToGUID.find( PathText::normalizePath( assetID ).str() );
+        const auto itGUID = _data._mapPathToGUID.find( PathUtil::normalizePath( assetID ).str() );
         if ( itGUID == _data._mapPathToGUID.end() )
             return AssetIndex::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;
@@ -698,7 +698,7 @@ namespace sw::editor
     void EditorAssetIndex::findReferrers( string_view targetPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string targetID = PathText::normalizePath( targetPath ).str();
+        const string targetID = PathUtil::normalizePath( targetPath ).str();
         EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&outListReference, &targetID]( const string& referrerID, const EditorAssetLink& link )
         { outListReference.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) ); } );
         VectorUtil::sort( outListReference, &EditorAssetIndexInternal::lessByReferrerLine );
@@ -707,7 +707,7 @@ namespace sw::editor
     void EditorAssetIndex::findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string referrerID = PathText::normalizePath( referrerPath ).str();
+        const string referrerID = PathUtil::normalizePath( referrerPath ).str();
         const auto   itEntry    = _data._mapEntry.find( referrerID );
         if ( itEntry == _data._mapEntry.end() )
             return;
@@ -731,7 +731,7 @@ namespace sw::editor
     {
         // 삭제 확인 창이 열린 동안 프레임마다 부른다 — 참조 목록을 만들고 정렬하지 않고 참조자 id 만 모은다.
         unordered_set<string_view> uniqueReferrer;
-        const string               targetID = PathText::normalizePath( targetPath ).str();
+        const string               targetID = PathUtil::normalizePath( targetPath ).str();
         EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&uniqueReferrer]( const string& referrerID, const EditorAssetLink& )
         { uniqueReferrer.insert( referrerID ); } );
         return static_cast<uint32>( uniqueReferrer.size() );
@@ -740,7 +740,7 @@ namespace sw::editor
     uint64 EditorAssetIndex::computeDependencyDigest( string_view assetID ) const
     {
         // 0 번이 자신이고 나머지는 사슬로 적은 대상이다. 방문 집합이 같은 대상을 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>               listNode{ PathText::normalizePath( assetID ).str() };
+        vector<string>               listNode{ PathUtil::normalizePath( assetID ).str() };
         unordered_set<string>        uniqueNode;
         vector<EditorAssetReference> listReference;
         Hasher                       hasher;
@@ -801,7 +801,7 @@ namespace sw::editor
     {
         outListOrder.clear();
         // 0 번이 바뀐 에셋이고, 나머지는 그것을 (사슬로) 펼쳐 넣는 참조자다. 방문 집합이 같은 참조자를 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>                listNode{ PathText::normalizePath( changedID ).str() };
+        vector<string>                listNode{ PathUtil::normalizePath( changedID ).str() };
         unordered_map<string, uint32> mapNodeIndex{
             { listNode[0], 0u }
         };

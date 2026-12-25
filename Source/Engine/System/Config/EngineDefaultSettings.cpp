@@ -9,9 +9,9 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsRegistrar::getChain, const EngineDefaultSettingsRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsAutoRegister::getChain, const EngineDefaultSettingsAutoRegister )
 
-    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
+    EngineDefaultSettingsAutoRegister::EngineDefaultSettingsAutoRegister( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
         : _slot{ slot }
         , _pLoad{ pLoad }
         , _pIsNeeded{ pIsNeeded }
@@ -19,22 +19,22 @@ namespace sw
     {
     }
 
-    const DataPath& EngineDefaultSettingsRegistrar::resolvePath( const EngineDefaultAssets& defaultAssets, DataPath EngineDefaultAssets::* pPath )
+    const DataPath& EngineDefaultSettingsAutoRegister::resolvePath( const EngineDefaultAssets& defaultAssets, DataPath EngineDefaultAssets::* pPath )
     {
         return defaultAssets.*pPath;
     }
 
-    const AbsolutePath& EngineDefaultSettingsRegistrar::getProjectRoot()
+    const AbsolutePath& EngineDefaultSettingsAutoRegister::getProjectRoot()
     {
         return ProcessRoots::get()._project;
     }
 
-    bool EngineDefaultSettingsRegistrar::isSourceTree()
+    bool EngineDefaultSettingsAutoRegister::isSourceTree()
     {
         return ProcessRoots::get()._bSourceTree != 0;
     }
 
-    const void* EngineDefaultSettingsRegistrar::requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader )
+    const void* EngineDefaultSettingsAutoRegister::requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader )
     {
         const void* const pLoaded = slot.get();
         if ( pLoaded == nullptr )

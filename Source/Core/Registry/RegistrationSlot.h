@@ -26,7 +26,7 @@ namespace sw
     {
     public:
         /** @param pSlotName 전역 열거 · 거절 로그에 나오는 칸 이름이고, 항목도 이 이름으로 목록에 오른다. 문자열 리터럴이어야 합니다. */
-        explicit RegistrationSlot( const utf8* pSlotName ) noexcept // 정적 초기화에서 불린다. 던질 수 있는 길은 메모리 부족뿐이고 그때는 멈춘다(`StaticRegistrar.h`)
+        explicit RegistrationSlot( const utf8* pSlotName ) noexcept // 정적 초기화에서 불린다. 던질 수 있는 길은 메모리 부족뿐이고 그때는 멈춘다(`StaticAutoRegister.h`)
             : _list{ pSlotName, RegistrationOrder::Insertion, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
             , _pItem{ nullptr }
             , _generation{ 0 }

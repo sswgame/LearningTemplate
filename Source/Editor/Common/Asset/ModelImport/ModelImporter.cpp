@@ -885,7 +885,7 @@ namespace sw::editor
                     return false;
                 if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
                     return false;
-                const string stem{ PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) ) };
+                const string stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( outputPath.str() ) ) };
                 if ( result._bSkinned == SW_FALSE )
                 {
                     if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
@@ -959,7 +959,7 @@ namespace sw::editor
                     for ( const string_view suffix : listFormatSuffix )
                     {
                         const AbsolutePath nestedFolder = ModelImporter::makeImportedFormatFolder( ModelImporter::makeImportedSideFolder( nestedMesh ), suffix );
-                        outUniqueFootprint.insert( PathText::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
+                        outUniqueFootprint.insert( PathUtil::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                     }
                 }
                 return true;
@@ -1069,7 +1069,7 @@ namespace sw::editor
             static bool hasImageSources( const AbsolutePath& contentRoot, const AbsolutePath& imageFolder, string_view text )
             {
                 const AssetIdentityRules&               rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
-                const string                            folderKey = PathText::normalizePath( imageFolder.str() ).str();
+                const string                            folderKey = PathUtil::normalizePath( imageFolder.str() ).str();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
                 const string_view           ending = endingBuilder.view();
@@ -1086,7 +1086,7 @@ namespace sw::editor
                     for ( const AssetImportedSource& source : listSource )
                     {
                         const AbsolutePath sourcePath = AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID );
-                        if ( PathText::normalizePath( sourcePath.getParent().str() ).str() != folderKey )
+                        if ( PathUtil::normalizePath( sourcePath.getParent().str() ).str() != folderKey )
                             continue;
                         bInFolder = true;
                         bFound    = bFound || ( FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) ) && ( FileUtil::isRegularFile( sourcePath ) || AssetImportPipeline::isExtractedSource( sourcePath ) == false ) );
@@ -1468,10 +1468,10 @@ namespace sw::editor
             return false; // 훑기가 이유를 남겼다
         for ( const AbsolutePath& metaPath : listFile )
         {
-            const AbsolutePath imagePath = oldFolder.join( PathText::getFileNamePart( AssetMeta::getSourcePath( metaPath.str() ) ) );
+            const AbsolutePath imagePath = oldFolder.join( PathUtil::getFileNamePart( AssetMeta::getSourcePath( metaPath.str() ) ) );
             if ( AssetImportPipeline::isExtractedSource( imagePath ) == false )
                 continue;
-            const AbsolutePath newImagePath = newFolder.join( PathText::getFileNamePart( imagePath.str() ) );
+            const AbsolutePath newImagePath = newFolder.join( PathUtil::getFileNamePart( imagePath.str() ) );
             if ( FileUtil::isRegularFile( imagePath ) )
                 outListMove.emplace_back( imagePath, newImagePath );
             outListMove.emplace_back( metaPath, AssetMeta::makePath( newImagePath ) );
@@ -1507,7 +1507,7 @@ namespace sw::editor
         for ( const string_view suffix : ModelImporterInternal::collectFormatSuffixes() )
         {
             const AbsolutePath folder    = makeImportedFormatFolder( sideFolder, suffix );
-            const bool         bSeparate = PathText::isPathUnderRoot( sideFolder.str(), folder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( folder );
+            const bool         bSeparate = PathUtil::isPathUnderRoot( sideFolder.str(), folder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( folder );
             if ( bSeparate && EditorContentScan::collectFiles( folder, suffix, outListPath, ScanDepth::TopOnly ) == false )
                 return false;
         }

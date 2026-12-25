@@ -55,7 +55,7 @@ namespace sw
     // 다른 인자의 값을 돌려준다. `getArgument(WIDTH)` 가 VSYNC 를 읽는 식이다. 비우고 시작하면 최악의 경우라도
     // "먼저 넣은 커스텀 인자가 사라진다" 로 끝나고, initialize 는 몇 번을 불러도 같은 표가 된다.
     //
-    // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionRegistrar` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
+    // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionAutoRegister` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
     // ============================================================================
     void CommandLine::initialize()
     {
@@ -86,17 +86,17 @@ namespace sw
         }
 
         // 층이 선언한 인자는 핵심 표 뒤에 붙는다(사슬은 읽기만 한다 — 다시 불러도 같은 표).
-        for ( const CommandLineOptionRegistrar* pRegistrar = CommandLineOptionRegistrar::getChain().getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const CommandLineOptionAutoRegister* pAutoRegister = CommandLineOptionAutoRegister::getChain().getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            addOption( *pRegistrar );
+            addOption( *pAutoRegister );
         }
     }
 
-    void CommandLine::addOption( const CommandLineOptionRegistrar& registrar )
+    void CommandLine::addOption( const CommandLineOptionAutoRegister& autoRegister )
     {
-        const CommandLineOption& option = registrar._option;
+        const CommandLineOption& option = autoRegister._option;
         SW_LOG_ASSERT( option._minValue <= option._maxValue, "A range needs Min <= Max: %#", option._pSpelling );
-        if ( addArgument( { string_view{ option._pSpelling } }, registrar._valueSample ) == false )
+        if ( addArgument( { string_view{ option._pSpelling } }, autoRegister._valueSample ) == false )
             return;
 
         ArgumentRecord& argument = _listArgument.back();
@@ -107,14 +107,14 @@ namespace sw
         argument._bNonEmptyText  = option._textRule == CommandLineTextRule::NonEmpty ? SW_TRUE : SW_FALSE;
     }
 
-    CommandLineOptionRegistrar::CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
+    CommandLineOptionAutoRegister::CommandLineOptionAutoRegister( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
         : _option{ option }
         , _valueSample{ std::move( valueSample ) }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionRegistrar::getChain, CommandLineOptionRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionAutoRegister::getChain, CommandLineOptionAutoRegister )
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
     {

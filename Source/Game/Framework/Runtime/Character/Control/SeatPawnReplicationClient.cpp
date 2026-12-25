@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationClient.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
@@ -12,7 +12,6 @@
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
@@ -21,75 +20,16 @@ namespace sw
 {
     namespace
     {
-        struct SeatPawnReplicaInternal
+        struct SeatPawnReplicationClientInternal
         {
             static constexpr float32 kPredictionTolerance = 0.25f; ///< 확인된 입력 때의 예측이 이보다 어긋나면 내 몸을 고친다(m, 60 Hz 걷기 4 걸음)
             static constexpr float32 kLocalTolerance      = 0.5f;  ///< 예측 기록이 없는 내 몸은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
             static constexpr float32 kJumpDistance        = 2.0f;  ///< 그려진 몸이 그릴 자리와 이보다 멀면 순간 이동으로 놓는다(m)
             static constexpr float32 kRemoteMoveSpeed     = 15.0f; ///< 남의 몸이 달리고 떨어지며 내는 속력의 위끝(m/s). 이 두 배를 넘게 옮기면 순간 이동이다(`NetPoseTrack::observe`)
-
-            static int32 getButtonCount( const PawnComponent& pawn )
-            {
-                return MathUtil::min( static_cast<int32>( pawn.getButtonNames().size() ), ControlIntent::kButtonCount );
-            }
         };
     } // namespace
 
-    void SeatPawnFeed::beginUpdate( const vector<SeatAction>& listAction, int32 seatCount )
-    {
-        _listPendingButton.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        _listQueuedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        _listAppliedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        ++_intentTick;
-        const int32 limit = MathUtil::min( seatCount, SeatSessionMessage::kMaxSeatCount );
-        for ( const SeatAction& action : listAction )
-        {
-            const bool bKnownSeat = SeatNetSessionComponent::kHostSeat < action._seat && action._seat < limit;
-            if ( bKnownSeat && action._action < static_cast<uint32>( ControlIntent::kButtonCount ) )
-                _listPendingButton[static_cast<size_t>( action._seat )] |= 1u << action._action;
-        }
-    }
-
-    void SeatPawnFeed::driveSeat( int32 seat, RemoteControllerComponent* pController, const PawnComponent* pPawn, const SeatInput* pInput, uint32 blockedMask )
-    {
-        const size_t slot = static_cast<size_t>( seat );
-        if ( slot >= _listPendingButton.size() )
-            return;
-        // 지난 갱신에 넣은 입력이 이번 프레임의 틱에서 폰에 들었다 — 지금 몸 자리는 그 입력까지다
-        _listAppliedInput[slot]  = _listQueuedInput[slot];
-        _listQueuedInput[slot]   = 0;
-        const uint32 pending     = _listPendingButton[slot];
-        _listPendingButton[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
-        const bool bBodyReady    = pController != nullptr && pPawn != nullptr;
-        if ( bBodyReady == false || pInput == nullptr )
-            return;
-
-        ControlIntent intent{};
-        intent._move         = pInput->_move;
-        intent._controlYaw   = pInput->_yaw;
-        intent._controlPitch = pInput->_pitch;
-        const int32 count    = SeatPawnReplicaInternal::getButtonCount( *pPawn );
-        for ( int32 button = 0; button < count; ++button )
-        {
-            const uint32 bit = 1u << button;
-            if ( ( blockedMask & bit ) != 0 )
-                continue;
-            if ( ( pInput->_buttonMask & bit ) != 0 )
-                intent.setButton( button, true );
-            if ( ( pending & bit ) != 0 )
-                (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 한 프레임에 6 개를 넘는 행동은 버린다
-        }
-        pController->receiveIntent( _intentTick, intent );
-        _listQueuedInput[slot] = pInput->_sequence;
-    }
-
-    uint32 SeatPawnFeed::getAppliedInput( int32 seat ) const
-    {
-        const size_t slot = static_cast<size_t>( seat );
-        return slot < _listAppliedInput.size() ? _listAppliedInput[slot] : 0u;
-    }
-
-    void SeatPawnReplica::sendLocal( const GameObjectManager& manager, SeatSessionClient& client, GameObject& body, const PawnComponent& pawn )
+    void SeatPawnReplicationClient::sendLocal( const GameObjectManager& manager, SeatSessionClient& client, GameObject& body, const PawnComponent& pawn )
     {
         if ( CharacterMovementComponent* pMovement = body.getComponent<CharacterMovementComponent>() )
             pMovement->setNetDriven( false ); // 자리를 알기 전에는 남의 몸으로 보간했을 수 있다
@@ -98,7 +38,7 @@ namespace sw
         input._move       = intent._move;
         input._yaw        = intent._controlYaw;
         input._pitch      = intent._controlPitch;
-        const int32 count = SeatPawnReplicaInternal::getButtonCount( pawn );
+        const int32 count = pawn.getButtonCount();
         for ( int32 button = 0; button < count; ++button )
         {
             if ( intent.isDown( button ) )
@@ -117,12 +57,12 @@ namespace sw
         }
     }
 
-    void SeatPawnReplica::observeState( uint32 serverTick )
+    void SeatPawnReplicationClient::observeState( uint32 serverTick )
     {
         _bNewSample = _remoteTrack.beginSample( serverTick, Duration::fromSeconds( static_cast<float64>( SeatNetSessionComponent::kStateStride ) * NetClock::kTickStep ) );
     }
 
-    void SeatPawnReplica::recordPrediction( const GameObject& body, uint32 sequence )
+    void SeatPawnReplicationClient::recordPrediction( const GameObject& body, uint32 sequence )
     {
         const SceneComponent* pScene = body.getPrimarySceneComponent();
         if ( sequence == 0 || pScene == nullptr )
@@ -138,9 +78,9 @@ namespace sw
         _predictedSequence = sequence;
     }
 
-    void SeatPawnReplica::reconcileLocal( GameObject& body, const float3& served, uint32 inputAck )
+    void SeatPawnReplicationClient::reconcileLocal( GameObject& body, const float3& served, uint32 inputAck )
     {
-        using Internal         = SeatPawnReplicaInternal;
+        using Internal         = SeatPawnReplicationClientInternal;
         SceneComponent* pScene = body.getPrimarySceneComponent();
         if ( pScene == nullptr )
             return;
@@ -163,20 +103,20 @@ namespace sw
         }
     }
 
-    void SeatPawnReplica::observeRemote( size_t slot, const float3& position, float32 yaw )
+    void SeatPawnReplicationClient::observeRemote( size_t slot, const float3& position, float32 yaw )
     {
         if ( _bNewSample )
-            _remoteTrack.observe( slot, position, yaw, SeatPawnReplicaInternal::kRemoteMoveSpeed );
+            _remoteTrack.observe( slot, position, yaw, SeatPawnReplicationClientInternal::kRemoteMoveSpeed );
     }
 
-    void SeatPawnReplica::advanceClock( GameObjectManager& manager )
+    void SeatPawnReplicationClient::advanceClock( GameObjectManager& manager )
     {
         SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             _remoteTrack.follow( link.getServerClock() );
     }
 
-    void SeatPawnReplica::placeRemote( size_t slot, GameObject& body )
+    void SeatPawnReplicationClient::placeRemote( size_t slot, GameObject& body )
     {
         const optional<NetTrackPose> pose = _remoteTrack.findPose( slot );
         if ( pose.has_value() == false )
@@ -190,7 +130,7 @@ namespace sw
         if ( pScene == nullptr )
             return;
         const float32 gap = ( position - pScene->getWorldPosition() ).getLength();
-        if ( gap > SeatPawnReplicaInternal::kJumpDistance )
+        if ( gap > SeatPawnReplicationClientInternal::kJumpDistance )
             pScene->teleportTo( position );
         else if ( gap > 0.0f )
             pScene->setWorldPosition( position );

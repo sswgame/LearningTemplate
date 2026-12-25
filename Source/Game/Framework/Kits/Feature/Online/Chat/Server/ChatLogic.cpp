@@ -783,8 +783,8 @@ namespace sw
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
-        const ServiceKey<ServiceServerScopeShape> serverScope{ _dependencies._serverID };
-        UnixMilliseconds                          muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
+        const ServiceKey<ServiceServerScopeFormat> serverScope{ _dependencies._serverID };
+        UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
         if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionKind::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionKind::ChatMute] )
             muteUntil = member._sanction._arrUntil[ServiceSanctionKind::ChatMute];
         if ( muteUntil.count() != 0 )

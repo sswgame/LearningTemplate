@@ -241,7 +241,7 @@ namespace sw
     using EnumEditorMetadataRegistry = NamedEntryRegistry<EnumEditorMetadataSource>;
 
     /** @brief 생성 단위가 두는 타입 줄 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( TypeEditorMetadataRegistrar, TypeEditorMetadataSource );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( TypeEditorMetadataAutoRegister, TypeEditorMetadataSource );
     /** @brief 생성 단위가 두는 열거형 줄 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( EnumEditorMetadataRegistrar, EnumEditorMetadataSource );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( EnumEditorMetadataAutoRegister, EnumEditorMetadataSource );
 } // namespace sw
