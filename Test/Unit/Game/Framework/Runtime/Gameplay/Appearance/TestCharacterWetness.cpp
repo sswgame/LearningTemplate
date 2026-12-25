@@ -113,6 +113,32 @@ SW_TEST_CASE( CharacterWetnessTest, FlushRisesGraduallyWithTriggerAndCold )
     SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) > 0.0f );
 }
 
+/** @brief [CharacterWetnessTest] 추위로 읽는 채널과 홍조를 올리는 채널은 컴포넌트의 칸이 정한다 */
+SW_TEST_CASE( CharacterWetnessTest, FlushReadsAndRaisesTheNamedChannels )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Renamed" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SceneComponent>() );
+    CharacterBodyDynamicsComponent* pDynamics   = pObject->addComponent<CharacterBodyDynamicsComponent>();
+    CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_NOT_NULL( pDynamics );
+    SW_REQUIRE_NOT_NULL( pAppearance );
+    const hashed_string cold( "Wet" );
+    const hashed_string flush( "Blood" );
+    test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
+    test::ReflectedFieldRead::write( *pDynamics, "_snowChannel", cold );
+    test::ReflectedFieldRead::write( *pDynamics, "_flushChannel", flush );
+    startSurface( manager, *pAppearance );
+    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+    SW_REQUIRE_TRUE( surface.addAllRegionsValue( cold, 0.5f ) );
+
+    test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
+    pDynamics->update( manager );
+    SW_EXPECT_TRUE( surface.computeMaxValue( flush ) > 0.0f );
+    SW_EXPECT_EQUAL( 0.0f, surface.computeMaxValue( hashed_string( "Flush" ) ) );
+}
+
 /** @brief [CharacterWetnessTest] 몸 프로필이 없어도 수동 방아쇠는 끝나고, 게임 태그는 달려 있는 동안 홍조를 올린다 */
 SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
 {

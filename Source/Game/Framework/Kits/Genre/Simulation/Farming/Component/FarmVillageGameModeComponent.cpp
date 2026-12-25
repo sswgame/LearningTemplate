@@ -123,7 +123,7 @@ namespace sw
     bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
         const optional<int32> nearest = findNearestVillagerIndex( position );
-        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
+        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, _talkInterrupt ) == false )
             return false;
         const hashed_string npcID = _schedule.getNPCID( *nearest );
         SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다", npcID.c_str() );
@@ -142,7 +142,7 @@ namespace sw
     void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )
     {
         SignificancePolicy policy{};
-        policy._tag         = hashed_string( "villager" );
+        policy._tag         = _villagerTag;
         policy._table       = _villagerSignificance;
         policy._score       = SW_DELEGATE_METHOD( Delegate<float32( const SignificanceScoreInput& )>, &FarmVillageGameModeComponent::computeVillagerScore, this );
         policy._onAssigned  = SW_DELEGATE_METHOD( Delegate<void( SignificanceComponent& )>, &FarmVillageGameModeComponent::applyVillagerSignificance, this );

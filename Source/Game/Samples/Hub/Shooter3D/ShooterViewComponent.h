@@ -95,6 +95,13 @@ namespace sw
         FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
         optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
 
+        /** @brief 몸이 무기를 드는 외형 슬롯(`_weaponSlot`)에 아이템 @p itemID 를 끼웁니다. 외형이 없는 몸이면 아무것도 하지 않습니다. */
+        void setWeaponItem( const hashed_string& itemID );
+        /** @brief 몸이 든 무기 부품 오브젝트입니다. 아직 조립하지 않았거나 든 것이 없으면 nullptr 입니다. */
+        const GameObject* findWeaponObject() const;
+        /** @brief 몸이 무기를 드는 외형 슬롯입니다. 소켓 이름은 `ResolvedSocketTable::makeFullName` 으로 잇습니다. */
+        const hashed_string& getWeaponSlot() const { return _weaponSlot; }
+
     private:
         /** @brief 지금 상태 클립의 발 속도(m/s)입니다. 서 있거나 공중이거나 이동 클립이 아니면 0 입니다(재생 속도 · 보폭을 바꾸지 않는다). */
         float32 computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction );
@@ -138,6 +145,8 @@ namespace sw
         hashed_string _strideNode{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Look Source Object", Tooltip = "Object name of the rig target the player object is bound to (its camera drives the look-at)" )
         hashed_string _lookSourceObject{};
+        PROPERTY( DefaultName, Category = "Avatar", DisplayName = "Weapon Slot", Tooltip = "Appearance slot of the weapon this body holds" )
+        hashed_string _weaponSlot{ "MainHand" };
 
         PROPERTY( Transient )
         LocomotionDirectionFilter _locomotion;
@@ -165,7 +174,7 @@ namespace sw
         float3 _gunBeforePrevious; ///< 그 앞 표본
         PROPERTY( Transient )
         uint32 _gunSampleCount; ///< 이번 걸음의 표본 수(2 차 차분은 셋째부터)
-        // 이번 걸음 동안(서면 비운다) 몸 무기(외형 `MainHand` 부품)의 몸 공간 위치 2 차 차분 |p(t) - 2p(t-1) + p(t-2)| 의 최댓값(m)이다. 감시 값만 읽어 getter 없이 올린다.
+        // 이번 걸음 동안(서면 비운다) 몸 무기(외형 `_weaponSlot` 부품)의 몸 공간 위치 2 차 차분 |p(t) - 2p(t-1) + p(t-2)| 의 최댓값(m)이다. 감시 값만 읽어 getter 없이 올린다.
         // 걷기 클립 · 리그가 주는 매끄러운 흔들림은 프레임당 수 mm 아래이고, 프레임마다 오가는 떨림은 진폭의 4 배로 드러난다. 몸 공간이라 몸이 걷는 속도는 들지 않는다.
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
                   Tooltip = "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)" )

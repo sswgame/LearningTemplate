@@ -125,6 +125,12 @@ namespace sw
         SRGBColor _wreckColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Island Color" )
         SRGBColor _islandColor{};
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Feet Node", Tooltip = "Foot IK node of the player body's rig" )
+        hashed_string _feetNode{ "Feet" };
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Ground Hits Output", Tooltip = "Output of the foot IK node that counts the feet standing on the deck" )
+        hashed_string _groundHitsOutput{ "ground_hits" };
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Speed Parameter", Tooltip = "Animator parameter that takes the walking speed of a body" )
+        hashed_string _speedParameter{ "Speed" };
 
         PROPERTY( Transient )
         PrefabViewPool _boxViews;
@@ -167,7 +173,7 @@ namespace sw
         const GameObject* const            pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
         const PoseModifierComponent* const pModifier = pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
         float32                            hits      = 0.0f;
-        const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), hits );
+        const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( _feetNode, _groundHitsOutput, hits );
         return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
     }
 
@@ -211,7 +217,7 @@ namespace sw
         if ( pObject == nullptr )
             return nullptr;
         if ( SkeletalAnimatorComponent* const pAnimator = pObject->getComponent<SkeletalAnimatorComponent>() )
-            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), fighter._velocity.getLength() );
+            (void)pAnimator->getParameters().setNumberByName( _speedParameter, fighter._velocity.getLength() );
         return pObject;
     }
 

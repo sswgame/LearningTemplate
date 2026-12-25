@@ -40,6 +40,12 @@ namespace sw
     private:
         PROPERTY( Required, Category = "HUD", DisplayName = "Material", Tooltip = "Item of the survivor's bag shown as the building material" )
         hashed_string _material{};
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Health Need", Tooltip = "Need of the survivor shown as the health bar" )
+        hashed_string _healthNeed{ "health" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Wound Need", Tooltip = "Need of the survivor shown as the wound bar" )
+        hashed_string _woundNeed{ "wound" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Infection Need", Tooltip = "Need of the survivor shown as the infection bar" )
+        hashed_string _infectionNeed{ "infection" };
 
         PROPERTY( Transient )
         unique_ptr<SurvivalHUDViewModel> _viewModel;
