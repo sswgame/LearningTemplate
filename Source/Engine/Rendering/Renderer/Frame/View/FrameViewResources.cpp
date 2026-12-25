@@ -30,6 +30,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -214,6 +215,8 @@ namespace sw
                     case RenderPassKind::Shadow:
                         // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
                         return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
+                    case RenderPassKind::ShadowMoment:
+                        return ShadowFilter::usesMomentMap( static_cast<ShadowFilterMode>( frameSettings._shadowFilter ) );
                     case RenderPassKind::DepthPrepass:
                         // 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로).
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
@@ -585,7 +588,7 @@ namespace sw
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = attachment._resolvedRole;
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
-                const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+                const bool bShadowAtlas = attachment.isShadowAtlas();
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudSettings::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;

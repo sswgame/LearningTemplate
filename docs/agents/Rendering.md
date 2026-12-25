@@ -46,6 +46,11 @@
 - 켜는 것은 파생 파이프라인(`forward_order_independent_pipeline.xml` · `deferred_pipeline_order_independent.xml`)이고, 들어가는 것은 `_alwaysDefines` 에 `MATERIAL_ORDER_INDEPENDENT` 를 적은 반투명 머티리얼이다. 다른 파이프라인에서는 정렬 반투명으로 그린다.
 - `WeightedTransparent` 패스를 두면 `Transparent` 에 `_excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT"` 를 적는다(로드 검증). 합성 `Fullscreen` 패스는 바로 뒤, 정렬 반투명 앞이다. 굴절 · 왜곡 · 블렌드를 덮는 머티리얼 · 입자는 정렬 반투명에 둔다.
 
+### 그림자 필터
+
+- `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
+- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 다음 `ShadowMoment` 를 적는다. 역할이 같아 나중 것이 걸리고, 셰이더는 `SW_PASS_FLAG_SHADOW_MOMENT` 로 가린다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
+
 ### 컴퓨트 패스
 
 - `_type="Compute"`: 컬러 출력 하나, 입력 최대 둘(깊이는 `SceneDepthCopy`), 입출력이 겹치지 않는다. 값은 `compute_pass.hlsli` 루트 상수다. GL 은 include 전에 `SW_RW_SLOT0_GL_FORMAT` 을 적는다.

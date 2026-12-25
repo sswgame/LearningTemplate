@@ -17,6 +17,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -193,6 +194,28 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_FALSE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "LocalShadowMap" ) );
     SW_EXPECT_TRUE( fixture.has( "GBufferAlbedo" ) );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 그림자 모멘트 맵은 지수 · 분산 필터일 때만 있고, 크기는 화면이 아니라 그림자 맵의 한 변이다
+ * @details 변이: `isPassEnabledInView` 가 ShadowMoment 를 늘 켜면 기본 필터(PCF)에서도 RG32F 2048 정사각 둘이 생긴다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, ShadowMomentsExistOnlyForMomentFilters )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_FALSE( fixture.has( "ShadowMoment" ) );
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Pcss );
+    SW_EXPECT_FALSE( fixture.select( sceneState ) );
+
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Variance );
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_TRUE( fixture.has( "ShadowMap" ) && fixture.has( "ShadowMomentHorizontal" ) );
+    const TransientAttachmentPool::Attachment moment = fixture._view._transientPool.find( hashed_string( "ShadowMoment" ) );
+    SW_EXPECT_EQUAL( moment._width, fixture._settings._shadowMapResolution );
+    SW_EXPECT_EQUAL( moment._height, fixture._settings._shadowMapResolution );
 }
 
 /** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameRecorder::canDrawTonemapToOutput`). */

@@ -622,7 +622,8 @@ namespace sw
         {
             context._passValues.setFloat4( names.get( EngineConstant::ShadowCascade0, cascadeIndex ), shadow._arrCascade[cascadeIndex] );
         }
-        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( static_cast<ShadowFilterMode>( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
+        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( static_cast<ShadowFilterMode>( _state._settings._shadowFilter ), shadow._directionalPenumbraScale,
+                                                                                                                  ShadowFilter::computeDepthRange( shadow._lightViewProj ) ) );
         // 접촉 그림자 채널은 프레임 공통이다(빛 목록이 프레임 공통이다) — 추가 뷰도 같은 값이다. 채널의 값은 목록 번호라 올라간 버퍼의 번호로 옮긴다
         // (상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 빠진 빛의 채널은 빈 채널 -1).
         const float4& sourceLights                                            = _state._frameShadow._contactShadowLights;
@@ -1129,13 +1130,14 @@ namespace sw
         for ( uint32 attachmentIndex = 0; attachmentIndex < static_cast<uint32>( listAttachment.size() ); ++attachmentIndex )
         {
             const RenderPassAttachment& attachment = listAttachment[attachmentIndex];
-            // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
+            // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다), 그림자 아틀라스(모멘트 맵은 색 형식이다), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
             const bool bDepth       = RHIFormatInfo::isDepth( attachment._format );
             const bool bMemoryless  = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
             const bool bOwnsTexture = bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent();
-            if ( bOwnsTexture || attachment.isFixedSize() )
-                continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
+            const bool bOwnSize     = attachment.isFixedSize() || attachment.isShadowAtlas();
+            if ( bOwnsTexture || bOwnSize )
+                continue; // 크기를 따로 정한 첨부는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
             const hashed_string& name = attachment._name;
             // 그래프 뒤에 읽는 첨부(NaN 감시가 켜지면 모든 출력)는 나누지 않는다. 나눠 쓴 텍스처는 앞 첨부의 내용이 이미 덮였다. 저장 동작(`resolveStoreOp`)과 같은 판정을 쓴다.
             // shortcut: 계획은 콜백을 묶을 때 한 번 짓는다. 프레임마다 바뀌는 추출(장면 캡처 · gpu.show 대상)은 다음 묶기까지 반영되지 않는다. 그 길이 별칭 첨부를 읽게 되면 추출이 바뀔 때 세대를 올린다.
@@ -1691,13 +1693,19 @@ namespace sw
 
     void FrameRecorder::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
     {
-        // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 해상도 공간 비트만 바꾼다. 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
+        // 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
+        setPassFlag( context, shaderslot::kPassFlagOutputSpace, space == RenderResolutionSpace::Output );
+    }
+
+    void FrameRecorder::setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled )
+    {
+        // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 비트 하나만 바꾼다.
         uint32       flags     = 0u;
         uint32       valueSize = 0u;
         const uint8* pFlags    = context._passValues.find( getEngineConstantNames().get( EngineConstant::Flags ), valueSize );
         if ( pFlags != nullptr && valueSize >= sizeof( flags ) )
             Memory::copy( &flags, pFlags, sizeof( flags ) );
-        flags = space == RenderResolutionSpace::Output ? ( flags | shaderslot::kPassFlagOutputSpace ) : ( flags & ~shaderslot::kPassFlagOutputSpace );
+        flags = bEnabled ? ( flags | flag ) : ( flags & ~flag );
         context._passValues.setUint( getEngineConstantNames().get( EngineConstant::Flags ), flags );
     }
 
@@ -1912,6 +1920,9 @@ namespace sw
         if ( attachment._texture == nullptr )
             return;
         context._resourceRegistry.registerTexture( role, attachment._texture, attachment._srv );
+        // 방향광 그림자 칸은 깊이와 모멘트 맵이 나눠 쓴다(역할 칸이 32 개로 꽉 찼다). 나중에 건 것이 이기고, 셰이더는 이 비트로 어느 쪽인지 안다(lighting.hlsli Shadow::usesMomentMap).
+        if ( role == EngineTextureRole::ShadowMap )
+            setPassFlag( context, shaderslot::kPassFlagShadowMoment, RHIFormatInfo::isDepth( attachment._format ) == false );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
         const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
         if ( texel.has_value() )

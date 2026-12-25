@@ -536,6 +536,12 @@ namespace sw
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
+                // 가로 · 세로 두 번 둔다. 단계는 걸린 것이 깊이인지 모멘트인지로 셰이더가 안다(SW_PASS_FLAG_SHADOW_MOMENT).
+                Row( RenderPassKind::ShadowMoment )
+                    .scope( Scope::RepeatableView )
+                    .shader( &EngineDefaultAssets::_shaderShadowMoment )
+                    .contract( makeContract( { Role::ShadowMap }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
                 // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`).
                 // TAA · 볼륨 구름과 같은 기록 칸

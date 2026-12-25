@@ -186,6 +186,8 @@ struct Shadow
     static bool  usesSoftFilter();
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
+    static bool  usesMomentMap();
+    static float sampleMomentMap( float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleVirtualPages( float3 worldPosition, float3 worldNormal );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
@@ -283,10 +285,43 @@ static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, fl
     return lit * ( 1.0f / 9.0f );
 }
 
-/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilterMode). 0 이면 위의 3x3 PCF 그대로다. */
+/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilterMode). 아니면 위의 3x3 PCF 그대로다(모멘트 필터도 깊이를 읽는 자리는 PCF 다). */
 static bool Shadow::usesSoftFilter()
 {
-    return g_ShadowFilter.x > 0.5f;
+    return (uint)( g_ShadowFilter.x + 0.5f ) == SW_SHADOW_FILTER_PCSS;
+}
+
+/** @brief 이 패스가 방향광 그림자를 깊이 대신 모멘트 맵(shadow_moment.hlsl)으로 읽는지입니다. 모멘트 패스가 없는 파이프라인은 거짓이라 필터 값과 상관없이 깊이를 읽는다. */
+static bool Shadow::usesMomentMap()
+{
+    return ( g_Flags & SW_PASS_FLAG_SHADOW_MOMENT ) != 0u;
+}
+
+/**
+ * @brief 모멘트 맵에서 방향광 가림을 잽니다(1 = 빛). 블러는 굽는 패스가 했고 여기서는 이웃 네 텍셀만 섞는다.
+ * @details 지수는 텍셀마다 가림을 구해 섞고(저장값이 로그라 먼저 섞으면 식이 아니다), 분산은 모멘트를 섞은 뒤 한 번 구한다. 셰이더가 직접 섞는 것은 32 비트 실수 형식의 선형 필터가
+ *          모든 장치에 있지 않아서다(WebGPU `float32-filterable` 은 선택 기능).
+ */
+static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax )
+{
+    const float2 position    = uv / texelUv - 0.5f;
+    const float2 base        = floor( position );
+    const float2 blend       = position - base;
+    const float  receiver    = ShadingMath::computeShadowMomentDepth( depth, g_ShadowFilter.y );
+    float2       moment      = float2( 0.0f, 0.0f );
+    float        exponential = 0.0f;
+    SW_UNROLL for ( uint corner = 0u; corner < 4u; ++corner )
+    {
+        const float2 offset = float2( corner & 1u, corner >> 1u );
+        const float2 axis   = lerp( 1.0f - blend, blend, offset );
+        const float  weight = axis.x * axis.y;
+        const float2 tapUv  = clamp( ( base + offset + 0.5f ) * texelUv, clampMin, clampMax );
+        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMap ), int2( tapUv / texelUv ) ).rg;
+        moment += stored * weight;
+        exponential += ShadingMath::computeExponentialShadowVisibility( stored.x, receiver, g_ShadowFilter.z ) * weight;
+    }
+    const bool bExponential = (uint)( g_ShadowFilter.x + 0.5f ) == SW_SHADOW_FILTER_EXPONENTIAL;
+    return bExponential ? exponential : ShadingMath::computeVarianceShadowVisibility( moment.x, moment.y, receiver, g_ShadowFilter.z, g_ShadowFilter.w );
 }
 
 /**
@@ -360,7 +395,11 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     // 잘린 탭이 그늘을 읽었다 — 캐스케이드 상자 옆면 밖 바닥이 직선 경계로 어두웠다(kaykit_combat GL 10%, 같은 SPIR-V 의 Vulkan 은 맞다).
     SW_BRANCH if ( outInside )
     {
-        SW_BRANCH if ( Shadow::usesSoftFilter() )
+        SW_BRANCH if ( Shadow::usesMomentMap() )
+        {
+            lit = Shadow::sampleMomentMap( uv, depth, texelUv, clampMin, clampMax );
+        }
+        else SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
             // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter 와 같은 글 ShadingMath).
             // 가리개 찾기 반지름은 이 점이 가질 수 있는 가장 넓은 반그림자(가리개가 깊이 0)다.

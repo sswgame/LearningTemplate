@@ -98,6 +98,11 @@ struct ShadingMath
                                                        float maxRadius ); ///< 방향광 커널 반지름(텍셀) — NDC 깊이 차 × 기준 볼륨 배율 × 캐스케이드 배율 / 2
     static float computeLocalShadowKernelRadius( float receiverDistance, float blockerDistance, float sourceRadius, float texelAngle, float minRadius,
                                                  float maxRadius ); ///< 점광 · 스폿 커널 반지름(텍셀) — 닮은 삼각형의 반그림자 ÷ 받는 면 텍셀
+    // --- 그림자 모멘트(shadow_moment.hlsl 이 굽고 lighting.hlsli Shadow::sampleMomentMap 가 읽는다 · C++ ShadowFilter) ---
+    static float computeShadowMomentDepth( float ndcDepth, float depthRange );                                 ///< 평행광 NDC 깊이를 볼륨 가운데 기준 미터로(제곱의 자릿수를 아낀다)
+    static float computeExponentialShadowVisibility( float storedDepth, float receiverDepth, float exponent ); ///< 지수 그림자 — 로그 공간 평균 깊이에서 빛 받는 몫
+    static float computeVarianceShadowVisibility( float mean, float meanSquared, float receiverDepth, float minVariance,
+                                                  float bleedReduction ); ///< 분산 그림자 — 체비쇼프 상한에서 번짐을 뺀 빛 받는 몫
     // --- G버퍼 셰이딩 모델 칸(binding_output.hlsli SurfaceOutput · C++ GBufferLayout) ---
     static float encodeShadingModel( uint shadingModel, uint lightingChannels ); ///< 번호(아래 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 UNORM 칸 값으로
     static uint  decodeShadingModel( float encoded );                            ///< 칸 값의 번호(위 채널 비트는 버린다)
@@ -477,6 +482,26 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeLocalShadowKernelRadius( f
     // 닮은 삼각형: 반그림자 반폭 = 원천 반지름 · (받는 깊이 − 가리개 깊이) / 가리개 깊이, 받는 면의 텍셀 하나는 texelAngle · 받는 깊이다.
     const float blocker = max( blockerDistance, 1e-4f );
     return clamp( sourceRadius * max( receiverDistance - blocker, 0.0f ) / blocker / max( texelAngle * receiverDistance, 1e-6f ), minRadius, maxRadius );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeShadowMomentDepth( float ndcDepth, float depthRange )
+{
+    return ( ndcDepth - 0.5f ) * depthRange;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeExponentialShadowVisibility( float storedDepth, float receiverDepth, float exponent )
+{
+    // Annen 외 2008(Exponential Shadow Maps). 저장값이 이미 로그라 지수를 곱한 큰 수를 텍스처에 담지 않는다.
+    return exp( min( exponent * ( storedDepth - receiverDepth ), 0.0f ) );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeVarianceShadowVisibility( float mean, float meanSquared, float receiverDepth, float minVariance, float bleedReduction )
+{
+    // Donnelly · Lauritzen 2006(Variance Shadow Maps), 번짐 줄이기는 Lauritzen 2007(GPU Gems 3, 8 장)의 선형 구간 자르기다.
+    const float variance = max( meanSquared - mean * mean, minVariance );
+    const float distance = receiverDepth - mean;
+    const float bound    = variance / ( variance + distance * distance );
+    return distance <= 0.0f ? 1.0f : saturate( ( bound - bleedReduction ) / ( 1.0f - bleedReduction ) );
 }
 
 SW_SHADER_SHARED_DEFINITION float ShadingMath::encodeShadingModel( uint shadingModel, uint lightingChannels )

@@ -14,6 +14,8 @@
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
+		<RenderPassAttachment _name="ShadowMomentHorizontal" _op="Remove" />
+		<RenderPassAttachment _name="ShadowMoment" _op="Remove" />
 		<RenderPassAttachment _name="TAAColor" _op="Remove" />
 		<RenderPassAttachment _name="BloomBright" _role="BloomBright" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip2" _op="Remove" />
@@ -57,6 +59,8 @@
 		<RenderGraphPassDesc _name="HighlightOutline" _op="Remove" />
 		<RenderGraphPassDesc _name="MeshOutline" _op="Remove" />
 		<RenderGraphPassDesc _name="Shadow" _op="Remove" />
+		<RenderGraphPassDesc _name="ShadowMomentHorizontal" _op="Remove" />
+		<RenderGraphPassDesc _name="ShadowMomentVertical" _op="Remove" />
 		<RenderGraphPassDesc _name="LocalShadow" _op="Remove" />
 		<!-- 블룸을 하지 않아 피라미드도 뺀다. -->
 		<RenderGraphPassDesc _name="BloomDownsample" _op="Remove" />

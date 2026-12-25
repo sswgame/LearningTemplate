@@ -423,6 +423,13 @@
 #define SW_PASS_FLAG_POINT_UPSCALE   8  // 이 뷰는 정수 업스케일(픽셀 퍼펙트)이다 — Present 블릿이 원본을 점 샘플로 읽어 픽셀을 섞지 않는다
 #define SW_PASS_FLAG_OUTPUT_SPACE    16 // 이 패스는 출력 해상도 공간(시간 업스케일 뒤)에 그린다 — PassTexture::getPassRectSize 가 출력 공간 크기를 고른다(패스마다 C++ 가 타깃의 공간으로 정한다)
 #define SW_PASS_FLAG_FXAA            32 // 이 뷰는 FXAA 를 건다(RenderFrameSettings::resolveAntiAliasing). SW_POST_FXAA 퍼뮤테이션을 켠 Present · 톤맵만 읽는다
+#define SW_PASS_FLAG_SHADOW_MOMENT   64 // 이 패스의 ShadowMap 칸에 깊이가 아니라 모멘트 맵이 걸렸다(그림자 모멘트 패스의 출력) — C++ 가 건 첨부의 형식으로 정한다(FrameRecorder::registerPassTexture)
+
+// 그림자 필터 — ViewCB `g_ShadowFilter.x` 의 값(C++ ShadowFilterMode 와 같다). 둘째 둘은 그림자 모멘트 패스가 도는 파이프라인의 방향광만이고, 그 밖의 그림자는 PCF 로 읽는다.
+#define SW_SHADOW_FILTER_PCF         0
+#define SW_SHADOW_FILTER_PCSS        1
+#define SW_SHADOW_FILTER_EXPONENTIAL 2
+#define SW_SHADOW_FILTER_VARIANCE    3
 
 // ------------------------------------------------------------------------------
 // 10) 버퍼 배치 · 식 상수 — 슬롯 번호는 아니지만 C++ 와 셰이더가 같아야 하는 수. 정본은 여기 하나다(이 파일이 양쪽에서 include 된다).

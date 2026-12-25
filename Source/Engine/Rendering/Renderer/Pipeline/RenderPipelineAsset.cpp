@@ -447,9 +447,8 @@ namespace sw
                         // 고정 크기는 배율 규칙과 함께 쓰지 않는다 — 어느 쪽이 크기를 정하는지 둘이 되면 렌더 배율이 바뀔 때 PSO · 뷰포트가 갈린다.
                         const bool bBothAxes     = attachment._width != 0 && attachment._height != 0;
                         const bool bScaled       = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
-                        const bool bShadowAtlas  = attachment._resolvedRole == EngineTextureRole::ShadowMap || attachment._resolvedRole == EngineTextureRole::LocalShadowMap;
                         const bool bNotFixedPair = bBothAxes == false || bScaled;
-                        if ( bNotFixedPair || bShadowAtlas )
+                        if ( bNotFixedPair || attachment.isShadowAtlas() )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFixedSizeInvalid",
                                              "[%#] attachment '%#': _width %# x _height %# - write both, keep _resolutionDivisor 1 and _resolutionSpace Render, and not on a shadow map (its size is the render config's)",

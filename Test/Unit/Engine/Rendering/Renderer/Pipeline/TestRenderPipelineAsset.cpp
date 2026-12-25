@@ -2082,6 +2082,39 @@ SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
     }
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 그림자 모멘트를 읽는 패스는 깊이 그림자 맵을 먼저, 모멘트 맵을 뒤에 적는다 — 같은 역할이라 나중 것이 걸린다. 모바일 · 2D 에는 패스가 없다
+ * @details 변이: 두 줄의 차례를 바꾸면 지수 · 분산 필터가 돌아도 셰이더가 깊이를 읽어 PCF 그림이 된다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
+{
+    uint32 readerCount{ 0 };
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        uint32 momentPassCount{ 0 };
+        for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
+        {
+            momentPassCount += pass._type == RenderPassKind::ShadowMoment ? 1u : 0u;
+            uint32 momentIndex = constant::invalid_index::kUint32;
+            uint32 depthIndex  = constant::invalid_index::kUint32;
+            for ( uint32 inputIndex = 0; inputIndex < static_cast<uint32>( pass._listInput.size() ); ++inputIndex )
+            {
+                momentIndex = pass._listInput[inputIndex] == hashed_string( "ShadowMoment" ) ? inputIndex : momentIndex;
+                depthIndex  = pass._listInput[inputIndex] == hashed_string( "ShadowMap" ) ? inputIndex : depthIndex;
+            }
+            if ( momentIndex == constant::invalid_index::kUint32 )
+                continue;
+            ++readerCount;
+            SW_EXPECT_TRUE_MSG( depthIndex < momentIndex, id.c_str() );
+        }
+        const bool bNoMoment = id.find( "mobile" ) != string::npos || id.find( "2d" ) != string::npos;
+        SW_EXPECT_TRUE_MSG( bNoMoment == false || momentPassCount == 0, id.c_str() );
+    }
+    SW_EXPECT_TRUE( readerCount >= 4u ); // 포워드 · 프리패스 포워드 · 디퍼드의 조명과 포워드 전용
+}
+
 /** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 {
