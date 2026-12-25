@@ -96,7 +96,7 @@ namespace sw
             context.addError( "SRPGCatalog.ElementTableNotLoaded", "element table '%#' did not load", _rules._elementTable.path().c_str() );
             return false;
         }
-        bool bValid = _pElementRules->findStatus( hashed_string( kBurningStatus ) ).has_value();
+        bool bValid = _pElementRules->findStatus( hashed_string( ElementRuleCatalog::kBurningStatus ) ).has_value();
         for ( const hashed_string& surface : _listSurfaceName )
         {
             bValid = _pElementRules->findMaterial( surface ).has_value() && bValid;

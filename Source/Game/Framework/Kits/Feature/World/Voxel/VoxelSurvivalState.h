@@ -44,10 +44,12 @@ namespace sw
         static constexpr int32           kHotbarSlotCount = 9;
         static constexpr int32           kSlotCount       = 36;
         static constexpr StateFormatDesc kStateFormat{ "VXSV" };
+        static constexpr utf8            kHealthNeed[] = "health"; ///< 수치 표(`NeedCatalog`)에 있어야 하는 욕구 id(아래도). 플레이어가 시작할 때 본다
+        static constexpr utf8            kHungerNeed[] = "hunger";
 
         VoxelSurvivalState();
 
-        /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `health` · `hunger` 가 있어야 합니다. */
+        /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `kHealthNeed` · `kHungerNeed` 가 있어야 합니다. */
         void initialize( const ItemCatalog& items, const RecipeCatalog& recipes, const NeedCatalog& needs );
         bool isInitialized() const { return _bag.has_value(); }
 

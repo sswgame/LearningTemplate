@@ -344,7 +344,7 @@ namespace sw
             return false;
         }
         bool bKnown = true;
-        for ( const hashed_string needID : { hashed_string( "health" ), hashed_string( "hunger" ) } )
+        for ( const hashed_string needID : { hashed_string( VoxelSurvivalState::kHealthNeed ), hashed_string( VoxelSurvivalState::kHungerNeed ) } )
         {
             if ( _pNeeds->findNeed( needID ) == nullptr )
             {

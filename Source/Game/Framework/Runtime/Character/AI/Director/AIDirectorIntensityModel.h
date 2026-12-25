@@ -62,6 +62,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr utf8 kEnemiesNearSignal[] = "enemiesNear"; ///< 플레이어 · 거점 가까이의 적 수(Rate). 프로필이 이 신호를 두지 않으면 긴장도에 넣지 않는다
+
         AIDirectorIntensityModel();
 
         /** @brief 정의(빌려 씀)를 정하고 처음으로 돌립니다. */

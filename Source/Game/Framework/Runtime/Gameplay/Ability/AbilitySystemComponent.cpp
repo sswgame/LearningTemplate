@@ -1387,7 +1387,7 @@ namespace sw
         /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
         struct HitEffectNames
         {
-            hashed_string _damage{ "Damage" };
+            hashed_string _damage{ DamageExecution::kDamageName };
             hashed_string _hitDamageID{ "HitDamage" };
 
             static const HitEffectNames& get()

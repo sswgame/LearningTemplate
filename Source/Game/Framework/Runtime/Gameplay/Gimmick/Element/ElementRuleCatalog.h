@@ -247,6 +247,8 @@ namespace sw
         static constexpr int32         kMaxFlagCount     = 32;
         static constexpr int32         kMaxStatusCount   = 4;
         static constexpr int32         kMaxMaterialCount = 255;
+        static constexpr utf8          kBurningStatus[]  = "Burning"; ///< 불타는 상태의 이름(코드가 읽는 두 상태. 나머지 이름은 데이터만 안다)
+        static constexpr utf8          kChargedStatus[]  = "Charged"; ///< 전기가 흐르는 상태의 이름
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );

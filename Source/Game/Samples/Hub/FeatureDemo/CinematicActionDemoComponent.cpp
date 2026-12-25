@@ -46,6 +46,8 @@ namespace sw
             static constexpr float32         kUpgradeSpinSpeed = 6.0f;
             static constexpr Duration        kFinisherShotTime = Duration::fromMilliseconds( 1200 );
             static constexpr float3          kHeardColor{ 0.4f, 0.9f, 1.0f };
+            static constexpr const utf8*     kArrBarkEvent[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher, ActionBarkEvent::kAssist,
+                                                                 ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
 
             static float3 readPosition( const GameObject* pObject )
             {
@@ -104,6 +106,8 @@ namespace sw
 
     bool CinematicActionDemoComponent::startGame()
     {
+        if ( BarkState::validateEvents( _listBarkLine, CinematicActionDemoComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
+            return false;
         if ( acquireRequired( _recipePath, _pRecipes ) == false )
             return false;
         _listHaptic.clear();
@@ -229,7 +233,7 @@ namespace sw
             {
                 if ( pBarrel != nullptr )
                 {
-                    static const hashed_string kDamageSource{ "Weapon" };
+                    static const hashed_string kDamageSource{ ReturningWeapon::kDamageKind };
                     GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, CinematicActionDemoComponentInternal::kBarrelDamage );
                 }
                 touch( "metal" );
@@ -243,7 +247,7 @@ namespace sw
         if ( bCaughtNow )
         {
             _bPerfectCatch = true;
-            speak( "perfect_catch" );
+            speak( ActionBarkEvent::kPerfectCatch );
         }
 
         static const utf8* const kArrPhaseName[] = { "Held", "Flying", "Stuck", "Returning" };
@@ -283,7 +287,7 @@ namespace sw
         if ( _rage.tryActivate( _rageRules ) == false )
             return false;
         _bEnraged = true;
-        speak( "enraged" );
+        speak( ActionBarkEvent::kEnraged );
         touch( "metal" );
         return true;
     }
@@ -303,7 +307,7 @@ namespace sw
         ++_finisherCount;
         if ( _rage.isActive() )
             _playerHealth += _finisherRule._enragedHeal;
-        speak( "finisher" );
+        speak( ActionBarkEvent::kFinisher );
         touch( "flesh" );
         showFinisherCamera( true );
         _finisherShot.start( CinematicActionDemoComponentInternal::kFinisherShotTime );
@@ -324,7 +328,7 @@ namespace sw
         if ( index >= _listHealth.size() )
             return false;
         _listStaggered[index] = SW_TRUE;
-        speak( "assist" );
+        speak( ActionBarkEvent::kAssist );
         return true;
     }
 
@@ -338,12 +342,12 @@ namespace sw
             const StealthObserverComponent* pObserver = pEnemy->getComponent<StealthObserverComponent>();
             const bool                      bAlerted  = pObserver != nullptr && pObserver->getAwareness()._stage == AwarenessLevel::Alerted;
             if ( bAlerted && _listAlerted[index] == SW_FALSE )
-                speak( "enemy_alert" );
+                speak( ActionBarkEvent::kEnemyAlert );
             _listAlerted[index]                 = bAlerted ? SW_TRUE : SW_FALSE;
             const StealthCorpseComponent* pBody = pEnemy->getComponent<StealthCorpseComponent>();
             const bool                    bSeen = pBody != nullptr && pBody->isFound();
             if ( bSeen && _listBodySeen[index] == SW_FALSE )
-                speak( "enemy_body" );
+                speak( ActionBarkEvent::kEnemyBody );
             _listBodySeen[index] = bSeen ? SW_TRUE : SW_FALSE;
         }
     }
@@ -396,7 +400,7 @@ namespace sw
             if ( float3::getDistance( from, lever ) > CinematicActionDemoComponentInternal::kArriveDistance )
                 return;
             _bPuzzleSolved = true;
-            speak( "puzzle_solved" );
+            speak( ActionBarkEvent::kPuzzleSolved );
             return;
         }
         if ( float3::getDistance( from, playerPosition ) > CinematicActionDemoComponentInternal::kFollowDistance )
@@ -460,7 +464,7 @@ namespace sw
             if ( bNear == false || _collected.add( name ) == false )
                 continue;
             pItem->setActive( false );
-            speak( "collectible" );
+            speak( ActionBarkEvent::kCollectible );
             touch( "metal" );
         }
         _collectedCount = static_cast<int32>( _collected.getCount() );

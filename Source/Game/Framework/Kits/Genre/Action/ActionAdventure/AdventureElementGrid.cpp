@@ -44,8 +44,8 @@ namespace sw
             const utf8* const pName        = getEnumName( material );
             indices._arrMaterial[material] = require( table.findMaterial( hashed_string( pName ) ), "Material", pName );
         }
-        indices._burningStatus    = require( table.findStatus( "Burning" ), "Status", "Burning" );
-        indices._chargedStatus    = require( table.findStatus( "Charged" ), "Status", "Charged" );
+        indices._burningStatus    = require( table.findStatus( ElementRuleCatalog::kBurningStatus ), "Status", ElementRuleCatalog::kBurningStatus );
+        indices._chargedStatus    = require( table.findStatus( ElementRuleCatalog::kChargedStatus ), "Status", ElementRuleCatalog::kChargedStatus );
         indices._updraftFlag      = require( table.findFlag( "Updraft" ), "Flag", "Updraft" );
         indices._fireStimulus     = require( table.findStimulus( "Fire" ), "Stimulus", "Fire" );
         indices._iceStimulus      = require( table.findStimulus( "Ice" ), "Stimulus", "Ice" );

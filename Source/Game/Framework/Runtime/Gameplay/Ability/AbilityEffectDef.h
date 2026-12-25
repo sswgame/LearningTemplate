@@ -267,6 +267,9 @@ namespace sw
     public:
         REFLECT_BODY( Override );
 
+        /** @brief 부르는 쪽이 원피해를 넣는 SetByCaller 이름의 기본값입니다. 이펙트 데이터의 `setByCaller` 가 같은 이름을 적는다. */
+        static constexpr utf8 kDamageName[] = "Damage";
+
         DamageExecution();
 
         void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const override;

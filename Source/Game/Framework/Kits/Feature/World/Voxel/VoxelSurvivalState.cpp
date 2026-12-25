@@ -256,7 +256,7 @@ namespace sw
         if ( _pNeeds == nullptr || getSelectedSlot().isEmpty() )
             return false;
         const hashed_string itemID = getSelectedSlot()._itemID;
-        const bool          bFull  = _needs.getRatio( *_pNeeds, hashed_string( "health" ) ) >= 1.0f && _needs.getRatio( *_pNeeds, hashed_string( "hunger" ) ) >= 1.0f;
+        const bool          bFull  = _needs.getRatio( *_pNeeds, hashed_string( kHealthNeed ) ) >= 1.0f && _needs.getRatio( *_pNeeds, hashed_string( kHungerNeed ) ) >= 1.0f;
         const bool          bFood  = bFull == false && _pNeeds->findAction( itemID ) != nullptr;
         if ( bFood == false || consumeSelected() == false )
             return false;
@@ -266,7 +266,7 @@ namespace sw
     void VoxelSurvivalState::damage( float32 amount )
     {
         if ( _pNeeds != nullptr && amount > 0.0f )
-            (void)_needs.addValue( *_pNeeds, hashed_string( "health" ), -amount );
+            (void)_needs.addValue( *_pNeeds, hashed_string( kHealthNeed ), -amount );
     }
 
     void VoxelSurvivalState::revive()
@@ -277,12 +277,12 @@ namespace sw
 
     float32 VoxelSurvivalState::getHealth() const
     {
-        return _needs.getValue( hashed_string( "health" ) );
+        return _needs.getValue( hashed_string( kHealthNeed ) );
     }
 
     float32 VoxelSurvivalState::getHunger() const
     {
-        return _needs.getValue( hashed_string( "hunger" ) );
+        return _needs.getValue( hashed_string( kHungerNeed ) );
     }
 
     void VoxelSurvivalState::serializeState( StateIO& io )

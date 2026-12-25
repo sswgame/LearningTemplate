@@ -266,6 +266,13 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };
+        /** @name 규칙이 이름으로 만드는 유닛(`<Unit id>`). 읽을 때 모두 있는지 본다 */
+        ///@{
+        static constexpr utf8 kMinionUnit[] = "minion";
+        static constexpr utf8 kTurretUnit[] = "turret";
+        static constexpr utf8 kNexusUnit[]  = "nexus";
+        static constexpr utf8 kWardUnit[]   = "ward";
+        ///@}
         static constexpr AssetTypeDesc kAssetType =
             AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 

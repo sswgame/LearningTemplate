@@ -66,7 +66,7 @@ namespace sw
     }
 
     DamageExecution::DamageExecution()
-        : _damageName{ "Damage" }
+        : _damageName{ kDamageName }
         , _attackPowerCoefficient{ 0.0f }
         , _baseDamage{ 0.0f }
     {

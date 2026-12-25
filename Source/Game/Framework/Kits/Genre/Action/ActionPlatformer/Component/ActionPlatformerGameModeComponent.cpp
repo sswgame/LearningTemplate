@@ -532,7 +532,7 @@ namespace sw
         }
         (void)_respawn.notifyDied( float3::fromPlanar( position ), 0.0f );
         SW_LOG_INFO_ID( "ActionPlatformer.Died", "[ActionPlatformer] died at (%#, %#) - %# lives left, last checkpoint '%#'", position._x, position._y, run.getLives(),
-                        checkpoint.empty() ? "start" : checkpoint.c_str() );
+                        checkpoint.empty() ? ActionPlatformerGameModeComponentInternal::kStartPointID : checkpoint.c_str() );
         return true;
     }
 
