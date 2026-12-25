@@ -1,7 +1,10 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
@@ -12,7 +15,7 @@
 
 SW_TEST_FILE_BEGIN( TestAdventureElementGrid )
 
-// AdventureElementGridTest — 화학 엔진: 불이 번지는 방향(바람 · 옆바람 · 지연), 타는 시간과 기류, 얼음 녹기 · 얼리기 · 끄기, 전기 흐름과 얼음 막기, 복사가 규칙 테이블을 다시 가리키는지, 고정 스텝, 상태 왕복.
+// AdventureElementGridTest — 화학 엔진: 불이 번지는 방향(바람 · 옆바람 · 지연), 타는 시간과 기류, 얼음 녹기 · 얼리기 · 끄기, 전기 흐름과 얼음 막기, 표 검사, 복사, 고정 스텝, 상태 왕복.
 // 결함은 찾지 못했다. 키트 Game_ActionAdventure(nogpu).
 
 namespace
@@ -37,28 +40,94 @@ namespace
         }
     };
 
-    /** @brief 격자를 만듭니다. 만들지 못하면 멈춥니다. */
-    sw::AdventureElementGrid requireGrid( int32 width, int32 height, const sw::AdventureElementRules& settings = sw::AdventureElementRules{} )
+    /** @brief 출하한 기본표입니다. 빌리는 격자가 함께 쥔다. */
+    sw::shared_ptr<const sw::ElementRuleCatalog> acquireShippedTable()
     {
-        return sw::AdventureElementGrid::make( width, height, settings ).value( SW_FUNCTION_SIGNATURE ); // 임시의 값은 복사 없이 옮겨진다(`value() &&`)
+        return sw::SharedAssetCache<sw::ElementRuleCatalog>::acquire( sw::AssetID{ "common/data/elements/default.elements.xml" } ).snapshot();
+    }
+
+    /** @brief 재질 선언 @p pMaterials 와 번짐 칸 @p pSpread 만 바꾼 표입니다. 글이 읽히지 않으면 비어 있습니다. */
+    sw::shared_ptr<const sw::ElementRuleCatalog> makeTable( const utf8* pMaterials, const utf8* pSpread )
+    {
+        sw::string text = R"(<ElementRules stepTime="0.25">
+  <Flag id="Flammable"/><Flag id="Updraft"/>
+  <Status id="Burning" kind="Age"/><Status id="Charged" kind="Countdown" steps="2"/>)";
+        text += pMaterials;
+        text += R"(<Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/></Stimulus>
+  <Stimulus id="Ice"/><Stimulus id="Electric"/>
+  <Step><Spread status="Burning" to="Flammable" pattern="Wind" event="Ignited" )";
+        text += pSpread;
+        text += "/></Step></ElementRules>";
+        const sw::shared_ptr<sw::ElementRuleCatalog> pTable = sw::make_shared<sw::ElementRuleCatalog>();
+        return pTable->loadFromDetachedText( text ) ? pTable : nullptr;
+    }
+
+    constexpr const utf8* kMaterials = R"(<Material id="Empty"/><Material id="Grass" flags="Flammable,Updraft" burnSteps="4"/><Material id="Wood" flags="Flammable" burnSteps="12"/>
+  <Material id="Metal"/><Material id="Water"/><Material id="Ice"/>)";
+
+    /** @brief 격자를 만듭니다. 만들지 못하면 멈춥니다. */
+    sw::AdventureElementGrid requireGrid( int32 width, int32 height, sw::shared_ptr<const sw::ElementRuleCatalog> pTable = acquireShippedTable() )
+    {
+        return sw::AdventureElementGrid::make( width, height, std::move( pTable ) ).value( SW_FUNCTION_SIGNATURE ); // 임시의 값은 복사 없이 옮겨진다(`value() &&`)
     }
 } // namespace
 
 /**
- * @brief [AdventureElementGridTest] 크기가 1 보다 작거나 설정이 범위 밖이면 격자를 만들지 않는다(빈 격자로 부르는 길이 없다)
+ * @brief [AdventureElementGridTest] 크기가 1 보다 작거나 표가 없으면 격자를 만들지 않는다(빈 격자로 부르는 길이 없다)
  */
 SW_TEST_CASE( AdventureElementGridTest, MakeRefusesBadInput )
 {
     SW_EXPECT_LOG( "AdventureElementGrid.AdventureElementGridRefusedSizeX" );
-    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_LOG( "AdventureElementGrid.NoTable" );
 
-    const sw::AdventureElementRules settings{};
-    SW_REQUIRE_TRUE( sw::AdventureElementGrid::make( 3, 2, settings ).has_value() );
-    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 0, 2, settings ).has_value() );
-    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, -1, settings ).has_value() );
-    sw::AdventureElementRules noBurn;
-    noBurn._grassBurnSteps = 0;
-    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, 2, noBurn ).has_value() );
+    const sw::shared_ptr<const sw::ElementRuleCatalog> pTable = acquireShippedTable();
+    SW_REQUIRE_TRUE( pTable != nullptr );
+    SW_REQUIRE_TRUE( sw::AdventureElementGrid::make( 3, 2, pTable ).has_value() );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 0, 2, pTable ).has_value() );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, -1, pTable ).has_value() );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, 2, nullptr ).has_value() );
+}
+
+/**
+ * @brief [AdventureElementGridTest] 키트가 부르는 이름이 빠진 표, Empty 가 첫 재질이 아닌 표, 규칙이 키트가 모르는 재질로 바꾸는 표는 거절한다
+ */
+SW_TEST_CASE( AdventureElementGridTest, MakeRefusesTablesItCannotName )
+{
+    SW_EXPECT_LOG( "AdventureElementGrid.TableMissesName" );
+    SW_EXPECT_LOG( "AdventureElementGrid.EmptyIsNotFirst" );
+    SW_EXPECT_LOG( "AdventureElementGrid.UnknownMaterial" );
+
+    const sw::shared_ptr<const sw::ElementRuleCatalog> pNoIce = makeTable( R"(<Material id="Empty"/><Material id="Grass"/><Material id="Wood"/><Material id="Metal"/><Material id="Water"/>)", "" );
+    SW_REQUIRE_TRUE( pNoIce != nullptr );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, 2, pNoIce ).has_value() );
+
+    const sw::shared_ptr<const sw::ElementRuleCatalog> pLateEmpty =
+        makeTable( R"(<Material id="Grass"/><Material id="Empty"/><Material id="Wood"/><Material id="Metal"/><Material id="Water"/><Material id="Ice"/>)", "" );
+    SW_REQUIRE_TRUE( pLateEmpty != nullptr );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, 2, pLateEmpty ).has_value() );
+
+    const sw::shared_ptr<const sw::ElementRuleCatalog> pAsh =
+        makeTable( R"(<Material id="Empty"/><Material id="Grass"/><Material id="Wood"/><Material id="Metal"/><Material id="Water"/><Material id="Ice"/><Material id="Ash"/>)", R"(setMaterial="Ash")" );
+    SW_REQUIRE_TRUE( pAsh != nullptr );
+    SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 2, 2, pAsh ).has_value() );
+}
+
+/**
+ * @brief [AdventureElementGridTest] 재질은 표의 이름으로 찾는다(표의 선언 순서가 열거자 순서와 달라도 같은 재질이다)
+ */
+SW_TEST_CASE( AdventureElementGridTest, MaterialsAreFoundByName )
+{
+    sw::AdventureElementGrid grid = requireGrid(
+        2, 1,
+        makeTable( R"(<Material id="Empty"/><Material id="Ice"/><Material id="Water"/><Material id="Torch"/><Material id="Metal"/><Material id="Wood" flags="Flammable"/><Material id="Grass" flags="Flammable,Updraft"/>)", "" ) );
+    for ( const sw::AdventureMaterial material : sw::EnumRange<sw::AdventureMaterial>{} )
+    {
+        grid.setMaterial( sw::int2{ 0, 0 }, material );
+        SW_EXPECT_TRUE( grid.getMaterial( sw::int2{ 0, 0 } ) == material );
+    }
+    grid.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Grass );
+    SW_EXPECT_TRUE( grid.applyFire( sw::int2{ 1, 0 } ) );
+    SW_EXPECT_TRUE( grid.hasUpdraft( sw::int2{ 1, 0 } ) );
 }
 
 /**
@@ -88,7 +157,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireSpreadsToFourNeighborsWithoutWind )
 }
 
 /**
- * @brief [AdventureElementGridTest] 바람이 있으면 바람 쪽으로만 번지고(대각선 바람 포함) 거슬러 가지 않는다. 옆바람 설정은 옆 두 칸을 더한다. 바람 성분은 −1..1 로 자른다
+ * @brief [AdventureElementGridTest] 바람이 있으면 바람 쪽으로만 번지고(대각선 바람 포함) 거슬러 가지 않는다. 표의 옆바람 칸은 옆 두 칸을 더한다. 바람 성분은 −1..1 로 자른다
  */
 SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
 {
@@ -115,9 +184,7 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
     SW_EXPECT_FALSE( diagonal.isBurning( sw::int2{ 1, 0 } ) );
     SW_EXPECT_FALSE( diagonal.isBurning( sw::int2{ 0, 1 } ) );
 
-    sw::AdventureElementRules crosswindSettings;
-    crosswindSettings._bCrosswindSpread = SW_TRUE;
-    sw::AdventureElementGrid crosswind = requireGrid( 3, 3, crosswindSettings );
+    sw::AdventureElementGrid crosswind = requireGrid( 3, 3, makeTable( kMaterials, R"(crosswind="true")" ) );
     AdventureElementGridTestUtil::fill( crosswind, sw::AdventureMaterial::Grass );
     crosswind.setWind( sw::int2{ 1, 0 } );
     SW_REQUIRE_TRUE( crosswind.applyFire( sw::int2{ 1, 1 } ) );
@@ -133,9 +200,7 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
  */
 SW_TEST_CASE( AdventureElementGridTest, SpreadWaitsForTheDelay )
 {
-    sw::AdventureElementRules settings;
-    settings._spreadDelaySteps = 3;
-    sw::AdventureElementGrid grid = requireGrid( 2, 1, settings );
+    sw::AdventureElementGrid grid = requireGrid( 2, 1, makeTable( kMaterials, R"(after="3")" ) );
     AdventureElementGridTestUtil::fill( grid, sw::AdventureMaterial::Grass );
     SW_REQUIRE_TRUE( grid.applyFire( sw::int2{ 0, 0 } ) );
     grid.step();
@@ -293,7 +358,7 @@ SW_TEST_CASE( AdventureElementGridTest, ElectricityFloodsConductorsAndIceBlocks 
 }
 
 /**
- * @brief [AdventureElementGridTest] 복사본은 자기 규칙 테이블을 가리켜 원본이 사라져도 돌고, 서로 영향을 주지 않는다
+ * @brief [AdventureElementGridTest] 복사본은 규칙 테이블을 함께 쥐어 원본이 사라져도 돌고, 서로 영향을 주지 않는다
  */
 SW_TEST_CASE( AdventureElementGridTest, CopiesOutliveTheOriginal )
 {
@@ -391,7 +456,7 @@ SW_TEST_CASE( AdventureElementGridTest, ElementGridDeterminism )
 {
     const auto make = []() -> sw::optional<sw::AdventureElementGrid>
     {
-        sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, sw::AdventureElementRules{} );
+        sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, acquireShippedTable() );
         if ( grid.has_value() == false )
             return sw::nullopt;
         constexpr sw::AdventureMaterial kArrMaterial[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,

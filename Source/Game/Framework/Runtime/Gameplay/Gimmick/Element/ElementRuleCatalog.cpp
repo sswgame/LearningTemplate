@@ -77,20 +77,6 @@ namespace sw
         return static_cast<int32>( _listMaterial.size() ) - 1;
     }
 
-    void ElementRuleCatalog::setMaterialParam( int32 material, const hashed_string& name, int32 value )
-    {
-        if ( VectorUtil::isValidIndex( _listMaterial, material ) == false )
-            return;
-        vector<ElementMaterialParam>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
-        ElementMaterialParam*         pParam    = VectorUtil::findBy<&ElementMaterialParam::_name>( listParam, name );
-        if ( pParam == nullptr )
-        {
-            pParam        = &listParam.emplace_back();
-            pParam->_name = name;
-        }
-        pParam->_value = value;
-    }
-
     optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps )
     {
         if ( findStatus( id ).has_value() || static_cast<int32>( _listStatus.size() ) >= kMaxStatusCount )

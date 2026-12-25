@@ -35,6 +35,7 @@ namespace sw
         , _pWorldMap{}
         , _pDungeonCatalog{}
         , _pVillagerCatalog{}
+        , _pElementTable{}
         , _villagers{}
         , _graph{}
         , _worldMap{}
@@ -71,7 +72,7 @@ namespace sw
         const bool bAreasBound = acquireRequired( _areaDataPath, _pAreas ) && acquireRequired( _worldMapPath, _pWorldMap );
         if ( bAreasBound == false || acquireRequired( _dungeonPath, _pDungeonCatalog ) == false )
             return false; // 까닭은 받기가 남겼다
-        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false )
+        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false || acquireRequired( _elementTablePath, _pElementTable ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
@@ -483,7 +484,7 @@ namespace sw
     {
         const int32                    width  = MathUtil::roundToInt<int32>( ( _grassMax._x - _grassMin._x ) / _elementCellSize );
         const int32                    height = MathUtil::roundToInt<int32>( ( _grassMax._y - _grassMin._y ) / _elementCellSize );
-        optional<AdventureElementGrid> grid   = AdventureElementGrid::make( width, height, _elementRules );
+        optional<AdventureElementGrid> grid   = AdventureElementGrid::make( width, height, _pElementTable.snapshot() );
         if ( grid.has_value() == false )
             return grid;
         grid->setWind( int2{ _windX, _windZ } );
