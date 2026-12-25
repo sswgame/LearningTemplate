@@ -230,6 +230,10 @@ namespace sw
         void                       start();
 
         void setInput( int32 player, const TrampolineInput& input );
+        /** @brief @p player 가 아이템 @p itemID 를 주운 것과 같은 효과를 줍니다. 무대 위에 없거나 `PartyItem` 조각이 없는 아이템이면 false 입니다. */
+        [[nodiscard]] bool giveItem( int32 player, const hashed_string& itemID );
+        /** @brief @p player 를 멈춘 공중의 몸으로 @p position 에 둡니다(콤보 · 아이템 효과는 그대로다). 무대 위에 없으면 false 입니다. */
+        [[nodiscard]] bool placePlayer( int32 player, const float3& position );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행하고, 진행한 걸음 수를 반환합니다. 판이 도는 동안(`start` 뒤 끝나기 전)만 시간이 흐릅니다. */
         int32 update( GameSeconds frameTime );
         void  step();
@@ -277,6 +281,8 @@ namespace sw
         void               ringOut( int32 player );
         void               respawn( int32 player );
         void               pickUpItems( PartyItemSpawnState& spawner );
+        /** @brief 주운 아이템의 효과를 내고 `ItemPicked` 를 알립니다. `PartyItem` 조각이 없으면 false 입니다. */
+        [[nodiscard]] bool takeItem( int32 player, const hashed_string& itemID );
         void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 

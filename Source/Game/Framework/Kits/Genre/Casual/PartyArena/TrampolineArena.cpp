@@ -659,16 +659,45 @@ namespace sw
             PartyItemInstance       item;
             if ( body.isOnBoard() == false || spawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
                 continue;
-            const ItemDef*           pItem  = _pItemCatalog->find( item._itemID ); // 진행이 있으면 카탈로그도 있다(`initialize`)
-            const PartyItemFragment* pParty = pItem != nullptr ? pItem->findFragment<PartyItemFragment>() : nullptr;
-            if ( pParty != nullptr )
-                applyItem( player, *pItem, *pParty );
-            TrampolineEvent event;
-            event._kind   = TrampolineEvent::Kind::ItemPicked;
-            event._player = player;
-            event._itemID = item._itemID;
-            _eventBuffer.push( event );
+            (void)takeItem( player, item._itemID ); // 나오는 아이템에 조각이 있는지는 `initialize` 가 보았다
         }
+    }
+
+    bool TrampolineArena::takeItem( int32 player, const hashed_string& itemID )
+    {
+        const ItemDef*           pItem  = _pItemCatalog != nullptr ? _pItemCatalog->find( itemID ) : nullptr;
+        const PartyItemFragment* pParty = pItem != nullptr ? pItem->findFragment<PartyItemFragment>() : nullptr;
+        if ( pParty == nullptr )
+            return false;
+        applyItem( player, *pItem, *pParty );
+        TrampolineEvent event;
+        event._kind   = TrampolineEvent::Kind::ItemPicked;
+        event._player = player;
+        event._itemID = itemID;
+        _eventBuffer.push( event );
+        return true;
+    }
+
+    bool TrampolineArena::giveItem( int32 player, const hashed_string& itemID )
+    {
+        const TrampolinePlayer* const pBody = findPlayer( player );
+        return pBody != nullptr && pBody->isOnBoard() && takeItem( player, itemID );
+    }
+
+    bool TrampolineArena::placePlayer( int32 player, const float3& position )
+    {
+        const TrampolinePlayer* const pBody = findPlayer( player );
+        if ( pBody == nullptr || pBody->isOnBoard() == false )
+            return false;
+        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        body._position         = position;
+        body._velocity         = float3{};
+        body._state            = TrampolinePlayerState::Air;
+        body._bPounding        = SW_FALSE;
+        body._attackTimer.clear();
+        body._attackCooldown.clear();
+        body._stunTimer.clear();
+        return true;
     }
 
     void TrampolineArena::applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party )
