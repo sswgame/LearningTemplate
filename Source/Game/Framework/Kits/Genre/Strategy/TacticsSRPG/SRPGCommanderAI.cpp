@@ -135,27 +135,31 @@ namespace sw
         return true;
     }
 
+    bool SRPGCommanderAI::runNext( SRPGBattlefield& field, int32 team ) const
+    {
+        if ( field.getPhaseTeam() != team )
+            return false;
+        int32 unitIndex = field.getActiveUnit();
+        if ( unitIndex < 0 )
+        {
+            for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
+            {
+                if ( field.findUnit( index )->_team == team && field.canAct( index ) )
+                {
+                    unitIndex = index;
+                    break;
+                }
+            }
+        }
+        return unitIndex >= 0 && field.canAct( unitIndex ) && runUnit( field, unitIndex );
+    }
+
     int32 SRPGCommanderAI::runPhase( SRPGBattlefield& field, int32 team ) const
     {
         int32       movedCount = 0;
         const int32 limit      = field.countAlive( team );
-        while ( movedCount < limit && field.getPhaseTeam() == team )
+        while ( movedCount < limit && runNext( field, team ) )
         {
-            int32 unitIndex = field.getActiveUnit();
-            if ( unitIndex < 0 )
-            {
-                for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
-                {
-                    if ( field.findUnit( index )->_team == team && field.canAct( index ) )
-                    {
-                        unitIndex = index;
-                        break;
-                    }
-                }
-            }
-            const bool bStopActing = unitIndex < 0 || field.canAct( unitIndex ) == false || runUnit( field, unitIndex ) == false;
-            if ( bStopActing )
-                break;
             ++movedCount;
         }
         return movedCount;

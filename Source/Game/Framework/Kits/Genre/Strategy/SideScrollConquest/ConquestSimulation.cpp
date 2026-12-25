@@ -511,9 +511,11 @@ namespace sw
         {
             stepUnit( unitIndex, step );
         }
-        VectorUtil::removeIf( _listUnit, []( const ConquestUnit& unit )
+        const size_t removedCount = VectorUtil::removeIf( _listUnit, []( const ConquestUnit& unit )
         { return unit._bAlive == SW_FALSE; } );
-        rebuildUnitIndex(); // 지운 만큼 병사 번호가 밀렸다 - 점령이 `isLaddered` 를 부른다
+        // 지운 만큼 병사 번호가 밀렸다 - 점령이 `isLaddered` 를 부른다. 죽은 병사가 없는 걸음은 번호와 순서(움직일 때마다 고쳐 둔다)가 그대로라 다시 줄 세우지 않는다.
+        if ( removedCount > 0 )
+            rebuildUnitIndex();
         refreshSquadSlots();
         stepCapture( deltaTime );
         stepEconomy( deltaTime );

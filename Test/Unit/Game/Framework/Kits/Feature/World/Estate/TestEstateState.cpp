@@ -139,6 +139,29 @@ SW_TEST_CASE( EstateStateTest, TopicPickRulesAndCombo )
     SW_REQUIRE_TRUE( state.pickTopic( catalog, ores ) == EstateResult::Ok );
     SW_EXPECT_EQUAL( 7, state.getAffinity( person ) ); // 묶음이 바뀌면 덤이 없다
     SW_EXPECT_TRUE( state.pickTopic( catalog, ores ) == EstateResult::NotTalking ); // 차례를 다 썼다
+
+    // 차례가 남은 채 자리를 떠도 다음 대화가 열린다(옛 구현은 끝내는 길이 없어 모두 거절했다). 앞 대화에서 꺼낸 화제는 새 대화에서 다시 꺼낼 수 있다.
+    SW_REQUIRE_TRUE( state.startTalk( catalog, person, *pLife ) == EstateResult::Ok );
+    SW_REQUIRE_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 2, state._talkTurns );
+    SW_REQUIRE_TRUE( state.startTalk( catalog, hashed_string( "pierre" ), *pLife ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 1, state._talkTurns );
+    SW_EXPECT_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
+}
+
+/** @brief [EstateStateTest] 지갑이 값을 받지 못해 팔리지 않으면 재고도 시세도 그대로다 */
+SW_TEST_CASE( EstateStateTest, RefusedSaleKeepsStockAndDemand )
+{
+    EstateCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    EstateState state;
+    Wallet      wallet;
+    state._listStock.push_back( EstateStock{ kHarbor, kHerb, 2 } );
+    wallet.setBalance( Wallet::getDefaultCurrency(), MathUtil::kMaxInt64 );
+    SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
+    SW_EXPECT_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::NoRoom );
+    SW_EXPECT_EQUAL( 2, state.getStock( kHarbor, kHerb ) );
+    SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb, nullptr ) ); // 팔 때마다 10 % 씩 내리는 시세가 그대로다
 }
 
 /** @brief [EstateStateTest] 이은 거점 · 일꾼 · 창고 · 가는 짐 · 친밀도는 디렉터 상태 바이트를 거쳐 다른 오브젝트에 그대로 옮는다 */

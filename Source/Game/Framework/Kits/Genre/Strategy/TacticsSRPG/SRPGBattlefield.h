@@ -221,6 +221,8 @@ namespace sw
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findUnitAt( const int2& cell ) const;
+        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
+        optional<int32> findBurningStatus() const;
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
         int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 그 팀의 살아 있는 유닛 수를 반환합니다. */
