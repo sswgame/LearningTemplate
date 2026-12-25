@@ -84,7 +84,7 @@ namespace sw
         };
     } // namespace
 
-    bool HidPadClaimTracker::startScan( uint32 slotIndex )
+    bool PadClaimTracker::startScan( uint32 slotIndex )
     {
         if ( _seekingSlot.has_value() && *_seekingSlot < slotIndex )
             return false;
@@ -97,34 +97,53 @@ namespace sw
         return true;
     }
 
-    void HidPadClaimTracker::stopSeeking( uint32 slotIndex )
+    void PadClaimTracker::stopSeeking( uint32 slotIndex )
     {
         if ( _seekingSlot.has_value() && *_seekingSlot == slotIndex )
             _seekingSlot.reset();
     }
 
-    bool HidPadClaimTracker::isAvailable( const wstring& path ) const
+    optional<uint32> PadClaimTracker::claimXInputUser( uint32 connectedUserMask )
+    {
+        const uint32 freeMask = connectedUserMask & ~_claimedXInputUserMask;
+        for ( uint32 userIndex = 0; userIndex < kMaxGamepadSlot; ++userIndex )
+        {
+            const uint32 userBit = 1u << userIndex;
+            if ( ( freeMask & userBit ) == 0 )
+                continue;
+            _claimedXInputUserMask |= userBit;
+            return userIndex;
+        }
+        return nullopt;
+    }
+
+    void PadClaimTracker::releaseXInputUser( uint32 userIndex )
+    {
+        _claimedXInputUserMask &= ~( 1u << userIndex );
+    }
+
+    bool PadClaimTracker::isAvailable( const wstring& path ) const
     {
         const bool bRejected = VectorUtil::findBy<&Rejected::_path>( _listRejected, path ) != nullptr;
         return bRejected == false && VectorUtil::contains( _listClaimedPath, path ) == false;
     }
 
-    void HidPadClaimTracker::addClaim( const wstring& path )
+    void PadClaimTracker::addClaim( const wstring& path )
     {
         VectorUtil::addUnique( _listClaimedPath, path );
     }
 
-    void HidPadClaimTracker::removeClaim( const wstring& path )
+    void PadClaimTracker::removeClaim( const wstring& path )
     {
         VectorUtil::removeValue( _listClaimedPath, path );
     }
 
-    void HidPadClaimTracker::addRejected( const wstring& path )
+    void PadClaimTracker::addRejected( const wstring& path )
     {
         VectorUtil::upsertBy<&Rejected::_path>( _listRejected, Rejected{ path, kRejectedScanCount } );
     }
 
-    HidGamepad::HidGamepad( shared_ptr<HidPadClaimTracker> pClaimTracker )
+    HidGamepad::HidGamepad( shared_ptr<PadClaimTracker> pClaimTracker )
         : _pClaimTracker{ std::move( pClaimTracker ) }
         , _arrChannel{}
         , _sony{}

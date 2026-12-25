@@ -19,16 +19,15 @@ namespace sw
     /**
      * @class XInputGamepadBackend
      * @brief Windows XInput API 로 하드웨어 게임패드를 폴링하고 진동을 보내는 `GamepadDevice` 의 백엔드입니다.
-     * @details XInput 패드가 없는 칸은 DualSense · DualShock 4 · Switch Pro · Joy-Con 을 HID 로 읽는다(자이로 · 진동 · 적응형 방아쇠 포함, `HidGamepad`).
-     *          HID 패드는 낮은 빈 칸부터 차고, 칸들이 함께 든 `HidPadClaimTracker` 가 한 장치를 두 칸이 열지 않게 한다.
-     *          HID 패드가 쥔 칸에 같은 번호의 XInput 패드가 꽂히면 XInput 이 그 칸을 갖고 HID 패드는 다음 빈 칸으로 옮긴다 —
-     *          XInput 번호는 OS 가 정해 옮길 수 없고 HID 패드는 어느 칸에서든 열리기 때문이다(언리얼도 XInput 컨트롤러 번호를 그대로 쓴다).
+     * @details 빈 칸은 XInput 패드를 먼저, 없으면 DualSense · DualShock 4 · Switch Pro · Joy-Con 을 HID 로 찾는다(자이로 · 진동 · 적응형 방아쇠 포함, `HidGamepad`).
+     *          패드는 낮은 빈 칸부터 차고, 칸들이 함께 든 `PadClaimTracker` 가 한 패드를 두 칸이 쥐지 않게 한다.
+     *          칸 번호는 XInput 사용자 번호가 아니다 — 칸이 쥔 패드는 뽑힐 때까지 그 칸에 남고, 나중에 꽂힌 패드는 XInput 번호가 몇이든 그때 빈 가장 낮은 칸이 쥔다.
      */
     class SW_API XInputGamepadBackend final : public IGamepadBackend
     {
     public:
-        /** @param pClaimTracker 네 칸이 함께 드는 HID 장치 표입니다(`InputSubsystem::registerPlatformGamepads` 가 하나를 만들어 넘긴다). */
-        XInputGamepadBackend( uint32 userIndex, shared_ptr<HidPadClaimTracker> pClaimTracker );
+        /** @param pClaimTracker 네 칸이 함께 드는 하드웨어 표입니다(`InputSubsystem::registerPlatformGamepads` 가 하나를 만들어 넘긴다). */
+        XInputGamepadBackend( uint32 slotIndex, shared_ptr<PadClaimTracker> pClaimTracker );
 
         void               poll( GamepadDevice& pad, float32 deltaTime ) override;
         GamepadBatteryInfo getBatteryInfo() const override;
@@ -38,13 +37,16 @@ namespace sw
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override;
 
     private:
+        /** @brief 쥔 XInput 사용자의 상태를 읽어 @p pad 에 넣습니다. 뽑혔으면 번호를 놓고 끊김을 알립니다. */
+        void pollXInput( GamepadDevice& pad );
         void pollHidPad( GamepadDevice& pad, float32 deltaTime );
 
     private:
-        uint32                         _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
-        RealCountdown                  _reconnectTimer; ///< XInput 을 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
-        shared_ptr<HidPadClaimTracker> _pClaimTracker;
-        HidGamepad                     _hidPad;
+        uint32                      _slotIndex;      ///< 패드 칸 번호
+        optional<uint32>            _xInputUser;     ///< 이 칸이 쥔 XInput 사용자 번호. 비었으면 XInput 패드가 없다
+        RealCountdown               _reconnectTimer; ///< 빈 칸이 패드를 다음에 찾을 때까지 남은 시간(쉬면 첫 프레임에 바로 찾는다)
+        shared_ptr<PadClaimTracker> _pClaimTracker;
+        HidGamepad                  _hidPad;
     };
 
     /**

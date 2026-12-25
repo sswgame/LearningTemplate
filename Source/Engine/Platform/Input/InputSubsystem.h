@@ -519,7 +519,7 @@ namespace sw
         /**
          * @brief 게임패드 슬롯 네 개를 만들어 등록합니다. 플랫폼이 정하는 것은 패드가 드는 백엔드 타입뿐입니다.
          * @tparam BackendType 슬롯 번호를 받는 게임패드 백엔드입니다(`XInputGamepadBackend`, `LinuxGamepadBackend`). `void` 면 백엔드 없는 패드다(서버 · Android).
-         * @param sharedArgs 슬롯 번호 뒤에 모든 슬롯의 백엔드 생성자로 넘기는 값입니다(슬롯들이 함께 드는 것 — Windows 의 `HidPadClaimTracker`).
+         * @param sharedArgs 슬롯 번호 뒤에 모든 슬롯의 백엔드 생성자로 넘기는 값입니다(슬롯들이 함께 드는 것 — Windows 의 `PadClaimTracker`).
          * @details 슬롯 수(4), 0번을 편의 포인터로 잡는 것, 연결 콜백을 연결하는 것은 엔진 정책이므로 여기 한 곳에 둔다.
          *          플랫폼 파일마다 두면 한쪽만 고쳐서 그 플랫폼만 조용히 다르게 동작한다.
          */

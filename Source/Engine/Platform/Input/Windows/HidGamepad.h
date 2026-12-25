@@ -25,28 +25,38 @@
 namespace sw
 {
     /**
-     * @class HidPadClaimTracker
-     * @brief 패드 칸들이 함께 드는 HID 장치 표입니다. 한 장치를 두 칸이 열지 않게 하고, 초기화에 답하지 않은 장치를 한동안 건너뛰며, 한 번에 한 칸만 HID 목록을 훑게 합니다.
-     * @details 입력을 폴링하는 스레드 하나만 쓴다(잠금 없음). 장치는 열 때 쓴 경로 글로 가린다.
-     *          훑기는 HID 장치마다 `CreateFile` 을 하므로 칸 넷이 저마다 훑지 않게 가장 낮은 빈 칸 하나만 훑는다 — 패드는 낮은 칸부터 찬다.
+     * @class PadClaimTracker
+     * @brief 패드 칸들이 함께 드는 하드웨어 표입니다(XInput 사용자 번호 · HID 장치). 한 패드를 두 칸이 쥐지 않게 하고, 초기화에 답하지 않은 HID 장치를 한동안 건너뛰며, 한 번에 한 칸만 패드를 찾게 합니다.
+     * @details 입력을 폴링하는 스레드 하나만 쓴다(잠금 없음). HID 장치는 열 때 쓴 경로 글로, XInput 패드는 사용자 번호로 가린다.
+     *          칸이 쥔 패드는 뽑힐 때까지 그 칸의 것이다 — 칸 번호를 XInput 사용자 번호에 묶으면 HID 패드가 쥔 칸과 같은 번호의 XInput 패드가 나중에 꽂힐 때
+     *          HID 패드가 다른 칸으로 밀려 그 사람의 패드 번호가 바뀐다(SDL 의 조이스틱 인스턴스 id · 유니티 Input System 의 장치 id 도 연결된 동안 그대로다).
+     *          찾기는 없는 XInput 사용자를 묻고 HID 장치마다 `CreateFile` 을 하므로 칸 넷이 저마다 찾지 않게 가장 낮은 빈 칸 하나만 찾는다 — 패드는 낮은 칸부터 찬다.
      */
-    class SW_API HidPadClaimTracker
+    class SW_API PadClaimTracker
     {
     public:
         /** @brief 답하지 않은 장치(Joy-Con 이 빠진 충전 그립 칸 등)를 다시 열어 보기까지 건너뛰는 훑기 수입니다(훑기는 1 초 간격). */
         static constexpr uint32 kRejectedScanCount = 10;
 
-        HidPadClaimTracker() = default;
+        PadClaimTracker() = default;
 
         /**
-         * @brief @p slotIndex 칸이 지금 HID 목록을 훑어도 됩니다. 더 낮은 칸이 패드를 찾는 중이면 false 입니다.
+         * @brief 빈 칸 @p slotIndex 가 지금 패드를 찾아도 됩니다. 더 낮은 칸이 패드를 찾는 중이면 false 입니다.
          * @details true 면 이 칸이 찾는 칸이 되고 건너뛰는 장치의 남은 훑기 수가 하나 줍니다. 패드를 얻으면 `stopSeeking` 으로 자리를 내줍니다.
          */
         [[nodiscard]] bool startScan( uint32 slotIndex );
         /** @brief @p slotIndex 칸이 패드(XInput 이든 HID 든)를 얻어 더 찾지 않습니다. */
         void stopSeeking( uint32 slotIndex );
 
-        /** @brief 다른 칸이 쥐지 않았고 건너뛰는 중도 아닌 장치입니다. */
+        /**
+         * @brief 꽂혀 있는 XInput 사용자(@p connectedUserMask 의 비트 번호가 사용자 번호) 가운데 어느 칸도 쥐지 않은 가장 낮은 번호를 쥡니다. 없으면 빈 값입니다.
+         * @details 찾는 칸(`startScan`)이 부른다. 패드를 쥔 칸은 묻지 않으므로 그 칸과 같은 번호의 XInput 패드가 꽂혀도 쥔 패드를 놓지 않는다.
+         */
+        [[nodiscard]] optional<uint32> claimXInputUser( uint32 connectedUserMask );
+        /** @brief 쥔 XInput 사용자 번호를 놓습니다(패드가 뽑혔다). 다시 꽂히면 그때 찾는 칸이 쥡니다. */
+        void releaseXInputUser( uint32 userIndex );
+
+        /** @brief 다른 칸이 쥐지 않았고 건너뛰는 중도 아닌 HID 장치입니다. */
         bool isAvailable( const wstring& path ) const;
         void addClaim( const wstring& path );
         void removeClaim( const wstring& path );
@@ -64,6 +74,7 @@ namespace sw
         vector<wstring>  _listClaimedPath{};
         vector<Rejected> _listRejected{};
         optional<uint32> _seekingSlot{};
+        uint32           _claimedXInputUserMask{ 0 }; ///< 칸이 쥔 XInput 사용자 번호의 비트
     };
 
     /**
@@ -75,7 +86,7 @@ namespace sw
     class HidGamepad
     {
     public:
-        explicit HidGamepad( shared_ptr<HidPadClaimTracker> pClaimTracker );
+        explicit HidGamepad( shared_ptr<PadClaimTracker> pClaimTracker );
         ~HidGamepad();
 
         HidGamepad( const HidGamepad& )            = delete;
@@ -143,13 +154,13 @@ namespace sw
         void               logOpenFailureOnce( const utf8* pReason );
 
     private:
-        shared_ptr<HidPadClaimTracker> _pClaimTracker;
-        Channel                        _arrChannel[kMaxChannelCount];
-        SonyPadProtocol                _sony;
-        uint32                         _channelCount;
-        Kind                           _kind;
-        uint8                          _bSonyState         : 1; ///< Sony 입력 보고를 하나 받았다
-        uint8                          _bOpenFailureLogged : 1; ///< 1 초마다 다시 열어 보므로 실패 로그는 한 번만 남긴다
-        uint8                          _bLost              : 1; ///< 읽기 · 쓰기가 실패했다(뽑힘). 닫을 때 끄는 보고를 쓰지 않는다
+        shared_ptr<PadClaimTracker> _pClaimTracker;
+        Channel                     _arrChannel[kMaxChannelCount];
+        SonyPadProtocol             _sony;
+        uint32                      _channelCount;
+        Kind                        _kind;
+        uint8                       _bSonyState         : 1; ///< Sony 입력 보고를 하나 받았다
+        uint8                       _bOpenFailureLogged : 1; ///< 1 초마다 다시 열어 보므로 실패 로그는 한 번만 남긴다
+        uint8                       _bLost              : 1; ///< 읽기 · 쓰기가 실패했다(뽑힘). 닫을 때 끄는 보고를 쓰지 않는다
     };
 } // namespace sw
