@@ -24,7 +24,7 @@
 	<Scratch from="engine/input" as="scratch/undocoverageinputmap"/>
 	<Scratch from="engine/environment" as="scratch/undocoveragedatatable"/>
 	<Scratch from="engine/physics" as="scratch/undocoveragephysics"/>
-	<Scratch from="engine/physics/samples" as="scratch/undocoveragephysicsasset"/>
+	<Scratch from="dev/engine/physics/samples" as="scratch/undocoveragephysicsasset"/>
 	<Scratch from="dev/editor/automation/engine/editor/tileset_edit" as="scratch/tilesetedit"/>
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
 	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>

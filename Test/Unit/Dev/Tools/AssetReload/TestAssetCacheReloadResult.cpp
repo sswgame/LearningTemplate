@@ -31,8 +31,8 @@ namespace
     // 뿌리 요소가 틀린 머티리얼 — 저장 도중 다른 글이 덮인 파일과 같다(읽기는 "MaterialDef 뿌리 없음" 으로 진다).
     constexpr const utf8* kBrokenMaterialXML = "<NotAMaterial name=\"Probe\" />";
     // 브러시 목록(카탈로그) 하나 — 공유 에셋 캐시(`SharedAssetCache`)로 도는 데이터 파일의 대표다. 키트 카탈로그(몬스터 · 상점 · 하우징)가 같은 캐시 틀이다.
-    constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
-    constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
+    constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
+    constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
 
     /** @brief 코드로 짓는 값 표의 정책입니다(리로드 함수가 없는 쪽). */
     struct BuiltValueCachePolicy

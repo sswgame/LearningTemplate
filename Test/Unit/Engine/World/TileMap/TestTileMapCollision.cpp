@@ -34,7 +34,7 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
         /** @brief 단단한 벽 하나만 든 타일셋(칸 한 변 1 미터). */
-        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
                                                    "</TileSet>";
 

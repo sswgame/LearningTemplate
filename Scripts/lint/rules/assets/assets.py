@@ -262,7 +262,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
                 f"(도메인 폴더 {' · '.join(domain.folder for domain in LAYOUT.domains)}, DLC 는 {LAYOUT.dlc_parent}/<이름>)")
     is_raw = parts.kind == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
     rest = parts.relative.split("/")
-    if len(rest) < 2 or (not is_raw and any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"])):
+    if len(rest) < 2:
         return None   # 도메인 뿌리 파일(credits.md · *.pack.xml)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
     set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
@@ -319,15 +319,15 @@ class PlacementPart(RulePart):
 
     def self_check(self) -> None:
         table = {"_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
-                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
+                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""},
                  "_rawFolders": {"textures": "", "models": ""}}
         list_pass = ["Content/game/hub/raw/textures/p/a.png", "Content/game/hub/raw/models/p/a.glb", "Content/common/raw/textures/ui/a.png", "Content/engine/resource/input/a.input.xml", "Content/common/resource/credits.md",
                      "Content/game/hub/resource/maps/p/a.scene.xml", "Content/game/hub/resource/data/p/a.xml", "Content/game/hub/resource/game.pack.xml", "Content/game/hub/resource/models/p/a.mirrortable.xml",
                      "Content/game/hub/dev/automation/p/x/a.scene.xml", "Content/engine/dev/automation/engine/a.scenario.xml", "Content/common/dev/maps/a.scene.xml", "Content/engine/dev/engine.pack.xml",
-                     "Content/engine/raw/dev/textures/a.png", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/engine/resource/textures/test/a.sprite.xml", "Content/game/hub/resource/input/p/a.input.xml", "Content/common/resource/sounds/a.ogg",
+                     "Content/engine/raw/dev/textures/a.png", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/game/hub/resource/input/p/a.input.xml", "Content/common/resource/sounds/a.ogg",
                      "Content/game/hub/resource/maps/p/a.scene.xml.meta"]
         assert [path for path in list_pass if _find_placement_problem(path, table)] == [], [_find_placement_problem(path, table) for path in list_pass]
-        list_fail = ["Content/common/resource/data/a.input.xml", "Content/engine/resource/character/a.xml", "Content/game/hub/resource/p/maps/a.scene.xml", "Content/game/hub/resource/stuff/p/a.xml",
+        list_fail = ["Content/common/resource/data/a.input.xml", "Content/engine/dev/textures/test/a.sprite.xml", "Content/engine/resource/character/a.xml", "Content/game/hub/resource/p/maps/a.scene.xml", "Content/game/hub/resource/stuff/p/a.xml",
                      "Content/common/resource/data/a.unknown.xml", "Content/game/hub/resource/input/p/a.scene.xml", "Content/game/hub/resource/data/dlc_w/a.input.xml", "Content/game/hub/resource/data/p/a.settings.xml",
                      "Content/common/raw/data/a.png", "Content/game/hub/raw/maps/p/a.png", "Content/game/hub/resource/textures_raw/p/a.png",
                      "Content/game/hub/resource/automation/p/x/a.scene.xml", "Content/engine/dev/maps/a.input.xml", "Content/engine/dev/stuff/a.xml",

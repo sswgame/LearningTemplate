@@ -6,7 +6,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/physics_asset_edit.scenario.xml -unattended
 -->
 <Scenario name="editor.physics_asset_edit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
-	<Scratch from="engine/physics/samples" as="scratch/physicsassetedit"/>
+	<Scratch from="dev/engine/physics/samples" as="scratch/physicsassetedit"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>

@@ -19,7 +19,7 @@
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/panelsloadmatgraph"/>
 	<Scratch from="common/rigs" as="scratch/panelsloadretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/panelsloadvfx"/>
-	<Scratch from="engine/physics/samples" as="scratch/panelsloadragdoll"/>
+	<Scratch from="dev/engine/physics/samples" as="scratch/panelsloadragdoll"/>
 	<Scratch from="dev/editor/automation/engine/editor/anim_graph_edit" as="scratch/panelsloadanimgraph"/>
 	<Scratch from="dev/editor/automation/engine/editor/ui_preview" as="scratch/panelsloaduipreview"/>
 	<Scratch from="dev/editor/automation/engine/editor/ability_catalog" as="scratch/panelsloadabilitycatalog"/>

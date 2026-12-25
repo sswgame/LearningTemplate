@@ -16,9 +16,8 @@
 | `raw/engine/textures/pixel/puny_characters/*.png` | Shade "Puny Characters" (<https://opengameart.org/content/puny-characters>) — `puny-characters.zip` 의 `Mage-Cyan` 을 소문자 `_` 이름으로(바이트는 그대로) | CC0 1.0 |
 | `textures/placeholder/missing.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 누락 표시 체커(마젠타 · 검정) | 이 저장소 |
 | `textures/placeholder/loading.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 로드 중 표시(고른 중간 회색) | 이 저장소 |
-| `textures/test/quadrants.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 네 칸 테스트 텍스처 | 이 저장소 |
-| `textures/test/mask_r8.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 1 채널 R8 마스크(왼쪽 반 255 · 오른쪽 반 96) | 이 저장소 |
-| `textures/test/checker.dds` · `textures/test/pixel_stripes.dds` | 이 저장소에서 만든 테스트 패턴(체커 · 줄무늬 — 커밋 `6361d2d54` · `bb857b284`) | 이 저장소 |
+| `textures/prototype/mask_r8.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 1 채널 R8 마스크(왼쪽 반 255 · 오른쪽 반 96) | 이 저장소 |
+| `textures/prototype/checker.dds` | 이 저장소에서 만든 체커 패턴(커밋 `6361d2d54`) | 이 저장소 |
 
 - 내려받은 묶음의 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0)"). 파일 이름은 원본의 공백을 소문자 `_` 로 바꾼 것이다(바이트는 그대로).
 - 저장소에는 라틴 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한글 · CJK · 아랍 문자는 OS 시스템 글꼴로 대체한다(런타임 UI 결정 R1).
