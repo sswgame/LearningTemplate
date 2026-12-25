@@ -97,7 +97,8 @@ class RefusalTest(PolicyTestCase):
         self.assert_shell("no-polling-wait",
                           ['until grep -q "x" f; do sleep 5; done; cat f', "until ! tasklist | grep -q git; do :; done", "while true; do sleep 1; done", "while true\ndo\n  date\n  sleep 9\ndone",
                            "until [ -f x ]; do echo waiting; sleep 5; done", "while pgrep x; do tail -1 a.log; sleep 5; done",
-                           ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }")],
+                           ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }"), ("PowerShell", "while (Get-Process cmake) { start-sleep 5 }"),
+                           ("PowerShell", "While ($true) { [Threading.Thread]::Sleep(5000) }"), ("PowerShell", "Do { Start-Sleep 5 } Until (Test-Path x)")],
                           ["for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
 
     def test_sleep_then_read(self) -> None:
