@@ -48,22 +48,22 @@ namespace sw
         {
             const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr };
             uint32                                   _transitionCount{ 0 };
+            RHIQueueKind                             _queue{ RHIQueueKind::Graphics };
         };
         unordered_map<hashed_string, PlannedPass> mapPlanned;
         RenderGraphExecutionContext               context{};
         graph.beginExecution( context );
-        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess )
+        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, RHIQueueKind queue )
         {
             const uint32 transitionsBefore = context._lastTransitionCount;
             for ( const RenderGraphResourceAccess& access : listAccess )
             {
                 (void)context.transitionTo( access._resource, access._access );
             }
-            mapPlanned[node._name] = PlannedPass{ &listAccess, context._lastTransitionCount - transitionsBefore };
+            mapPlanned[node._name] = PlannedPass{ &listAccess, context._lastTransitionCount - transitionsBefore, queue };
         } );
 
-        const vector<hashed_string>&        listOrder     = graph.getExecutionOrder();
-        const vector<RenderGraphQueueStep>& listQueueStep = graph.getQueueSteps();
+        const vector<hashed_string>& listOrder = graph.getExecutionOrder();
         snapshot._listPass.reserve( listOrder.size() );
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
@@ -76,14 +76,13 @@ namespace sw
             const auto itPassLevel = mapPassLevel.find( node._name );
             if ( itPassLevel != mapPassLevel.end() )
                 pass._level = itPassLevel->second;
-            if ( orderIndex < listQueueStep.size() )
-                pass._queue = listQueueStep[orderIndex]._queue;
-            // 계획에 없는 패스는 이번 실행에서 빠졌다. 선언한 접근만 보이고 전이는 없다.
+            // 계획에 없는 패스는 이번 실행에서 빠졌다. 선언한 접근만 보이고 전이 · 큐는 없다(그래픽스로 둔다).
             const auto                               itPlanned  = mapPlanned.find( node._name );
             const bool                               bPlanned   = itPlanned != mapPlanned.end();
             const vector<RenderGraphResourceAccess>& listAccess = bPlanned ? *itPlanned->second._pListAccess : node._listAccess;
             pass._bSkipped                                      = bPlanned ? SW_FALSE : SW_TRUE;
             pass._transitionCount                               = bPlanned ? itPlanned->second._transitionCount : 0u;
+            pass._queue                                         = bPlanned ? itPlanned->second._queue : RHIQueueKind::Graphics;
             for ( const RenderGraphResourceAccess& access : listAccess )
             {
                 const auto it = mapResourceIndex.find( access._resource );

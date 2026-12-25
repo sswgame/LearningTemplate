@@ -153,8 +153,7 @@ namespace sw
         optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이번 프레임에 처음 보는 자원이다(첫 UAV 쓰기 판정이 읽는다)
         RenderGraphAccess           _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
         RenderGraphViewableKind     _viewable{ RenderGraphViewableKind::Texture };
-        RHIQueueKind                _queue{ RHIQueueKind::Graphics }; ///< 이 전이를 요구한 패스의 큐(비동기 컴퓨트를 지원하지 않으면 그래픽스)
-        uint8                       _bUAVBarrier{ 0 };                ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
+        uint8                       _bUAVBarrier{ 0 }; ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
     };
 
     /**
@@ -281,7 +280,7 @@ namespace sw
     };
     using RenderGraphQueueBoundaryFunction = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
 
-    /** @brief `executeOnQueues` 가 아무 패스도 기다리지 않은 비동기 묶음을 조인하는 자리입니다. */
+    /** @brief `executeOnQueues` 가 그래프 끝에서 포크한 비동기 묶음을 조인하는 자리입니다. */
     enum class RenderGraphFinalJoin : uint8
     {
         AtEnd,   ///< 그래프의 마지막 패스 뒤
@@ -379,10 +378,11 @@ namespace sw
 
     /**
      * @struct RenderGraphQueueStep
-     * @brief 실행 계획의 패스 하나가 도는 큐입니다(`RenderGraph::getQueueSteps`, 계획의 실행 차례와 같은 번호).
+     * @brief 실행 계획의 패스 하나가 도는 큐입니다(`RenderGraph::computeQueuePlan` 이 정하고 실행 · `forEachActivePlanPass` 가 읽는다, 계획의 실행 차례와 같은 번호).
      * @details AsyncCompute 로 선언한 패스 가운데 그래프 안의 뒤 그래픽스 패스와 같은 자원을 선언하지 않는 것만 컴퓨트 큐로 계획하고, 그것들이 한 묶음(컴퓨트 리스트 하나)이다.
      *          묶음은 그래프의 마지막 패스 뒤에 한 번 포크해 다음 그래프(뷰 그래프)의 드로우와 겹치고, 조인은 `RenderGraphFinalJoin` 이 정한다.
      *          자원을 나누는 패스는 그래픽스 큐로 계획한다 — 그래프 안에서 조인하면 겹칠 상대가 같은 그래프의 컴퓨트 디스패치(UAV 배리어가 이어진다)뿐이고 큐 왕복만 남는다.
+     *          묶음이 그래프 직후에 읽히는 자원(`RenderGraph::setReadsAfterGraph`)에 닿으면 포크하자마자 조인해야 하므로 그 계획은 모두 그래픽스 큐로 돈다.
      *          NVIDIA 는 그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 말고 큐 제출 수를 줄이라고 한다(https://developer.nvidia.com/blog/vulkan-dos-donts/ ·
      *          https://developer.nvidia.com/blog/advanced-api-performance-async-compute-and-overlap/ — 두 큐가 함께 WFI 를 내면 일이 서로 동기화된다).
      *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 자리다(`FRDGPass::CrossPipelineProducer`).
@@ -482,8 +482,12 @@ namespace sw
          * @details 거짓이면 AsyncCompute 로 선언한 패스도 그래픽스 큐로 계획한다(같은 순서, 동기화 없음) — 능력 표가 정한 길이지 실패의 대체가 아니다.
          */
         void setAsyncComputeSupported( bool bSupported ) { _bAsyncComputeSupported = bSupported; }
-        /** @brief 전체 계획의 실행 차례와 같은 번호의 큐 계획입니다. 컴파일 전이면 비어 있습니다. */
-        const vector<RenderGraphQueueStep>& getQueueSteps() const;
+        /**
+         * @brief 이 그래프 바로 뒤의 그래픽스 일이 선언 없이 읽는 자원을 정합니다. 다음 `selectPlanForRegistered` 부터 큐 계획에 듭니다.
+         * @details 비동기 패스가 이 자원을 선언하면 묶음은 포크 직후 조인해야 해 겹칠 일이 없다 — 그 계획은 모두 그래픽스 큐로 돈다(`computeQueuePlan`).
+         *          프레임마다 다를 수 있다(입자 라이트를 쓰는 프레임만 라이트 버퍼가 든다). 부르는 쪽이 실행 뒤에 따로 조인하지 않는다.
+         */
+        void setReadsAfterGraph( const vector<hashed_string>& listResource ) { _listReadAfterGraph = listResource; }
         /** @brief 고른 실행 계획(`selectPlan`)에 컴퓨트 큐로 도는 패스(비동기 묶음)가 있는지입니다. */
         bool hasAsyncBatch() const { return _listPlan.empty() == false && _listPlan[_activePlanIndex]._bAsyncBatch != 0; }
         /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
@@ -582,23 +586,25 @@ namespace sw
         /**
          * @brief 쓰기 자원이 모두 @p table 에 등록되지 않은 패스를 뺀 계획을 고릅니다(없으면 만든다). 패스의 payload 는 패스마다 달라야 합니다.
          * @details 주인은 이번 프레임에 일이 있는 자원만 등록한다 — 등록 조건이 곧 실행 조건이라 그런 패스는 기록할 것이 없다(언리얼 RDG 의 패스 컬링 자리).
-         *          Transient 자원을 쓰거나 쓰기가 없는 패스는 빼지 않는다.
+         *          Transient 자원을 쓰거나 쓰기가 없는 패스는 빼지 않는다. 고른 계획의 큐는 지금의 `setReadsAfterGraph` 목록에 맞춘다.
          */
         void selectPlanForRegistered( const RenderGraphImportedResourceTable& table );
         /**
-         * @brief 고른 실행 계획(`selectPlan`)의 패스를 실행 차례로 @p visit( 노드, 이 계획의 접근 ) 에 넘깁니다. 컴파일 전이면 아무것도 넘기지 않습니다.
-         * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이다. 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 접근 대신 이것을 본다.
+         * @brief 고른 실행 계획(`selectPlan`)의 패스를 실행 차례로 @p visit( 노드, 이 계획의 접근, 이 계획의 큐 ) 에 넘깁니다. 컴파일 전이면 아무것도 넘기지 않습니다.
+         * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이고, 큐는 노드가 선언한 큐와 다를 수 있다(`RenderGraphQueueStep`). 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 대신 이것을 본다.
          */
         template <typename TVisit>
         void forEachActivePlanPass( TVisit&& visit ) const
         {
             if ( _listPlan.empty() )
                 return;
-            for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+            const Plan& plan      = _listPlan[_activePlanIndex];
+            size_t      stepIndex = 0;
+            for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
             {
                 for ( const PlanPass& planPass : listLevelPass )
                 {
-                    visit( _listNode[planPass._nodeIndex], planPass._listAccess );
+                    visit( _listNode[planPass._nodeIndex], planPass._listAccess, plan._listQueueStep[stepIndex++]._queue );
                 }
             }
         }
@@ -667,18 +673,19 @@ namespace sw
             vector<vector<PlanPass>> _listLevel;     ///< 돌 패스가 있는 레벨만
             /// @brief 큐 계획(레벨을 편 차례 번호)과 컴퓨트 큐로 도는 패스가 있는지입니다(`computeQueuePlan`).
             vector<RenderGraphQueueStep> _listQueueStep;
+            vector<hashed_string>        _listReadAfterGraph; ///< 큐 계획을 짤 때의 `setReadsAfterGraph` 목록 — 지금 목록과 다르면 다시 짠다
             uint8                        _bAsyncBatch{ 0 };
         };
 
         /**
-         * @brief 패스 하나가 필요로 하는 전이를 `_listLevelBarrier` 에 추가합니다.
+         * @brief 패스 하나의 접근 @p listAccess 가 필요로 하는 전이를 `_listLevelBarrier` 에 추가합니다.
          * @details 같은 레벨 안에서 한 자원을 읽기와 쓰기로 동시에 요구할 일은 없다. compile() 이
          *          RAW/WAW 엣지로 그런 패스들을 다른 레벨로 갈라 놓기 때문이다. 그래도 들어오면 쓰기를
          *          택한다(더 강한 상태다). 이미 그 상태인 자원은 아예 넣지 않는다.
          */
-        void appendPassBarriers( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess );
+        void appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess );
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
-        void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, RHIQueueKind queue );
+        void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access );
         /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 기록(병렬이면 합류) 뒤 한 스레드에서 부릅니다. */
         static void applyExitAccesses( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess );
         /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_listLevelBarrier` 에 모읍니다(마지막 패스 뒤). */
@@ -706,7 +713,7 @@ namespace sw
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
         [[nodiscard]] bool validateLevelReadAccesses() const;
-        /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` 과 `addPlan` 이 부릅니다. */
+        /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` · `addPlan` 과, `setReadsAfterGraph` 목록이 바뀐 `selectPlanForRegistered` 가 부릅니다. */
         void computeQueuePlan( Plan& plan ) const;
         /** @brief 병렬 기록 전에 모든 레벨의 패스 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 내지 않습니다. */
         [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );
@@ -745,9 +752,11 @@ namespace sw
         unordered_map<hashed_string, RenderGraphResourceKind> _mapResourceKind;
         /// @brief `importResource` 가 들인 자원과 처음 접근입니다(등록 순서).
         vector<RenderGraphResourceAccess> _listImportedResource;
-        unique_ptr<QueueState>            _pQueueState;
-        RenderGraphQueueBoundaryFunction  _queueBoundary;
-        RenderGraph*                      _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
-        bool                              _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
+        /// @brief 이 그래프 바로 뒤의 그래픽스 일이 선언 없이 읽는 자원입니다(`setReadsAfterGraph`).
+        vector<hashed_string>            _listReadAfterGraph;
+        unique_ptr<QueueState>           _pQueueState;
+        RenderGraphQueueBoundaryFunction _queueBoundary;
+        RenderGraph*                     _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
+        bool                             _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
     };
 } // namespace sw
