@@ -392,8 +392,8 @@ namespace sw::editor
             record->_resolutionAfter = heightfield.getResolution();
             record->_listHeightAfter = terrain.getBaseHeights();
             record->_listHoleAfter   = heightfield.getHoleCells();
-            transaction.push( SW_UNDO_STEP( State::applyResizeRecord, *record, false ),
-                              SW_UNDO_STEP( State::applyResizeRecord, *record, true ), "Resize Terrain" );
+            transaction.pushSceneStep( SW_UNDO_STEP( State::applyResizeRecord, *record, false ),
+                                       SW_UNDO_STEP( State::applyResizeRecord, *record, true ), "Resize Terrain" );
             _lastEdited = record->_object;
             _bUnsaved   = SW_TRUE;
             return true;
@@ -517,8 +517,8 @@ namespace sw::editor
                         break;
                     }
                 }
-                transaction.push( SW_UNDO_STEP( State::applyRecord, *record, false ),
-                                  SW_UNDO_STEP( State::applyRecord, *record, true ), pName );
+                transaction.pushSceneStep( SW_UNDO_STEP( State::applyRecord, *record, false ),
+                                           SW_UNDO_STEP( State::applyRecord, *record, true ), pName );
                 ++_strokeCount;
             }
             stroke     = TerrainBrushViewModelInternal::Stroke{};

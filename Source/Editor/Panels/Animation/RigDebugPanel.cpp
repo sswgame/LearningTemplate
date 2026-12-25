@@ -3,8 +3,8 @@
  * @brief 리그 디버그 창 — 고른 오브젝트의 `PoseModifierComponent` 노드 목록(종류 · 대상 본 · 가중치 · 켜짐)을 보이고 가중치와 켜짐을 고치며, 노드를 더하고 빼고 노드 칸(대상 본)을 고칩니다.
  * @details 언리얼 Control Rig 의 디버그 보기와 Animation Blueprint 디버그, 유니티 Animation Rigging 의 Rig 가중치 · 제약 켜짐에 해당합니다.
  *          고친 값은 실행 중인 인스턴스의 노드 복제본에 들어가고, "Save to rig" 를 누르면 리그 에셋(`*.rig.xml`)의 노드 `weight` · `enabled` 에
- *          되써 넣는다(`RigSaveParams::writeToRigFile` — 다른 키는 그대로, 결과를 다시 읽어 규칙을 본다). 되돌리기는 문서 명령(`EditorTransaction::push`)으로 기록한다.
- *          노드 저작(더하기 · 빼기 · 칸 고치기)은 리그 파일을 바로 고치고 플레이 밖에서만 된다(플레이 중의 되돌리기 기록은 Stop 이 버린다) — 창이 리그 파일을 유닛 스켈레톤에 묶어 줄을 보인다. 가중치 · 켜짐 · 기즈모는
+ *          되써 넣는다(`RigSaveParams::writeToRigFile` — 다른 키는 그대로, 결과를 다시 읽어 규칙을 본다). 가중치 · 켜짐의 되돌리기는 씬 단계(`EditorTransaction::pushSceneStep`), 되쓰기의 되돌리기는 파일 단계(`pushAssetText`)다.
+ *          노드 저작(더하기 · 빼기 · 칸 고치기)은 리그 파일을 바로 고치고 플레이 밖에서만 된다(다시 읽은 리그가 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐이 사라진다) — 창이 리그 파일을 유닛 스켈레톤에 묶어 줄을 보인다. 가중치 · 켜짐 · 기즈모는
  *          실행 중인 인스턴스의 값이라 플레이 중에만 고친다.
  *          고른 노드가 쓰는 본은 디버그 드로우 큐에 구와 이름으로 표시한다.
  *          대상 표에서 자기 유닛 대상(본 · 소켓)의 "Gizmo" 를 켜면 뷰포트 시각화 "Rig Target"(`RigTargetGizmoVisualizer`)이 그 대상에 기즈모를 놓고, 끌기를 놓으면 대상의
@@ -197,7 +197,7 @@ namespace sw::editor
     {
         const bool bEditsAllowed = allowsSceneEdits();
         if ( bEditsAllowed == false )
-            ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "StopToEditNodes", "Stop play to add, remove or edit nodes - undo steps made during play are lost" ) );
+            ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "StopToEditNodes", "Stop play to add, remove or edit nodes - reloading the rig during play would drop unsaved weights" ) );
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE || bEditsAllowed == false );
         // 더하기 줄 — 종류와 본을 고르면 그 종류의 필수 칸을 고른 본(과 조상) · 대상으로 채운 노드를 리그 파일 끝에 더한다.
         // 콤보의 빈 칸 글이 이름표다(종류 · 본 · 대상). 틀이 없는 종류(키트 노드 · Jiggle)는 목록에 없다 — 리그 파일에 손으로 적는다.

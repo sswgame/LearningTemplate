@@ -11,6 +11,7 @@
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
@@ -349,7 +350,7 @@ SW_TEST_CASE( RigFileRewriteTest, NodeEditsKeepComments )
     SW_EXPECT_TRUE( asset.getNodes()[1]->getName() == hashed_string( "Turn" ) );
 }
 
-/** @brief [RigFileRewriteTest] 플레이 중에는 노드를 더하고 빼고 고치는 되쓰기를 거절하고 파일을 건드리지 않는다 — 그 되돌리기 단계는 Stop 이 버려 물릴 수 없다 */
+/** @brief [RigFileRewriteTest] 플레이 중에는 노드를 더하고 빼고 고치는 되쓰기를 거절하고 파일을 건드리지 않는다 — 다시 읽은 리그가 인스턴스를 새로 묶어 저장하지 않은 가중치가 사라진다 */
 SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
 {
     const test::ScopedScratchDomain domain;
@@ -393,6 +394,53 @@ SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
         SW_REQUIRE_TRUE( FileUtil::readTextFile( rigFile, text ).has_value() );
         SW_EXPECT_EQUAL( string( kAuthoringRigText ), text );
     }
+}
+
+/** @brief [RigFileRewriteTest] 플레이 중 대상 기즈모와 "Save to rig" 가 쓴 리그 파일을 Stop 뒤에 차례로 되돌린다 — 기록이 Stop 에 버려지면 파일은 바뀐 채 물릴 수 없다 */
+SW_TEST_CASE( RigFileRewriteTest, FileEditsDuringPlayAreUndoneAfterStop )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              rigFile = domain.makeDiskPath( "gizmo.rig.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( rigFile, kAuthoringRigText ).has_value() );
+
+    CommandStack stack{
+        UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
+    const ScopedEditorScope  scopedEditor( scope );
+    GameObjectManager* const pObjects = Scene::findObjectManager( sceneManager.createEmptyActiveScene( "Play" ) );
+    SW_REQUIRE_NOT_NULL( pObjects );
+    GameObject* const pUnit = pObjects->createGameObject( hashed_string( "Unit" ) );
+    SW_REQUIRE_NOT_NULL( pUnit );
+    PoseModifierComponent* const pModifier = pUnit->addComponent<PoseModifierComponent>();
+    SW_REQUIRE_NOT_NULL( pModifier );
+    pModifier->setRigPath( test::ScopedScratchDomain::makeID( "gizmo.rig.xml" ).str() );
+
+    RigSaveParams gizmoParams;
+    gizmoParams._listTarget.push_back( RigTargetSaveParams{ hashed_string( "Grip" ), float3{ 0.0f, 1.0f, 0.0f }, quaternion::Identity } );
+    RigSaveParams nodeParams;
+    nodeParams._listNode.push_back( RigNodeSaveParams{ hashed_string( "Shrink" ), 0.25f, true } );
+
+    stack.suspendHistory(); // Play
+    SW_REQUIRE_EQUAL( string( RigSaveParams::kSavedStatus ), RigSaveParams::writeToRigFile( *pModifier, gizmoParams, "Move Rig Target" ) );
+    string afterGizmo;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( rigFile, afterGizmo ).has_value() );
+    SW_EXPECT_TRUE( afterGizmo != kAuthoringRigText );
+    SW_REQUIRE_EQUAL( string( RigSaveParams::kSavedStatus ), RigSaveParams::writeToRigFile( *pModifier, nodeParams, "Save Rig Nodes" ) );
+    SW_REQUIRE_EQUAL( string( RigSaveParams::kSavedStatus ), RigSaveParams::writeToRigFile( *pModifier, nodeParams, "Save Rig Nodes" ) ); // 같은 값 — 단계를 남기지 않는다
+    stack.resumeHistory();                                                                                                                // Stop
+
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
+    string text;
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( rigFile, text ).has_value() );
+    SW_EXPECT_EQUAL( afterGizmo, text );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( rigFile, text ).has_value() );
+    SW_EXPECT_EQUAL( string( kAuthoringRigText ), text );
 }
 
 /** @brief [RigFileRewriteTest] 노드 칸 모으기 — 이름 · 종류 · 가중치 · 켜짐은 빼고, 본 · 대상 칸은 고르기 칸으로, 그 밖은 글로 답한다 */

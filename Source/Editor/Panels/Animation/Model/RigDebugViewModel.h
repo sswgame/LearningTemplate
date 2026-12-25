@@ -2,7 +2,7 @@
  * @file RigDebugViewModel.h
  * @brief 리그 디버그 창의 ViewModel — 고른 오브젝트의 `PoseModifierComponent` 노드 · 대상 줄을 값으로 모으고(`gather`), 노드 고르기 · 가중치 · 켜짐 · 리그 저장 · 대상 기즈모 ·
  *        본 표시 · 노드 저작(더하기 · 빼기 · 칸 고치기) 명령을 받습니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details 고친 가중치 · 켜짐은 실행 중인 인스턴스의 노드 복제본에 들어가고 되돌리기는 문서 명령(`EditorTransaction::push`)으로 기록한다. "Save to rig" 는 리그 에셋
+ * @details 고친 가중치 · 켜짐은 실행 중인 인스턴스의 노드 복제본에 들어가고 되돌리기는 씬 단계(`EditorTransaction::pushSceneStep`)로 기록한다. "Save to rig" 는 리그 에셋
  *          (`*.rig.xml`)의 노드 `weight` · `enabled` 에 되써 넣는다(`RigSaveParams::writeToRigFile`). 대상 기즈모 상태는 뷰포트 시각화와 함께 보는 `RigTargetGizmoViewModel` 다.
  *          노드 저작은 리그 파일을 바로 고친다(파일 글 전후가 되돌리기 하나) — 파일 감시가 다시 읽어 인스턴스가 다시 묶이면 표에 보인다
  *          (언리얼 Control Rig 에디터의 노드 추가 · 유니티 Animation Rigging 의 제약 컴포넌트 추가와 대상 본 칸 자리).
@@ -111,7 +111,7 @@ namespace sw::editor
         void commitNodeWeight( uint32 nodeIndex, float32 weightBefore ) const;
         /** @brief 노드를 켜거나 끄고 되돌리기 한 단계를 남깁니다. */
         void setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const;
-        /** @brief 인스턴스 노드의 가중치 · 켜짐을 리그 파일에 되써 넣습니다("Save to rig"). */
+        /** @brief 인스턴스 노드의 가중치 · 켜짐을 리그 파일에 되써 넣고 되돌리기 한 단계를 남깁니다("Save to rig"). */
         void saveToRig();
         /**
          * @brief 종류 @p typeName 의 노드를 리그 파일 끝에 더합니다. 필수 칸은 본 @p boneName(과 그 조상) · 대상 @p targetName 으로 채운다(`RigSaveParams::makeNodeXML`).
@@ -131,7 +131,7 @@ namespace sw::editor
     private:
         /**
          * @brief @p modifier 의 보일 리그 인스턴스입니다. 플레이 중이면 컴포넌트의 것(@p outbLive 참), 아니면 창이 리그 파일을 유닛 스켈레톤에 묶어 둔 것입니다(없으면 nullptr).
-         * @details 컴포넌트는 플레이 시작에 리그를 묶는다. 저작은 플레이 밖에서 해야 되돌리기가 남으므로(플레이 중의 작업 공간 기록은 Stop 이 버린다) 창이 편집용 인스턴스를
+         * @details 컴포넌트는 플레이 시작에 리그를 묶는다. 노드 저작은 플레이 밖에서만 되므로(`RigSaveParams::writeToRigFile`) 창이 편집용 인스턴스를
          *          따로 묶는다(`RigSaveParams::bindEditInstance`) — 리그 파일이나 스켈레톤이 다시 읽혔을 때만 다시 묶는다. 언리얼 Control Rig 에디터가 PIE 없이 에셋을 여는 자리다.
          */
         const RigInstance* acquireShownInstance( const PoseModifierComponent& modifier, bool& outbLive );

@@ -119,12 +119,12 @@ namespace sw::editor
         static RigSaveParams makeFromNodes( const RigInstance& instance );
         /**
          * @brief @p modifier 의 리그 파일에 @p params 를 되써 넣고 상태 줄 글을 돌려줍니다(성공하면 `kSavedStatus`). 다른 키는 그대로 둡니다(`rewriteRigXML`).
-         * @details 파일 감시가 쓴 파일을 다시 읽으면 같은 리그를 쓰는 모든 인스턴스가 새 값으로 다시 바인딩된다. @p pUndoLabel 이 있으면 파일 글 전후를
-         *          되돌리기로 기록한다(대상 오프셋 · 노드 저작 — 인스턴스 값이 아니라 파일이 바뀐다). 노드를 더하거나 노드 칸을 고친 되쓰기는
+         * @details 파일 감시가 쓴 파일을 다시 읽으면 같은 리그를 쓰는 모든 인스턴스가 새 값으로 다시 바인딩된다. 파일 글 전후를 @p undoLabel 의
+         *          되돌리기 한 단계로 기록하고, 그 단계는 플레이 중에 남겨도 Stop 뒤에 되돌릴 수 있다(`EditorTransaction::pushAssetText`). 글이 그대로면 쓰지도 기록하지도 않는다. 노드를 더하거나 노드 칸을 고친 되쓰기는
          *          @p modifier 의 유닛 스켈레톤에 묶이는지 먼저 보고(`canBindNodes`), 못 묶으면 쓰지 않는다. 노드 저작(더하기 · 빼기 · 칸 고치기)은
-         *          씬 편집이 잠긴 동안(플레이 · 베이크) 거절한다 — 플레이 중의 되돌리기 기록은 Stop 이 버려 물릴 수 없다.
+         *          씬 편집이 잠긴 동안(플레이 · 베이크) 거절한다 — 다시 읽은 리그가 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐이 사라진다.
          */
-        static string writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, const utf8* pUndoLabel );
+        static string writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, string_view undoLabel );
 
         /** @brief `writeToRigFile` 이 성공했을 때의 상태 줄 글입니다. */
         static constexpr const utf8* kSavedStatus = "Saved";

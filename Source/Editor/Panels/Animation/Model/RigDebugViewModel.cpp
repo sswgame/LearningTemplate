@@ -362,8 +362,8 @@ namespace sw::editor
         const RigNode* pNode = Internal::findNode( _selectedObjectID, nodeIndex );
         if ( pNode == nullptr )
             return;
-        transaction.push( SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, weightBefore ),
-                          SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, pNode->getWeight() ), "Edit Rig Node Weight" );
+        transaction.pushSceneStep( SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, weightBefore ),
+                                   SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, pNode->getWeight() ), "Edit Rig Node Weight" );
     }
 
     void RigDebugViewModel::setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const
@@ -373,8 +373,8 @@ namespace sw::editor
         if ( Internal::findNode( _selectedObjectID, nodeIndex ) == nullptr )
             return;
         Internal::applyEnabled( _selectedObjectID, nodeIndex, bEnabled );
-        transaction.push( SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled == false ),
-                          SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled ), "Toggle Rig Node" );
+        transaction.pushSceneStep( SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled == false ),
+                                   SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled ), "Toggle Rig Node" );
     }
 
     void RigDebugViewModel::saveToRig()
@@ -382,7 +382,7 @@ namespace sw::editor
         const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
         if ( pModifier == nullptr || pModifier->getRigPath().empty() )
             return;
-        _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), nullptr );
+        _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), "Save Rig Nodes" );
     }
 
     void RigDebugViewModel::addNode( string_view typeName, string_view boneName, string_view targetName )

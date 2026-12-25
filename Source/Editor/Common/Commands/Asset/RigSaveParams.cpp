@@ -509,9 +509,9 @@ namespace sw::editor
         return params;
     }
 
-    string RigSaveParams::writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, const utf8* pUndoLabel )
+    string RigSaveParams::writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, string_view undoLabel )
     {
-        // 노드 저작은 되돌리기로만 물릴 수 있다. 플레이 중의 기록은 Stop 이 버리고, 다시 읽은 리그가 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐도 사라진다.
+        // 노드 구성이 바뀐 리그를 플레이 중에 다시 읽으면 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐이 사라진다.
         const bool bEditsNodes = params._listAddedNode.empty() == false || params._listRemovedNode.empty() == false || params._listNodeAttribute.empty() == false;
         if ( bEditsNodes && EditorPlaySessionSubsystem::validateSceneEdit( "Edit rig nodes" ) == false )
             return string( "The rig was not changed - stop play (or wait for the bake) to add, remove or edit nodes" );
@@ -525,6 +525,8 @@ namespace sw::editor
         string rewritten;
         if ( rewriteRigXML( text, rigPath, params, rewritten ) == false )
             return string( "The rig was not saved - see the log" );
+        if ( rewritten == text )
+            return string( kSavedStatus ); // 파일이 이미 그 값이다 — 아무것도 바꾸지 않는 되돌리기 단계를 남기지 않는다
         // 더한 노드 · 고친 칸이 이 유닛의 스켈레톤에 묶이는지 쓰기 전에 본다 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그 전체가 선다(노드 표도 비어 창에서 되고칠 수 없다).
         const SkeletalMeshComponent* const pUnit        = modifier.getOwner().getComponent<SkeletalMeshComponent>();
         const bool                         bNodesEdited = params._listAddedNode.empty() == false || params._listNodeAttribute.empty() == false;
@@ -534,12 +536,8 @@ namespace sw::editor
         const DiskPath& writePath = *readPath;
         if ( writer.writeText( writePath, rewritten ) != AssetWriteResult::Written )
             return string( "The rig file could not be written" );
-        if ( pUndoLabel != nullptr )
-        {
-            const UndoAssetRef rig = UndoAssetRef::capture( rigPath );
-            transaction.push( SW_UNDO_STEP( RigSaveParamsInternal::writeRigText, rig, rewritten, text ), SW_UNDO_STEP( RigSaveParamsInternal::writeRigText, rig, text, rewritten ),
-                              pUndoLabel );
-        }
+        // 플레이 중의 모든 되쓰기를 기록한다 — 하나라도 빠지면 앞 단계가 기대하는 글과 파일이 달라 되돌리기가 거절된다.
+        transaction.pushAssetText<&RigSaveParamsInternal::writeRigText>( UndoAssetRef::capture( rigPath ), text, rewritten, undoLabel );
         SW_LOG_INFO_ID( "RigDebugPanel.RigSettingsSaved", "Rig settings saved to %#", writePath.c_str() );
         RigSaveParamsInternal::applyWrittenRig( rigPath );
         return string( kSavedStatus );
