@@ -519,13 +519,15 @@ namespace sw
             }
             case FarmTool::Hand:
             {
+                if ( pBag == nullptr )
+                    return;
+                Inventory&    bag = pBag->requireInventory();
                 hashed_string produce;
                 int32         count = 0;
-                result              = requireField().harvest( x, y, produce, count );
+                result              = requireField().harvest( x, y, produce, count, &bag );
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
-                    // 가방이 차면 덜 들어간다(남은 것은 밭에서 사라진다). 실제로 넣은 수를 적는다.
-                    const int32 added = pBag != nullptr ? pBag->requireInventory().addItem( produce, count ) : 0;
+                    const int32 added = bag.addItem( produce, count );
                     SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
                     getSoundQueue().queueEvent( _harvestSound );
                 }

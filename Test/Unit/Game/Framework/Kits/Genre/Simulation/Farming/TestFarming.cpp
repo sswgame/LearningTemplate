@@ -167,6 +167,42 @@ SW_TEST_CASE( FarmingTest, RainWatersAndRegrowingCropsStay )
 }
 
 /**
+ * @brief [FarmingTest] 결함: 가방이 차면 거둔 작물이 밭에서도 사라졌다. 다 담을 자리가 없으면 작물을 두고 `BagFull`, 비우면 거둔다. 시든 작물은 가방과 상관없이 치운다
+ */
+SW_TEST_CASE( FarmingTest, FullBagLeavesTheCropOnTheField )
+{
+    sw::CropCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
+    sw::ItemCatalog items;
+    catalog.fillItemCatalog( items, 2 );
+    sw::Inventory bag{ items, 1 };
+    SW_REQUIRE_EQUAL( 1, bag.addItem( kTomato, 1 ) ); // 한 개 자리만 남았다. 토마토는 두 개씩 거둔다
+    sw::FarmField field{ 1, 1, catalog };
+    SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
+    SW_REQUIRE_TRUE( field.plant( 0, 0, kTomatoSeed, kSpring ) == sw::FarmActionResult::Done );
+    for ( int32 day = 0; day < 4; ++day )
+    {
+        field.advanceDay( kSpring, true );
+    }
+    SW_REQUIRE_EQUAL( 1u, field.getReadyCount() );
+
+    sw::hashed_string produce;
+    int32             count = -1;
+    SW_EXPECT_TRUE( field.harvest( 0, 0, produce, count, &bag ) == sw::FarmActionResult::BagFull );
+    SW_EXPECT_EQUAL( 0, count );
+    SW_EXPECT_EQUAL( 1u, field.getReadyCount() );
+
+    SW_REQUIRE_TRUE( bag.consumeItem( kTomato, 1 ) );
+    SW_EXPECT_TRUE( field.harvest( 0, 0, produce, count, &bag ) == sw::FarmActionResult::Done );
+    SW_EXPECT_EQUAL( 2, count );
+
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kTomato, 2 ) );
+    field.advanceDay( kFall, false );
+    SW_EXPECT_TRUE( field.harvest( 0, 0, produce, count, &bag ) == sw::FarmActionResult::Done );
+    SW_EXPECT_EQUAL( 0u, field.getCropCount() );
+}
+
+/**
  * @brief [FarmingTest] 새 계절에 자라지 않는 작물은 다 자랐어도 시들고, 거두면 아무것도 없이 치워진다
  */
 SW_TEST_CASE( FarmingTest, CropsWitherOutOfSeason )

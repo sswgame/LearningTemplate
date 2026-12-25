@@ -73,7 +73,8 @@ namespace sw
         NoCrop,         ///< 작물이 없다(거두기)
         NotReady,       ///< 아직 덜 자랐다(거두기)
         UnknownSeed,    ///< 카탈로그에 없는 씨앗이다
-        OutOfSeason     ///< 지금 계절에 자라지 않는 씨앗이다
+        OutOfSeason,    ///< 지금 계절에 자라지 않는 씨앗이다
+        BagFull         ///< 거둔 것을 다 담을 자리가 가방에 없다(거두기)
     };
 
     /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmTile::getSoilState`)을 쓴다. */
@@ -140,8 +141,9 @@ namespace sw
         /**
          * @brief 거둡니다. 다 자랐으면 @p outProduceItem 과 @p outCount 에 받은 것을 적습니다. 시든 작물은 치우고 `Done` 을 반환하지만 받는 것은 없습니다(개수 0).
          * @details 다시 자라는 작물은 남고, `_regrowDays` 만큼 다시 자라야 한다.
+         * @param pBag 거둔 것을 담을 가방입니다. 다 담을 자리가 없으면 작물을 밭에 두고 `BagFull` 입니다(넣는 것은 부르는 쪽). 가방에 담지 않으면 nullptr 입니다.
          */
-        FarmActionResult harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount );
+        FarmActionResult harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount, const Inventory* pBag = nullptr );
         /** @brief 하루를 넘깁니다. 자람, 시듦(새 계절 @p newSeason 은 시계의 계절 이름), 물 마름과 비(@p bRain) 순서로 처리합니다. */
         void advanceDay( const hashed_string& newSeason, bool bRain );
 
