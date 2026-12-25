@@ -4,8 +4,10 @@
  */
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -202,6 +204,39 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     SW_REQUIRE_TRUE( travel.isReady() );
     SW_EXPECT_TRUE( travel.get().isValid() );
     SW_EXPECT_TRUE( sceneManager.resolveScene( travel.get() ) == sceneManager.getActiveScene() );
+}
+
+/**
+ * @brief [EditorPlaySessionRestoreTest] 씬을 여는 동안(읽은 뒤 활성이 되기 전) 바깥이 쓴 씬 파일은 "밖에서 바뀜" 으로 남고, 맡긴 기준을 받은 다음 에디터 인스턴스도 같은 답을 낸다
+ * @details 결함: 활성이 된 뒤에 디스크를 재어 그 사이의 바깥 쓰기가 기준에 들었고, 다음 저장이 알리지 않고 덮었다.
+ */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, AnOutsideWriteWhileOpeningASceneIsSeen )
+{
+    const test::ScopedScratchDomain domain;
+    SceneSubsystem                  sceneManager;
+    SubsystemCollection             scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+    const AbsolutePath path = domain.makeDiskPath( "next.scene.xml" );
+    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( path ) );
+
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    SW_REQUIRE_TRUE( workspace.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const TaskFuture<SceneHandle> opened = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Tool );
+    SW_REQUIRE_TRUE( opened.isValid() );
+    sceneManager.waitForPendingLoad();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene note=\"outside\"/>" ).has_value() );
+    sceneManager.updateTransitions();
+    SW_REQUIRE_TRUE( opened.isReady() );
+    workspace.acceptOpenedScene();
+    SW_EXPECT_TRUE( workspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+
+    EditorSelectionSubsystem nextSelection;
+    EditorWorkspaceSubsystem nextWorkspace{ nextSelection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    nextWorkspace.restoreSceneBaseline( workspace.getSceneBaselineHash() );
+    SW_EXPECT_TRUE( nextWorkspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중인 씬은 원본 파일에 쓰이지 않는다(사본은 쓴다) — 쓰면 플레이 상태가 레벨 파일을 덮는다 */

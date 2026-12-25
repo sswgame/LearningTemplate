@@ -55,6 +55,41 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
     SW_EXPECT_EQUAL( 0, StreamFrameDecoderTestAccess::getBufferedBytes( decoder ) );
 }
 
+/**
+ * @brief [StreamFrameTest] 큰 프레임을 다 꺼낸 뒤 잘려 온 프레임(머리만 · 몸의 앞부분만)은 나머지가 올 때까지 기다리고, 다 오면 몸이 그대로다
+ * @details 해독기 버퍼는 큰 프레임을 꺼낸 다음 받기에서 큰 블록을 놓는다(`SecretReceiveBuffer`). 블록을 놓은 뒤 이어 받은 조각이 섞이거나 사라지지 않는지 본다.
+ */
+SW_TEST_CASE( StreamFrameTest, TruncatedFrameAfterALargeFrameWaitsThenDecodes )
+{
+    constexpr int32     kLargeBodySize = 200 * 1024;
+    const vector<uint8> largeBody( static_cast<size_t>( kLargeBodySize ), uint8{ 0x33 } );
+    const uint8         arrBody[5] = { 10, 20, 30, 40, 50 };
+    vector<uint8>       large;
+    vector<uint8>       small;
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( large, StreamFrameKind::Message, 0, largeBody.data(), kLargeBodySize ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( small, StreamFrameKind::Request, 0, arrBody, 5 ) );
+
+    StreamFrameDecoder decoder;
+    StreamFrameView    frame;
+    decoder.append( large.data(), static_cast<int32>( large.size() ) );
+    SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+    SW_EXPECT_TRUE( frame._bodySize == kLargeBodySize && frame._pBody[kLargeBodySize - 1] == 0x33 );
+    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+
+    // 작은 프레임을 모든 자리에서 잘라 본다 — 앞 조각만 온 동안은 프레임이 아니고, 나머지가 오면 같은 프레임이다.
+    for ( size_t cut = 1; cut < small.size(); ++cut )
+    {
+        decoder.append( small.data(), static_cast<int32>( cut ) );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+        decoder.append( small.data() + cut, static_cast<int32>( small.size() - cut ) );
+        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+        SW_EXPECT_TRUE( frame._kind == StreamFrameKind::Request && frame._bodySize == 5 );
+        SW_EXPECT_TRUE( Memory::compare( frame._pBody, arrBody, 5 ) == 0 );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+    }
+    SW_EXPECT_EQUAL( 0, StreamFrameDecoderTestAccess::getBufferedBytes( decoder ) );
+}
+
 SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
 {
     StreamFrameDecoder decoder( 1024 );

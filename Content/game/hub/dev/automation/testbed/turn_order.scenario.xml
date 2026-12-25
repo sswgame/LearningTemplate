@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/turn_order.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.turn_order" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/turn_order.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:d4c6ee26c3b76bff01a62cd0b76073f8"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 타임라인 미리 보기 -->

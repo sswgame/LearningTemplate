@@ -150,6 +150,34 @@ namespace sw
                 outPlan._size       = slotEnd;
                 outPlan._layoutHash = Hash::compute<HashAlgorithm::Local>( hash, slotEnd );
             }
+
+            /** @brief 두 블록의 멤버가 차례 · 이름 · 자리 · 형식까지 같은지입니다. 읽는지(`_usage`)는 바이트 배치와 무관해 견주지 않는다. */
+            static bool hasSameMembers( const vector<ShaderVariableInfo>& listLeft, const vector<ShaderVariableInfo>& listRight )
+            {
+                if ( listLeft.size() != listRight.size() )
+                    return false;
+                for ( size_t index = 0; index < listLeft.size(); ++index )
+                {
+                    const ShaderVariableInfo& left       = listLeft[index];
+                    const ShaderVariableInfo& right      = listRight[index];
+                    const bool                bSamePlace = left._name == right._name && left._offset == right._offset && left._size == right._size;
+                    const bool                bSameType  = left._scalar == right._scalar && left._rows == right._rows && left._columns == right._columns;
+                    if ( bSamePlace == false || bSameType == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief @p pPacked 의 선언대로 싼 바이트를 @p pReader 의 선언으로 읽어도 되는지입니다. 읽지 않으면(@p pReader 가 nullptr) 참이다. */
+            static bool canReadSlot( const ShaderBindingSlot* pReader, const ShaderBindingSlot* pPacked )
+            {
+                if ( pReader == nullptr )
+                    return true;
+                if ( pPacked == nullptr )
+                    return false;
+                const bool bSameSize = pReader->_elementStride == pPacked->_elementStride && pReader->_cbTotalSize == pPacked->_cbTotalSize;
+                return bSameSize && hasSameMembers( pReader->_listElementMember, pPacked->_listElementMember ) && hasSameMembers( pReader->_listCbMember, pPacked->_listCbMember );
+            }
         };
     } // namespace
 
@@ -260,5 +288,12 @@ namespace sw
         // 머티리얼 없는 배치는 이 슬롯으로 폴백 버퍼의 stride 를 고른다. 못 찾으면 t5 를 비운 채 그려 Vulkan 이 장치를 잃는다(GPU-AV "Descriptor index 0 is uninitialized").
         const uint32 slotPlusOne = _arrEngineBufferSlotPlusOne[buffer];
         return slotPlusOne != 0 ? &_listSlot[slotPlusOne - 1u] : nullptr;
+    }
+
+    bool ShaderBindingLayout::canReadMaterialDataPackedFor( const ShaderBindingLayout& packed ) const
+    {
+        const hashed_string materialCbName{ shaderslot::cbname::kMaterial };
+        return ShaderBindingLayoutInternal::canReadSlot( find( EngineStructuredBuffer::Materials ), packed.find( EngineStructuredBuffer::Materials ) ) &&
+               ShaderBindingLayoutInternal::canReadSlot( find( materialCbName ), packed.find( materialCbName ) );
     }
 } // namespace sw

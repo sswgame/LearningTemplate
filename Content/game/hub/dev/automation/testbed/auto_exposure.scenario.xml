@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/auto_exposure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.auto_exposure" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/auto_exposure.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:ce51ad9bbffd549e91d8349dfc2448a9"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

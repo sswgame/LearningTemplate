@@ -59,7 +59,7 @@
 	<WaitUntil watch="Editor.RagdollPreviewDocumentBodies" atLeast="4" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<EditorClick mark="ragdoll.bodyField"/>
-	<EditorText value="common/prefabs/kaykit/skeleton/skeleton_warrior.prefab.xml"/>
+	<EditorText value="guid:616fe42030b5499cf999d0d0cacfc4b4"/>
 	<EditorWaitStable/>
 	<EditorClick mark="ragdoll.spawn"/>
 	<WaitUntil watch="Editor.RagdollPreviewBuiltBodies" atLeast="2" timeoutFrames="600"/>

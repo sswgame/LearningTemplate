@@ -2,7 +2,7 @@
  * @file SQLiteDriver.cpp
  * @brief SQLite 드라이버입니다. 이 키트의 이 파일만 sqlite3 를 압니다. 접속 문자열은 DB 파일 경로이며 작업 폴더 기준 상대 경로와 절대 경로를 모두 쓸 수 있습니다.
  * @details 연결마다 WAL, synchronous FULL, busy_timeout 5초를 설정한다. 준비된 문장은 SQL 문마다 캐시한다. 비밀은 쓰지 않으며 접근 제어는 파일 권한이 맡는다.
- *          드라이버는 레지스트리 등록(`SQLDriverRegistration`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
+ *          드라이버는 레지스트리 등록(`OwnedSQLDriverRegistration`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
  */
 #include "pch.h"
 
@@ -277,17 +277,9 @@ namespace sw
         };
 
     public:
-        static SQLiteDriver& getInstance();
-
         const utf8*                          getName() const override { return "sqlite"; }
         expected<unique_ptr<ISQLConnection>> openConnection( string_view connection, string_view secret ) override;
     };
-
-    SQLiteDriver& SQLiteDriver::getInstance()
-    {
-        static SQLiteDriver s_driver;
-        return s_driver;
-    }
 
     expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view /*secret*/ )
     {
@@ -332,5 +324,5 @@ namespace sw
     }
 
     // 모듈이 로드되면 이 드라이버를 레지스트리에 올리고, 언로드되면 내린다.
-    const SQLDriverRegistration s_sqliteDriverRegistration{ SQLiteDriver::getInstance() };
+    const OwnedSQLDriverRegistration<SQLiteDriver> s_sqliteDriverRegistration{};
 } // namespace sw

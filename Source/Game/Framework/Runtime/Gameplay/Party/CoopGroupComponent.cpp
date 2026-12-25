@@ -139,7 +139,8 @@ namespace sw
     void CoopGroupComponent::commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
-        const bool                     bSeatTaken = _listSeat.empty() == false && _listSeat[0]._connectionID != kNoConnection;
+        const int32                    holder     = _listSeat.empty() ? kNoConnection : _listSeat[0]._connectionID;
+        const bool                     bSeatTaken = holder != kNoConnection && holder != kHostConnection;
         if ( pManager == nullptr || bSeatTaken )
             return;
         CoopGroupComponentInternal::commandParty( findParty( 0 ), *pManager, kind, position, target );
@@ -272,22 +273,43 @@ namespace sw
         const optional<uint32> chosen = own.has_value() ? own : ( fresh.has_value() ? fresh : open );
         if ( chosen.has_value() == false )
             return nullopt;
-        Seat& seat                          = _listSeat[*chosen];
-        seat._connectionID                  = connectionID;
-        seat._bClaimed                      = true;
-        _listSeatSave[*chosen]._principal   = principal;
-        GameObjectManager* const pManager   = findMutableManager();
-        const bool               bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
-        if ( bAuthority )
-            preparePlayer( *pManager, *chosen, connectionID );
-        handOver( *chosen, true );
-        if ( bAuthority )
-        {
-            ensurePawn( *pManager, *chosen );
-            shareQuests( *pManager );
-        }
+        occupySeat( *chosen, connectionID, principal );
         SW_LOG_INFO_ID( "Coop.Joined", "연결 %#이(가) 협동 파티 자리 %#에 앉았습니다", connectionID, *chosen );
         return chosen;
+    }
+
+    bool CoopGroupComponent::joinHost()
+    {
+        // 접속이 세운 플레이어 오브젝트(`_spawnedPlayer`)는 이 기계의 것이 아니라 씬에 적은 것만 본다
+        const GameObjectManager* const pManager = findManager();
+        const bool                     bPlayer  = pManager != nullptr && getSeatCount() > 0 && pManager->resolveGameObject( _listSeatDef[0]._player ) != nullptr;
+        if ( bPlayer == false )
+            return false; // 이 기계의 플레이어가 자리의 것이 아닌 배치다
+        ensureSeats();
+        if ( _listSeat[0]._connectionID == kHostConnection )
+            return true;
+        if ( _listSeat[0]._connectionID != kNoConnection )
+            return false;
+        occupySeat( 0, kHostConnection, 0 );
+        SW_LOG_INFO_ID( "Coop.HostJoined", "호스트가 협동 파티 자리 0에 앉았습니다" );
+        return true;
+    }
+
+    void CoopGroupComponent::occupySeat( uint32 seat, int32 connectionID, uint64 principal )
+    {
+        _listSeat[seat]._connectionID       = connectionID;
+        _listSeat[seat]._bClaimed           = true;
+        _listSeatSave[seat]._principal      = principal;
+        GameObjectManager* const pManager   = findMutableManager();
+        const bool               bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
+        if ( bAuthority && connectionID != kHostConnection )
+            preparePlayer( *pManager, seat, connectionID ); // 호스트는 씬의 플레이어 조종자로 바로 조종한다
+        handOver( seat, true );
+        if ( bAuthority )
+        {
+            ensurePawn( *pManager, seat );
+            shareQuests( *pManager );
+        }
     }
 
     void CoopGroupComponent::leave( int32 connectionID )
@@ -543,7 +565,7 @@ namespace sw
     bool CoopGroupComponent::canGrantLoot() const
     {
         const GameObjectManager* const pManager = findManager();
-        return _lootRule == CoopLootRule::Collector || pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     optional<uint32> CoopGroupComponent::findSeatOfController( const GameObject& object ) const

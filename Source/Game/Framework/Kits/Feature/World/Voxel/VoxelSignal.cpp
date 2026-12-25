@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -41,21 +42,50 @@ namespace sw
                 }
                 return nullopt;
             }
+
+            /** @brief 좌표의 줄 세우기 순서입니다(x → y → z). */
+            static bool isBefore( const VoxelCoord& left, const VoxelCoord& right )
+            {
+                if ( left._x != right._x )
+                    return left._x < right._x;
+                return left._y != right._y ? left._y < right._y : left._z < right._z;
+            }
+
+            /** @brief 좌표 순으로 줄 세운 칸 번호 @p listOrder 에서 @p coord 의 칸을 찾습니다(걸음 안의 이웃 찾기, 칸마다 목록을 훑지 않는다). */
+            static optional<size_t> findOrderedCell( const vector<VoxelCoord>& listCell, const vector<size_t>& listOrder, const VoxelCoord& coord )
+            {
+                const auto found = std::lower_bound( listOrder.begin(), listOrder.end(), coord, [&listCell]( size_t index, const VoxelCoord& value )
+                { return isBefore( listCell[index], value ); } );
+                if ( found == listOrder.end() || ( listCell[*found] == coord ) == false )
+                    return nullopt;
+                return *found;
+            }
         };
     } // namespace
 
     VoxelSignal::VoxelSignal()
         : _blocks{}
         , _listCell{}
+        , _listMovable{}
+        , _listStepBlock{}
+        , _listStepInput{}
+        , _listLastInput{}
+        , _listStepOrder{}
         , _poweredCount{ 0 }
+        , _bEvaluated{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
     void VoxelSignal::setBlocks( const VoxelBlockCatalog& catalog )
     {
         _blocks = VoxelSignalBlocks{};
+        _listMovable.assign( catalog.getBlocks().size() + 1, uint8{ 0 } ); // 번호는 공기(0) 다음부터다
+        _bEvaluated = SW_FALSE;
         for ( const VoxelBlockDef& block : catalog.getBlocks() )
         {
+            if ( block._index < _listMovable.size() )
+                _listMovable[block._index] = block._bSolid && block._bBreakable ? uint8{ 1 } : uint8{ 0 };
             switch ( block._signal )
             {
                 case VoxelSignalRole::LeverOff:
@@ -122,25 +152,79 @@ namespace sw
             _listCell.erase( _listCell.begin() + static_cast<ptrdiff_t>( *found ) );
     }
 
+    void VoxelSignal::collectCells( const VoxelWorld& world )
+    {
+        clear();
+        world.forEachStoredBlock( [this]( const VoxelCoord& coord, VoxelBlockIndex block )
+        {
+            if ( isSignalBlock( block ) )
+                _listCell.push_back( coord );
+        } );
+        std::sort( _listCell.begin(), _listCell.end(), &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
+    }
+
     void VoxelSignal::clear()
     {
         _listCell.clear();
         _poweredCount = 0;
+        _bEvaluated   = SW_FALSE;
     }
 
-    void VoxelSignal::step( VoxelWorld& world, const VoxelCoord& feetCell )
+    void VoxelSignal::collectStepInputs( const VoxelWorld& world, const VoxelCoord& feetCell )
     {
-        _poweredCount = 0;
-        if ( _listCell.empty() )
-            return;
+        _listStepBlock.clear();
+        _listStepInput.clear();
+        for ( const VoxelCoord& coord : _listCell )
+        {
+            const VoxelBlockIndex block = world.getBlock( coord );
+            _listStepBlock.push_back( block );
+            _listStepInput.push_back( coord._x );
+            _listStepInput.push_back( coord._y );
+            _listStepInput.push_back( coord._z );
+            _listStepInput.push_back( static_cast<int32>( block ) );
+            if ( block == kVoxelAirBlock )
+                continue;
+            if ( block == _blocks._sensor )
+            {
+                const bool bOccupied = coord == feetCell || coord + VoxelCoord{ 0, 1, 0 } == feetCell;
+                _listStepInput.push_back( bOccupied ? 1 : 0 );
+            }
+            else if ( block == _blocks._piston || block == _blocks._pistonOn )
+            {
+                _listStepInput.push_back( static_cast<int32>( world.getBlock( coord + VoxelCoord{ 0, 1, 0 } ) ) );
+                _listStepInput.push_back( static_cast<int32>( world.getBlock( coord + VoxelCoord{ 0, 2, 0 } ) ) );
+            }
+        }
+    }
 
-        const size_t            cellCount = _listCell.size();
-        vector<VoxelBlockIndex> listBlock( cellCount, kVoxelAirBlock );
-        vector<int32>           listNetwork( cellCount, VoxelSignalInternal::kNoNetwork );
+    void VoxelSignal::step( VoxelWorld& world, const VoxelCoord& feetCell, vector<VoxelCoord>& outListMoved )
+    {
+        outListMoved.clear();
+        if ( _listCell.empty() )
+        {
+            _poweredCount = 0;
+            return;
+        }
+
+        // 같은 입력이면 같은 결과다. 회로(노드 이름 · 배선 글 · 묶음 채우기)를 걸음마다 다시 만들지 않고, 켜진 수는 마지막 계산 값을 둔다.
+        collectStepInputs( world, feetCell );
+        const bool bSameInputs = _bEvaluated == SW_TRUE && _listStepInput.size() == _listLastInput.size() && std::equal( _listStepInput.begin(), _listStepInput.end(), _listLastInput.begin() );
+        if ( bSameInputs )
+            return;
+        std::swap( _listLastInput, _listStepInput );
+        _bEvaluated   = SW_TRUE;
+        _poweredCount = 0;
+
+        const size_t                   cellCount = _listCell.size();
+        const vector<VoxelBlockIndex>& listBlock = _listStepBlock;
+        vector<int32>                  listNetwork( cellCount, VoxelSignalInternal::kNoNetwork );
+        _listStepOrder.resize( cellCount );
         for ( size_t index = 0; index < cellCount; ++index )
         {
-            listBlock[index] = world.getBlock( _listCell[index] );
+            _listStepOrder[index] = index;
         }
+        std::sort( _listStepOrder.begin(), _listStepOrder.end(), [this]( size_t left, size_t right )
+        { return VoxelSignalInternal::isBefore( _listCell[left], _listCell[right] ); } );
 
         const auto isWire = [this]( VoxelBlockIndex block )
         { return block != kVoxelAirBlock && ( block == _blocks._wire || block == _blocks._wireOn ); };
@@ -151,7 +235,8 @@ namespace sw
             outList.clear();
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
-                if ( const optional<size_t> other = VoxelSignalInternal::findCell( _listCell, _listCell[index] + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) ) )
+                const optional<size_t> other = VoxelSignalInternal::findOrderedCell( _listCell, _listStepOrder, _listCell[index] + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) );
+                if ( other.has_value() )
                     outList.push_back( *other );
             }
         };
@@ -261,7 +346,6 @@ namespace sw
         };
 
         // 결과를 월드에 쓴다. 피스톤이 옮긴 회로 블록은 끝에서 목록에 반영한다.
-        vector<VoxelCoord> listMoved;
         for ( size_t index = 0; index < cellCount; ++index )
         {
             if ( isWire( listBlock[index] ) == false )
@@ -292,21 +376,21 @@ namespace sw
             const VoxelCoord      beyond{ coord._x, coord._y + 2, coord._z };
             const VoxelBlockIndex from   = world.getBlock( bPowered ? head : beyond );
             const VoxelBlockIndex target = world.getBlock( bPowered ? beyond : head );
-            if ( from != kVoxelAirBlock && target == kVoxelAirBlock )
+            if ( isMovable( from ) && target == kVoxelAirBlock )
             {
                 if ( world.setBlock( bPowered ? beyond : head, from ) == false )
                     continue;
                 (void)world.setBlock( bPowered ? head : beyond, kVoxelAirBlock );
-                listMoved.push_back( head );
-                listMoved.push_back( beyond );
+                outListMoved.push_back( head );
+                outListMoved.push_back( beyond );
             }
             else if ( bPowered && from != kVoxelAirBlock )
             {
-                continue; // 막혀서 밀 수 없으면 접힌 채다
+                continue; // 막혔거나 밀 수 없는 블록(기반암 · 유체)이면 접힌 채다
             }
             (void)world.setBlock( coord, bPowered ? _blocks._pistonOn : _blocks._piston );
         }
-        for ( const VoxelCoord& coord : listMoved )
+        for ( const VoxelCoord& coord : outListMoved )
         {
             notifyEdit( world, coord );
         }
@@ -319,6 +403,8 @@ namespace sw
         io.count( VoxelSignalInternal::kCellBytes, count );
         if ( io.isOk() == false )
             return;
+        if ( io.isReading() )
+            _bEvaluated = SW_FALSE; // 되돌린 월드는 마지막 계산 뒤의 블록이 아닐 수 있다 — 다음 걸음이 다시 계산한다
         _listCell.resize( count );
         for ( VoxelCoord& coord : _listCell )
         {

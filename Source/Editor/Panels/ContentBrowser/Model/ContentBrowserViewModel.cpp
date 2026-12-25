@@ -25,6 +25,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -221,6 +222,7 @@ namespace sw::editor
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
         , _visibleInputRevision{ 1 }
+        , _previewSourceRevision{ 0 }
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
@@ -253,6 +255,9 @@ namespace sw::editor
             refreshRoots();
         processPendingImports();
         syncWithContentChanges();
+        // 색인이 마지막 변경을 따라온 때에만 번호를 바꾼다 — 그때 창이 색인에서 고른 썸네일 이미지를 다시 고른다(스캔 도중에는 지난 그림을 쓴다).
+        if ( isReferenceIndexCurrent() )
+            _previewSourceRevision = ContentBrowserViewModelInternal::getContentChangeSerial() + 1;
         applyPendingMove();
         if ( _bFolderDirty )
             refreshCurrentFolder();
@@ -462,7 +467,7 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryKind`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
             const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )
@@ -514,7 +519,7 @@ namespace sw::editor
     {
         if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
             return {};
-        const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        const string sourceID = AssetIdentityProjectRules::get().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
@@ -887,7 +892,7 @@ namespace sw::editor
         _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
         // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
         vector<string> listTarget{ _queryID };
-        AssetIdentityRules::getProjectRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
+        AssetIdentityProjectRules::get().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
         _listResult.clear();
         vector<EditorAssetReference> listFound;
         for ( const string& target : listTarget )

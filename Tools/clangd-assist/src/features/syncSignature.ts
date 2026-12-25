@@ -1,6 +1,8 @@
 // 손으로 한쪽만 고친 선언 · 정의를 커서 쪽 시그니처로 맞춘다.
 import { identifierAt, maskCode, Position } from '../core/text';
-import { Declarator, findReturnType, joinDefaults, normalizeType, parseDeclarator, qualifierStart, qualifyNested, renderList } from '../core/signature';
+import {
+    Declarator, findReturnType, joinDefaults, normalizeType, parseDeclarator, qualifierStart, qualifyNested, renderList, TRAILING_QUALIFIERS,
+} from '../core/signature';
 import { Edits } from './inline';
 import {
     contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, Session, SymbolKind, symbolPath,
@@ -16,8 +18,6 @@ interface Site {
     qualifiedName: string;
 }
 
-const QUALIFIERS = /^(\s*(const\b|volatile\b|&&|&|noexcept\b(\s*\((?:[^()]|\([^()]*\))*\))?))*/;
-
 async function siteOf(session: Session, document: Document, symbol: DocumentSymbol): Promise<Site | undefined> {
     const declarator = parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
     if (!declarator) return undefined;
@@ -25,7 +25,7 @@ async function siteOf(session: Session, document: Document, symbol: DocumentSymb
     const info = await session.symbolInfo(document.uri, symbol.selectionRange.start);
     return {
         document, symbol, declarator,
-        qualifiers: [declarator.close + 1, declarator.close + 1 + QUALIFIERS.exec(tail)![0].length],
+        qualifiers: [declarator.close + 1, declarator.close + 1 + TRAILING_QUALIFIERS.exec(tail)![0].length],
         hasBody: /^[^;{]*\{/.test(tail),
         qualifiedName: `${info?.containerName ?? ''}${declarator.name}`,
     };

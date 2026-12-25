@@ -75,9 +75,12 @@ namespace sw
         int32        _team{ 0 };              ///< 0 · 1, 몬스터는 2
         int32        _target{ kNoLaneIndex }; ///< 치는 유닛
         int32        _place{ kNoLaneIndex };  ///< 배치 줄(포탑 · 본진 · 캠프)
+        int32        _lane{ kNoLaneIndex };   ///< 미니언의 공격로
         int32        _pathIndex{ 0 };         ///< 미니언이 가는 공격로 점
         int32        _champion{ kNoLaneIndex };
         LaneUnitKind _kind{ LaneUnitKind::Minion };
+
+        const LaneUnitDef* _pDef{ nullptr }; ///< 챔피언이 아닌 유닛의 수치(카탈로그가 갖는다)
 
         bool isAlive() const { return _health > 0.0f; }
     };
@@ -186,17 +189,17 @@ namespace sw
         [[nodiscard]] bool applyCast( LaneChampion& champion, const LaneCommand& command );
         void               startBattle();
         int32              addUnit( const LaneUnit& unit );
-        int32              spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
-        float2             findSpawn( int32 team ) const;
-        const LaneUnitDef& findUnitDef( const LaneUnit& unit ) const;
-        float32            computeAttack( const LaneUnit& unit ) const;
-        float32            computeMaxHealth( const LaneChampion& champion ) const;
-        void               stepDraft();
-        void               stepChampion( int32 index );
-        void               stepBot( int32 index );
-        void               stepUnit( int32 index );
-        void               stepWaves();
-        void               moveToward( LaneUnit& unit, const float2& goal, float32 speed );
+        /** @brief 유닛을 세웁니다. 모르는 @p def 는 미니언 수치입니다(카탈로그 읽기가 캠프의 모르는 이름을 거른다). */
+        int32   spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
+        float2  findSpawn( int32 team ) const;
+        float32 computeAttack( const LaneUnit& unit ) const;
+        float32 computeMaxHealth( const LaneChampion& champion ) const;
+        void    stepDraft();
+        void    stepChampion( int32 index );
+        void    stepBot( int32 index );
+        void    stepUnit( int32 index );
+        void    stepWaves();
+        void    moveToward( LaneUnit& unit, const float2& goal, float32 speed );
         /** @brief 사거리 안이면 때리고, 아니면 @p bChase 일 때 다가갑니다. */
         void attackOrChase( int32 attacker, int32 target, bool bChase );
         void damage( int32 target, float32 amount, int32 attacker );
@@ -211,10 +214,19 @@ namespace sw
         int32   findBrush( const float2& position ) const;
 
     private:
+        /** @brief 공격로 하나입니다. 점은 팀 0 쪽부터입니다. */
+        struct Lane
+        {
+            hashed_string  _id{};
+            vector<float2> _listPoint{};
+        };
+
         vector<LaneUnit>         _listUnit{};
         vector<LaneChampion>     _listChampion{};
         vector<LaneCommand>      _listLog{};
+        vector<Lane>             _listLane{};      ///< 배치 줄에 나온 차례(`initialize` 가 카탈로그에서 모은다)
         vector<float32>          _listCampTimer{}; ///< 배치 줄마다 몬스터가 다시 나오기까지
+        vector<uint8>            _listCampAlive{}; ///< 배치 줄마다 몬스터가 서 있다
         DraftState               _draft{};
         ExperienceCurve          _experienceCurve{};
         FogOfWar                 _vision{};

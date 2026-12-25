@@ -77,6 +77,7 @@ namespace sw
         , _nextReliableSendID{ 0 }
         , _oldestUnackedReliableID{ 0 }
         , _nextReliableReceiveID{ 0 }
+        , _heldReleaseReliableID{ 0 }
         , _barrierEndID{}
         , _bAckPending{ SW_FALSE }
         , _bDiscardingAssembly{ SW_FALSE }
@@ -117,6 +118,7 @@ namespace sw
         _nextReliableSendID      = 0;
         _oldestUnackedReliableID = 0;
         _nextReliableReceiveID   = 0;
+        _heldReleaseReliableID   = 0;
         _barrierEndID.reset();
         _bAckPending         = SW_FALSE;
         _bDiscardingAssembly = SW_FALSE;
@@ -738,6 +740,13 @@ namespace sw
 
     void NetConnection::releaseHeldUnreliable()
     {
+        // 넘길 수 있는지는 받기 커서(`_nextReliableReceiveID`)만 정한다. 지난 패킷 뒤로 커서가 그대로면 남은 것도 새로 붙든 것도 모두 아직 기다린다.
+        // 패킷마다 목록을 훑으면, 오지 않을 신뢰 메시지를 기다리는 비신뢰를 상한(3 만여 개)까지 쌓은 상대가 패킷 하나마다 그 전체를 훑게 만든다.
+        // 커서는 붙든 메시지가 기다리는 번호에 신뢰 창(`kReliableWindow`) 걸음 안에 닿으므로, 메시지 하나가 훑이는 횟수는 창 크기를 넘지 않는다.
+        const bool bCursorMoved = _heldReleaseReliableID != _nextReliableReceiveID;
+        _heldReleaseReliableID  = _nextReliableReceiveID;
+        if ( bCursorMoved == false || _listHeldUnreliable.empty() )
+            return;
         size_t keptCount = 0;
         for ( size_t index = 0; index < _listHeldUnreliable.size(); ++index )
         {

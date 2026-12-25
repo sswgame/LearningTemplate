@@ -76,8 +76,10 @@ namespace sw
         }
 
         /**
-         * @brief 받은 연결의 슬롯을 엽니다(`allocate` 와 같다). 주소당 상한(`_maxConnectionsPerRemote`)을 넘으면 열지 않고 nullptr 이다(부르는 쪽이 소켓을 닫는다).
-         * @details `_bBehindProxy` 면 지금 주소는 프록시라 세지 않는다. 위 층이 `rebindRemote` 로 원래 주소를 알려 줄 때 센다.
+         * @brief 받은 연결의 슬롯을 엽니다(`allocate` 와 같다). 연결 상한(`_maxConnections`) · 주소당 상한(`_maxConnectionsPerRemote`)을 넘거나 표가 가득 찼으면 열지 않고
+         *        nullptr 이다(부르는 쪽이 소켓을 닫는다). 받지 않은 수락은 까닭대로 여기서 센다(`RejectedAtCapacityCount` · `RejectedPerRemoteCount`).
+         * @details 연결 상한도 표 잠금 안에서 본다 — I/O 스레드 여럿이 함께 수락해도 넘지 않는다. `_bBehindProxy` 면 지금 주소는 프록시라 세지 않는다.
+         *          위 층이 `rebindRemote` 로 원래 주소를 알려 줄 때 센다.
          */
         template <typename FnOpenLocked>
         TConnection* allocateAccepted( const NetAddress& remote, const StreamTransportDesc& settings, FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
@@ -85,10 +87,23 @@ namespace sw
             const bool        bCounted = settings._maxConnectionsPerRemote > 0 && settings._bBehindProxy == SW_FALSE;
             const uint64      limitKey = bCounted ? remote.makeLimitKey() : 0;
             ScopedLock<mutex> lock{ _mutex };
-            if ( bCounted && isRemoteFullLocked( limitKey, settings._maxConnectionsPerRemote ) )
+            if ( _openCount.load( std::memory_order_relaxed ) >= settings._maxConnections )
+            {
+                _counters.add( StreamTransportStat::RejectedAtCapacityCount );
                 return nullptr;
+            }
+            if ( bCounted && isRemoteFullLocked( limitKey, settings._maxConnectionsPerRemote ) )
+            {
+                _counters.add( StreamTransportStat::RejectedPerRemoteCount );
+                return nullptr;
+            }
             TConnection* pConnection = allocateLocked( fnOpenLocked, outHandle );
-            if ( pConnection != nullptr && bCounted )
+            if ( pConnection == nullptr )
+            {
+                _counters.add( StreamTransportStat::RejectedAtCapacityCount ); // 슬롯 표(`kCapacity`)가 가득 찼다
+                return nullptr;
+            }
+            if ( bCounted )
             {
                 ScopedLock<mutex> connectionLock{ pConnection->getMutex() };
                 pConnection->setLimitKeyLocked( limitKey );
@@ -114,7 +129,10 @@ namespace sw
             decrementRemoteLocked( connection );
             const uint64 limitKey = maxConnectionsPerRemote > 0 ? remote.makeLimitKey() : 0;
             if ( limitKey != 0 && isRemoteFullLocked( limitKey, maxConnectionsPerRemote ) )
+            {
+                _counters.add( StreamTransportStat::RejectedPerRemoteCount ); // 부르는 쪽이 닫는다 — 위 층은 이 연결을 열린 것으로 보지 않는다
                 return false;
+            }
             if ( limitKey != 0 )
                 ++_mapRemoteCount[limitKey];
             connection.setLimitKeyLocked( limitKey );

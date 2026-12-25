@@ -27,7 +27,7 @@
 	<EditorClick mark="sceneView.canvas" anchor="0.5,0.68"/>
 	<WaitUntil watch="Editor.SelectedNames" is="TestMesh" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/pick_pillar.scene.xml"/>
+	<DevCommand line="scene.open guid:22f760b3229d751ac97623e7d497f18d"/>
 	<EditorWaitStable/>
 	<DevCommand line="camera.reset"/>
 	<EditorWaitStable/>
@@ -37,7 +37,7 @@
 	<EditorClick mark="sceneView.canvas" anchor="0.5,0.68"/>
 	<WaitUntil watch="Editor.SelectedNames" is="Pillar" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/pick_floor.scene.xml"/>
+	<DevCommand line="scene.open guid:77504283fb81eb184edae8cc469874f6"/>
 	<EditorWaitStable/>
 	<DevCommand line="camera.reset"/>
 	<EditorWaitStable/>
@@ -47,7 +47,7 @@
 	<EditorClick mark="sceneView.canvas" anchor="0.5,0.9"/>
 	<WaitUntil watch="Editor.SelectedNames" is="Floor" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<DevCommand line="camera.reset"/>
 	<EditorWaitStable/>

@@ -4,7 +4,9 @@
   실행: App -scenario=dev/game/automation/testbed/split_screen.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.split_screen" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/split_screen.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:82f5e2aff6984d159e5e894861376f5e"/>
 	<WaitUntil watch="Audio.ListenerCount" equals="2" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/> <!-- 뷰마다 하나인 리스너가 프레임이 지나도 늘거나 줄지 않는다(시간이 내용) -->
+	<Expect watch="Audio.ListenerCount" equals="2"/>
 	<Pass/>
 </Scenario>

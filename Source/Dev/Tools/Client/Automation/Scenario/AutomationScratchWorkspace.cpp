@@ -18,6 +18,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -212,7 +213,7 @@ namespace sw
         if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
         AssetIdentityRules identityRules;
-        if ( identityRules.load( ProcessRoots::get()._project ) == false )
+        if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
         unordered_map<AssetGUID, AssetGUID> mapGUID;
         vector<AssetIndexEntry>             listIdentity;

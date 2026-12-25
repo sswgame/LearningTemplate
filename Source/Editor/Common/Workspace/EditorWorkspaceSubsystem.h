@@ -12,9 +12,12 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -33,6 +36,12 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class Scene;
+    struct SceneHandle;
+
+    template <typename T>
+    class TaskFuture;
+
+    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
 } // namespace sw
 
 namespace sw::editor
@@ -102,6 +111,8 @@ namespace sw::editor
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem" );
+        /** @brief 씬 로드 요청 알림을 겁니다(`acceptOpenedScene`). 이미 도는 요청도 이어받는다. */
+        SubsystemInitResult     initializeSubsystem() override;
         void                    resetToFreshEditor() override;
         span<const utf8* const> getSubsystemDependencies() const override;
 
@@ -121,8 +132,17 @@ namespace sw::editor
         /** @brief 여러 오브젝트를 한 번에 고릅니다(`EditorSelectionSubsystem::selectObjects` — 알림 한 번). 행마다 `selectGameObject` 를 부르면 제곱이다. */
         void selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode = SelectionMode::Replace );
         void selectComponent( GameObject* pSelected, Component* pComp );
-        /** @brief 활성 씬의 원본 파일 내용을 지금 디스크로 적습니다(씬을 연 · 저장한 · 옮긴 직후). 원본이 없으면 아무것도 하지 않습니다. */
-        void captureSceneDiskBaseline();
+        /** @brief 편집기가 방금 쓴(저장 · 옮김) 활성 씬의 원본 파일 내용을 기준으로 적습니다. 원본이 없으면 아무것도 하지 않습니다. */
+        void captureWrittenScene();
+        /**
+         * @brief 새로 연 활성 씬의 원본 파일을, 그 로드를 요청받았을 때(읽기 앞) 잰 내용으로 기준에 적습니다. 원본이 없으면 아무것도 하지 않습니다.
+         * @details 연 뒤에 재면 로드하는 동안의 바깥 쓰기가 기준에 들어 다음 저장이 말없이 덮는다.
+         */
+        void acceptOpenedScene();
+        /** @brief 활성 씬 원본 파일의 기준 해시입니다. 원본이나 기준이 없으면 0 입니다(다음 에디터 인스턴스에 맡긴다). */
+        [[nodiscard]] uint64 getSceneBaselineHash() const;
+        /** @brief 앞선 인스턴스가 맡긴 해시 @p storedHash 를 활성 씬 원본 파일의 기준으로 되살립니다. 0(맡긴 것이 없다)이면 지금 디스크를 잽니다. */
+        void restoreSceneBaseline( uint64 storedHash );
         /**
          * @brief 활성 씬의 문서입니다. 메인 되돌리기 스택(범위에 `CommandStack` 으로 걸린다), 원본 파일의 읽은(쓴) 때 내용을 든 쓰기 문, 미저장 판정을 함께 든다.
          * @details 미저장은 문서 패널과 같은 판 번호 != 저장 지점 하나다. 되돌려 저장 지점에 오면 깨끗하다(Godot `EditorUndoRedoManager` 의 저장한 판 비교).
@@ -303,6 +323,12 @@ namespace sw::editor
         static bool isDirtyWindowTitle( string_view title );
 
     private:
+        /** @brief 씬 로드 요청을 받아 그 파일의 지금 내용을 재어 둡니다. 플레이 중의 이동은 편집 씬이 아니라 재지 않습니다. */
+        void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        /** @brief 활성 씬 원본 파일의 디스크 자리입니다. 씬이나 원본이 없으면 빈 값입니다. */
+        [[nodiscard]] static optional<DiskPath> findActiveSceneFile();
+
+    private:
         EditorSelectionSubsystem&                              _editorSelection;
         uint64                                                 _selectedComponentID;
         uint64                                                 _observedSceneGeneration;
@@ -315,7 +341,9 @@ namespace sw::editor
         string                                                 _pendingSceneActionPath;
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;
-        EditorDocument                                         _sceneDocument; ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
+        EditorDocument                                         _sceneDocument;                  ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
+        optional<AssetReadBaseline>                            _requestedSceneBaseline;         ///< 마지막으로 요청된 씬 파일의 읽기 앞 내용(`acceptOpenedScene` 이 받는다)
+        Subscription                                           _sceneLoadRequestedSubscription; ///< `onSceneLoadRequested`
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;

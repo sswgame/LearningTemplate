@@ -101,5 +101,31 @@
 		<EditorIconGlyph _name="Missing" _codepoint="U+E060" />
 		<EditorIconGlyph _name="Bug" _codepoint="U+E061" />
 		<EditorIconGlyph _name="Map" _codepoint="U+E062" />
+		<EditorIconGlyph _name="History" _codepoint="U+E063" />
+		<EditorIconGlyph _name="Faders" _codepoint="U+E064" />
+		<EditorIconGlyph _name="Database" _codepoint="U+E065" />
+		<EditorIconGlyph _name="SourceControl" _codepoint="U+E066" />
+		<EditorIconGlyph _name="Layers" _codepoint="U+E067" />
+		<EditorIconGlyph _name="Sliders" _codepoint="U+E068" />
+		<EditorIconGlyph _name="Hierarchy" _codepoint="U+E069" />
+		<EditorIconGlyph _name="Keyboard" _codepoint="U+E06A" />
+		<EditorIconGlyph _name="ListChecks" _codepoint="U+E06B" />
+		<EditorIconGlyph _name="Memory" _codepoint="U+E06C" />
+		<EditorIconGlyph _name="Users" _codepoint="U+E06D" />
+		<EditorIconGlyph _name="Calendar" _codepoint="U+E06E" />
+		<EditorIconGlyph _name="Log" _codepoint="U+E06F" />
+		<EditorIconGlyph _name="Package" _codepoint="U+E070" />
+		<EditorIconGlyph _name="Gauge" _codepoint="U+E071" />
+		<EditorIconGlyph _name="Flask" _codepoint="U+E072" />
+		<EditorIconGlyph _name="User" _codepoint="U+E073" />
+		<EditorIconGlyph _name="Fog" _codepoint="U+E074" />
+		<EditorIconGlyph _name="ArrowLeft" _codepoint="U+E075" />
+		<EditorIconGlyph _name="ArrowRight" _codepoint="U+E076" />
+		<EditorIconGlyph _name="ViewTiles" _codepoint="U+E077" />
+		<EditorIconGlyph _name="ViewList" _codepoint="U+E078" />
+		<EditorIconGlyph _name="Import" _codepoint="U+E079" />
+		<EditorIconGlyph _name="Locate" _codepoint="U+E07A" />
+		<EditorIconGlyph _name="Cursor" _codepoint="U+E07B" />
+		<EditorIconGlyph _name="Help" _codepoint="U+E07C" />
 	</_listIcon>
 </EditorIconGlyphTable>

@@ -70,12 +70,12 @@ namespace sw::editor
         {
             case StreamingCellsContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+                drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case StreamingCellsContent::NotStreaming:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
+                drawEmptyState( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
                 return;
             }
             case StreamingCellsContent::CookedScene:

@@ -7,6 +7,7 @@
 #include "Core/Spatial/BVHTree3D.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestSpatial )
@@ -557,6 +558,106 @@ SW_TEST_CASE( SpatialTest, SpatialHashGridKeepsACellSizeAtOrBelowOne )
     SW_EXPECT_EQUAL( 0.5f, halfMeterGrid.getCellSize() );
     const sw::SpatialHashGrid2D unitGrid{ 1.0f };
     SW_EXPECT_EQUAL( 1.0f, unitGrid.getCellSize() );
+}
+
+/**
+ * @brief [SpatialTest] 반지름이 0 이하인 원 질의는 빈 결과다(감사 A — 음수를 제곱해 양수 반지름처럼 걸렸다). `BVHTree3D::querySphere` 와 같은 규칙이다
+ */
+SW_TEST_CASE( SpatialTest, SpatialHashGrid2DCircleWithNonPositiveRadiusFindsNothing )
+{
+    const SlotHandle  eHere = SlotHandle::make( 1, 1 );
+    SpatialHashGrid2D grid{ 10.0f };
+    grid.insert( eHere, 0.0f, 0.0f, 4.0f, 4.0f );
+
+    vector<SlotHandle> listHandle;
+    grid.queryCircle( 2.0f, 2.0f, 5.0f, listHandle );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eHere ) );
+    grid.queryCircle( 2.0f, 2.0f, -5.0f, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+    grid.queryCircle( 2.0f, 2.0f, 0.0f, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+
+    const AABB box{
+        {0.0f, 0.0f, 0.0f},
+        {4.0f, 4.0f, 4.0f}
+    };
+    BVHTree3D bvh;
+    bvh.insert( eHere, box );
+    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, 5.0f, listHandle );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eHere ) );
+    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, -5.0f, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+}
+
+/**
+ * @brief [SpatialTest] 넘친 핸들 여럿 가운데 하나를 빼면 끝의 핸들이 그 자리로 옮겨 온다 — 옮겨 온 핸들의 경계 고치기와 빼기가 제 자리를 찾는다(감사 B)
+ * @details 넘친 목록은 핸들 → 자리 표로 찾는다(예전에는 옮기기 · 빼기마다 목록을 훑었다). 표가 옮겨 온 핸들의 자리를 고치지 않으면 다음 고치기가 목록 밖을 쓴다.
+ */
+SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedHandlesKeepTheirPlaceThroughSwapRemoval )
+{
+    constexpr uint32  kHandleCount = 5;
+    SpatialHashGrid2D grid{ 2.0f };
+    for ( uint32 index = 0; index < kHandleCount; ++index )
+    {
+        grid.insert( SlotHandle::make( index + 1, 1 ), 0.0f, 0.0f, 200.0f, 200.0f ); // 101 x 101 셀 — 상한을 넘는다
+    }
+    const SlotHandle eFirst = SlotHandle::make( 1, 1 );
+    const SlotHandle eLast  = SlotHandle::make( kHandleCount, 1 );
+
+    grid.remove( eFirst );
+    grid.update( eLast, 0.5f, 0.5f, 200.5f, 200.5f ); // 덮는 셀은 그대로라 경계 사본만 고치는 길이다
+
+    vector<SlotHandle> listHandle;
+    grid.queryAABB( 0.1f, 0.1f, 0.2f, 0.2f, listHandle );
+    SW_EXPECT_EQUAL( size_t{ kHandleCount - 2 }, listHandle.size() );
+    SW_EXPECT_FALSE( containsHandle( listHandle, eFirst ) );
+    SW_EXPECT_FALSE( containsHandle( listHandle, eLast ) ); // 새 경계는 이 상자 밖이다
+
+    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, listHandle );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listHandle.size() );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eLast ) );
+
+    grid.remove( eLast );
+    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+
+    for ( uint32 index = 1; index + 1 < kHandleCount; ++index )
+    {
+        grid.remove( SlotHandle::make( index + 1, 1 ) );
+    }
+    SW_EXPECT_EQUAL( size_t{ 0 }, grid.getHandleCount() );
+    grid.queryAABB( 1.0f, 1.0f, 2.0f, 2.0f, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+}
+
+/**
+ * @brief [SpatialTest] 일괄 구성도 `insert` 처럼 무효 핸들을 단언하고 넣지 않으며, 겹친 핸들은 검사 구성에서 단언한다(감사 C)
+ */
+SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles )
+{
+    const AABB box{
+        {0.0f, 0.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f}
+    };
+    const SlotHandle eValid = SlotHandle::make( 1, 1 );
+    BVHTree3D        bvh;
+    {
+        const test::ScopedAssertCapture capture;
+        bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ SlotHandle{}, box } } );
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    }
+    SW_EXPECT_EQUAL( size_t{ 1 }, bvh.getHandleCount() );
+    vector<SlotHandle> listHandle;
+    bvh.queryAABB( box, listHandle );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listHandle.size() );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eValid ) );
+
+    const test::ScopedAssertCapture capture;
+    bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ eValid, box } } );
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, bvh.getHandleCount() ); // 겹친 잎을 고르는 값은 없다 — 부르는 쪽의 계약 위반을 알릴 뿐이다
 }
 
 SW_TEST_FILE_END()

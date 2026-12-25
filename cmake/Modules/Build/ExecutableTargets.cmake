@@ -150,8 +150,8 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 	set(entry_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}Bootstrap.cpp")
 	if(SW_SHIPPING_BUILD)
 		configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsHostBootstrap.cpp.in" "${entry_source}" @ONLY)
-		# 틀은 windows.h 만 본다 — 코드 타깃의 PCH · 유니티 묶음에 넣지 않는다.
-		set_source_files_properties("${entry_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
+		# 틀은 windows.h 만 본다 — 코드 타깃의 PCH 에 넣지 않는다(App · Server 는 유니티 묶음을 쓰지 않는다).
+		set_source_files_properties("${entry_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 		sw_add_executable(${TARGET_NAME} ${ARG_UNPARSED_ARGUMENTS} "${entry_source}")
 		set(${OUT_CODE_TARGET} ${TARGET_NAME} PARENT_SCOPE)
 		return()

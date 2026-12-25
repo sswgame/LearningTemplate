@@ -196,8 +196,8 @@ namespace sw
     /** @brief `NetInbound` 에 든 메시지 하나입니다. 바이트는 `NetInbound::_bytes` 의 [_offset, _offset + _size) 범위이고, 첫 바이트가 메시지 종류입니다. */
     struct NetInboundMessage
     {
+        size_t         _offset{ 0 }; ///< 모든 연결이 나눠 쓰는 아레나의 자리라 아레나 크기와 같은 형식이다(연결 · 채널마다 최대 1 MiB 라 int32 는 512 연결에서 넘친다)
         int32          _connectionID{ constant::invalid_index::kInt32 };
-        int32          _offset{ 0 };
         int32          _size{ 0 };
         NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
     };
@@ -307,6 +307,7 @@ namespace sw
         virtual NetAddress         getConnectionAddress( int32 connectionID ) const                             = 0;
         /**
          * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::tryGetSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
+         *        끊긴 연결도 끊김 사건을 꺼낼 때까지 그대로 답합니다(남은 메시지와 미뤄 둔 요청은 보낸 사람의 것이다). 살아 있는지는 `getConnectionState` 로 봅니다.
          * @details 게임 서버가 연결을 계정에 잇는 유일한 길이다 — 클라이언트가 보낸 이름 · 번호로 계정을 고르지 않는다(남의 계정을 주장할 수 있다).
          */
         virtual uint64 getConnectionPrincipal( int32 connectionID ) const = 0;
@@ -440,11 +441,13 @@ namespace sw
         void               disconnect( int32 connectionID, NetLinger linger ) SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 모든 연결을 비우지 않고 바로 닫습니다 — 엔드포인트를 없애기 직전이라 비울 `update` 가 더 돌지 않는다. */
         void disconnectAll() SW_EXCLUDES_LOCK( _mutex );
+        /** @brief 쌓인 연결 사건을 꺼냅니다. 끊김 사건을 꺼내면 그 연결이 남긴 받은 메시지는 버린다 — 받을 것은 먼저 `receiveMessage` 로 비운다. */
         void pollEvents( vector<NetEndpointEvent>& outListEvent ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 쌓인 연결 사건과 받은 메시지를 잠금 한 번에 모두 꺼냅니다. @p outInbound 를 비운 뒤 채우며, 사건이 메시지보다 앞에 옵니다.
-         * @details 닫힌 연결의 받은 메시지는 연결을 닫을 때 지워지므로, 꺼낸 메시지는 모두 지금 그 슬롯에 있는 연결의 것이다.
-         *          사건을 먼저 처리하면 같은 슬롯에 새로 연결된 클라이언트의 메시지를 옛 연결의 상태로 읽지 않는다.
+         * @details 꺼낸 메시지는 모두 게임 스레드가 아직 끊김을 모르는 연결의 것이다. 게임이 스스로 끊은 연결의 받은 메시지는 닫을 때 지우고,
+         *          상대 · 회선이 끝낸 연결이 남긴 메시지는 먼저 넘긴 뒤 그 끊김 사건을 다음 꺼내기로 미룬다(슬롯 번호는 그때까지 붙잡혀 있다).
+         *          그래서 사건을 먼저 처리해도 끊긴 연결의 메시지나, 같은 슬롯에 새로 연결된 클라이언트의 메시지를 옛 연결의 상태로 읽지 않는다.
          *          `receiveMessage` 나 `pollEvents` 와 섞어 쓰지 않는다(`NetMessageRouter::poll` 가 이 함수를 쓴다).
          */
         void pollInbound( NetInbound& outInbound ) SW_EXCLUDES_LOCK( _mutex ) override;
@@ -709,9 +712,9 @@ namespace sw
         void sendChallengeResponse( NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 서버가 챌린지 응답에 수락으로 답합니다. 암호화 방식이면 공개 키와 키 확인 태그를 함께 싣습니다. */
         void replyAccepted( ReplyAllowance& inoutReply, int32 slotIndex ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만듭니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
-        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
-            SW_REQUIRES_LOCK( _mutex );
+        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만들고 인증기가 지정한 주체를 @p outPrincipalID 에 담습니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
+        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
+                                                 uint64& outPrincipalID ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 주소 @p remote 가 인증 실패 몫을 다 썼으면 true 입니다(그 동안은 인증기를 부르지 않고 거절한다). */
         bool isAuthFailureLimited( const NetAddress& remote, MonotonicNanoseconds now ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 주소 @p remote 의 인증 실패 하나를 셉니다. */
@@ -762,7 +765,14 @@ namespace sw
         void     pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
-        void finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief @p event 가 끊김 사건이고 그 연결이 받아 둔 메시지를 남겼으면(`NetSlotTable::closeKeepingReceived`) @p outInbound 에 덧붙입니다.
+         * @return 덧붙인 메시지가 있으면 true 입니다 — 부르는 쪽(`pollInbound`)이 그 사건을 다음 꺼내기로 미룬다.
+         */
+        bool appendClosedInbound( const NetEndpointEvent& event, NetInbound& outInbound ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p connection 의 받은 메시지를 채널 값 순으로 모두 꺼내 @p outInbound 의 아레나 뒤에 덧붙입니다. */
+        static void appendReceivedMessages( int32 connectionID, NetConnection& connection, NetInbound& outInbound );
+        void        finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 연결 하나에 넣습니다. 창이 찼을 때 할 일은 @p mode 가 정한다. */
         bool sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_REQUIRES_LOCK( _mutex );
         void takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished ) SW_REQUIRES_LOCK( _mutex );

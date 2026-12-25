@@ -13,6 +13,7 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationSet.h"
@@ -82,6 +83,9 @@ namespace sw::editor
             }
         };
 
+        /** @brief 시트 그림을 쓰는 종류(스프라이트 클립 · 스프라이트 라이브러리 · 타일 세트) — 썸네일은 그 에셋이 적은 텍스처다. 아직 없으면 종류 아이콘으로 넘어간다. */
+        const EditorThumbnailActions s_sheetActions{ nullptr, EditorThumbnailImage::ColorTexture };
+
         const EditorAssetMatchRule kArrAnimationGraphRule[] = { EditorAssetMatchRule::engineType( AnimationGraphAsset::kAssetType ) };
         const EditorAssetMatchRule kArrDialogueGraphRule[]  = { EditorAssetMatchRule::engineType( DialogueGraphAsset::kAssetType ) };
         const EditorAssetMatchRule kArrSpriteClipRule[]     = {
@@ -139,11 +143,11 @@ namespace sw::editor
                           SW_THEME_COLOR_KEY( "Asset", "AnimationGraph" ), true, true, kArrAnimationGraphRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( DialogueGraph, DialogueGraphAsset::kAssetType.getNameText(), 800, "Dialogue", "Dialogue", "Dialogue Graph", SW_EDITOR_ICON_NAME( "Dialogue" ), SW_THEME_COLOR_KEY( "Asset", "DialogueGraph" ), true, true, kArrDialogueGraphRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( SpriteClip, SpriteClipAsset::kAssetType.getNameText(), 900, "SpriteClip", "Sprite", "Sprite Clip", SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
-                          true, kArrSpriteClipRule, nullptr, nullptr );
+                          true, kArrSpriteClipRule, nullptr, &s_sheetActions );
     SW_EDITOR_ASSET_TYPE( TileMap, TileMapData::kAssetType.getNameText(), 1000, "TileMap", "Tile Map", "Tile Map Tool", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
                           true, kArrTileMapRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( TileSet, TileSetAsset::kAssetType.getNameText(), 1050, "TileSet", "Tile Sets", "Tile Set Editor", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
-                          true, kArrTileSetRule, nullptr, nullptr );
+                          true, kArrTileSetRule, nullptr, &s_sheetActions );
     SW_EDITOR_ASSET_TYPE( Sequence, SequenceAsset::kAssetType.getNameText(), 1100, "Sequence", "Seq", "Sequencer", SW_EDITOR_ICON_NAME( "Sequence" ), SW_THEME_COLOR_KEY( "Asset", "Sequence" ), true, true,
                           kArrSequenceRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Skeleton, Skeleton::kAssetType.getNameText(), 1300, "Skeleton", "Skeletons", nullptr, SW_EDITOR_ICON_NAME( "Skeleton" ), SW_THEME_COLOR_KEY( "Asset", "Skeleton" ), true, true,
@@ -153,7 +157,7 @@ namespace sw::editor
     SW_EDITOR_ASSET_TYPE( AnimationSet, AnimationSet::kAssetType.getNameText(), 1450, "AnimationSet", "Clip Sets", nullptr, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
                           true, true, kArrAnimationSetRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( SpriteLibrary, SpriteLibrary::kAssetType.getNameText(), 950, "SpriteLibrary", "Sprite Libraries", nullptr, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
-                          true, kArrSpriteLibraryRule, nullptr, nullptr );
+                          true, kArrSpriteLibraryRule, nullptr, &s_sheetActions );
     SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kArrRigRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, false, kArrHeightfieldRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );

@@ -2,10 +2,12 @@
 <!--
   RHI 계약 — 공통 입구(IRHIDevice · IRHICommandContext)의 거절과 바인딩 규칙을 살아 있는 장치에서 확인한다(C++ RHIContractCheck). 백엔드마다 같은 답이어야 한다.
   거절은 같은 로그 ID 하나씩, 그림(5x1 대상 되읽기)은 어긋나면 RHIContractCheck.Failed 다. 두 번 돌려 자원을 놓고 다시 만드는 길도 본다.
+  텍스처 형식 고르기도 여기서 본다(같은 씬을 여는 확인이라 따로 띄우지 않는다): 데스크톱 대상은 네 백엔드 모두 BC 묶음을 고르고(RHI.SupportsBC7 은 실제 장치의 답)
+  임포트한 DDS 를 그대로 읽는다(Texture.FormatVariantActive 0) — 쿠킹 변형 표(EngineConfig `_textureFormats`)가 데스크톱 그림을 건드리지 않는다. 장치 · 형식 표의 답이라 위 단계와 무관하다.
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.rhi_contract" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/render_test_3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<DevCommand line="gpu.rhicontract"/>
 	<WaitUntil watch="Log.Count" key="RHIContractCheck.Done" equals="1" timeoutFrames="120"/>
 	<DevCommand line="gpu.rhicontract"/>
@@ -19,5 +21,7 @@
 	<ExpectLog id="RHI.BufferContentMissing" count="2"/>
 	<ExpectLog id="RHI.BindlessIndexNotOwned" count="2"/>
 	<ExpectLog id="RHI.RootConstantsOverflow" count="2"/>
+	<Expect watch="RHI.SupportsBC7" equals="1"/>
+	<Expect watch="Texture.FormatVariantActive" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -38,6 +38,7 @@
     },
     "_rigidBodyReaction": {
         "_impactMinImpulse": 2.0,
+        "_waterEntryMinSpeed": 1.0,
         "_slideMinSpeed": 0.3,
         "_rollMinSpeed": 0.3,
         "_rollMaxSlipRatio": 0.2,

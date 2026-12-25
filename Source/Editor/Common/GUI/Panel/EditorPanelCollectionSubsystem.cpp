@@ -500,7 +500,7 @@ namespace sw::editor
             template <PanelTimeField kField>
             [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 uint64                                      drawNanos{ 0 };
                 uint64                                      gatherNanos{ 0 };
                 uint64                                      skippedCount{ 0 };
@@ -518,7 +518,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
@@ -527,7 +527,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );

@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphCompileResult )
@@ -1013,6 +1014,17 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
     SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, fileLine ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    return x * 2.0f;" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "_Out = twice( 1.0f );" ) );
+    {
+        // 정체성 참조로 적어도 푼 경로로 붙인다 — 경로로 적은 노드와 섞여도 한 번이고 생성물이 같다.
+        const test::ScopedAssetIndex scope;
+        AssetIndex::record( *AssetGUID::tryParse( "0000000000000000000000000000f1e6" ), twiceID );
+        MaterialGraphCompileResult byIdentity;
+        SW_REQUIRE_TRUE( compileTwo( "guid:0000000000000000000000000000f1e6", "twice", byIdentity ) );
+        SW_EXPECT_EQUAL( result._hlsl, byIdentity._hlsl );
+        MaterialGraphCompileResult unknown;
+        SW_EXPECT_FALSE( compileTwo( "guid:0000000000000000000000000000dead", "twice", unknown ) );
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknown, "BadCustom", "F2" ) );
+    }
 
     MaterialGraphCompileResult conflict;
     SW_EXPECT_FALSE( compileTwo( otherID, "twice", conflict ) );

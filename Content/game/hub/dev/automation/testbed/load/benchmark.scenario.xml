@@ -6,7 +6,7 @@
   실행: ctest -L load (항목 Scenario.testbed.load.benchmark) · App -scenario=dev/game/automation/testbed/load/benchmark.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.benchmark" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/render_test_3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Load duration="10"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

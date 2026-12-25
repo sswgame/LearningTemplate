@@ -1259,6 +1259,88 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
 }
 
 /**
+ * @brief [NetEndpointTest] 상대가 신뢰 메시지를 보낸 뒤 끊으면, 그사이 한 번도 꺼내지 않은 쪽도 메시지를 먼저 받고 끊김은 그다음에 안다
+ * @details 받은 메시지는 연결 객체의 줄에 있다가 게임 스레드가 꺼낸다. 닫으며 그 줄을 버리면, 확인 응답까지 한 신뢰 메시지가 끊김 알림과 함께 두 꺼내기 사이에 닿았을 때
+ *          게임에 닿지 않는다(보낸 쪽은 전달된 것으로 알고 비우기를 끝냈다). LingerDeliversReliableMessagesBeforeClosing 은 걸음마다 꺼내 이 틈을 지나지 않는다.
+ *          게임이 스스로 끊은 연결은 받아 둔 것을 넘기지 않는다.
+ */
+SW_TEST_CASE( NetEndpointTest, MessagesReceivedBeforeARemoteCloseSurviveUntilPolled )
+{
+    NetEndpointDesc settings;
+    settings._debugHold = NetDebugHold::Off;
+    const vector<uint8> bytes( 3000, uint8{ 0x5A } ); // 조각 셋
+
+    // 한 번에 꺼내는 길(`pollInbound`): 메시지가 먼저 나오고, 끊김 사건은 다음 꺼내기로 미룬다(사건을 메시지보다 먼저 처리하는 쪽이 끊긴 연결의 메시지로 읽지 않게).
+    {
+        test::LoopbackCluster cluster( 93u );
+        NetTestUtil::addServerAndClient( cluster, settings );
+        SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
+        NetInbound inbound;
+        cluster.getClient( 0 ).pollInbound( inbound ); // 연결 사건을 비운다
+        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
+        cluster.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
+        cluster.run( 3.0 ); // 클라이언트는 그동안 한 번도 꺼내지 않는다
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Disconnected );
+
+        cluster.getClient( 0 ).pollInbound( inbound );
+        SW_EXPECT_TRUE( inbound._listEvent.empty() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listMessage.size() );
+        const NetInboundMessage& message = inbound._listMessage[0];
+        SW_EXPECT_EQUAL( 0, message._connectionID );
+        SW_EXPECT_TRUE( message._channel == NetChannelKind::ReliableOrdered );
+        const uint8* const pFirst = inbound._bytes.data() + message._offset;
+        SW_EXPECT_TRUE( vector<uint8>( pFirst, pFirst + message._size ) == bytes );
+
+        cluster.getClient( 0 ).pollInbound( inbound );
+        SW_EXPECT_TRUE( inbound._listMessage.empty() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
+        SW_EXPECT_TRUE( inbound._listEvent[0]._kind == NetEndpointEvent::Kind::Disconnected );
+        SW_EXPECT_TRUE( inbound._listEvent[0]._reason == NetDisconnectReason::Remote );
+        cluster.getClient( 0 ).pollInbound( inbound ); // 미룬 사건은 한 번만 나온다
+        SW_EXPECT_TRUE( inbound._listEvent.empty() );
+    }
+
+    // 하나씩 꺼내는 길: 끊김 사건을 꺼내기 전에는 남긴 메시지를 받을 수 있다.
+    {
+        test::LoopbackCluster cluster( 94u );
+        NetTestUtil::addServerAndClient( cluster, settings );
+        SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
+        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
+        cluster.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
+        cluster.run( 3.0 );
+        SecretBuffer   received;
+        int32          connectionID = -1;
+        NetChannelKind channel      = NetChannelKind::Unreliable;
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).receiveMessage( connectionID, channel, received ) );
+        SW_EXPECT_EQUAL( 0, connectionID );
+        SW_EXPECT_TRUE( NetTestUtil::copyBytes( received ) == bytes );
+        SW_EXPECT_FALSE( cluster.getClient( 0 ).receiveMessage( connectionID, channel, received ) );
+        vector<NetEndpointEvent> listEvent;
+        cluster.getClient( 0 ).pollEvents( listEvent );
+        SW_REQUIRE_TRUE( listEvent.empty() == false );
+        SW_EXPECT_TRUE( listEvent.back()._kind == NetEndpointEvent::Kind::Disconnected );
+        SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Remote );
+    }
+
+    // 게임이 스스로 끊은 연결: 받아 두고 꺼내지 않은 메시지는 넘기지 않고, 끊김 사건이 바로 나온다.
+    {
+        test::LoopbackCluster cluster( 95u );
+        NetTestUtil::addServerAndClient( cluster, settings );
+        SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
+        NetInbound inbound;
+        cluster.getClient( 0 ).pollInbound( inbound );
+        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
+        cluster.run( 0.5 );
+        cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
+        cluster.getClient( 0 ).pollInbound( inbound );
+        SW_EXPECT_TRUE( inbound._listMessage.empty() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
+        SW_EXPECT_TRUE( inbound._listEvent[0]._kind == NetEndpointEvent::Kind::Disconnected );
+        SW_EXPECT_TRUE( inbound._listEvent[0]._reason == NetDisconnectReason::Requested );
+    }
+}
+
+/**
  * @brief [NetEndpointTest] 엿본 챌린지 응답을 옛 주소로 되풀이해도 멈춘 클라이언트의 슬롯은 타임아웃에 닫히고, 같은 응답으로 다시 열리지 않는다
  * @details 수락은 다시 보내지만(수락을 잃은 클라이언트) 슬롯 수명은 늘리지 않는다. 응답은 인증 없는 평문이라 수명을 늘리면 경로 위 관찰자가 슬롯을 붙잡는다.
  */

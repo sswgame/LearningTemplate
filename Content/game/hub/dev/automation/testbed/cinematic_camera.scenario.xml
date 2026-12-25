@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/cinematic_camera.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.cinematic_camera" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/cinematic.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:9ed884025342bcf9f10c420fc31983f6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="CutA" near="-3" tolerance="0.001"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 재생 시작을 다른 프레임에 둔다(프레임 경계) -->

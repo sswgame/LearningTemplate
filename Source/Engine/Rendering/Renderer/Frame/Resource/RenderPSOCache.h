@@ -63,22 +63,24 @@ namespace sw
             RHIPipelineStateHandle _pso{ 0 }; ///< 그릴 PSO(`_owned` 또는 패스 PSO)
             RHIPipelineState       _owned{};  ///< 이 변형을 위해 만든 PSO. 패스 PSO 를 그대로 가리키면 비어 있다
             MaterialPSOState       _state{ MaterialPSOState::Absent };
+            /// @brief `Failed` 면 만들지 못한 새 셰이더의 레이아웃입니다(컴파일이 졌거나 앞단에 닿지 못했으면 nullptr). 옛 변형으로 되돌려도 되는지 견준다
+            const ShaderBindingLayout* _pFailedLayout{ nullptr };
 
             /** @brief 만드는 중인 항목입니다. */
             [[nodiscard]] static MaterialPSOEntry makeBuilding() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Building }; }
-            /** @brief 만든 항목입니다. @p pso 가 비면 만들지 못한 것이라 `makeFailed()` 입니다. */
+            /** @brief 만든 항목입니다. @p pso 가 비면 만들지 못한 것이라 `makeFailed( nullptr )` 입니다. */
             [[nodiscard]] static MaterialPSOEntry ready( RHIPipelineState&& pso )
             {
                 const RHIPipelineStateHandle handle = pso._handle;
-                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : makeFailed();
+                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : makeFailed( nullptr );
             }
-            /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `makeFailed()` 입니다. */
+            /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `makeFailed( nullptr )` 입니다. */
             [[nodiscard]] static MaterialPSOEntry makeFromPass( RHIPipelineStateHandle passPSO )
             {
-                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : makeFailed();
+                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : makeFailed( nullptr );
             }
-            /** @brief 만들지 못한 항목입니다. */
-            [[nodiscard]] static MaterialPSOEntry makeFailed() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed }; }
+            /** @brief 만들지 못한 항목입니다. 셰이더가 컴파일됐으면 그 레이아웃을 @p pNewLayout 으로 넘깁니다(빠뜨리지 않게 기본값이 없다). */
+            [[nodiscard]] static MaterialPSOEntry makeFailed( const ShaderBindingLayout* pNewLayout ) { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed, pNewLayout }; }
         };
 
         /**
@@ -117,7 +119,7 @@ namespace sw
         [[nodiscard]] bool findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
-        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `releasePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
+        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
         void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
         /**
          * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
@@ -163,6 +165,21 @@ namespace sw
         /** @brief 그 컴퓨트 패스의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
         [[nodiscard]] bool findPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const;
 
+        /**
+         * @brief 셰이더 핫 리로드가 맡아 둔 옛 PSO 를 그 칸에 되돌립니다(`invalidatePSOsUsingShader` 뒤에 새 PSO 를 만들지 못한 쪽이 부른다). 맡아 둔 것이 없으면 0 입니다. 아래 `restore*PSO` 다섯에 공통입니다.
+         * @details 옛 PSO 는 새 PSO 를 만들었을 때만 놓는다 — 컴파일은 됐는데 PSO 생성(정점 입력 · 스테이지 연결 · GL 링크)에서 진 셰이더가 그 패스를 비우지 않는다.
+         *          DiligentCore `ReloadablePipelineState::Reload` 가 새 파이프라인을 만들었을 때만 바꿔 끼우는 규칙을 빌렸다(코드는 옮기지 않았다, Apache-2.0).
+         *          https://github.com/DiligentGraphics/DiligentCore/blob/master/Graphics/GraphicsTools/src/ReloadablePipelineState.cpp
+         * @param pNewLayout 만들지 못한 새 셰이더의 레이아웃입니다(셰이더 컴파일이 졌으면 nullptr). 옛 PSO 와 머티리얼 데이터의 구조가 다르면 되돌리지 않고 0 입니다 —
+         *                   머티리얼 버퍼는 이미 새 구조라 옛 PSO 가 틀린 값을 읽는다. 옛 PSO 는 맡아 둔 채라 구조를 되돌린 다음 리로드가 다시 쓸 수 있다.
+         * @return 되돌린 PSO 입니다(옛 셰이더로 만든 것이라 다음 리로드가 다시 만들어 본다). 그 칸의 `set*` 가 유효한 PSO 를 받으면 맡아 둔 것은 그때 놓는다.
+         */
+        [[nodiscard]] RHIPipelineStateHandle restoreEnginePSO( RenderPassKind passType, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restorePipelinePassPSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restoreOutputPSO( RenderPassKind passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restoreGlobalPSO( uint64 descHash, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restorePipelineComputePSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout );
+
         // ------------------------------------------------------------------------------
         // 3) 머티리얼 퍼뮤테이션 변형: 키는 `MaterialPSOKey`(패스 PSO, 퍼뮤테이션 해시, 뷰 모드, 정점 형식, 컬 반전)
         // ------------------------------------------------------------------------------
@@ -171,11 +188,15 @@ namespace sw
         /**
          * @brief 그 키가 처음이면 `Building` 항목을 올리고 true 를 반환합니다. 이미 있으면(만드는 중이든 끝났든) 아무것도 하지 않고 false 입니다.
          * @details 만드는 쪽이 "내가 만든다" 를 한 번에 정하는 자리다 — `hasMaterialPSO` 로 묻고 `setMaterialPSO` 로 넣는 두 걸음은 만드는 스레드가 둘이 되면 같은 키를 두 번 만든다.
-         *          true 를 받은 쪽은 `setMaterialPSO( key, ready/failed )` 로 끝낸다.
+         *          true 를 받은 쪽은 `setMaterialPSO( pDevice, key, ready/failed )` 로 끝낸다.
          */
         [[nodiscard]] bool beginMaterialPSO( const MaterialPSOKey& key );
-        /** @brief 변형을 둡니다(있으면 덮어씁니다). `Absent` 항목은 둘 수 없습니다(assert) — 만드는 중이면 `makeBuilding()`, 끝났으면 `ready` · `makeFailed` 를 넘깁니다. */
-        void setMaterialPSO( const MaterialPSOKey& key, MaterialPSOEntry&& entry );
+        /**
+         * @brief 변형을 둡니다(있으면 덮어씁니다). `Absent` 항목은 둘 수 없습니다(assert) — 만드는 중이면 `makeBuilding()`, 끝났으면 `ready` · `makeFailed` 를 넘깁니다.
+         * @details 셰이더 핫 리로드가 그 키의 옛 변형을 맡아 두었으면(`invalidatePSOsUsingShader`), `Failed` 는 옛 변형을 되돌려 두고(`_pFailedLayout` 과 머티리얼 데이터의 구조가 다르면 되돌리지 않고 `Failed` 를 둔다) `Ready` 는 옛 변형을 @p pDevice 로 놓는다.
+         * @return 그 키에 둔 상태입니다. `makeFailed` 를 넘겼는데 `Ready` 면 옛 변형으로 계속 그린다.
+         */
+        MaterialPSOState setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry );
         /**
          * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Absent` 입니다.
          * @details `_pso` 는 `Ready` 일 때만 값이 있고 그 밖(없음 · 만드는 중 · 실패)은 0 이며, 부르는 쪽은 그 배치를 그리지 않습니다(패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다).
@@ -221,14 +242,15 @@ namespace sw
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
         void clearAll();
         /**
-         * @brief 셰이더 핫 리로드: 그 셰이더로 만든 PSO 만 파괴하고 비웁니다(레이아웃 캐시도 그 셰이더 것만). 빈 자리는 `FramePSOManager::createPassPSOs` · 지연 생성이 다시 채웁니다.
+         * @brief 셰이더 핫 리로드: 그 셰이더로 만든 PSO 만 칸에서 빼 맡아 둡니다(레이아웃 캐시는 그 셰이더 것만 버린다). 빈 자리는 `FramePSOManager::createPassPSOs` · 지연 생성이 다시 채웁니다.
          * @details 언리얼 셰이더 핫 리로드처럼 바뀐 셰이더를 쓰는 PSO 만 다시 만든다 — 패스 자원(상수 버퍼 · 풀 · 그리기 캐시)은 그대로다.
-         *          엔진 · 파이프라인 패스 PSO 를 하나라도 놓으면 머티리얼 변형을 모두 놓는다: 변형 키에 패스 PSO 핸들이 들어 있어 남기면 쓰이지 않는 채로 쌓이고, `_owned` 가 빈 변형은 놓은 패스 PSO 를 가리킨다.
-         *          `Failed` 변형과 실패(0)로 적힌 모듈 프로그램도 지운다 — 고친 셰이더로 다시 만들어 본다.
+         *          맡아 둔 PSO 는 같은 칸에 새 PSO 가 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 다시 만들지 않는 칸의 것은 `releaseAll` 이 놓는다.
+         *          머티리얼 변형은 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 것만 맡는다(변형 키에 패스 PSO 핸들이 들어 있다). 패스 PSO 가 새것으로 바뀌면 그 위에 맡아 둔 변형은 새 핸들의 키로 옮긴다 — 뒤에 변형 생성이 져도 되돌릴 것이 남는다.
+         *          `Failed` 변형과 실패(0)로 적힌 모듈 프로그램은 지운다 — 고친 셰이더로 다시 만들어 본다.
          *          만드는 중(`Building`)인 변형도 지우고 빌더의 작업을 무효로 한다(`MaterialPSOBuilder::discardPending`) — 옛 바이트코드로 만든 PSO 를 받지 않는다.
-         * @return 파괴한 PSO 수입니다.
+         * @return 칸에서 뺀 PSO 수입니다(패스 PSO 를 그대로 가리키는 변형은 세지 않는다).
          */
-        uint32 releasePSOsUsingShader( IRHIDevice* pDevice, string_view shaderPath );
+        uint32 invalidatePSOsUsingShader( string_view shaderPath );
         /**
          * @brief 머티리얼 변형을 모두 파괴하고 비웁니다. 만드는 중인 변형은 빌더 작업까지 무효로 합니다. 엔진 · 패스 · 출력 PSO 는 그대로이고, 다음 셋업이 쓰는 변형만 다시 만듭니다.
          * @return 파괴한 PSO 수입니다.

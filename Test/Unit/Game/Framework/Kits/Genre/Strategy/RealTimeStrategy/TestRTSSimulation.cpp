@@ -242,7 +242,7 @@ namespace
             outArchive << sw::float3{};
             sw::StateIO::writeInt2( outArchive, cell );
             outArchive << idPacked;
-            for ( int32 linked = 0; linked < 5; ++linked )
+            for ( int32 linked = 0; linked < 4; ++linked )
             {
                 outArchive << static_cast<uint64>( 0 );
             }
@@ -1138,6 +1138,104 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     SW_EXPECT_TRUE( world->isLowPower( enemy ) );
     sw::test::RTSTestWorld::runTicks( *world, 90 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) == false );
+}
+
+/**
+ * @brief [RTSSimulationTest] 결함: 정제소를 빼앗긴 뒤에도 앞 주인의 일꾼이 거기서 계속 캐 가스를 벌었다. 이제 명령을 끝내고 대기열에 둔 채취도 하지 않는다
+ */
+SW_TEST_CASE( RTSSimulationTest, CapturedExtractorStopsFeedingThePreviousOwner )
+{
+    constexpr const utf8* kGasXML = R"(
+  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
+  <Unit id="refinery" name="refinery" kind="Building" extractor="true" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="4" gatherTime="0.5" cargo="8" cost="Minerals:50"/>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kGasXML ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet  arrWallet[2];
+    const int32 raider = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+    const int32 owner  = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+    const auto  spawn  = [&world]( const utf8* pID, int32 player, float32 x, float32 z )
+    { return world->spawnUnit( sw::hashed_string( pID ), player, sw::float3{ x, 0.0f, z } ); };
+    const sw::hashed_string gas{ "Gas" };
+    SW_REQUIRE_TRUE( spawn( "hall", owner, 10.5f, 10.5f ).isValid() );
+    SW_REQUIRE_TRUE( spawn( "geyser", sw::RTSSimulation::kNoOwner, 15.5f, 10.5f ).isValid() );
+    const sw::RTSUnitID extractor = spawn( "refinery", owner, 15.5f, 10.5f );
+    const sw::RTSUnitID worker   = spawn( "worker", owner, 13.5f, 10.5f );
+    SW_REQUIRE_TRUE( extractor.isValid() );
+    SW_REQUIRE_TRUE( world->issueGather( worker, extractor ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( world->issueGather( worker, extractor, true ) == sw::RTSCommandResult::Ok );
+    sw::test::RTSTestWorld::runTicks( *world, 180 );
+    SW_REQUIRE_TRUE( arrWallet[1].getBalance( gas ) > 0 );
+
+    const sw::RTSUnitID engineer = spawn( "engineer", raider, 15.5f, 13.5f );
+    SW_REQUIRE_TRUE( world->issueEnter( engineer, extractor ) == sw::RTSCommandResult::Ok );
+    sw::test::RTSTestWorld::runTicks( *world, 60 );
+    SW_REQUIRE_TRUE( world->findUnit( extractor )->_owner == raider );
+    sw::test::RTSTestWorld::runTicks( *world, 120 ); // 빼앗기기 전에 실은 짐은 내려놓는다
+    const int64 balance = arrWallet[1].getBalance( gas );
+    sw::test::RTSTestWorld::runTicks( *world, 240 );
+    SW_EXPECT_EQUAL( balance, arrWallet[1].getBalance( gas ) );
+    SW_EXPECT_TRUE( world->findUnit( worker )->isIdle() );
+    SW_EXPECT_FALSE( world->findUnit( extractor )->_harvester.isValid() );
+}
+
+/** @brief [RTSSimulationTest] 자동 표적 찾기 간격을 적으면 유닛마다 제 차례의 걸음에만 둘레를 찾는다. 적지 않으면 걸음마다 찾는다 */
+SW_TEST_CASE( RTSSimulationTest, AutoTargetIntervalSpreadsTheSearch )
+{
+    constexpr const utf8* kGuardXML = R"(
+  <Unit id="guard" name="guard" hp="100" speed="2" damage="5" range="4" producedBy="guard" cost="Minerals:50"/>
+  <Unit id="dummy" name="dummy" hp="400" speed="1" producedBy="guard" cost="Minerals:50"/>)";
+    for ( const bool bInterval : { true, false } )
+    {
+        sw::RTSCatalog catalog;
+        SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kGuardXML, "Minerals", bInterval ? R"(autoTargetInterval="0.5")" : "" ) );
+        sw::optional<sw::RTSSimulation> world;
+        SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 16, 16 ) );
+        sw::Wallet          arrWallet[2];
+        const int32         owner = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+        const int32         enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+        const sw::RTSUnitID guard = world->spawnUnit( sw::hashed_string( "guard" ), owner, sw::float3{ 4.5f, 0.0f, 4.5f } );
+        SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "dummy" ), enemy, sw::float3{ 7.5f, 0.0f, 4.5f } ).isValid() );
+        SW_REQUIRE_EQUAL( uint32( 0 ), guard.index() );
+        const int32 expectedStep = bInterval ? 10 : 1; // 걸음 0.05 초, 슬롯 0 은 걸음 수가 10 의 배수일 때 찾는다
+        for ( int32 step = 1; step <= expectedStep; ++step )
+        {
+            SW_EXPECT_FALSE( world->findUnit( guard )->_attackTarget.isValid() );
+            world->stepOnce();
+        }
+        SW_EXPECT_TRUE( world->findUnit( guard )->_attackTarget.isValid() );
+    }
+}
+
+/** @brief [RTSSimulationTest] 자동 배치가 고른 자리는 건물 하나를 놓는 판정도 통과하고, 유닛이 서 있거나 문이 열린 칸을 피한다 */
+SW_TEST_CASE( RTSSimulationTest, BuildSiteAvoidsUnitsAndOpenGates )
+{
+    constexpr const utf8* kSiteXML = R"(
+  <Unit id="depot" name="depot" kind="Building" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSiteXML ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 24, 24 ) );
+    sw::Wallet              wallet;
+    const int32             owner = world->addPlayer( 0, wallet, sw::float3{} );
+    const sw::hashed_string depot{ "depot" };
+    const sw::RTSUnitID     gate = world->spawnUnit( sw::hashed_string( "gate" ), owner, sw::float3{ 12.5f, 0.0f, 12.5f } );
+    SW_REQUIRE_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
+    for ( int32 x = 6; x < 20; x += 2 )
+    {
+        SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "worker" ), owner, sw::float3{ static_cast<float32>( x ) + 0.5f, 0.0f, 10.5f } ).isValid() );
+    }
+    sw::int2 found{};
+    SW_REQUIRE_TRUE( world->tryGetBuildSite( depot, sw::float3{ 12.5f, 0.0f, 12.5f }, 0, 8, found ) );
+    SW_EXPECT_TRUE( world->canPlaceBuilding( depot, found ) );
+    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 12, 12 } ) );
+    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 6, 10 } ) );
 }
 
 /** @brief [RTSSimulationTest] 해상 유닛은 물에서만 다니고, 조선소는 물에 닿은 곳에만 지으며, 수송선은 뭍이 닿는 곳에서만 내려놓는다. */

@@ -1051,7 +1051,7 @@
 		</entry>
 		<entry key="EdCommon.NoMatchesForFilter" source="No matches for &quot;{filter}&quot;.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorWidgetsHintState.cpp</item>
+				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoMatchingComponents" source="No matching components.">
@@ -5249,11 +5249,6 @@
 				<item>Source/Editor/Panels/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdWidget.List" source="List">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdWidget.Loop" source="Loop">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
@@ -5404,11 +5399,6 @@
 		<entry key="EdWidget.Theme" source="Theme">
 			<origins>
 				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdWidget.Tiles" source="Tiles">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Variables" source="variables">

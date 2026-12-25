@@ -38,9 +38,9 @@
 #include "Editor/Common/GUI/EditorUIContextBinder.h"
 #include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
@@ -70,6 +70,7 @@
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -82,6 +83,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Scene/Scene.h"
@@ -163,12 +165,12 @@ namespace sw::editor
 
     // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
     /**
-     * @brief `-gv_editorStartupScene=<에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
+     * @brief `-gv_editorStartupScene=<guid:… 나 에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
      * @details 빈 씬으로 기동 검증을 하면 오브젝트를 순회하는 코드가 실행되지 않습니다. 뷰포트 피킹, 컴포넌트 시각화, Hierarchy 트리,
      *          Profiler 분포 테이블, 씬 세대 변경 훅이 그 예입니다. 이 스위치로 테스트 씬을 열면 이 경로가 모두 실행됩니다.
      *          예: `-gv_editorStartupScene=dev/engine/maps/editor_test.scene.xml`
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_editorStartupScene, "", "에디터 시작 시 열 씬의 에셋 경로 (비우면 열지 않는다)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorStartupScene, "", "에디터 시작 시 열 씬 (guid: 참조나 에셋 경로, 비우면 열지 않는다)" );
 
     /**
      * @brief `-gv_editorUiScale=<배율>`: 에디터 UI 배율입니다. 0 이면 창이 놓인 모니터의 DPI 를 따릅니다.
@@ -283,9 +285,9 @@ namespace sw::editor
 
             /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 상태의 키와 형식 판입니다. */
             static constexpr string_view kSessionStoreKey = "editor.session";
-            static constexpr FormatDesc  kSessionFormat{ "EDSE" };
+            static constexpr FormatDesc  kSessionFormat{ "EDSE", 1 };
 
-            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시를 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */
+            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시 · 씬 파일의 디스크 기준을 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */
             static void storeEditSession()
             {
                 // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
@@ -302,7 +304,7 @@ namespace sw::editor
                 // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
                 Archive archive;
                 archive.writeFormatHeader( kSessionFormat );
-                archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved();
+                archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
                 writeUndoArgument( archive, listSelectedObjectID );
                 writeUndoArgument( archive, selection.getSelectedAssets() );
                 pStore->store( kSessionStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
@@ -318,20 +320,28 @@ namespace sw::editor
                 const uint64              generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
                 workspace.setObservedSceneGeneration( generation );
-                workspace.captureSceneDiskBaseline(); // 앞 인스턴스의 기준은 함께 사라졌다 — 지금 디스크부터 다시 본다
                 // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
                 IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
                 vector<uint8>            bytes;
                 if ( pStore == nullptr || pStore->take( kSessionStoreKey, bytes ) == false )
+                {
+                    workspace.acceptOpenedScene(); // 앞 인스턴스가 없다 — 이미 열린 씬이면 지금 디스크부터 본다
                     return false;
+                }
                 Archive        archive( bytes.data(), bytes.size() );
                 uint64         storedGeneration{ 0 };
                 bool           bSceneDirty{ false };
+                uint64         sceneBaselineHash{ 0 };
                 vector<uint64> listSelectedObjectID;
                 vector<string> listSelectedAsset;
-                const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
+                const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty >> sceneBaselineHash ).isOk() &&
+                                       readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
                 if ( bRead == false || storedGeneration != generation )
+                {
+                    workspace.acceptOpenedScene();
                     return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
+                }
+                workspace.restoreSceneBaseline( sceneBaselineHash ); // 지금 디스크로 다시 재면 리로드 사이의 바깥 쓰기를 다음 저장이 말없이 덮는다
                 // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.
                 if ( bSceneDirty )
                     workspace.markSceneUnsaved();
@@ -510,7 +520,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable ) == false )
+        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>() ) == false )
         {
             shutdownImGuiContext();
             return false;
@@ -663,10 +673,10 @@ namespace sw::editor
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
         ImGuiEditorInternal::applyUIScale( _platformBackend.get(), true );
 
-        // `-gv_editorStartupScene=<경로>` 는 검증용이다. 기동 검증이 오브젝트를 순회하는 코드까지 실행하게 한다. 정의는 이 파일 위쪽에 있다.
+        // `-gv_editorStartupScene=<guid:… 나 에셋 경로>` 는 검증용이다. 기동 검증이 오브젝트를 순회하는 코드까지 실행하게 한다. 정의는 이 파일 위쪽에 있다.
         // 스위치가 있으면 그 값을 쓰고, 없으면 환경설정(General 의 시작 씬)을 쓴다.
         // 앞선 인스턴스를 이어받았으면(백엔드 교체 · 에디터 모듈 리로드) 시작 씬을 열지 않는다 — 열면 편집 중인 씬과 미저장 편집을 버린다.
-        const string    sceneArgument   = gv_editorStartupScene.get();
+        const string    sceneArgument   = gv_editorStartupScene.getPath();
         const DataPath& scenePreference = getPreferences<EditorGeneralPreferences>()._startupScene;
         const string    startupScene    = sceneArgument.empty() && scenePreference.isSet() ? scenePreference.get() : sceneArgument;
         if ( startupScene.empty() == false && bResumedSession == false )

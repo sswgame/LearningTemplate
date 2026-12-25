@@ -3,6 +3,8 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
+#include "Core/Container/IdentityToken.h"
+
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
@@ -23,6 +25,7 @@
 #include "Engine/World/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
+#include "Engine/World/Environment/Water/WaterWakeComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHole.h"
 
 namespace sw
@@ -123,6 +126,8 @@ namespace sw
         vector<SmokeHoleDrawData> _listSmokeHole{};
         /** @brief 씬의 가닥 머리카락(`StrandHairComponent`)입니다. 컴퓨트가 시뮬레이션하고 주 시점의 불투명 뒤에 그린다(`StrandHairRenderer`). */
         vector<StrandHairDrawData> _listStrandHair{};
+        /** @brief 물 수면 가까이에 있는 항적 원천(`WaterWakeComponent`)입니다. 렌더러가 잔물결 층을 컴퓨트로 풀어 물 셰이더가 읽는다(`WaterRippleRenderer`). */
+        vector<WaterWakeDrawData> _listWaterWake{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
@@ -131,6 +136,8 @@ namespace sw
         RainOcclusionSettings _rainOcclusion{};
         /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
         MaterialGlobals _materialGlobals{};
+        /** @brief 이 프레임의 환경이 든 씬의 정체성입니다(`SceneEnvironmentSubsystem::getIdentity`). 바뀌면 렌더러가 지난 씬에서 쌓은 월드 공간 상태(`WaterRippleRenderer`)를 버린다. */
+        IdentityToken _environmentIdentity{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
         vector<RenderViewRequest> _listView{};
         /**
@@ -226,10 +233,12 @@ namespace sw
             _listLocalFogVolume.clear();
             _listSmokeHole.clear();
             _listStrandHair.clear();
+            _listWaterWake.clear();
             _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
+            _environmentIdentity.reset();
             _listView.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};

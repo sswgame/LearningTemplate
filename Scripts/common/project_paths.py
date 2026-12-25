@@ -9,7 +9,8 @@ from __future__ import annotations
 import functools
 import os
 import re
-from pathlib import Path
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
 
 
 PathLike = str | Path
@@ -110,16 +111,79 @@ def expand_path_template(template: str, extras: dict[str, str] | None = None) ->
     return os.path.expandvars(expanded)
 
 
+def _append_file_entries(directory: str, case_sensitive: bool, list_entry: list[os.DirEntry[str]]) -> None:
+    """`directory` 아래 파일 항목을 `Path` 정렬 순서로 @p list_entry 에 잇는다 — 이름 순으로 돌며 폴더는 그 자리에서 내려간다."""
+    try:
+        with os.scandir(directory) as entries:
+            list_child = sorted(entries, key=(lambda entry: entry.name) if case_sensitive else (lambda entry: entry.name.lower()))
+    except OSError:   # 없는 폴더 · 읽지 못하는 폴더는 `os.walk` 처럼 건너뛴다
+        return
+    for entry in list_child:
+        if not entry.is_dir():
+            list_entry.append(entry)
+        elif not entry.is_symlink():
+            _append_file_entries(entry.path, case_sensitive, list_entry)
+
+
+def scan_file_entries_under(root: Path) -> list[os.DirEntry[str]]:
+    """`root` 아래 모든 파일의 `os.DirEntry` 를 지금 디스크에서 읽는다(캐시 없음, `Path` 정렬 순서 — `sorted(root.rglob("*"))` 의 파일과 같다).
+
+    폴더마다 이름을 정렬해 깊이 우선으로 내려가면 곧 `Path` 정렬 순서다(경로 마디를 차례로 견준다 — Windows 는 소문자로). 모은 뒤 `Path` 를 통째로 정렬하면
+    견줄 때마다 마디를 다시 풀어 파일 7 천 개에 0.2 초가 들었다. 심볼릭 링크 폴더는 `os.walk` 처럼 따라 들어가지 않는다.
+    항목은 크기 · 수정 시각을 함께 든다(`entry.stat()` — Windows 는 폴더를 읽을 때 받은 값이라 파일마다 다시 묻지 않는다).
+    """
+    list_entry: list[os.DirEntry[str]] = []
+    _append_file_entries(str(root), isinstance(root, PurePosixPath), list_entry)
+    return list_entry
+
+
+def _make_child_prefix(folder: str) -> str:
+    """폴더 글 뒤에 구분자를 붙인 것 — 그 아래 항목의 `entry.path` 는 모두 이 글로 시작한다(뿌리 `D:\\` · `/` 는 이미 구분자로 끝난다)."""
+    return folder if folder.endswith(os.sep) else folder + os.sep
+
+
+#: 폴더(글) → 그 아래 파일 항목. `list_file_entries_under` 가 프로세스 동안 쥔다.
+_map_file_entries: dict[str, tuple[os.DirEntry[str], ...]] = {}
+
+
+def list_file_entries_under(root: Path) -> tuple[os.DirEntry[str], ...]:
+    """`scan_file_entries_under` 의 결과를 프로세스 동안 쥔다 — 폴더마다 한 번만 디스크를 훑는다. 이미 훑은 폴더의 하위 폴더는 그 목록에서 잘라 낸다.
+
+    configure 생성기(`Scripts/generators/run_generators.py`)는 한 프로세스에서 소스 표 · 층 표 여럿 · 매니페스트가 같은 `Source/` · `Test/` 를 읽는다. 저마다 훑으면
+    폴더 열기(Windows 에서 폴더마다 0.2 ms)가 생성기 시간의 절반이었다. 잘라 낸 것이 비면 직접 훑는다(빈 폴더이거나 넘긴 경로의 대소문자가 디스크와 다르다).
+    프로세스 안에서 트리가 바뀌지 않는 짧은 도구 전용이다(오래 도는 프로세스 · 트리를 고치는 테스트는 `scan_file_entries_under` 를 쓴다).
+    """
+    key = str(root)
+    if key not in _map_file_entries:
+        prefix = _make_child_prefix(key)
+        list_entry: list[os.DirEntry[str]] = []
+        for cached_root, list_cached in _map_file_entries.items():
+            if key.startswith(_make_child_prefix(cached_root)):
+                list_entry = [entry for entry in list_cached if entry.path.startswith(prefix)]
+                break
+        _map_file_entries[key] = tuple(list_entry or scan_file_entries_under(root))
+    return _map_file_entries[key]
+
+
+def collect_folders(list_path: Iterable[str]) -> frozenset[str]:
+    """@p list_path(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
+    set_folder: set[str] = set()
+    for path in list_path:
+        cut = path.rfind("/")
+        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            set_folder.add(folder)
+            cut = folder.rfind("/")
+    return frozenset(set_folder)
+
+
 @functools.lru_cache(maxsize=None)
 def list_files_under(root: Path) -> tuple[Path, ...]:
-    """`root` 아래 모든 파일(경로 정렬 — `sorted(root.rglob("*"))` 의 파일과 같은 순서). 한 프로세스에서 폴더마다 한 번만 훑는다.
+    """`root` 아래 모든 파일(경로 정렬 — `sorted(root.rglob("*"))` 의 파일과 같은 순서). 한 프로세스에서 폴더마다 한 번만 훑는다(`list_file_entries_under`)."""
+    return tuple(Path(entry.path) for entry in list_file_entries_under(root))
 
-    configure 생성기(`Scripts/generators/run_generators.py`)는 한 프로세스에서 층 표 여럿 · 매니페스트가 같은 `Source/` 를
-    따로 rglob 하고 항목마다 `is_file()` 을 물어 같은 트리를 네 번 훑었다. 부분 폴더는 그 폴더를 `root` 로 넘긴다 — `Source/` 목록을 `is_relative_to` 로
-    거르면 부분 폴더마다 전체를 pathlib 비교로 다시 돌아 구성 생성기가 초 단위로 걸린다(2026-12-23).
-    프로세스 안에서 트리가 바뀌지 않는 짧은 도구 전용이다(오래 도는 프로세스는 쓰지 않는다).
-    """
-    list_path: list[Path] = []
-    for directory, _, list_file_name in os.walk(root):
-        list_path.extend(Path(directory, name) for name in list_file_name)
-    return tuple(sorted(list_path))
+
+@functools.lru_cache(maxsize=None)
+def list_relative_files_under(root: Path) -> tuple[str, ...]:
+    """`list_files_under` 와 같은 파일 · 같은 차례의 `root` 기준 경로(`/` 구분자). 파일마다 `Path.relative_to` 를 부르면 파일 하나에 30 µs 가 든다 — 글자만 자른다."""
+    prefix_length = len(_make_child_prefix(str(root)))
+    return tuple(entry.path[prefix_length:].replace(os.sep, "/") for entry in list_file_entries_under(root))

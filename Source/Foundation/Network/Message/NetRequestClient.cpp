@@ -42,6 +42,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             mapPending = std::move( _mapPending );
             _mapPending.clear();
+            _pEndpoint = nullptr; // 끈 뒤의 `sendRequest` 는 끝점이 없는 것으로 답한다 — 주인이 곧 지울 끝점을 가리킨 채 남지 않는다
         }
         for ( auto& [requestID, pending] : mapPending )
         {

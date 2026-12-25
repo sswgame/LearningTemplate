@@ -3,6 +3,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -179,6 +180,61 @@ SW_TEST_CASE( MinigameRewardTest, ResultValuesReachThePlayerState )
     SW_EXPECT_TRUE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "round" ), 1 }
     } ) ) );
+}
+
+/**
+ * @brief [MinigameRewardTest] 쌓인 합으로 온 값은 이미 준 양을 빼고 주고, 준 양은 세이브 왕복에서 남는다. 받는 쪽이 없어 못 준 몫은 다음 결과에서 준다
+ * @details 결함: 시즌 단계 보상이 오른 만큼만 나와, 통계는 저장되고 허브는 저장되지 않은 채 끝난 실행의 보상이 사라졌다.
+ */
+SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
+{
+    GameObjectManager              manager;
+    GameObject* const              pHero       = manager.createGameObject( hashed_string( "HubPlayer" ) );
+    GameObject* const              pController = manager.createGameObject( hashed_string( "Controller" ) );
+    MinigameRewardComponent* const pReward     = pHero->addComponent<MinigameRewardComponent>();
+    SW_REQUIRE_NOT_NULL( pReward );
+    const hashed_string valueName( "prize" );
+    const hashed_string gold( "Gold" );
+    const auto connectWallet = [&]( MinigameRewardComponent& reward )
+    {
+        reward.setPlayerRewardTable( pController->getHandle(), vector<MinigameRewardCurrency>{ MinigameRewardCurrency{ valueName, gold } }, vector<MinigameRewardReputation>{}, vector<MinigameRewardQuest>{} );
+    };
+    connectWallet( *pReward );
+    const auto makeTotal = [&valueName]( int64 total )
+    {
+        MinigameResult result = MinigameRewardFixture::makeResult( {} );
+        MinigameResultValue::addCumulative( result._listValue, hashed_string( "season" ), valueName, total );
+        return result;
+    };
+
+    SW_EXPECT_LOG( "MinigameReward.NoReceiver" );
+    SW_EXPECT_FALSE( pReward->applyResult( makeTotal( 10 ) ) ); // 지갑이 아직 없다 — 준 것으로 적으면 이 10 이 사라진다
+    WalletComponent* const pWallet = pController->addComponent<WalletComponent>();
+    SW_EXPECT_TRUE( pReward->applyResult( makeTotal( 10 ) ) );
+    SW_EXPECT_EQUAL( int64{ 10 }, pWallet->getWallet().getBalance( gold ) );
+    SW_EXPECT_TRUE( pReward->applyResult( makeTotal( 10 ) ) ); // 모두 준 보상이다
+    SW_EXPECT_EQUAL( int64{ 10 }, pWallet->getWallet().getBalance( gold ) );
+
+    // 영웅만 저장 때로 되돌린다: 준 양이 10 으로 돌아오므로 같은 합 30 이 20 을 준다(실리지 않으면 30 이 남아 0 을 준다). 지갑 연결은 저작 값이라 이 테스트의 저장에서 뺀다.
+    pReward->setPlayerRewardTable( GameObjectHandle{}, vector<MinigameRewardCurrency>{}, vector<MinigameRewardReputation>{}, vector<MinigameRewardQuest>{} );
+    vector<uint8> saved;
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pHero, saved, ObjectSaveParams{ SerializePurpose::SaveGame } ) );
+    connectWallet( *pReward );
+    SW_EXPECT_TRUE( pReward->applyResult( makeTotal( 30 ) ) );
+    SW_EXPECT_EQUAL( int64{ 30 }, pWallet->getWallet().getBalance( gold ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pHero, saved.data(), saved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    MinigameRewardComponent* const pRestored = pHero->getComponent<MinigameRewardComponent>();
+    SW_REQUIRE_NOT_NULL( pRestored );
+    connectWallet( *pRestored );
+    SW_EXPECT_TRUE( pRestored->applyResult( makeTotal( 30 ) ) );
+    SW_EXPECT_EQUAL( int64{ 50 }, pWallet->getWallet().getBalance( gold ) );
+
+    // 한 결과의 같은 이름 줄은 합으로 모인다 — 나뉘면 둘째 줄이 첫째 줄의 준 양에 가려 빠진다.
+    MinigameResult result = makeTotal( 30 );
+    MinigameResultValue::addCumulative( result._listValue, hashed_string( "season" ), valueName, 5 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result._listValue.size() );
+    SW_EXPECT_TRUE( pRestored->applyResult( result ) );
+    SW_EXPECT_EQUAL( int64{ 55 }, pWallet->getWallet().getBalance( gold ) );
 }
 
 /** @brief [MinigameRewardTest] 값이 없는 결과(결과 없이 나옴)는 할 일이 없다 — 오류도 아니다 */

@@ -37,6 +37,14 @@ namespace sw::editor
         {
             /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
             static constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
+
+            /** @brief 마주 보는 두 비행 키의 축 값입니다(@p positive 만 누르면 1, @p negative 만 누르면 -1, 둘 다거나 둘 다 아니면 0). */
+            static float32 readFlyAxis( EditorInputAction positive, EditorInputAction negative )
+            {
+                const float32 positiveValue = EditorInputGUI::isActionDown( positive ) ? 1.0f : 0.0f;
+                const float32 negativeValue = EditorInputGUI::isActionDown( negative ) ? 1.0f : 0.0f;
+                return positiveValue - negativeValue;
+            }
         };
     } // namespace
 
@@ -103,7 +111,15 @@ namespace sw::editor
             _camera.applyBookmarkRequest( _overlayBars._requestedBookmarkSlot );
 
             // 키는 `Editor.Panel.scene_view` 레이어의 액션이다(씬 뷰가 포커스이고 글을 치는 중이 아닐 때만 발화한다).
-            _camera.processBookmarkKeys();
+            // 1 ~ 9 는 북마크로 가고 Ctrl+1 ~ 9 는 지금 시점을 저장한다(viewport.bookmarkN · viewport.setBookmarkN).
+            // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다.
+            for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
+            {
+                if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportSetBookmarkAction( slot ) ) )
+                    _camera.saveBookmark( slot );
+                else if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportBookmarkAction( slot ) ) )
+                    _camera.goToBookmark( slot );
+            }
             if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportFrameSelected ) )
                 _camera.frameSelected();
             if ( bFlying == false )
@@ -113,11 +129,15 @@ namespace sw::editor
             const bool bWheel = bWindowHovered && MathUtil::abs( pointer._wheel ) > 0.01f;
             if ( bAlt )
             {
-                _camera.processOrbitInput();
+                _camera.processOrbitInput( pointer );
             }
             else if ( bFlying )
             {
-                _camera.processFlyInput( deltaTime, _overlayBars._cameraSpeed );
+                // 이동 키(WASD + QE)는 비행 레이어(`Editor.Viewport.Fly`, 오른쪽 단추를 누른 동안 켜진다)의 액션이다.
+                const float3 flyAxes{ EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyRight, EditorInputAction::ViewportFlyLeft ),
+                                      EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyUp, EditorInputAction::ViewportFlyDown ),
+                                      EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyForward, EditorInputAction::ViewportFlyBack ) };
+                _camera.processFlyInput( pointer, flyAxes, deltaTime, _overlayBars._cameraSpeed );
             }
             else
             {

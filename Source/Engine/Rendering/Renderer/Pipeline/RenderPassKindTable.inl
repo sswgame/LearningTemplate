@@ -598,6 +598,11 @@ namespace sw
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderStrandHairSimulate )
                     .compute<StrandHairSimulateShader>(),
+                // 물 잔물결 층 시뮬레이션 — 구조 버퍼 둘과 쓰기 전용 RW 텍스처 하나다. 파이프라인 선언 없이 항적 원천이 있는 프레임에 `WaterRippleRenderer` 가 디스패치한다.
+                Row( RenderPassKind::WaterRippleSimulate )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderWaterRippleSimulate )
+                    .compute<WaterRippleSimulateShader>(),
                 // 구조 버퍼 UAV 와 그룹 공유 메모리 원자 연산만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::LightGrid )
                     .scope( Scope::Frame )

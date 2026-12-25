@@ -17,11 +17,13 @@ namespace sw::editor
         /** @brief 마우스 아래에서 마지막으로 읽은 픽셀의 첫 채널입니다. 읽은 적이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetRenderTargetPixelRed( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const RenderTargetPanel* pPanel = EditorPanelWatch::findPanel<RenderTargetPanel>();
-            if ( pPanel == nullptr || pPanel->hasInspectedPixel() == false )
-                return false;
-            outValue = static_cast<float64>( pPanel->getInspectedPixel()._x );
-            return true;
+            return EditorPanelWatch::readPanel<RenderTargetPanel>( [&outValue]( const RenderTargetPanel& panel )
+            {
+                if ( panel.hasInspectedPixel() == false )
+                    return false;
+                outValue = static_cast<float64>( panel.getInspectedPixel()._x );
+                return true;
+            } );
         }
 
         /** @brief `Editor.RenderTargetSnapshotReady` 의 활동 수, 곧 그린 프레임 수입니다. 되읽기는 GPU 가 프레임을 넘겨야 도착하므로 그리기가 멈추면 스냅숏도 오지 않는다. */

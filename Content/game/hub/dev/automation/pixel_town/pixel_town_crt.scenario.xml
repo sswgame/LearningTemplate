@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/pixel_town/pixel_town_crt.scenario.xml -unattended
 -->
 <Scenario name="game.pixel_town.pixel_town_crt" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/pixel_town/town.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:a022cb5ceed46f84dc9d6576fe13181f"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="0"/>

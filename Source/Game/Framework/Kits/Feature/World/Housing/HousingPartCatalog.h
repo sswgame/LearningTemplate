@@ -196,6 +196,11 @@ namespace sw
         const vector<HousingPartDef>&     getParts() const { return _catalog.getAll(); }
         const vector<HousingResidentDef>& getResidents() const { return _listResident; }
         const HousingPartCatalogRootDef&  getRoot() const { return _root; }
+        /**
+         * @brief 두 부품의 가운데가 이보다 멀면 어떤 소켓 짝도 @p radius 안에 들 수 없는 거리입니다(m).
+         * @details 소켓은 부품의 점유 상자 안이라(`validatePart`) 가운데에서 반 대각선보다 멀지 않다. 스냅이 배치마다 부품과 소켓을 훑기 전에 이 거리로 거른다.
+         */
+        float32 computeSocketReach( float32 radius ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
@@ -209,6 +214,7 @@ namespace sw
         GameCatalog<HousingPartDef> _catalog;
         HousingPartCatalogRootDef   _root;
         vector<HousingResidentDef>  _listResident;
+        float32                     _maxPartDiagonal; ///< 가장 큰 부품의 점유 상자 대각선(칸). 두 부품의 반 대각선 합의 상한이다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<HousingPartCatalog>::acquire` 로 한 벌을 받습니다. */

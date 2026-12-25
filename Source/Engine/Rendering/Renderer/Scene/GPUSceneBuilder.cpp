@@ -951,7 +951,7 @@ namespace sw
     bool GPUSceneBuilder::collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration )
     {
         _listPermutationDirtySlot.clear();
-        const MaterialCache* const pCache = MaterialCache::findBound();
+        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache == nullptr || pCache->getPermutationLog().collectChangedOwners( sinceGeneration, untilGeneration, _listChangedOwnerScratch ) == false )
             return false;
         // 지난 빌드의 후보(최신은 `_listBuiltCandidate` — 빌드 끝에 맞바꿨다)에서 바뀐 머티리얼 · 인스턴스를 쓰는 칸만 고른다. 머티리얼이 바뀌었으면 그 인스턴스를 쓰는 칸도

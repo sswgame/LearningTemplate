@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -98,6 +99,22 @@ namespace sw
                     return DevCommandFailure::makeFormat( "the bag has no room for %#", listArgument[1] );
                 }
                 return DevCommandReply::okFormat( "picked up %#", listArgument[1] );
+            }
+
+            /** @brief `item.spawn <prefab> <item> <count> <x> <y> <z>` — 플레이 중 떨군 것과 같은 길(`PickupComponent::spawn`)로 월드 아이템 하나를 세운다. 이름은 `PickupComponent::kSpawnedName` 이다. */
+            static DevCommandResult runSpawn( const vector<string>& listArgument )
+            {
+                InventorySlot item;
+                item._itemID = hashed_string( listArgument[1] );
+                float3     position;
+                const bool bCount    = StringUtil::parseInt( listArgument[2], item._count ) && item._count > 0;
+                const bool bPosition = StringUtil::parseFloat( listArgument[3], position._x ) && StringUtil::parseFloat( listArgument[4], position._y ) && StringUtil::parseFloat( listArgument[5], position._z );
+                if ( bCount == false || bPosition == false )
+                    return DevCommandFailure::invalidArguments();
+                GameObjectManager* const pManager = game::getSubsystem<SceneSubsystem>().findActiveObjectManager();
+                if ( pManager == nullptr || PickupComponent::spawn( *pManager, listArgument[0], item, position ) == nullptr )
+                    return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", listArgument[1], listArgument[0] );
+                return DevCommandReply::okFormat( "spawned %# x%#", listArgument[1], item._count );
             }
 
             /**
@@ -261,6 +278,8 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runEquip );
     SW_DEV_COMMAND( ItemPickUp, "item.pickup", "item.pickup <character> <worldItem>", "Pick a world item stack up into a character's equipment bag (refused when it does not all fit)",
                     &CharacterEquipmentComponentDevCommandsInternal::runPickUp );
+    SW_DEV_COMMAND( ItemSpawn, "item.spawn", "item.spawn <prefab> <item> <count> <x> <y> <z>", "Drop a world item stack from a pickup prefab at a world position",
+                    &CharacterEquipmentComponentDevCommandsInternal::runSpawn );
     SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number|option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
                     "Change one customization value (dye) of the item instance worn in a slot", &CharacterEquipmentComponentDevCommandsInternal::runDye );
     SW_DEV_COMMAND( EquipmentSort, "equipment.sort", "equipment.sort <object>", "Sort a character's equipment bag (stacks merge)", &CharacterEquipmentComponentDevCommandsInternal::runSort );

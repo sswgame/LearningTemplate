@@ -10,7 +10,7 @@
           · Velmora.Alive · Adventure.Falls · Quest.Status · Session.Money · Autosave.LastCheckpoint · Save.Written · Save.Loaded.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/velmora_vale.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="4400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Object.Property" target="Scrap00" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
@@ -131,6 +131,25 @@
 	<Action name="Velmora.Torch"/>
 	<WaitUntil watch="Adventure.BurningCells" atLeast="1" timeoutFrames="30"/>
 	<ExpectLog id="Adventure.Torched" count="1"/>
+	<!-- 타는 풀 위(19.5)로 들어서면 상승 기류가 띄우고, 불이 꺼지면 활공해 내려선다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.0833"/>
+	<WaitUntil watch="Adventure.Gliding" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Adventure.Altitude" atLeast="1" timeoutFrames="60"/>
 	<WaitUntil watch="Adventure.BurningCells" equals="0" timeoutFrames="600"/>
+	<WaitUntil watch="Adventure.Altitude" equals="0" timeout="6"/>
+	<Expect watch="Adventure.Gliding" equals="0"/>
+	<!-- 쓰러짐: 요리(Sturdy 2 단계)가 두 칸을 막아도 100 칸은 치명이다 — 마지막으로 쉰 야영지의 지역(fernwood)의 부활 자리(12, 0)에서 체력이 찬 채 일어선다 -->
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<Store watch="Adventure.Health" as="healthBeforeHit"/>
+	<DevCommand line="adventure.hurt Valley 1"/> <!-- 요리가 막아도 4분의 1 하트는 든다 -->
+	<Expect watch="Adventure.Health" differsFrom="healthBeforeHit"/>
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<DevCommand line="adventure.hurt Valley 100"/>
+	<WaitUntil watch="Adventure.Falls" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.Fell" count="1"/>
+	<Expect watch="Adventure.Respawn" is="fernwood"/>
+	<WaitUntil watch="Adventure.PlayerX" near="12" tolerance="0.05" timeoutFrames="30"/>
+	<WaitUntil watch="Adventure.Region" is="fernwood" timeoutFrames="30"/>
+	<Expect watch="Adventure.Health" atLeast="4"/> <!-- 일어선 몸은 체력이 있다 -->
 	<Pass/>
 </Scenario>

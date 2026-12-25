@@ -59,6 +59,8 @@ static const float kReflectionEdgeFade      = 0.1f;  // 화면 가장자리에�
 #include "gerstner.hlsli"
 #include "mask_volume.hlsli"
 #include "scene/scene_refraction.hlsli"
+#include "surface_deform_layer.hlsli"
+#include "water/water_ripple.hlsli"
 
 // water.material 의 프로퍼티와 같은 이름 · 타입이다.
 SW_MATERIAL_BEGIN
@@ -215,6 +217,10 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo = float4( context._user._waterColor.rgb, 1.0f );
     surface._normal = normalize( lerp( context._user._waveNormal, normalize( context._user._waveNormal + rippleNormal - float3( 0.0f, 1.0f, 0.0f ) ), context._user._shading.z ) );
+    // 상호작용 물결 — 발 · 탄 · 강체가 수면을 누른 자리의 고리(표면 변형 층의 물결 채널, C++ SurfaceDeformSubsystem::applyRipple)가 노멀을 기울인다. 반사 · 굴절이 그 노멀을 따라 일렁인다.
+    surface._normal = SurfaceDeformLayer::tiltNormalByRipple( surface._normal, context._worldPosition.xz );
+    // 항적 — 배 · 헤엄치는 몸이 남긴 잔물결 층(컴퓨트 시뮬레이션)의 기울기만큼 더 기울인다. 층이 없으면 그대로다.
+    surface._normal = WaterRipple::tiltNormal( surface._normal, context._worldPosition.xz );
     // 비가 오면 물 표면에도 빗방울 링이 돈다(지형 · 환경 표면 웅덩이와 같은 함수 — 물 위는 웅덩이 정도 1). 굴절 오프셋이 노멀을 따라 물 밑이 일렁인다.
     SurfaceFunction::applyRainRipples( surface._normal, context._worldPosition.xz, 1.0f, g_SwMaterialTime, g_MaterialGlobalRain.x * SurfaceFunction::computeRainExposure( context._worldPosition, surface._normal ) );
     surface._roughness = kSurfaceRoughness;
@@ -377,7 +383,8 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
     // 거품(물가 + 물마루) — 정점이 낸 거품 양을 흐르는 3 차원 노이즈로 끊는다. 양이 많은 곳은 다 덮고 적은 가장자리부터 조각난다
     // (언리얼 Water 의 거품 텍스처 마스크 · Godot 물 예제의 노이즈 텍스처 문턱과 같은 모양, 텍스처 대신 머티리얼 라이브러리 노이즈).
-    const float foamAmount = max( context._user._shading.x, saturate( context._user._toView.w ) );
+    // 항적 거품(잔물결 층)은 물가 · 물마루 거품과 같은 노이즈로 끊는다.
+    const float foamAmount = max( max( context._user._shading.x, saturate( context._user._toView.w ) ), WaterRipple::sampleFoam( context._worldPosition.xz ) );
     float       foam       = 0.0f;
     SW_BRANCH if ( foamAmount > 0.0f )
     {

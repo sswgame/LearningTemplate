@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/camera_shake.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.camera_shake" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/camera_shake.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:c67980500a3cf0dd3fb173dfab4eae37"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Fighter" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.X" target="GameCamera" equals="0" timeoutFrames="30"/>

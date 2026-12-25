@@ -42,8 +42,35 @@ export class Lines {
 
 export const eolOf = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n');
 
-/** 주석과 문자열 · 문자 리터럴 속을 공백으로 지운 같은 길이의 글. 괄호와 쉼표를 셀 때 쓴다. */
+export const hasMixedEol = (text: string): boolean => text.includes('\r\n') && /(?<!\r)\n/.test(text);
+
+/** 이보다 짧은 글은 다시 가려도 싸서 두지 않는다(짧은 조각이 문서를 밀어내지 않게). */
+const MASK_CACHE_MIN_LENGTH = 4096;
+const MASK_CACHE_SIZE = 8;
+const maskCache = new Map<string, string>();
+
+/**
+ * 주석과 문자열 · 문자 리터럴 속을 공백으로 지운 같은 길이의 글. 괄호와 쉼표를 셀 때 쓴다.
+ * 기능 하나가 같은 문서를 참조마다 · 선언마다 가리므로 최근 문서 몇 개의 결과를 둔다(91 KB 문서 한 번에 5 ms).
+ */
 export function maskCode(text: string): string {
+    if (text.length < MASK_CACHE_MIN_LENGTH) return maskUncached(text);
+    let masked = maskCache.get(text);
+    if (masked === undefined) {
+        masked = maskUncached(text);
+        if (maskCache.size >= MASK_CACHE_SIZE) maskCache.delete(maskCache.keys().next().value!);
+    } else {
+        // 다시 넣어 가장 최근으로 옮긴다(Map 은 넣은 순서로 돈다)
+        maskCache.delete(text);
+    }
+    maskCache.set(text, masked);
+    return masked;
+}
+
+/** 주석만 공백으로 지운 같은 길이의 글. 원문 조각을 한 줄로 옮겨 적을 때 쓴다(`//` 가 뒤를 삼키지 않게). */
+export const blankComments = (text: string): string => maskUncached(text, true);
+
+function maskUncached(text: string, keepLiterals = false): string {
     const out = text.split('');
     const blank = (from: number, to: number): void => {
         for (let i = from; i < to && i < out.length; i++) {
@@ -68,12 +95,12 @@ export function maskCode(text: string): string {
             const open = text.indexOf('(', i);
             const close = text.indexOf(`)${text.slice(i + 1, open)}"`, open);
             const end = close < 0 ? text.length : close + open - i + 1;
-            blank(i + 1, end - 1);
+            if (!keepLiterals) blank(i + 1, end - 1);
             i = end;
         } else if (c === '"' || (c === '\'' && !isDigitSeparator(text, i))) {
             let end = i + 1;
             while (end < text.length && text[end] !== c && text[end] !== '\n') end += text[end] === '\\' ? 2 : 1;
-            blank(i + 1, end);
+            if (!keepLiterals) blank(i + 1, end);
             i = end + 1;
         } else {
             i++;
@@ -157,6 +184,30 @@ export function hasLooseComment(text: string, open: number, close: number, spans
     }
     return false;
 }
+
+/**
+ * 괄호 안쪽에 공백을 둔다(`f(int a)` → `f( int a )`). 빈 괄호는 그대로. clangd 가 준 선언 글을 이 저장소 서식(SpacesInParentheses)으로 맞출 때 쓴다.
+ */
+export function padParens(text: string): string {
+    const masked = maskCode(text);
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+        if (masked[i] === '(') {
+            const inner = skipSpace(masked, i + 1);
+            out += masked[inner] === ')' ? '(' : '( ';
+            i = inner - 1;
+        } else if (masked[i] === ')' && !out.endsWith('(')) {
+            out = `${out.trimEnd()} )`;
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
+}
+
+/** 줄바꿈과 잇단 공백을 공백 하나로. 문자열 · 문자 리터럴 속은 그대로 둔다. */
+export const squash = (code: string): string =>
+    code.replace(/R"([^(\s]*)\([\s\S]*?\)\1"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\s])*'|\s+/g, found => (/^\s/.test(found) ? ' ' : found)).trim();
 
 export function identifierAt(masked: string, offset: number): string {
     return /^~?[A-Za-z_]\w*/.exec(masked.slice(offset, offset + 256))?.[0] ?? '';

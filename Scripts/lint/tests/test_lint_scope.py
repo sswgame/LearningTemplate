@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from lint.lint_rule import LintRule  # noqa: E402
-from lint.lint_scope import clear_read_cache, list_repo_files, list_staged_with_unstaged_changes, make_staged_scope, read_checkout_changes  # noqa: E402
+from lint.lint_scope import (clear_read_cache, get_repo_digest, list_repo_files, list_repo_folders, list_staged_with_unstaged_changes, make_staged_scope,  # noqa: E402
+                             read_checkout_changes)
 from lint.rules.naming_words.naming_words import NamingWordsRule  # noqa: E402
 
 
@@ -46,6 +47,20 @@ class StagedWithUnstagedChangesTest(unittest.TestCase):
             self.assertEqual(list_staged_with_unstaged_changes(root, scope), ["b.txt"])
             git("add", "b.txt")
             self.assertEqual(list_staged_with_unstaged_changes(root, make_staged_scope(root)), [])
+
+    def test_repo_folders_and_digest_follow_the_file_list(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for name in ("top.txt", "a/b/c/deep.txt", "a/b/near.txt", "a/side.txt"):
+                write_fixture_file(root / name, "1\n")
+            make_staged_scope(root)   # 목록 캐시를 지금 트리로
+            self.assertEqual(list_repo_folders(root), {"a", "a/b", "a/b/c"})
+            digest = get_repo_digest(root)
+            write_fixture_file(root / "d/new.txt", "1\n")
+            make_staged_scope(root)
+            self.assertEqual(list_repo_folders(root), {"a", "a/b", "a/b/c", "d"})
+            self.assertNotEqual(get_repo_digest(root), digest, "파일이 늘면 목록 지문이 바뀐다")
 
 
 class MergeScopeTest(unittest.TestCase):

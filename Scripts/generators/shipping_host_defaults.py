@@ -3,7 +3,7 @@ Scripts/generators/shipping_host_defaults.py
 
 커밋된 엔진 설정과 게임(`GAME_NAME`)의 프리셋(Config/Game/<게임>.json)을 읽어 Shipping 빌드용 C++ 헤더 둘로 생성합니다.
 엔진 설정은 ShippingHostDefaults.h, 게임 프리셋(팩 루트 하나)은 ShippingGameDefaults.h. 엔진 설정 헤더는 플랫폼 덮어쓰기
-(Config/Platform/<플랫폼>/EngineConfig.json)도 함께 굽고, 빌드 플랫폼(SW_PLATFORM_NAME)의 것을 컴파일 때 고른다 — configure 는 project() 전이라 플랫폼을 모른다.
+(Config/Platform/<플랫폼>/EngineConfig.json)도 함께 굽고, 빌드 플랫폼(SW_PLATFORM_NAME)의 것을 컴파일 때 고른다(생성물 하나를 플랫폼마다 다시 굽지 않는다).
 렌더 품질 단계 표(Config/Engine/RenderQuality.json)는 통째로 굽는다 — 단계는 실행할 때 고른다(`gv_renderQuality`, `RenderQualityOverride`).
 합치기는 런타임 한 곳(`PlatformConfigOverride::apply`)이 한다 — 게임 헤더는 Shipping 만 include 하므로 Dev 에서 활성 게임을 바꿔도
 엔진 TU 가 다시 컴파일되지 않습니다(Dev 는 실행할 때 게임을 고른다, `GameSelection`).

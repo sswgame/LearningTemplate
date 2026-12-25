@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -123,7 +124,7 @@ namespace sw
 
     bool TranslationMemory::saveToFile( const AbsolutePath& absolutePath ) const
     {
-        return AssetIdentityRules::getProjectRules().writeAssetText( absolutePath, saveToString() );
+        return AssetIdentityProjectRules::get().writeAssetText( absolutePath, saveToString() );
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )

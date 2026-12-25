@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
@@ -22,6 +23,9 @@ namespace sw
             static constexpr uint32 kMaskCount  = static_cast<uint32>( AdventureMask::Stone ) + 1;
 
             static bool isWithin( const float2& a, const float2& b, float32 radius ) { return float2::getDistanceSquared( a, b ) <= radius * radius; }
+
+            /** @brief 길을 막고, 올라설 수 있고, 폭탄에 부서지는 물체인지입니다. */
+            static bool isSolid( AdventurePropKind kind ) { return kind == AdventurePropKind::Rock || kind == AdventurePropKind::Ice; }
 
             /** @brief 표에 없는 물체(기둥 · 불러낸 것)의 id `<머리>_<번호>` 입니다. */
             static hashed_string makeSerialID( const utf8* pHead, int32 serial )
@@ -53,16 +57,80 @@ namespace sw
                 _listProp.push_back( AdventureRelicStateInternal::makeProp( def._id, def._kind, def._position ) );
             }
         }
-        _heldProp   = hashed_string{};
-        _frozenProp = hashed_string{};
-        _recallProp = hashed_string{};
-        _ridingProp = hashed_string{};
-        _momentum   = float2{ 0.0f, 0.0f };
-        _copyCount  = 0;
-        _bBombSet   = SW_FALSE;
+        _heldProp    = hashed_string{};
+        _frozenProp  = hashed_string{};
+        _recallProp  = hashed_string{};
+        _ridingProp  = hashed_string{};
+        _momentum    = float2{ 0.0f, 0.0f };
+        _copyCount   = 0;
+        _brokenCount = 0;
+        _bBombSet    = SW_FALSE;
+        land();
+    }
+
+    void AdventureRelicState::land()
+    {
         _bHigh      = SW_FALSE;
         _bAscending = SW_FALSE;
+        _bGliding   = SW_FALSE;
         _altitude   = 0.0f;
+    }
+
+    AdventureStaminaAction AdventureRelicState::chooseStaminaAction( const AdventureBodyInput& input ) const
+    {
+        if ( input._bClimbing )
+            return AdventureStaminaAction::Climb;
+        if ( _bGliding == SW_TRUE )
+            return AdventureStaminaAction::Glide;
+        if ( _altitude > 0.0f || isRiding() )
+            return AdventureStaminaAction::Idle; // 천장 · 바위 위에 섰거나 장치가 나른다
+        if ( input._bInWater )
+            return AdventureStaminaAction::Swim;
+        return input._bSprint ? AdventureStaminaAction::Sprint : AdventureStaminaAction::Idle;
+    }
+
+    void AdventureRelicState::updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime )
+    {
+        if ( _bAscending == SW_TRUE && AdventureRelicStateInternal::isWithin( position, _ascendAnchor, rules._reach ) == false )
+            _bAscending = SW_FALSE; // 천장 밖으로 걸어 나가면 떨어진다
+        const bool    bOverProp = _altitude >= kPropTopHeight && isOverSolidProp( position );
+        const float32 floor     = bOverProp ? kPropTopHeight : 0.0f;
+        const bool    bLifted   = input._bUpdraft && input._bCanGlide;
+        float32       target    = floor;
+        float32       speed     = rules._ascendSpeed;
+        if ( _bAscending == SW_TRUE )
+        {
+            _bGliding = SW_FALSE;
+            target    = rules._ascendHeight;
+        }
+        else if ( input._bClimbing )
+        {
+            _bGliding = SW_FALSE;
+            target    = kPropTopHeight;
+            speed     = rules._climbSpeed;
+        }
+        else if ( bLifted )
+        {
+            _bGliding = SW_TRUE;
+            target    = MathUtil::max( floor, rules._updraftHeight );
+            speed     = rules._updraftSpeed;
+        }
+        else if ( _bGliding == SW_TRUE && input._bCanGlide )
+        {
+            speed = rules._glideFallSpeed;
+        }
+        const float32 step = speed * deltaTime;
+        _altitude          = MathUtil::clamp( target, _altitude - step, _altitude + step );
+        if ( _altitude <= floor || input._bCanGlide == false )
+            _bGliding = SW_FALSE; // 내려섰거나 지구력이 다해 떨어진다
+        const bool bOnTop = _bAscending == SW_TRUE && _altitude >= rules._ascendHeight;
+        _bHigh            = bOnTop ? SW_TRUE : SW_FALSE;
+    }
+
+    bool AdventureRelicState::isOverSolidProp( const float2& position ) const
+    {
+        return ContainerUtil::containsIf( _listProp, [&position]( const AdventurePropState& prop )
+        { return AdventureRelicStateInternal::isSolid( prop._kind ) && AdventureRelicStateInternal::isWithin( position, prop._position, kBlockRadius ); } );
     }
 
     void AdventureRelicState::reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules )
@@ -106,20 +174,21 @@ namespace sw
         return VectorUtil::findBy<&AdventurePropState::_id>( _listProp, id );
     }
 
-    void AdventureRelicState::removeProp( AdventurePropState& prop )
+    void AdventureRelicState::removeProp( const hashed_string& id )
     {
-        prop._bGone = SW_TRUE;
+        const hashed_string goneID = id; // `id` 가 지울 물체의 칸일 수 있다
+        if ( VectorUtil::removeSingleBy<&AdventurePropState::_id>( _listProp, goneID ) == 0 )
+            return;
         for ( hashed_string* pHolder : { &_heldProp, &_frozenProp, &_ridingProp, &_recallProp } )
         {
-            if ( *pHolder == prop._id )
+            if ( *pHolder == goneID )
                 *pHolder = hashed_string{};
         }
         for ( AdventurePropState& follower : _listProp )
         {
-            if ( follower._root == prop._id )
+            if ( follower._root == goneID )
                 follower._root = hashed_string{};
         }
-        prop._root = hashed_string{};
     }
 
     int32 AdventureRelicState::computeScheduleMinute( const AdventureRelicRules& rules ) const
@@ -137,7 +206,7 @@ namespace sw
         float32             nearestDistance = reach * reach;
         for ( AdventurePropState& prop : _listProp )
         {
-            const bool bSkipped = prop._bGone == SW_TRUE || prop._kind == AdventurePropKind::Ceiling || accept( prop ) == false;
+            const bool bSkipped = prop._kind == AdventurePropKind::Ceiling || accept( prop ) == false;
             if ( bSkipped )
                 continue;
             const float32 distance = float2::getDistanceSquared( prop._position, position );
@@ -164,7 +233,7 @@ namespace sw
         {
             for ( const AdventurePropState& prop : _listProp )
             {
-                if ( prop._bGone == SW_FALSE && prop._root == candidate._id )
+                if ( prop._root == candidate._id )
                     return true;
             }
             return false;
@@ -238,14 +307,15 @@ namespace sw
         _bBombSet         = SW_FALSE;
         useResult._point  = _bomb;
         useResult._result = AdventureRelicResult::BombBurst;
-        for ( AdventurePropState& prop : _listProp )
+        for ( size_t propIndex = _listProp.size(); propIndex > 0; --propIndex ) // 뒤에서부터 — 지워도 남은 번호가 밀리지 않는다
         {
-            const bool bOutside = prop._bGone == SW_TRUE || AdventureRelicStateInternal::isWithin( prop._position, _bomb, rules._bombRadius ) == false;
-            if ( bOutside )
+            AdventurePropState& prop = _listProp[propIndex - 1];
+            if ( AdventureRelicStateInternal::isWithin( prop._position, _bomb, rules._bombRadius ) == false )
                 continue;
-            if ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice )
+            if ( AdventureRelicStateInternal::isSolid( prop._kind ) )
             {
-                removeProp( prop );
+                removeProp( prop._id );
+                ++_brokenCount;
                 continue;
             }
             // 나머지는 폭심에서 밀려난다(폭심에 겹친 것은 방향이 없어 그대로다).
@@ -364,12 +434,12 @@ namespace sw
             {
                 const auto any = []( const AdventurePropState& )
                 { return true; };
-                if ( AdventurePropState* const pPart = findNearest( position, rules._reach, any ) )
+                if ( const AdventurePropState* const pPart = findNearest( position, rules._reach, any ) )
                 {
-                    removeProp( *pPart );
                     _fusedKind = pPart->_kind;
                     _bFused    = SW_TRUE;
                     report( *pPart, AdventureRelicResult::Fused );
+                    removeProp( useResult._propID ); // 여기부터 pPart 는 없다
                 }
                 break;
             }
@@ -433,7 +503,7 @@ namespace sw
     {
         for ( AdventurePropState& prop : _listProp )
         {
-            const bool bStill = prop._bGone == SW_TRUE || prop._id == _recallProp || prop._listTrail.empty() ||
+            const bool bStill = prop._id == _recallProp || prop._listTrail.empty() ||
                                 AdventureRelicStateInternal::isWithin( prop._position, prop._listTrail.back(), kTrailSpacing );
             if ( bStill )
                 continue;
@@ -447,13 +517,6 @@ namespace sw
         AdventureRelicStepResult tick;
         (void)_surfRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 isActive 로 본다
         (void)_raceRemaining.update( GameSeconds{ deltaTime } );
-        if ( _bAscending == SW_TRUE && AdventureRelicStateInternal::isWithin( position, _ascendAnchor, rules._reach ) == false )
-            _bAscending = SW_FALSE; // 천장 밖으로 걸어 나가면 떨어진다
-        const float32 target = _bAscending == SW_TRUE ? rules._ascendHeight : 0.0f;
-        const float32 step   = rules._ascendSpeed * deltaTime;
-        _altitude            = MathUtil::clamp( target, _altitude - step, _altitude + step );
-        const bool bOnTop    = _bAscending == SW_TRUE && _altitude >= rules._ascendHeight;
-        _bHigh               = bOnTop ? SW_TRUE : SW_FALSE;
         if ( _frozenProp.empty() == false )
         {
             (void)_stasisRemaining.update( GameSeconds{ deltaTime } );
@@ -473,7 +536,7 @@ namespace sw
         for ( AdventurePropState& prop : _listProp )
         {
             const float32 speedSquared = prop._velocity._x * prop._velocity._x + prop._velocity._y * prop._velocity._y;
-            const bool    bMoving      = prop._bGone == SW_FALSE && prop._id != _frozenProp && speedSquared > kStillSpeed * kStillSpeed;
+            const bool    bMoving      = prop._id != _frozenProp && speedSquared > kStillSpeed * kStillSpeed;
             if ( bMoving == false )
             {
                 prop._velocity = float2{ 0.0f, 0.0f };
@@ -570,13 +633,9 @@ namespace sw
     {
         if ( countPillar() >= kMaxPillarCount )
         {
-            for ( AdventurePropState& prop : _listProp )
-            {
-                if ( prop._kind != AdventurePropKind::Ice || prop._bGone == SW_TRUE )
-                    continue;
-                removeProp( prop );
-                break;
-            }
+            // 가장 오래된 것이 앞에 있다
+            if ( const AdventurePropState* const pOldest = VectorUtil::findBy<&AdventurePropState::_kind>( _listProp, AdventurePropKind::Ice ) )
+                removeProp( pOldest->_id );
         }
         ++_pillarSerial;
         _listProp.push_back( AdventureRelicStateInternal::makeProp( AdventureRelicStateInternal::makeSerialID( "pillar", _pillarSerial ), AdventurePropKind::Ice, point ) );
@@ -587,13 +646,13 @@ namespace sw
         const bool bPlayerOn = AdventureRelicStateInternal::isWithin( playerPosition, plate._position, plate._radius );
         if ( plate._bHigh )
             return bPlayerOn && _bHigh == SW_TRUE;
-        const bool bStoneStanding = _mask == AdventureMask::Stone && _bHigh == SW_FALSE;
+        const bool bStoneStanding = _mask == AdventureMask::Stone && _altitude <= 0.0f; // 떠 있거나 올라서 있으면 누르지 않는다
         if ( bPlayerOn && bStoneStanding )
             return true;
         for ( const AdventurePropState& prop : _listProp )
         {
             // 손에 든 것은 아직 내려놓지 않았다.
-            const bool bResting = prop._bGone == SW_FALSE && prop._kind != AdventurePropKind::Ceiling && prop._id != _heldProp &&
+            const bool bResting = prop._kind != AdventurePropKind::Ceiling && prop._id != _heldProp &&
                                   AdventureRelicStateInternal::isWithin( prop._position, plate._position, plate._radius );
             if ( bResting )
                 return true;
@@ -614,11 +673,11 @@ namespace sw
 
     bool AdventureRelicState::isBlocked( const float2& from, const float2& to ) const
     {
-        if ( _bHigh == SW_TRUE )
+        if ( _bHigh == SW_TRUE || _altitude >= kPropTopHeight )
             return false;
         for ( const AdventurePropState& prop : _listProp )
         {
-            const bool bSolid  = prop._bGone == SW_FALSE && ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice );
+            const bool bSolid  = AdventureRelicStateInternal::isSolid( prop._kind );
             const bool bRidden = isRiding() && ( prop._id == _ridingProp || prop._root == _ridingProp );
             if ( bSolid == false || bRidden )
                 continue;
@@ -665,24 +724,12 @@ namespace sw
         return 0;
     }
 
-    int32 AdventureRelicState::countBroken() const
-    {
-        int32 count = 0;
-        for ( const AdventurePropState& prop : _listProp )
-        {
-            const bool bBroken = prop._bGone == SW_TRUE && ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice );
-            if ( bBroken )
-                ++count;
-        }
-        return count;
-    }
-
     int32 AdventureRelicState::countPillar() const
     {
         int32 count = 0;
         for ( const AdventurePropState& prop : _listProp )
         {
-            if ( prop._bGone == SW_FALSE && prop._kind == AdventurePropKind::Ice )
+            if ( prop._kind == AdventurePropKind::Ice )
                 ++count;
         }
         return count;

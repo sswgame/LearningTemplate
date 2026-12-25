@@ -6,7 +6,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/zone_sea.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.zone_sea" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/zone_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:4fdc206380022a482c79074b12ea9e11"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.place Walker 28 -0.5 0"/>
 	<WaitUntil watch="Character.MovementMode" target="Walker" is="Swimming" timeoutFrames="120"/> <!-- 바다에 들어 헤엄친다 -->

@@ -11,6 +11,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -129,7 +130,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", listDomainFile, sw::ScanDepth::Recursive ) );
         listFile.insert( listFile.end(), listDomainFile.begin(), listDomainFile.end() );
     }
-    const sw::AssetIdentityRules& rules = sw::AssetIdentityRules::getProjectRules();
+    const sw::AssetIdentityRules& rules = sw::AssetIdentityProjectRules::get();
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : listFile )
     {
@@ -285,6 +286,9 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "translation": [1, 2] } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation" );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "nope" } ] })" ) );
+    SW_EXPECT_LOG( "ModelImportConfig.KeyFrameStripNeedsACL" ); // raw 는 키프레임을 빼지 않는다
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "raw", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
+    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "animationCodec": "acl", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.EntryNeedsNumbersTriangle" );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })" ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
@@ -395,7 +399,8 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
         { "lods", "ModelImportRule::makeLODHashText" }, { "translation", kSource }, { "_recenter", kSource }, { "clips", kAnimation }, { "_animationCodec", kAnimation },
         { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
         { "_bodySurface", kAnimation }, { "_bodySurfaceDistance", kAnimation }, { "_bImportAnimations", kAnimation }, { "_bImportAttachments", kAnimation },
-        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation },
+        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation }, { "_animationKeyFrameStripThreshold", kAnimation },
+        { "_animationCurveTolerance", kAnimation },
     };
     constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
     constexpr DigestFieldRow kArrFracture[] = {

@@ -59,7 +59,7 @@ namespace sw
         BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessSettings::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
         ContactShadow,        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
         GBufferCustomData,    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
-        SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 정점 단계가 읽는다
+        SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 지면 · 지형은 정점 단계, 물은 픽셀 단계가 읽는다
         LocalShadowMap,       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
         ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessSettings::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
         VelocityNeighborMax,  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
@@ -220,6 +220,8 @@ namespace sw
         FogVolumeParams,
         FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
         SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
+        WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
+        WaterRippleControl,    ///< 물 잔물결 층의 상태 텍스처 번호 · 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
@@ -875,6 +877,8 @@ namespace sw
             {                 EngineConstant::FogVolumeParams,                   { "g_FogVolumeParams", EngineConstantBuffer::Pass }},
             {               EngineConstant::FogVolumeTemporal,                 { "g_FogVolumeTemporal", EngineConstantBuffer::Pass }},
             {             EngineConstant::SurfaceDeformParams,              { "g_SurfaceDeformParams", EngineConstantBuffer::Frame }},
+            {               EngineConstant::WaterRippleParams,                { "g_WaterRippleParams", EngineConstantBuffer::Frame }},
+            {              EngineConstant::WaterRippleControl,               { "g_WaterRippleControl", EngineConstantBuffer::Frame }},
             {           EngineConstant::MaterialGlobalWeather,            { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
             {              EngineConstant::MaterialGlobalRain,               { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
             {       EngineConstant::MaterialGlobalEnvironment,        { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
@@ -1096,6 +1100,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::WaterRippleRootConstants ), "engine/shaders/water/water_ripple_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy

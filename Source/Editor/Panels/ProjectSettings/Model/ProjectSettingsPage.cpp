@@ -100,7 +100,7 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        writer.capture( _entry._absolutePath );
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 읽기 앞이다 — 읽지 못해도 저장은 문서(`_document` · `_tableDocument`)가 막는다
         if ( _entry.isTable() )
         {
             const expected<void> opened = _tableDocument.open( _entry._absolutePath );
@@ -128,7 +128,7 @@ namespace sw::editor
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
+        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -151,7 +151,7 @@ namespace sw::editor
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
     {
-        writer.capture( _entry._absolutePath ); // 디스크에서 다시 읽는다
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 디스크에서 다시 읽기 앞이다
         if ( _entry.isTable() )
         {
             const expected<void> reverted = _tableDocument.revert();

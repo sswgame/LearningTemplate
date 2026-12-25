@@ -697,7 +697,7 @@ namespace sw
                     for ( uint32 index = 0; index < kind.getSettingCount(); ++index )
                     {
                         const MaterialGraphSettingInfo& setting = kind.getSetting( index );
-                        if ( setting._type == MaterialGraphValueKind::String )
+                        if ( setting._type == MaterialGraphValueKind::String || setting._type == MaterialGraphValueKind::Asset )
                             continue;
                         Value        value;
                         const string text = readSettingText( kind, node, setting._name );
@@ -920,13 +920,19 @@ namespace sw
                     else
                     {
                         const string function = readSettingText( kind, node, "Function" );
-                        const string file     = readSettingText( kind, node, "File" );
                         if ( isNameAvailable( function ) == false )
                         {
                             report( scope, node._name, "BadCustom", "Function must be an identifier that is not an HLSL word and does not start with sw_custom_" );
                             return;
                         }
-                        string fileText;
+                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( readSettingText( kind, node, "File" ) );
+                        if ( target.has_value() == false )
+                        {
+                            reportFormat( scope, node._name, "BadCustom", "File '%#' is %#", target.error().detail(), target.error().message() );
+                            return;
+                        }
+                        const string& file = target->_path; // 아래는 모두 푼 경로만 쓴다 — 적힌 글(`guid:`)이 섞이면 생성물의 `// File` 줄과 해시가 갈린다
+                        string        fileText;
                         if ( pasteFile( file, node, scope, fileText ) == false )
                             return;
                         if ( hasFunctionCall( fileText, function ) == false )

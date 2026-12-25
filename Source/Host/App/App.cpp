@@ -207,9 +207,9 @@ namespace sw
         /**
          * @brief 배속이 1 을 넘는 프레임의 남은 게임 걸음을 돌립니다. 마지막 걸음의 씬 틱 · 렌더는 부른 쪽의 `Engine::update` 가 합니다.
          * @param step `FrameClock::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
-         * @return 마지막 걸음입니다.
+         * @return 마지막 걸음입니다. 걸음 처리기가 앞 걸음 뒤에서 프레임을 닫았으면 비어 있습니다(돈 걸음의 씬 틱이 이미 끝났다).
          */
-        [[nodiscard]] FrameTime runExtraGameSteps( FrameTime step );
+        [[nodiscard]] optional<FrameTime> runExtraGameSteps( FrameTime step );
         /**
          * @brief 지난 걸음의 패킷을 소켓에 실은 뒤 결정적 실행의 시계를 한 걸음 밉니다(`DeterministicRunSubsystem::advanceFrameClock`).
          * @return 프레임 장벽(여러 프로세스 실행)에서 다른 프로세스가 같은 시각을 아직 끝내지 않았으면 false 입니다. 걸음을 돌지 않고 다시 부릅니다.
@@ -532,7 +532,8 @@ namespace sw
         FramePacingInputs            inputs;
         const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
-        inputs._bListenHost                          = NetSessionSubsystem::findListening() != nullptr;
+        const NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        inputs._bListenHost                          = pNetSession != nullptr && pNetSession->isListening();
         inputs._bMinimized                           = _pWindow->isMinimized();
         inputs._bFocused                             = _pWindow->hasFocus();
         inputs._bEditorQuiet                         = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
@@ -597,8 +598,12 @@ namespace sw
         const ModuleFrameState& frameState = getHostLoop()->getFrameState();
         const SceneTick         sceneTick  = frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
         // 씬 틱이 선(에디터 일시정지) 프레임은 걸음을 늘리지 않는다.
-        const FrameTime lastStep = sceneTick == SceneTick::Run ? runExtraGameSteps( frameTime ) : frameTime;
-        _launch.getEngine().update( lastStep._deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, sceneTick );
+        const optional<FrameTime> lastStep = sceneTick == SceneTick::Run ? runExtraGameSteps( frameTime ) : optional<FrameTime>{ frameTime };
+        // 걸음 처리기가 닫은 프레임은 돈 걸음의 씬 틱이 끝났다 — 다시 틱하면 조건이 선 걸음보다 한 걸음 더 간다.
+        if ( lastStep.has_value() )
+            _launch.getEngine().update( lastStep->_deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, sceneTick );
+        else
+            _launch.getEngine().update( GameSeconds{}, getHostLoop()->getViews(), _sceneViewCameraProvider, SceneTick::Done );
         getHostLoop()->endHostModuleFrame();
 
         // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
@@ -621,7 +626,7 @@ namespace sw
         return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
     }
 
-    FrameTime App::runExtraGameSteps( FrameTime step )
+    optional<FrameTime> App::runExtraGameSteps( FrameTime step )
     {
         /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
         struct GameStepHost
@@ -629,9 +634,9 @@ namespace sw
             Engine&       _engine;
             GameHostLoop& _hostLoop;
 
-            bool    isQuitRequested() const { return _engine.isQuitRequested(); }
-            float32 getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
-            void    advanceGameStep( GameSeconds deltaTime ) { _engine.advanceGameStep( deltaTime ); }
+            bool         isQuitRequested() const { return _engine.isQuitRequested(); }
+            float32      getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
+            GameStepFlow advanceGameStep( GameSeconds deltaTime ) { return _engine.advanceGameStep( deltaTime ); }
             // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
             // 프레임 장벽이 있으면 걸음마다 남을 기다린다 — 건너뛰면 프로세스마다 걸음 수가 갈린다. 조정자가 연결을 끊으면 장벽이 실행을 끝낸다.
             void advanceStepClock()

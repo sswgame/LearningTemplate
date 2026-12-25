@@ -18,16 +18,18 @@
 namespace sw
 {
     /**
-     * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는가입니다. 등록 매크로(`SW_AUTOMATION_WATCH` 계열 · `SW_AUTOMATION_STEP`)의 마지막 인자(`Simulation` · `Render`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
-     * @details `<WaitUntil>` 은 `Simulation` 감시 값을 그리지 않는 프레임(`FrameSkipSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 감시 값만 그리며 기다린다.
+     * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는가입니다. 등록 매크로(`SW_AUTOMATION_WATCH` 계열 · `SW_AUTOMATION_STEP`)의 마지막 인자(`Simulation` · `HostFrame` · `Render`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
+     * @details `<WaitUntil>` 은 `Simulation` · `HostFrame` 감시 값을 그리지 않는 프레임(`FrameSkipSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 감시 값만 그리며 기다린다.
      *          뒤에 `Render` 단계가 있어도 그리며 기다린다(`AutomationRunner::canWaitWithoutDrawing`).
      *          그리지 않는 프레임에도 게임 스레드 프레임(입력 · 씬 틱 · UI 레이아웃 · ImGui 프레임 · 패킷 짓기의 LOD · 그려진 화면비)은 그대로 돈다. 렌더 스레드가 패스를 기록하거나 GPU 가 돌아야
      *          바뀌는 것(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기 · 화면과 창 캡처 · 뷰포트 고르기)을 읽으면 `Render` 다. 애매하면 `Render` 로 둔다.
+     *          런타임 UI 갱신 · 패킷 짓기처럼 호스트 프레임마다 한 번 도는 것이 바꾸는 값은 `HostFrame` 이다. 한 프레임에 게임 걸음을 여럿 묶어도 값이 빨리 서지 않아 그 대기에는 배속을 걸지 않는다.
      *          언리얼 Automation 의 latent command 는 모두 그리는 틱에서 돌고 Gauntlet · 기능 테스트는 `-nullrhi` 로 통째로 그리지 않는다. 여기서는 등록마다 고른다.
      */
     enum class AutomationReadSource : uint8
     {
         Simulation, ///< 게임 상태 · 컴포넌트 값 · 이벤트 · 입력 · 바깥 일(파일 · 프로세스)
+        HostFrame,  ///< 호스트 프레임마다 한 번 도는 런타임 UI · 패킷 짓기가 바꾸는 값(그리지 않아도 바뀐다)
         Render,     ///< 렌더 스레드 · GPU 가 낸 것(그린 화면 포함)
     };
 
@@ -210,7 +212,7 @@ namespace sw
  * @brief 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자, @p pName 은 시나리오가 쓰는 이름입니다.
  * @details 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에 둔다. 배포 구성은 EngineDev 를 짓지 않아 이 헤더를 include 하는 TU 가 컴파일되지 않는다.
  *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/scenario/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
- *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationReadSource` — 감시 매크로 모두의 마지막 인자).
+ *          @p source 는 `Simulation` · `HostFrame` · `Render` 낱말이다(`AutomationReadSource` —감시 매크로 모두의 마지막 인자).
  */
 #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source )                                               \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WATCH" );                                                        \

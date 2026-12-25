@@ -109,6 +109,18 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /** @brief 0 초부터 끝 시각 @p lastTime 까지를 @p intervalCount 구간으로 나눈 표본 @p sampleIndex 의 시각입니다. 마지막 표본은 끝 시각 그대로다 — 곱하고 나누면 1 ulp 짧아질 수 있고, 그러면 계단 채널이 마지막 키의 값을 놓친다. */
+            static float32 computeSampleTime( float32 lastTime, uint32 sampleIndex, uint32 intervalCount )
+            {
+                return sampleIndex >= intervalCount ? lastTime : lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount );
+            }
+
+            /** @brief 계단 곡선에서 새 값 키 @p time 바로 앞에 앞 값을 붙들어 두는 키의 시각입니다. 간격은 0.1 ms 이고, 긴 클립에서는 float32 간격보다 넓게 시각의 백만분의 일이다. */
+            static float32 computeStepHoldTime( float32 time )
+            {
+                return time - MathUtil::max( MathUtil::kLooseEpsilon, time * MathUtil::kEpsilon );
+            }
         };
     } // namespace
 
@@ -285,7 +297,7 @@ namespace sw::editor
         outRawClip._listSample.resize( static_cast<size_t>( outRawClip._sampleCount ) * boneCount );
         for ( uint32 sampleIndex = 0; sampleIndex < outRawClip._sampleCount; ++sampleIndex )
         {
-            const float32 time = intervalCount > 0 ? duration * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount ) : 0.0f;
+            const float32 time = ModelImportAnimationInternal::computeSampleTime( duration, sampleIndex, intervalCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
                 BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( sampleJoint( listChannel[boneIndex], listRest[boneIndex], time ) );
@@ -336,7 +348,7 @@ namespace sw::editor
                 }
                 for ( uint32 sampleIndex = 0; sampleIndex <= *intervalCount; ++sampleIndex )
                 {
-                    listTime.push_back( lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( *intervalCount ) );
+                    listTime.push_back( ModelImportAnimationInternal::computeSampleTime( lastTime, sampleIndex, *intervalCount ) );
                 }
             }
             // 곡선을 낼 타깃(이름이 처음 나온 것)을 먼저 정하고 시각마다 채널을 한 번 평가해 곡선마다 나눠 넣는다. 타깃마다 평가하면 키 수 × 타깃 수 × 타깃 수다.
@@ -354,6 +366,9 @@ namespace sw::editor
             }
             if ( listTarget.empty() )
                 continue;
+            // 계단 채널은 다음 키까지 값을 지킨다. 런타임 곡선(`AnimationClipCurve::evaluate`)은 키 사이를 선형으로 잇기 때문에, 값이 바뀌기 바로 앞에 앞 값을 한 번 더 적어 계단을 만든다.
+            // 같은 시각에 적으면 그 시각의 값이 앞 값이라, 끝 시각에 멈추는 재생(`LoopMode::Once`)이 마지막 값을 내지 못한다.
+            const bool      bStep = data._interpolation == cgltf_interpolation_type_step;
             vector<float32> listValue( targetCount );
             for ( const float32 time : listTime )
             {
@@ -366,7 +381,12 @@ namespace sw::editor
                 }
                 for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
                 {
-                    outListCurve[firstCurve + curveIndex]._listKey.push_back( AnimationClipCurveKey{ time, listValue[listTarget[curveIndex]] } );
+                    vector<AnimationClipCurveKey>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
+                    const float32                  value           = listValue[listTarget[curveIndex]];
+                    const bool                     bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
+                    if ( bStepToNewValue )
+                        listKey.push_back( AnimationClipCurveKey{ MathUtil::max( listKey.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), listKey.back()._value } );
+                    listKey.push_back( AnimationClipCurveKey{ time, value } );
                 }
             }
         }

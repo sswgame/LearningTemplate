@@ -2,6 +2,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
@@ -379,6 +382,75 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     sw::SeaVoyageSnapshot shortHull = snapshot;
     shortHull._enemy._listSection.clear();
     SW_EXPECT_FALSE( client.applySnapshot( shortHull ) );
+}
+
+/**
+ * @brief [SeaVoyageSimulationTest] 판 상태를 쓰고 같은 카탈로그로 연 판에 읽으면 날던 포탄 · 침수 · 해도 · 금화 · 산 강화가 이어져 원본과 같이 굴러간다.
+ *        결함: 디렉터가 상태 머리만 써 저장 · 리플레이 뒤 새 판이 됐다. 카탈로그와 맞지 않는 상태는 거절한다
+ */
+SW_TEST_CASE( SeaVoyageSimulationTest, StateRoundTripResumesTheVoyage )
+{
+    sw::SeaShipDef    ship;
+    sw::SeaSiteDef    port;
+    sw::SeaIslandDef  island; // 닻이 닿는 얕은 바다
+    sw::SeaUpgradeDef guns;
+    island._x          = 20.0f;
+    island._radius     = 10.0f;
+    guns._cost         = 80;
+    guns._cannonDamage = 0.1f;
+    sw::SeaVoyageSimulation original;
+    original.initialize( ship, ship, { port }, { island }, { guns } );
+    original.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaVoyageSnapshot snapshot;
+    original.makeSnapshot( snapshot );
+    snapshot._gold = 100;
+    SW_REQUIRE_TRUE( original.applySnapshot( snapshot ) );
+    original.setAnchorDown( true );
+    sw::SeaVoyageCommand upgrade;
+    upgrade._bUpgrade = SW_TRUE;
+    original.step( upgrade, SeaVoyageCatalogTestInternal::kStep );
+    SW_REQUIRE_TRUE( original.getUpgradeCount() == 1 );
+    // 현측에 적을 두고 포를 쏜 직후 — 포탄이 날고 있다.
+    original.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( -20.0f, 0.0f ) );
+    sw::SeaVoyageCommand fire;
+    fire._bFire = SW_TRUE;
+    original.step( fire, SeaVoyageCatalogTestInternal::kStep );
+    SW_REQUIRE_TRUE( original.getBalls().empty() == false );
+
+    sw::Archive written;
+    {
+        sw::StateIO io( written );
+        io.reflected( original );
+        SW_REQUIRE_TRUE( io.isOk() );
+    }
+    const auto readInto = [&written]( sw::SeaVoyageSimulation& inoutSimulation )
+    {
+        sw::Archive reading( written.getData(), written.getSize() );
+        sw::StateIO io( reading );
+        io.reflected( inoutSimulation );
+        return io.isOk() && inoutSimulation.acceptReadState();
+    };
+
+    sw::SeaVoyageSimulation restored;
+    restored.initialize( ship, ship, { port }, { island }, { guns } );
+    SW_REQUIRE_TRUE( readInto( restored ) );
+    SW_EXPECT_TRUE( restored.getGold() == 20 );
+    SW_EXPECT_TRUE( restored.getUpgradeCount() == 1 );
+    SW_EXPECT_TRUE( restored.getChartedCount() == original.getChartedCount() );
+    SW_EXPECT_TRUE( restored.getBalls().size() == original.getBalls().size() );
+    SW_EXPECT_TRUE( restored.getShip( sw::SeaVoyageSimulation::kPlayerShip )._damageBonus == guns._cannonDamage ); // 싣지 않고 산 수에서 다시 세운다
+
+    SeaVoyageCatalogTestInternal::run( original, fire, 30 );
+    SeaVoyageCatalogTestInternal::run( restored, fire, 30 );
+    SW_EXPECT_TRUE( original.getHitCount() > 0 );
+    SW_EXPECT_TRUE( restored.getHitCount() == original.getHitCount() );
+    SW_EXPECT_TRUE( restored.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() == original.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() );
+    SW_EXPECT_TRUE( restored.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeFlood() == original.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeFlood() );
+
+    // 지점 · 강화가 없는 판에는 이 상태가 맞지 않는다(해도 칸 수 · 산 강화 수).
+    sw::SeaVoyageSimulation other;
+    other.initialize( ship, ship, {} );
+    SW_EXPECT_FALSE( readInto( other ) );
 }
 
 /**

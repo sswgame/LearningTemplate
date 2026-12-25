@@ -29,8 +29,8 @@ namespace sw::editor
         if ( ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
             return false;
         scene.setSceneSettings( sceneSettings );
-        transaction.push( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
-                          SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
+        transaction.pushSceneStep( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
+                                   SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
         EditorTransaction::markActiveSceneUnsaved();
         return true;
     }

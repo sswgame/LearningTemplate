@@ -17,9 +17,9 @@ namespace sw
         static const HealthStateMachine&   getHealth( const AdventureVitals& vitals ) { return test::ReflectedFieldRead::readReference<HealthStateMachine>( vitals, kHealthField ); }
         static const NeedSet&              getNeeds( const AdventureVitals& vitals ) { return test::ReflectedFieldRead::readReference<NeedSet>( vitals, kNeedsField ); }
         static const NeedCatalog&          getNeedCatalog( const AdventureVitals& vitals ) { return test::ReflectedFieldRead::readReference<NeedCatalog>( vitals, kCatalogField ); }
-        static float32                     getStamina( const AdventureVitals& vitals ) { return getNeeds( vitals ).getValue( "stamina" ); }
-        static float32                     getStaminaMax( const AdventureVitals& vitals ) { return getNeeds( vitals ).getMax( getNeedCatalog( vitals ), "stamina" ); }
-        static bool                        isExhausted( const AdventureVitals& vitals ) { return getNeeds( vitals ).isExhausted( "stamina" ); }
+        static float32                     getStamina( const AdventureVitals& vitals ) { return vitals.getStamina(); }
+        static float32                     getStaminaMax( const AdventureVitals& vitals ) { return vitals.getStaminaMax(); }
+        static bool                        isExhausted( const AdventureVitals& vitals ) { return vitals.isStaminaExhausted(); }
         static float32                     getMagic( const AdventureVitals& vitals ) { return getNeeds( vitals ).getValue( "magic" ); }
         static float32                     getMagicMax( const AdventureVitals& vitals ) { return getNeeds( vitals ).getMax( getNeedCatalog( vitals ), "magic" ); }
         /** @brief 수치 묶음을 직접 고칩니다(읽기 검사에 틀린 바이트를 만들 때 · 마력을 쓸 때). */

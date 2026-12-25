@@ -5,13 +5,13 @@
 
 #include "Editor/Viewport/EditorDebugHUDView.h"
 #include "Editor/Viewport/EditorViewportAssetPlacement.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportGizmo.h"
 #include "Editor/Viewport/EditorViewportGuides.h"
 #include "Editor/Viewport/EditorViewportOverlays.h"
 #include "Editor/Viewport/EditorViewportPicker.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

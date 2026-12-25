@@ -33,6 +33,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -216,6 +217,7 @@ namespace sw::editor
         , _queuedImport{}
         , _runningImport{}
         , _deferredFile{}
+        , _pendingCascade{}
         , _listOverwriteQuestion{}
         , _overwriteQuestionGeneration{ 0 }
         , _bImportInFlight{ SW_FALSE }
@@ -258,7 +260,7 @@ namespace sw::editor
         }
 
         const shared_ptr<AssetIdentityRules> pIdentityRules = make_shared<AssetIdentityRules>();
-        if ( pIdentityRules->load( ProcessRoots::get()._project ) )
+        if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, *pIdentityRules ) )
             _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
         FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다
@@ -339,6 +341,10 @@ namespace sw::editor
         {
             addPending( deferredPath );
         }
+        for ( const string& cascadePath : _pendingCascade )
+        {
+            addPending( cascadePath );
+        }
         appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
         _listOverwriteQuestion.clear();
         ++_overwriteQuestionGeneration;
@@ -357,6 +363,7 @@ namespace sw::editor
         _queuedImport.clear();
         _runningImport.clear();
         _deferredFile.clear();
+        _pendingCascade.clear();
         _bImportInFlight = SW_FALSE;
 
         _assetWatch.reset();
@@ -372,6 +379,12 @@ namespace sw::editor
         pollIdentityJob( false );
         // 감시 사건이 올린 변경 번호를 다음 갱신에서 색인에 반영한다(바뀐 파일만 다시 읽거나 전체 스캔).
         _pReferenceTracker->update( _contentChangeSerial, *this );
+        if ( _pendingCascade.empty() || _pReferenceTracker->getIndex().isReady() == false )
+            return;
+        for ( const string& relativePath : _pendingCascade.takeAll() )
+        {
+            reloadDependents( relativePath );
+        }
     }
 
     const EditorAssetIndex& AssetHotReloadSubsystem::getReferenceIndex() const
@@ -635,7 +648,7 @@ namespace sw::editor
         const EditorAssetIndex& index   = _pReferenceTracker->getIndex();
         if ( index.isReady() == false )
         {
-            SW_LOG_INFO_ID( "AssetHotReloadSubsystem.CascadeIndexNotReady", "Reference index is still scanning - assets that inline %# are not reloaded for this change", assetID.c_str() );
+            (void)_pendingCascade.add( relativePath ); // `update` 가 스캔 뒤에 돌린다
             return;
         }
         vector<string> listDependent;

@@ -14,12 +14,15 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
 {
+    struct AssetIdentityRules;
+
     /**
      * @struct AssetLayers
      * @brief 덮어쓰기 층의 이름 규칙입니다. 층 목록 자체는 기록(`AssetComposition::setLayers`)이 든다.
@@ -86,6 +89,16 @@ namespace sw
         void setInheritanceMaxDepth( uint32 maxDepth );
         /** @brief 데이터 상속 사슬의 깊이 상한 사본입니다. 아직 뜨지 않았으면 없음이고, 읽는 쪽은 오류로 진다(`DataInheritance.NoDepthLimit`). */
         [[nodiscard]] optional<uint32> findInheritanceMaxDepth() const;
+        /**
+         * @brief 저장이 쓰는 정체성 규칙의 사본을 둡니다. 소스 트리 기동이 규칙 파일을 읽은 직후 한 번 넣는다(`EngineDefaultAssetsSubsystem`).
+         * @details 규칙 파일은 에셋 층이 읽고(`AssetIdentityProjectRules`) 이 층은 설정을 모른다. 깊이 상한(`setInheritanceMaxDepth`)과 같은 길이다.
+         */
+        void setIdentityRules( const AssetIdentityRules& rules );
+        /**
+         * @brief 글 @p text 를 디스크 @p absPath 에 씁니다. 새 파일은 새 GUID 의 `.meta` 를 함께 받는다(`AssetIdentityRules::writeAssetText`).
+         * @return 쓰지 못했거나 규칙이 없으면(패키지 · 기동 전) 오류를 남기고 false 입니다. 정체성 없이 쓰지 않는다.
+         */
+        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view text ) const;
         /** @brief 읽기를 시작합니다. 태그 · 층 · 교체 표를 보기 전에 부르고, 받은 값을 기록 함수에 넘깁니다. */
         [[nodiscard]] AssetReadGeneration beginRead() const;
         /**
@@ -123,7 +136,7 @@ namespace sw
         [[nodiscard]] bool isDigestMismatch( const AssetDigestEntry& entry ) const;
         /** @brief @p assetID 를 덮어쓰기 층을 얹어 합성했으면 true 입니다(저장이 층 값을 원본에 박지 않게 묻는다). */
         [[nodiscard]] bool isLayered( string_view assetID ) const;
-        /** @brief 기록을 모두 지웁니다(테스트). */
+        /** @brief 기록을 모두 지웁니다(테스트). 층 목록 · 깊이 상한 · 정체성 규칙은 그대로다. */
         void clear();
         /**
          * @brief 도메인 @p domain 아래 에셋(`<domain>/…`)의 기록 · 다시 읽기 의존 · 다시 읽을 목록을 지웁니다. 붙인 디스크 도메인을 뗄 때 `AssetPaths::unmountDiskDomain` 이 부른다.

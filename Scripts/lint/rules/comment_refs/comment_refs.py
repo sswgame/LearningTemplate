@@ -17,20 +17,22 @@ Scripts/lint/rules/comment_refs/comment_refs.py
 
 from __future__ import annotations
 
+import bisect
 import io
 import re
 import tokenize
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import AbstractSet, Callable, Iterable, Mapping
 
 from common import cpp_text
 from common.content_roots import SOURCE, get_content_layout
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
+from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, list_repo_files
+from lint.lint_scope import LintScope, get_repo_digest, list_repo_files
 
 LAYOUT = get_content_layout(get_project_root())
 CLAIM_ROOTS = ("Source/", "Test/", "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
@@ -156,6 +158,29 @@ def fold_tokens(path: str, facts: dict) -> list[str]:
     return list_token
 
 
+def _make_path_index(list_alias: Iterable[str], set_claim: AbstractSet[str]) -> Callable[[str], bool]:
+    """
+    가리킨 경로가 저장소 경로(와 그 별칭)의 마디 경계 토막인지 묻는 함수. `Engine/Data` 는 `Source/Engine/Data/<이름>.h` 에 있고, 파일은 확장자 없이 줄기로도 가리킨다.
+    가리킨 경로(@p set_claim)의 첫 마디로 시작하는 꼬리만 모아 정렬하고 앞머리를 이분 탐색한다. 경로마다 모든 토막을 집합에 넣던 때는(약 90 만 개) 커밋마다 약 1 초였다.
+    """
+    set_head = {claim.partition("/")[0] for claim in set_claim}
+    if not set_head:
+        return lambda name: False
+    blob = "\n" + "\n".join(list_alias) + "\n"
+    head_pattern = re.compile(r"(?<=[\n/])(?:" + "|".join(map(re.escape, sorted(set_head))) + ")/")
+    list_tail = sorted(blob[match.start():blob.index("\n", match.end())] for match in head_pattern.finditer(blob))
+
+    def has_path(name: str) -> bool:
+        # 꼬리 자신 · 꼬리의 폴더 앞머리(`이름/`) · 확장자를 뗀 줄기(`이름.` — 첫 `.` 앞이라 점 없는 이름만)
+        for prefix in (name, name + "/", *([name + "."] if "." not in name else [])):
+            index = bisect.bisect_left(list_tail, prefix)
+            if index < len(list_tail) and (list_tail[index] == name if prefix == name else list_tail[index].startswith(prefix)):
+                return True
+        return False
+
+    return has_path
+
+
 def find_missing(list_token: Iterable[str], list_repo: Iterable[str]) -> list[tuple[str, int, str, str, str]]:
     """저장소에 없는 가리킴 (파일, 줄, 종류, owner, 이름)."""
     map_known: dict[str, set[str]] = {"word": set(), "type": set(), "enum": set()}
@@ -166,22 +191,19 @@ def find_missing(list_token: Iterable[str], list_repo: Iterable[str]) -> list[tu
             list_claim.append((row[1], int(row[2]), row[3], row[4], row[5]))
         else:
             map_known[row[0]].add(row[1])
-    set_suffix: set[str] = set()   # 파일 · 폴더의 마디 경계 꼬리 — `Engine/Data` 는 `Source/Engine/Data/<이름>.h` 에 있다
+    list_alias: list[str] = []   # 저장소 경로와 그 별칭(콘텐츠 id)
     for path in list_repo:
         map_known["word"].update(WORD_PATTERN.findall(path))
         list_path = [path]
         if (asset_id := LAYOUT.find_asset_id(path)) is not None:
             list_path.append(asset_id)   # 주석은 디스크 경로뿐 아니라 에셋 id 로도 가리킨다
         for alias in list_path:
-            list_part = alias.split("/")
-            for start in range(len(list_part)):
-                for end in range(start + 1, len(list_part) + 1):
-                    set_suffix.add("/".join(list_part[start:end]))
-                set_suffix.add("/".join(list_part[start:]).split(".")[0])   # 확장자 없이 파일 줄기로 가리킨다
+            list_alias.append(alias)
+    has_path = _make_path_index(list_alias, {claim[4] for claim in list_claim if claim[2] == "path"})
 
     def is_missing(kind: str, owner: str, name: str) -> bool:
         if kind == "path":
-            return name not in set_suffix
+            return not has_path(name)
         if kind == "name":
             return name not in map_known["word"]
         if owner != "sw" and owner not in map_known["type"]:
@@ -208,6 +230,7 @@ class CommentRefsRule(LintRule):
     group = "참조"
     blocks = "주석의 백틱이 가리키는데 저장소에 없는 이름 · 경로"
     why_not_type = "주석 글이 가리키는 것은 컴파일러가 보지 않는다"
+    result_inputs = (CONTENT_FOLDERS_FILE,)   # `LAYOUT` 이 에셋 id 를 이 표로 낸다. 표의 주인은 assets 규칙이라 `inputs` 가 아니라 판에만 넣는다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""
@@ -216,7 +239,10 @@ class CommentRefsRule(LintRule):
         list_repo = list_repo_files(self.root)
         facts = open_facts(self.root, self.id, [__file__, cpp_text.__file__], [path for path in list_repo if _is_vocabulary_path(path)],
                            extract_facts, errors="ignore", contribute=fold_tokens)
-        list_missing = find_missing(facts.summary, list_repo)
+
+        # 낱말 · 가리킴 토큰과 파일 목록이 그대로면(낱말을 더하거나 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
+        list_missing = self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))
+        # git 의 무시 목록(`.gitignore` 여럿 · `info/exclude` · 전역 설정)은 지문으로 다 담을 수 없어 기억 밖에서 늘 묻는다. 없는 경로가 없으면 git 을 띄우지 않는다.
         set_ignored = _list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
         return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
                 f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"

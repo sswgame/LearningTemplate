@@ -90,6 +90,8 @@ namespace sw
             _mapInFlight.clear();
             _mapSerialByRequest.clear();
             _mapInFlightCount.clear();
+            // 주체는 연결 핸들에 묶인다. 다시 켠 전송은 핸들을 처음부터 다시 내므로, 남겨 두면 새 연결이 주체를 정하기도 전에 옛 계정으로 처리기에 닿는다.
+            _mapPrincipal.clear();
             _mapIdempotency.clear();
             _mapOwnerUsage.clear();
             _idempotencyBodyBytes = 0;

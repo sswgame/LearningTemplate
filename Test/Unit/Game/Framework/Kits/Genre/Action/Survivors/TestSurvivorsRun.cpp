@@ -88,17 +88,98 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
 
     SW_EXPECT_EQUAL( 1, run.getKillCount() );
     SW_EXPECT_EQUAL( 0, run.getGemCount() );
+    SW_EXPECT_EQUAL( 1, run.getCollectedGemCount() );
     SW_EXPECT_EQUAL( 2, run.getLevel() );
     SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
 
     SurvivorsRun restored;
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_EQUAL( 0, restored.getCollectedGemCount() ); // 그림용 값이라 상태에 싣지 않는다 — 뷰는 늘어난 만큼만 읽는다
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::LevelUp );
     SW_EXPECT_EQUAL( 2, restored.getLevel() );
     SW_EXPECT_EQUAL( run.getChoices().size(), restored.getChoices().size() );
 
     SW_REQUIRE_TRUE( restored.choose( catalog, rules, 0 ) );
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
+}
+
+/**
+ * @brief [SurvivorsRunTest] 보석 상한을 넘겨도 경험치 합이 줄지 않는다
+ */
+SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._maxEnemyCount = 2;
+    rules._magnetRadius  = 0.0f;
+    rules._xpBase        = 1000.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( int32 kill = 1; kill <= 4; ++kill )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+        run.update( catalog, rules, 0.6f, float2{} );
+        SW_REQUIRE_EQUAL( kill, run.getKillCount() );
+    }
+    SW_EXPECT_EQUAL( 2, run.getGemCount() );
+    int32 totalXP = 0;
+    for ( const SurvivorsGem& gem : run.getGems() )
+    {
+        totalXP += gem._xp;
+    }
+    SW_EXPECT_EQUAL( 4 * rules._gemXP, totalXP );
+}
+
+/**
+ * @brief [SurvivorsRunTest] `nearest` 무기는 가까운 적부터 `count` 마리를 친다
+ */
+SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
+{
+    constexpr const utf8* kFanXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="5" range="6" count="2"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kFanXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._magnetRadius  = 0.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( const float32 x : { 5.0f, 2.0f, 4.0f, 3.0f } )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ x, 0.0f }, false ) );
+    }
+    run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+    SW_REQUIRE_EQUAL( 2, run.getEnemyCount() );
+    for ( const SurvivorsEnemy& enemy : run.getEnemies() )
+    {
+        SW_EXPECT_TRUE( enemy._position._x > 3.5f );
+    }
+}
+
+/**
+ * @brief [SurvivorsRunTest] 지도를 긋지 못하면 판이 열리지 않고 준비 단계에서 다시 고를 수 있다
+ */
+SW_TEST_CASE( SurvivorsRunTest, RefusedMapLeavesThePreparationOpen )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules  = makeRules();
+    SurvivorsRules       broken = rules;
+    broken._columnCount         = 0;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    const size_t choiceCount = run.getChoices().size();
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_FALSE( run.choose( catalog, broken, SurvivorsRun::kStartSlot ) );
+    SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Prepare );
+    SW_EXPECT_EQUAL( choiceCount, run.getChoices().size() );
+    SW_EXPECT_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
 }
 
 SW_TEST_CASE( SurvivorsRunTest, WoundDeathAndPermanentUpgrade )

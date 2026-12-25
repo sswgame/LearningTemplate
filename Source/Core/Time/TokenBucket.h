@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -39,16 +40,21 @@ namespace sw
             return true;
         }
 
-        /** @brief @p count 개가 찰 때까지 남은 길이입니다(지금 있으면 0). 거절 응답의 "다시 해도 되는 때" 입니다. */
-        Duration computeWait( MonotonicNanoseconds now, int32 count = 1 ) const
+        /**
+         * @brief @p count 개가 찰 때까지 남은 길이입니다(지금 있으면 0). 거절 응답의 "다시 해도 되는 때" 입니다.
+         * @return 용량보다 큰 @p count 는 아무리 기다려도 차지 않으므로 비어 있습니다(`tryConsume` 도 늘 false 다).
+         */
+        [[nodiscard]] optional<Duration> computeWait( MonotonicNanoseconds now, int32 count = 1 ) const
         {
+            if ( count > _capacity )
+                return nullopt;
             const int32 tokenCount = computeTokenCount( now );
             if ( tokenCount >= count )
                 return Duration::zero();
-            const int64 missingCount = static_cast<int64>( count - tokenCount );
-            const int64 elapsedNs    = now > _lastRefill ? ( now - _lastRefill ).toNanoseconds() : 0;
-            const int64 intervalNs   = _refillInterval.toNanoseconds();
-            return Duration::fromNanoseconds( missingCount * intervalNs - elapsedNs % intervalNs );
+            const Duration missing = _refillInterval * static_cast<int64>( count - tokenCount );
+            if ( now <= _lastRefill ) // 기준보다 앞선 시각이다. 다음 토큰은 기준에서 한 간격 뒤에 찬다
+                return ( _lastRefill - now ) + missing;
+            return missing - Duration::fromNanoseconds( ( now - _lastRefill ).toNanoseconds() % _refillInterval.toNanoseconds() );
         }
 
         /** @brief 지금 쓸 수 있는 수입니다(버킷은 바꾸지 않는다). */
@@ -69,10 +75,9 @@ namespace sw
 
         void refill( MonotonicNanoseconds now )
         {
-            // 부르는 쪽이 먼저 잰 시각을 늦게 넘기면 기준보다 앞설 수 있다. 기준을 따라 내려 두지 않으면 그만큼 보충이 멈춘다.
-            if ( now < _lastRefill )
-                _lastRefill = now;
-            if ( now == _lastRefill )
+            // 부르는 쪽이 먼저 잰 시각을 늦게 넘기면 기준보다 앞설 수 있다. 그때는 채우지 않고 기준도 그대로 둔다.
+            // 기준을 따라 내리면 이미 채운 구간을 다음 호출이 한 번 더 채운다(단조 시각이라 기준이 앞서 있는 길이는 그 늦은 만큼뿐이다).
+            if ( now <= _lastRefill )
                 return;
             const int64 addedCount = computeAddedCount( now );
             if ( addedCount <= 0 )

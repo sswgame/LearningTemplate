@@ -232,7 +232,7 @@ SW_TEST_CASE( AnimationClipBytesTest, CorruptedACLBlobIsRefused )
 /** @brief [RawAnimationCodecBytesTest] 샘플 수 × 트랙 수 × 40 이 넘쳐 길이가 맞아 보이는 머리와 NaN 샘플율은 표본을 읽기 전에 거절한다 */
 SW_TEST_CASE( RawAnimationCodecBytesTest, WrappedLengthAndNonFiniteRateAreRefused )
 {
-    const RawAnimationCodec& codec = RawAnimationCodec::getInstance();
+    const RawAnimationCodec codec; // 상태 없는 코덱이라 그 자리에서 만든다
     Pose                     pose;
 
     vector<uint8> good = XTestUtil::makeRawBytes( 1, 30.0f, 1, 40 );

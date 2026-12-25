@@ -206,6 +206,57 @@ SW_TEST_CASE( NetSlotTableTest, ConnectionObjectLivesOnlyWhileTheSlotIsOpen )
     SW_EXPECT_EQUAL( 0, table.get( 3 )._connection->getPendingReliableCount() ); // 새 연결은 옛 연결의 신뢰 창을 잇지 않는다
 }
 
+/** @brief [NetSlotTableTest] 받은 메시지를 남기는 닫기는 연결 객체를 `release` 까지 들고, 그동안 슬롯은 살아 있지도 비어 있지도 않다 */
+SW_TEST_CASE( NetSlotTableTest, ClosingWithReceivedKeepsTheConnectionUntilRelease )
+{
+    NetSlotTable table;
+    table.reset( 2 );
+    table.open( 0, NetConnectionState::Connected );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    table.closeKeepingReceived( 0 );
+    SW_EXPECT_TRUE( table.get( 0 )._state == NetConnectionState::Disconnected );
+    SW_EXPECT_TRUE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.getLiveSlots().empty() );
+    SW_EXPECT_TRUE( table.findFreeSlot() == 1 ); // 번호는 붙잡혀 있다
+    SW_EXPECT_EQUAL( 1, table.countReleasePending() );
+    table.release( 0 );
+    SW_EXPECT_TRUE( table.get( 0 )._connection == nullptr );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.findFreeSlot() == 0 );
+
+    // 붙잡기만 하는 닫기는 연결 객체를 바로 놓는다.
+    table.open( 0, NetConnectionState::Connected );
+    table.close( 0, true );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.get( 0 )._connection == nullptr );
+}
+
+/** @brief [NetSlotTableTest] 연결의 주체는 어느 닫기든 슬롯이 빌 때까지 남고, 빈 슬롯에는 남지 않는다 */
+SW_TEST_CASE( NetSlotTableTest, PrincipalLastsUntilTheSlotIsFree )
+{
+    constexpr uint64 kPrincipal = 7;
+    NetSlotTable     table;
+    table.reset( 1 );
+    for ( const bool bKeepReceived : { false, true } )
+    {
+        table.open( 0, NetConnectionState::Connected );
+        SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+        table.get( 0 )._principalID = kPrincipal;
+        if ( bKeepReceived )
+            table.closeKeepingReceived( 0 );
+        else
+            table.close( 0, true );
+        SW_EXPECT_EQUAL( kPrincipal, table.get( 0 )._principalID );
+        table.release( 0 );
+        SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+    }
+    // 붙잡지 않는 닫기는 바로 빈 슬롯이다.
+    table.open( 0, NetConnectionState::Connected );
+    table.get( 0 )._principalID = kPrincipal;
+    table.close( 0, false );
+    SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+}
+
 SW_TEST_CASE( NetSlotTableTest, NextDueTimeIsTheEarliestLiveDeadline )
 {
     // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::waitForReceive`) — 살아 있는 슬롯이 없으면 기한이 없다.
@@ -236,6 +287,48 @@ SW_TEST_CASE( NetSlotTableTest, ReleasePendingCountsHeldClosedSlots )
     SW_EXPECT_EQUAL( 1, table.countReleasePending() );
     table.release( 0 );
     SW_EXPECT_EQUAL( 0, table.countReleasePending() );
+}
+
+/**
+ * @brief [NetSlotTableTest] 주소별 살아 있는 수는 열기 · 닫기 · 살아 있는 슬롯의 주소 바꾸기를 따르고, 포트가 달라도 한 주소로 센다
+ * @details 수를 표로 들고 있어(접속 응답마다 살아 있는 슬롯을 다 세지 않는다) 세 곳이 표를 맞추지 않으면 주소당 상한이 틀린 수로 거절하거나 통과시킨다.
+ */
+SW_TEST_CASE( NetSlotTableTest, LiveCountPerRemoteFollowsOpenCloseAndRebind )
+{
+    NetSlotTable table;
+    table.reset( 4 );
+    const NetAddress first      = NetAddress::make( 10, 0, 0, 1, 5000 );
+    const NetAddress firstOther = NetAddress::make( 10, 0, 0, 1, 5001 ); // 같은 호스트의 다른 포트
+    const NetAddress second     = NetAddress::make( 10, 0, 0, 2, 5000 );
+    table.bindAddress( 0, first );
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) ); // 묶기만 한 슬롯은 아직 살아 있지 않다
+    table.open( 0, NetConnectionState::Connected );
+    table.bindAddress( 1, firstOther );
+    table.open( 1, NetConnectionState::Connecting );
+    table.bindAddress( 2, second );
+    table.open( 2, NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( first ) );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( firstOther ) );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( second ) );
+
+    // 살아 있는 슬롯이 주소를 옮기면(경로 이전) 수도 따라 옮긴다.
+    table.unbindAddress( 1 );
+    table.bindAddress( 1, second );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( first ) );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( second ) );
+
+    table.unbindAddress( 0 );
+    table.close( 0, true ); // 끊김 사건을 기다리며 붙잡힌 슬롯은 살아 있는 것이 아니다
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) );
+    table.close( 1, false );
+    table.close( 2, false );
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( second ) );
+
+    table.bindAddress( 3, first );
+    table.open( 3, NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( first ) );
+    table.reset( 4 ); // 다시 채우면 수도 비운다
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) );
 }
 
 /**

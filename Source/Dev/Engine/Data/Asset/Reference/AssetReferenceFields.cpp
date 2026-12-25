@@ -20,6 +20,7 @@
 #include "Dev/Engine/Data/Asset/Reference/Serialization/AssetConfigPatternText.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
@@ -42,8 +43,9 @@ namespace sw
             /**
              * @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 id 글자(`AssetPaths::isAssetIDChar`) 안에는 오지 않는다.
              * @details `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`DataCatalogInheritance`) - 참조는 앞의 파일이다.
+             *          `'` 는 로그 글이 경로를 감싼 따옴표다(`ExpectLog` 의 `contains="'<경로>' (2 emitters)"`) — 가르지 않으면 그 참조를 검사 · 린트가 못 본다.
              */
-            static constexpr string_view kTokenSeparators = ",; \t\r\n#()=";
+            static constexpr string_view kTokenSeparators = ",; \t\r\n#()='";
             /** @brief 이 글자가 든 낱말은 경로가 아니라 틀입니다(`{bind:…}` · CMake `${…}` · 와일드카드). */
             static constexpr string_view kTemplateCharacters = "{}$*%<>";
             /** @brief CMake 인자 앞에 올 수 있는 글자(줄 처음 말고)와 값이 끝나는 글자입니다. */
@@ -194,7 +196,7 @@ namespace sw
         const ReadResult           read = ConfigSubsystem::readConfigFile( config, path );
         if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
-        const bool bValid = _identityRules.load( projectRoot ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
+        const bool bValid = AssetIdentityProjectRules::load( projectRoot, _identityRules ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
         _listDomain          = AssetPaths::collectReferenceDomains();
@@ -472,7 +474,7 @@ namespace sw
     }
 
     void AssetReferenceFields::appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
-                                             vector<AssetReference>& outListReference, bool bFreeText ) const
+                                             vector<AssetReference>& outListReference ) const
     {
         size_t cursor = valueStart;
         while ( cursor < valueEnd )
@@ -493,9 +495,10 @@ namespace sw
             if ( token.empty() || bTemplate )
                 continue;
             AssetReference reference;
-            if ( bFreeText == false && AssetIndex::isReferenceText( token ) )
+            if ( AssetIndex::isReferenceText( token ) )
             {
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
+                // 글 칸(`_listTagAttribute` — 명령 글 · 전역 변수 값)의 `guid:` 도 같다: 받는 쪽이 푸는 참조라 검사 · 쿠킹이 따라간다.
                 reference._guid                 = AssetIndex::parseReferenceText( token );
                 const optional<string> resolved = reference._guid.and_then( AssetIndex::resolve );
                 reference._path                 = resolved.has_value() ? PathText::normalizePath( *resolved ).str() : string( token );
@@ -596,7 +599,7 @@ namespace sw
                 if ( valueEnd == string_view::npos || valueEnd >= tagEnd )
                     break;
                 if ( isTagAttribute( name, attribute ) )
-                    appendTokens( text, quote + 1, valueEnd, attribute, listLineStart, outListReference, isField( attribute ) == false );
+                    appendTokens( text, quote + 1, valueEnd, attribute, listLineStart, outListReference );
                 position = valueEnd + 1;
             }
 

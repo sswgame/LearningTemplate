@@ -701,6 +701,26 @@ namespace sw
         }
     }
 
+    bool SeaVoyageSimulation::acceptReadState()
+    {
+        const bool bSites  = _listCharted.size() == _listSite.size() && _listLooted.size() == _listSite.size();
+        const bool bShaped = bSites && _upgradeCount <= static_cast<int32>( _listUpgrade.size() );
+        if ( _arrShip[kPlayerShip]._pDef == nullptr || bShaped == false )
+            return false;
+        for ( const SeaBall& ball : _listBall )
+        {
+            // 떨어지는 걸음이 표적 배와 칸을 번호로 읽고(`stepBalls`), 그리는 쪽은 비행 시간으로 나눈다.
+            const bool bTarget  = ball._target == kPlayerShip || ball._target == kEnemyShip;
+            const bool bSection = 0 <= ball._section && ball._section < static_cast<int32>( SeaShip::kSectionCount );
+            const bool bFlight  = ball._flightTime >= SeaVoyageSimulationInternal::kMinFlightTime;
+            const bool bUsable  = bTarget && bSection && bFlight;
+            if ( bUsable == false )
+                return false;
+        }
+        applyUpgrades(); // 강화 값(화력 · 누수 · 선원)은 산 수에서 나오므로 싣지 않았다
+        return true;
+    }
+
     void SeaVoyageSimulation::stepWake( float32 deltaTime )
     {
         for ( SeaShip& ship : _arrShip )

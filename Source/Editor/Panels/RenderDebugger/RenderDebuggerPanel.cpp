@@ -101,7 +101,7 @@ namespace sw::editor
         _pState                             = &_viewModel.gather( sources );
         if ( sources._pRegistry == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoRenderer" ) );
+            drawEmptyState( SW_LOCKEY( "EditorRenderDebug", "NoRenderer" ) );
             return;
         }
 

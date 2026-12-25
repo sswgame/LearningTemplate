@@ -33,6 +33,7 @@
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -441,9 +442,16 @@ namespace sw::editor
                 return true;
             }
 
-            static bool runText( IAutomationStepContext& /*runner*/, const AutomationStep& step )
+            /** @brief 글을 칩니다. 글 안의 에셋 참조(`guid:<32자>`)는 사람이 치는 지금 경로로 풀어 넣고, 풀 수 없으면 치지 않고 실패로 적습니다. */
+            static bool runText( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorAutomationInput::typeText( step.readValidatedProperties<EditorTextParams>()._value );
+                const expected<string> text = AssetIndex::expandReferenceTexts( step.readValidatedProperties<EditorTextParams>()._value );
+                if ( text.has_value() == false )
+                {
+                    runner.recordFailure( step, toString( text.error() ) );
+                    return true;
+                }
+                EditorAutomationInput::typeText( *text );
                 return true;
             }
 

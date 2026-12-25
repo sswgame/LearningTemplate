@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_outlaw.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_outlaw" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Western.OutlawStatus" target="Ranch" is=""/>
@@ -135,5 +135,10 @@
 	<Tap slot="Key.G" hold="1"/>
 	<WaitUntil watch="Western.SentenceDays" target="Ranch" equals="0" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="10"/>
+	<!-- 데드아이를 켠 채 두면 게이지가 바닥나 스스로 꺼지고 시계가 제 빠르기로 돌아온다(2 단계 배율 0.35, 표시한 것 없음) -->
+	<Tap slot="Key.Q" hold="1"/>
+	<WaitUntil watch="Western.SlowAimTimeScale" target="Ranch" atMost="0.5" timeoutFrames="30"/>
+	<WaitUntil watch="Western.SlowAimTimeScale" target="Ranch" equals="1" timeoutFrames="3600"/>
+	<Expect watch="Western.SlowAimMarks" target="Ranch" equals="0"/>
 	<Pass/>
 </Scenario>

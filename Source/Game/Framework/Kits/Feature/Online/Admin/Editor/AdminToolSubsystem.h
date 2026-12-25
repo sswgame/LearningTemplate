@@ -90,6 +90,8 @@ namespace sw::editor
         void requestReports( bool bOpen );
         /** @brief 열린 신고를 처리합니다(Resolved 나 Dismissed). 메모가 처리 메모입니다. 성공하면 열린 신고를 다시 읽습니다. */
         void requestResolveReport( string_view reportKey, ServiceReportStatus status, string_view memo );
+        /** @brief 사용자 제작 콘텐츠를 내립니다. 되돌리지 못합니다. 그 신고는 열린 채 남으므로 처리는 `requestResolveReport` 로 따로 합니다. */
+        void requestTakeDownContent( string_view contentKey, string_view memo );
         /** @brief 점검 창을 겁니다. @p durationSeconds 가 0 이면 해제할 때까지입니다. 음수이거나 끝 시각이 넘치면 보내지 않고 `InvalidRequest` 입니다. */
         void requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo );
         void requestClearMaintenance( string_view scope, string_view memo );

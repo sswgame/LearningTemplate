@@ -149,7 +149,7 @@
 		</entry>
 		<entry key="EdPlugin.CharEdGizmoTargetFailed" source="The gizmo target could not be created">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdItemsUnreadable" source="Items file could not be loaded (see log)">
@@ -231,17 +231,17 @@
 		</entry>
 		<entry key="EdPlugin.CharEdPreviewBodyComponentsFailed" source="The preview body could not take its components">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdPreviewBodyCreateFailed" source="The preview body could not be created">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdPreviewBodyRigFailed" source="The preview body could not take the constraint rig">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
@@ -272,17 +272,17 @@
 		</entry>
 		<entry key="EdPlugin.CharEdThumbnailCaptureFailed" source="The thumbnail capture failed - try again">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdThumbnailCaptureRunning" source="A thumbnail capture is still running">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdThumbnailNeedsPreview" source="The thumbnail needs the Preview tab drawn at least once">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.CharEdThumbnailSaving" source="Saving the thumbnail...">

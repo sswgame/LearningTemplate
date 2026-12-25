@@ -310,6 +310,15 @@ namespace sw
             outParams            = std::move( params );
             return bRead;
         }
+        /** @brief 한 원소에 칸 구조체 @p outParams 와 @p outExtra(물성 · 풀이처럼 노드들이 함께 쓰는 칸)의 칸이 같이 있는 노드를 읽습니다. 서로의 칸 이름을 넘기므로 어느 쪽에도 없는 이름만 모르는 키입니다. */
+        template <typename TParams, typename TExtra>
+        [[nodiscard]] bool readParams( const XMLNode& element, ValidationContext& issues, TParams& outParams, TExtra& outExtra )
+        {
+            const bool bParamsRead   = readParams( element, issues, outParams, &XMLFields::isFieldName<TExtra> );
+            auto [extra, bExtraRead] = XMLFields::readProperties<TExtra>( element, issues, &XMLFields::isFieldName<TParams> );
+            outExtra                 = std::move( extra );
+            return bParamsRead && bExtraRead;
+        }
         /** @brief 이 노드 종류의 출력 핀 표입니다. 출력이 없는 노드는 빈 표다. */
         virtual span<const RigOutputPin> getOutputPins() const { return {}; }
         /** @brief 푼 핀 @p ref 의 값입니다. 번호 핀의 원소가 범위 밖이면 false 입니다. */

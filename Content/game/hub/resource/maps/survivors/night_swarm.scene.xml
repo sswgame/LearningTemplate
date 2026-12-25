@@ -69,7 +69,9 @@
 					                        _choicePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                        _playerColor="0.95,0.85,0.45,1"
 					                        _choiceColor="0.8,0.8,0.85,1"
-					                        _pickedColor="1,0.6,0.2,1" />
+					                        _pickedColor="1,0.6,0.2,1"
+					                        _gemAbsorbEffect="guid:d9eccdcd2edf422182faa91fabfc752d"
+					                        _gemAbsorbPoolSize="8" />
 					<HUDControllerComponent _localID="6035712984471520913" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 					<InstancedMeshComponent _localID="2249071583364710952" _componentName="Enemies" _bActive="true"

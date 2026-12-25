@@ -501,7 +501,7 @@ namespace sw
         ParkGuest* findGuest( uint32 guestID );
         float32    nextRandom() { return _random.nextFloat(); }
 
-        // ---- 운영(`ThemeParkSimulationOperations.cpp`) ----
+        // ---- 운영 ----
         static float32 computeExhibitExcitement( const ParkExhibit& exhibit );
         void           updateStaff( float32 deltaTime );
         /** @brief 같은 일을 하는 다른 직원이 이번 걸음에 맡지 않은 놀이기구인지 봅니다(직원마다 다른 대상으로 간다). */

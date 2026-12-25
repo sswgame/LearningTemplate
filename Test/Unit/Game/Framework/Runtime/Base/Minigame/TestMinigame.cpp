@@ -384,7 +384,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveBlockList );
     stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
     stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
-    stack.pushResult( "game/maps/test/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30 } } } );
+    stack.pushResult( "game/maps/test/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30, hashed_string( "season" ) } } } );
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
     MinigameSavedState                state;
@@ -396,6 +396,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_EXPECT_TRUE( state._listResult[0]._result._minigame == hashed_string( "fishing" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listResult[0]._result._listValue.size() );
     SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._amount == 30 );
+    SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._claimKey == hashed_string( "season" ) ); // 빠지면 쌓인 합을 통째로 다시 준다
     stack.clearResults();
     vector<uint8> noResult;
     SW_REQUIRE_TRUE( stack.writeSaveState( noResult ) ); // 칸 셋 + 결과 수 0

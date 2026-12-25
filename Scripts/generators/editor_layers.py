@@ -25,7 +25,7 @@ from common.layer_boundary import MODEL_FOLDER, is_view_header
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from common.module_manifest import EDITOR_PLUGIN_PREFIX, MANIFEST_SUFFIX
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
-from common.project_paths import get_project_root, list_files_under
+from common.project_paths import get_project_root, list_relative_files_under
 
 TAG = "EditorLayers"
 RULE_FILE = get_layer_table_path("Editor")
@@ -190,14 +190,17 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
         return False
     folder = editor_dir / layer
     # 파일 목록으로 본다(빈 `Model` 폴더는 git 이 담지 않아 층을 정하지 않는다) — 같은 프로세스의 생성기가 `Source/` 를 한 번만 훑는다
-    return any(MODEL_FOLDER in path.relative_to(folder).parts[:-1] for path in list_files_under(folder))
+    return any(MODEL_FOLDER in relative.split("/")[:-1] for relative in list_relative_files_under(folder))
 
 
 def list_editor_extension_dirs(root: Path) -> list[str]:
     """에디터 확장 모듈의 폴더(Source 기준). 매니페스트 이름의 앞머리가 종류를 정한다(`find_folder_problem`). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
-    source_dir = root / "Source"
-    return sorted(path.parent.relative_to(source_dir).as_posix() for path in list_files_under(source_dir)
-                  if path.name.startswith(EDITOR_PLUGIN_PREFIX) and path.name.endswith(MANIFEST_SUFFIX))
+    list_folder: list[str] = []
+    for relative in list_relative_files_under(root / "Source"):
+        folder, _, name = relative.rpartition("/")
+        if name.startswith(EDITOR_PLUGIN_PREFIX) and name.endswith(MANIFEST_SUFFIX):
+            list_folder.append(folder or ".")   # `Source/` 바로 아래면 `Path.parent` 처럼 `.` 이다
+    return sorted(list_folder)
 
 
 def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_extension: list[str]) -> tuple[list[str], list[str]]:

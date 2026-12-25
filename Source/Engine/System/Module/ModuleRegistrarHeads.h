@@ -19,8 +19,9 @@ namespace sw
     {
         /**
          * @struct ModuleRegistrarHeads
-         * @brief 라이브러리 하나의 정적 등록자 목록 머리 모음입니다. 모듈 라이브러리가 링크 때 목록에 다는 등록자 종류를 늘릴 때 여기 한 줄만 더하면, 올리는 길
-         *        (`registerModuleTypes`)과 핫 리로드(머리를 떼어 두었다 커밋 때 올리고, 중단하면 되돌린다)가 같이 따라온다.
+         * @brief 라이브러리 하나의 정적 등록자 목록 머리 모음입니다. 핫 리로드는 이 묶음째 떼어 두었다 커밋 때 올리고, 중단하면 되돌립니다.
+         * @details 등록자 종류를 늘리면 여기 칸 하나와 함께 `peekGlobalRegistrarHeads` · `setGlobalRegistrarHeads` 에 한 줄씩, 올리고 내리는 단계
+         *          (`registerModuleTypes` · `unregisterModuleTypes`)를 더한다. 핫 리로드 쪽은 고칠 것이 없다.
          */
         struct ModuleRegistrarHeads
         {

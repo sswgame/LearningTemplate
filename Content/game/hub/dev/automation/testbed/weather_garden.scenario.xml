@@ -10,7 +10,7 @@
   실행: App -scenario=dev/game/automation/testbed/weather_garden.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/weather_garden.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b70f2e95d3c84a61924ae6f1c8d07b52"/>
 	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
 	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
 	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
@@ -38,8 +38,8 @@
 	<Expect watch="DeepGround.FootSink" near="0.15" tolerance="0.001"/>
 	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="-0.15" tolerance="0.03" timeoutFrames="120"/>
 	<!-- 새 눈 · 모래를 처음 헤친 자리의 가루(발자국 효과 풀) -->
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/snow.vfx.xml" atLeast="1"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/sand.vfx.xml" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:ec621ac7a096485c8dc855a2d40cfe1e" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8" atLeast="1"/>
 	<!-- 눈 밖으로 옮기면 눌린 기준면이 풀려 골반이 돌아온다 -->
 	<DevCommand line="object.place Wader 8 0.05 -2"/>
 	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="0" tolerance="0.02" timeoutFrames="180"/>
@@ -74,7 +74,7 @@
 	<Expect watch="Weather.SoundPlaying" key="Weather.Rain" equals="1"/>
 	<Expect watch="Weather.SoundPlaying" key="Weather.Wind" equals="1"/>
 	<WaitUntil watch="Weather.SkyOpenness" atLeast="0.99" timeoutFrames="10"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -12 12 4 2" atLeast="20" timeout="4"/>
 	<WaitUntil watch="Cloth.HorizontalOffset" target="Flag" atLeast="0.5" timeout="5"/>
 	<Screenshot file="weathergarden_storm.ppm"/>
@@ -99,7 +99,7 @@
 	<WaitUntil watch="Weather.SoundPlaying" key="Weather.Rain" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Snow" key="-12 0 -22 12 8 2" atLeast="20" timeout="10"/>
 	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" equals="0"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="DeepGround.RefillSpeed" atLeast="0.05" timeoutFrames="10"/> <!-- 강설이 골을 빨리 덮는다 -->
 	<DevCommand line="cheat.weather clear"/>
 	<WaitUntil watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001" timeoutFrames="10"/>

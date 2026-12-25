@@ -195,12 +195,6 @@ namespace sw
         NetEndpointCounters       _reported{}; ///< 서버 — 지표에 옮긴 엔드포인트 셈(늘어난 만큼 = 지금 − 이것). 샤드와 함께 0 에서 시작한다
     };
 
-    NetSessionSubsystem* NetSessionSubsystem::findListening()
-    {
-        NetSessionSubsystem* const pSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
-        return pSession != nullptr && pSession->getRole() == NetSessionRole::Server ? pSession : nullptr;
-    }
-
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
         : _listShard{}
         , _transportDecorator{}
@@ -244,8 +238,11 @@ namespace sw
             }
             // 전용 서버는 덮어쓴 포트도 키트를 세운 뒤에 받는다(`ServerApp` 이 `startListening` 을 부른다).
             const bool bOpenServer = overridden == NetSessionLaunch::Open && outParams._role == NetSessionRole::Server;
-            if ( bOpenServer && pServerConfig != nullptr )
-                outParams._bDeferListen = true;
+            if ( bOpenServer )
+            {
+                outParams._bDeferListen = pServerConfig != nullptr;
+                outParams._bLocalPlayer = pServerConfig == nullptr;
+            }
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
         if ( bConnect == false )
@@ -465,6 +462,7 @@ namespace sw
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityDesc& security = params._hostSettings._security;
             _state._bTicketBound            = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
+            _state._bLocalPlayer            = params._bLocalPlayer ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
                 _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );

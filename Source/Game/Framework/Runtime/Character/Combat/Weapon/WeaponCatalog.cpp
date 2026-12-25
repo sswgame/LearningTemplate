@@ -77,7 +77,14 @@ namespace sw
         , _acceptsExpr{}
         , _listModifier{}
         , _listRecoil{}
+        , _listTriggerEffect{}
     {
+    }
+
+    GamepadTriggerEffect WeaponDef::getTriggerEffect( GamepadTrigger trigger ) const
+    {
+        const TriggerEffectDef* const pEffect = VectorUtil::findBy<&TriggerEffectDef::_trigger>( _listTriggerEffect, trigger );
+        return pEffect != nullptr ? static_cast<const GamepadTriggerEffect&>( *pEffect ) : GamepadTriggerEffect{};
     }
 
     bool WeaponDef::compileAccepts( string_view sourceName )
@@ -152,6 +159,26 @@ namespace sw
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._listModifier ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Recoil", context, weapon._listRecoil ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "TriggerEffect", context, weapon._listTriggerEffect ) && bValid;
+        // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
+        const size_t effectCount  = weapon._listTriggerEffect.size();
+        const bool   bSameTrigger = effectCount == 2 && weapon._listTriggerEffect[0]._trigger == weapon._listTriggerEffect[1]._trigger;
+        if ( effectCount > 2 || bSameTrigger )
+        {
+            context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
+            bValid = false;
+        }
+        for ( const TriggerEffectDef& effect : weapon._listTriggerEffect )
+        {
+            // 패드가 아무 힘도 내지 않는 값이다. 끄려면 mode="Off" 로 적는다
+            const bool bEmptyRange = effect._mode == GamepadTriggerEffectMode::Weapon && effect._end <= effect._start;
+            const bool bNoShake    = effect._mode == GamepadTriggerEffectMode::Vibration && effect._frequency <= 0.0f;
+            if ( bEmptyRange || bNoShake )
+            {
+                context.addError( "Weapon.TriggerEffectInvalid", "무기 '%#' 의 <TriggerEffect> 가 틀렸습니다: Weapon 은 end 가 start 보다 커야 하고 Vibration 은 frequency 가 0 보다 커야 합니다", pID );
+                bValid = false;
+            }
+        }
         if ( bValid == false )
         {
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );
@@ -273,13 +300,6 @@ namespace sw
             _listAttachmentID.push_back( attachment._id );
         }
         rebuild( ProjectileDef{ _baseProjectile } );
-        // 작은 탄창으로 바꾸면 넘는 탄은 예비탄으로 돌려준다
-        const int32 excess = _magazineAmmo - getCapacity();
-        if ( excess > 0 )
-        {
-            _magazineAmmo -= excess;
-            addReserveAmmo( excess );
-        }
         return true;
     }
 
@@ -316,6 +336,13 @@ namespace sw
         }
         _shot              = ResolvedShot::resolve( _baseProjectile, _def._listModifier, listModifier );
         _boundProjectileID = _shot._id;
+        // 탄창이 작아졌으면(부착물 · 다시 읽은 무기 표) 넘는 탄은 예비탄으로 돌려준다
+        const int32 excess = _magazineAmmo - getCapacity();
+        if ( excess > 0 )
+        {
+            _magazineAmmo -= excess;
+            addReserveAmmo( excess );
+        }
     }
 
     void WeaponState::update( GameSeconds frameTime )

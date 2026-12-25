@@ -105,8 +105,11 @@ namespace sw
                                                             ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[2] );
+                if ( scenePath.has_value() == false )
+                    return DevCommandFailure::make( scenePath.error() );
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;
-                if ( subLevels.addSubLevel( *pScene, listArgument[1], listArgument[2], placement ) == false )
+                if ( subLevels.addSubLevel( *pScene, listArgument[1], *scenePath, placement ) == false )
                     return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
                 return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
             }
@@ -175,8 +178,11 @@ namespace sw
                 const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
                 if ( bInvalidArguments )
                     return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( scenePath.has_value() == false )
+                    return DevCommandFailure::make( scenePath.error() );
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
-                if ( pManager->startLoadLeakCheck( listArgument[0], static_cast<uint32>( measuredRounds ) ) == false )
+                if ( pManager->startLoadLeakCheck( *scenePath, static_cast<uint32>( measuredRounds ) ) == false )
                     return DevCommandFailure::make( "could not start (see the log)" );
                 return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
             }

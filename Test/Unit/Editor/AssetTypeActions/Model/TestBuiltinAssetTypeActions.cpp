@@ -1,13 +1,16 @@
 // BuiltinAssetTypesTest: 코어 애셋 종류의 등록 줄: 경로 → 종류 판정, 끌어 놓기 · 미리보기 동작, 다시 읽는 길, 새 에셋 틀이 자기 종류로 돌아오는지(썸네일 그리기는 뷰라 뺀다, nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
@@ -87,8 +90,62 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
     }
     const IEditorAssetTypeActions* pTexture = EditorAssetTypeRegistry::findActionsForPath( "raw/common/textures/rock.png" );
     SW_REQUIRE_NOT_NULL( pTexture );
-    SW_EXPECT_EQUAL( string( "common/textures/rock.dds" ), pTexture->findImagePreviewPath( "common/textures/rock.dds" ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( pTexture->findImagePreviewPath( "raw/common/textures/rock.png" ), ".dds" ) );
+    const EditorAssetIndex noIndex; // 텍스처는 자기 그림이라 색인을 보지 않는다
+    SW_EXPECT_EQUAL( string( "common/textures/rock.dds" ), pTexture->findImagePreviewPath( "common/textures/rock.dds", noIndex ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( pTexture->findImagePreviewPath( "raw/common/textures/rock.png", noIndex ), ".dds" ) );
+    SW_EXPECT_FALSE( pTexture->isImagePreviewRound() );
+}
+
+/**
+ * @brief [BuiltinAssetTypesTest] 머티리얼 썸네일은 기본색 칸(`_albedoMap` · 툰 `_baseColorMap`)에 적은 텍스처다 — 파일 이름에 채널 낱말(metal · normal)이 있어도 고르고, 속성 차례를 가리지 않으며,
+ *        제 파일에 그 칸이 없으면 `_base` 의 부모에서 찾는다. 다른 칸(ORM · 램프 · 디테일 알베도)뿐이거나 칸이 주석 안이거나 색인이 아직 없으면 고르지 않는다(종류 그림으로 넘어간다).
+ *        스프라이트 클립은 칸 이름 없이 적은 시트를 고르되 공 모양이 아니다
+ */
+SW_TEST_CASE( BuiltinAssetTypesTest, ThumbnailImageComesFromTheColorSlotOfTheAsset )
+{
+    const AbsolutePath root  = sw::test::makeScratchPath( "thumbnail_image" );
+    const auto         write = [&root]( string_view assetID, string_view text )
+    { SW_EXPECT_TRUE( FileUtil::writeFile( root.join( assetID ), text ).has_value() ); };
+    write( "game/a/textures/rock_orm.dds", "dds" );
+    write( "game/a/textures/rock_base_color.dds", "dds" );
+    write( "game/a/textures/rock_normal.dds", "dds" );
+    write( "game/a/textures/hero_sheet.dds", "dds" );
+    write( "game/a/rock.material",
+           "<MaterialDef>\n  <item name=\"_ormMap\" assetPath=\"game/a/textures/rock_orm.dds\"/>\n  <item name=\"_albedoMap\" assetPath=\"game/a/textures/rock_base_color.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/rock_wet.material", "<MaterialDef _base=\"game/a/rock.material\">\n  <item name=\"_normalMap\" assetPath=\"game/a/textures/rock_normal.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/flat.material", "<MaterialDef>\n  <item name=\"_normalMap\" assetPath=\"game/a/textures/rock_normal.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/textures/metal_can_diff.dds", "dds" );
+    write( "game/a/textures/bark_normal_tree.dds", "dds" );
+    write( "game/a/textures/ramp_color.dds", "dds" );
+    write( "game/a/metal_can.material",
+           "<MaterialDef>\n  <item name=\"_ormMap\" assetPath=\"game/a/textures/rock_orm.dds\"/>\n  <item name=\"_albedoMap\" assetPath=\"game/a/textures/metal_can_diff.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/bark.material", "<MaterialDef>\n  <item assetPath=\"game/a/textures/bark_normal_tree.dds\" type=\"Texture2D\" name=\"_baseColorMap\"/>\n</MaterialDef>\n" );
+    write( "game/a/ramp.material",
+           "<MaterialDef>\n  <item name=\"_rampMap\" assetPath=\"game/a/textures/ramp_color.dds\"/>\n  <item name=\"_detailAlbedoMap\" assetPath=\"game/a/textures/rock_base_color.dds\"/>\n"
+           "  <!-- <item name=\"_albedoMap\" assetPath=\"game/a/textures/rock_base_color.dds\"/> -->\n</MaterialDef>\n" );
+    StringBuilder<constant::buffer::kMax256> clipID;
+    clipID.appendFormat( "game/a/hero%#", SpriteClipAsset::kExtension );
+    write( clipID.view(), "<SpriteClipAsset _atlasPath=\"game/a/textures/hero_sheet.dds\"/>\n" );
+
+    EditorAssetIndexData data{};
+    EditorAssetIndex::scan( root, {}, data, nullptr );
+    EditorAssetIndex               index;
+    const IEditorAssetTypeActions* pMaterial = EditorAssetTypeRegistry::findActionsForPath( "game/a/rock.material" );
+    SW_REQUIRE_NOT_NULL( pMaterial );
+    SW_EXPECT_TRUE( pMaterial->isImagePreviewRound() );
+    SW_EXPECT_TRUE( pMaterial->findImagePreviewPath( "game/a/rock.material", index ).empty() ); // 색인이 아직 없다
+    index.assign( std::move( data ) );
+    SW_EXPECT_EQUAL( string( "game/a/textures/rock_base_color.dds" ), pMaterial->findImagePreviewPath( "game/a/rock.material", index ) );
+    SW_EXPECT_EQUAL( string( "game/a/textures/rock_base_color.dds" ), pMaterial->findImagePreviewPath( "game/a/rock_wet.material", index ) ); // 부모의 알베도
+    SW_EXPECT_TRUE( pMaterial->findImagePreviewPath( "game/a/flat.material", index ).empty() );                                               // 채널 맵뿐이다
+    SW_EXPECT_EQUAL( string( "game/a/textures/metal_can_diff.dds" ), pMaterial->findImagePreviewPath( "game/a/metal_can.material", index ) );
+    SW_EXPECT_EQUAL( string( "game/a/textures/bark_normal_tree.dds" ), pMaterial->findImagePreviewPath( "game/a/bark.material", index ) );
+    SW_EXPECT_TRUE( pMaterial->findImagePreviewPath( "game/a/ramp.material", index ).empty() ); // 색 낱말이 든 이름이어도 기본색 칸이 아니다
+
+    const IEditorAssetTypeActions* pClip = EditorAssetTypeRegistry::findActionsForPath( clipID.view() );
+    SW_REQUIRE_NOT_NULL( pClip );
+    SW_EXPECT_FALSE( pClip->isImagePreviewRound() );
+    SW_EXPECT_EQUAL( string( "game/a/textures/hero_sheet.dds" ), pClip->findImagePreviewPath( clipID.view(), index ) );
 }
 
 /** @brief [BuiltinAssetTypesTest] 머티리얼은 제 캐시가 다시 읽고 참조하는 쪽도 다시 읽으며, 원본 이미지 · 모델은 임포터가 먼저 워커에서 돈다 */
@@ -122,7 +179,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
  */
 SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 {
-    const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules();
+    const AssetIdentityRules& rules = AssetIdentityProjectRules::get();
     for ( const AssetImportedFolder& imported : rules._listImportedFolder )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.

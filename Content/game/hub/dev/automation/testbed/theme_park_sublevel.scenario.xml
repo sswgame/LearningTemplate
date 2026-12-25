@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/theme_park_sublevel.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.theme_park_sublevel" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/theme_park_stage/stage.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<!-- 없는 사물 이름이면 기본 자리에 열지 않고 명령이 진다 -->

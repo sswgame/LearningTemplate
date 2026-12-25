@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.render_scale_step" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/vfx/vfx_gpu_lights.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8a71ac6c9c5ee68c06ad7236dfb12676"/>
 	<Launch variable="gv_occlusionCulling" value="true"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Render.ViewPoolWidth" atLeast="1" timeoutFrames="120"/>

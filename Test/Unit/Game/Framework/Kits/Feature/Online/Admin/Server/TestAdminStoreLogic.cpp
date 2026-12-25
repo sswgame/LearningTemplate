@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
@@ -160,6 +161,42 @@ namespace
         command._now         = kNow + Duration::fromSeconds( secondsAfter );
         AdminReply reply;
         SW_EXPECT_TRUE( AdminStoreLogic::execute( database, command, reply ) == AdminResult::Ok );
+    }
+
+    constexpr const utf8* kContentKey = "voxel_island/1/2";
+
+    /** @brief kPlayer 가 올린 콘텐츠 `kContentKey` 하나를 아는 콘텐츠 키트입니다. 부른 수를 센다(지우는 규칙은 UserContentStoreLogicTest 가 본다). */
+    class FakeContentModeration final : public IUserContentModeration
+    {
+    public:
+        ServiceStoreResult _missResult{ ServiceStoreResult::NotFound };
+        mutable int32      _callCount{ 0 };
+
+        ServiceStoreResult stageTakeDown( IServiceStoreConnection& /*connection*/, string_view contentKey, ServiceTransaction& /*inoutTransaction*/, AccountID& outAuthorID ) const override
+        {
+            ++_callCount;
+            if ( contentKey != kContentKey )
+                return _missResult;
+            outAuthorID = kPlayer;
+            return ServiceStoreResult::Ok;
+        }
+    };
+
+    AdminCommand makeTakeDown( AccountID adminID, const FakeContentModeration& moderation, uint64 keyLow, string_view contentKey = kContentKey )
+    {
+        AdminCommand command         = makeAdjust( adminID, 0, keyLow );
+        command._method              = AdminMethod::TakeDownContent::kID;
+        command._pContentModeration  = &moderation;
+        command._request._accountID  = kInvalidAccountID;
+        command._request._assetID    = sw::LedgerAssetID{};
+        command._request._contentKey = string( contentKey );
+        return command;
+    }
+
+    /** @brief kPlayer 를 대상으로 남은 콘텐츠 내리기 감사 줄 수입니다. */
+    int32 countTakeDownAudit( MemoryServiceDatabase& database )
+    {
+        return test::ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeAccountInstigator( kPlayer ), "admin.content" );
     }
 
     struct Fixture
@@ -483,6 +520,60 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeedsTheConfiguredRole )
     unset._roleLimit._rollbackRole = AdminRole::None;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 100 ), getGoldOf( fixture.database ) );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기는 설정한 등급부터 되고, 올린 계정에 감사 줄 하나를 남기며, 같은 멱등 키로는 한 번만 한다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentIsAuditedOnce )
+{
+    Fixture                     fixture;
+    const FakeContentModeration moderation{};
+    AdminReply                  reply;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( 1, countTakeDownAudit( fixture.database ) );
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( SW_TRUE, reply._bReplayed );
+    SW_EXPECT_EQUAL( 1, moderation._callCount );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기: 등급이 모자라거나 설정이 비면 Forbidden 이고 콘텐츠 키트를 부르지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentNeedsTheConfiguredRole )
+{
+    Fixture               fixture;
+    FakeContentModeration moderation;
+    AdminReply            reply;
+    setRole( fixture.database, kViewer, AdminRole::Support );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kViewer, moderation, 71 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kPlayer, moderation, 72 ), reply ).hasError( OnlineError::kForbidden ) );
+    AdminCommand unset                    = makeTakeDown( kSuper, moderation, 73 );
+    unset._roleLimit._contentTakeDownRole = AdminRole::None;
+    SW_EXPECT_FALSE( unset._roleLimit.isSet() );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 0, moderation._callCount );
+
+    AdminCommand allowed                    = makeTakeDown( kViewer, moderation, 74 ); // 등급은 데이터다. 설정을 Support 로 낮추면 된다
+    allowed._roleLimit._contentTakeDownRole = AdminRole::Support;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, allowed, reply ) == AdminResult::Ok );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기: 없는 콘텐츠는 NotFound, 빈 키 · 틀린 키 · 빈 메모는 InvalidRequest, 콘텐츠 키트가 없으면 Unavailable 이고 감사 줄이 없다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentRefusals )
+{
+    Fixture               fixture;
+    FakeContentModeration moderation;
+    AdminReply            reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 75, "voxel_island/9/9" ), reply ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 76, "" ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    moderation._missResult = ServiceStoreResult::Invalid;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 77, "broken" ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    AdminCommand noMemo   = makeTakeDown( kOperator, moderation, 78 );
+    noMemo._request._memo = "";
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noMemo, reply ).hasError( OnlineError::kInvalidRequest ) );
+    AdminCommand noKit        = makeTakeDown( kOperator, moderation, 79 );
+    noKit._pContentModeration = nullptr;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noKit, reply ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, countTakeDownAudit( fixture.database ) );
 }
 
 /** @brief [AdminStoreLogicTest] 미리 본 뒤 대상이 늘면 적용하지 않는다(PreviewChanged) */

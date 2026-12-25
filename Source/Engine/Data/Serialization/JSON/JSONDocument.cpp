@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 #include <nlohmann/json.hpp>
 
 namespace sw

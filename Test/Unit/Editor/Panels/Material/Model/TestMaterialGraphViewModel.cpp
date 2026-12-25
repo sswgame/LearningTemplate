@@ -4,6 +4,7 @@
 #include "Editor/Panels/Material/Model/MaterialGraphViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
 
@@ -111,6 +112,23 @@ SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
     SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
     SW_REQUIRE_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 상태를 붙인다
+}
+
+/** @brief [MaterialGraphViewModelTest] 에셋 설정은 경로로 넣어도 정체성 참조로 적히고 경로로 보인다. 글 설정은 넣은 글 그대로다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, AssetSettingIsWrittenByIdentityAndShownAsPath )
+{
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e7" ), "game/x/shaders/bands.hlsli" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    MaterialGraphViewModel       model;
+    SW_REQUIRE_TRUE( model.addNode( "CustomFunction", float2{ 0.0f, 0.0f } ) );
+    model.setValue( 0, "File", "game/x/shaders/bands.hlsli" );
+    model.setValue( 0, "Function", "computeBands" );
+    const MaterialGraphNodeDef& node = model.getGraph()._listNode[0];
+    SW_REQUIRE_TRUE( node.findValue( "File" ) != nullptr );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f1e7" ), node.findValue( "File" )->_value );
+    SW_EXPECT_EQUAL( string( "game/x/shaders/bands.hlsli" ), model.readValue( 0, "File", "" ) );
+    SW_EXPECT_EQUAL( string( "computeBands" ), model.readValue( 0, "Function", "" ) );
 }
 
 /** @brief [MaterialGraphViewModelTest] 되돌리기 글로 돌아가면 사본과 핀 표가 함께 돌아온다 */

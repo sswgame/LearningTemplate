@@ -42,6 +42,7 @@ namespace sw
         static constexpr uint16 kLeaderboard     = 0x0900;
         static constexpr uint16 kMatchmaking     = 0x0A00;
         static constexpr uint16 kLiveOps         = 0x0B00;
+        static constexpr uint16 kUserContent     = 0x0C00;
         static constexpr uint16 kGame            = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
 
         static constexpr bool   isInRange( uint16 value, uint16 rangeBase ) { return rangeBase <= value && value < rangeBase + kSize; }

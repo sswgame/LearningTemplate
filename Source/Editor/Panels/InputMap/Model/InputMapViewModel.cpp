@@ -16,7 +16,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/Core/Key.h"
@@ -784,9 +784,9 @@ namespace sw::editor
             pGamepad->stopVibration();
     }
 
-    ViewportInputOverlay& InputMapViewModel::editViewportOverlay()
+    ViewportInputOverlayConfig& InputMapViewModel::editViewportOverlay()
     {
-        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._overlay;
+        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._config;
     }
 
     namespace

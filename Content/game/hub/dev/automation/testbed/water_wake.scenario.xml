@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  물 잔물결 층(WaterWakeComponent · WaterRippleRenderer · water/water_ripple_simulate.hlsl · water/water_ripple.hlsli) — 물 위를 지나는 오브젝트의 항적과 물거품을 컴퓨트로 푼다.
+  ① 가만히 있으면 걸음을 디스패치하지 않는다(Render.WaterRippleSteps 0).
+  ② Skiff 를 프레임마다 0.1 m(6 m/s) 끌면 원천이 물을 누르고 걸음이 돈다(Render.WaterRippleSteps — 움직이는 원천이 있어야 첫 걸음을 뗀다). 지나온 자리에 항적과 거품이 보인다.
+  ③ 끄면(gv_waterRipple) 층이 사라져 가만히 있던 물과 같은 그림이다.
+  무대 maps/water_wake(파도 없는 호수). 상태 텍스처를 bindless 번호로 읽어 네이티브 bindless 백엔드(DX12 · Vulkan)만 돈다. 영역과 문턱은 카메라 값으로 계산한 추정이다.
+  실행: ctest -R Scenario.game.testbed.water_wake
+-->
+<Scenario name="game.testbed.water_wake" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:9c9df139ca9e40b28707b9d158c09b6e"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_waterRipple" value="true"/>
+	<SkipUnless watch="RHI.NativeBindless" reason="잔물결 층의 상태 텍스처는 bindless 번호로만 읽는다(DX12 · Vulkan)"/>
+	<WaitRenderStable/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Render.WaterRippleSteps" equals="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="wake_calm.ppm"/>
+
+	<!-- 프레임마다 0.1 m 씩 열 번 끈다(그린 프레임이 원천의 지난 자리를 본다) -->
+	<DevCommand line="object.move Skiff -5.9 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.8 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.7 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.6 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.5 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.4 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.3 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.2 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.1 0 0"/>
+	<AdvanceSimulation frames="1" render="true"/>
+	<DevCommand line="object.move Skiff -5.0 0 0"/>
+	<WaitUntil watch="Render.WaterRippleSteps" atLeast="5" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="wake_on.ppm"/>
+	<!-- 영역은 Skiff 가 지나온 자리와 그 둘레로 퍼진 잔물결이 덮는 자리다 -->
+	<ExpectImagesDiffer first="wake_on.ppm" second="wake_calm.ppm" region="0.12,0.38,0.44,0.68" minDiffering="0.02"/>
+
+	<Variable name="gv_waterRipple" value="false"/>
+	<WaitUntil watch="Render.WaterRippleSources" equals="0" timeoutFrames="30"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="wake_off.ppm"/>
+	<ExpectImagesDiffer first="wake_on.ppm" second="wake_off.ppm" region="0.12,0.38,0.44,0.68" minDiffering="0.02"/>
+	<ExpectImagesDiffer first="wake_off.ppm" second="wake_calm.ppm" region="0.12,0.38,0.44,0.68" minDiffering="0" maxDiffering="0.01"/>
+	<Pass/>
+</Scenario>
