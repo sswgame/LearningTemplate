@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  아레나의 웨이브 진행 — 자동 전투 AI 가 적을 다 쓰러뜨리면 다음 웨이브가 서고, 셋째 웨이브까지 간다.
+  플레이어의 체력 · 공격력만 개발 명령으로 올려 한 대에 쓰러뜨리게 한다(싸움의 길이가 아니라 웨이브의 이음을 본다).
+  실행: App -scenario=dev/game/automation/testbed/ability_arena_wave.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.ability_arena_wave" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="abilityarena"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Arena.Wave" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="Arena.KillCount" equals="0"/>
+	<DevCommand line="cheat.attribute.object ArenaPlayer MaxHealth 100000"/>
+	<DevCommand line="cheat.attribute.object ArenaPlayer Health 100000"/>
+	<DevCommand line="cheat.attribute.object ArenaPlayer AttackPower 1000"/>
+	<Expect watch="Ability.Attribute" target="ArenaPlayer" key="AttackPower" equals="1000"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Arena.Wave" atLeast="2" timeoutFrames="4500"/>
+	<Expect watch="Arena.KillCount" atLeast="2"/>
+	<WaitUntil watch="Arena.Wave" atLeast="3" timeoutFrames="6000"/>
+	<Expect watch="Arena.KillCount" atLeast="5"/>
+	<ExpectLog id="ArenaGameMode.WaveGruntsCastersLevel" atLeast="3"/>
+	<ExpectLog id="ArenaGameMode.PlayerFellWaveAfter" count="0"/>
+	<Pass/>
+</Scenario>

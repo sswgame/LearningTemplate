@@ -6,11 +6,10 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -50,11 +49,11 @@ namespace sw
          */
         struct SharedFutureSignal
         {
-            mutable mutex                       _mutex;
-            mutable std::condition_variable_any _cv;
-            atomic<bool>                        _bReady;
-            atomic<bool>                        _bAbandoned;   ///< 값을 받지 못한 채 끝났다. `_bReady` 와 함께 서지 않는다
-            atomic<uint32>                      _promiseCount; ///< 이 상태를 가리키는 약속 핸들 수(`PromiseStateRef`). `then` 이 만든 상태는 0 이다
+            mutable mutex              _mutex;
+            mutable condition_variable _cv;
+            atomic<bool>               _bReady;
+            atomic<bool>               _bAbandoned;   ///< 값을 받지 못한 채 끝났다. `_bReady` 와 함께 서지 않는다
+            atomic<uint32>             _promiseCount; ///< 이 상태를 가리키는 약속 핸들 수(`PromiseStateRef`). `then` 이 만든 상태는 0 이다
 
             SharedFutureSignal()
                 : _mutex{}
@@ -91,7 +90,7 @@ namespace sw
                 constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
                 const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
                 UniqueLock<mutex>  lock{ _mutex };
-                (void)_cv.wait_for( lock, clamped.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
+                (void)_cv.wait_for( lock, clamped, [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return isFinished();
                 } );

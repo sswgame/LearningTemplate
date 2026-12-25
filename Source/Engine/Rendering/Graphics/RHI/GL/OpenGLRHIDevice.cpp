@@ -401,7 +401,7 @@ namespace sw
             _platformContext.reset();
             return false;
         }
-        _contextOwnerThread.store( std::this_thread::get_id(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
+        _contextOwnerThread.store( ThreadUtil::getCurrentThreadID(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
         _pHDC = contextHandles._pDeviceContext;
         _pHRC = contextHandles._pRenderContext;
@@ -1047,10 +1047,10 @@ namespace sw
     {
         // 먼저 주인 칸을 잡고 건다 — 다른 스레드가 쥔 문맥에 거는 것은 WGL · EGL 은 실패 반환이지만 GLX 는 X 오류(BadAccess)라 Xlib 기본 처리기가 프로세스를 끝낸다.
         // https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/glXMakeCurrent.xml ("BadAccess is generated if ctx was current to another thread")
-        const std::thread::id thisThread = std::this_thread::get_id();
-        std::thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
-        const bool            bHeldHere  = owner == thisThread;
-        owner                            = std::thread::id{};
+        const thread::id thisThread = ThreadUtil::getCurrentThreadID();
+        thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
+        const bool       bHeldHere  = owner == thisThread;
+        owner                       = thread::id{};
         if ( bHeldHere == false && _contextOwnerThread.compare_exchange_strong( owner, thisThread, std::memory_order_acq_rel ) == false )
             return ContextAcquireResult::HeldElsewhere;
         // 이 스레드에 이미 창이 걸려 있으면 다시 걸지 않는다 — 다시 걸면 메인 창이 걸리는데 기록(`_pCurrentSwapChain`)은 다른 창이라, 그 창의 다음 백버퍼 패스가
@@ -1061,7 +1061,7 @@ namespace sw
         {
             if ( bHeldHere == false )
             {
-                _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+                _contextOwnerThread.store( thread::id{}, std::memory_order_release );
                 _contextReleased.notifyAll(); // 이 시도 동안 주인 칸을 보고 잠든 스레드가 있을 수 있다
             }
             return ContextAcquireResult::PlatformRefused;
@@ -1115,11 +1115,11 @@ namespace sw
         }
 
         // 누가 쥐었는지 적는다 — 렌더 스레드인지(드레인 등록 때 받은 id) 다른 스레드인지, 얼마나 오래인지.
-        const std::thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
-        const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
-        const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
-        const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
-        const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};
+        const thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
+        const uint64     nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
+        const uint64     sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
+        const uint64     heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
+        const bool       bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != thread::id{};
         SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeout.toMilliseconds(),
                          ThreadUtil::getThreadNumber( owner ), bRtOwner ? "render thread" : "not the render thread", heldMs );
         return false;
@@ -1137,11 +1137,11 @@ namespace sw
         if ( _bInitialized == SW_FALSE || _platformContext == nullptr )
             return;
         // 쥔 스레드만 놓는다. 놓은 뒤에 주인 칸을 비운다 — 먼저 비우면 그 사이 다른 스레드가 아직 걸린 문맥에 건다.
-        if ( _contextOwnerThread.load( std::memory_order_acquire ) != std::this_thread::get_id() )
+        if ( _contextOwnerThread.load( std::memory_order_acquire ) != ThreadUtil::getCurrentThreadID() )
             return;
         _platformContext->clearCurrent();
         _pCurrentSwapChain = nullptr; // 걸린 창이 없다 — 다음 주인이 걸 때 다시 적는다
-        _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+        _contextOwnerThread.store( thread::id{}, std::memory_order_release );
         _contextReleased.notifyAll(); // 문맥을 기다리며 잠든 스레드를 깨운다(없으면 원자 변수 하나를 읽고 끝난다)
     }
 
@@ -1240,7 +1240,7 @@ namespace sw
     {
         OpenGLRHISwapChain& window = static_cast<OpenGLRHISwapChain&>( swapChain );
         // 걸린 표면을 걸린 채 놓지 않는다 — 놓기 전에 메인 창으로 옮긴다(종료 길 `shutdownInternal` 과 같은 순서). 문맥을 쥔 스레드만 건다(GLX 는 남의 문맥에 걸면 BadAccess).
-        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == std::this_thread::get_id();
+        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == ThreadUtil::getCurrentThreadID();
         if ( bCurrentHere )
             (void)bindSwapChain( _swapChain );
         if ( _platformContext != nullptr )

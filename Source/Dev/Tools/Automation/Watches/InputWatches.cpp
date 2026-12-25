@@ -1,18 +1,22 @@
 /**
  * @file InputWatches.cpp
- * @brief 입력 관리자의 자동화 감시 값입니다 — `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused` · `Input.TriggerEffect`.
+ * @brief 입력 관리자의 자동화 감시 값과 진동 명령(`haptic.play`)입니다 — `Input.HapticActive` · `Input.HapticLow` · `Input.HapticHigh` · `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused` · `Input.TriggerEffect`.
  * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 읽기는 `InputSubsystem` 의 공개 getter 뿐입니다.
  */
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -64,14 +68,59 @@ namespace sw
             return true;
         }
 
+        /** @brief 0 번 패드입니다. 엔진 서비스가 묶이기 전이면 nullptr 입니다. */
+        [[nodiscard]] GamepadDevice* findFirstGamepad()
+        {
+            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            return pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
+        }
+
+        /** @brief 감시 값 `Input.HapticActive` 입니다. 0 번 패드가 재생 중인 진동 효과 수입니다. */
+        [[nodiscard]] bool tryGetHapticActive( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const GamepadDevice* const pPad = findFirstGamepad();
+            if ( pPad == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPad->getActiveHapticCount() );
+            return true;
+        }
+
+        /** @brief 감시 값 `Input.HapticLow` · `Input.HapticHigh` 입니다. 0 번 패드의 모터에 마지막으로 낸 세기입니다. */
+        template <float32 float2::* kMotor>
+        [[nodiscard]] bool tryGetHapticMotor( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const GamepadDevice* const pPad = findFirstGamepad();
+            if ( pPad == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPad->getMotorSpeed().*kMotor );
+            return true;
+        }
+
+        /** @brief `haptic.play <효과> [배율]` — 0 번 패드에 진동 효과를 처음부터 겹쳐 겁니다. */
+        DevCommandResult runPlayHaptic( const vector<string>& listArgument )
+        {
+            float32 scale = 1.0f;
+            if ( listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], scale ) == false )
+                return DevCommandFailure::makeFormat( "not a number: %#", listArgument[1] );
+            GamepadDevice* const pPad = findFirstGamepad();
+            if ( pPad == nullptr )
+                return DevCommandFailure::make( "no gamepad slot 0" );
+            const expected<string, DevCommandFailure> effectPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+            if ( effectPath.has_value() == false )
+                return DevCommandFailure::make( effectPath.error() );
+            shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
+            if ( pEffect->loadFromAsset( AssetID{ *effectPath } ) == false || pPad->playHaptic( std::move( pEffect ), scale ) == false )
+                return DevCommandFailure::makeFormat( "could not play %#", listArgument[0] );
+            return DevCommandReply::okFormat( "playing %#", listArgument[0] );
+        }
+
         /**
          * @brief 감시 값 `Input.TriggerEffect` 입니다. 0 번 패드의 방아쇠(`key` 가 `Left` · `Right`)에 걸린 적응형 효과의 종류 이름입니다.
          * @details 패드는 연결되지 않아도 걸어 둔 값을 들고 있어(`GamepadDevice::getTriggerEffect`) 장치 없는 시나리오가 게임이 건 효과를 본다. 모르는 `key` 면 값이 없다.
          */
         [[nodiscard]] bool tryGetTriggerEffect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const InputSubsystem* const    pInput  = engine::findSubsystem<InputSubsystem>();
-            const GamepadDevice* const     pPad    = pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
+            const GamepadDevice* const     pPad    = findFirstGamepad();
             const optional<GamepadTrigger> trigger = tryParseEnum<GamepadTrigger>( query._key );
             if ( pPad == nullptr || trigger.has_value() == false )
                 return false;
@@ -97,4 +146,9 @@ namespace sw
     // 시나리오가 무기 · 상태에 따라 게임이 건 방아쇠 효과를 장치 없이 본다.
     SW_AUTOMATION_QUERY_WATCH( inputTriggerEffect, "Input.TriggerEffect", "GamepadTriggerEffectMode name of the adaptive effect held on a trigger of gamepad 0 (key: Left or Right)",
                                &tryGetTriggerEffect, false, true, Simulation );
+    SW_AUTOMATION_WATCH( inputHapticActive, "Input.HapticActive", "Haptic effects playing on gamepad slot 0", &tryGetHapticActive, Simulation );
+    SW_AUTOMATION_WATCH( inputHapticLow, "Input.HapticLow", "Low-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<&float2::_x>, Simulation );
+    SW_AUTOMATION_WATCH( inputHapticHigh, "Input.HapticHigh", "High-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<&float2::_y>, Simulation );
+
+    SW_DEV_COMMAND( HapticPlay, "haptic.play", "haptic.play <effect> [scale]", "Play a haptic effect (*.haptic.xml) on gamepad slot 0, layered over the ones already playing", &runPlayHaptic );
 } // namespace sw

@@ -3,8 +3,7 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestProfilerTimeline )
 
@@ -20,8 +19,7 @@ SW_TEST_CASE( ProfilerTimelineTest, CollectsEventsPerThreadInBeginOrder )
     timeline.setRecording( true );
     timeline.recordFrameBegin( 1000 );
 
-    std::thread worker(
-        [&timeline]()
+    sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", [&timeline]()
     {
         timeline.recordEvent( 7, 1200, 1300, 1 ); // 안쪽이 먼저 끝난다
         timeline.recordEvent( 6, 1100, 1400, 0 );
@@ -188,7 +186,6 @@ SW_TEST_CASE( ProfilerTimelineTest, RestartedLongCaptureDropsThePreviousCapture 
     SW_EXPECT_EQUAL( 2u, listThread[0]._listEvent[0]._slot );
     SW_EXPECT_FALSE( bTruncated );
 }
-
 
 #endif // !SW_SHIPPING
 SW_TEST_FILE_END()

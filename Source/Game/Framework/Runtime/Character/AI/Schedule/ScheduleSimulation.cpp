@@ -20,8 +20,6 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 
-#include <mutex>
-
 namespace sw
 {
     /**
@@ -821,7 +819,7 @@ namespace sw
                 {
                     const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
                     const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
-                    const float32   length = radius * ::sqrtf( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
+                    const float32   length = radius * MathUtil::sqrt( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
                     ScheduleSegment hop    = segment;
                     hop._startMinute       = hopStart;
                     hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );

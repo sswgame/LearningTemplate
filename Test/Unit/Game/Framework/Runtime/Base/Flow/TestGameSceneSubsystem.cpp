@@ -19,11 +19,7 @@ using namespace sw;
 SW_TEST_CASE( GameSceneSubsystemTest, TitleSceneMatchesAsAssetID )
 {
     GameSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings>"
-                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                    "<titleScene>game/probe/maps/title.scene.xml</titleScene>"
-                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
-                                                    "</GameSettings>",
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" titleScene=\"game/probe/maps/title.scene.xml\" defaultLanguage=\"ko_kr\" />",
                                                     "GameSceneSubsystemTest" ) );
     ScreenTransitionSubsystem transition;
     SaveBlockList                  saveBlockList;

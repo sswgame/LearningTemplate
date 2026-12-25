@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  재미꾼 — 같은 공원을 두 번 열어, 재미꾼을 둔 판의 평균 기분이 두지 않은 판보다 높은지 본다. 공원의 씨앗이 고정이라 두 판의 손님은 같은 흐름으로 온다.
+  회전목마 하나만 열어 손님이 한 줄에 선다. 줄에서 초당 -0.002, 재미꾼 둘레(8 m)에서 +0.004 다. 두 판 모두 게임 시간 150 초(4 배속 2250 프레임)를 돌린다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.theme_park.theme_park_entertainer" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<!-- 재미꾼 없는 판 -->
+	<DevCommand line="minigame.enter themepark ParkEntrance"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="ThemePark.RideCount" equals="2" timeoutFrames="60"/>
+	<Action name="Park.NextRide" count="3" interval="3"/>
+	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="3" timeoutFrames="30"/>
+	<Action name="Park.ToggleOpen"/>
+	<AdvanceSimulation frames="3"/> <!-- 코스터가 닫힌 뒤에 잇는다 -->
+	<Expect watch="ThemePark.StaffCount" equals="0"/>
+	<Variable name="gv_timeScale" value="4"/>
+	<AdvanceSimulation frames="2250"/> <!-- 줄이 여러 번 서는 시간(시간이 내용) -->
+	<Variable name="gv_timeScale" value="1"/>
+	<Expect watch="ThemePark.GuestCount" atLeast="5"/>
+	<Store watch="ThemePark.AverageHappiness" as="plainHappiness"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="30"/>
+	<!-- 재미꾼을 둔 판 -->
+	<DevCommand line="minigame.enter themepark ParkEntrance"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="ThemePark.RideCount" equals="2" timeoutFrames="60"/>
+	<Action name="Park.NextRide" count="3" interval="3"/>
+	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="3" timeoutFrames="30"/>
+	<Action name="Park.ToggleOpen"/>
+	<AdvanceSimulation frames="3"/> <!-- 코스터가 닫힌 뒤에 잇는다 -->
+	<Action name="Park.HireEntertainer"/>
+	<WaitUntil watch="ThemePark.StaffCount" equals="1" timeoutFrames="30"/>
+	<Variable name="gv_timeScale" value="4"/>
+	<AdvanceSimulation frames="2250"/> <!-- 앞 판과 같은 시간(시간이 내용) -->
+	<Variable name="gv_timeScale" value="1"/>
+	<Expect watch="ThemePark.AverageHappiness" increaseFrom="plainHappiness" increaseBy="0.01"/>
+	<Pass/>
+</Scenario>

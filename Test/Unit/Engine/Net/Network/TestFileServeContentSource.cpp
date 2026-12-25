@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Engine/Net/Network/FileServe/FileServeContentSource.h"
 #include "Engine/Net/Network/HTTPMessageParser.h"
@@ -14,8 +15,6 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestFileServeContentSource )
 
@@ -36,7 +35,7 @@ namespace
         unordered_map<string, File> _mapFile;
         vector<string>              _listExtraName; ///< `/list` 에 덧붙일 이름(서버가 보낸 나쁜 이름)
         uint32                      _requestCount{ 0 };
-        vector<std::thread::id>     _listFileThreadID;        ///< `/file` 을 보낸 스레드
+        vector<thread::id>     _listFileThreadID;        ///< `/file` 을 보낸 스레드
         uint32                      _pendingRebakeCount{ 0 }; ///< 0 이 아니면 다음 `/file` 뒤에 그 파일의 수정 시각을 하나 올린다(받는 사이 다시 굽기)
 
         HTTPClientResponse send( const HTTPClientRequest& request ) override
@@ -92,7 +91,7 @@ namespace
                 response.setStatusCode( HTTPConstant::kStatusNotFound );
                 return response;
             }
-            _listFileThreadID.push_back( std::this_thread::get_id() );
+            _listFileThreadID.push_back( ThreadUtil::getCurrentThreadID() );
             response.setStatusCode( HTTPConstant::kStatusOk );
             response._bodyBytes.append( it->second._bytes.data() + offset, static_cast<size_t>( size ) );
             if ( _pendingRebakeCount > 0 )
@@ -247,9 +246,9 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     SW_EXPECT_TRUE( range.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( missing.getStatus() == AsyncIOStatus::FileNotFound );
     SW_REQUIRE_EQUAL( size_t{ 2 }, client._listFileThreadID.size() );
-    for ( const std::thread::id threadID : client._listFileThreadID )
+    for ( const thread::id threadID : client._listFileThreadID )
     {
-        SW_EXPECT_TRUE( threadID != std::this_thread::get_id() );
+        SW_EXPECT_TRUE( threadID != ThreadUtil::getCurrentThreadID() );
     }
 }
 

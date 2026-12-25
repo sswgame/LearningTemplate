@@ -175,6 +175,24 @@ namespace sw::editor
             return true;
         }
 
+        /** @brief `-gv_editorWatchVisualizer` 의 시각화가 지난 그리기에 모은 선분 수입니다. 껐으면 0 입니다. 화면 도구(`_pTool`)가 바로 그은 것은 들지 않습니다. */
+        [[nodiscard]] bool tryGetVisualizerSegments( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorViewportClient*         pClient       = findSceneViewClient();
+            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
+            if ( pClient == nullptr || pRegistration == nullptr )
+                return false;
+            const vector<uint32>& listLineCount = pClient->getVisualizerDrawList()._listGatheredLineCount;
+            for ( uint32 index = 0; index < static_cast<uint32>( listLineCount.size() ) && index < EditorViewportVisualizer::getCount(); ++index )
+            {
+                if ( &EditorViewportVisualizer::getAt( index ) != pRegistration )
+                    continue;
+                outValue = static_cast<float64>( listLineCount[index] );
+                return true;
+            }
+            return false; // 아직 그리지 않았다
+        }
+
         /** @brief `-gv_editorWatchObject` 이름의 오브젝트에 씬 뷰가 지난 그리기에서 넘긴 빌보드 글리프의 코드 포인트입니다. 쓰레기 문자열이면 0 입니다. */
         [[nodiscard]] bool tryGetBillboardIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -350,6 +368,8 @@ namespace sw::editor
                          &tryGetSceneViewDrawn, Render );
     SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
                          &tryGetVisualizerOn, Simulation );
+    SW_AUTOMATION_WATCH( editorVisualizerSegments, "Editor.VisualizerSegments", "Line segments the visualizer named by gv_editorWatchVisualizer gathered in the last frame (0 when off)",
+                         &tryGetVisualizerSegments, Render );
     SW_AUTOMATION_WATCH( editorBillboardIcon, "Editor.BillboardIcon",
                          "Icon code point the scene view billboard of the object named by gv_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
                          &tryGetBillboardIcon, Render );

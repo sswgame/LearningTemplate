@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/GoogleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
@@ -559,9 +560,9 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ProviderEntryRequiresABuyerBinding )
 {
     const auto read = []( string_view text, ReceiptProviderConfig& outConfig )
     {
-        JSONDocument document;
-        SW_EXPECT_TRUE( document.tryParse( text ) );
-        return ReceiptProviderConfig::readEntry( document.getRoot(), outConfig ).has_value();
+        const auto [entry, bEntryRead] = JSONFields::readText<OnlineProviderEntry>( text, "entry" );
+        SW_EXPECT_TRUE( bEntryRead );
+        return ReceiptProviderConfig::readEntry( entry, outConfig ).has_value();
     };
     {
         ReceiptProviderConfig config;

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerThreat.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
@@ -9,15 +10,44 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 켠 손전등이나 걸음으로 눈에 띄면 true 입니다. */
+        bool isVisibleCrew( const ScavengerCrewMember& member, uint32 movingMask, int32 player )
+        {
+            return member._bLightOn == SW_TRUE || ( movingMask & ( 1u << static_cast<uint32>( player ) ) ) != 0;
+        }
+    } // namespace
+
+    bool ScavengerThreat::isFrozen( const ScavengerThreatDef& def, const ScavengerExpedition& expedition ) const
+    {
+        for ( int32 player = 0; def._bFreezeWatched && player < expedition.getCrewCount(); ++player )
+        {
+            if ( expedition.findCrewMember( player )->isWatching( expedition.getFacility(), _areaID ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool ScavengerThreat::canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask, int32 player ) const
+    {
+        const ScavengerCrewMember& member  = *expedition.findCrewMember( player );
+        const bool                 bInArea = member.isDead() == false && member._areaID == _areaID;
+        if ( bInArea == false || isFrozen( def, expedition ) )
+            return false;
+        if ( def._hunt == ScavengerHunt::Sight )
+            return isVisibleCrew( member, movingMask, player );
+        const bool bHeard = ContainerUtil::containsIf( listNoise, [this]( const ScavengerNoise& noise )
+        { return noise._areaID == _areaID && noise._remaining.isActive(); } );
+        return def._hunt != ScavengerHunt::Noise || bHeard;
+    }
+
     hashed_string ScavengerThreat::computeNextArea( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask ) const
     {
         const ScavengerFacility& facility  = expedition.getFacility();
         const int32              crewCount = expedition.getCrewCount();
-        for ( int32 player = 0; def._bFreezeWatched && player < crewCount; ++player )
-        {
-            if ( expedition.findCrewMember( player )->isWatching( facility, _areaID ) )
-                return _areaID;
-        }
+        if ( isFrozen( def, expedition ) )
+            return _areaID;
         const AreaRoutes routes = facility.computeRoutes( _areaID );
         hashed_string    next{};
         optional<int32>  nearestStep;
@@ -53,10 +83,8 @@ namespace sw
                 {
                     // 켠 손전등은 sightRange 까지, 어둠 속에서는 움직이는 사람만 옆 칸까지 보인다.
                     const bool            bLit       = member._bLightOn == SW_TRUE;
-                    const bool            bMoving    = ( movingMask & ( 1u << static_cast<uint32>( player ) ) ) != 0;
                     const optional<int32> separation = routes.findStepCount( member._areaID );
-                    const bool            bVisible   = bLit || bMoving;
-                    if ( separation.has_value() == false || bVisible == false )
+                    if ( separation.has_value() == false || isVisibleCrew( member, movingMask, player ) == false )
                         continue;
                     if ( *separation > ( bLit ? sightRange : 1 ) )
                         continue;

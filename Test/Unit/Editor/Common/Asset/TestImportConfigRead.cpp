@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestImportConfigRead )
 
@@ -155,14 +156,12 @@ SW_TEST_CASE( ImportConfigReadTest, TextureKindTableMustBeComplete )
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.KindMissing" );
     SW_EXPECT_FALSE( config.load( R"({ "kinds": { "Color": { "format": "BC7" } } })" ) );
-    SW_EXPECT_LOG( "TextureImportConfig.UnknownKind" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC7" })", R"("Albedo": { "format": "BC7" })" ) ) );
-    SW_EXPECT_LOG( "JSONFields.UnknownKey" );
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
     SW_EXPECT_FALSE( config.load( R"({ "kinds": {}, "rules": [] })" ) );
-    SW_EXPECT_LOG( "TextureImportConfig.FileSettingInKind" );
     SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "normalRoughnessSource": "a_normal.png" })" ) ) );
-    SW_EXPECT_LOG( "TextureImportConfig.KindEntryNamesOtherKind" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "kind": "Normal" })" ) ) );
 }
 
 /**
@@ -191,8 +190,8 @@ SW_TEST_CASE( ImportConfigReadTest, UnknownKeysAndNamesFailTheLoad )
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC2" })" ) ) );
-    SW_EXPECT_LOG( "JSONFields.UnknownKey" );
-    SW_EXPECT_FALSE( config.load( R"({ "kind": {} })" ) );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( config.load( "{}" ) );
 }
 
 /**
@@ -231,14 +230,15 @@ SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
     sw::editor::TextureImportConfig config;
     SW_REQUIRE_TRUE( config.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
     // 앞 쓰임(Color)은 읽힌 뒤 뒤 항목에서 진다 — 반쯤 읽은 새 값이 남지 않아야 한다.
-    SW_EXPECT_LOG( "TextureImportConfig.UnknownKind" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC1" })", R"("Zzz": {})" ) ) );
     SW_EXPECT_TRUE( config.getKindRule( TextureKind::Color )._format == sw::editor::TextureImportFormat::BC7 );
     SW_EXPECT_TRUE( config.getKindRule( TextureKind::Normal )._format == sw::editor::TextureImportFormat::BC5 );
 }
 
 /**
- * @brief [ImportConfigReadTest] 모델 규칙은 이름을 지정한 칸 · 고정 배열 · 벡터 글 · 안쪽 파쇄 설정을 읽고, 파쇄를 적으면 `_bFracture` 가 켜진다.
+ * @brief [ImportConfigReadTest] 모델 규칙은 이름을 지정한 칸 · 고정 배열 · 벡터 글 · 안쪽 파쇄 설정을 읽고, 적은 파쇄만 값이 있다.
  */
 SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties )
 {
@@ -260,15 +260,16 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
     SW_EXPECT_TRUE( rule._bImportMaterials == SW_FALSE );
     SW_EXPECT_TRUE( rule._bImportAnimations == SW_TRUE );
     SW_EXPECT_TRUE( rule._recenter == sw::editor::ModelRecenter::BottomCenter );
-    SW_EXPECT_TRUE( rule._bFracture == SW_TRUE );
-    SW_EXPECT_TRUE( rule._fracture._pattern == sw::FracturePattern::Slices );
-    SW_EXPECT_TRUE( rule._fracture._volume == sw::FractureVolume::Bounds );
-    SW_EXPECT_EQUAL( 24u, rule._fracture._pieceCount );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rule._fracture._listLevelCount.size() );
-    SW_EXPECT_EQUAL( 3u, rule._fracture._arrSliceCount[1] );
-    SW_EXPECT_NEAR( 0.25f, rule._fracture._interiorColor._g, 1e-6 );
-    SW_EXPECT_NEAR( 3.0f, rule._fracture._impactPoint._z, 1e-6 );
-    SW_EXPECT_NEAR( 0.15f, rule._fracture._sliceJitter, 1e-6 ); // 적지 않은 칸은 초기값이다
+    SW_EXPECT_FALSE( rule._impostor.has_value() );
+    SW_REQUIRE_TRUE( rule._fracture.has_value() );
+    SW_EXPECT_TRUE( rule._fracture->_pattern == sw::FracturePattern::Slices );
+    SW_EXPECT_TRUE( rule._fracture->_volume == sw::FractureVolume::Bounds );
+    SW_EXPECT_EQUAL( 24u, rule._fracture->_pieceCount );
+    SW_EXPECT_EQUAL( size_t{ 2 }, rule._fracture->_listLevelCount.size() );
+    SW_EXPECT_EQUAL( 3u, rule._fracture->_arrSliceCount[1] );
+    SW_EXPECT_NEAR( 0.25f, rule._fracture->_interiorColor._g, 1e-6 );
+    SW_EXPECT_NEAR( 3.0f, rule._fracture->_impactPoint._z, 1e-6 );
+    SW_EXPECT_NEAR( 0.15f, rule._fracture->_sliceJitter, 1e-6 ); // 적지 않은 칸은 초기값이다
     SW_REQUIRE_EQUAL( size_t{ 2 }, rule._listLOD.size() );
     SW_EXPECT_NEAR( 0.05f, rule._listLOD[1]._maxError, 1e-6 );
 }
@@ -315,8 +316,9 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_EXPECT_TRUE( match._rule._bImportMaterials == SW_FALSE ); // 적지 않은 칸은 규칙 값
     SW_REQUIRE_EQUAL( size_t{ 1 }, match._rule._listLOD.size() );
     SW_EXPECT_EQUAL( 0.25f, match._rule._listLOD[0]._triangleRatio );
-    SW_EXPECT_TRUE( match._rule._bFracture == SW_TRUE );
-    SW_EXPECT_EQUAL( 20u, match._rule._fracture._pieceCount );
+    SW_REQUIRE_TRUE( match._rule._fracture.has_value() );
+    SW_EXPECT_EQUAL( 20u, match._rule._fracture->_pieceCount );
+    SW_EXPECT_FALSE( match._rule._impostor.has_value() );
     // 해석한 규칙이 해시 글에 든다 — 예외를 고치면 그 에셋만 다시 임포트한다.
     SW_EXPECT_TRUE( match._rule.makeAnimationHashText() != config.findMatchingRule( "kit/skeleton_minion.glb" )._rule.makeAnimationHashText() );
 
@@ -413,15 +415,38 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
     constexpr const char*   kTextureRule   = "TextureImporter::makeRuleText";
     constexpr const char*   kTextureSource = "TextureImporter::computeSourceHash";
     constexpr DigestFieldRow kArrTexture[]  = {
-        { "kind", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "_format", kTextureRule }, { "_swizzle", kTextureRule }, { "_bGenerateMips", kTextureRule }, { "_bSRGB", kTextureRule },
-        { "_bInvertGreen", kTextureRule }, { "_bQuickCompress", kTextureRule }, { "_bPreserveMipCoverage", kTextureRule }, { "_bDilateColor", kTextureRule },
-        { "_mipCoverageAlphaRef", kTextureRule }, { "channelSources", kTextureSource }, { "normalRoughnessSource", kTextureSource }, { "_normalRoughnessChannel", kTextureSource },
+        { "_format", kTextureRule }, { "_swizzle", kTextureRule }, { "_bGenerateMips", kTextureRule }, { "_bSRGB", kTextureRule }, { "_bInvertGreen", kTextureRule },
+        { "_bQuickCompress", kTextureRule }, { "_bPreserveMipCoverage", kTextureRule }, { "_bDilateColor", kTextureRule }, { "_mipCoverageAlphaRef", kTextureRule },
+        { "_normalRoughnessChannel", kTextureSource }, { "kind", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "channelSources", kTextureSource },
+        { "normalRoughnessSource", kTextureSource },
     };
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportRule::StaticType(), kArrModel ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::FractureSettings::StaticType(), kArrFracture ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportImpostorRule::StaticType(), kArrImpostor ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportLODRule::StaticType(), kArrLOD ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::TextureImportRule::StaticType(), kArrTexture ) );
+}
+
+/** @brief [ImportConfigReadTest] 모델 · 텍스처 임포트 규칙의 모든 칸은 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( ImportConfigReadTest, RulesSurviveRewrite )
+{
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::ModelImportConfigFile",
+        R"({ "rules": [ { "name": "r", "filter": { "includePatterns": [ "a/**" ], "excludePatterns": [ "b/**" ], "includePaths": [ "c" ], "excludePaths": [ "d" ] },)"
+        R"( "fracture": { "levels": [ 3, 9 ], "interiorColor": "0.5,0.25,0.75,1", "impactPoint": "0.5,1.5,2.5", "clusterRadius": 0.25, "clusterFraction": 0.25, "interiorUvScale": 0.5,)"
+        R"( "sliceJitter": 0.25, "seed": 7, "pieces": 20, "slices": [ 2, 3, 4 ], "maxHullPoints": 32, "pattern": "Slices", "volume": "Hull" },)"
+        R"( "impostor": { "framesPerAxis": 8, "frameResolution": 64 }, "lods": [ { "triangleRatio": 0.25, "maxError": 0.5 } ], "translation": [ 0.5, 1.5, -2.5 ], "clips": [ "run", "walk" ],)"
+        R"( "animationCodec": "raw", "rootMotionBone": "root", "animationSampleRate": 60.5, "animationPrecision": 0.25, "animationShellDistance": 0.5, "animationKeyFrameStripThreshold": 0.25,)"
+        R"( "animationCurveTolerance": 0.125, "bodySurface": "game/body.mesh", "bodySurfaceDistance": 0.25, "recenter": "BottomCenter", "importAnimations": false, "importAttachments": false,)"
+        R"( "importMaterials": false, "partialSkeleton": true } ] })" );
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::TextureImportConfigFile",
+        R"({ "kinds": { "Normal": { "format": "BC5", "swizzle": "BGRA", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true,)"
+        R"( "dilateColor": true, "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB" } } })" );
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::TextureImportRule",
+        R"({ "format": "BC1", "swizzle": "RGB1", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true, "dilateColor": true,)"
+        R"( "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB", "kind": "ORM", "channelSources": [ "ao.png", "rough.png" ], "normalRoughnessSource": "normal.png" })" );
 }
 
 SW_TEST_FILE_END()

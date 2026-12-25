@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  식당 경영 — 비 오는 날은 손님이 적다. 시험판 restaurantsimrain 은 Director 의 날씨만 rain(도착 0.4 배)이다.
+  도착은 시간마다 더한 비율의 누적이라 난수가 아니다: 시간당 6 x 1.05(평판 50) x 0.4 x 두 시간 = 5.04. 맑은 날은 열 명 넘게 온다(restaurant_sim_slice).
+  재료가 없어 손님은 그냥 나가고 평판은 그대로다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.restaurant_sim.restaurant_sim_weather" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="restaurantsimrain"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Restaurant.Gold" equals="200" timeoutFrames="120"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<WaitUntil watch="Restaurant.Phase" is="Closed" timeoutFrames="1500"/>
+	<Expect watch="Restaurant.ArrivalCount" atLeast="4"/>
+	<Expect watch="Restaurant.ArrivalCount" atMost="6"/>
+	<Expect watch="Restaurant.Reputation" equals="50"/>
+	<Pass/>
+</Scenario>

@@ -4,6 +4,7 @@
 
 #define SW_TEST_INTERNAL // 실제 장면 케이스가 엔진 서비스(물리 · 씬)를 직접 세운다
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
@@ -160,14 +161,6 @@ namespace
     constexpr PhysicsReplayCase kArrPhysicsReplayCase[] = {
         { "Jolt", SW_FALSE, { 0u, 1000000u }},
         {"Box2D",  SW_TRUE,       { 1u, 4u }}
-    };
-
-    /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
-    struct PhysicsSettingsRestore
-    {
-        sw::PhysicsSubsystem& _system;
-        sw::PhysicsSettings   _saved;
-        ~PhysicsSettingsRestore() { (void)_system.setSettings( _saved ); }
     };
 
     /** @brief @p object 에 상자 셰이프 강체(@p b2D 면 2D)를 붙입니다. 2D 는 반 크기의 XY 만 쓴다. */
@@ -626,7 +619,8 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     constexpr float32            kFrame       = 1.0f / 60.0f;
     const bool                   b2D          = param._b2D != SW_FALSE;
     PhysicsSubsystem&            physics      = engine::getSubsystem<PhysicsSubsystem>();
-    const PhysicsSettingsRestore restore{ physics, physics.getSettings() };
+    const PhysicsSettings savedSettings = physics.getSettings(); // 엔진의 설정은 뒤 테스트와 함께 쓴다
+    const ScopeExit restoreSettings{ [&physics, &savedSettings]() { (void)physics.setSettings( savedSettings ); } };
     SubsystemCollection          scope;
     SceneSubsystem&              sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -660,7 +654,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     for ( const uint32 workerSetting : param._arrReplayWorker )
     {
         // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
-        PhysicsSettings settings = restore._saved;
+        PhysicsSettings settings = savedSettings;
         if ( b2D )
             settings._workerCount2D = workerSetting;
         else

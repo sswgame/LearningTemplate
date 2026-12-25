@@ -11,7 +11,6 @@
     #include "Core/Base/PlatformOSHeaders.h"
 #endif
 
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestMonotonicClock )
 

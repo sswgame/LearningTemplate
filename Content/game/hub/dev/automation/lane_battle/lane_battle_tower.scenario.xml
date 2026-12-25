@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전의 포탑: 사거리 9 안에 아군 미니언과 내가 함께 있으면 미니언을 치고, 내가 적 챔피언을 때리면 나를 친다. 포탑이 무너져야 본진이 맞고, 본진이 무너지면 이긴다.
+  내 자리는 포탑(40, 56)에서 8.5 m 라 챔피언의 사거리(7 이하) 밖이고, 적 챔피언(40, 60)도 서로 닿지 않는다.
+  유닛 번호는 세우는 차례다: 챔피언 0 · 1(팀 0) · 2 · 3(팀 1), 포탑 4 · 5, 본진 6 · 7, 정글 8(멧돼지) · 9, 첫 웨이브 10~12(팀 0) · 13~15(팀 1).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/lane_battle/lane_battle_tower.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_tower" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<!-- 밴 · 픽을 바로 내어 밴픽 시간을 줄인다. 전투가 열리면 봇과 웨이브(첫 웨이브 3 초)를 세운다 -->
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Bans" equals="2" timeoutFrames="240"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="900"/>
+	<DevCommand line="lanebattle.hold LaneBattleGameMode"/>
+	<WaitUntil watch="LaneBattle.Units" equals="10" timeoutFrames="30"/>
+	<Expect watch="LaneBattle.UnitTarget" key="5" equals="-1"/>
+	<DevCommand line="lanebattle.wave LaneBattleGameMode"/>
+	<WaitUntil watch="LaneBattle.Units" equals="16" timeoutFrames="30"/>
+	<DevCommand line="lanebattle.place LaneBattleGameMode 2 40 60"/>
+	<DevCommand line="lanebattle.place LaneBattleGameMode 10 40 48"/>
+	<DevCommand line="lanebattle.place LaneBattleGameMode 0 40 47.5"/>
+	<WaitUntil watch="LaneBattle.UnitTarget" key="5" equals="10" timeoutFrames="30"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 2 1 0"/>
+	<WaitUntil watch="LaneBattle.UnitTarget" key="5" equals="0" timeoutFrames="30"/>
+
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 7 2000 0" expect="Failed"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 5 1500 0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 7 2000 0"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<ExpectLog id="LaneBattle.Ended" count="1"/>
+	<Pass/>
+</Scenario>

@@ -292,8 +292,7 @@ namespace sw::editor
             if ( forcedRow.has_value() )
                 pushWithAncestors( *forcedRow );
         }
-        VectorUtil::sort( outListRow );
-        outListRow.erase( std::unique( outListRow.begin(), outListRow.end() ), outListRow.end() );
+        VectorUtil::sortUnique( outListRow );
     }
 
     void HierarchyViewModel::appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const

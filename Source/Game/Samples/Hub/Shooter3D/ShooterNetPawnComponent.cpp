@@ -129,8 +129,11 @@ namespace sw
             static_assert( ShooterPlayerComponent::kWeaponCount == 3, "ShooterPawnNetState::_weaponIndex 의 Max 를 무기 슬롯 수와 맞춘다" );
             static_assert( static_cast<uint8>( ShooterEnemyPhase::Dying ) == 4, "ShooterEnemyNetState::_phase 의 Max 를 열거의 끝 값과 맞춘다" );
 
-            /** @brief 적 하나의 복제 객체 상태를 씁니다 — 칸은 `ShooterEnemyNetState` 의 선언이다. 자리가 복제 범위 밖이면 false 입니다. */
-            [[nodiscard]] static bool writeEnemy( const ShooterEnemyView& view, vector<uint8>& outBytes )
+            /** @brief 복제하는 적 체력의 간격입니다(`ShooterEnemyNetState::_health` 의 `Step`). 산 적은 이보다 적게 남아도 0 으로 보내지 않는다 — 받는 쪽이 쓰러진 것으로 읽는다. */
+            static constexpr float32 kEnemyHealthStep = 0.1f;
+
+            /** @brief 적 하나의 복제 객체 상태를 씁니다 — 칸은 `ShooterEnemyNetState` 의 선언이다. 자리 · 체력이 복제 범위 밖이면 false 입니다. */
+            [[nodiscard]] static bool writeEnemy( const ShooterEnemyView& view, const HealthReading& health, vector<uint8>& outBytes )
             {
                 ShooterEnemyNetState state;
                 state._position       = view._position._value;
@@ -139,6 +142,8 @@ namespace sw
                 state._kindIndex      = view._kindIndex;
                 state._appearanceSeed = view._appearanceSeed;
                 state._teleportCount  = view._teleportCount;
+                state._health         = MathUtil::max( health._health, kEnemyHealthStep );
+                state._maxHealth      = health._maxHealth;
                 return ReplicatedLayout::writeFullBytes( state, outBytes );
             }
 
@@ -1029,7 +1034,7 @@ namespace sw
                 record._netObjectID                            = view._netObjectID;
                 record._teleportCount                          = view._teleportCount;
                 collectBodyPoses( manager, enemyObject, record._listBody );
-                if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
+                if ( ShooterNetPawnComponentInternal::writeEnemy( view, pEnemy->getHealthReading(), _bytesScratch ) )
                 {
                     _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
                 }
@@ -1087,7 +1092,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
             return;
         }
-        const LeaderboardResult result = pSender->submitScore( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), WallClock::nowUnixMilliseconds() );
+        const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+        // 보드는 한 판의 가장 좋은 점수, 같은 이름의 통계는 모든 판의 합이다 — 업적과 채널 입장 조건(`_requiredStat`)이 통계를 읽는다.
+        if ( *score > 0 && pSender->addStat( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), now ) != LeaderboardResult::Ok )
+            SW_LOG_ERROR_ID( "Shooter.MatchStatRefused", "[Shooter] 계정 %# 의 누적 통계 '%#' 를 키트가 받지 않았다", accountID, pActive->_matchBoard.c_str() );
+        const LeaderboardResult result = pSender->submitScore( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), now );
         if ( result == LeaderboardResult::Ok )
             SW_LOG_INFO_ID( "Shooter.MatchScoreReported", "[Shooter] match score of account %# reported: %# = %#", accountID, pActive->_matchBoard.c_str(), *score );
         else
@@ -1214,6 +1223,8 @@ namespace sw
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
             enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
             enemy._appearanceSeed             = sample->_ratio.choose( from._appearanceSeed, to._appearanceSeed );
+            enemy._health                     = sample->_ratio.choose( from._health, to._health );
+            enemy._maxHealth                  = sample->_ratio.choose( from._maxHealth, to._maxHealth );
         }
     }
 

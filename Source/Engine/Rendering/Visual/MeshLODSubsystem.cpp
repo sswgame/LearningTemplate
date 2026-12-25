@@ -552,7 +552,7 @@ namespace sw
             }
         }
         // 배율이 같으면 프리미티브 번호로 가른다(후보 목록 순서는 실행마다 다르다). 한 후보의 사건끼리는 안정 정렬이 단계 차례를 지킨다.
-        std::stable_sort( listStep.begin(), listStep.end(), [&inoutListCandidate]( const Step& lhs, const Step& rhs )
+        VectorUtil::sort<SortStability::Stable>( listStep, [&inoutListCandidate]( const Step& lhs, const Step& rhs )
         {
             if ( lhs._scale != rhs._scale )
                 return lhs._scale < rhs._scale;

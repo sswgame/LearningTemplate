@@ -136,6 +136,24 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
     _manager.endPlay();
 }
 
+/** @brief [RhythmGameModeTest] 롱노트를 끝 창보다 먼저 떼면 끊김 하나로 센다 — 머리를 놓친 롱노트의 끝 놓침은 세지 않는다 */
+SW_TEST_CASE_F( RhythmGameModeTest, EarlyReleaseBreaksTheHold )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.0f ) );
+    SW_EXPECT_TRUE( _pGameMode->pressLane( 0 ) );
+    advance( 1 );
+    SW_EXPECT_EQUAL( hashed_string( "Cool" ), _pGameMode->getLastGrade() );
+    SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.8f ) );
+    SW_EXPECT_TRUE( _pGameMode->releaseLane( 0 ) );
+    advance( 1 );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getHoldBreakCount() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getMissed() );
+    SW_EXPECT_EQUAL( hashed_string( "Miss" ), _pGameMode->getLastGrade() );
+    _manager.endPlay();
+}
+
 /** @brief [RhythmGameModeTest] 시뮬레이션 시계 · 자동 플레이의 곡은 모두 맞혀 깨고, 결과를 보인 뒤 미니게임을 한 번 끝낸다(흐름이 없으면 오류) */
 SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
 {

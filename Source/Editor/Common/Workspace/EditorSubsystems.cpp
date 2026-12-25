@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
@@ -63,7 +64,7 @@ namespace sw::editor
         {
             SubsystemCollection* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 범위 · 테스트가 건다)
             /// 지금 범위를 등록한 스레드(에디터 UI 가 도는 스레드)입니다. 범위가 없으면 기본값입니다. 읽는 쪽이 다른 스레드일 수 있어 atomic 입니다.
-            atomic<std::thread::id> _ownerThreadID{};
+            atomic<thread::id> _ownerThreadID{};
         };
 
         const ISubsystemLocator* s_pHostSubsystems{ nullptr }; ///< App 이 넘긴 호스트 서브시스템 범위
@@ -78,8 +79,8 @@ namespace sw::editor
          */
         void assertEditorThread()
         {
-            const std::thread::id scopeThreadID = s_editorScope._ownerThreadID.load( std::memory_order_relaxed );
-            if ( scopeThreadID == std::thread::id{} || scopeThreadID == std::this_thread::get_id() )
+            const thread::id scopeThreadID = s_editorScope._ownerThreadID.load( std::memory_order_relaxed );
+            if ( scopeThreadID == thread::id{} || scopeThreadID == ThreadUtil::getCurrentThreadID() )
                 return;
 #if defined( SW_DO_CHECKS )
             if ( sw::internal::tryCaptureAssert() )
@@ -111,7 +112,7 @@ namespace sw::editor
 
     void setEditorScope( SubsystemCollection* pScope )
     {
-        s_editorScope._ownerThreadID.store( pScope != nullptr ? std::this_thread::get_id() : std::thread::id{} );
+        s_editorScope._ownerThreadID.store( pScope != nullptr ? ThreadUtil::getCurrentThreadID() : thread::id{} );
         s_editorScope._pScope = pScope;
     }
 

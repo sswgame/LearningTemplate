@@ -16,6 +16,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotSchedule )
@@ -138,7 +139,9 @@ SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 /** @brief [LoadBotScheduleTest] 단계는 동작의 칸 구조체를 그대로 든다 — 음수 시간 · `_maxWait` < `_minWait` · 표 밖 로그인 방식은 읽기 오류다 */
 SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
 {
-    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    // 단계의 칸은 열린 이름 목록에서 그 동작의 구조체로 읽힌다 — 범위 오류는 속성 읽기의 id 다.
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": -1 } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": 20, "_maxWait": 10 } ] })" ) ).has_value() );
@@ -302,6 +305,14 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
     SW_EXPECT_FALSE( runner.initialize( transport.get(), *scenario, settings ).has_value() );
+}
+
+/** @brief [LoadBotScheduleTest] 시나리오 뿌리 · 부하 값 · 단계 머리는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( LoadBotScheduleTest, ScenarioSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::LoadBotScenarioRoot",
+                                                        R"({ "_load": { "_clients": 4, "_rampUp": 2, "_duration": 0.5 }, "_seed": 7, "_region": "us", "_pacing": "open", "_executor": "constant_arrival_rate",)"
+                                                        R"( "_arrivalRatePerSecond": 3, "_gracefulStop": 250, "_listStep": [ { "_action": "wait", "_weight": 2, "_seconds": 1 } ] })" );
 }
 
 /** @brief [LoadBotScheduleTest] 서버가 연결만 받고 답하지 않으면 실행 시한에 끊긴 봇마다 `run.timeout` 오류 하나다 — 갱신을 더 해도 두 번 세지 않는다 */

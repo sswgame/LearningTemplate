@@ -332,7 +332,7 @@ namespace sw::test
 
         bool supportsTextureFormat( RHIFormat format ) const override
         {
-            return std::find( _listUnsupportedFormat.begin(), _listUnsupportedFormat.end(), format ) == _listUnsupportedFormat.end();
+            return VectorUtil::contains( _listUnsupportedFormat, format ) == false;
         }
 
         unique_ptr<IRHICommandList> createCommandList() override
@@ -368,7 +368,7 @@ namespace sw::test
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override
         {
             const vector<RHIDescriptorIndex>& listLive = ( space == RHIBindlessIndexSpace::Texture ) ? _listLiveTextureIndex : _listLiveBufferIndex;
-            return std::find( listLive.begin(), listLive.end(), index ) != listLive.end();
+            return VectorUtil::contains( listLive, index );
         }
 #endif
 
@@ -450,16 +450,14 @@ namespace sw::test
         /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
         const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
         {
-            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
+            return VectorUtil::findIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } );
-            return it != _listLiveConstantBuffer.end() ? &*it : nullptr;
         }
         /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
         const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
         {
-            const auto it = std::find_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
+            return VectorUtil::findIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
             { return state._handle == pso; } );
-            return it != _listLivePipelineState.end() ? &*it : nullptr;
         }
 
         // 기반에서 공개인 전송 훅
@@ -570,12 +568,12 @@ namespace sw::test
         void writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
         {
             ++_constantSliceWriteCount;
-            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [&write]( const FakeConstantBuffer& constant )
+            FakeConstantBuffer* const pConstant = VectorUtil::findIf( _listLiveConstantBuffer, [&write]( const FakeConstantBuffer& constant )
             { return constant._handle == write.getBuffer(); } );
-            if ( it == _listLiveConstantBuffer.end() )
+            if ( pConstant == nullptr )
                 return; // 테스트가 손으로 지은 핸들(종류만 적은 고정 번호)이다
             const uint8* const pSource = static_cast<const uint8*>( write.getData() );
-            std::copy( pSource, pSource + write.getSize(), it->_listByte.begin() + write.getOffset() );
+            std::copy( pSource, pSource + write.getSize(), pConstant->_listByte.begin() + write.getOffset() );
         }
         [[nodiscard]] bool readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override
         {
@@ -594,7 +592,7 @@ namespace sw::test
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
-            if ( std::find( _listDepthTexture.begin(), _listDepthTexture.end(), texture ) != _listDepthTexture.end() )
+            if ( VectorUtil::contains( _listDepthTexture, texture ) )
             {
                 outInfo._format        = constant::render::kDepthStencilFormat;
                 outInfo._bRenderTarget = SW_FALSE;
@@ -623,9 +621,8 @@ namespace sw::test
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
             _listDestroyedBuffer.push_back( buffer );
-            _listLiveConstantBuffer.erase( std::remove_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
-            { return constant._handle == buffer; } ),
-                                           _listLiveConstantBuffer.end() );
+            VectorUtil::removeIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
+            { return constant._handle == buffer; } );
             return _uniqueLiveBuffer.erase( buffer ) != 0;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& outReleased ) override
@@ -644,9 +641,8 @@ namespace sw::test
         {
             _listDestroyedPipelineState.push_back( pso );
             // 손으로 지은 핸들(테스트의 고정 번호)도 받는다 — 산 목록에 있으면 뺀다.
-            _listLivePipelineState.erase( std::remove_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
-            { return state._handle == pso; } ),
-                                          _listLivePipelineState.end() );
+            VectorUtil::removeIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
+            { return state._handle == pso; } );
             return true;
         }
     };

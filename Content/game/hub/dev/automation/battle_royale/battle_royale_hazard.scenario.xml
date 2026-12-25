@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 투척물 — 연막은 20 m 앞의 적을 가리고, 화염병은 불 위에 선 적의 체력을 깎고, 섬광은 3 초 동안 보지 못하게 한다. 보는 쪽은 처음 그대로 북쪽(+y)이다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_hazard.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_hazard" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 1 20 80"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 3 20 90"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 4 24 90"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 5 28 90"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 0 56 50"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 2 56 70"/>
+	<Expect watch="BattleRoyale.EnemyVisible" equals="1"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_smoke 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<WaitUntil watch="BattleRoyale.EnemyVisible" equals="0" timeoutFrames="90"/>
+	<!-- 연막에서 먼 자리로 옮겨 화염병 -->
+	<DevCommand line="br.place BattleRoyaleGameMode 0 56 30"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 2 56 38"/>
+	<Expect watch="BattleRoyale.EnemyVisible" equals="1"/>
+	<Expect watch="BattleRoyale.EnemyHealth" equals="1"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_molotov 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<WaitUntil watch="BattleRoyale.EnemyHealth" atMost="0.9" timeoutFrames="150"/>
+	<Expect watch="BattleRoyale.PlayerHealth" equals="1"/>
+	<!-- 불(반지름 3) 밖으로 끌어내 섬광 -->
+	<DevCommand line="br.place BattleRoyaleGameMode 2 56 33"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_flash 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<WaitUntil watch="BattleRoyale.Blinded" atLeast="2" timeoutFrames="120"/>
+	<Expect watch="BattleRoyale.EnemyVisible" equals="0"/>
+	<WaitUntil watch="BattleRoyale.Blinded" equals="0" timeoutFrames="240"/>
+	<Expect watch="BattleRoyale.EnemyVisible" equals="1"/>
+	<Pass/>
+</Scenario>

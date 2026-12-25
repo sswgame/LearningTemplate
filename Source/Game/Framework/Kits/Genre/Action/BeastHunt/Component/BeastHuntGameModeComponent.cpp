@@ -261,6 +261,46 @@ namespace sw
             _encounter.placeQuarry( float2{ static_cast<float32>( x ), static_cast<float32>( z ) } );
     }
 
+    void BeastHuntGameModeComponent::hurtHunter( float32 damage )
+    {
+        if ( isHunting() == false )
+            return;
+        const BeastHuntPhase before       = _encounter.getPhase();
+        const float32        hunterHealth = _encounter.getHunterHealth().getHealth();
+        _encounter.hurtHunter( damage );
+        settle( before, _encounter.getMonsterHealth().getHealth(), hunterHealth, countRoars() );
+    }
+
+    bool BeastHuntGameModeComponent::chooseSeason( int32 season )
+    {
+        if ( hasRun() == false || isPreparing() == false )
+            return false;
+        const bool bInRange = 0 <= season && season < static_cast<int32>( _pCatalog->getSeasons().size() );
+        if ( bInRange )
+            _camp.setHuntCount( season );
+        return bInRange;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findPotionCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getPotions() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findSlowRemaining() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getSlowRemaining() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findSeason() const
+    {
+        return hasRun() ? optional<int32>{ _camp.findSeasonIndex( *_pCatalog ) } : nullopt;
+    }
+
+    optional<BeastHuntBoardResult> BeastHuntGameModeComponent::findBoardResult() const
+    {
+        return isBoardOpen() ? optional<BeastHuntBoardResult>{ _board.getResult() } : nullopt;
+    }
+
     optional<int32> BeastHuntGameModeComponent::findPreparing() const
     {
         return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;

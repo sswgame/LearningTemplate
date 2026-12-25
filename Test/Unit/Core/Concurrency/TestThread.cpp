@@ -34,30 +34,13 @@ using namespace sw;
 namespace
 {
 #if defined( SW_DO_CHECKS ) // 잠금 관찰자 칸은 검사 구성에만 있다
-    /**
-     * @brief 엔진이 걸어 둔 관찰자(Debug 의 교착 검출기, `DiagnosticsSubsystem`)를 이 범위 동안 뗍니다 — 관찰자는 하나뿐이라 그대로면 케이스가 자기 것을 걸지 못한다.
-     * @details 떼어 둔 동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
-     */
-    struct ScopedHostLockObserverRemoval
-    {
-
-        mutex::LockObserverSuspension _suspension;
-        ScopedHostLockObserverRemoval()
-            : _suspension{ mutex::suspendLockObserver() }
-        {
-        }
-        ~ScopedHostLockObserverRemoval()                                                 = default;
-        ScopedHostLockObserverRemoval( const ScopedHostLockObserverRemoval& )            = delete;
-        ScopedHostLockObserverRemoval& operator=( const ScopedHostLockObserverRemoval& ) = delete;
-    };
-
     /** @brief 받은 사건을 차례로 적는 관찰자입니다(스레드 · 종류 · 키). */
     class RecordingLockObserver final
     {
     public:
         struct Event
         {
-            std::thread::id _threadID;
+            thread::id _threadID;
             void*           _pKey{ nullptr };
             utf8            _kind{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
@@ -81,7 +64,7 @@ namespace
             if ( access == LockMode::Shared )
                 return;
             ScopedLock<mutex> lock{ _mutex };
-            _listEvent.push_back( Event{ std::this_thread::get_id(), pKey, kind } );
+            _listEvent.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, kind } );
         }
 
     private:
@@ -120,14 +103,16 @@ namespace
  */
 SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 {
-    const ScopedHostLockObserverRemoval hostObserverRemoval;
+    // 엔진이 걸어 둔 관찰자(Debug 의 교착 검출기, `DiagnosticsSubsystem`)를 케이스 동안 뗀다. 관찰자는 하나뿐이라 그대로면 케이스가 자기 것을 걸지 못한다.
+    // 그동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
+    const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver();
     RecordingLockObserver               observer;
     mutex::LockObserverSubscription     registration = mutex::registerLockObserver( &observer._observer );
     SW_REQUIRE_TRUE( mutex::getLockHook() == &observer._observer );
 
-    std::thread::id workerID;
+    thread::id workerID;
     thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
-    { workerID = std::this_thread::get_id(); } };
+    { workerID = ThreadUtil::getCurrentThreadID(); } };
     worker.join();
     registration.reset();
 
@@ -147,7 +132,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 
     string          kinds;
     uint32          workerEventCount = 0;
-    std::thread::id lastThreadID;
+    thread::id lastThreadID;
     for ( const RecordingLockObserver::Event& event : listAll )
     {
         if ( event._pKey != pKey )
@@ -165,7 +150,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     }
     SW_EXPECT_EQUAL( 1u, attemptCount );
     SW_EXPECT_TRUE( kinds.compare( kinds.size() - 2, 2, "AR" ) == 0 );
-    SW_EXPECT_TRUE( lastThreadID == std::this_thread::get_id() );
+    SW_EXPECT_TRUE( lastThreadID == ThreadUtil::getCurrentThreadID() );
     SW_EXPECT_EQUAL( 2u, workerEventCount );
 }
 
@@ -177,7 +162,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
 {
     SW_EXPECT_LOG( "Deadlock.Detected" );
-    const ScopedHostLockObserverRemoval hostObserverRemoval;
+    const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver(); // 위 케이스와 같은 까닭이다
     DeadlockDetector                    detector;
     detector.initialize();
     SW_REQUIRE_TRUE( mutex::getLockHook() == &detector.getLockHook() );
@@ -280,8 +265,8 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     SW_REQUIRE_TRUE_MSG( pLock != nullptr && pUnlock != nullptr, "ntdll exports the loader lock functions" );
 
     // 뗀 스레드는 이 함수보다 오래 살 수 있다 — 플래그는 스레드와 나눠 갖는다.
-    const std::shared_ptr<atomic<bool>> pStarted = std::make_shared<atomic<bool>>( false );
-    const std::shared_ptr<atomic<bool>> pRelease = std::make_shared<atomic<bool>>( false );
+    const shared_ptr<atomic<bool>> pStarted = make_shared<atomic<bool>>( false );
+    const shared_ptr<atomic<bool>> pRelease = make_shared<atomic<bool>>( false );
     thread                              worker{ ThreadTestAccess::getKey(), "TestWorker", [pStarted, pRelease]()
     {
         pStarted->store( true );

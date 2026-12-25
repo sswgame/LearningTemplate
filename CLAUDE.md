@@ -48,7 +48,7 @@
 | 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
 | 이전 세션에서 다뤘나 | `git log --grep` · `git log -S`(커밋 본문의 원인 · 조치 · 결과). 찾은 것은 코드와 대조한 뒤에만 쓴다 |
 
-설치한 플러그인 · MCP 는 모두 쓴다(사용자 결정 2026-12-18). superpowers 스킬과 이 저장소 절차가 충돌하면 이 저장소 절차가 정본이다(브랜치 마무리 · 병합 · push 는 `preflight` · `integrator`, 워크트리 · 작업자 띄우기 · 계획 실행은 Integration · `agent-dispatch`, 설계 · 계획 산출은 docs 새 파일이 아니라 NEXT 줄 · 커밋 본문 · 스크래치패드).
+설치한 플러그인 · MCP 는 모두 쓴다(사용자 결정 2026-12-18). 예외는 `clangd-lsp` 다: 끈다(사용자 결정 2026-12-26 — 워크트리 파일을 빌드 정보 없이 열어 쓸 수 없는 진단만 냈다). superpowers 스킬과 이 저장소 절차가 충돌하면 이 저장소 절차가 정본이다(브랜치 마무리 · 병합 · push 는 `preflight` · `integrator`, 워크트리 · 작업자 띄우기 · 계획 실행은 Integration · `agent-dispatch`, 설계 · 계획 산출은 docs 새 파일이 아니라 NEXT 줄 · 커밋 본문 · 스크래치패드).
 
 | 일 | 같이 쓰는 플러그인 · MCP |
 | --- | --- |
@@ -57,7 +57,7 @@
 | 설계 · 계획 · 테스트 설계 | `superpowers:brainstorming` · `writing-plans` · `engineering:system-design` · `architecture` · `testing-strategy` |
 | 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 simplify) · `/simplify` |
 | 맡길 때 | 나눌지 판단은 `superpowers:dispatching-parallel-agents`, 에이전트와 띄움은 `agent-dispatch` |
-| C++ 정의 · 참조 · 진단 보충 | `LSP`(clangd) · `getDiagnostics` 는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다(clangd 는 메인 폴더 하나만 색인해 워크트리 작업자에게는 없다) |
+| C++ 진단 보충 | `getDiagnostics`(편집기의 clangd)는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다(clangd 는 메인 폴더 하나만 색인해 워크트리 작업자에게는 없다) |
 | 결과 공유 | `claude-artifacts`(guide 먼저, 비공개로 올리고 공개는 사용자가 한다) · `dataviz` |
 | 규칙 문서 점검 · 글 | `claude-md-management`(`claude-md-improver` 는 보고만, 반영은 정본 문서에 손으로). 한국어 글 버릇은 `ponytail`, 영어 글(외부 이슈 · PR)은 `humanizer:humanizer` |
 | 배포 · 운영(온라인 서비스를 띄울 때) | `engineering:deploy-checklist` · `incident-response`. `engineering:documentation` 은 docs 정책(계획 · 할 일 · 규칙만) 안에서만 |

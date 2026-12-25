@@ -1,7 +1,7 @@
 // EngineDefaultSettingsTest — 엔진 기본 설정 표: 기동이 등록한 형식을 모두 읽어 두고, 디스크 IO 를 막은 스레드(렌더 스레드 패킷)에서 읽어도 디스크를 읽지 않는다.
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"

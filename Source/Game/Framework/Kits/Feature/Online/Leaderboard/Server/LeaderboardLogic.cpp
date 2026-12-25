@@ -31,9 +31,6 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <algorithm>
-#include <cstring>
-
 namespace sw
 {
     /** @brief 값 하나와 그 시각(점수 `lb_score` · 통계 `lb_stat` · 업적 `lb_achievement` — 업적의 값은 달성 시각)입니다. */
@@ -498,7 +495,7 @@ namespace sw
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
                     return ServiceStoreResult::Invalid;
-                std::memcpy( &outValue, listReply.data(), sizeof( int64 ) );
+                Memory::copy( &outValue, listReply.data(), sizeof( int64 ) );
                 return ServiceStoreResult::Ok;
             }
 
@@ -549,7 +546,7 @@ namespace sw
                     if ( bRecorded )
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
-                        std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
+                        Memory::copy( listReply.data(), &write._finalValue, sizeof( int64 ) );
                         committed = ServiceIdempotency::commit( attempt, transaction, makeIdempotentRequest( input ), input._now, std::move( listReply ) );
                     }
                     else
@@ -1558,7 +1555,7 @@ namespace sw
             pushCompletion( requestTag, LeaderboardOperation::Stats, LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
+        const int32 pageSize = MathUtil::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreJobs::readStats( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardStatsReply>& read )
@@ -1629,7 +1626,7 @@ namespace sw
             return;
         }
         static_assert( LeaderboardLimit::kMaxAchievementCount <= OnlineLimit::kMaxListPage, "a page of achievements must fit the store list limit" );
-        const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
+        const int32 pageSize = MathUtil::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreJobs::readAchievements( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardAchievementsReply>& read )

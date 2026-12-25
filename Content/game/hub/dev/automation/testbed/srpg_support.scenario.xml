@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  택틱스 SRPG 전투 규칙 — 반격 · 동기 공격 · 지원 공격 · 지원 방어 · MAP 병기의 오사. 타격 하나는 1000 이다(data/srpg_support.srpg.xml).
+  유닛 번호: 기사 0 · 1 · 2, 경비병 3. 경비병(4,1)은 움직이지 않고 이웃한 적만 친다.
+  감시 값: SRPG.UnitHP(번호) · .Turn · .PhaseTeam. 명령: srpg.confirm · srpg.endPhase.
+  실행: App -scenario=dev/game/automation/testbed/srpg_support.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.srpg_support" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="srpg_support"/>
+	<WaitUntil watch="SRPG.Turn" equals="1" timeoutFrames="120"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="5000"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="12000"/>
+	<!-- 반격: 혼자 붙어 치면 1000 을 주고 살아남은 경비병에게 1000 을 받는다 -->
+	<DevCommand line="srpg.confirm 0 1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="11000"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="4000"/>
+	<!-- 동기 공격: 기사 1 이 두 칸 밖에서 치면(반격이 닿지 않는다) 같은 적을 사거리에 둔 기사 0 이 절반(syncDamagePercent 50)을 더한다 -->
+	<DevCommand line="srpg.confirm 0 3"/>
+	<DevCommand line="srpg.confirm 4 3"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="9500"/>
+	<Expect watch="SRPG.UnitHP" key="1" equals="5000"/>
+	<!-- 적 차례: 곁에 아군이 없는 기사 0 이 온전히 1000 을 받고 1000 을 돌려준다 -->
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="60"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="3000"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="8500"/>
+	<!-- 지원 공격: 기사 1 이 기사 0 의 옆 칸에서 치면 기사 0 이 온전한 타격을 더한다 -->
+	<DevCommand line="srpg.confirm 4 3"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="6500"/>
+	<!-- 지원 방어: 옆 칸 기사 1 이 절반(supportDefenseReduction 50)으로 대신 맞고, 기사 0 은 그대로다 -->
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="3" timeoutFrames="60"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="3000"/>
+	<Expect watch="SRPG.UnitHP" key="1" equals="4500"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="5500"/>
+	<!-- 오사 끔: 세 칸 밖의 MAP 병기는 겨눈 칸과 그 왼쪽(기사 0)을 덮지만 적만 맞는다 -->
+	<Expect watch="ContentRules.Value" target="Director" key="friendly_fire" equals="0"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="4500"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="3000"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="4" timeoutFrames="60"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="2000"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="3500"/>
+	<!-- 오사 켬: 같은 공격이 기사 0 도 친다 -->
+	<DevCommand line="exec Director setRule friendly_fire 1"/>
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="2500"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="1000"/>
+	<Pass/>
+</Scenario>

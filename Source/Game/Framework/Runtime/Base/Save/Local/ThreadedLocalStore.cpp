@@ -6,8 +6,6 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
-#include <chrono>
-
 namespace sw
 {
     ThreadedLocalStore::ThreadedLocalStore( unique_ptr<ILocalStoreBackend> storage, const LocalSealContext& sealContext )
@@ -52,7 +50,7 @@ namespace sw
     void ThreadedLocalStore::waitForCompletion( Duration timeout )
     {
         UniqueLock<mutex> lock{ _mutex };
-        (void)_completionReady.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
+        (void)_completionReady.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _listCompletion.empty() == false || _pendingCount == 0; } );
     }
 

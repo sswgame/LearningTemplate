@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
@@ -17,6 +17,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
@@ -86,6 +87,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( config::kDirBuild ).join( config::kDirCacheName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ "{}" } ).has_value() );
 
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( params.load( root ) );
+    // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "listOwner": [ { "owner": "Engine", "listField": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
@@ -255,9 +260,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     newSource += join( "/models/stone.glb" );
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
     const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
 }
 
 /**
@@ -449,6 +454,12 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
             SW_EXPECT_EQUAL( listValue[index]._value, expected.at( index ).get( "_value" ).asString() );
         }
     }
+}
+
+/** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "listOwner": [ { "owner": "sw::Mesh", "listField": [ "_path" ], "listWriteTargetField": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

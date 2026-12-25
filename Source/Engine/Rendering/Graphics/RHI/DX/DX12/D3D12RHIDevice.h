@@ -40,8 +40,6 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
 
-#include <shared_mutex>
-
 #if defined( SW_PLATFORM_WINDOWS )
 
 namespace sw
@@ -178,7 +176,7 @@ namespace sw
         /** @brief D3D12 자원과 펜스 동기화 객체를 해제합니다. */
         void shutdownInternal() override;
         /** @brief 스왑체인의 렌더 스레드 역할도 같은 소유자로 맞춥니다. */
-        void onRenderThreadRoleChanged( std::thread::id owner ) override;
+        void onRenderThreadRoleChanged( thread::id owner ) override;
 
         /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
         void detachCommandRecordingInternal() override;
@@ -717,7 +715,7 @@ namespace sw
          */
         void flushPendingUploads( bool bExecuteNow );
         /** @brief 이 스레드가 프레임 스트림을 기록하는 중이면 true 입니다. */
-        bool isRecordingFrameOnThisThread() const { return _frameThreadID.load( std::memory_order_relaxed ) == std::this_thread::get_id() && _pActiveFrameList != nullptr; }
+        bool isRecordingFrameOnThisThread() const { return _frameThreadID.load( std::memory_order_relaxed ) == ThreadUtil::getCurrentThreadID() && _pActiveFrameList != nullptr; }
         /** @brief 프레임을 냈다 — 프레임 스트림 복사가 읽은 스테이징은 지금 펜스 구간의 것이다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
         void retireFrameCopies();
         /** @brief 프레임 스트림에 업로드 슬롯 @p slotIndex 의 스테이징을 읽는 복사를 기록한다고 표시합니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
@@ -1039,7 +1037,7 @@ namespace sw
          */
         optional<uint32> _openUploadSlotIndex;
         /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
-        atomic<std::thread::id> _frameThreadID{ std::thread::id{} };
+        atomic<thread::id> _frameThreadID{ thread::id{} };
 
         /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::find`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
         SlotHandleTable<BufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>   _gpuBuffers;

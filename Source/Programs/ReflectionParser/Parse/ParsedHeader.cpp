@@ -72,6 +72,11 @@ namespace sw
     {
     }
 
+    bool ParsedContainerNode::isFlatOrderedSequence() const
+    {
+        return _bIsContainer == SW_TRUE && _containerKind == ContainerKind::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
+    }
+
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
         : _name{}
         , _value{ 0 }
@@ -151,6 +156,7 @@ namespace sw
         , _catalogKeyTag{}
         , _repNotify{}
         , _nameSource{}
+        , _itemElement{}
         , _editCondition{}
         , _fileFilter{}
         , _watch{}
@@ -184,8 +190,12 @@ namespace sw
         , _bRequiredAtRoot{ SW_FALSE }
         , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
-        , _bHandRead{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
+        , _bChildElement{ SW_FALSE }
+        , _bRepeatedElement{ SW_FALSE }
+        , _bNonEmpty{ SW_FALSE }
+        , _bElementText{ SW_FALSE }
+        , _bRawJSON{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
         , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }

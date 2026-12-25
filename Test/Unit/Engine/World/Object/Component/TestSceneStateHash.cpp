@@ -124,7 +124,7 @@ SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
     SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
     Hasher fromText;
-    fromText.add( std::string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
+    fromText.add( string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.finish() );
     Hasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
     lowerBytes.add( static_cast<uint32>( 13 ) );

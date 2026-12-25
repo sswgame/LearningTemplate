@@ -568,9 +568,9 @@ namespace sw
         uint32                   _engineSampler;       ///< 엔진 텍스처 유닛(레지스터 번호 그대로 t32..) (선형, 클램프, shaderslot::kEngineTextureSampler)
         uint32                   _defaultTexture;
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
-        atomic<std::thread::id> _contextOwnerThread;
-        atomic<uint64>          _contextOwnedStartNanos;
-        EventCount              _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
+        atomic<thread::id> _contextOwnerThread;
+        atomic<uint64>     _contextOwnedStartNanos;
+        EventCount         _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord

@@ -283,21 +283,21 @@ namespace sw
                 }
                 else
                 {
-                    const auto itRow = std::find_if( std::begin( kArrDomainRow ), std::end( kArrDomainRow ), [&rest]( const DomainRow& row )
+                    const DomainRow* const pRow = VectorUtil::findIf( kArrDomainRow, [&rest]( const DomainRow& row )
                     { return tryStripFolder( rest, row._folder ); } );
-                    if ( itRow == std::end( kArrDomainRow ) )
+                    if ( pRow == nullptr )
                         return {};
-                    domain = itRow->_name;
+                    domain = pRow->_name;
                 }
-                const string_view kindFolder = popComponent( rest );
-                const auto        itKind     = std::find_if( std::begin( kArrKindRow ), std::end( kArrKindRow ), [kindFolder]( const KindRow& row )
+                const string_view    kindFolder = popComponent( rest );
+                const KindRow* const pKind      = VectorUtil::findIf( kArrKindRow, [kindFolder]( const KindRow& row )
                 { return PathRules::isSameFoldedDiskText( kindFolder, row._folder ); } );
-                if ( itKind == std::end( kArrKindRow ) )
+                if ( pKind == nullptr )
                     return {};
                 const string_view developmentPrefix = getKindRow( ContentRootKind::Development )._prefix;
-                if ( itKind->_kind == ContentRootKind::Source && tryStripFolder( rest, developmentPrefix ) )
+                if ( pKind->_kind == ContentRootKind::Source && tryStripFolder( rest, developmentPrefix ) )
                     domain = PathText::joinPath( developmentPrefix, domain );
-                const string id = itKind->_prefix.empty() ? domain : PathText::joinPath( itKind->_prefix, domain );
+                const string id = pKind->_prefix.empty() ? domain : PathText::joinPath( pKind->_prefix, domain );
                 return rest.empty() ? id : PathText::normalizeSeparators( PathText::joinPath( id, rest ) );
             }
 
@@ -761,7 +761,7 @@ namespace sw
 
     bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
     {
-        return std::any_of( listDomain.begin(), listDomain.end(), [path]( const string& domain )
+        return ContainerUtil::containsIf( listDomain, [path]( const string& domain )
         { return isUnderDomain( path, domain ); } );
     }
 
@@ -827,13 +827,13 @@ namespace sw
 
     ContentRootKind AssetPaths::findRootKind( string_view assetID )
     {
-        using Layout                  = AssetPathsLayoutInternal;
-        const string_view scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
-        string_view       rest        = scratchRest.empty() ? assetID : scratchRest;
-        const string_view head        = Layout::popComponent( rest );
-        const auto        itKind      = std::find_if( std::begin( Layout::kArrKindRow ), std::end( Layout::kArrKindRow ), [head]( const Layout::KindRow& row )
+        using Layout                             = AssetPathsLayoutInternal;
+        const string_view            scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
+        string_view                  rest        = scratchRest.empty() ? assetID : scratchRest;
+        const string_view            head        = Layout::popComponent( rest );
+        const Layout::KindRow* const pKind       = VectorUtil::findIf( Layout::kArrKindRow, [head]( const Layout::KindRow& row )
         { return Layout::isMark( head, row._prefix ); } );
-        return itKind == std::end( Layout::kArrKindRow ) ? ContentRootKind::Authored : itKind->_kind;
+        return pKind == nullptr ? ContentRootKind::Authored : pKind->_kind;
     }
 
     vector<string> AssetPaths::collectReferenceDomains()
@@ -891,7 +891,7 @@ namespace sw
         const bool bUnder = PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative );
         if ( bUnder == false )
             return {}; // 콘텐츠 뿌리 밖(산출물 · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
-        const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
+        const bool bUppercase = ContainerUtil::containsIf( relative, []( utf8 ch )
         { return CharUtil::isUpper( ch ); } );
         if ( bUppercase )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );

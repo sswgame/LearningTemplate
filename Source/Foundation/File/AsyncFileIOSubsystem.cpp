@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
@@ -19,8 +19,6 @@
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
 #include "Foundation/Reflection/EnumNameCache.h"
-
-#include <thread>
 
 namespace sw
 {

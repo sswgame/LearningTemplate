@@ -62,6 +62,8 @@ namespace sw
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · FlagName · AttributeName · AssetTagName · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
         SW_API static bool isNameValueType( const hashed_string& typeName );
+        /** @brief @p prop 이 비면 안 되는 목록(`PROPERTY( NonEmpty )`)인데 @p instance 의 값이 비었는지 봅니다. 파일에 적힌 칸만 본다 — 적지 않은 칸은 `Required` 가 정한다. */
+        SW_API static bool isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, ObjectAddress instance );
         /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
         SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
         /**

@@ -194,7 +194,7 @@ namespace
         uint8                  arrReloadedKey[ILocalStoreKeyProvider::kKeySize]{};
         LocalDeviceKeyProvider restarted{ keyPath, &provider };
         SW_REQUIRE_TRUE( restarted.tryGetSealKey( arrReloadedKey ) );
-        SW_EXPECT_TRUE( std::memcmp( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
     }
 } // namespace
 

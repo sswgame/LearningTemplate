@@ -27,9 +27,9 @@ namespace
         /** @brief 임시 도메인에 두는 묶음의 게임 설정 자리입니다. 데이터 줄은 제 팩의 에셋만 적을 수 있어(`ContentPackManifest::makeEntryID`) 설정 파일도 임시 도메인에 둔다. */
         static constexpr const utf8* kSourceListRelative = "data/gamesettings.xml";
         /** @brief 묶음 픽스처 dev/engine/input/bundle_test 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
-        static constexpr const utf8* kSourceListText = R"(<GameSettings><startMap>guid:3fcd0f83c113a08accb7a73b7f3ca1bc</startMap>)"
+        static constexpr const utf8* kSourceListText = R"(<GameSettings startMap="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" defaultLanguage="ko_kr">)"
                                                        R"(<inputMap path="guid:57301c319cb069c3cce0247d667d4dd5"/><inputMap path="guid:1ab17931478ac0b02affeb3d742fb595"/>)"
-                                                       R"(<defaultLanguage>ko_kr</defaultLanguage></GameSettings>)";
+                                                       R"(</GameSettings>)";
 
         /**
          * @brief 임시 팩 @p pack 에 묶음의 게임 설정을 쓰고 그 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.

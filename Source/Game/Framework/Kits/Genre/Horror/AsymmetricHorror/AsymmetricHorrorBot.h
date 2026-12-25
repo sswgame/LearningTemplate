@@ -109,6 +109,8 @@ namespace sw
         AsymmetricHorrorCommand decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorMapLayout& stage, int32 survivor ) const;
         /** @brief 살인마를 한 걸음 움직입니다. */
         void stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime );
+        /** @brief 살인마가 지금 기억하는 생존자의 수입니다(보았거나 들은 뒤 잊기 전까지). */
+        int32 getPerceivedCount() const { return static_cast<int32>( _perception.getTargets().size() ); }
         /** @brief 살인마의 기억(감지한 대상)입니다. 다음 걸음의 추격이 읽는다. 수치는 `initialize` 가 넣고, 자극 그릇은 걸음마다 다시 채운다. */
         SW_DECLARE_STATE_IO();
 

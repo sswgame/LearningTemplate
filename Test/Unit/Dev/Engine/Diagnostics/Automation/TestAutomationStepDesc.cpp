@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationStepDesc )
 
@@ -144,6 +145,12 @@ SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames 
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     step.setAttribute( "stability", "assets" );
     SW_EXPECT_FALSE( step.readProperties<AutomationScreenshotParams>().has_value() );
+}
+
+/** @brief [AutomationStepParamsTest] 단계 원소의 속성은 열린 이름 목록으로 읽고 쓰고 다시 읽어도 같다 */
+SW_TEST_CASE( AutomationStepParamsTest, StepAttributesSurviveRewrite )
+{
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::AutomationStepAttributes", R"(<WaitUntil condition="ready" frames="3"/>)" );
 }
 
 SW_TEST_FILE_END()

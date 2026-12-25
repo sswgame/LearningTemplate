@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  피사계 심도(CameraComponent._depthOfField) — 렌즈 값만 다른 두 무대(maps/tilt_shift 핀홀 · maps/depth_of_field 조리개 0.5)를 디퍼드와 포워드에서 찍어 견준다. 골든 없음.
+  ① 조리개 0 이면 심도 패스를 기록하지 않는다(GPU.DepthOfField 구간 호출 0). ② 렌즈를 켜면 패스가 돌고, 초점에서 먼 구만 흐려지며 초점면의 구는 핀홀과 같다. 두 무대의 틸트 시프트 볼륨은 끈다.
+  실행: App -scenario=dev/game/automation/testbed/depth_of_field.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.depth_of_field" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
+	<Launch variable="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="object.active TiltShiftVolume 0"/>
+
+	<!-- ① 핀홀 -->
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="dof_deferred_pinhole.ppm"/>
+	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="dof_forward_pinhole.ppm"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1"/> <!-- 계측이 도는지의 대조 — 이것 없이 0 은 판정이 되지 않는다 -->
+	<Expect watch="Profile.ScopeCalls" key="GPU.DepthOfField" equals="0"/>
+
+	<!-- ② 렌즈 -->
+	<LoadScene path="guid:7a0de4c1b35f4892a6c97d08e1f253b4" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="object.active TiltShiftVolume 0"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="dof_forward_lens.ppm"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.DepthOfField" atLeast="1"/>
+	<Variable name="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="dof_deferred_lens.ppm"/>
+	<DevCommand line="gpu.timings off"/>
+
+	<ExpectImagesDiffer first="dof_forward_pinhole.ppm" second="dof_forward_lens.ppm" region="0.55,0.14,0.65,0.3" minDiffering="0.03"/>
+	<ExpectImagesDiffer first="dof_forward_pinhole.ppm" second="dof_forward_lens.ppm" region="0.48,0.46,0.52,0.52" minDiffering="0" maxDiffering="0.02"/>
+	<ExpectImagesDiffer first="dof_deferred_pinhole.ppm" second="dof_deferred_lens.ppm" region="0.55,0.14,0.65,0.3" minDiffering="0.03"/>
+	<ExpectImagesDiffer first="dof_deferred_pinhole.ppm" second="dof_deferred_lens.ppm" region="0.48,0.46,0.52,0.52" minDiffering="0" maxDiffering="0.02"/>
+	<Pass/>
+</Scenario>

@@ -1,0 +1,12 @@
+<UIDocument _schemaVersion="0">
+	<!-- 대화 선택지 줄(`DialogueChoicePanelComponent` → `RowPanelScreen`). 골라야 대화가 이어지므로 닫기 단추가 없다. 지문은 아래쪽 자막이 보인다. -->
+	<UIScreenDef _defaultFocus="Rows" _bModal="true" _bPausesGame="false" />
+	<SafeZonePanel>
+		<CanvasPanel>
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-280,-120" _offsetMax="280,120" />
+				<ListViewWidget _name="Rows" _rowHeight="36" />
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

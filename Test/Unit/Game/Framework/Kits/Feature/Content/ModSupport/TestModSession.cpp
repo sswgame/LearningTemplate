@@ -307,7 +307,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "both" } ) );
 
     // 밝히지 않은 기본 에셋을 덮어쓰는 항목.
-    const auto writePack = [&installFolder]( string_view id, const vector<std::pair<string, string>>& listEntry )
+    const auto writePack = [&installFolder]( string_view id, const vector<pair<string, string>>& listEntry )
     {
         return TestModSessionInternal::writeManifest( installFolder, id ) &&
                PackTestUtil::writeTextPack( installFolder.join( id ).join( ModPackBuilder::kPackFileName ), "", listEntry );
@@ -327,7 +327,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "hollow" } ) );
 
     // 항목 수 한계(8)를 넘는 팩.
-    vector<std::pair<string, string>> listMany{
+    vector<pair<string, string>> listMany{
         { Internal::kBasePath, "modded" }
     };
     for ( int32 index = 0; index < 9; ++index )

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  몬스터 수집 시험판 — 기술 · 종 · 조우 표(data/monster_collector/lab)만 바꾼 풀밭이다. 시나리오 automation/monster_collector/monster_collector_lab 이 실행 전역 변수 gv_firstMinigame 로 들어간다. 허브 입구는 없다.
+-->
+<Minigame name="monstercollectorlab" map="guid:9b38fa31dba06c2a0f9e84f238dabf56" entry="SceneSwitch" features="MonsterCollector" inputContexts="Movement,MonsterCollector" catalogs="MonsterCollectorCatalog"/>

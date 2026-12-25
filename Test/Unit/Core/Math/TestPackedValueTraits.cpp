@@ -27,7 +27,7 @@ namespace
         static bool isRestoredByFloats( const T& value )
         {
             const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
-            return std::memcmp( &restored, &value, sizeof( T ) ) == 0;
+            return Memory::compare( &restored, &value, sizeof( T ) ) == 0;
         }
     };
 } // namespace

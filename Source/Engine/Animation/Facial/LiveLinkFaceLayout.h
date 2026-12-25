@@ -137,6 +137,8 @@ namespace sw
         void initialize( const LiveLinkFaceLayout& layout, const LiveLinkFaceMapping& mapping );
         /** @brief 받은 프레임을 표정 값으로 옮깁니다. 값 수가 배치 표와 다르면(풀기가 이미 거른다) 무시합니다. */
         void applyFrame( const LiveLinkFaceFrame& frame );
+        /** @brief 받은 프레임을 버립니다(패킷이 끊김). 다음 `applyFrame` 까지 어떤 채널도 내지 않습니다. */
+        void clearFrame() { _bHasFrame = SW_FALSE; }
         /** @brief 받은 프레임이 있는지입니다. */
         bool hasFrame() const { return _bHasFrame; }
 

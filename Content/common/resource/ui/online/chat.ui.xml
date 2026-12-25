@@ -14,9 +14,9 @@
 					</ListViewWidget>
 					<TextWidget _name="Status" _text="{bind:_status}" />
 					<BoxPanel _spacing="8" _orientation="Horizontal">
-						<TextInputWidget _name="Input" />
+						<TextInputWidget _name="Input" _accessibleLabelledBy="SendLabel" />
 						<ButtonWidget _name="Send" _styleClass="primary" _command="Send">
-							<TextWidget _text="Send" />
+							<TextWidget _name="SendLabel" _text="Send" />
 						</ButtonWidget>
 						<ButtonWidget _name="Close" _command="Close">
 							<TextWidget _text="Close" />

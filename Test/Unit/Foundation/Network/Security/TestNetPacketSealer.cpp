@@ -14,8 +14,6 @@
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestNetPacketSealer )
 
 // NetPacketSealer — 봉인한 본문을 반대 방향 키로 열고, 재전송 · 변조 · 짧은 본문을 결과 종류로 가른다.
@@ -129,7 +127,7 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
                      NetPacketSealer::OpenResult::Opened );
     SW_REQUIRE_EQUAL( 6, static_cast<int32>( listPlain.size() ) );
     SW_EXPECT_EQUAL( 0xEE, static_cast<int32>( listPlain.data()[0] ) );
-    SW_EXPECT_TRUE( std::memcmp( listPlain.data() + 1, arrPlain, sizeof( arrPlain ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( listPlain.data() + 1, arrPlain, sizeof( arrPlain ) ) == 0 );
 
     // 같은 번호를 다시 받으면 재전송이다.
     SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
@@ -202,7 +200,7 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     }
     uint8 arrAad[NetPacketSealer::kAadSize]{};
     ByteOrderCodec::writeUint32( arrAad, NetPacketSealerTestInternal::kProtocolID );
-    std::memcpy( arrAad + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
+    Memory::copy( arrAad + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
     uint8 arrNonce[NetSecurityConstant::kAEADNonceSize]{};
     NetSessionKeys::makeNonce( client._keys._clientToServer._arrIv, kReserved, arrNonce );
     reservedBody.resize( static_cast<size_t>( NetPacketSealer::kSecureHeadSize ) + 3 + NetSecurityConstant::kAEADTagSize );
@@ -620,7 +618,7 @@ SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
 {
     alignas( NetSessionSecret ) uint8 arrStorage[sizeof( NetSessionSecret )]{};
     NetSessionSecret* const           pSecret = new ( arrStorage ) NetSessionSecret{};
-    std::memset( pSecret->_arrByte, 0xAB, sizeof( pSecret->_arrByte ) );
+    Memory::set( pSecret->_arrByte, 0xAB, sizeof( pSecret->_arrByte ) );
     pSecret->~NetSessionSecret();
     for ( const uint8 value : arrStorage )
     {

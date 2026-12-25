@@ -235,6 +235,8 @@ namespace sw
         FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
         bool               isAlive() const { return _healthStateMachine.isAlive(); }
         const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
+        FUNCTION( Watch = "Shooter.ReserveAmmo", Tooltip = "Reserve ammo of the first shooter player's weapon" )
+        int32 getReserveAmmo() const { return getCurrentWeapon().getReserveAmmo(); }
         /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
         FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
         float32 getShotDamage() const { return getCurrentWeapon().getShot()._damage; }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  씨앗 가게 — 가게(-1.6, 5) 옆 2.2 m 안에서 감자 씨앗(150G)을 산다. 시작 돈 500 으로 세 번 사면 50 이 남아 네 번째는 거절된다.
+  채집 덤불 woods(-4, 6)에서 오른쪽으로 걸으면 가게 벽에 막혀 선다(가게까지 1.9 m).
+  실행: App -scenario=dev/game/automation/testbed/harvest_valley_seed_shop.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.harvest_valley_seed_shop" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+	<Expect watch="Session.Money" equals="500"/>
+	<!-- 씨앗 목록은 작물 카탈로그 순서다 — 순무 다음이 감자 -->
+	<Action name="Farm.SeedNext"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<ExpectLog id="FarmGameMode.SeedG" contains="potato_seed" count="1"/>
+	<!-- 가게에서 멀면 사지 못한다 -->
+	<Action name="Farm.Buy"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절은 상태가 바뀌지 않는다(일어나지 않음 — 시간이 내용) -->
+	<ExpectLog id="FarmGameMode.StandNextShopBuy" count="1"/>
+	<Expect watch="Session.Money" equals="500"/>
+	<DevCommand line="farm.goto FarmGameMode woods"/>
+	<ActionAxis name="Move" x="1" holdTime="0.3"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Buy"/>
+	<WaitUntil watch="Session.Money" equals="350" timeoutFrames="20"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="potato_seed" equals="1"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Buy"/>
+	<WaitUntil watch="Session.Money" equals="200" timeoutFrames="20"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Buy"/>
+	<WaitUntil watch="Session.Money" equals="50" timeoutFrames="20"/>
+	<ExpectLog id="FarmGameMode.BoughtGGLeft" contains="potato_seed" count="3"/>
+	<!-- 돈이 모자라면 돈도 씨앗도 그대로다 -->
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Buy"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절은 상태가 바뀌지 않는다(일어나지 않음 — 시간이 내용) -->
+	<ExpectLog id="FarmGameMode.NotEnoughGoldG" contains="potato_seed" count="1"/>
+	<Expect watch="Session.Money" equals="50"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="potato_seed" equals="3"/>
+	<Pass/>
+</Scenario>

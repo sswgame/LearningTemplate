@@ -12,7 +12,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleMatch )
@@ -601,7 +600,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     {
         const size_t      size = static_cast<size_t>( bytes.getSize() );
         sw::vector<uint8> listByte( bytes.getData(), bytes.getData() + size );
-        std::memcpy( listByte.data() + size - offsetFromEnd, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + size - offsetFromEnd, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target._match->readState( reading ) );
         SW_EXPECT_EQUAL( 4, target._match->getPlayerCount() );

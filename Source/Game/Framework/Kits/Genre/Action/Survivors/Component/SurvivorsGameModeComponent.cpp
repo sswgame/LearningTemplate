@@ -224,6 +224,94 @@ namespace sw
         return optional<int32>{ _run.getHeat( *_pCatalog ) };
     }
 
+    optional<float32> SurvivorsGameModeComponent::findPlayerHealth() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<float32>{ _run.getPlayerHP() };
+    }
+
+    optional<float32> SurvivorsGameModeComponent::findEnemyHealth() const
+    {
+        if ( hasRun() == false || _run.getEnemies().empty() )
+            return nullopt;
+        return optional<float32>{ _run.getEnemies().front()._hp };
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findFloor() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getFloor() };
+    }
+
+    optional<hashed_string> SurvivorsGameModeComponent::findNodeKind() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<hashed_string>{ _run.getNodeKind() };
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findRerollCount() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getRerollLeft() };
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findBanishCount() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getBanishLeft() };
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findRank( const hashed_string& upgradeID ) const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getBuild().getRank( upgradeID ) };
+    }
+
+    bool SurvivorsGameModeComponent::devSetSeed( int32 seed )
+    {
+        if ( hasRun() == false || seed <= 0 )
+            return false;
+        _seed = static_cast<uint32>( seed );
+        reloadProgress();
+        return true;
+    }
+
+    bool SurvivorsGameModeComponent::devTake( const hashed_string& upgradeID, int32 rankCount )
+    {
+        return hasRun() && _run.takeUpgrade( *_pCatalog, _rules, upgradeID, rankCount );
+    }
+
+    bool SurvivorsGameModeComponent::devEndSegment()
+    {
+        return hasRun() && _run.skipSegment( _rules );
+    }
+
+    bool SurvivorsGameModeComponent::devHurt( float32 damage )
+    {
+        return hasRun() && _run.hurtPlayer( damage );
+    }
+
+    bool SurvivorsGameModeComponent::devSpawn( int32 count, float32 distance )
+    {
+        if ( hasRun() == false || count <= 0 )
+            return false;
+        const float2 player = _run.getPlayerPosition();
+        for ( int32 index = 0; index < count; ++index )
+        {
+            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( count );
+            const float2  position{ player._x + MathUtil::cos( angle ) * distance, player._y + MathUtil::sin( angle ) * distance };
+            if ( _run.spawnEnemy( _rules, position, false ) == false )
+                return false;
+        }
+        return true;
+    }
+
     void SurvivorsGameModeComponent::stepAutoPlay( GameSeconds frameTime )
     {
         if ( _run.getPhase() == SurvivorsPhase::Playing )

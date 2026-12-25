@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  토큰 재접속 — `py -3 -m Scripts online-service-session resume` 이 서버 하나와 클라이언트 하나로 돈다. 프로세스 안 서버는 online.disconnect 와 함께 내려가 전용 서버로 본다.
+  ① 로그인하고 서버가 보낸 금화 50 을 받는다. ② 연결을 끊었다가 다시 건다. 로그인 명령 없이 토큰으로 돌아온다. ③ 돌아온 세션으로 금화 25 를 더 받아 75 가 된다(같은 계정이고 지갑이 그대로다).
+  실행기는 ②를 마친 뒤 묻는 서비스 상태의 답(로그 `Hub.OnlineServiceStatus`)을 보고 둘째 우편을 보낸다.
+-->
+<Scenario name="game.testbed.netpair.resume" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.AccountLastMethod" is="Login"/>
+	<!-- ① -->
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutWall="90"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="50" timeoutWall="30"/>
+	<!-- ② -->
+	<DevCommand line="online.disconnect"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="0" timeoutWall="30"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AccountLastMethod" is="Resume" timeoutWall="30"/>
+	<Expect watch="Hub.AccountResult" is="Ok"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<!-- ③ -->
+	<WaitUntil watch="Hub.OnlineMailCount" equals="2" timeoutWall="90"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="75" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

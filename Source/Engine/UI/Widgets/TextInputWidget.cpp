@@ -520,6 +520,8 @@ namespace sw
         outInfo._role  = AccessibleRole::TextInput;
         outInfo._bLeaf = true;
         outInfo._name  = getAccessibleName();
+        if ( outInfo._name.empty() && getAccessibleLabelledBy().empty() )
+            outInfo._name = LocalizedText::resolveNow( _hintText ); // 이름이 따로 없는 입력란은 힌트가 화면에 보이는 유일한 이름이다(웹 placeholder 와 같다)
         outInfo._value = _text;
     }
 } // namespace sw

@@ -2,157 +2,17 @@
 
 #include "Engine/Animation/Rig/RigNode.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief "key '<키>' <설명>" 형태의 오류 문장입니다. */
-        string makeKeyMessage( string_view key, string_view what )
-        {
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "key '%#' %#", key, what );
-            return builder.toString();
-        }
-    } // namespace
-
-    size_t RigXMLList::size() const
-    {
-        return _listNode.children().count();
-    }
-
-    XMLNode RigXMLList::at( size_t index ) const
-    {
-        XMLNode item = _listNode.findChild();
-        for ( size_t skipped = 0; item.isValid() && skipped < index; ++skipped )
-        {
-            item = item.findNextSibling();
-        }
-        return item;
-    }
-
-    RigXMLReader::RigXMLReader( const XMLNode& element, ValidationContext& issues )
-        : _element{ element }
-        , _listUsedKey{}
-        , _issues{ issues }
-        , _bOk{ SW_TRUE }
-    {
-        if ( _element.isValid() == false )
-            fail( "expected an element" );
-    }
-
-    void RigXMLReader::fail( string_view message )
-    {
-        _issues.addError( "Rig.Rig", "%#", message );
-        _bOk = SW_FALSE;
-    }
-
-    XMLNode RigXMLReader::readObject( const string& key, Requirement requirement )
-    {
-        _listUsedKey.push_back( key );
-        if ( _element.isValid() == false )
-            return XMLNode{};
-        const XMLNode child = _element.findChild( key.c_str() );
-        if ( child.isValid() == false && requirement == Requirement::Required )
-            failFormat( "missing required key '%#'", key );
-        return child;
-    }
-
-    bool RigXMLReader::readNameList( const string& key, vector<hashed_string>& outListValue, Requirement requirement )
-    {
-        const XMLNode listNode = readObject( key, requirement );
-        if ( listNode.isValid() == false )
-            return requirement == Requirement::Optional;
-        if ( listNode.findChild().isValid() == false )
-        {
-            fail( makeKeyMessage( key, "must be a non-empty list of names" ) );
-            return false;
-        }
-        vector<hashed_string> listValue;
-        for ( const XMLNode element : listNode.children() )
-        {
-            const hashed_string name( StringUtil::trim( string_view{ element.getText() } ) );
-            // 빈 글과 빈 이름의 철자(`none`)를 함께 막는다 — 속성 이름(`XMLReadUtil::readAttribute<hashed_string>`)과 같은 규칙이다.
-            if ( hashed_string::matchesWrittenName( element.getName(), kXMLItemTag ) == false || name.empty() )
-            {
-                fail( makeKeyMessage( key, "must hold only <item> names that are not empty or 'none'" ) );
-                return false;
-            }
-            listValue.push_back( name );
-        }
-        outListValue = std::move( listValue );
-        return true;
-    }
-
-    RigXMLList RigXMLReader::readArray( const string& key, Requirement requirement )
-    {
-        const XMLNode listNode = readObject( key, requirement );
-        for ( const XMLNode element : listNode.children() )
-        {
-            if ( hashed_string::matchesWrittenName( element.getName(), kXMLItemTag ) == false )
-            {
-                fail( makeKeyMessage( key, "must hold only <item> elements" ) );
-                return RigXMLList{};
-            }
-        }
-        return RigXMLList{ listNode };
-    }
-
-    bool RigXMLReader::readProperties( void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
-    {
-        for ( const PropertyInfo& prop : typeInfo.getProperties() )
-        {
-            _listUsedKey.push_back( XMLFields::getAttributeName( prop ) );
-        }
-        if ( _element.isValid() == false )
-            return false;
-        // 모르는 키는 `finish` 가 손으로 읽은 키(이름 목록 등)와 함께 낸다 — 칸 읽기는 그 밖의 오류만 이 리더의 오류로 옮긴다.
-        ValidationContext fieldIssues;
-        // 판정은 리더 상태로 한다 — `XMLFields::readProperties` 의 반환은 모르는 키에도 거짓이지만, 모르는 키는 아직 다른 칸 읽기가 맡을 수 있다.
-        (void)XMLFields::readProperties( _element, pInstance, pDefaults, typeInfo, fieldIssues );
-        for ( const ValidationIssue& issue : fieldIssues.getIssues() )
-        {
-            if ( StringUtil::equals( issue._pLogID, "XMLFields.UnknownField" ) == false )
-                fail( issue._message );
-        }
-        return isOk();
-    }
-
-    bool RigXMLReader::finish()
-    {
-        if ( _element.isValid() )
-        {
-            const auto isUsedKey = [this]( const utf8* pWritten )
-            { return ContainerUtil::containsIf( _listUsedKey, [pWritten]( const string& used )
-              { return hashed_string::matchesWrittenName( pWritten, used ); } ); };
-            for ( XMLAttribute attribute = _element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-            {
-                if ( isUsedKey( attribute.getName() ) == false )
-                    failFormat( "unknown key '%#'", attribute.getName() );
-            }
-            for ( const XMLNode child : _element.children() )
-            {
-                if ( isUsedKey( child.getName() ) == false )
-                    failFormat( "unknown key '%#'", child.getName() );
-            }
-        }
-        return isOk();
-    }
-
     bool RigBindContext::findBone( const hashed_string& name, uint32& outBone ) const
     {
         const optional<uint32> boneIndex = ( _pSkeleton != nullptr ) ? _pSkeleton->findBoneIndex( name ) : optional<uint32>{};
@@ -243,10 +103,9 @@ namespace sw
         return ref.has_value() && readOutput( *ref, outValue );
     }
 
-    bool RigNode::parseCommon( RigXMLReader& reader )
+    bool RigNode::failParse( ValidationContext& issues, string_view message )
     {
-        auto [common, bOk] = reader.readProperties<RigNodeCommonParams>(); // 키 · 기본값 · 범위(가중치 0..1, 화면 크기 >= 0)는 RigNodeCommonParams 의 PROPERTY
-        _common            = common;
-        return bOk;
+        issues.addError( "Rig.Rig", "%#", message );
+        return false;
     }
 } // namespace sw

@@ -180,13 +180,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
                 {
                     SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pPointer );
                     successfulAcquires.fetch_add( 1, std::memory_order_relaxed );
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                     pool.free( pPointer );
                     SW_EXPECT_NULL( pPointer );
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );

@@ -127,7 +127,7 @@ ko
   time.medium 오후 2:05:09
   plural  other other other other other other other other other
   ordinal other other other other other other other other 
-  fonts   Noto Sans KR rtl=0
+  fonts   Pretendard rtl=0
 pl
   integer  -1 234 567
   decimal  1 234,5

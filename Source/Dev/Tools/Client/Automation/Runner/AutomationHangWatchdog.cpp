@@ -28,11 +28,9 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestReportWriter.h"
 
-#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 
 namespace sw
 {
@@ -71,8 +69,8 @@ namespace sw
             return;
         // UTF-8 글자 중간에서 자르지 않는다 — 이어지는 바이트 위에서는 앞 글자 시작까지 물러난다.
         const size_t count = StringUtil::floorToUTF8Boundary( text, text.size() < capacity ? text.size() : static_cast<size_t>( capacity - 1 ) );
-        std::memcpy( pDestination, text.data(), count );
-        std::memset( pDestination + count, 0, capacity - count );
+        Memory::copy( pDestination, text.data(), count );
+        Memory::set( pDestination + count, 0, capacity - count );
     }
 
     bool AutomationHangPayload::isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace )

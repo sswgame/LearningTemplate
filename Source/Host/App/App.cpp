@@ -14,6 +14,7 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Delegate/Delegate.h"
@@ -139,19 +140,6 @@ namespace sw
 
         /** @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`). */
         static constexpr uint32 kPausedWaitMilliseconds = 10;
-
-        /** @brief 기동이 중간에 멈추면 범위를 벗어날 때 스플래시를 닫습니다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다). */
-        struct ScopedSplashDismiss
-        {
-            SplashWindow* _pSplash;
-
-            ~ScopedSplashDismiss()
-            {
-                if ( _pSplash != nullptr )
-                    _pSplash->dismiss();
-            }
-            void release() { _pSplash = nullptr; }
-        };
 
     public:
         App();
@@ -330,7 +318,9 @@ namespace sw
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
         SplashWindow&          splash      = pSplashHost != nullptr ? pSplashHost->getSplash() : noSplash; // 렌더러 없는 구성은 스플래시 단계가 없다
 
-        ScopedSplashDismiss dismissUnlessShown{ &splash };
+        // 기동이 중간에 멈추면 스플래시를 닫는다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다).
+        ScopeExit dismissUnlessShown{ [&splash]()
+        { splash.dismiss(); } };
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
         ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
@@ -370,9 +360,10 @@ namespace sw
         { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, [this]()
+            "RuntimeUIHooks", {}, [this, pCommandLine]()
         {
-            _uiPlatformBinding.installClipboard();
+            if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
+                _uiPlatformBinding.installClipboard();
             if ( _hostKind == HostKind::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
                 _uiPlatformBinding.installGameWindow( _pWindow );
             return true;

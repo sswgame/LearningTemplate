@@ -152,7 +152,11 @@ namespace sw
             if ( completion._requestTag == LeaderboardScoreSink::kRequestTag )
             {
                 // 게임 서버의 제출이라 답할 호출이 없다 — 남지 못한 점수를 소리 없이 잃지 않게 로그에 남긴다.
-                if ( completion._result == LeaderboardResult::Ok )
+                if ( completion._result == LeaderboardResult::Ok && completion._operation == LeaderboardOperation::StatChange )
+                {
+                    SW_LOG_INFO_ID( "Leaderboard.ServerStatStored", "Leaderboard: 게임 서버의 통계를 저장했다 - 누적 %#", completion._score );
+                }
+                else if ( completion._result == LeaderboardResult::Ok )
                 {
                     SW_LOG_INFO_ID( "Leaderboard.ServerScoreStored", "Leaderboard: the game server's score is stored - best %#", completion._score );
                 }

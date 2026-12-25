@@ -46,16 +46,34 @@ namespace sw
 
     /**
      * @brief 폰트 하나를 찾는 순서입니다. 고른 패밀리의 면, 지금 문화권의 대체 패밀리들, 카탈로그 기본 패밀리 순서이며, 코드 포인트마다 앞에서부터 글리프가 있는 면을 씁니다.
+     *        고른 패밀리가 기본 패밀리이고 문화권 목록이 그것을 적었으면 목록의 자리를 따릅니다(일본어 · 중국어: 기본 패밀리에 한자가 없어, 앞에 두면 가나 · 문장부호만 다른 글꼴로 섞인다).
      * @details 연쇄는 (패밀리, 굵기, 기울기, 문화권)마다 한 번 만들어 캐시한다. 값으로 주고받는다(캐시 테이블이 늘어나면 원소 위치가 옮겨지기 때문이다).
      */
     struct FontFallbackChain
     {
         static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한. 대체 목록이 더 길면 대체의 뒤를 버리고, 마지막 칸은 기본 패밀리에 남긴다.
 
-        FontFaceID _arrFace[kMaxFaceCount]{}; ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
-        uint8      _faceCount{ 0 };           ///< 쓰는 슬롯 수입니다.
-        uint8      _bFauxBold{ SW_FALSE };    ///< 고른 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
-        uint8      _bFauxItalic{ SW_FALSE };  ///< 기운 면이 없어 기울여 그립니다.
+        FontFaceID _arrFace[kMaxFaceCount]{};       ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
+        uint8      _arrFauxBold[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
+        uint8      _arrFauxItalic[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
+        uint8      _faceCount{ 0 };                 ///< 쓰는 슬롯 수입니다.
+
+        /** @brief @p face 의 가짜 굵게 깃발입니다. 사슬에 없는 면이면 SW_FALSE 입니다. */
+        uint8 getFauxBold( FontFaceID face ) const { return findFlag( _arrFauxBold, face ); }
+        /** @brief @p face 의 가짜 기울임 깃발입니다. 사슬에 없는 면이면 SW_FALSE 입니다. */
+        uint8 getFauxItalic( FontFaceID face ) const { return findFlag( _arrFauxItalic, face ); }
+
+    private:
+        /** @brief @p arrFlag 에서 @p face 의 칸을 읽습니다(사슬은 같은 면을 두 번 담지 않는다). */
+        uint8 findFlag( const uint8 ( &arrFlag )[kMaxFaceCount], FontFaceID face ) const
+        {
+            for ( uint32 index = 0; index < _faceCount; ++index )
+            {
+                if ( _arrFace[index] == face )
+                    return arrFlag[index];
+            }
+            return SW_FALSE;
+        }
     };
 
     /**

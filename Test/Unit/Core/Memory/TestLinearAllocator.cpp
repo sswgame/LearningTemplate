@@ -6,10 +6,9 @@
 #include "Core/Memory/LinearAllocator.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 #include <algorithm>
-#include <mutex>
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestLinearAllocator )
 
@@ -140,13 +139,13 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
     constexpr size_t kChunkSize      = 64;
 
     LinearAllocator     allocator{ 1024 };
-    vector<std::thread> listWorker;
+    vector<thread> listWorker;
     sw::mutex           collectMutex;
     vector<Chunk>       listAll;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( [&allocator, &collectMutex, &listAll, threadIndex]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &collectMutex, &listAll, threadIndex]()
         {
             const uint8   pattern = static_cast<uint8>( threadIndex + 1 );
             vector<Chunk> listLocal;
@@ -170,7 +169,7 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
             }
         } );
     }
-    for ( std::thread& worker : listWorker )
+    for ( thread& worker : listWorker )
     {
         worker.join();
     }

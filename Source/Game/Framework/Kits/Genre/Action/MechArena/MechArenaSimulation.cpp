@@ -64,7 +64,8 @@ namespace sw
 
         struct MechArenaSimulationInternal
         {
-            static constexpr float32 kTiny = 1.0e-5f;
+            static constexpr float32 kTiny      = 1.0e-5f;
+            static constexpr int32   kCycleLeft = -1; ///< `LockOnSelector::cycle` 의 왼쪽
 
             /** @brief 조종사 첨자의 록온 대상 id 입니다. `LockOnSelector` 는 0 을 대상 없음으로 쓰므로 첨자에 1 을 더한다. */
             static uint64 toLockOnID( int32 pilot ) { return static_cast<uint64>( pilot ) + 1u; }
@@ -309,6 +310,14 @@ namespace sw
     const MechPilot* MechArenaSimulation::findPilot( int32 pilot ) const
     {
         return VectorUtil::findAt( _listPilot, pilot );
+    }
+
+    optional<int32> MechArenaSimulation::findLockedPilot( int32 pilot ) const
+    {
+        const MechPilot* const pPilot = findPilot( pilot );
+        if ( pPilot == nullptr || pPilot->_lockOn.hasTarget() == false )
+            return nullopt;
+        return MechArenaSimulationInternal::toPilotIndex( pPilot->_lockOn.getTarget() );
     }
 
     int32 MechArenaSimulation::addTeam( const hashed_string& name )
@@ -1296,10 +1305,21 @@ namespace sw
         collectCandidates( pilotIndex, _listCandidateScratch );
         if ( bPressedLockOn )
         {
-            if ( pilot._lockOn.hasTarget() )
-                (void)pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, 1 );
-            else
+            const uint64 previous = pilot._lockOn.getTarget();
+            if ( previous == 0 )
+            {
                 (void)pilot._lockOn.pickBest( eye, pilot._forward, _listCandidateScratch );
+            }
+            else if ( pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, 1 ) == previous )
+            {
+                // 버튼이 하나라 오른쪽 끝에서는 왼쪽 끝으로 돈다. 돌지 않으면 왼쪽의 적으로 다시 넘어갈 길이 없다.
+                uint64 edge = previous;
+                for ( uint64 next = 0; next != edge; )
+                {
+                    edge = pilot._lockOn.getTarget();
+                    next = pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, MechArenaSimulationInternal::kCycleLeft );
+                }
+            }
         }
         (void)pilot._lockOn.update( eye, _listCandidateScratch, deltaTime );
         if ( pilot._lockOn.hasTarget() )

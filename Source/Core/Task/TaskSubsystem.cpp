@@ -4,7 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
@@ -312,7 +312,7 @@ namespace sw
             threadCount = MathUtil::min( threadCount, kMaxWorkerCount );
         }
 
-        _mainThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
+        _mainThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_relaxed );
         ThreadUtil::setSimulationFloatingPointMode(); // 메인 스레드도 일을 나눠 돈다 — 워커(`thread` 시작)와 같은 반올림 · 비정규 수 모드로 맞춘다
         _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
@@ -367,7 +367,7 @@ namespace sw
         BLOCK( "Cleanup Resources" )
         {
             _bInitialized.store( false, std::memory_order_release );
-            _mainThreadID.store( std::thread::id{}, std::memory_order_relaxed );
+            _mainThreadID.store( thread::id{}, std::memory_order_relaxed );
         }
         SW_LOG_INFO_ID( "TaskSubsystem.ShutdownCleanly", "Shutdown cleanly." );
     }
@@ -427,7 +427,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool TaskSubsystem::isMainThread() const
     {
-        return _bInitialized.load( std::memory_order_acquire ) && std::this_thread::get_id() == _mainThreadID.load( std::memory_order_relaxed );
+        return _bInitialized.load( std::memory_order_acquire ) && ThreadUtil::getCurrentThreadID() == _mainThreadID.load( std::memory_order_relaxed );
     }
 
     void TaskSubsystem::ensureMainThread() const

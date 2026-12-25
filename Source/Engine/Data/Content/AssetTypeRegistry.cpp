@@ -224,7 +224,7 @@ namespace sw
     const AssetSuffix* AssetTypeDesc::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
         return AssetTypeRegistryInternal::findLongestSuffix( *this, path, [listRole]( const AssetSuffix& suffix )
-        { return std::find( listRole.begin(), listRole.end(), suffix._role ) != listRole.end(); } );
+        { return VectorUtil::contains( listRole, suffix._role ); } );
     }
 
     string_view AssetTypeDesc::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const

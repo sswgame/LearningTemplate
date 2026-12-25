@@ -80,6 +80,14 @@
 	<Screenshot file="weathergarden_storm.ppm"/>
 	<ExpectImagesDiffer first="weathergarden_clear.ppm" second="weathergarden_storm.ppm" region="0,0,1,1" minDiffering="0.2"/>
 
+	<!-- 이펙트 품질(gv_effectsSpawnScale) — 초당 800 방울 · 수명 1.1 초라 배율 1 은 880, 0.25 는 220 안팎이 떠 있다 -->
+	<Variable name="gv_effectsSpawnScale" value="0.25"/>
+	<AdvanceSimulation frames="90"/> <!-- 앞 배율로 난 비가 다 떨어지는 1.5 초(시간이 내용) -->
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atMost="250"/>
+	<Variable name="gv_effectsSpawnScale" value="1"/>
+	<AdvanceSimulation frames="90"/>
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atLeast="500"/>
+
 	<!-- ④ 실내 차폐 -->
 	<DevCommand line="object.place GameCamera 12 1.6 0"/>
 	<WaitUntil watch="Weather.SkyOpenness" atMost="0.01" timeoutFrames="10"/>

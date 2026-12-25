@@ -19,7 +19,6 @@
     #include <poll.h>
     #include <sys/syscall.h>
     #include <sys/uio.h>
-    #include <thread>
 
     // io_uring 은 liburing 없이 시스템 호출로 직접 쓴다(vcpkg 의존을 늘리지 않는다). 커널 헤더가 없거나 시스템 호출 번호가 없는 툴체인은
     // 스레드 풀만 쓴다.

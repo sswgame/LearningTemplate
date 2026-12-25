@@ -132,7 +132,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     const string                             mapPath   = test::ScopedScratchDomain::makeID( "map.scene.xml" ).str();
     GameSettings                             settings;
     StringBuilder<constant::buffer::kMax512> settingsText;
-    settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>", mapPath, titlePath );
+    settingsText.appendFormat( "<GameSettings startMap=\"%#\" titleScene=\"%#\" defaultLanguage=\"ko_kr\" />", mapPath, titlePath );
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;
     SaveBlockList                  saveBlockList;
@@ -206,7 +206,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     GameSettings                             settings;
     StringBuilder<constant::buffer::kMax512> settingsText;
-    settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>",
+    settingsText.appendFormat( "<GameSettings startMap=\"%#\" titleScene=\"%#\" defaultLanguage=\"ko_kr\" />",
                                test::ScopedScratchDomain::makeID( "title.scene.xml" ).str(), test::ScopedScratchDomain::makeID( "title.scene.xml" ).str() );
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;

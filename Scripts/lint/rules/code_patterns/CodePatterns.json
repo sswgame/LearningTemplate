@@ -15,7 +15,7 @@
         "Source/Engine/Data/Serialization/Compose/AssetComposer.cpp": "기반 자신이다",
         "Source/Engine/Data/Serialization/Inherit/DataCatalogInheritance.cpp": "감싼 카탈로그 글의 차이를 만드는 아래 함수다(makeFileDelta)",
         "Source/Engine/Rendering/Graphics/Material/Material.cpp": "글을 돌려주는 API 다(saveToString) — 쓰기는 부르는 쪽이 한다",
-        "Source/Engine/Audio/AudioEventLibrary.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
+        "Source/Engine/Audio/Serialization/AudioEventPresetText.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
         "Source/Editor/Common/Asset/ModelImport/ModelImportMaterial.cpp": "임포트가 견본과의 차이 글을 만들어 넘긴다 — 쓰기는 임포트 절차가 한다"
     },
     "_assetEntrance": {
@@ -132,7 +132,8 @@
     },
     "_statics": {
         "Source/Core/File/ProcessRoots.cpp|s_pToolSourceRoot": "빌드 도구(ReflectionParser)가 `ProcessRoots::get()` 첫 호출 전에 한 번 적는 소스 트리다. 루트 표 자체가 프로세스 바닥이라 주인 객체가 없다.",
-        "Source/Game/Samples/Hub/Online/Dev/OnlineSocialWatches.cpp|s_billing": "개발 명령(hub.online.storepurchase)이 센 결제 화면 수를 감시 Hub.StorePurchaseOpened 가 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다.",
+        "Source/Game/Samples/Hub/Online/Dev/OnlineRequestDevCommands.cpp|s_state": "개발 명령(hub.online.talk · peer · party …)이 받은 답과 알림을 감시 값이 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다(OnlineSocialWatches.cpp 의 s_billing 과 같은 까닭).",
+    "Source/Game/Samples/Hub/Online/Dev/OnlineSocialWatches.cpp|s_billing": "개발 명령(hub.online.storepurchase)이 센 결제 화면 수를 감시 Hub.StorePurchaseOpened 가 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다.",
         "Source/Game/Samples/Hub/Online/Dev/OnlineSocialWatches.cpp|s_chatErrorCode": "개발 명령(hub.online.chat)의 마지막 결과를 감시 Hub.ChatRefusal 이 읽는다. 위와 같은 까닭이다.",
         "Source/Editor/Common/Config/EditorCheckedName.h|s_arrKey": "목록 이름 상수 표(`TList::kArrName`)를 처음 부를 때 한 번 intern 한 키 표다. 설정 파일 · 디스크를 읽지 않고 값은 컴파일 때 정해진 글이다.",
         "Source/Foundation/Compression/CompressionCodecRegistrySubsystem.cpp|s_activeRegistrySlot": "압축 바닥 — CompressionStream 의 문맥 없는 정적 입구가 읽는 활성 코덱 레지스트리 칸이다(Engine · 테스트 호스트가 건다).",
@@ -142,7 +143,7 @@
         "Source/Dev/Tools/Client/DevToolsClientSubsystem.cpp|s_assertDialogRegistration": "단언 대화상자 등록 — 대화형 실행이 한 번 걸고 프로세스 끝까지 쥐는 토큰이다(단언은 서비스 범위보다 아래 층). 상수 초기화된다.",
         "Source/Core/Container/string.cpp|s_seed": "문자열 해시 씨앗 — 해시 컨테이너가 Core 아래 층 어디서나 문맥 없이 부르고 정적 초기화 중의 등록 표도 부른다. 프로세스마다 OS 난수 한 번이고 엔진을 다시 세워도 바뀌면 안 된다(살아 있는 맵의 버킷이 갈린다). 언리얼 · Rust HashMap 의 프로세스 씨앗 자리다.",
         "Source/Core/Concurrency/Futex.cpp|s_arrBucket": "주소로 고르는 대기 버킷 표 — 리눅스 커널 futex 해시처럼 프로세스의 모든 대기 주소가 한 표를 나눈다(주인 객체가 없다: 아무 원자 변수나 기다린다).",
-        "Source/Core/Concurrency/ShardedCounter.cpp|s_nextThreadShard": "스레드 번호 공간 — 스레드마다 한 칸을 고르는 ShardedCounter 의 스레드 번호다. 스레드는 프로세스의 것이라 주인 범위가 없다(thread_local 칸이 이 번호를 받는다).",
+        "Source/Core/Diagnostics/MemoryProfiler.cpp|s_nextThreadShard": "스레드 번호 공간 — 할당 기록의 스레드 슬롯(ShardArray)을 고르는 번호다. 스레드는 프로세스의 것이라 주인 범위가 없다(thread_local 칸이 이 번호를 받는다).",
         "Source/Core/Concurrency/mutex.cpp|s_lockObserverSlot": "잠금 바닥 — sw::mutex 는 Core 아래 층의 모든 잠금에서 문맥 없이 불린다. 개발 도구가 거는 관찰자 칸 하나(ObserverSlot)다.",
         "Source/Core/Diagnostics/CallStackCapture.cpp|s_initRefCount": "호출 스택 심볼 상태(DbgHelp · 백트레이스)는 플랫폼 라이브러리의 프로세스 전역 상태다 — 교착 감시 · 메모리 프로파일러 · 크래시 처리기가 함께 쓰는 그 상태의 참조 수다.",
         "Source/Core/Diagnostics/CacheStats.cpp|s_registry":"캐시 통계 칸 배열 — 캐시 핸들이 쥔 포인터가 엔진을 다시 세워도 살아 있어야 하는 정적 저장소다(소멸자가 하는 일이 없어 정적 소멸 뒤 기록도 안전). Core 아래 층이라 범위에 둘 수 없다.",

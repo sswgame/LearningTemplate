@@ -82,6 +82,30 @@ namespace sw
         return count;
     }
 
+    optional<float32> RTSCommandInputComponent::findFormationSpread() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        if ( pDirector == nullptr )
+            return nullopt;
+        vector<float3> listTarget;
+        for ( const RTSUnitID unitID : _selection.getSelected() )
+        {
+            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
+            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
+            if ( pOrder != nullptr )
+                listTarget.push_back( pOrder->_target );
+        }
+        float32 spread = 0.0f;
+        for ( const float3& left : listTarget )
+        {
+            for ( const float3& right : listTarget )
+            {
+                spread = MathUtil::max( spread, float3::getHorizontalDistance( left, right ) );
+            }
+        }
+        return spread;
+    }
+
     optional<int32> RTSCommandInputComponent::countPrimaryQueue() const
     {
         const SkirmishGameModeComponent* const pDirector = findGameMode();

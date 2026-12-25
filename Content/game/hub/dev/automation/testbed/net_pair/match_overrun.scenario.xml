@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  온라인 매치에서 다운 한도까지 쓰러진다 — `py -3 -m Scripts login-connect-session overrun` 이 허브 서버 · 매치 서버(적이 오는 판) · 클라이언트 하나로 돈다.
+  자동 플레이 없이 서 있기만 한다. 서버의 적이 쓰러뜨리면 같은 매치에서 다시 태어나고, 셋째 쓰러짐(아레나 _matchDownLimit)에서 이 사람의 판이 져서 끝나 허브로 돌아온다.
+  쓰러짐 3 · 다시 태어남 2 · ShooterPlayer.MatchOver 1 은 스크립트가 매치 서버 로그에서 센다.
+-->
+<Scenario name="game.testbed.netpair.match_overrun" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<DevCommand line="minigame.enter shooter3d_match"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="90"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="60"/>
+	<!-- 첫째 · 둘째 쓰러짐: 같은 매치에서 다시 태어난다 -->
+	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWall="240"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="30"/>
+	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWall="240"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="30"/>
+	<Expect watch="Minigame.RestoreCount" equals="0"/>
+	<!-- 셋째: 판이 끝난다 -->
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="240"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

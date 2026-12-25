@@ -141,6 +141,8 @@ namespace sw
         GhostDoorResult unlockDoor( const hashed_string& doorID );
         /** @brief 가구를 뒤집니다. 한 가구는 한 번만 전리품을 주며, 나온 아이템은 @p outLoot 에, 통화 줄은 빌린 지갑에 더합니다. */
         GhostSearchResult searchFurniture( const hashed_string& furnitureID, GhostSearchMode mode, ItemStackList& outLoot );
+        /** @brief 지금 방의 작업대 @p furnitureID 에서 청소기의 다음 단계를 삽니다. 작업대가 아니거나 마지막 단계이거나 동전이 모자라면 false 입니다. */
+        [[nodiscard]] bool upgradeVacuum( const hashed_string& furnitureID );
         /** @brief 들킨 부에게 피해를 줍니다(청소기). 이번에 잡혔으면 true 를 반환합니다. */
         bool damageHidingGhost( const hashed_string& booID, float32 amount );
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */

@@ -259,6 +259,7 @@ namespace sw
     void ParkViewComponent::updateGuestHUD( const ParkGameModeComponent& director )
     {
         const ParkGuest* const pGuest = director.getSimulation().findGuestByID( _selectedGuest );
+        _selectedThought              = pGuest != nullptr ? pGuest->_thought : ParkGuestThought::None;
         if ( pGuest == nullptr )
         {
             _selectedGuest = 0; // 공원을 떠났다

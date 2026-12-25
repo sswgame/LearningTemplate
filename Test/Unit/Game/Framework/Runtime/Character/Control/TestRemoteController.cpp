@@ -15,8 +15,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <algorithm>
-
 SW_TEST_FILE_BEGIN( TestRemoteController )
 
 using namespace sw;
@@ -185,7 +183,7 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->_addComponent == nullptr );
     const vector<hashed_string> listPlaceable = GameObjectManager::getRegisteredComponentTypeNames();
-    SW_EXPECT_TRUE( std::find( listPlaceable.begin(), listPlaceable.end(), pType->_name ) == listPlaceable.end() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listPlaceable, pType->_name ) == false );
 
     RemoteControllerTestRig rig; // 코드의 정본 길(`spawnForConnection`)로 선 조종자를 글로 적어 씬 데이터처럼 읽힌다
     const expected<string>  saved = ObjectStateSerializer::save( &rig._pRemote->getOwner(), SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );

@@ -63,7 +63,7 @@ namespace sw::editor
         string                   _label{};                ///< 표시 이름(카테고리 머리는 카테고리 이름, 시퀀스 원소는 `[i]`, 맵 항목은 키 글)
         string                   _tooltip{};              ///< 이름 · 위젯의 툴팁
         string                   _valueText{};            ///< 읽기 전용 · 혼합 · 확장 타입의 값 글, 노드 머리 글(`[T] (n elements)`), 열거형 미리보기, 선택기 미리보기
-        string                   _markName{};             ///< 자체 테스트 표식의 꼬리(`<타입>.<프로퍼티>`) — 깊이 0 행만
+        string                   _markName{};             ///< 자체 테스트 표식의 꼬리(`<타입>.<프로퍼티>`) — 깊이 0 행과 펼친 구조체의 필드만
         string                   _favoriteKey{};          ///< 즐겨찾기 키(`PropertyGridFavorites::makePropertyKey`) — 깊이 0 행만
         TaskValue                _value{};                ///< `Builtin` · `BitField` 의 값 사본(그 C++ 타입 — `_builtinIndex` 표 줄)
         PropertyGridNumericRange _range{};                ///< 숫자의 위젯 범위(저장 단위)

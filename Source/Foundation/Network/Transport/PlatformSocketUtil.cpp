@@ -471,7 +471,7 @@ namespace sw
         }
         sockaddr_storage native{};
         if ( pChosen != nullptr )
-            std::memcpy( &native, pChosen->ai_addr, static_cast<size_t>( pChosen->ai_addrlen ) < sizeof( native ) ? static_cast<size_t>( pChosen->ai_addrlen ) : sizeof( native ) );
+            Memory::copy( &native, pChosen->ai_addr, static_cast<size_t>( pChosen->ai_addrlen ) < sizeof( native ) ? static_cast<size_t>( pChosen->ai_addrlen ) : sizeof( native ) );
         freeaddrinfo( pResult );
         if ( pChosen == nullptr )
             return false;

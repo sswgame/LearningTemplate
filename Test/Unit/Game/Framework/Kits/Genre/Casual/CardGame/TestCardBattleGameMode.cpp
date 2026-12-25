@@ -117,6 +117,25 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
     _manager.endPlay();
 }
 
+/** @brief [CardBattleGameModeTest] 쥐여 준 카드는 덱의 한 장이 되어 상태를 왕복하고, 없는 카드 · 찬 손은 거절한다 */
+SW_TEST_CASE_F( CardBattleGameModeTest, GivenCardJoinsTheDeck )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "nothing" ) ) );
+    for ( int32 given = 0; given < 5; ++given )
+    {
+        SW_EXPECT_TRUE( _pGameMode->giveCard( hashed_string( "strike" ) ) );
+    }
+    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "strike" ) ) ); // 손의 상한은 열 장이다
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    SW_EXPECT_TRUE( _pGameMode->playCard( 9 ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 10, _pGameMode->getHandCount() );
+    SW_EXPECT_EQUAL( 30, _pGameMode->getEnemyHP() );
+    _manager.endPlay();
+}
+
 /** @brief [CardBattleGameModeTest] 자동 플레이가 이기면 상금을 내고, 결과를 보인 뒤 미니게임을 한 번 끝낸다(흐름이 없으면 오류) */
 SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 {

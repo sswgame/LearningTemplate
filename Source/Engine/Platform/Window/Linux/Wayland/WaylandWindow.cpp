@@ -39,7 +39,6 @@
     #include "xdg-shell-client-protocol.h"
 
     #include <cerrno>
-    #include <cstring>
 #endif
 
 namespace sw

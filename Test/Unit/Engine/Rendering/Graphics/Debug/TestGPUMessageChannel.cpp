@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGPUMessageChannel )
 
@@ -230,7 +231,7 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     inspector.requestPixelInspection( 0u, 0u, "" );
     atomic<bool> bStarted{ false };
     atomic<bool> bStop{ false };
-    std::thread  writer( [&inspector, &bStarted, &bStop]()
+    thread  writer( ThreadTestAccess::getKey(), "TestWorker", [&inspector, &bStarted, &bStop]()
     {
         for ( uint32 value = 0; bStop.load() == false; ++value )
         {
@@ -240,7 +241,7 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     } );
     while ( bStarted.load() == false )
     {
-        std::this_thread::yield();
+        ThreadUtil::yield();
     }
     uint32 tornCount = 0;
     for ( uint32 read = 0; read < 20000u; ++read )

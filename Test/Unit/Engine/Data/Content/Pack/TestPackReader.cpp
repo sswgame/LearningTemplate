@@ -29,7 +29,7 @@ namespace
         vector<PackBlockEntryOnDisk>      _listBlock;
         vector<uint8>                     _listData;
         string                            _pool;
-        vector<std::pair<string, string>> _listAdded;
+        vector<pair<string, string>> _listAdded;
 
         explicit PackImage( string_view domain = "game/test" )
         {
@@ -47,9 +47,9 @@ namespace
         /** @brief 모은 항목으로 구역을 짓고 머리를 채웁니다. 망가뜨리기 전에 부릅니다. */
         void finalize()
         {
-            VectorUtil::sort( _listAdded, []( const std::pair<string, string>& left, const std::pair<string, string>& right )
+            VectorUtil::sort( _listAdded, []( const pair<string, string>& left, const pair<string, string>& right )
             { return Hash::compute( left.first, TextCase::IgnoreCase ) < Hash::compute( right.first, TextCase::IgnoreCase ); } );
-            for ( const std::pair<string, string>& added : _listAdded )
+            for ( const pair<string, string>& added : _listAdded )
             {
                 PackFileEntryOnDisk entry;
                 entry._pathHash = Hash::compute( added.first, TextCase::IgnoreCase );
@@ -527,7 +527,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     {
         content[index] = static_cast<uint8>( index < content.size() / 2 ? ( index * 31 ) ^ ( index >> 9 ) : index / 4096 );
     }
-    vector<std::pair<string, vector<uint8>>> listEntry;
+    vector<pair<string, vector<uint8>>> listEntry;
     listEntry.emplace_back( "textures/mips.dds", content );
     listEntry.emplace_back( "small.txt", vector<uint8>{ 'h', 'i' } );
     SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
@@ -540,7 +540,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     SW_REQUIRE_TRUE( whole == content );
 
     const uint32                    size       = static_cast<uint32>( content.size() );
-    const std::pair<uint32, uint32> arrRange[] = {
+    const pair<uint32, uint32> arrRange[] = {
         {                0,             1},
         {                0,     blockSize},
         {    blockSize - 1,             2},
@@ -551,7 +551,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
         {                0,          size},
         {2 * blockSize + 5,             0},
     };
-    for ( const std::pair<uint32, uint32>& range : arrRange )
+    for ( const pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
         SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ range.first, range.second }, slice ) );
@@ -641,13 +641,13 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == stored );
-    const std::pair<uint32, uint32> arrRange[] = {
+    const pair<uint32, uint32> arrRange[] = {
         {                                       0,       128},
         {                           blockSize - 3,         6},
         {                          blockSize + 10, blockSize},
         {static_cast<uint32>( stored.size() ) - 9,         9}
     };
-    for ( const std::pair<uint32, uint32>& range : arrRange )
+    for ( const pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
         SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange{ range.first, range.second }, slice ) );

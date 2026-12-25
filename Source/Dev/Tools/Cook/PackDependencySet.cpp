@@ -822,7 +822,7 @@ namespace sw
         // 키 칸 값은 주인 원소의 원문 위치로 그 원소를 품은 항목에 붙인다(위치 순으로 한 번 훑는다).
         vector<DataCatalogKeyUse> listUse;
         _catalogKeys.collectKeyUses( document.getRoot(), listUse );
-        std::stable_sort( listUse.begin(), listUse.end(), []( const DataCatalogKeyUse& left, const DataCatalogKeyUse& right )
+        VectorUtil::sort<SortStability::Stable>( listUse, []( const DataCatalogKeyUse& left, const DataCatalogKeyUse& right )
         { return left._ownerOffset < right._ownerOffset; } );
         size_t     useCursor        = 0;
         const auto appendUsesBefore = [&]( size_t end, PackDependencyText& inoutText )

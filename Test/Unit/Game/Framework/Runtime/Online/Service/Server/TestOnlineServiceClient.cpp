@@ -132,7 +132,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNo
     settings._transportSettings._ioThreadCount = 0;                             // 루프백 전송은 IO 스레드를 두지 않는다
     {
         const expected<void> result = client.initialize( transport.get(), settings );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() ); // 서버가 없다 — 요청은 모인다
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 서버가 없다 — 요청은 모인다
     }
 
     const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
@@ -161,7 +161,7 @@ SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenW
     settings._transportSettings._ioThreadCount = 0;
     {
         const expected<void> result = client.initialize( transport.get(), settings );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
 
     first._pClient          = &client;
@@ -198,7 +198,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMore
     settings._transportSettings._ioThreadCount = 0;
     {
         const expected<void> result = client.initialize( transport.get(), settings );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
 
     const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );

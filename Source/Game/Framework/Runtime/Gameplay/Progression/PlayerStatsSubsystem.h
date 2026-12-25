@@ -1,7 +1,7 @@
 /**
  * @file PlayerStatsSubsystem.h
  * @brief 플레이어의 통계 · 업적 · 플랫폼 서비스를 한 줄로 잇는 게임 인스턴스 서브시스템입니다 — 게임이 통계를 올리면(`requireStats().increment`) 업적이 풀리고 플랫폼이 받습니다.
- * @details - 통계 · 업적 정의는 팩 gamesettings 의 `<statCatalog>`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
+ * @details - 통계 · 업적 정의는 팩 gamesettings 의 `statCatalog`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
  *          - 플랫폼은 지금 SDK 없는 로컬 구현(`LocalPlatformServices`, 사용자 설정 파일 옆 `platform/<게임>/`) 하나다. 스팀은 SDK 를 쥔 플러그인이 `IPlatformServices` 를
  *            구현해 같은 자리에 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
  *          - 통계와 푼 업적은 플랫폼의 클라우드 파일(`stats.bin` · `achievements.bin`)로 저장한다 — 스팀 게임이 진행을 Steam Cloud 에 두는 것과 같은 길이고,

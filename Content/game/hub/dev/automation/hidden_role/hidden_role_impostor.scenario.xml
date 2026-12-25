@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(hiddenrole)의 임포스터: 조명 파괴 → 조명 판에서 고치기 → 환풍구로 옮겨 가기 → 처치 둘과 개발 명령으로 줄인 사람 수로 승리.
+  맵: 조명 대기 30 초 · 처치 대기 20 초 · 조명 판 (10,0) · 환풍구 (-10,0) → (6,-9). 봇은 세워 둔다(freeze). 처치 대기는 판을 연 때부터라 조명을 기다린 30 초면 끝나 있다.
+  산 임포스터 수가 나머지 이상이면 임포스터가 이긴다(여섯 → 나머지 하나).
+  감시 값: HiddenRole.LightsOut · .PlayerX · .Winner. 실행: App -scenario=dev/game/automation/hidden_role/hidden_role_impostor.scenario.xml -unattended
+-->
+<Scenario name="game.hidden_role.hidden_role_impostor" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
+	<!-- 역할 자리: 0 임의 · 1 시민 · 2 보안관 · 3 임포스터 · 4 독수리. 누름마다 한 칸이라 사이에 뗀 구간을 둔다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="3" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<AdvanceSimulation frames="1830"/> <!-- 조명 파괴 대기 30 초(시간이 내용) -->
+	<Expect watch="HiddenRole.LightsOut" equals="0"/>
+	<Action name="Role.Sabotage"/>
+	<WaitUntil watch="HiddenRole.LightsOut" equals="1" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.LastEvent" is="LightsSabotaged"/>
+	<DevCommand line="hiddenrole.goto Director 10 0"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.LightsOut" equals="0" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.LastEvent" is="LightsFixed"/>
+	<!-- 환풍구 -->
+	<DevCommand line="hiddenrole.goto Director -10 0"/>
+	<AdvanceSimulation frames="10"/> <!-- 앞 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.PlayerX" near="6" tolerance="0.01" timeoutFrames="30"/>
+	<!-- 처치 — 시신이 남아도 세워 둔 봇은 신고하지 않는다 -->
+	<DevCommand line="hiddenrole.gotoplayer Director Crew"/>
+	<Action name="Role.Attack"/>
+	<WaitUntil watch="HiddenRole.Alive" equals="5" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Phase" is="Playing"/>
+	<!-- 대기 안에는 다시 처치하지 못한다 -->
+	<DevCommand line="hiddenrole.gotoplayer Director Crew"/>
+	<AdvanceSimulation frames="10"/> <!-- 앞 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<Action name="Role.Attack"/>
+	<AdvanceSimulation frames="10"/> <!-- 처치됐다면 이 사이에 줄어든다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="HiddenRole.Alive" equals="5"/>
+	<DevCommand line="hiddenrole.downcrew Director"/>
+	<DevCommand line="hiddenrole.downcrew Director"/>
+	<Expect watch="HiddenRole.Alive" equals="3"/>
+	<Expect watch="HiddenRole.Winner" is="None"/>
+	<AdvanceSimulation frames="1200"/> <!-- 처치 대기 20 초(시간이 내용) -->
+	<DevCommand line="hiddenrole.gotoplayer Director Vulture"/>
+	<Action name="Role.Attack"/>
+	<WaitUntil watch="HiddenRole.Winner" is="Impostor" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Alive" equals="2"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<Pass/>
+</Scenario>

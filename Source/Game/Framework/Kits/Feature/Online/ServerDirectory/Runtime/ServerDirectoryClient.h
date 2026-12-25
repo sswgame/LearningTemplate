@@ -24,13 +24,16 @@ namespace sw
     public:
         // OnlineProtocolClient 의 훅
         using OnlineProtocolClient::onCallSucceeded;
-        void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body );
+        void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body ) { _status = body; }
         void onPush( ServerDirectoryMethod::ChannelChanged, const ChannelReply& body )
         {
             _channelNumber = body._number;
             ++_channelRevision;
         }
-        void onCallSucceeded( ServerDirectoryMethod::ListChannels, const OnlineNoBody& /*request*/, const ChannelListReply& reply )
+        void onCallSucceeded( ServerDirectoryMethod::GetStatus, const OnlineNoBody& /*request*/, const ServerDirectoryStatus& reply ) { _status = reply; }
+        /** @brief 마지막으로 받은 공지와 점검입니다. 물은 답과 서버가 바뀔 때마다 보내는 알림이 함께 채웁니다(접속 중에 오른 공지를 다시 묻지 않고 보인다). */
+        const ServerDirectoryStatus& getStatus() const { return _status; }
+        void                         onCallSucceeded( ServerDirectoryMethod::ListChannels, const OnlineNoBody& /*request*/, const ChannelListReply& reply )
         {
             _channelList   = reply;
             _channelNumber = reply._currentNumber;
@@ -69,10 +72,11 @@ namespace sw
         }
 
     private:
-        ChannelListReply _channelList{};
-        uint64           _channelRevision{ 0 };
-        uint32           _channelNumber{ 0 };
-        ChannelResult    _channelResult{ ChannelResult::UnknownChannel };
-        ChannelResult    _moderationResult{ ChannelResult::UnknownChannel };
+        ServerDirectoryStatus _status{};
+        ChannelListReply      _channelList{};
+        uint64                _channelRevision{ 0 };
+        uint32                _channelNumber{ 0 };
+        ChannelResult         _channelResult{ ChannelResult::UnknownChannel };
+        ChannelResult         _moderationResult{ ChannelResult::UnknownChannel };
     };
 } // namespace sw

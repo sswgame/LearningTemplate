@@ -11,13 +11,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Process/Process.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -119,11 +118,11 @@ namespace sw
         }
 
     private:
-        deque<TJob>                 _listQueuedJob;
-        ProcessDelegate             _process;
-        sw::thread                  _thread;
-        mutex                       _mutex;
-        std::condition_variable_any _jobReady;
-        uint8                       _bAccepting;
+        deque<TJob>        _listQueuedJob;
+        ProcessDelegate    _process;
+        sw::thread         _thread;
+        mutex              _mutex;
+        condition_variable _jobReady;
+        uint8              _bAccepting;
     };
 } // namespace sw

@@ -1,8 +1,8 @@
 # 받을 수 있는 에셋 묶음
 
-저장소에 넣지 않은 무료 에셋 묶음의 원본 URL · 라이선스 · SHA-256 이다(2026-11-27 에 받아 확인한 값). 압축은 보관하지 않는다. 쓸 때 다시 받아 해시를 대조하고, 쓰는 파일만 `Content/common/raw/<종류>/<출처>/<묶음>/` 에 넣어 `credits.md` 에 올린다. 표의 묶음 가운데 일부 파일이 이미 저장소에 든 것은 어느 파일인지 `credits.md` 가 적는다.
+저장소에 넣지 않은 무료 에셋 묶음의 원본 URL · 라이선스 · SHA-256 이다(받아 확인한 날짜는 표에 있다). 압축은 보관하지 않는다. 쓸 때 다시 받아 해시를 대조하고, 쓰는 파일만 `Content/common/raw/<종류>/<출처>/<묶음>/` 에 넣어 `credits.md` 에 올린다. 표의 묶음 가운데 일부 파일이 이미 저장소에 든 것은 어느 파일인지 `credits.md` 가 적는다.
 
-## 확인한 묶음 (52개, 합계 2,135,344,169 바이트)
+## 확인한 묶음 (55개, 합계 2,166,348,674 바이트)
 
 | 출처 | 묶음 | 원본 URL | 라이선스 | 라이선스 URL | 파일 | 크기(바이트) | SHA-256 | 받은 날짜 | 종류 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,8 +58,13 @@
 | Glitch | glitch-items | https://github.com/tinyspeck/glitch-items | CC0-1.0 | https://github.com/tinyspeck/glitch-items#license | `glitch-items-master.zip` | 866,304,974 | `cebde8d73e24e17448e9610ce2a3ea87a1474c6663f8d0c1e96aa845e3b62a5f` | 2026-11-27 | 2D |
 | GameArt2D | freebies | https://www.gameart2d.com/freebies.html | CC0-1.0 | https://www.gameart2d.com/license.html | `*.zip 28개 (SHA256SUMS.txt)` | 204,302,931 | `65d1f0a4bbdc302f148d652b415eebcca9273f9db68653631f9933b681b7d644 (SHA256SUMS.txt)` | 2026-11-27 | 2D |
 | Effekseer | release-sample-1.80.8 | https://github.com/effekseer/Effekseer/tree/1808/Release/Sample | CC0-1.0 | https://github.com/effekseer/Effekseer/blob/1808/docs/readme_sample.txt | `Release/Sample 원본 파일 246개 (SHA256SUMS.txt)` | 22,464,612 | `66255902d1026c58fb2b0e12dabaed5c273fd0c9836c0e5139689a60b8f5cfe4 (SHA256SUMS.txt)` | 2026-11-27 | VFX |
+| Quiple | galmuri-2.40.4 | https://github.com/quiple/galmuri/releases/tag/v2.40.4 | OFL-1.1 | https://github.com/quiple/galmuri/blob/71e1cacf1437a11220307120e63e30bc275312d4/ofl.md | `Galmuri-v2.40.4.zip` | 19,938,873 | `c8b3d9861a62ae73c8b1178091401cd79994812437ef386413f6dd54856e60e7` | 2026-12-25 | 글꼴 |
+| neodgm | neodgm-1.601 | https://github.com/neodgm/neodgm/releases/tag/v1.601 | OFL-1.1 | https://github.com/neodgm/neodgm/blob/cbe9a3c6b7067c62612570ee1261b39a31e5061b/LICENSE.txt | `neodgm.ttf` | 651,044 | `77305267996073aae07bad9313dad2e306a4128e55bfafbed4c41558fee57b4d` | 2026-12-25 | 글꼴 |
+| Google Fonts | noto-sans-kr | https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosanskr | OFL-1.1 | https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosanskr/OFL.txt | `NotoSansKR[wght].ttf` | 10,414,588 | `194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252` | 2026-12-25 | 글꼴 |
 
 Xelu controller-key-prompts 에는 콘솔 플랫폼 로고 그림이 들어 있다. CC0 는 상표권을 넘기지 않으므로 그 그림은 저장소에 넣지 않는다.
+
+한글 글꼴 셋은 쓰는 화면이 없어 넣지 않았다(2026-12-26). Noto Sans KR 은 화면에 나오는 한글 746 자를 Pretendard 가 모두 그려 보태는 글자가 없고, 가변 글꼴이라 축을 고르지 못하는 지금 래스터라이저에서는 가장 가는 굵기로 그려진다. 픽셀 글꼴(Galmuri · Neo둥근모)은 픽셀 미니게임(pixel_town)의 대사가 모든 게임이 같이 쓰는 엔진 자막 화면에 나와, 미니게임마다 자막 글꼴을 고르는 칸이 생기면 넣는다.
 
 ## 손으로 받아야 함 · 뺀 것
 

@@ -28,7 +28,7 @@ namespace sw
             struct NotifiedEntry
             {
                 RHIRenderResource* _pResource;
-                std::thread::id    _thread;
+                thread::id         _thread;
             };
 
             /** @brief 목록을 지킵니다. 목록과 같은 까닭으로 소멸자를 부르지 않습니다. */
@@ -71,7 +71,7 @@ namespace sw
         {
             if ( pResource == nullptr )
                 return;
-            const std::thread::id thisThread = std::this_thread::get_id();
+            const thread::id thisThread = ThreadUtil::getCurrentThreadID();
             {
                 ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
                 // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
@@ -109,9 +109,9 @@ namespace sw
 
     RHIRenderResource::~RHIRenderResource()
     {
-        ScopedLock<mutex>     lock{ getRegistryInternal()._mutex };
-        const std::thread::id thisThread              = std::this_thread::get_id();
-        bool                  bDestroyedWhileNotified = false;
+        ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
+        const thread::id  thisThread              = ThreadUtil::getCurrentThreadID();
+        bool              bDestroyedWhileNotified = false;
         for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._listNotified )
         {
             bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );

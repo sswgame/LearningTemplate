@@ -427,6 +427,16 @@ namespace sw
         { return string_view( pool.getPrefabPath() ) == prefabPath; } );
     }
 
+    uint64 GameModeComponent::getPooledCreatedCount() const
+    {
+        uint64 createdCount = 0;
+        for ( const PrefabPool& pool : _listPool )
+        {
+            createdCount += pool.getCreatedCount().get();
+        }
+        return createdCount;
+    }
+
     void GameModeComponent::trackSpawned( GameObject& object, SpawnedChildKey key )
     {
         recordSpawnedChild( object, key );

@@ -9,9 +9,7 @@
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/String/StringBuilder.h"
 
-#include <algorithm>
 #include <atomic>
-#include <cstring>
 
 namespace sw
 {
@@ -73,7 +71,7 @@ namespace sw
             if ( slot >= StaticRegistrationState::kKeptLineCount )
                 return;
             const size_t length = MathUtil::min<size_t>( line.size(), StaticRegistrationState::kLineBytes - 1 );
-            std::memcpy( s_staticRegistration._arrRejectedLine[slot], line.data(), length );
+            Memory::copy( s_staticRegistration._arrRejectedLine[slot], line.data(), length );
             s_staticRegistration._arrRejectedLine[slot][length] = '\0';
         }
 

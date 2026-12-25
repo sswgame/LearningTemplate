@@ -14,6 +14,10 @@
 	<Rule _selector="TextWidget.title" _fontSize="32">
 		<_font _weight="Bold" />
 	</Rule>
+	<!-- 아이콘 글리프 한 글자(코드포인트는 font_catalog.xml). 화면 읽기는 아이콘 글자를 건너뛴다. 글 없이 아이콘만 있는 단추에는 `_accessibleName` 을 적는다 -->
+	<Rule _selector="TextWidget.icon">
+		<_font _family="SW UI Icons" />
+	</Rule>
 	<Rule _selector="BorderPanel.window TextWidget" _textColor="$text" />
 	<Rule _selector="BorderPanel.warning" _borderWidth="3" _borderColor="$warning" _cornerRadius="0,0,0,0" />
 	<Rule _selector="BorderPanel.success" _borderWidth="1" _borderColor="$success" _cornerRadius="12,12,12,12" />

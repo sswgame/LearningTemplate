@@ -14,7 +14,7 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | manifest | (이 스크립트) | `cmake/Templates/AndroidManifest.xml` 틀을 `Config/Environment/AndroidPackage.json` 값으로 채운다 |
 | java | javac | `Source/Engine/Platform/Window/Android/Java/**/*.java` 를 android.jar 위에서 Java 8 바이트코드로(d8 이 최소 API 에 맞춰 내린다) |
 | dex | d8 | 클래스 파일을 `classes.dex` 로(`--release`, `--min-api` = 프리셋 최소 API) — APK 뿌리에 넣는다 |
-| link | aapt2 | 이진 매니페스트 + `assets/Packs/<하위 폴더>/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) |
+| link | aapt2 | 이진 매니페스트 + `assets/Packs/<하위 폴더>/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) + 서드파티 고지 `assets/THIRD_PARTY_NOTICES.txt` |
 | native | (zipfile) | `lib/<ABI>/lib<이름>.so` 를 압축하지 않고 넣는다(`extractNativeLibs=false` — 설치가 풀지 않고 APK 에서 바로 연다) |
 | align | zipalign | 압축하지 않은 항목 4 바이트, .so 는 페이지(`page_size_kb`, Android 15 의 16KB 페이지 기기) 경계 |
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
@@ -43,7 +43,7 @@ from common.tool_download import resolve_tools_subdir
 from common.config_file import require_config, require_value
 from common.project_constants import CMAKE_PRESETS_FILE
 from common.toolchain_config import load_search_paths
-from packaging.pack_files import PackageError, PACK_FOLDER_NAME, select_staged_packs
+from packaging.pack_files import PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
 
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
 PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "AndroidPackage.json"
@@ -269,8 +269,21 @@ def _add_native_library(apk_path: Path, library: Path, abi: str) -> None:
         archive.write(library, f"lib/{abi}/{library.name}", compress_type=zipfile.ZIP_STORED)
 
 
+def stage_assets(assets_dir: Path, packs_dir: Path, list_pack: list[Path], notice: Path) -> None:
+    """APK 의 `assets/` 가 될 폴더에 팩(`Bin/Packs` 와 같은 하위 폴더 배치)과 서드파티 고지를 베낍니다."""
+    for pack in list_pack:
+        destination = assets_dir / PACK_FOLDER_NAME / pack.relative_to(packs_dir)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pack, destination)
+    shutil.copy2(notice, assets_dir / notice.name)
+
+
 def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, project_root: Path) -> Path:
     """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다."""
+    try:
+        notice = require_notice_file(build_dir / "Bin")
+    except PackageError as error:
+        raise ApkError(str(error)) from error
     search = load_search_paths()
     tools = AndroidTools(search)
     preset_path = project_root / CMAKE_PRESETS_FILE
@@ -288,11 +301,8 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
 
     work_dir = build_dir / "Apk" / game
     shutil.rmtree(work_dir, ignore_errors=True)
-    asset_pack_dir = work_dir / "assets" / PACK_FOLDER_NAME
-    for pack in list_pack:
-        destination = asset_pack_dir / pack.relative_to(packs_dir)   # `Bin/Packs` 와 같은 하위 폴더 배치
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(pack, destination)
+    assets_dir = work_dir / "assets"
+    stage_assets(assets_dir, packs_dir, list_pack, notice)
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
@@ -304,7 +314,7 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     signed = build_dir / "Apk" / f"{game}-debug.apk"
     print(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
     tools.run("link", [tools.aapt2, "link", "-o", unaligned, "-I", tools.android_jar, "--manifest", manifest, "--min-sdk-version", str(settings.min_sdk),
-                       "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", work_dir / "assets", "-0", PACK_EXTENSION])
+                       "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", assets_dir, "-0", PACK_EXTENSION])
     _add_dex(unaligned, dex)
     _add_native_library(unaligned, library, settings.abi)
     print(f"[package] apkalign ({settings.page_size_kb} KB pages)")

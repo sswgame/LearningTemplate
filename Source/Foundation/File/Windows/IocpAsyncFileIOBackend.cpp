@@ -13,8 +13,6 @@
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace

@@ -645,10 +645,10 @@ namespace sw::test
         // `__FILE__` 은 저장소 루트 기준 상대 경로다(cmake 의 -fmacro-prefix-map).
         const AbsolutePath path = ProcessRoots::get()._project.join( location._pFile ).getParent().join( "Snapshots" ).join( snapshotName.view() );
         string             normalized( actual );
-        normalized.erase( std::remove( normalized.begin(), normalized.end(), '\r' ), normalized.end() );
+        VectorUtil::removeValue( normalized, '\r' );
         string     expected;
         const bool bHasSnapshot = FileUtil::readOptionalTextFile( path, expected ) == ReadResult::Read;
-        expected.erase( std::remove( expected.begin(), expected.end(), '\r' ), expected.end() );
+        VectorUtil::removeValue( expected, '\r' );
         if ( bHasSnapshot && expected == normalized )
             return true;
         // 없는 것만 쓰는 실행(`Missing`)은 있는 스냅숏을 덮지 않는다 — 다르면 아래에서 진다.
@@ -687,7 +687,7 @@ namespace sw::test
     {
         countAssertion();
         // NaN 은 어떤 비교도 거짓이라 `<=` 가 거짓 — 통과로 새지 않는다.
-        if ( std::fabs( expected - actual ) <= tolerance )
+        if ( MathUtil::abs( expected - actual ) <= tolerance )
             return true;
         utf8 arrBuffer[constant::buffer::kMax1024];
         formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
@@ -917,7 +917,7 @@ namespace sw::test
             const auto isAllowed = [bTag]( utf8 character )
             { return bTag ? TestRunnerInternal::isNamePatternCharacter( character ) || character == '-' : TestRunnerInternal::isNamePatternCharacter( character ); };
             const string_view body = bTag ? pattern.substr( 1, pattern.size() - 2 ) : pattern;
-            if ( body.empty() || std::all_of( body.begin(), body.end(), isAllowed ) == false )
+            if ( body.empty() || VectorUtil::allOf( body, isAllowed ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "--test-filter: '%#' is not a case pattern (name characters . * ? / or [tag], a leading - excludes) - separate patterns with a comma", pattern );
@@ -937,7 +937,7 @@ namespace sw::test
             if ( bExclude )
                 return; // 빼기 패턴은 맞는 케이스가 없어도 된다(뺄 것이 없을 뿐이다)
             const vector<const TestCaseRegistration*>& listCase = registry._registration.getItems();
-            const bool  bMatched = std::any_of( listCase.begin(), listCase.end(), [pattern]( const TestCaseRegistration* pCase )
+            const bool  bMatched = ContainerUtil::containsIf( listCase, [pattern]( const TestCaseRegistration* pCase )
              { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._tags ); } );
             if ( bMatched == false )
                 listUnmatched.emplace_back( pattern );
@@ -1010,7 +1010,7 @@ namespace sw::test
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 const string file      = TestRunnerInternal::toFilterPath( pCase->_location._pFile );
-                const bool   bExcluded = std::any_of( listFolder.begin(), listFolder.end(), [&file]( string_view folder )
+                const bool   bExcluded = ContainerUtil::containsIf( listFolder, [&file]( string_view folder )
                   { return file.find( TestRunnerInternal::toFilterFolder( folder ) ) != string::npos; } );
                 if ( pCase->_bChildRole == false && bExcluded == false )
                     listName.emplace_back( pCase->_pName );
@@ -1142,7 +1142,7 @@ namespace sw::test
             const auto isDisabled = []( const TestCaseRegistration* pCase )
             { return pCase->_params._disabledReason != nullptr; };
             std::copy_if( listCase.begin(), listCase.end(), std::back_inserter( listDisabled ), isDisabled );
-            listCase.erase( std::remove_if( listCase.begin(), listCase.end(), isDisabled ), listCase.end() );
+            VectorUtil::removeIf( listCase, isDisabled );
         }
         for ( const TestCaseRegistration* pCase : listDisabled )
         {

@@ -123,6 +123,30 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" ) bool hurtPerson( int32 victim, int32 attacker, float32 damage );
         [[nodiscard]] FUNCTION( DevCommand = "br.bomb", Tooltip = "Start a bombing zone at a map position" ) bool startBombing( float32 x, float32 y );
         [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" ) bool parkVehicle( int32 vehicle, float32 x, float32 y );
+        FUNCTION( DevCommand = "br.hold", Tooltip = "1 keeps every computer person still and silent" )
+        void holdBots( int32 bHeld ) { _bBotHeld = bHeld != 0 ? SW_TRUE : SW_FALSE; }
+        [[nodiscard]] FUNCTION( DevCommand = "br.view_policy", Tooltip = "Change the view the match allows: 0 any, 1 first person only, 2 third person only" ) bool setViewPolicy( int32 policy );
+
+        FUNCTION( Watch = "BattleRoyale.PlayerHealth", Tooltip = "Player health ratio, 0 to 1 (0 while downed)" )
+        optional<float32> findPlayerHealth() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerArmor", Tooltip = "Durability left on the player helmet and vest" )
+        optional<float32> findPlayerArmor() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerBagFree", Tooltip = "Empty inventory slots of the player" )
+        optional<int32> findPlayerBagFree() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerAltitude", Tooltip = "Height of the player over the ground (m)" )
+        optional<float32> findPlayerAltitude() const;
+        FUNCTION( Watch = "BattleRoyale.Parachute", Tooltip = "1 while the player hangs under an open parachute" )
+        optional<int32> findParachute() const;
+        FUNCTION( Watch = "BattleRoyale.Blinded", Tooltip = "Seconds of flash blindness left on the player" )
+        optional<float32> findPlayerBlind() const;
+        FUNCTION( Watch = "BattleRoyale.Boost", Tooltip = "Seconds of energy drink left on the player" )
+        optional<float32> findPlayerBoost() const;
+        FUNCTION( Watch = "BattleRoyale.MoveSpeed", Tooltip = "Walking speed of the player with stance and drink (m/s)" )
+        optional<float32> findPlayerMoveSpeed() const;
+        FUNCTION( Watch = "BattleRoyale.EnemyVisible", Tooltip = "1 when the player can see the first enemy (person after the player squad)" )
+        optional<int32> findEnemyVisible() const;
+        FUNCTION( Watch = "BattleRoyale.EnemyHealth", Tooltip = "Health ratio of the first enemy, 0 to 1" )
+        optional<float32> findEnemyHealth() const;
 
         // ---- 화면이 읽는 것 ----
         bool isFirstPerson() const { return _bFirstPerson == SW_TRUE; }
@@ -310,6 +334,8 @@ namespace sw
         // ---- 자세 · 투척물 · 폭격 · 차량 · 감지 ----
         /** @brief 새 판의 위험 지대 · 차 · 데스캠 · 들은 소리를 비우고 차를 세웁니다. */
         void resetField();
+        /** @brief 허용한 시점(`_viewPolicy`)의 처음 시점으로 맞춥니다. */
+        void applyViewPolicy() { _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE; }
         /** @brief 플레이어의 자세 · 방향을 입력으로 바꾸고 걸어갈 방향(길이 1 이하)을 돌려줍니다. */
         float2 updateStance( float32 deltaTime );
         /** @brief 눌러 둔 던지기 · 소모품 · 타고 내리기 · 자리 바꾸기를 합니다. */
@@ -475,8 +501,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bFirstPerson : 1;
         PROPERTY( Transient )
-        uint8                  _bHeardShot : 1;
-        [[maybe_unused]] uint8 _reserved   : 5;
+        uint8 _bHeardShot : 1;
+        PROPERTY( Transient )
+        uint8                  _bBotHeld : 1; ///< 시나리오가 컴퓨터를 세워 둔다(`br.hold`)
+        [[maybe_unused]] uint8 _reserved : 4;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

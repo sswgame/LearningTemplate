@@ -819,8 +819,13 @@ namespace sw
 
     bool JRPGGameModeComponent::submitFlee()
     {
-        if ( findCommandMember().has_value() == false || _bBossBattle == SW_TRUE )
+        if ( findCommandMember().has_value() == false )
             return false;
+        if ( _bBossBattle == SW_TRUE )
+        {
+            SW_LOG_INFO_ID( "JRPG.FleeRefused", "[JRPG] 보스전에서는 도망칠 수 없다" );
+            return false;
+        }
         if ( requireRun()._battle.tryFlee() == false )
             SW_LOG_INFO_ID( "JRPG.FleeFailed", "[JRPG] the party could not get away" );
         settleBattle();

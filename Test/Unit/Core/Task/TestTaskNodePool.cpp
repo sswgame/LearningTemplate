@@ -2,6 +2,7 @@
 // 풀의 주인 매니저는 nullptr 로 둔다 - 노드는 그때 매니저 없이 곧바로 풀로 돌아간다(`TaskNode::release`). 풀은 큐와 그룹 저장소를 품어 크므로 힙에 둔다.
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
@@ -22,25 +23,6 @@ namespace
     struct TaskNodePoolTestUtil
     {
         static constexpr uint32 kSlabSize = 64; ///< 풀의 슬랩 크기(`TaskNodePool::kSlabSize`, 비공개)
-
-        /** @brief 범위 동안 할당 추적을 켜고, 끝나면 앞 상태로 되돌립니다(진단 구성이 아니면 꺼져 있다). */
-        struct ScopedTracking
-        {
-            explicit ScopedTracking( MemoryProfiler& profiler )
-                : _profiler{ profiler }
-                , _bWasTracking{ profiler.isTrackingEnabled() ? SW_TRUE : SW_FALSE }
-            {
-                _profiler.setTrackingEnabled( true );
-            }
-            ~ScopedTracking() { _profiler.setTrackingEnabled( _bWasTracking == SW_TRUE ); }
-
-            ScopedTracking( const ScopedTracking& )            = delete;
-            ScopedTracking& operator=( const ScopedTracking& ) = delete;
-
-        private:
-            MemoryProfiler& _profiler;
-            uint8           _bWasTracking : 1;
-        };
 
         /** @brief 제출된(`_bScheduled`) 이름 있는 노드를 꺼냅니다. */
         static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, TaskGroup* pStage = nullptr )
@@ -323,7 +305,9 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
     MemoryProfiler* pMemory = MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
-    const TaskNodePoolTestUtil::ScopedTracking tracking{ *pMemory };
+    const bool bWasTracking = pMemory->isTrackingEnabled();
+    pMemory->setTrackingEnabled( true ); // 진단 구성이 아니면 꺼져 있다
+    const ScopeExit restoreTracking{ [pMemory, bWasTracking]() { pMemory->setTrackingEnabled( bWasTracking ); } };
     int32                                      mismatchedRoundCount = 0;
     int32                                      missingNodeCount     = 0;
     for ( int32 round = 0; round < kRounds; ++round )

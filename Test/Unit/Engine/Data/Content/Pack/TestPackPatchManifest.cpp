@@ -33,10 +33,10 @@ namespace
         /** @brief 서명 채널의 패치 팩(블록 해시 표 + 색인 요약)을 씁니다. */
         static optional<PackWriteResult> writeSignedPack( const AbsolutePath& packPath, INetSecurityProvider& provider )
         {
-            vector<std::pair<string, vector<uint8>>> listEntry;
+            vector<pair<string, vector<uint8>>> listEntry;
             listEntry.emplace_back( "game/data/test/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
             listEntry.emplace_back( "game/data/test/b.xml", vector<uint8>( 2 * PackTestUtil::kBlockSize + 9, uint8{ 'b' } ) );
-            VectorUtil::sort( listEntry, []( const std::pair<string, vector<uint8>>& left, const std::pair<string, vector<uint8>>& right )
+            VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
             { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
             PackWriterDesc desc   = PackTestUtil::makeDesc( "" );
             desc._pDigestProvider = &provider;

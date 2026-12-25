@@ -5,8 +5,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsDevExtension.h"
@@ -81,15 +79,15 @@ namespace sw
         };
     } // namespace
 
-    expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
+    expected<void> PushProviderConfig::readEntry( const OnlineProviderEntry& entry, PushProviderConfig& outConfig )
     {
-        outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        outConfig._kind = entry._kind;
         if ( DevOnlineExtension<LiveOpsDevExtension>::findFakeKind( outConfig._kind ) != nullptr )
-            return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 제공자는 키가 없다
+            return OnlineProviderFile::validateKindOnly( entry ); // 가짜 제공자는 키가 없다
         // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
         if ( outConfig._kind == FCMPushProvider::kProviderID )
         {
-            auto [fcm, bRead] = JSONFields::readProperties<FCMPushEntry>( entry, "push provider fcm" );
+            auto [fcm, bRead] = entry.readSettings<FCMPushEntry>( "push provider fcm" );
             if ( bRead == false || fcm._serviceAccountEnvironment.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
             outConfig._entry = std::move( fcm );
@@ -97,7 +95,7 @@ namespace sw
         }
         if ( outConfig._kind != APNSPushProvider::kProviderID )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._kind } );
-        auto [apns, bRead] = JSONFields::readProperties<APNSPushEntry>( entry, "push provider apns" );
+        auto [apns, bRead] = entry.readSettings<APNSPushEntry>( "push provider apns" );
         const bool bEmpty  = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
         if ( bRead == false || bEmpty )
             return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );

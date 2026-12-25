@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  항해의 나머지 규칙: 내가 건너가는 승선, 돛 조절, 여울에 얹힘, 숨이 다한 잠수, 침몰.
+  적선은 60 초가 지나면 스스로 붙으러 오므로(closeInDelay) 건너가는 승선을 판 처음에 본다.
+  바람은 +x 로 불고 배는 +z 를 본다 — 활대를 다 풀면(1) 돛이 힘을 내지 못하고 당기면(0) 낸다.
+  실행: App -scenario=dev/game/automation/sea_voyage/sail.scenario.xml -unattended
+-->
+<Scenario name="game.sea_voyage.sail" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="seavoyage"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
+
+	<!-- 건너가는 승선 -->
+	<Expect watch="SeaVoyage.PlayerDeck" equals="0"/>
+	<DevCommand line="object.place EnemyShip 5 0.3 0"/>
+	<WaitUntil watch="SeaVoyage.Boarding" equals="1" timeoutFrames="300"/>
+	<Expect watch="SeaVoyage.PlayerDeck" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="SeaVoyage.Attack"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="2400"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter seavoyage"/>
+	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutWall="60"/>
+	<DevCommand line="object.place EnemyShip 0 0.3 -300"/>
+
+	<!-- 돛: 북쪽 항구까지 달릴 바다가 남게 남쪽에서 시작한다 -->
+	<DevCommand line="object.place PlayerShip 0 0.3 -150"/>
+	<Press slot="Key.I"/>
+	<ActionAxis name="SeaVoyage.Trim" y="1" holdTime="0.5"/>
+	<WaitUntil watch="SeaVoyage.SailTrim" near="1" tolerance="0.001" timeoutFrames="60"/>
+	<AdvanceSimulation frames="480"/> <!-- 끝 속도에 닿는다(저항 150 · 질량 600 이면 시정수 4 초) -->
+	<Expect watch="Boat.SailForce" target="PlayerShip" atMost="10"/>
+	<Store watch="Boat.ForwardSpeed" target="PlayerShip" as="slackSpeed"/>
+	<ActionAxis name="SeaVoyage.Trim" y="-1" holdTime="0.5"/>
+	<WaitUntil watch="SeaVoyage.SailTrim" near="0" tolerance="0.001" timeoutFrames="60"/>
+	<WaitUntil watch="Boat.SailForce" target="PlayerShip" atLeast="20" timeoutFrames="120"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" increaseFrom="slackSpeed" increaseBy="0.1" timeoutFrames="480"/>
+
+	<!-- 여울: 북쪽 섬 둘레의 수심이 흘수 1.2 m 보다 얕아지면 얹히고, 앞으로 저어도 나아가지 않는다 -->
+	<Expect watch="SeaVoyage.Grounded" equals="0"/>
+	<DevCommand line="object.place PlayerShip 0 0.3 38"/>
+	<WaitUntil watch="SeaVoyage.Grounded" equals="1" timeoutFrames="900"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.5" timeoutFrames="900"/>
+	<AdvanceSimulation frames="120"/>
+	<Expect watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7"/>
+	<Expect watch="SeaVoyage.Grounded" equals="1"/>
+	<Release slot="Key.I"/>
+
+	<!-- 잠수: 숨 20 초가 다하면 25 를 다치고 갑판으로 떠오른다 -->
+	<DevCommand line="object.place EnemyShip 0 0.3 -300"/>
+	<DevCommand line="object.place PlayerShip 0 0.3 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="SeaVoyage.Anchor"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
+	<Expect watch="SeaVoyage.PlayerHealth" near="100" tolerance="0.01"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="SeaVoyage.Dive"/>
+	<WaitUntil watch="SeaVoyage.Diving" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="SeaVoyage.Diving" equals="0" timeoutFrames="1260"/>
+	<Expect watch="SeaVoyage.PlayerHealth" near="75" tolerance="0.01"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+
+	<!-- 침몰 -->
+	<DevCommand line="seavoyage.flood SeaVoyageGameMode 0.99"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<Expect watch="SeaVoyage.PlayerFlood" atLeast="0.6"/>
+	<Pass/>
+</Scenario>

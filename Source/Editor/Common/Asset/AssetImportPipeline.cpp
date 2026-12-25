@@ -1131,7 +1131,7 @@ namespace sw::editor
                     if ( mapRecorded.empty() || sourceFolderID.empty() )
                         continue;
                     const AbsolutePath rawFolder   = AssetIdentityRules::makeSourceDiskPath( contentRoot, sourceFolderID );
-                    const bool         bCheckedOut = std::any_of( listSourceRoot.begin(), listSourceRoot.end(), [&rawFolder]( const AbsolutePath& sourceRoot )
+                    const bool         bCheckedOut = ContainerUtil::containsIf( listSourceRoot, [&rawFolder]( const AbsolutePath& sourceRoot )
                     { return PathText::isPathUnderRoot( sourceRoot.str(), rawFolder.str(), RootInclusion::ExcludeRoot ); } );
                     if ( bCheckedOut && uniqueScanned.insert( PathText::normalizePath( rawFolder.str() ).str() ).second )
                         (void)inoutMapFolder.try_emplace( rawFolder.str() );

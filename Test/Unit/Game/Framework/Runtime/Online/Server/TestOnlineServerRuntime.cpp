@@ -425,7 +425,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
         OnlineServerRuntime runtime;
         {
             const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
-            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         }
         SW_EXPECT_EQUAL( runtime.getListenPort(), uint16( 7451 ) );
         vector<string> listKitName;
@@ -514,13 +514,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedPr
     {
         OnlineServerRuntime runtime;
         const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         runtime.shutdown();
     }
     {
         OnlineServerRuntime runtime;
         const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         runtime.shutdown();
     }
     const vector<string>& listLine = getKitEventLog();
@@ -580,7 +580,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
         OnlineServerRuntime runtime;
         {
             const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
-            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         }
         runtime.shutdown();
     }
@@ -707,7 +707,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterfac
     {
         OnlineServerRuntime runtime;
         const expected<void> started = runtime.initialize( makeSettings( { OptionalSharedTestKit::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? std::string_view{} : started.error().message() );
+        SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
         runtime.shutdown();
     }
     SW_REQUIRE_EQUAL( getKitEventLog().size(), size_t( 1 ) );

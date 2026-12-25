@@ -121,6 +121,9 @@ namespace sw
         string _loginName{};
         PROPERTY( Required )
         SecretText _password{}; ///< 설정 글에서 지우는 형식으로 바로 읽는다(`JSONValue::readSecret`). 글로 쓰면 가린 글이 나간다
+        /** @brief 정한 계정 id 입니다. 0 이면 무작위다. GM 키트의 첫 관리자(`_listSeedAdmin`)가 id 로 가리키므로, 메모리 저장소의 개발 서버에서 관리자를 심으려면 정한다. */
+        PROPERTY( Min = 0 )
+        int64 _accountID{ 0 };
     };
 
     /** @brief 계정 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */

@@ -398,6 +398,7 @@
 			<item>Noto Sans JP</item>
 			<item>Yu Gothic UI</item>
 			<item>Meiryo</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>
@@ -440,6 +441,7 @@
 			<item>오후</item>
 		</_listDayPeriod>
 		<_listFont>
+			<item>Pretendard</item>
 			<item>Noto Sans KR</item>
 			<item>Malgun Gothic</item>
 			<item>Apple SD Gothic Neo</item>
@@ -583,6 +585,7 @@
 		<_listFont>
 			<item>Noto Sans SC</item>
 			<item>Microsoft YaHei</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>
@@ -591,6 +594,7 @@
 		<_listFont>
 			<item>Noto Sans TC</item>
 			<item>Microsoft JhengHei</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>

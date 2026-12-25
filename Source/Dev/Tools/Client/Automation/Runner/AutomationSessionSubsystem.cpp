@@ -374,12 +374,12 @@ namespace sw
             string                 startScene;
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> listStageGlobal;
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
                 listStageGlobal.push_back( variable._name );
             }
             engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
                 if ( pVariable == nullptr )

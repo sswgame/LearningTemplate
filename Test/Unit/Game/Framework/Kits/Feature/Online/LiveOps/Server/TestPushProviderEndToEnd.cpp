@@ -32,10 +32,11 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamPeer.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
-#include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
+#include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestPushProviderEndToEnd )
@@ -85,7 +86,7 @@ namespace
             if ( _bOfferHTTP2 == SW_TRUE )
                 settings._listALPNProtocol.push_back( HTTPClient::kHTTP2ProtocolID );
             SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
-            _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePEM );
+            _trustFile                                = test::ProviderEndpointTestUtil::writeScratchText( "apns-trust.pem", settings._certificatePEM );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();
@@ -202,7 +203,7 @@ namespace
             {
                 {
                     const expected<void> result = peer._decoder.decode( pBody, header._length, peer._mapStream[header._streamID]._listHeader );
-                    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+                    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
                 }
             }
             else if ( type == HTTP2FrameType::Data )
@@ -316,7 +317,7 @@ namespace
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, fcmKey, publicKey ) );
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
             StringBuilder<constant::buffer::kMax4096> fcmJSON;
-            fcmJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( fcmKey ) );
+            fcmJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::ProviderEndpointTestUtil::escapeJSONText( fcmKey ) );
             _fcmEnv  = make_unique<test::ScopedEnvironmentVariable>( kFCMEnv, fcmJSON.view() );
             _apnsEnv = make_unique<test::ScopedEnvironmentVariable>( kAPNSEnv, apnsKey );
         }
@@ -333,7 +334,7 @@ namespace
             ]})",
                                       kFCMEnv, fcmURL, fcmURL, kAPNSEnv, kTopic, _apns.getPort() );
             const string text{ textBuilder.view() };
-            return test::writeScratchText( "push.json", text );
+            return test::ProviderEndpointTestUtil::writeScratchText( "push.json", text );
         }
 
         /** @brief 운영의 라이브 운영 키트 조립과 같은 순서로 파일에서 제공자를 세워 발송기에 올립니다. */
@@ -381,7 +382,7 @@ namespace
             registration._locale       = "ko-KR";
             registration._registeredMs = WallClock::nowUnixMilliseconds();
             _dispatcher.registerDevice( kAccount, registration, 0 );
-            SW_EXPECT_TRUE( test::pollUntil( [this]()
+            SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [this]()
             { poll(); }, [this]()
             { return PushNotificationDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0; } ) );
         }
@@ -394,7 +395,7 @@ namespace
             message._bodyKey  = "body.key";
             message._deepLink = "mailbox";
             _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
-            SW_EXPECT_TRUE( test::pollUntil( [this]()
+            SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [this]()
             { poll(); }, [this]()
             { return PushNotificationDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0 && PushNotificationDispatcherTestAccess::getInFlightCount( _dispatcher ) == 0; } ) );
         }
@@ -416,7 +417,7 @@ namespace
         SW_EXPECT_TRUE( client.registerHostTLS( request._url, server.getTrustFile(), "pushTrustFile" ).has_value() );
         (void)client.get().submitRequest( request );
         vector<HTTPClientResponse> listResponse;
-        SW_EXPECT_TRUE( test::pollUntil( [&client, &server, &listResponse]()
+        SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [&client, &server, &listResponse]()
         {
             client.get().update();
             server.update();
@@ -500,7 +501,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     PushNotificationMessage message;
     message._titleKey = "title.key";
     _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
-    SW_EXPECT_TRUE( test::pollUntil( [this]()
+    SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [this]()
     { poll(); }, [this]()
     { return PushNotificationDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0 && PushNotificationDispatcherTestAccess::getInFlightCount( _dispatcher ) == 1; } ) );
     for ( int32 index = 0; index < 8; ++index ) // 제공자 답(RateLimited)이 발송기에 닿을 틈
@@ -562,7 +563,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
     textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
-    const string providersFile = test::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
+    const string providersFile = test::ProviderEndpointTestUtil::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
 
     constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )

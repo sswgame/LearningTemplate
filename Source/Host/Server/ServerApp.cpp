@@ -55,6 +55,7 @@
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"
 #include "Engine/Net/Server/ServerAdminChannel.h"
+#include "Engine/Net/Server/ServerDrain.h"
 #include "Engine/Net/Server/ServerObservability.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -132,9 +133,7 @@ namespace sw
         void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
         /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
-        /** @brief 드레인이 끝났는지입니다 — 기다릴 이유가 없거나(접속 0 · 기다림 0 초) 기한이 지났으면 true. */
-        [[nodiscard]] bool isDrainFinished( MonotonicNanoseconds now ) const;
-        void               updateOnce( StepSeconds tickStep );
+        void                updateOnce( StepSeconds tickStep );
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
         void logStatus() const;
@@ -151,8 +150,6 @@ namespace sw
         static constexpr const utf8* kDebugChannel   = "DebugChannel";
         static constexpr const utf8* kShutdownSignal = "ShutdownSignal";
 
-        /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
-        static bool shouldDrainFor( ShutdownCause cause ) { return cause == ShutdownCause::Terminate || cause == ShutdownCause::ServiceStop; }
         /**
          * @brief 서버 설정의 크래시 보내기 동의(`_crashReportConsent`)를 읽습니다. 설정 검사와 크래시 묶기가 이 판정 하나를 씁니다.
          * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다. 모르는 값은 오류를 남기고 false 다(보내지 않는 쪽으로 조용히 바꾸지 않는다).
@@ -185,7 +182,7 @@ namespace sw
         optional<ServerServiceContext> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
         ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`ServerServiceContext::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
         const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
-        MonotonicNanoseconds           _drainDeadline;        ///< 드레인 기한
+        ServerDrain                    _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
         uint64                         _tickCount;
         MonotonicNanoseconds           _startTime;
         Duration                       _tickInterval;  ///< 한 틱 주기
@@ -194,9 +191,8 @@ namespace sw
         uint32                         _statusTickSampleCount;
         uint32                         _droppedTickCount; ///< 밀려 버린 틱 수(누적)
         WriteMode                      _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
-        uint8                          _bReady    : 1;
-        uint8                          _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
-        [[maybe_unused]] uint8         _reserved  : 6;
+        uint8                          _bReady   : 1;
+        [[maybe_unused]] uint8         _reserved : 7;
     };
 
     namespace
@@ -301,7 +297,7 @@ namespace sw
                 return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
             return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
-            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _bDraining == SW_TRUE }; } ) );
+            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
         }, [this]()
         {
             if ( _pDebugControl != nullptr )
@@ -320,7 +316,7 @@ namespace sw
         , _serverServiceContext{}
         , _kitFolder{}
         , _pServerConfig{ nullptr }
-        , _drainDeadline{}
+        , _drain{}
         , _tickCount{ 0 }
         , _startTime{}
         , _tickInterval{}
@@ -330,7 +326,6 @@ namespace sw
         , _droppedTickCount{ 0 }
         , _configMode{ WriteMode::Apply }
         , _bReady{ SW_FALSE }
-        , _bDraining{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -526,11 +521,8 @@ namespace sw
 
     void ServerApp::beginDrain( ShutdownCause cause, MonotonicNanoseconds now )
     {
-        _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
-        const bool     bWait = shouldDrainFor( cause );
-        const Duration wait  = bWait ? _pServerConfig->_drainWait : Duration::zero();
-        _drainDeadline       = now + wait;
+        const Duration wait = _drain.begin( cause, _pServerConfig->_drainWait, now );
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotification notification;
         notification._cause        = cause;
@@ -539,19 +531,12 @@ namespace sw
             _pServerService->beginShutdown( notification );
         NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
         if ( pNetSession != nullptr && pNetSession->isListening() )
-            pNetSession->sendShutdownNotification( NetShutdownNotification{ bWait ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
+            pNetSession->sendShutdownNotification( NetShutdownNotification{ ServerDrain::shouldWaitFor( cause ) ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
                             getEnumName( cause ) );
         }
-    }
-
-    bool ServerApp::isDrainFinished( MonotonicNanoseconds now ) const
-    {
-        if ( now >= _drainDeadline )
-            return true;
-        return countDrainBlockers() == 0;
     }
 
     void ServerApp::run()
@@ -582,9 +567,9 @@ namespace sw
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
             {
                 const MonotonicNanoseconds now = MonotonicClock::now();
-                if ( _bDraining == SW_FALSE )
+                if ( _drain.isActive() == false )
                     beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
-                if ( isDrainFinished( now ) )
+                if ( _drain.isFinished( now, countDrainBlockers() ) )
                 {
                     SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _tickCount );
                     break;

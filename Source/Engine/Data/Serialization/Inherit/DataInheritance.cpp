@@ -889,7 +889,7 @@ namespace sw
             }
             outListLayer.push_back( DataInheritanceLayer{ baseID, std::move( baseText ) } );
         }
-        std::reverse( outListLayer.begin(), outListLayer.end() );
+        VectorUtil::reverse( outListLayer );
         return true;
     }
 

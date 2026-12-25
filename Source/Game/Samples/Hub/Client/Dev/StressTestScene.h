@@ -20,7 +20,6 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 
-#include <cstring>
 #include <type_traits>
 
 namespace sw
@@ -55,7 +54,7 @@ namespace sw
         uint32      rigCount{ 0 };     ///< 리그 기사 수(Rig).
         int32       rigView{ 0 };      ///< `-gv_stressTestRigView`(Rig).
 
-        bool operator==( const FramingInput& other ) const { return std::memcmp( this, &other, sizeof( FramingInput ) ) == 0; }
+        bool operator==( const FramingInput& other ) const { return Memory::compare( this, &other, sizeof( FramingInput ) ) == 0; }
         bool operator!=( const FramingInput& other ) const { return operator==( other ) == false; }
     };
     static_assert( std::has_unique_object_representations_v<FramingInput>, "FramingInput 은 빈틈 · 부동소수점 없이 정수 필드만 가져야 바이트 비교가 맞다." );

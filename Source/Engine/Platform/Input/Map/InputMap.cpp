@@ -1242,14 +1242,14 @@ namespace sw
         // 읽기 단계: 맵 전체 값 → 레이어 → 액션 → 충돌 검사. 단계가 실패하면 거기서 끝낸다.
         // 맵 값 · 레이어 · 액션 읽기의 판정은 문맥 하나에 적고 셋을 읽은 자리에서 낸다.
         ValidationContext context( absPath );
-        if ( readMapSettings( root, context ) == false )
+        bool              bVirtualCursorWritten = false;
+        if ( readMapSettings( root, context, bVirtualCursorWritten ) == false )
         {
             (void)context.report();
             return false;
         }
         // 이 파일의 레이어 · 액션이 이 번호를 받는다.
-        const InputMapRootParams rootShape{};
-        _def._listSource.emplace_back( relativePath, XMLFields::findFieldText( root, rootShape, rootShape._virtualCursor ) != nullptr );
+        _def._listSource.emplace_back( relativePath, bVirtualCursorWritten );
         _def._currentSourceIndex = static_cast<uint32>( _def._listSource.size() - 1 );
 
         bool bValid = true;
@@ -1276,13 +1276,15 @@ namespace sw
         return sameLayerConflictCount == 0;
     }
 
-    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context )
+    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool& outbVirtualCursorWritten )
     {
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
-        auto [params, bProperties]                   = XMLFields::readProperties<InputMapRootParams>( root, context );
-        const bool bChildren                         = root.reportUnknownChildren( kArrRootChild, context );
+        PropertyWrittenSet           written;
+        auto [params, bProperties] = XMLFields::readProperties<InputMapRootParams>( root, context, written );
+        const bool bChildren       = root.reportUnknownChildren( kArrRootChild, context );
         if ( bProperties == false || bChildren == false )
             return false;
+        outbVirtualCursorWritten = written.isWritten( params, params._virtualCursor );
         if ( params._virtualCursor == InputMapVirtualCursor::Off )
             return true;
         // 묶음의 첫 파일은 빈 정의에 읽으므로 앞 값이 없다. 두 파일이 적으면 이기는 값이 읽는 차례로 정해지므로 거절한다.
@@ -1330,8 +1332,11 @@ namespace sw
         // 더할 때는 이미 있는 액션을 다시 정의하지 못한다(두 파일이 같은 이름을 쓰면 바인딩이 섞인다). 더한 액션은 끝에서 같은 레이어 충돌을 본다.
         const auto loadAction = [&]( const XMLNode& actionNode, const hashed_string& inheritedLayer )
         {
-            const InputMapActionParams actionShape{};
-            const hashed_string        actionName( actionNode.getAttributeText( XMLFields::getFieldAttributeName( actionShape, actionShape._name ).c_str() ) );
+            // 머리 칸을 먼저 읽어 이름으로 판정한다 — 바인딩은 그 뒤에 더한다.
+            InputMapActionParams params;
+            if ( InputMapXML::tryReadActionParams( actionNode, context, params, inoutbValid ) == false )
+                return;
+            const hashed_string& actionName = params._name;
             if ( bAppend && actionName.empty() == false )
             {
                 if ( hasAction( actionName ) )
@@ -1342,7 +1347,7 @@ namespace sw
                 }
                 outListLoadedAction.push_back( actionName );
             }
-            InputMapXML::readAction( *this, actionNode, inheritedLayer, context, inoutbValid );
+            InputMapXML::readActionBindings( *this, actionNode, params, inheritedLayer, context, inoutbValid );
         };
 
         for ( const XMLNode layerNode : root.children( "layer" ) )
@@ -1416,9 +1421,12 @@ namespace sw
 
     void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
     {
-        const InputMapActionParams actionShape{};
-        const hashed_string        action( node.getAttributeText( XMLFields::getFieldAttributeName( actionShape, actionShape._name ).c_str() ) );
-        ActionEntry* const         pEntry = findDiffTarget( node, action, context );
+        // 머리 칸을 먼저 읽어 덮을 대상을 이름으로 찾는다 — 바인딩은 그 뒤에 더한다.
+        InputMapActionParams params;
+        if ( InputMapXML::tryReadActionParams( node, context, params, inoutbValid ) == false )
+            return;
+        const hashed_string action = params._name;
+        ActionEntry* const  pEntry = findDiffTarget( node, action, context );
         if ( pEntry == nullptr )
         {
             inoutbValid = false;
@@ -1431,7 +1439,7 @@ namespace sw
         pEntry->_definition._sourceIndex = _def._currentSourceIndex;
         pEntry->_definition._bOverride   = SW_TRUE;
         outListLoadedAction.push_back( action );
-        InputMapXML::readAction( *this, node, inheritedLayer, context, inoutbValid );
+        InputMapXML::readActionBindings( *this, node, params, inheritedLayer, context, inoutbValid );
     }
 
     void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -19,8 +20,6 @@
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -130,7 +129,7 @@ namespace sw
 
     private:
         mutable mutex                        _mutex;
-        std::condition_variable_any          _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
+        condition_variable                   _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
         AbsolutePath _folder                 SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetryContext _context            SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetrySpoolStats _stats           SW_GUARDED_BY( _mutex );

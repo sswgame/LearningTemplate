@@ -262,6 +262,8 @@ namespace sw
         [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& listTributeHandIndex = {} );
         /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 · 바칠 패 충분)입니다. */
         bool canPlay( int32 handIndex ) const;
+        /** @brief 카탈로그의 카드 @p cardID 한 장을 덱에 더해 손에 쥐여 줍니다(뽑을 더미의 순서는 그대로다). 진행 중이 아니거나 없는 카드이거나 손이 찼으면 false 입니다. */
+        [[nodiscard]] bool addCardToHand( const hashed_string& cardID );
         /** @brief 턴을 마칩니다. 손을 버리고, 적이 의도를 실행하고, 살아 있으면 다음 턴을 시작합니다(방어 초기화, 에너지, 뽑기). */
         void endTurn();
 
@@ -275,6 +277,7 @@ namespace sw
         const CardPile&          getDrawPile() const { return _drawPile; }
         const CardPile&          getHand() const { return _hand; }
         const CardPile&          getDiscardPile() const { return _discardPile; }
+        const CardPile&          getExhaustPile() const { return _exhaustPile; }
         const CardBattleEnemy&   getEnemy() const { return _enemy; }
         int32                    getPlayerHP() const { return _playerHP; }
         int32                    getPlayerBlock() const { return _playerBlock; }

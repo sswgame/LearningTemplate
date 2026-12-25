@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
@@ -19,9 +20,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-
-#include <condition_variable>
-#include <thread>
 
 namespace sw
 {
@@ -100,8 +98,8 @@ namespace sw
         vector<unique_ptr<ISQLJob>> _listCompleted SW_GUARDED_BY( _mutex );
         OnceInit<SQLConnectionPoolDesc>            _settings;
         mutable mutex                              _mutex;
-        std::condition_variable_any                _jobReady;
-        std::condition_variable_any                _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
+        condition_variable                         _jobReady;
+        condition_variable                         _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
         OnceInit<ISQLDriver*>                      _pDriver;
         int32 _pendingCount                        SW_GUARDED_BY( _mutex );
         int32 _waiterCount                         SW_GUARDED_BY( _mutex );

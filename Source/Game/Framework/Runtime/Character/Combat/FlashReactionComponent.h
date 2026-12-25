@@ -55,7 +55,7 @@ namespace sw
         float32 getBlindness() const { return _blindness; }
         FUNCTION( Watch = "Flash.Deafness", Tooltip = "Bang deafness of the target object (0..1)" )
         float32 getDeafness() const { return _deafness; }
-        /** @brief 광과민 설정을 입힌 화면 덧칠의 무게입니다. */
+        FUNCTION( Watch = "Flash.ScreenWeight", Tooltip = "White-out weight on the screen of the target object after the photosensitivity setting (0..1)" )
         float32 getScreenWeight() const { return _screenWeight; }
         bool    isBlinded() const { return _blindness >= kSenseBlockThreshold; }
         bool    isDeafened() const { return _deafness >= kSenseBlockThreshold; }

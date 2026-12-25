@@ -8,4 +8,18 @@
   <Data kind="weapons" owner="squadbattle" asset="b27d40e6a1c95f38bd042e7a9c16f503"/>
   <Data kind="projectiles" owner="squadbattle" asset="c94e1b75d38a40269fa7c0b5e2d68f14"/>
   <Data kind="law" owner="stealthdemo" asset="7c4f1a9e2b6d48d3a0e5f21b9c8d4e67"/>
+  <Data kind="minigame" owner="kitdemo_actioncombat_ranged" asset="0e9b3538467b470e9388cba7d634a994"/>
+  <Data kind="MonsterCatalog" owner="kitdemo_actioncombat_ranged" asset="7ef48f078c2d4350971992c78d3712b5"/>
+  <Data kind="MonsterCollectorCatalog" owner="monstercollectorlab" asset="38cae918fb5a9145b0e25b5a668c20f9"/>
+  <Data kind="minigame" owner="monstercollectorlab" asset="c4b09fa9f0b6aaaf249b489a968f999f"/>
+  <Data kind="RestaurantCatalog" owner="restaurantsimrain" asset="bcbcf55ce5b267cd889d8cb220fff24d"/>
+  <Data kind="RecipeCatalog" owner="restaurantsimrain" asset="48de89b5602c14517c411ff2506dbc9f"/>
+  <Data kind="minigame" owner="restaurantsimrain" asset="150e76e6cfe77613cf47e1d85f242aa0"/>
+  <Data kind="coasters" owner="themeparklab" asset="77a5ec3ca9555cbd7be4411a56e8baff"/>
+  <Data kind="parklayout" owner="themeparklab" asset="edf477625ea916a60fcc891d2f6c940f"/>
+  <Data kind="minigame" owner="themeparklab" asset="46afc6265bb32dbf7e2ab4607cf9584d"/>
+  <Data kind="minigame" owner="srpg_support" asset="3a39d7aa4890405b853264b20836fb66"/>
+  <Data kind="SRPGCatalog" owner="srpg_support" asset="9713b74bcaf44027ba03cf48463fb982"/>
+  <Data kind="minigame" owner="srpg_initiative" asset="7348e9e1c34d4578aff9c28a5ba6fe12"/>
+  <Data kind="SRPGCatalog" owner="srpg_initiative" asset="1198767d45fa4661aeb0c477527066ea"/>
 </ContentPack>

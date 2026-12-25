@@ -6,10 +6,9 @@
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
  *
  *          쓰는 법:
- *            <GameSettings>
+ *            <GameSettings startMap="…" defaultLanguage="ko_kr">
  *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/ui/ui_scale.xml" _uiThemes="engine/ui/ui_themes.xml" _uiOptionsMenu="engine/ui/options.ui.xml"
  *                      _uiPauseMenu="engine/ui/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
- *              <startMap>…</startMap>
  *            </GameSettings>
  */
 #pragma once

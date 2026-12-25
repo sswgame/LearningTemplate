@@ -7,8 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
@@ -124,9 +122,9 @@ namespace sw
             }
 
             /** @brief 스팀 항목을 읽고 검사합니다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다. */
-            [[nodiscard]] static expected<void> readSteamEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
+            [[nodiscard]] static expected<void> readSteamEntry( const OnlineProviderEntry& entry, ReceiptProviderConfig& outConfig )
             {
-                auto [steam, bRead]  = JSONFields::readProperties<SteamReceiptEntry>( entry, "receipt provider steam" );
+                auto [steam, bRead]  = entry.readSettings<SteamReceiptEntry>( "receipt provider steam" );
                 const bool bAppGiven = bRead && StoreReceiptValidator::isNumericID( steam._appID );
                 if ( bAppGiven == false || steam._keySecretEnvironment.empty() )
                     return unexpected( makeEntryError( "steam needs a numeric appId and keySecretEnvironment" ) );
@@ -135,9 +133,9 @@ namespace sw
             }
 
             /** @brief 애플 항목을 읽고 검사합니다. */
-            [[nodiscard]] static expected<void> readAppleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
+            [[nodiscard]] static expected<void> readAppleEntry( const OnlineProviderEntry& entry, ReceiptProviderConfig& outConfig )
             {
-                auto [apple, bRead]       = JSONFields::readProperties<AppleReceiptEntry>( entry, "receipt provider apple" );
+                auto [apple, bRead]       = entry.readSettings<AppleReceiptEntry>( "receipt provider apple" );
                 const bool bIdentityGiven = apple._issuerID.empty() == false && apple._keyID.empty() == false && apple._bundleID.empty() == false;
                 const bool bFilesGiven    = apple._signingKeySecretEnvironment.empty() == false && apple._rootCertificateFile.empty() == false;
                 const bool bComplete      = bRead && bIdentityGiven && bFilesGiven;
@@ -148,9 +146,9 @@ namespace sw
             }
 
             /** @brief 구글 항목을 읽고 검사합니다. */
-            [[nodiscard]] static expected<void> readGoogleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
+            [[nodiscard]] static expected<void> readGoogleEntry( const OnlineProviderEntry& entry, ReceiptProviderConfig& outConfig )
             {
-                auto [google, bRead]   = JSONFields::readProperties<GoogleReceiptEntry>( entry, "receipt provider google" );
+                auto [google, bRead]   = entry.readSettings<GoogleReceiptEntry>( "receipt provider google" );
                 const bool bNamesGiven = google._packageName.empty() == false && google._serviceAccountEnvironment.empty() == false;
                 if ( bRead == false || bNamesGiven == false )
                     return unexpected( makeEntryError( "google needs packageName and serviceAccountEnvironment" ) );
@@ -160,12 +158,12 @@ namespace sw
         };
     } // namespace
 
-    expected<void> ReceiptProviderConfig::readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
+    expected<void> ReceiptProviderConfig::readEntry( const OnlineProviderEntry& entry, ReceiptProviderConfig& outConfig )
     {
         using Internal  = ReceiptProviderConfigInternal;
-        outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        outConfig._kind = entry._kind;
         if ( DevOnlineExtension<EconomyDevExtension>::findFakeKind( outConfig._kind ) != nullptr )
-            return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 스토어는 키가 없다. 구매자 규칙은 검증기가 정한다
+            return OnlineProviderFile::validateKindOnly( entry ); // 가짜 스토어는 키가 없다. 구매자 규칙은 검증기가 정한다
         // 종류 이름은 스토어 이름이다(`PlatformStoreName`) — 검증기의 `getStoreName` 과 값을 따로 적지 않는다.
         if ( outConfig._kind == PlatformStoreName::kSteam )
             return Internal::readSteamEntry( entry, outConfig );

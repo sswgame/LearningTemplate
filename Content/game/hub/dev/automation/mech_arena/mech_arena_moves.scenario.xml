@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  기체 대전의 조작 — 록온 넘기기 · 특수기 → 부유와 과열 → 대시 → 근접 두 단과 다운 · 기상 무적 → 수동 스킬과 위기 스킬 → 격추 중 기체 교체 → 변형.
+  컴퓨터 조종사는 개발 명령으로 세우고(mecharena.pacify) 자리는 mecharena.place 로 놓는다. 조종사 번호: 0 플레이어, 1 동료, 2 결투기, 3 초계기.
+  프레임 수는 data/mech_arena 의 수치에서 나온다: 부유 초당 30(가득 100), 대시 초속 22 로 0.3 초, 베기 발생 8 · 캔슬 10~25, 결투기 다운 1.2 초 · 기상 무적 1.5 초.
+  실행: App -scenario=dev/game/automation/mech_arena/mech_arena_moves.scenario.xml -unattended
+-->
+<Scenario name="game.mech_arena.mech_arena_moves" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="mecharena"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
+	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
+	<DevCommand line="mecharena.pacify MechArenaGameMode 1"/>
+	<Expect watch="MechArena.PlayerMech" is="trooper"/>
+
+	<!-- ① 록온: 앞의 가장 좋은 적 → 누를 때마다 다음 적, 오른쪽 끝에서는 왼쪽 끝으로 돈다 -->
+	<DevCommand line="mecharena.place MechArenaGameMode 0 0 8"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 2 -4 18"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 3 6 18"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="MechArena.LockTarget" equals="-1"/>
+	<Action name="MechArena.Lock"/>
+	<WaitUntil watch="MechArena.LockTarget" equals="2" timeoutFrames="10"/>
+	<AdvanceSimulation frames="3"/>
+	<Action name="MechArena.Lock"/>
+	<WaitUntil watch="MechArena.LockTarget" equals="3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="3"/>
+	<Action name="MechArena.Lock"/>
+	<WaitUntil watch="MechArena.LockTarget" equals="2" timeoutFrames="10"/>
+	<AdvanceSimulation frames="3"/>
+	<Action name="MechArena.Lock"/>
+	<WaitUntil watch="MechArena.LockTarget" equals="3" timeoutFrames="10"/>
+	<!-- 사격과 특수기(미사일 피해 60)가 잡은 적만 맞힌다 -->
+	<Press slot="Key.J"/>
+	<WaitUntil watch="Log.Count" key="MechArena.Event" atLeast="1" timeoutFrames="60"/>
+	<Release slot="Key.J"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 3" atLeast="1"/>
+	<Action name="MechArena.Special"/>
+	<AdvanceSimulation frames="60"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 3, '', value 60" count="1"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 2" count="0"/>
+
+	<!-- ② 부유: 점프를 누른 채면 열이 올라 과열로 잠기고, 식으면 풀린다 -->
+	<DevCommand line="mecharena.place MechArenaGameMode 0 0 0"/>
+	<Expect watch="MechArena.Overheated" equals="0"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="MechArena.BoostHeat" atLeast="0.5" timeoutFrames="180"/>
+	<WaitUntil watch="MechArena.Overheated" equals="1" timeoutFrames="180"/>
+	<Release slot="Key.Space"/>
+	<ExpectLog id="MechArena.Event" contains="Overheated - pilot 0" count="1"/>
+	<WaitUntil watch="MechArena.Overheated" equals="0" timeoutFrames="400"/>
+
+	<!-- ③ 대시: 20 프레임에 6.6 m 남짓 간다(걸으면 2.7 m) -->
+	<Press slot="Key.D"/>
+	<AdvanceSimulation frames="3"/>
+	<Store watch="Object.X" target="PlayerMech" as="dash"/>
+	<Action name="MechArena.Dash"/>
+	<AdvanceSimulation frames="20"/>
+	<Expect watch="Object.X" target="PlayerMech" increaseFrom="dash" increaseBy="5"/>
+	<Release slot="Key.D"/>
+
+	<!-- ④ 근접: 베기 → 캔슬로 내려치기가 눕히고, 누운 적에게 한 번 더 들어간다. 일어난 직후는 무적이라 맞지 않는다 -->
+	<DevCommand line="mecharena.place MechArenaGameMode 0 0 8"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 2 0 12"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MechArena.Melee"/>
+	<AdvanceSimulation frames="12"/>
+	<Action name="MechArena.Melee"/>
+	<AdvanceSimulation frames="42"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 2, 'mech_slash'" count="1"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 2, 'mech_cleave'" count="1"/>
+	<ExpectLog id="MechArena.Event" contains="Downed - pilot 2" count="1"/>
+	<Action name="MechArena.Melee"/>
+	<AdvanceSimulation frames="14"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 2, 'mech_slash'" count="2"/>
+	<ExpectLog id="MechArena.Event" contains="WokeUp - pilot 2" count="0"/>
+	<AdvanceSimulation frames="40"/>
+	<ExpectLog id="MechArena.Event" contains="WokeUp - pilot 2" count="1"/>
+	<Action name="MechArena.Melee"/>
+	<AdvanceSimulation frames="30"/>
+	<ExpectLog id="MechArena.Event" contains="ComboAdvanced - pilot 0, 'mech_slash'" count="3"/>
+	<ExpectLog id="MechArena.Event" contains="Hit - pilot 2" count="3"/>
+
+	<!-- ⑤ 스킬: 버튼으로 켜는 과급과, 체력 35% 아래에서 스스로 켜지는 배수진 -->
+	<Action name="MechArena.Skill"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="MechArena.Event" contains="SkillStarted - pilot 0, 'overdrive'" count="1"/>
+	<DevCommand line="mecharena.hurt MechArenaGameMode 0 300"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="MechArena.Event" contains="SkillStarted - pilot 0, 'last_stand'" count="1"/>
+
+	<!-- ⑥ 교체: 격추된 동안 특수기가 덱의 다음 기체를 고르고 3 초 뒤 그 기체로 나온다 -->
+	<DevCommand line="mecharena.hurt MechArenaGameMode 0 100000"/>
+	<WaitUntil watch="MechArena.PlayerState" is="Destroyed" timeoutFrames="10"/>
+	<Expect watch="MechArena.PlayerMech" is="trooper"/>
+	<Action name="MechArena.Special"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="MechArena.Event" contains="MechSwapped - pilot 0, 'duelist'" count="1"/>
+	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="240"/>
+	<Expect watch="MechArena.PlayerMech" is="duelist"/>
+	<ExpectLog id="MechArena.Respawned" contains="pilot 0 launches again with 'duelist'" count="1"/>
+
+	<!-- ⑦ 변형: 비행형은 초속 16 이라 반 초에 8 m 를 간다(강습형은 5 m) -->
+	<Action name="MechArena.Transform"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="MechArena.Event" contains="Transformed - pilot 0, 'flight'" count="1"/>
+	<Press slot="Key.D"/>
+	<AdvanceSimulation frames="3"/>
+	<Store watch="Object.X" target="PlayerMech" as="flight"/>
+	<AdvanceSimulation frames="30"/>
+	<Expect watch="Object.X" target="PlayerMech" increaseFrom="flight" increaseBy="7"/>
+	<Release slot="Key.D"/>
+	<Expect watch="MechArena.Ended" equals="0"/>
+	<Pass/>
+</Scenario>

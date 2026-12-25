@@ -1,6 +1,6 @@
 /**
  * @file SQLLocalStoreBackend.h
- * @brief 로컬 저장소 백엔드의 SQLite 구현입니다. 테이블 `sw_local_slot( slot, bytes, written_at_ms )` 을 쓰며, 쓰기는 upsert 문 하나로 처리해 SQLite 의 원자성에 맡깁니다.
+ * @brief 로컬 저장소 백엔드의 SQLite 구현입니다. 테이블 `sw_local_slot( slot, bytes, written_at_ms, previous_bytes )` 을 쓰며, 쓰기는 upsert 문 하나로 처리해 SQLite 의 원자성에 맡깁니다.
  * @details 마이그레이션은 `Content/common/resource/sql/local_store/` 에 있다. 서버 저장소와는 다른 DB 이고 번호 체계도 다르다. DB 파일은 `<루트>/localstore.db` 이다.
  *          기반 계층의 `LocalStoreBackendDesc` 에 "sqlite" 이름으로 등록한다. 등록은 모듈 수명을 따른다(`.cpp` 의 정적 `LocalStoreFactoryRegistration`).
  */
@@ -37,7 +37,7 @@ namespace sw
         [[nodiscard]] expected<void> initialize( string_view databasePath );
 
         LocalStoreResult readSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
-        /** @brief 직전 세대를 두지 않는다 — 쓰기가 SQL 트랜잭션이라 반쪽이 없다(SQLite 저널이 지킨다). 늘 NotFound 다. */
+        /** @brief 바로 앞 쓰기가 덮은 봉투다(`previous_bytes`). 저널은 반쪽 쓰기만 막고 밖에서 고친 DB · 장치 결함은 못 막으므로 파일 바닥처럼 한 세대를 남긴다. 한 번만 쓴 슬롯은 NotFound 다. */
         LocalStoreResult readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
         LocalStoreResult writeSlot( const string& slot, const vector<uint8>& envelopeBytes ) override;
         LocalStoreResult eraseSlot( const string& slot ) override;
@@ -45,6 +45,10 @@ namespace sw
 
         /** @brief 팩토리가 부르는 생성 함수입니다. 디스크 자리면 `<자리>/localstore.db`, 메모리 자리면 SQLite 메모리 데이터베이스를 엽니다. */
         static expected<unique_ptr<ILocalStoreBackend>> createForLocation( const LocalStoreLocation& location, string_view gameName );
+
+    private:
+        /** @brief 슬롯의 봉투 열 하나를 읽습니다. @p query 의 인자는 크기 상한 · 슬롯이고, 열은 (NULL 인가, 상한을 넘으면 NULL 인 바이트)다. */
+        LocalStoreResult readEnvelopeColumn( string_view query, const string& slot, vector<uint8>& outEnvelopeBytes );
 
     private:
         unique_ptr<ISQLConnection> _connection;

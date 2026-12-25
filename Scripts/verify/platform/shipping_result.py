@@ -18,6 +18,11 @@ class SmokeResult:
     passed: bool
     reason: str
     list_expected_error: list[str] = field(default_factory=list)
+    skipped: bool = False   # 이 기계에서 돌릴 수 없어 보지 않았다(까닭은 `reason`) — 통과로 찍지 않는다
+
+    @property
+    def label(self) -> str:
+        return "SKIP" if self.skipped else "PASS" if self.passed else "FAIL"
 
 
 def _count_log_lines(log_path: Path) -> dict[str, int]:

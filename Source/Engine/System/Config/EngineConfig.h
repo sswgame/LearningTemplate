@@ -962,6 +962,19 @@ namespace sw
     };
 
     /**
+     * @struct AssetSearchSettings
+     * @brief 에셋을 찾는 도메인의 순서입니다. 설정 표가 서기 전에 구운 사본에서 이 섹션만 읽으므로(`BakedEngineConfig`) 내장 형식 칸만 둔다.
+     */
+    REFLECT()
+    struct SW_API AssetSearchSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<string> _listAssetSearchPriority; ///< 에셋 검색 우선순위(앞이 먼저)
+    };
+
+    /**
      * @struct EngineConfig
      * @brief `Config/Engine/EngineConfig.json` 이 담는 엔진 기동 설정입니다.
      * @details 이 헤더는 형식(타입 · 범위)만 정하고 값은 모두 그 파일에 있습니다(언리얼 `BaseEngine.ini` 와 같은 바탕 층). 그래서 파일은 모든 키를 적고
@@ -1007,7 +1020,7 @@ namespace sw
         uint32 _maxGameStepPerFrame{};
 
         PROPERTY()
-        vector<string> _listAssetSearchPriority{}; ///< 에셋 검색 우선순위(앞이 먼저)
+        AssetSearchSettings _assetSearch; ///< 에셋 검색 순서(기동은 설정 표보다 먼저 구운 사본에서 읽는다)
 
         /**
          * @brief 기동 스플래시 이미지(압축 없는 32bpp `.dds`, 도메인을 포함한 에셋 경로)입니다.

@@ -1,0 +1,112 @@
+<Scene formatVersion="0" _base="guid:48cf4d1a09ee442fbf00c98996f28c63" name="MonsterCollectorLab">
+	<!-- 몬스터 수집 시험판의 무대 — glade 를 물려받아 디렉터만 바꾼다(GameObject 는 적으면 통째로 바뀐다). 들판 야생이 시작 자리를 마주 보고, 트레이너와 쌍둥이가 시작 자리 곁이며, 걸음 조우는 없다. 표는 data/monster_collector/lab. -->
+	<gameObjects>
+		<node id="10" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
+					                                   _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
+					                                   _starterLevel="10"
+					                                   _boxCapacity="30"
+					                                   _area="glade"
+					                                   _timeOfDay="Day"
+					                                   _encounterRate="0"
+					                                   _graceSteps="3"
+					                                   _ballCount="3"
+					                                   _ballMultiplier="3"
+					                                   _captureGoal="9"
+					                                   _captureReward="12"
+						                                   _stoneItem="leaf_stone"
+						                                   _stoneCount="1"
+						                                   _trainerPosition="0,0"
+						                                   _throwRange="5"
+						                                   _fieldMonsterPosition="-4,0"
+						                                   _fieldMonsterFacing="1,0"
+						                                   _backHitMultiplier="2"
+						                                   _twinPosition="0,0"
+						                                   _trainerLevel="3"
+						                                   _trainerReward="20"
+						                                   _tradePosition="0,0"
+						                                   _tradeWant=""
+						                                   _tradeGive=""
+					                                   _startPosition="0,0"
+					                                   _restPosition="0,0"
+					                                   _useRadius="1"
+					                                   _stepLength="1"
+					                                   _seed="7"
+					                                   _resultHold="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
+						<_walkSettings _moveSpeed="4" _min="-6,-3" _max="16,3" />
+						<_arrEventSound>
+							<entry key="MoveUsed"></entry>
+							<entry key="NoPp">MonsterCollectorRefused</entry>
+							<entry key="Missed">MonsterCollectorMissed</entry>
+							<entry key="Immune">MonsterCollectorMissed</entry>
+							<entry key="Damage">MonsterCollectorHit</entry>
+							<entry key="Critical">MonsterCollectorCritical</entry>
+							<entry key="StatusApplied">MonsterCollectorStatus</entry>
+							<entry key="StatusDamage">MonsterCollectorHit</entry>
+							<entry key="StatChanged">MonsterCollectorStat</entry>
+							<entry key="FullyParalyzed">MonsterCollectorStatus</entry>
+							<entry key="Asleep">MonsterCollectorStatus</entry>
+							<entry key="Woke">MonsterCollectorRecovered</entry>
+							<entry key="Frozen">MonsterCollectorStatus</entry>
+							<entry key="Thawed">MonsterCollectorRecovered</entry>
+							<entry key="WeatherStarted">MonsterCollectorWeather</entry>
+							<entry key="WeatherDamage">MonsterCollectorHit</entry>
+							<entry key="WeatherEnded">MonsterCollectorWeather</entry>
+							<entry key="Switched">MonsterCollectorSwitched</entry>
+							<entry key="Fainted">MonsterCollectorFainted</entry>
+							<entry key="ExpGained"></entry>
+							<entry key="LevelUp">MonsterCollectorLevelUp</entry>
+							<entry key="LearnedMove">MonsterCollectorLearned</entry>
+							<entry key="MoveLearnBlocked">MonsterCollectorRefused</entry>
+							<entry key="CaptureShake">MonsterCollectorShake</entry>
+							<entry key="Captured">MonsterCollectorCaptured</entry>
+							<entry key="BrokeFree">MonsterCollectorBrokeFree</entry>
+							<entry key="Escaped">MonsterCollectorEscaped</entry>
+							<entry key="EscapeFailed">MonsterCollectorRefused</entry>
+								<entry key="TraitTriggered">MonsterCollectorStat</entry>
+						</_arrEventSound>
+						<_listStarter>
+							<item>sprout</item>
+							<item>twig</item>
+						</_listStarter>
+						<_listTrainerFoe>
+							<item>dummy</item>
+						</_listTrainerFoe>
+						<_listTwinFoe>
+							<item>crusher</item>
+							<item>crusher</item>
+						</_listTwinFoe>
+					</MonsterCollectorGameModeComponent>
+					<MonsterCollectorViewComponent _localID="3541121106675105712"
+					                                 _moveAction="Move"
+					                                 _attackAction="MonsterCollector.Attack"
+					                                 _targetAction="MonsterCollector.Target"
+					                                 _ballAction="MonsterCollector.Ball"
+					                                 _switchAction="MonsterCollector.Switch"
+					                                 _runAction="MonsterCollector.Run"
+					                                 _restAction="MonsterCollector.Rest"
+						                                 _depositAction="MonsterCollector.Deposit"
+						                                 _withdrawAction="MonsterCollector.Withdraw"
+						                                 _swapLeadAction="MonsterCollector.SwapLead"
+						                                 _challengeAction="MonsterCollector.Challenge"
+						                                 _stoneAction="MonsterCollector.Stone"
+						                                 _replaceMoveAction="MonsterCollector.ReplaceMove"
+						                                 _tradeAction="MonsterCollector.Trade"
+						                                 _devolveAction="MonsterCollector.Devolve"
+						                                 _breedAction="MonsterCollector.Breed"
+						                                 _giveItemAction="MonsterCollector.GiveItem"
+					                                 _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
+					                                 _monsterPrefab="guid:080d962d41b54fa6a56ac0700eab18bd"
+					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _playerColor="0.2,0.6,1,1"
+					                                 _leadColor="0.35,0.85,0.4,1"
+					                                 _foeColor="1,0.5,0.2,1"
+					                                 _restColor="0.95,0.6,0.15,1" />
+					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

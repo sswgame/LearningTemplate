@@ -9,7 +9,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
-#include <algorithm>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestSQLiteDriver )
@@ -56,7 +55,7 @@ SW_TEST_CASE( SQLDriverRegistryTest, RegistrationLivesOnlyInItsScope )
         SW_EXPECT_TRUE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ).value_or( nullptr ) == &driver );
         vector<string> listName;
         SQLDriverRegistry::collectNames( listName );
-        SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( test::FakeSQLDriver::kName ) ) != listName.end() );
+        SW_EXPECT_TRUE( VectorUtil::contains( listName, string( test::FakeSQLDriver::kName ) ) );
     }
     SW_EXPECT_FALSE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ) );
 }

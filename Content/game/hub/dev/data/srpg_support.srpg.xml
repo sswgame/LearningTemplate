@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  택틱스 SRPG 규칙 테스트(automation/testbed/srpg_support) — 지원 · 동기 · 반격 · 오사. 시연 카탈로그를 부모로 쓰고 규칙 칸 몇과 기체 둘만 적는다.
+  피해가 딱 떨어지게 기력 변화를 끈다: 위력 1000 x (100 + 격투 10) / 100 - 장갑 100 = 1000.
+-->
+<SRPGCatalog _base="guid:4f1f6edd7e6e281918eb8d1426f35d1c">
+	<Rules moraleOnHit="0" moraleOnKill="0" moraleOnEvade="0" moraleOnDamaged="0" syncAttack="true"/>
+	<Weapon id="rule_lance" name="Lance" kind="Melee" maxRange="2" power="1000" hit="999" crit="-999"/>
+	<Weapon id="rule_sword" name="Sword" kind="Melee" maxRange="1" power="1000" hit="999" crit="-999"/>
+	<!-- 겨눈 칸과 그 왼쪽 칸을 친다 — 적 앞에 선 아군이 범위에 든다 -->
+	<Weapon id="rule_blast" name="Rule Blast" kind="Melee" map="Target" pattern="0,0 -1,0" minRange="3" maxRange="4" power="1000" hit="999" crit="-999"/>
+	<Unit id="rule_knight" name="Rule Knight" hp="5000" en="0" move="4" armor="100" weapons="rule_lance,rule_blast"/>
+	<Unit id="rule_guard" name="Rule Guard" hp="12000" en="0" move="0" armor="100" weapons="rule_sword"/>
+</SRPGCatalog>

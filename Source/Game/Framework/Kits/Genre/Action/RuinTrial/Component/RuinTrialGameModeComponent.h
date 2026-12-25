@@ -66,6 +66,14 @@ namespace sw
         optional<float32> findPlayerHealth() const;
         FUNCTION( Watch = "RuinTrial.BossHealth", Tooltip = "Giant health ratio, 0 to 1" )
         optional<float32> findBossHealth() const;
+        FUNCTION( Watch = "RuinTrial.BossWindup", Tooltip = "Seconds until the giant's telegraphed blow lands (0: no blow coming)" )
+        optional<float32> findBossWindup() const;
+        FUNCTION( Watch = "RuinTrial.Parries", Tooltip = "Blows parried in this run" )
+        optional<int32> findParries() const;
+        FUNCTION( Watch = "RuinTrial.GuardCounters", Tooltip = "Guard counters landed in this run" )
+        optional<int32> findGuardCounters() const;
+        FUNCTION( Watch = "RuinTrial.Criticals", Tooltip = "Hits landed on a poise-broken target in this run" )
+        optional<int32> findCriticals() const;
         FUNCTION( Watch = "RuinTrial.PlayerX", Tooltip = "Player position x" )
         optional<float32> findPlayerX() const;
         FUNCTION( Watch = "RuinTrial.PlayerZ", Tooltip = "Player position z" )

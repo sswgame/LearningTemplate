@@ -413,6 +413,16 @@ namespace sw
             _listPlayer[static_cast<size_t>( playerIndex )]._position = position;
     }
 
+    void HiddenRoleRound::setSuspect( int32 suspect )
+    {
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        {
+            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            if ( player._bAlive && index != suspect )
+                player._suspect = suspect;
+        }
+    }
+
     bool HiddenRoleRound::canSee( const HiddenRoleRules& rules, int32 viewerIndex, const float2& point ) const
     {
         if ( isValidPlayer( viewerIndex ) == false )
@@ -462,6 +472,17 @@ namespace sw
         {
             if ( ( player._taskMask & ~player._doneMask & ( 1u << task ) ) != 0 )
                 return optional<int32>{ task };
+        }
+        return nullopt;
+    }
+
+    optional<int32> HiddenRoleRound::findLivingOther( HiddenRoleRole role ) const
+    {
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        {
+            const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            if ( player._bAlive && player._role == role )
+                return optional<int32>{ index };
         }
         return nullopt;
     }

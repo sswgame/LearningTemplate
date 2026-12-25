@@ -111,7 +111,7 @@ namespace sw
         }
         if ( bSwapped == false )
             pStack->_listLayer.push_back( std::move( layer ) );
-        std::stable_sort( pStack->_listLayer.begin(), pStack->_listLayer.end(), []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
+        VectorUtil::sort<SortStability::Stable>( pStack->_listLayer, []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
         { return lhs._order < rhs._order; } );
         return dirty.isEmpty() || terrain.composeHeights( dirty );
     }

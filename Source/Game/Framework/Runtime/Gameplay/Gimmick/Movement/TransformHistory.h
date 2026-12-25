@@ -90,7 +90,7 @@ namespace sw
             const float32 squared  = _impulse.getLengthSquared();
             const bool    bTooLong = squared > maxMagnitude * maxMagnitude;
             if ( bTooLong )
-                _impulse = _impulse * ( maxMagnitude / std::sqrt( squared ) );
+                _impulse = _impulse * ( maxMagnitude / MathUtil::sqrt( squared ) );
         }
 
         float3 take()
@@ -100,7 +100,7 @@ namespace sw
             return impulse;
         }
 
-        float32 getMagnitude() const { return std::sqrt( _impulse.getLengthSquared() ); }
+        float32 getMagnitude() const { return MathUtil::sqrt( _impulse.getLengthSquared() ); }
 
     private:
         float3 _impulse{};

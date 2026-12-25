@@ -118,7 +118,8 @@ namespace sw::editor
 
         /**
          * @brief 부가 데이터(`<y>.clips.json`)를 읽습니다. 파일이 없으면 빈 맵으로 true 를 반환하고, 모르는 키나 잘못된 값이 있으면 false 를 반환합니다.
-         * @details 형식이 틀린 칸(배열이 아닌 `notifies` · 객체가 아닌 `curves` · 배열이 아닌 키 목록 · 순증가하지 않는 곡선 시각)도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.
+         * @details 형식은 `{ "clips": { "<클립>": { "loopMode": "Loop", "notifies": [ { "name", "time", "duration" } ], "curves": { "<곡선>": { "keys": [ { "time", "value" } ] } } } } }` 이다(시각은 초).
+         *          형식이 틀린 칸과 순증가하지 않는 곡선 시각도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.
          */
         [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra );
     };

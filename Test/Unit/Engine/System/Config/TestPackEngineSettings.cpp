@@ -48,7 +48,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
     using Internal             = TestPackEngineSettingsInternal;
     const sw::string       xml = Internal::makeText( "_windowTitle=\"Probe Game\" _uiPauseMenu=\"engine/ui/pause.ui.xml\"",
                                                      "<_mapUserSettingDefault><entry key=\"gameplay.fieldOfView\">80</entry></_mapUserSettingDefault>",
-                                                     "<startMap>game/probe/maps/start.scene.xml</startMap>" );
+                                                     "<inputMap path=\"game/probe/data/probe.input.xml\" />" );
     sw::PackEngineSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), settings._windowTitle );
@@ -108,7 +108,7 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
     using Internal = TestPackEngineSettingsInternal;
     sw::PackEngineSettings settings;
     SW_EXPECT_LOG( "PackSettings.ElementMissing" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><startMap>x</startMap></GameSettings>", "no element" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"x\" />", "no element" ) );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<Settings><Engine _windowTitle=\"T\" /></Settings>", "wrong root" ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_uiPauseMenu=\"engine/ui/pause.ui.xml\"" ), "no title" ) );

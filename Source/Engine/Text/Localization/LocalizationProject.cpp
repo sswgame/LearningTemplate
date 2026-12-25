@@ -33,10 +33,9 @@ namespace sw
             static constexpr const utf8* kLogID = "Localization.InvalidDocument";
 
             /** @brief 원소 표(읽기)와 쓰기가 함께 쓰는 자식 원소의 이름입니다. */
-            static constexpr const utf8* kEntriesTag        = "entries";
-            static constexpr const utf8* kEntryTag          = "entry";
-            static constexpr const utf8* kOriginsTag        = "origins";
-            static constexpr const utf8* kStagedCulturesTag = "stagedCultures";
+            static constexpr const utf8* kEntriesTag = "entries";
+            static constexpr const utf8* kEntryTag   = "entry";
+            static constexpr const utf8* kOriginsTag = "origins";
 
             /** @brief 글을 파싱해 루트 @p pRootName 을 찾습니다. 구문이 틀리거나 루트가 다르면 더 읽을 것이 없어 바로 그 까닭입니다. */
             [[nodiscard]] static expected<void> parseRoot( XMLDocument& document, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
@@ -49,10 +48,11 @@ namespace sw
             }
 
             /** @brief 목록 원소(`<item>`) 하나를 @p inoutList 에 더합니다. */
-            [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& )
+            [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& context )
             {
-                inoutList.push_back( string{ item.getText() } );
-                return true;
+                auto [def, bValid] = XMLFields::readProperties<LocalizationItemDef>( item, context );
+                inoutList.push_back( std::move( def._text ) );
+                return bValid;
             }
 
             /** @brief 목록 요소(`<origins><item>…</item></origins>`)를 읽습니다. `<item>` 이 아닌 원소는 `Xml.UnknownElement` 이고 false 입니다. */
@@ -62,24 +62,6 @@ namespace sw
                 static constexpr Element kArrElement[] = { Element::of<&readItem>( kXMLItemTag ) };
                 outList.clear();
                 return XMLElementReadResult::readChildren( outList, listNode, context, kArrElement, source ).isClean();
-            }
-
-            /** @brief 경로 목록(`<item>`)을 읽습니다. 글은 참조 글 처리기(`DataPath::kTypeName`)가 풀고, 풀지 못한 글은 모두 알린다. */
-            [[nodiscard]] static bool readPathList( const XMLSourceText& source, const XMLNode& listNode, vector<DataPath>& outList, ValidationContext& context )
-            {
-                vector<string> listText;
-                bool           bRead = readStringList( source, listNode, listText, context );
-                outList.clear();
-                const hashed_string pathTypeName{ DataPath::kTypeName }; // 항목마다 intern 표를 찾지 않는다
-                for ( const string& text : listText )
-                {
-                    DataPath path;
-                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, pathTypeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
-                        outList.push_back( std::move( path ) );
-                    else
-                        bRead = source.addErrorFormat( context, kLogID, listNode, "<%#> item '%#' is not a data path", listNode.getName(), text );
-                }
-                return bRead;
             }
 
             /** @brief 표 문서의 루트 @p pRootName 을 문화권 칸과 함께 짓고 항목을 담을 `<entries>` 를 돌려줍니다. */
@@ -195,50 +177,6 @@ namespace sw
                         bRead  = bProperties && bRead;
                     }
                     return bRead && ( outKey.empty() == false || _source.addErrorFormat( context, kLogID, entryNode, "<entry> needs a non-empty key" ) );
-                }
-            };
-
-            /** @brief 프로젝트 문서 한 벌을 읽는 문맥입니다. 오류가 없을 때만 부르는 쪽이 `_project` 를 옮긴다. */
-            struct ProjectReader
-            {
-                XMLSourceText         _source;
-                LocalizationProject   _project;
-                LocalizationAssetRule _rule; ///< 읽는 중인 에셋 규칙
-
-                template <vector<string> LocalizationProject::* pList>
-                [[nodiscard]] bool readList( const XMLNode& listNode, ValidationContext& context )
-                {
-                    return readStringList( _source, listNode, _project.*pList, context );
-                }
-                template <vector<DataPath> LocalizationProject::* pList>
-                [[nodiscard]] bool readPaths( const XMLNode& listNode, ValidationContext& context )
-                {
-                    return readPathList( _source, listNode, _project.*pList, context );
-                }
-
-                [[nodiscard]] bool readAssetRules( const XMLNode& rules, ValidationContext& context )
-                {
-                    using Element                          = XMLElementRow<ProjectReader>;
-                    static constexpr Element kArrElement[] = { Element::of<&ProjectReader::readAssetRule>( "rule" ) };
-                    return XMLElementReadResult::readChildren( *this, rules, context, kArrElement, _source ).isClean();
-                }
-
-                [[nodiscard]] bool readRuleElements( const XMLNode& elements, ValidationContext& context ) { return readStringList( _source, elements, _rule._listElement, context ); }
-
-                [[nodiscard]] bool readAssetRule( const XMLNode& ruleNode, ValidationContext& context )
-                {
-                    using Element                          = XMLElementRow<ProjectReader>;
-                    static constexpr Element kArrElement[] = { Element::of<&ProjectReader::readRuleElements>( "elements" ).once() };
-                    auto [rule, bAttributes]               = XMLFields::readProperties<LocalizationAssetRule>( ruleNode, _source, context );
-                    _rule                                  = std::move( rule );
-                    const bool bChildren                   = XMLElementReadResult::readChildren( *this, ruleNode, context, kArrElement, _source ).isClean();
-                    if ( bAttributes == false || bChildren == false )
-                        return false;
-                    const bool bTextMissing = _rule._fileSuffix.empty() || _rule._attribute.empty();
-                    if ( bTextMissing || _rule._listElement.empty() )
-                        return _source.addErrorFormat( context, kLogID, ruleNode, "an asset rule needs files, elements and attribute" );
-                    _project._listAssetRule.push_back( std::move( _rule ) );
-                    return true;
                 }
             };
 
@@ -375,44 +313,34 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> LocalizationProject::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        using Internal                         = LocalizationProjectInternal;
-        using Reader                           = Internal::ProjectReader;
-        using Element                          = XMLElementRow<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&Reader::readList<&LocalizationProject::_listCulture>>( "cultures" ).once(),
-            Element::of<&Reader::readList<&LocalizationProject::_listStagedCulture>>( Internal::kStagedCulturesTag ).once(),
-            Element::of<&Reader::readList<&LocalizationProject::_listStringTable>>( "stringTables" ).once(),
-            Element::of<&Reader::readList<&LocalizationProject::_listCodeRoot>>( "codeRoots" ).once(),
-            Element::of<&Reader::readPaths<&LocalizationProject::_listAssetRoot>>( "assetRoots" ).once(),
-            Element::of<&Reader::readPaths<&LocalizationProject::_listDependency>>( "dependencies" ).once(),
-            Element::of<&Reader::readAssetRules>( "assetRules" ).once(),
-        };
+        using Internal = LocalizationProjectInternal;
         XMLDocument          document;
         XMLNode              root;
         const expected<void> parsed = Internal::parseRoot( document, xmlText, sourceName, "LocalizationProject", root );
         if ( parsed.has_value() == false )
             return parsed;
-        ValidationContext context;
-        Reader            reader;
-        reader._source  = XMLSourceText{ sourceName, document.getSourceText() };
-        reader._project = XMLFields::readProperties<LocalizationProject>( root, reader._source, context )._value;
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
-
-        LocalizationProject& loaded = reader._project;
-        loaded._sourceCulture       = CultureTable::normalizeCode( loaded._sourceCulture );
-        const bool bFieldMissing    = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty();
+        // 칸 · 목록 · 규칙의 필수 칸은 스키마가 본다(오류는 모두 context 에 있다). 여기서는 문화권 표기와 목록 사이의 관계만 본다.
+        ValidationContext   context;
+        const XMLSourceText source{ sourceName, document.getSourceText() };
+        LocalizationProject loaded = XMLFields::readProperties<LocalizationProject>( root, source, context )._value;
+        loaded._sourceCulture      = CultureTable::normalizeCode( loaded._sourceCulture );
+        const bool bFieldMissing   = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty();
         if ( bFieldMissing )
-            (void)reader._source.addErrorFormat( context, Internal::kLogID, root, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
+            (void)source.addErrorFormat( context, Internal::kLogID, root, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
+        for ( const LocalizationAssetRule& rule : loaded._listAssetRule )
+        {
+            if ( rule._fileSuffix.empty() || rule._attribute.empty() )
+                (void)source.addErrorFormat( context, Internal::kLogID, root, "an asset rule needs files, elements and attribute" );
+        }
         for ( string& culture : loaded._listCulture )
         {
             culture = CultureTable::normalizeCode( culture );
         }
-        const XMLNode stagedNode = root.findChild( Internal::kStagedCulturesTag );
         for ( string& culture : loaded._listStagedCulture )
         {
             culture = CultureTable::normalizeCode( culture );
             if ( VectorUtil::contains( loaded._listCulture, culture ) == false )
-                (void)reader._source.addErrorFormat( context, Internal::kLogID, stagedNode, "staged culture '%#' is not in cultures", culture );
+                (void)source.addErrorFormat( context, Internal::kLogID, root, "staged culture '%#' is not in cultures", culture );
         }
         expected<void> read = context.toExpected();
         if ( read.has_value() )

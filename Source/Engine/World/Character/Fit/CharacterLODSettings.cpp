@@ -51,26 +51,22 @@ namespace sw
     bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        const bool bShape = XMLFields::readProperties<CharacterLODSettings>( root, context )._bValid;
-        if ( XMLFields::hasOnlyFieldChildren<CharacterLODSettings>( root, context ) == false || bShape == false )
+        auto [settings, bRead] = XMLFields::readProperties<CharacterLODSettings>( root, context );
+        if ( bRead == false )
             return false;
-        const string levelTag      = XMLFields::getFieldAttributeName( *this, _listLevel );
-        float32      previousRatio = 1.0f;
-        for ( const XMLNode level : root.children( levelTag.c_str() ) )
+        float32 previousRatio = 1.0f;
+        for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
         {
-            auto [rule, bRuleRead] = XMLFields::readProperties<CharacterLODLevelRule>( level, context );
-            if ( bRuleRead == false )
-                return false;
             // 단계가 낮아질수록 비율이 작아져야 한다. 칸 · 범위는 PROPERTY 가 보고 여기서는 앞 단계와의 관계만 본다.
-            const bool bValid = 0.0f < rule._triangleRatio && rule._triangleRatio < previousRatio;
-            if ( bValid == false )
+            const float32 ratio = settings._listLevel[levelIndex]._triangleRatio;
+            if ( ( 0.0f < ratio && ratio < previousRatio ) == false )
             {
-                context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio in (0, previous level)", static_cast<uint32>( _listLevel.size() ) + 1u );
+                context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio in (0, previous level)", static_cast<uint32>( levelIndex ) + 1u );
                 return false;
             }
-            _listLevel.push_back( rule );
-            previousRatio = rule._triangleRatio;
+            previousRatio = ratio;
         }
+        _listLevel = std::move( settings._listLevel );
         return true;
     }
 

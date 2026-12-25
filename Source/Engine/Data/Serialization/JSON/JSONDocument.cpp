@@ -301,10 +301,10 @@ namespace sw
                 ParseErrorRecorder recorder;
                 (void)ErrorScanJSON::sax_parse( text.data(), text.data() + text.size(), &recorder );
                 // what() 은 "[json.exception.parse_error.101] parse error at line 3, column 5: <이유>" 다. 줄 · 열은 우리 꼴로 다시 적으므로 이유만 남긴다.
-                std::string_view reason{ recorder._message };
-                const size_t     columnPosition = reason.find( "column " );
-                const size_t     reasonPosition = columnPosition != std::string_view::npos ? reason.find( ": ", columnPosition ) : std::string_view::npos;
-                if ( reasonPosition != std::string_view::npos )
+                string_view  reason{ recorder._message };
+                const size_t columnPosition = reason.find( "column " );
+                const size_t reasonPosition = columnPosition != string_view::npos ? reason.find( ": ", columnPosition ) : string_view::npos;
+                if ( reasonPosition != string_view::npos )
                     reason = reason.substr( reasonPosition + 2 );
                 // 자리는 읽은 바이트 수다 — 틀린 글자는 그 직전 바이트다.
                 uint32 line   = 0;
@@ -458,7 +458,8 @@ namespace sw
     optional<bool> JSONValue::readSecretField( const hashed_string& fieldTypeName, void* pField ) const
     {
         // `isSecretType` 은 세 형식(`SecretBytes` · `Secret32` 까지)에 참이라 여기 쓰지 않는다 — 그 둘을 `SecretText` 로 읽으면 칸의 메모리를 덮어쓴다
-        if ( fieldTypeName != SecretText::StaticType()->_name )
+        static const hashed_string s_secretTextName{ SecretText::kTypeName };
+        if ( fieldTypeName != s_secretTextName )
             return nullopt;
         return readSecret( *static_cast<SecretText*>( pField ) );
     }
@@ -643,6 +644,15 @@ namespace sw
             *pDestination = nullptr;
         else
             *pDestination = *pSource;
+    }
+
+    bool JSONValue::assignRawText( string_view jsonText ) const
+    {
+        JSONDocument parsed{ _keyCase };
+        if ( parsed.tryParse( jsonText ) == false )
+            return false;
+        assignFrom( parsed.getRoot() );
+        return true;
     }
 
     void JSONValue::setBool( bool bValue ) const

@@ -1,6 +1,6 @@
 /**
  * @file AssetSearchOrder.h
- * @brief 같은 상대 경로가 여러 도메인에 있을 때 이기는 차례입니다. 정본은 설정 목록 하나(`EngineConfig._listAssetSearchPriority`)이고, 낱개 파일 검색과 팩 마운트가 함께 따른다.
+ * @brief 같은 상대 경로가 여러 도메인에 있을 때 이기는 차례입니다. 정본은 설정 목록 하나(`EngineConfig._assetSearch._listAssetSearchPriority`)이고, 낱개 파일 검색과 팩 마운트가 함께 따른다.
  * @details 낱개 파일은 `AssetPaths` 가 목록 차례로 폴더를 보고, 팩은 쿠커가 이 형식으로 낸 우선순위를 팩 헤더(`PackHeader::_mountPriority`)에 적는다.
  *          차례를 두 곳에 적으면 소스 구성과 배포본이 다른 파일을 읽는다(언리얼 pak 마운트 순서도 경로 규칙 한 곳 `GetPakOrderFromPakFilePath` 이 정한다).
  */

@@ -701,7 +701,7 @@ namespace sw
 
         atomic<bool>                   _bInitialized;         ///< 매니저를 초기화했는지 여부. 로더 · IO 스레드의 `emplaceTask` · `isMainThread` 가 `initialize` · `shutdown` 과 함께 읽는다
         uint32                         _subsystemWorkerCount; ///< 서브시스템 기동이 만들 워커 수(0 = 코어 수에서 정한다, `setSubsystemWorkerCount`)
-        atomic<std::thread::id>        _mainThreadID;         ///< 메인 스레드의 ID. `_bInitialized` 와 같은 까닭으로 원자다
+        atomic<thread::id>             _mainThreadID;         ///< 메인 스레드의 ID. `_bInitialized` 와 같은 까닭으로 원자다
         atomic<bool>                   _bStop;                ///< 워커 스레드 종료 플래그. `StopSource` 가 아닌 이유: 깨우기 프로토콜이 이 칸을 seq_cst 로 쓰고 읽는다(잠들기 직전 재확인과 짝)
         vector<unique_ptr<WorkerSlot>> _listWorkerSlot;       ///< 워커마다 데크 + 잠드는 워드 + 스레드. 워커가 도는 동안 크기가 바뀌지 않는다
         /// 도우미 슬롯 장부 — 슬롯을 받은 스레드의 상태도 쥔다. 그 스레드가 끝날 때 매니저가 먼저 사라졌어도 돌려줄 자리가 남는다.

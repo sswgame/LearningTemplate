@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  우편 읽음 · 지우기(우편함 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json).
+  ① 받지 않은 첨부가 있는 우편은 지울 수 없다(HasAttachments). ② 첨부를 받은 뒤 읽음으로 바꾸고 지우면 목록에서 사라진다.
+-->
+<Scenario name="game.testbed.online_mail_manage" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Mailbox">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<Expect watch="Online.SessionState" is="Ready"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendmail 50"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.mail delete 0"/>
+	<WaitUntil watch="Hub.OnlineMailResult" is="HasAttachments" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineMailCount" equals="1"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="50" timeoutWall="30"/>
+	<DevCommand line="hub.online.mail read 0"/>
+	<WaitUntil watch="Hub.OnlineMailResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineMailCount" equals="1"/>
+	<DevCommand line="hub.online.mail delete 0"/>
+	<WaitUntil watch="Hub.OnlineMailResult" is="Ok" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="0" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGold" equals="50"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

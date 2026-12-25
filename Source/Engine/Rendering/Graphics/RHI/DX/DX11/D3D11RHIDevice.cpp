@@ -29,8 +29,6 @@
     #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
     #include "Engine/System/Config/EngineDefaultAssets.h"
 
-    #include <thread>
-
 namespace sw
 {
     // 정적 한도 표는 d3d11.h 없이 읽혀 숫자로 적었다. SDK 상수와 어긋나면 여기서 멈춘다.

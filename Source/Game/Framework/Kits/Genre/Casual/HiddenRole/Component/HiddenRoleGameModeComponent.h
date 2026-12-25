@@ -104,6 +104,17 @@ namespace sw
         optional<int32> findVoting() const;
         FUNCTION( Watch = "HiddenRole.Listeners", Tooltip = "Living players who hear the local player speak" )
         optional<int32> findListenerCount() const;
+        FUNCTION( Watch = "HiddenRole.LightsOut", Tooltip = "1 while the lights are sabotaged" )
+        bool isLightsOut() const { return _round.isLightsOut(); }
+        FUNCTION( Watch = "HiddenRole.Winner", Tooltip = "HiddenRoleWinner name of the side that won (None until the round ends)" )
+        HiddenRoleWinner getWinner() const { return _round.getWinner(); }
+        FUNCTION( Watch = "HiddenRole.LastEvent", Tooltip = "HiddenRoleEvent name of the last thing that happened" )
+        HiddenRoleEvent getLastEvent() const { return _round.getEvent(); }
+        FUNCTION( Watch = "HiddenRole.PlayerX", Tooltip = "X of the local player on the map (m)" )
+        optional<float32> findPlayerX() const;
+        /** @brief 이 프로세스가 아는 판에서 시민이 아닌 역할의 수입니다. 가린 판(`HiddenRoleRound::makeSeatView`)을 받은 쪽은 자기 역할과 동료 살인자만 센다. */
+        FUNCTION( Watch = "HiddenRole.KnownSpecialRoles", Tooltip = "Players this process knows to hold a role other than Crew (a client sees only its own and its partners)" )
+        optional<int32> findKnownSpecialRoleCount() const;
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.freeze", Tooltip = "Stop (1) or run (0) the bots" ) bool freezeBots( float32 on );
@@ -111,6 +122,9 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.downself", Tooltip = "Turn the local player into a ghost" ) bool downSelf();
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gototask", Tooltip = "Put the local player on the next unfinished task" ) bool goToTask();
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gotobody", Tooltip = "Put the local player on the first body" ) bool goToBody();
+        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gotoplayer", Tooltip = "Put the local player on the first other living player of a role" ) bool goToPlayer( HiddenRoleRole role );
+        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.goto", Tooltip = "Put the local player on a map position" ) bool goToPosition( float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.suspect", Tooltip = "Make every living bot suspect the first other living player of a role" ) bool suspectRole( HiddenRoleRole role );
         FUNCTION( DevCommand = "hiddenrole.speak", Tooltip = "Say one thing without a microphone" )
         void feedSpeech() { speak(); }
 

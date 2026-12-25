@@ -112,13 +112,13 @@ namespace
 
         GameObject& hero() const { return _pHero->getOwner(); }
 
-        static ZoneBehaviorDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<std::pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
+        static ZoneBehaviorDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
         {
             ZoneBehaviorDef module;
             module._name      = hashed_string( pName );
             module._kind      = hashed_string( pKind );
             module._condition = pCondition;
-            for ( const std::pair<const utf8*, const utf8*>& param : listParam )
+            for ( const pair<const utf8*, const utf8*>& param : listParam )
             {
                 ZoneParamDef def;
                 def._name  = hashed_string( param.first );
@@ -1017,7 +1017,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
  */
 SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
 {
-    const std::pair<const utf8*, GameplayAuthority> arrKind[] = {
+    const pair<const utf8*, GameplayAuthority> arrKind[] = {
         {        "Action", GameplayAuthority::Server},
         {    "Blackboard", GameplayAuthority::Server},
         {       "NavArea", GameplayAuthority::Server},
@@ -1025,7 +1025,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         {"SurfaceChannel",  GameplayAuthority::Local},
         {  "SurfaceStamp",  GameplayAuthority::Local},
     };
-    for ( const std::pair<const utf8*, GameplayAuthority>& kind : arrKind )
+    for ( const pair<const utf8*, GameplayAuthority>& kind : arrKind )
     {
         const IZoneBehavior* pProcessor = ZoneBehaviorRegistry::find( kind.first );
         SW_REQUIRE_NOT_NULL( pProcessor );

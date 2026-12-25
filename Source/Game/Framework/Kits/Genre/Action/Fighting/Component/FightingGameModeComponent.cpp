@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -67,7 +69,9 @@ namespace sw
         , _match{}
         , _listEvent{}
         , _queuedButtons{ 0 }
+        , _heldOpponentButtons{ 0 }
         , _commandDirection{ FightingGameModeComponentInternal::kNeutral }
+        , _heldOpponentDirection{ 0 }
     {
     }
 
@@ -131,6 +135,32 @@ namespace sw
     bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& choice )
     {
         return _setup.submit( getLocalPlayer(), choice ) == DraftResult::Ok;
+    }
+
+    bool FightingGameModeComponent::placeFighters( float32 distance, float32 opponentX )
+    {
+        const bool bFighting = isAcceptingInput() && _setup.isActive() == false;
+        if ( bFighting == false )
+            return false;
+        FightingMatch& match = requireMatch();
+        match.setFighterPosition( kOpponent, opponentX, 0.0f );
+        match.setFighterPosition( kPlayer, match.getFighter( kOpponent )._x - distance, 0.0f );
+        return true;
+    }
+
+    bool FightingGameModeComponent::setHealth( int32 player, int32 health )
+    {
+        return isAcceptingInput() && requireMatch().setFighterHealth( player, health );
+    }
+
+    bool FightingGameModeComponent::holdOpponent( int32 direction, int32 buttons )
+    {
+        const bool bValid = 0 <= direction && direction <= FightingGameModeComponentInternal::kLast && 0 <= buttons;
+        if ( bValid == false )
+            return false;
+        _heldOpponentDirection = static_cast<uint8>( direction );
+        _heldOpponentButtons   = static_cast<uint16>( buttons );
+        return true;
     }
 
     const utf8* FightingGameModeComponent::findChoiceName( const hashed_string& id ) const
@@ -198,6 +228,13 @@ namespace sw
         FightingAIState&       hand    = _arrAIState[player];
         const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
+        if ( player == kOpponent && _heldOpponentDirection != 0 )
+        {
+            frame._direction     = _heldOpponentDirection;
+            frame._buttons       = _heldOpponentButtons;
+            _heldOpponentButtons = 0;
+            return frame;
+        }
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
         if ( hand._thinkFramesLeft > 0 )
         {
@@ -258,6 +295,8 @@ namespace sw
         for ( const FightingEvent& event : _listEvent )
         {
             queueEventSound( event );
+            if ( event._kind != FightingEvent::Kind::MoveStarted )
+                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", getEnumName( event._kind ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
             if ( event._kind == FightingEvent::Kind::RoundEnd )
                 SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", requireMatch().getRound(), event._value );
             if ( event._kind != FightingEvent::Kind::MatchEnd )

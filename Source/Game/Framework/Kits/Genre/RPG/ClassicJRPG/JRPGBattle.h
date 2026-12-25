@@ -340,6 +340,7 @@ namespace sw
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
         int32                      getRound() const { return _round; }
+        int32                      getComboPoints() const { return _comboPoints; }
         int64                      getRewardXP() const { return _rewardExp; }
         int64                      getRewardGold() const { return _rewardGold; }
 

@@ -567,7 +567,7 @@ namespace sw
         }
         if ( pTerrain == nullptr )
             return CookOutputResult::Skipped;
-        std::sort( listOrdered.begin(), listOrdered.end(), []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
+        VectorUtil::sort( listOrdered, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
         { return lhs.first < rhs.first; } );
 
         // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.

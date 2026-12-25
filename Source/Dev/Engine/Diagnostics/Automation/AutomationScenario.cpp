@@ -17,6 +17,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/Serialization/AutomationScaleText.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -83,57 +84,6 @@ namespace sw
             }
 
             /**
-             * @brief @p text 안의 `{scale}` · `{scale*K}`(K 는 양의 정수)를 규모 @p scale 로 바꾼 글입니다.
-             * @details @p scale 이 0(부하 시나리오가 아니다)인데 자리 표시가 있거나, 모양이 틀리거나(`{scale*0}` · `{scale+1}` · 닫히지 않음), 곱이 int32 를 넘으면 오류입니다 —
-             *          안 바뀐 글이 단계에 남으면 규모와 상관없는 부하를 재고도 통과한다.
-             */
-            [[nodiscard]] static expected<string> expandScale( string_view text, uint32 scale )
-            {
-                const string_view                        tokenHead{ kAutomationScaleTokenHead };
-                StringBuilder<constant::buffer::kMax256> expanded;
-                string_view                              rest     = text;
-                size_t                                   position = rest.find( tokenHead );
-                while ( position != string_view::npos )
-                {
-                    if ( scale == 0 )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "{scale} needs <Load scales=\"...\"/>", text } );
-                    const size_t end = rest.find( '}', position );
-                    if ( end == string_view::npos )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "{scale has no closing brace", text } );
-                    const string_view factorText  = rest.substr( position + tokenHead.size(), end - position - tokenHead.size() );
-                    uint64            factor      = 1;
-                    const bool        bFactorFits = factorText.empty() || ( factorText.front() == '*' && StringUtil::parseDecimalDigits( factorText.substr( 1 ), factor, MathUtil::kMaxInt32 ) && factor > 0 );
-                    if ( bFactorFits == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "write the scale as {scale} or {scale*K} with a positive whole number K", text } );
-                    const uint64 value = static_cast<uint64>( scale ) * factor;
-                    if ( value > static_cast<uint64>( MathUtil::kMaxInt32 ) )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the scaled value does not fit in int32", text } );
-                    expanded.append( rest.substr( 0, position ) );
-                    expanded.append( value );
-                    rest     = rest.substr( end + 1 );
-                    position = rest.find( tokenHead );
-                }
-                expanded.append( rest );
-                return expanded.toString();
-            }
-
-            /** @brief @p node 의 속성 글마다 규모 자리 표시를 바꿉니다(`expandScale`). */
-            [[nodiscard]] static expected<void> expandScaleAttributes( const XMLNode& node, uint32 scale )
-            {
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-                {
-                    const string_view value{ attribute.getValue() };
-                    if ( StringUtil::contains( value, kAutomationScaleTokenHead ) == false )
-                        continue;
-                    expected<string> expanded = expandScale( value, scale );
-                    if ( expanded.has_value() == false )
-                        return unexpected( std::move( expanded ).error() );
-                    node.setAttribute( attribute.getName(), string_view{ *expanded } );
-                }
-                return {};
-            }
-
-            /**
              * @brief 프레임 자리 @p cursor 를 @p frames 만큼 옮긴 자리입니다. `MathUtil::kMaxInt32` 를 넘으면 오류입니다.
              * @details 단계 프레임은 uint32 라 맨 덧셈은 말없이 감겨 뒤 단계가 앞 프레임에 선다. 상한을 int32 끝으로 두어 `+ 1` 도 감기지 않는다.
              */
@@ -181,16 +131,16 @@ namespace sw
              * @brief `<Launch variable="gv_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
              * @details 값은 명령줄 토큰 하나가 되므로 공백 · 따옴표를 받지 않는다. 같은 변수를 두 번 적으면 어느 쪽이 이기는지 모호하므로 오류다.
              */
-            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<AutomationAttribute>& inoutList )
+            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<NamedText>& inoutList )
             {
                 const expected<AutomationLaunchParams> read = readElement<AutomationLaunchParams>( node );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                AutomationAttribute entry{ read->_variable, read->_value };
-                const bool          bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                NamedText  entry{ read->_variable, read->_value };
+                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
                     return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
-                for ( const AutomationAttribute& declared : inoutList )
+                for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
@@ -355,7 +305,7 @@ namespace sw
 
     void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._name } == name )
             {
@@ -363,12 +313,12 @@ namespace sw
                 return;
             }
         }
-        _listAttribute.push_back( AutomationAttribute{ string( name ), string( value ) } );
+        _listAttribute.push_back( NamedText{ string( name ), string( value ) } );
     }
 
     void AutomationStep::expandToken( string_view token, string_view text )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             attribute._value = StringUtil::replace( attribute._value, token, text );
         }
@@ -376,7 +326,7 @@ namespace sw
 
     bool AutomationStep::hasValueContaining( string_view text ) const
     {
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._value }.find( text ) != string_view::npos )
                 return true;
@@ -403,7 +353,7 @@ namespace sw
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _kind.c_str() );
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
             {
@@ -595,9 +545,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", kind } );
         AutomationStep step{};
         step._kind = string( kind );
-        for ( XMLAttribute attribute = stepNode.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        // 속성 이름은 단계 종류가 정한다 — 열린 이름 목록으로 받고 단계 처리기가 제 구조체로 읽는다.
+        ValidationContext issues;
+        const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
+        if ( bAttributesRead == false )
+            return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
+        for ( const NamedText& attribute : attributes._listAttribute )
         {
-            step.setAttribute( attribute.getName(), attribute.getValue() );
+            step.setAttribute( attribute._name, attribute._value );
         }
         return step;
     }
@@ -655,7 +610,7 @@ namespace sw
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
-                _testParams._listAllowedLog.push_back( AutomationAttribute{ allow->_id, allow->_reason } );
+                _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
@@ -873,12 +828,12 @@ namespace sw
         expected<void> loadRead = parseLoad( root, loadRequest );
         if ( loadRead.has_value() == false )
             return loadRead;
-        expected<void> rootExpanded = AutomationScenarioInternal::expandScaleAttributes( root, _testParams._loadScale );
+        expected<void> rootExpanded = AutomationScaleText::expandAttributes( root, _testParams._loadScale );
         if ( rootExpanded.has_value() == false )
             return rootExpanded;
         for ( const XMLNode child : root.children() )
         {
-            expected<void> childExpanded = AutomationScenarioInternal::expandScaleAttributes( child, _testParams._loadScale );
+            expected<void> childExpanded = AutomationScaleText::expandAttributes( child, _testParams._loadScale );
             if ( childExpanded.has_value() == false )
                 return childExpanded;
         }
@@ -943,7 +898,7 @@ namespace sw
     string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const AutomationAttribute& variable : _listLaunchVariable )
+        for ( const NamedText& variable : _listLaunchVariable )
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }
@@ -985,7 +940,7 @@ namespace sw
         if ( load.has_value() == false )
             return unexpected( load.error() );
         const vector<string> listScope     = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
-        const bool           bScopesFilled = listScope.empty() == false && std::all_of( listScope.begin(), listScope.end(), []( const string& scopeName )
+        const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
         { return scopeName.empty() == false; } );
         if ( bScopesFilled == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );

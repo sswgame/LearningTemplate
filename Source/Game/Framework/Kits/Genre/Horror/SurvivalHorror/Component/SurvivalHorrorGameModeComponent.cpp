@@ -112,6 +112,26 @@ namespace sw
         return count;
     }
 
+    int32 SurvivalHorrorGameModeComponent::countBoxItems() const
+    {
+        int32 count = 0;
+        for ( int32 slot = 0; _itemBox.has_value() && slot < _itemBox->getSlotCount(); ++slot )
+        {
+            count += _itemBox->getSlot( slot ).isEmpty() ? 0 : 1;
+        }
+        return count;
+    }
+
+    bool SurvivalHorrorGameModeComponent::hurtPlayer( float32 health, float32 sanity )
+    {
+        const bool bNegative = health < 0.0f || sanity < 0.0f;
+        if ( isAcceptingInput() == false || bNegative )
+            return false;
+        requireSession().applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
+        requireSession().loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
+        return true;
+    }
+
     void SurvivalHorrorGameModeComponent::witnessMonsters()
     {
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
@@ -265,20 +285,21 @@ namespace sw
         {
             listInstance.push_back( item._instanceID );
         }
-        for ( const uint32 instanceID : listInstance )
-        {
-            if ( requireSession().tryUseItem( instanceID ) )
-            {
-                getSoundQueue().queueEvent( _healSound );
-                return;
-            }
-        }
+        // 섞기가 먼저다. 재료(약초)도 회복 아이템이라 쓰기를 먼저 하면 섞을 일이 없다.
         for ( const uint32 firstID : listInstance )
         {
             for ( const uint32 secondID : listInstance )
             {
                 if ( requireSession().combineItems( firstID, secondID ) )
                     return;
+            }
+        }
+        for ( const uint32 instanceID : listInstance )
+        {
+            if ( requireSession().tryUseItem( instanceID ) )
+            {
+                getSoundQueue().queueEvent( _healSound );
+                return;
             }
         }
     }
@@ -370,18 +391,19 @@ namespace sw
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             if ( event._kind == Kind::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );
-            else if ( event._kind == Kind::PuzzleSolved )
+            else if ( event._kind == Kind::PuzzleSolved || event._kind == Kind::DeductionSolved )
                 SW_LOG_INFO_ID( "SurvivalHorror.PuzzleSolved", "[SurvivalHorror] solved '%#'", event._id.c_str() );
             else if ( event._kind == Kind::DocumentRead )
                 SW_LOG_INFO_ID( "SurvivalHorror.DocumentRead", "[SurvivalHorror] read '%#'", event._id.c_str() );
             else if ( event._kind == Kind::Saved )
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
-        const bool bLost = requireSession().isDead();
+        // 정신력이 다해도 진다(암네시아 · 초자연 전투의 조사자와 같은 규칙). 없으면 어둠이 정신력을 깎는 것이 뜻을 잃는다.
+        const bool bLost = requireSession().isDead() || getSanity() <= 0.0f;
         if ( bLost == false && requireSession().getCurrentArea() != _stage._goalArea )
             return;
         finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
-        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
+        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "lost" : "got out", getHealth(), getSanity() );
     }
 
     bool SurvivalHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

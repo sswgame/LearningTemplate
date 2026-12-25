@@ -6,8 +6,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
@@ -22,7 +20,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 제공자 파일의 항목은 방식(`kind`)마다 반사 구조체 하나로 읽는다(`JSONFields`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
+// 제공자 파일의 항목은 방식(`kind`)마다 반사 구조체 하나로 읽는다(`OnlineProviderEntry::readSettings`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
 // 주체 경로의 기본값은 방식마다 다르다(OIDC 토큰은 `sub`, 프로필 응답은 `id`). 빈 글 · 이름 규칙 · 주소 규칙은 읽은 뒤 `isValidSettings` · `parseURL` 이 본다.
 namespace sw
 {
@@ -188,13 +186,13 @@ namespace sw
 
             /** @brief 항목을 방식의 구조체 @p TEntry 로 읽어 @p outSettings 에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값은 로그에 키 이름이 남고 오류입니다. */
             template <typename TEntry>
-            [[nodiscard]] static expected<void> readAs( const JSONValue& entry, const string& providerName, PlatformLoginProviderConfig& outSettings )
+            [[nodiscard]] static expected<void> readAs( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 StringBuilder<constant::buffer::kMax128> sourceBuilder;
-                sourceBuilder.appendFormat( "login provider '%#'", providerName );
-                const auto [read, bValid] = JSONFields::readProperties<TEntry>( entry, sourceBuilder.view() );
+                sourceBuilder.appendFormat( "login provider %#", entry._kind );
+                const auto [read, bValid] = entry.readSettings<TEntry>( sourceBuilder.view() );
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting", providerName } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
                 outSettings._name            = read._name;
                 outSettings._subjectPath     = read._subjectPath;
                 outSettings._displayNamePath = read._displayNamePath;
@@ -246,33 +244,27 @@ namespace sw
         return AppleLoginProvider::create( settings, pSecurity, &oidcClient.get(), &exchangeClient.get() );
     }
 
-    expected<void> PlatformLoginProviderConfig::readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings )
+    expected<void> PlatformLoginProviderConfig::readEntry( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
     {
-        using Internal                                     = PlatformLoginProviderConfigInternal;
-        const string                              name     = OnlineProviderFile::readText( entry, "name" ); // 아래 오류 글의 대상이다. 값은 방식의 구조체가 읽는다
-        const string                              kindText = OnlineProviderFile::readText( entry, "kind" );
-        const optional<PlatformLoginProviderKind> kind     = tryParseEnum<PlatformLoginProviderKind>( kindText );
+        using Internal                                 = PlatformLoginProviderConfigInternal;
+        const optional<PlatformLoginProviderKind> kind = tryParseEnum<PlatformLoginProviderKind>( entry._kind );
         if ( kind.has_value() == false )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", name };
-            error.appendDetail( " " ).appendDetail( kindText );
-            return unexpected( error );
-        }
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._kind } );
         outSettings._kind = *kind;
         expected<void> read{};
         switch ( *kind )
         {
             case PlatformLoginProviderKind::OIDC:
-                read = Internal::readAs<OIDCLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<OIDCLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::AccessTokenProfile:
-                read = Internal::readAs<AccessTokenProfileLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<AccessTokenProfileLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::TicketQuery:
-                read = Internal::readAs<TicketQueryLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<TicketQueryLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::AppleSignIn:
-                read = Internal::readAs<AppleSignInLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<AppleSignInLoginEntry>( entry, outSettings );
                 break;
         }
         if ( read.has_value() == false )

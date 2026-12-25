@@ -6,7 +6,7 @@
  *     - `<도메인>/x` 는 `Content/<도메인>/resource/x`, `dev/<도메인>/x` 는 `Content/<도메인>/dev/x`, `raw/<도메인>/x` 는 `Content/<도메인>/raw/x`, `raw/dev/<도메인>/x` 는 `Content/<도메인>/raw/dev/x`
  *     - `game/x` 는 고른 게임의 `Content/game/<게임>/resource/x`(언리얼 `/Game/` 처럼 id 에 게임 이름이 없다), `dlc/<이름>/x` 는 `Content/game/<게임>/dlc/<이름>/resource/x`
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.
- *   - 검색 루트는 설정 목록(`EngineConfig._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
+ *   - 검색 루트는 설정 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
  *   - 키(소문자 정규형)는 두 종류입니다.
  *     - 팩 상대 키: `pipeline/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
  *     - 전역 ID: 도메인으로 시작하는 `engine/...`, `game/...`, `dev/game/...`, `dlc/<이름>/...` 는 그 도메인 루트만 봅니다.
@@ -109,7 +109,7 @@ namespace sw
 
         /** @brief 배포 · 개발 전용 에셋 id 의 첫 마디 전부입니다(표의 도메인 · `dlc` · `dev`). 글이 에셋 경로 모양인지 첫 마디로 가른다 — 도메인이 빠진 `dev/x` 도 끊긴 참조로 걸리게 둘째 마디는 보지 않는다. */
         [[nodiscard]] static vector<string> collectReferenceDomains();
-        /** @brief @p domain 이 검색 목록(`EngineConfig._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
+        /** @brief @p domain 이 검색 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
         [[nodiscard]] static bool isSearchDomain( string_view domain );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
@@ -332,7 +332,7 @@ namespace sw
         [[nodiscard]] const AbsolutePath& getRootFolderPathFor( string_view assetID ) const;
 
         /**
-         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._listAssetSearchPriority).
+         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._assetSearch._listAssetSearchPriority).
          * @param listPriority 우선순위 도메인 목록(예: "dlc", "game", "dev/game", "common"). `dlc` · `dev/dlc` 는 디스크에 있는 DLC 폴더 전부로 이름 차례대로 펼친다
          * @return 우선순위를 다시 설정했으면 true 입니다.
          * @note 기존 경로 해석 캐시는 저절로 비워집니다.

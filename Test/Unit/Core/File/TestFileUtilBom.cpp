@@ -19,8 +19,8 @@ SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsBytesAndTextFiles )
     const utf8* pWithBom    = "\xEF\xBB\xBFHello UTF-8 BOM!";
     const utf8* pWithoutBom = "Hello Without BOM!";
 
-    SW_EXPECT_EQUAL( std::string_view( "Hello UTF-8 BOM!" ), sw::StringUtil::skipUTF8Bom( pWithBom ) );
-    SW_EXPECT_EQUAL( std::string_view( pWithoutBom ), sw::StringUtil::skipUTF8Bom( pWithoutBom ) );
+    SW_EXPECT_EQUAL( string_view( "Hello UTF-8 BOM!" ), sw::StringUtil::skipUTF8Bom( pWithBom ) );
+    SW_EXPECT_EQUAL( string_view( pWithoutBom ), sw::StringUtil::skipUTF8Bom( pWithoutBom ) );
 
     // 2) 포인터 및 크기 기반 BOM 스킵 검증
     const uint8* pBytes = reinterpret_cast<const uint8*>( pWithBom );

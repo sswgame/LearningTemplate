@@ -58,7 +58,7 @@ SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
     sw::OnlineConfigTestKitConfig kitConfig;
     {
         const sw::expected<void> result = makeEntry( pConfig->_mapKit.at( sw::string( "testkit" ) ).c_str() ).readSettings( kitConfig );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? sw::string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( 7777, kitConfig._port );
     SW_EXPECT_TRUE( kitConfig._bDebug );
@@ -247,7 +247,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         sw::OnlineServerRuntimeDesc settings;
         {
             const sw::expected<void> result = sw::OnlineServerRuntime::resolveStores( *manager.getConfig<sw::ServerConfig>(), onlineConfig, settings );
-            SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+            SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? sw::string_view{} : result.error().message() );
         }
         for ( const sw::string& name : listSecretName )
         {

@@ -111,12 +111,12 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     listPart[0]._listSection[1]._source     = hashed_string( "missing" );
     const expected<MeshMergeResult> missing = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().detail().find( "missing" ) != std::string_view::npos || missing.error().message().find( "missing" ) != std::string_view::npos );
+    SW_EXPECT_TRUE( missing.error().detail().find( "missing" ) != string_view::npos || missing.error().message().find( "missing" ) != string_view::npos );
     listPart[0]._listSection[1]._source   = hashed_string( "s0" );
     listPart[0]._listSection[1]._name     = hashed_string( "s2" );
     const expected<MeshMergeResult> twice = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( twice.has_value() );
-    SW_EXPECT_TRUE( twice.error().message().find( "used twice" ) != std::string_view::npos || twice.error().detail().find( "used twice" ) != std::string_view::npos );
+    SW_EXPECT_TRUE( twice.error().message().find( "used twice" ) != string_view::npos || twice.error().detail().find( "used twice" ) != string_view::npos );
 }
 
 /**

@@ -14,6 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -65,11 +66,17 @@ namespace sw
         ScenePlaying,    ///< 활성 씬의 오브젝트 매니저가 플레이를 시작했고 로딩 화면(UI Loading 층)이 걷힌 첫 프레임(기본)
     };
 
-    /** @struct AutomationAttribute @brief 단계 요소의 속성 하나(이름과 텍스트)입니다. 단계 처리기가 해석합니다. */
-    struct AutomationAttribute
+    /**
+     * @struct AutomationStepAttributes
+     * @brief 단계 원소의 속성 전부입니다. 단계 종류가 원소 이름이라 속성 이름은 단계마다 다르다 — 열린 이름 목록으로 받아 두고 단계 처리기가 제 구조체로 읽는다(`AutomationStep::readProperties`).
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationStepAttributes
     {
-        string _name{};
-        string _value{};
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<NamedText> _listAttribute{};
     };
 
     class ValidationContext;
@@ -172,7 +179,7 @@ namespace sw
         [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, AttributeScope scope ) const;
 
     private:
-        vector<AutomationAttribute> _listAttribute{};
+        vector<NamedText> _listAttribute{};
     };
 
     /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
@@ -224,7 +231,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 10, Max = 2147483647, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
+        PROPERTY( Required, Min = 10, Max = 1000000000, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
         uint32 _frames{ 0 };
         PROPERTY( Required, Tooltip = "Scales to measure, comma separated and ascending; {scale} in any value becomes the scale of this run" )
         string _scales{};
@@ -285,8 +292,8 @@ namespace sw
     struct SW_DEV_ENGINE_API AutomationTestParams
     {
         vector<AutomationScratchFolder> _listScratchFolder{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
-        vector<AutomationAttribute>     _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
-        vector<AutomationAttribute>     _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
+        vector<NamedText>               _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
+        vector<NamedText>               _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
         vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
         optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
         uint32                          _loadScale{ 0 };       ///< 이번 실행의 규모(`AutomationLoad::selectScale`), 부하 시나리오가 아니면 0

@@ -854,11 +854,11 @@ namespace sw
             const bool bSearchShort = MathUtil::isFinite( degrees ) && degrees != 0.0;
             if ( bSearchShort == false )
                 return result;
-            const float64 magnitude = std::floor( std::log10( std::fabs( degrees ) ) );
+            const float64 magnitude = MathUtil::floor( std::log10( MathUtil::abs( degrees ) ) );
             for ( int32 digits = 1; digits <= kMaxDecimalDigits; ++digits )
             {
-                const float64 scale     = std::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
-                const float32 candidate = static_cast<float32>( std::round( degrees * scale ) / scale );
+                const float64 scale     = MathUtil::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
+                const float32 candidate = static_cast<float32>( MathUtil::round( degrees * scale ) / scale );
                 if ( Radians::fromDegrees( candidate ) == value )
                 {
                     result._arrValue[0] = candidate;

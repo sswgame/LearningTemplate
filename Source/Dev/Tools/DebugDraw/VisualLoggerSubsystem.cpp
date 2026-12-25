@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -13,11 +14,60 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 비주얼 로그 파일의 기록 하나입니다(`VisualLogEntry` 의 저장 꼴 — 자리 · 벡터 · 색은 수 배열이다). */
+    REFLECT()
+    struct VisualLogFileEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint64 _frame{ 0 };
+        PROPERTY( Required )
+        uint64 _object{ 0 };
+        PROPERTY( Required )
+        hashed_string _category{};
+        PROPERTY( Required )
+        VisualLogShape _shape{ VisualLogShape::Text };
+        PROPERTY()
+        string _text{}; ///< 도형의 설명은 빌 수 있다
+        PROPERTY( Required )
+        float32 _radius{ 0.0f };
+        PROPERTY( Required )
+        float3 _position{};
+        PROPERTY( Required )
+        float3 _extent{};
+        PROPERTY( Required )
+        float4 _color{};
+
+        [[nodiscard]] VisualLogEntry makeEntry() const
+        {
+            VisualLogEntry entry = VisualLogEntry::make( _object, _category, _shape, AbsolutePosition{ _position }, _extent, _radius, _color, _text );
+            entry._frame         = _frame;
+            return entry;
+        }
+    };
+
+    /** @brief 비주얼 로그 파일(`*.vlog.json`)의 뿌리입니다(`VisualLoggerSubsystem::saveToFile` 이 쓴다). */
+    REFLECT()
+    struct VisualLogFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+        PROPERTY( Required )
+        uint64 _frame{ 0 }; ///< 다음에 적을 프레임
+        PROPERTY( Name = "entries", Required )
+        vector<VisualLogFileEntry> _listEntry{};
+    };
+
     namespace
     {
         void writeFloats( const JSONValue& parent, string_view key, const float32* pValue, uint32 count )
@@ -28,51 +78,6 @@ namespace sw
             {
                 array.pushBack().setFloat( static_cast<float64>( pValue[index] ) );
             }
-        }
-
-        /** @brief 배열 칸 @p key 가 수 @p count 개 그대로이면 읽습니다. 칸 읽기는 `JSONValue::readFloats` 다(길이가 다르면 거절한다 — 손으로 고친 파일). */
-        [[nodiscard]] bool readFloats( const JSONValue& parent, string_view key, float32* pOutValue, uint32 count )
-        {
-            const JSONValue array = parent.get( key );
-            return array.isArray() && array.size() == count && array.readFloats( 0, pOutValue, count );
-        }
-
-        [[nodiscard]] bool readEntry( const JSONValue& node, VisualLogEntry& outEntry )
-        {
-            uint64     frame    = 0;
-            uint64     objectID = 0;
-            string     shapeTxt;
-            string     category;
-            string     text;
-            float32    radius     = 0.0f;
-            const bool bFieldRead = node.readMember( "frame", Requirement::Required, frame ) && node.readMember( "object", Requirement::Required, objectID ) &&
-                                    node.readMember( "shape", Requirement::Required, shapeTxt ) && node.readMember( "category", Requirement::Required, category ) &&
-                                    node.readMember( "text", Requirement::Required, text ) && node.readMember( "radius", Requirement::Required, radius );
-            if ( bFieldRead == false )
-                return false;
-            VisualLogEntry                 entry;
-            const optional<VisualLogShape> shape = tryParseEnum<VisualLogShape>( shapeTxt );
-            if ( shape.has_value() == false )
-                return false;
-            entry._shape = *shape;
-            float32    arrPosition[3]{};
-            float32    arrExtent[3]{};
-            float32    arrColor[4]{};
-            const bool bFloatsBroken = readFloats( node, "position", arrPosition, 3 ) == false || readFloats( node, "extent", arrExtent, 3 ) == false || readFloats( node, "color", arrColor, 4 ) == false;
-            if ( bFloatsBroken )
-                return false;
-            entry._frame    = frame;
-            entry._objectID = objectID;
-            entry._category = hashed_string( category.c_str() );
-            entry._text     = text;
-            entry._radius   = radius;
-            entry._position = AbsolutePosition{
-                float3{ arrPosition[0], arrPosition[1], arrPosition[2] }
-            };
-            entry._extent = float3{ arrExtent[0], arrExtent[1], arrExtent[2] };
-            entry._color  = float4{ arrColor[0], arrColor[1], arrColor[2], arrColor[3] };
-            outEntry      = std::move( entry );
-            return true;
         }
 
         bool matchesFilter( const VisualLogEntry& entry, uint64 objectID, const hashed_string& category )
@@ -290,39 +295,36 @@ namespace sw
 
     bool VisualLoggerSubsystem::loadFromFile( const AbsolutePath& diskPath )
     {
-        JSONDocument document;
-        if ( document.loadFromFile( diskPath ) == false )
+        string               text;
+        const expected<void> fileRead = FileUtil::readTextFile( diskPath, text );
+        if ( fileRead.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogCouldNot", "Visual log '%#' could not be read: %#", diskPath.str(), document.getLastError().c_str() );
+            SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogCouldNot", "Visual log '%#' could not be read: %#", diskPath.str(), fileRead.error() );
             return false;
         }
-        const JSONValue root         = document.getRoot();
-        uint32          version      = 0;
-        uint64          frame        = 0;
-        const bool      bHeader      = root.readMember( "version", Requirement::Required, version ) && root.readMember( "frame", Requirement::Required, frame );
-        const JSONValue listNode     = root.get( "entries" );
-        const bool      bNotThisFile = bHeader == false || version != kFileFormat._version || listNode.isArray() == false;
-        if ( bNotThisFile )
+        const auto [file, bRead] = JSONFields::readText<VisualLogFile>( text, diskPath.str() );
+        if ( file._version != kFileFormat._version )
         {
             SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogNotVersion", "Visual log '%#' is not a version %# visual log file", diskPath.str(), kFileFormat._version );
             return false;
         }
+        if ( bRead == false )
+            return false; // 칸 읽기가 기록 번호와 함께 알렸다
         deque<VisualLogEntry> listLoaded;
-        for ( size_t index = 0; index < listNode.size(); ++index )
+        for ( const VisualLogFileEntry& entry : file._listEntry )
         {
-            VisualLogEntry entry;
             // 질의(`collect` 의 lower_bound · `findFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
-            const bool bEntryRead = readEntry( listNode.at( index ), entry ) && entry._frame <= frame && ( listLoaded.empty() || listLoaded.back()._frame <= entry._frame );
-            if ( bEntryRead == false )
+            const bool bOutOfOrder = listLoaded.empty() == false && listLoaded.back()._frame > entry._frame;
+            if ( bOutOfOrder || entry._frame > file._frame )
             {
-                SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogEntryBroken", "Visual log '%#': entry %# is broken", diskPath.str(), static_cast<uint32>( index ) );
+                SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogEntryBroken", "Visual log '%#': entry %# is out of frame order", diskPath.str(), static_cast<uint32>( listLoaded.size() ) );
                 return false;
             }
-            listLoaded.push_back( std::move( entry ) );
+            listLoaded.push_back( entry.makeEntry() );
         }
         ScopedLock<mutex> lock{ _mutex };
         _listEntry = std::move( listLoaded );
-        _frame     = frame;
+        _frame     = file._frame;
         trimLocked();
         return true;
     }
@@ -336,3 +338,5 @@ namespace sw
         SW_ASSERT( bExposed );
     } );
 } // namespace sw
+
+#include "VisualLoggerSubsystem.cpp.gen.inl"

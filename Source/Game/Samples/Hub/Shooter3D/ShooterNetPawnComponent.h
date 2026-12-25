@@ -92,6 +92,12 @@ namespace sw
 
         PROPERTY( Replicated )
         uint8 _teleportCount{ 0 }; ///< 순간 이동 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
+
+        PROPERTY( Replicated, Min = 0, Max = 100000, Step = 0.1 )
+        float32 _health{ 0.0f }; ///< 산 적만 싣는다 — HP 바와 감시 값이 읽는다(피해는 서버가 정한다)
+
+        PROPERTY( Replicated, Min = 1, Max = 100000, Step = 0.1 )
+        float32 _maxHealth{ 1.0f };
     };
 
     /** @brief 플레이어 몸 하나의 복제 객체 상태입니다(남에게 보이는 모습). 보간해 그리기만 하므로 양자화한다 — 판정은 서버의 랙 보정 기록이 한다. */

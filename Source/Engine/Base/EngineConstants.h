@@ -8,10 +8,9 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-#include <cmath>
 
 namespace sw
 {
@@ -201,7 +200,7 @@ namespace sw
         {
             if ( op == CompareOp::Always )
                 return true;
-            if ( std::isnan( lhs ) || std::isnan( rhs ) )
+            if ( MathUtil::isNan( lhs ) || MathUtil::isNan( rhs ) )
                 return false;
             const float64 distance = lhs > rhs ? lhs - rhs : rhs - lhs;
             const bool    bEqual   = lhs == rhs || distance < equalTolerance;

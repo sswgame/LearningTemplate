@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  같은 계정의 두 번째 로그인(나중에 들어온 쪽) — `duplicate_login_first` 의 짝. 앞 세션을 밀어내고 로그인이 이어진다.
+-->
+<Scenario name="game.testbed.netpair.duplicate_login_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
+	<Expect watch="Hub.RevokedReason" is="None"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>
