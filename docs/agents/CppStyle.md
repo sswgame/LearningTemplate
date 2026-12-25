@@ -185,10 +185,11 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · OS 시계(`QueryPerformanceCounter` · `QueryPerformanceFrequency` · `clock_gettime` · `gettimeofday` · `GetTickCount` · `timeGetTime`) · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
 | 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol` · `DynamicLibrary::findLibraryBaseContaining`(Scripts 는 `common/run_process.py`) | `getenv` · `_dupenv_s` · `GetEnvironmentVariableW` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `popen` · `CreateProcessW` · `posix_spawn` · `fork` · `exec*` · `dlopen` · `dlsym` · `dlclose` · `LoadLibraryW` · `GetProcAddress` · `FreeLibrary` · `GetModuleHandleExW` · Python `subprocess`(`code-patterns`) |
-| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `strtol` 류 · `sscanf` · 손으로 쪼개는 루프 |
+| 글 | `string_view` · `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `std::string_view` · `atoi` · `strtol` 류 · `sscanf` · 손으로 쪼개는 루프 |
+| 수학 · 정렬 · 찾기 | `MathUtil` · `VectorUtil`(`sort` · `sortRange` · `findIf` · `allOf` · `removeIf`) · `ContainerUtil`(`containsIf` · `countIf`). 일부 구간만 돌거나 반복자가 필요하면 표준 알고리즘 | `std::sqrt` · `std::min` · `std::isnan` 같은 `MathUtil` 에 있는 함수 · `std::sort` · 목록 전체를 도는 `std::any_of` · `all_of` · `count_if` · `reverse` · `erase`-`remove_if` |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
-| 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
-| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
+| 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread`(id 는 `thread::id`) · `ThreadUtil`(`getCurrentThreadID` · `yield` · `sleep`) · `sw::condition_variable`(`UniqueLock` · `Duration`) | `std::function` · `std::async` · `std::thread` · `std::this_thread` · `std::condition_variable` · `std::call_once` |
+| 컨테이너 · 핸들 · 메모리 | `Core/Container/`(`pair` 포함) · `unique_ptr` · `shared_ptr` · `weak_ptr` · 바이트는 `Memory::copy` · `move` · `set` · `compare` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `std::pair` · `std::` 스마트 포인터 · `memcpy` · `memmove` · `memset` · `memcmp` · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `ScopedGPUPass` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.
@@ -230,7 +231,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - **작업자는 읽고 주인이 쓴다**: 다른 쪽이 읽는 컨테이너를 키우지 않고, 기다리는 호출자가 쥘 수 있는 잠금을 두지 않고, 더러운 트랜스폼을 만들지 않는다. 병렬 본문마다 읽는 것 · 제 슬롯 하나 · 공유 쓰기 위치를 주석으로 적는다.
 - 임포터는 `const` 에 상태가 없다. 쿠킹 · 임포트는 직렬이든 병렬이든 같은 바이트를 낸다(제 슬롯, 고정 순서 병합).
-- **가변 정적 금지**(`code-patterns` 강제): 상태는 주인에 두고, 지연 초기화는 함수 지역 `static const` 나 `std::call_once`.
+- **가변 정적 금지**(`code-patterns` 강제): 상태는 주인에 두고, 지연 초기화는 함수 지역 `static const`.
 - 잡 방식 인터페이스는 읽기 · 쓰기를 순수 가상으로 선언한다(`getPoseAccess`).
 - sleep 은 실제 시간이 필요할 때만. 측정 전에는 결함으로 세지 않는다: 헤더 전파 · 시작 시간 비중 · 배열 복사 · 프레임 경로 intern.
 

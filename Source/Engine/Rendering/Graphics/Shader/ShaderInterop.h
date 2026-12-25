@@ -40,7 +40,7 @@ namespace sw::shadermath
     }
     [[nodiscard]] inline float32 frac( float32 value )
     {
-        return value - std::floor( value );
+        return value - MathUtil::floor( value );
     }
     // HLSL min · max 는 uint 도 받는다. float 판만 두면 uint 인자가 float 로 바뀌어 2^24 위에서 값이 틀어진다.
     [[nodiscard]] inline uint32 max( uint32 a, uint32 b )

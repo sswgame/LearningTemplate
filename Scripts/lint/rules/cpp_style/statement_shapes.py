@@ -236,17 +236,21 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 # `backtrace_symbols` · emscripten)가 malloc 으로 준 메모리를 돌려주는 자리다.
 BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
-                         r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
-                         r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
+                         r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
+                         r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"
+                         r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
+                         r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<sort>(?:stable_)?sort\s*\()"
+                         r"|(?P<smartptr>(?:unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|enable_shared_from_this|(?:static|const)_pointer_cast)\b)"
+                         r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                          r"|(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
-                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<bytes>mem(?:cpy|move|set|cmp)\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                          r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                          r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                          r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
                          r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
-                         r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\())")
+                         r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f\s*\())")
 BANNED_FACILITY = {
     "function": ("std::function", "Delegate · MulticastDelegate"),
     "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
@@ -256,8 +260,8 @@ BANNED_FACILITY = {
     "getenv": ("getenv 류", "Process::tryReadEnvironment"),
     "setenv": ("setenv · unsetenv · putenv 류", "Process::trySetEnvironment · Process::tryUnsetEnvironment"),
     "atoi": ("atoi · strtol 류", "StringUtil 의 수 읽기(parseInt · parseUint64 · parseDecimalPrefix)"),
-    "trig": ("libm 삼각함수", "MathUtil 삼각함수(float32 판이 결정적 구현)"),
-    "libm": ("libm 삼각함수", "MathUtil 삼각함수(float32 판이 결정적 구현)"),
+    "trig": ("표준 수학 함수", "MathUtil 의 같은 함수(삼각함수의 float32 판은 결정적 구현)"),
+    "libm": ("표준 수학 함수", "MathUtil 의 같은 함수(삼각함수의 float32 판은 결정적 구현)"),
     # 아래는 규칙 24(Never 목록)
     "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
     "assert": ("assert", "SW_ASSERT"),
@@ -272,6 +276,16 @@ BANNED_FACILITY = {
     "container": ("std:: 컨테이너", "Core/Container 의 sw::vector · sw::array · sw::map · sw::string 류(std 구성에서는 std 형식 별칭)"),
     # 규칙 26
     "optional": ("std::optional", "sw::optional"),
+    # 규칙 23 — 자체 것과 섞이던 표준 이름(사용자 지시 2026-12-26)
+    "thread": ("std::thread · std::this_thread", "sw::thread · thread::id · ThreadUtil(getCurrentThreadID · yield · sleep) · Process::getUsableProcessorCount"),
+    "condition": ("std:: 조건 변수", "sw::condition_variable"),
+    "once": ("std::call_once", "함수 지역 static const"),
+    "view": ("std::string_view", "sw::string_view · sw::wstring_view"),
+    "pair": ("std::pair", "sw::pair · sw::make_pair"),
+    "smartptr": ("std:: 스마트 포인터", "sw::unique_ptr · sw::shared_ptr · sw::weak_ptr · sw::make_unique · sw::make_shared(Core/Memory/Memory.h)"),
+    "bytes": ("memcpy · memmove · memset · memcmp", "Memory::copy · Memory::move · Memory::set · Memory::compare"),
+    "sort": ("std::sort · std::stable_sort", "VectorUtil::sort · VectorUtil::sortRange(안정 정렬은 SortStability::Stable)"),
+    "range": ("목록 전체를 도는 표준 알고리즘", "ContainerUtil::containsIf · countIf · VectorUtil::allOf · reverse · removeIf · removeValue"),
 }
 # 손으로 쓴 split 반복(규칙 26): 반복문 안에서 구분자를 find 로 찾고(`end = text.find( … )`) `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다.
 HAND_SPLIT_SUBSTR = re.compile(r"\.substr\s*\(\s*(?P<start>\w+)\s*,\s*(?P<end>\w+)\s*-\s*(?P=start)\s*\)")
