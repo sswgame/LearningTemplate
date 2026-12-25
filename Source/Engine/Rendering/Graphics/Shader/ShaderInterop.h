@@ -1,6 +1,6 @@
 /**
  * @file ShaderInterop.h
- * @brief 셰이더와 C++ 가 함께 컴파일하는 헤더(Content/engine/shaders/shared)가 C++ 에서 쓰는 형식 · HLSL 내장 함수입니다.
+ * @brief 셰이더와 C++ 가 함께 컴파일하는 헤더(Content/engine/resource/shaders/shared)가 C++ 에서 쓰는 형식 · HLSL 내장 함수입니다.
  * @details 셰이더 파일 하나를 두 언어가 읽는다 — 테스트가 셰이더가 아닌 사본을 재지 않게. shared 의 바닥 파일(shader_shared.hlsli)만 이 헤더를 include 하므로
  *          C++ 는 필요한 shared .hlsli 를 바로 include 한다. 내장 함수를 더 쓰려면 여기에 한 줄을 더한다(빠뜨리면 C++ 컴파일이 멈추므로 조용히 갈라지지 않는다).
  * @note 이 헤더는 .hlsli 를 include 하지 않는다(바닥 파일이 거꾸로 이 헤더를 include 한다).

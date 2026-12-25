@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/showcase/customize_head_hidden.scenario.xml",
+    "backend": "dx11",
+    "platform": "windows",
+    "commit": "cf1dda2198c83ceb1aa8ff343c4a433616f550a0-dirty",
+    "recordedUnixMs": 1798141459071,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

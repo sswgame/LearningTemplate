@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @brief GPU 인스턴스 하나를 나타냅니다. 월드 행렬, 바운드, 배치 인덱스, 머티리얼 원소 인덱스, 블렌드, 회전 시드, 스프라이트 프레임과 색을 가집니다.
-     * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/shaders/shared/instance/instance_data.hlsli` 의 `InstanceData` 하나에 선언하고 이 형식이 물려받는다(그래픽스와 컴퓨트가 함께 쓴다).
+     * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/resource/shaders/shared/instance/instance_data.hlsli` 의 `InstanceData` 하나에 선언하고 이 형식이 물려받는다(그래픽스와 컴퓨트가 함께 쓴다).
      *          여기에는 C++ 만 쓰는 플래그 값과 접근 함수만 둔다(칸을 더하지 못한다, 아래 static_assert). 칸의 C++ 쪽 출처는 다음과 같다.
      *          - `_sprite`: `GPUSpriteInstanceData::make`. 머티리얼 인스턴스가 아니라 여기에 싣는 이유는 `GPUSpriteInstanceData` 주석에 있다.
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.

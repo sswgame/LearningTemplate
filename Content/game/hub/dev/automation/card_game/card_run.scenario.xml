@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  갈림길 덱 빌딩(CardRunGameModeComponent · CardRunViewComponent). 한 열짜리 지도라 길은 전투 → 제단 → 쉼터 → 보스 하나다.
+  전투(상대 12): 공격 둘로 이긴다 → 보상 건너뛰기 → 제단: 첫 카드를 바쳐 둘째에 새긴다(덱 6 → 5, 각인 1) → 쉼터 회복 → 보스(18): 공격 셋 안에 이긴다 → 결과 win.
+  실행: App -scenario=dev/game/automation/card_game/card_run.scenario.xml -unattended
+-->
+<Scenario name="game.card_game.card_run" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cardrun"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="120"/>
+	<Expect watch="CardRun.DeckSize" equals="6"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Battle" timeoutFrames="30"/>
+	<Expect watch="CardRun.EnemyHP" equals="12"/>
+	<Expect watch="CardRun.SlotCount" equals="5"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.EnemyHP" equals="6" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Reward" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Altar" timeoutFrames="30"/>
+	<Expect watch="CardRun.Floor" equals="1"/>
+	<Action name="Card.Confirm"/>
+	<AdvanceSimulation frames="2"/> <!-- 같은 프레임이면 뷰가 칸 이동을 먼저 읽어 둘째 카드를 바친다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="CardRun.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Imprints" equals="1" timeoutFrames="30"/>
+	<Expect watch="CardRun.DeckSize" equals="5"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Rest" timeoutFrames="30"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="30"/>
+	<Expect watch="CardRun.PlayerHP" equals="40"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Battle" timeoutFrames="30"/>
+	<Expect watch="CardRun.EnemyHP" equals="18"/>
+	<Action name="Card.Confirm"/>
+	<AdvanceSimulation frames="10"/> <!-- 연달아 누른 확정이 한 입력이 되지 않게 -->
+	<Action name="Card.Confirm"/>
+	<AdvanceSimulation frames="10"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="CardRun.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

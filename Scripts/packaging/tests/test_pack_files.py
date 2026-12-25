@@ -33,15 +33,15 @@ class PackFilesTest(unittest.TestCase):
             (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text(json.dumps({ScriptMember.GameConfig._packRoot: "game"}), encoding="utf-8")
             with self.assertRaises(ConfigError):   # 매니페스트가 없으면 함께 담을 팩을 모른다
                 list_pack_name_of_game(root, "Sample", include_automation=False)
-            for pack, text in (("game", '<ContentPack><Depends pack="common"/><Depends pack="dlc/arena"/><Depends pack="dev" automationOnly="true"/></ContentPack>'),
+            for pack, text in (("game", '<ContentPack><Depends pack="common"/><Depends pack="dlc/arena"/><Depends pack="dev/game" automationOnly="true"/></ContentPack>'),
                                ("common", "<ContentPack/>"), ("dlc/arena", '<ContentPack><Depends pack="dlc/extra"/></ContentPack>'),
-                               ("dlc/extra", "<ContentPack/>"), ("dev", '<ContentPack automationOnly="true"/>')):
+                               ("dlc/extra", "<ContentPack/>"), ("dev/game", '<ContentPack automationOnly="true"/>')):
                 make_manifest_path(root, pack).parent.mkdir(parents=True, exist_ok=True)
                 make_manifest_path(root, pack).write_text(text, encoding="utf-8")
-            # 배포 패키지는 자동화 전용 팩(dev)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
+            # 배포 패키지는 자동화 전용 팩(dev/game)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
             list_base = ["engine/engine.pack", "common/common.pack", "game/game.pack", "dlc/dlc_arena.pack", "dlc/dlc_extra.pack"]
             self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), list_base)
-            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base[:4], "dev/dev.pack", list_base[4]])
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base[:4], "dev/dev_game.pack", list_base[4]])
             # 패키지는 고른 팩 · 그 형제 팩(도메인 폴더와 chunks/)과 빌드 기록을 싣는다. 빌드 기록이 없으면 나중의 패치가 설치된 빌드를 몰라 멈춘다.
             pack_dir = root / "Packs"
             list_sibling = ["game/game.1.pack", "chunks/game.map_a.0.pack"]

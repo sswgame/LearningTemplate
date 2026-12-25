@@ -4,7 +4,7 @@
 남녀의 섬 자리가 달라 `_maskMap` 은 남녀 따로 굽는다. 피부 층 마스크(주근깨 · 홍조 · 립스틱 · 마스카라)는 남녀가 한 장을 같이 써 여성 얼굴에 맞춘다.
 난수 씨앗이 고정이라 같은 바이트가 나온다.
 
-  py -3 -m Scripts bake-face-masks --out Content/common/textures/makeup
+  py -3 -m Scripts bake-face-masks --out Content/common/resource/textures/makeup
 """
 
 from __future__ import annotations

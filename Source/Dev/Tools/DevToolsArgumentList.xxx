@@ -21,7 +21,7 @@ SW_REGISTER_ARGUMENT( CheckMaterialGraphs, false, "check-material-graphs" )
 // 씬과 프리팹을 바이너리(SCN1, PFB2)로 쿠킹하고 끝낸다(VAT · 내비메시 포함). 쓸 폴더는 `-cooked-dir=<폴더>` 다
 SW_REGISTER_ARGUMENT( CookScenes, false, "cook-scenes" )
 
-// 팩(engine · common · game · dev.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/` 하나다
+// 팩(engine · common · game · dev.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/hub/resource/` 하나다
 SW_REGISTER_ARGUMENT( CookPacks, false, "cook-packs" )
 
 // 씬 쿠킹(`-cook-scenes`)과 팩 쿠킹(`-cook-packs`)을 차례로 하고 끝낸다 — 빌드의 CookAssets 타깃과 배포 패키징이 부른다
@@ -70,7 +70,7 @@ SW_REGISTER_ARGUMENT( WriteReflectionDocs, CommandLineDiskPath::makeOutput( "Ref
 // 상태 칸(RuntimeState)이 있는 타입마다 판과 칸 배치를 그 JSON 파일에 쓰고 끝난다(헤드리스) — `py -3 -m Scripts serialization-compat-check --layouts` 가 출시 스냅숏과 견준다.
 SW_REGISTER_ARGUMENT( WriteStateLayouts, CommandLineDiskPath::makeOutput( "Reports" ), "write-state-layouts" )
 
-// 텍스처 원본(`Content_Raw/…/textures/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 텍스처 원본(`Content/<도메인>/raw/…/textures/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportTextures, false, "import-textures" )
 SW_REGISTER_ARGUMENT( CheckTextures, false, "check-textures" )
 
@@ -78,7 +78,7 @@ SW_REGISTER_ARGUMENT( CheckTextures, false, "check-textures" )
 SW_REGISTER_ARGUMENT( CookTextureVariants, false, "cook-texture-variants" )
 SW_REGISTER_ARGUMENT( CheckTextureVariants, false, "check-texture-variants" )
 
-// 모델 원본(`Content_Raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 모델 원본(`Content/<도메인>/raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportModels, false, "import-models" )
 SW_REGISTER_ARGUMENT( CheckModels, false, "check-models" )
 
@@ -91,7 +91,7 @@ SW_REGISTER_ARGUMENT( RenderPortraits, "", "render-portraits" )
 SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )
 SW_REGISTER_ARGUMENT( PortraitDir, CommandLineDiskPath::makeOutput( "Portraits" ), "portrait-dir" )
 
-// 높이장 원본(`Content_Raw/…/heightfields/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 높이장 원본(`Content/<도메인>/raw/…/heightfields/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportHeightfields, false, "import-heightfields" )
 SW_REGISTER_ARGUMENT( CheckHeightfields, false, "check-heightfields" )
 

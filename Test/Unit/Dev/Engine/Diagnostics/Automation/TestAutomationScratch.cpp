@@ -47,7 +47,7 @@ SW_TEST_CASE( AutomationScratchTest, LeftoversUnderTheContentTreeAreNotScratchID
 }
 
 /**
- * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_roots` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
+ * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_kindFolders` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
  * @details 변이: 표의 이름을 바꾸면 이 단언이 지고, 시나리오 `as="scratch/…"` 는 읽기 검사(`AutomationScratchFolder::validate`)가 거절한다(아래 케이스).
  */
 SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
@@ -66,12 +66,12 @@ SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
  */
 SW_TEST_CASE( AutomationScratchTest, ScratchFolderOutsideTheTableDomainIsRefused )
 {
-    const sw::AutomationScratchFolder good{ "dev/automation/engine/editor/asset_manage", "scratch/assetmanage" };
+    const sw::AutomationScratchFolder good{ "dev/editor/automation/engine/editor/asset_manage", "scratch/assetmanage" };
     sw::ValidationContext             goodContext;
     good.validate( goodContext );
     SW_EXPECT_FALSE( goodContext.hasError() );
 
-    const sw::AutomationScratchFolder wrong{ "dev/automation/engine/editor/asset_manage", "temp/assetmanage" };
+    const sw::AutomationScratchFolder wrong{ "dev/editor/automation/engine/editor/asset_manage", "temp/assetmanage" };
     sw::ValidationContext             wrongContext;
     wrong.validate( wrongContext );
     SW_REQUIRE_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( wrongContext, "AutomationScratch.Invalid" ) );

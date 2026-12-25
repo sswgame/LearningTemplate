@@ -61,18 +61,18 @@ def isSocketObjectName(name: str, bHasSocketProperty: bool = False) -> bool:
 
 def makeExportPaths(repositoryRoot: str, packName: str, assetName: str) -> dict[str, str]:
     """
-    내보낼 자리들 — 원본 glTF 는 원본 트리의 같은 상대 경로 `Content_Raw/game/models/<팩>/<이름>.glb`, 임포트 결과는 `Content/game/models/<팩>/<이름>.mesh`,
-    소켓 초안은 메시 옆 `<이름>.sockets.xml` 이다. 팩 이름이 `engine` 이면 `engine/` 아래다.
+    내보낼 자리들 — 원본 glTF 는 원본 트리의 같은 상대 경로 `Content/game/hub/raw/models/<팩>/<이름>.glb`, 임포트 결과는 `Content/game/hub/resource/models/<팩>/<이름>.mesh`,
+    소켓 초안은 메시 옆 `<이름>.sockets.xml` 이다. 팩 이름이 `engine` 이면 `Content/engine/` 아래다. 에셋 id 에는 게임 폴더 이름과 종류 폴더(raw · resource)가 나오지 않는다.
     """
     pack = makeResourceName(packName)
     name = makeResourceName(assetName)
-    folder = "engine/models" if pack == "engine" else f"game/models/{pack}"
-    root = repositoryRoot.rstrip("/\\").replace("\\", "/")
+    domain, domainFolder, folder = ("engine", "engine", "models") if pack == "engine" else ("game", "game/hub", f"models/{pack}")
+    root = repositoryRoot.rstrip("/\\").replace("\\", "/") + f"/Content/{domainFolder}"
     return {
-        "source": f"{root}/Content_Raw/{folder}/{name}.glb",
-        "mesh": f"{root}/Content/{folder}/{name}.mesh",
-        "sockets": f"{root}/Content/{folder}/{name}.sockets.xml",
-        "meshID": f"{folder}/{name}.mesh",
+        "source": f"{root}/raw/{folder}/{name}.glb",
+        "mesh": f"{root}/resource/{folder}/{name}.mesh",
+        "sockets": f"{root}/resource/{folder}/{name}.sockets.xml",
+        "meshID": f"{domain}/{folder}/{name}.mesh",
     }
 
 

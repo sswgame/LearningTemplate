@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- engine 도메인의 개발 전용 팩 데이터 선언(ContentPackManifest). 자동화 시나리오 · 편집기 테스트 맵만 쓰는 팩이라 automationOnly 다 — 자동화 실행기가 없는 쿠킹과 배포 패키징이 이 팩을 뺀다. -->
+<ContentPack automationOnly="true">
+  <Data kind="minigame" owner="localplayers" asset="d2cb7256838c434c99c48b5d3cf8c48b"/>
+  <Data kind="minigame" owner="smoketest" asset="5a4b3be3349d402183e9caa88ca1af86"/>
+  <Data kind="tags" asset="69d0a001a6cfd8299ee8c5664c51f3c2"/>
+  <Data kind="flags" asset="7ebc76b0c5be4638e4b33987e2aa1492"/>
+</ContentPack>

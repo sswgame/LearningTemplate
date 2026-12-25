@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  시네마틱 액션(회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동 · 흩어짐) — 무대 maps/action_adventure_demo, 데이터 data/cine. 값으로 판정한다(골든 없음).
+  실행: App -scenario=dev/game/automation/testbed/action_adventure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.action_adventure" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/action_adventure_demo.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._weaponPhase" is="Held"/>
+	<Expect watch="Inventory.ItemCount" target="Hero" key="herb_wild" equals="2"/>
+
+	<!-- 수집품 -->
+	<DevCommand line="object.place Hero 3 0 0"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._collectedCount" equals="1" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._lineID" is="companion_shiny"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._surfaceName" is="metal"/>
+	<DevCommand line="object.place Hero 0 0 0"/>
+
+	<!-- 듣기 모드 -->
+	<DevCommand line="noise.report EnemyA 30"/>
+	<DevCommand line="cine.listen Director 1"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._heardCount" equals="1" timeoutFrames="90"/>
+	<DevCommand line="cine.listen Director 0"/>
+	<DevCommand line="noise.report EnemyA 0"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._heardCount" equals="0" timeoutFrames="10"/>
+
+	<!-- 던지고 불러들이기: 가는 길 30, 오는 길 45 -->
+	<DevCommand line="cine.throw Director EnemyA"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._weaponPhase" is="Stuck" timeoutFrames="120"/>
+	<DevCommand line="cine.recall Director"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._weaponPhase" is="Held" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._surfaceName" is="flesh"/>
+
+	<!-- 분노 · 처형 · 원테이크 카메라 -->
+	<DevCommand line="cine.rage Director"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._bEnraged" equals="1" timeoutFrames="5"/>
+	<DevCommand line="object.place Hero 0 0 5"/>
+	<DevCommand line="cine.finish Director EnemyA"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._finisherCount" equals="1"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._downCount" equals="1"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._playerHealth" equals="75"/>
+	<Expect watch="CameraDirector.ActivePreset" target="GameCamera" is="finisher"/>
+	<Expect watch="CameraDirector.BlendWeight" target="GameCamera" atMost="0.9"/> <!-- 컷이면 1 이다 -->
+	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="follow" timeoutFrames="180"/>
+
+	<!-- 적의 외침: 동료의 몸을 보고, 플레이어를 보고 -->
+	<DevCommand line="object.place Hero 0 0 -30"/>
+	<DevCommand line="object.place EnemyB 0 0 2"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._lineID" is="enemy_found_body" timeoutFrames="180"/>
+	<DevCommand line="object.place Hero 0 0 5"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._lineID" is="enemy_spotted" timeoutFrames="600"/>
+
+	<!-- 동행의 전투 도움 · 퍼즐 -->
+	<DevCommand line="cine.assist Director EnemyC"/>
+	<DevCommand line="object.place Hero -6 0 9"/>
+	<DevCommand line="cine.finish Director EnemyC"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._finisherCount" equals="2"/>
+	<DevCommand line="object.place Hero 0 0 -4"/>
+	<DevCommand line="cine.puzzle Director"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._bPuzzleSolved" equals="1" timeoutFrames="600"/>
+
+	<!-- 장치: 분사 점프 · 늘어나는 팔 -->
+	<DevCommand line="cine.equip Director jet"/>
+	<DevCommand line="cine.jet Director 1"/>
+	<WaitUntil watch="Object.Y" target="Hero" atLeast="2" timeoutFrames="120"/>
+	<DevCommand line="cine.jet Director 0"/>
+	<WaitUntil watch="Object.Y" target="Hero" atMost="0.05" timeoutFrames="180"/>
+	<DevCommand line="cine.equip Director arm"/>
+	<DevCommand line="object.place Hero 4 0 -8"/>
+	<DevCommand line="cine.punch Director EnemyD"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._punchCount" equals="1"/>
+
+	<!-- 현장 제작 · 작업대 개조 -->
+	<DevCommand line="cine.craft Director field_tonic"/>
+	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._craftCount" equals="1"/>
+	<Expect watch="Inventory.ItemCount" target="Hero" key="potion_health" equals="1"/>
+	<DevCommand line="object.place Hero 0 0 -5"/>
+	<DevCommand line="cine.mod Director keen_edge"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._modCount" equals="1" timeoutFrames="120"/>
+	<Expect watch="Inventory.ItemCount" target="Hero" key="iron_shard" equals="0"/>
+
+	<!-- 드럼통을 맞혀 작은 물체를 흩뜨린다 -->
+	<Expect watch="Object.DistanceTo" target="Scrap00" key="Barrel" atMost="1.6"/>
+	<DevCommand line="object.place Hero -14 0 -16"/>
+	<DevCommand line="cine.throw Director Barrel"/>
+	<WaitUntil watch="Object.Property" target="Barrel" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Object.DistanceTo" target="Scrap00" key="Barrel" atLeast="2.5" timeoutFrames="180"/>
+
+	<!-- 마이크: 동의가 기본 꺼짐이고, 켜도 14 세 미만이면 안 된다. 실제 장치는 열지 않는다 -->
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
+	<Variable name="gv_microphoneConsent" value="1"/>
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="1"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="rating.answer 2020 1"/>
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
+	<DevCommand line="rating.reset"/> <!-- 나이 답은 기기 저장이라 뒤 단계로 남기지 않는다 -->
+	<Variable name="gv_microphoneConsent" value="0"/>
+
+	<!-- 입김: 장치 없이 세기를 넣어 바람이 작은 물체를 민다 -->
+	<DevCommand line="object.place Hero 10 0 9.3"/>
+	<Expect watch="Object.DistanceTo" target="Feather" key="FeatherMark" atMost="0.15"/>
+	<DevCommand line="cine.mic Director 0"/> <!-- 장치가 없는 기계에서도 돌게 끄기만 부른다 -->
+	<DevCommand line="cine.breath Director 0.8"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._breathCount" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cine.breath Director 0"/>
+	<WaitUntil watch="Object.DistanceTo" target="Feather" key="FeatherMark" atLeast="0.4" timeoutFrames="180"/>
+	<Pass/>
+</Scenario>

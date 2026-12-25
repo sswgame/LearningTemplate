@@ -33,9 +33,9 @@ namespace
         {
             vector<PackSceneDependency> listScene( 2 );
             listScene[0]._sceneID       = kSceneA;
-            listScene[0]._uniqueReached = { kSceneA, "dev/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[0]._uniqueReached = { kSceneA, "dev/engine/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             listScene[1]._sceneID       = kSceneB;
-            listScene[1]._uniqueReached = { kSceneB, "dev/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[1]._uniqueReached = { kSceneB, "dev/engine/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             return listScene;
         }
 
@@ -91,7 +91,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
 
     const string chunkA = PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA );
     SW_EXPECT_EQUAL( string( "scene_hub_alpha" ), chunkA );
-    SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, "dev/textures/alpha.dds" ) );
+    SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, "dev/engine/textures/alpha.dds" ) );
     SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, Util::kSceneA ) );
     SW_EXPECT_EQUAL( string( PackSceneChunkPlan::kSharedChunk ), Util::findChunk( *plan, "common/meshes/rock.mesh" ) );
     SW_EXPECT_EQUAL( string( "-" ), Util::findChunk( *plan, "engine/shaders/pbr.hlsl" ) ); // 기동 필수
@@ -127,14 +127,14 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.
     unordered_map<string, string> mapWrong      = mapPlaced;
-    mapWrong["dev/textures/alpha.dds"] = "scene_hub_beta";
+    mapWrong["dev/engine/textures/alpha.dds"]   = "scene_hub_beta";
     mapWrong.erase( "common/meshes/rock.mesh" );
     const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunk );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listIssue.size() ); // 알파의 텍스처, 두 씬의 메시
     SW_EXPECT_EQUAL( string( Util::kSceneA ), listIssue[0]._sceneID );
     SW_EXPECT_EQUAL( string( "common/meshes/rock.mesh" ), listIssue[0]._assetID );
     SW_EXPECT_TRUE( listIssue[0]._chunk.empty() );
-    SW_EXPECT_EQUAL( string( "dev/textures/alpha.dds" ), listIssue[1]._assetID );
+    SW_EXPECT_EQUAL( string( "dev/engine/textures/alpha.dds" ), listIssue[1]._assetID );
     SW_EXPECT_EQUAL( string( "scene_hub_beta" ), listIssue[1]._chunk );
 }
 
@@ -234,7 +234,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_EQUAL( string( "game.scene_hub_alpha.0.pack" ), listPack[1]._fileName );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/maps/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/engine/maps/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
     SW_EXPECT_TRUE( listPack.empty() );
 
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );

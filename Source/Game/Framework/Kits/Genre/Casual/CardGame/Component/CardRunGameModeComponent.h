@@ -3,7 +3,7 @@
  * @brief 카드 게임 키트(`Game_CardGame`)의 덱 빌딩 로그라이트 디렉터 — 갈림길 판(`CardRun`) 하나를 전투(`CardBattle`)와 번갈아 진행합니다.
  * @details 화면은 단계마다 "고를 자리" 한 줄이다: 지도는 갈 노드, 전투는 손패, 보상은 보상 카드, 쉼터는 [회복, 덱의 카드 덜기 …], 제단은 덱의 카드(첫째는 바칠 것, 둘째는 새길 것).
  *          명령은 `confirm(자리)` · `skip()` · `toggleTribute(자리)` 셋이라 클라이언트 뷰(`CardRunViewComponent`)가 단계를 몰라도 된다.
- *          보스를 이기면 `win`, 쓰러지면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/automation/card_game/card_run.scenario.xml`.
+ *          보스를 이기면 `win`, 쓰러지면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/game/automation/card_game/card_run.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

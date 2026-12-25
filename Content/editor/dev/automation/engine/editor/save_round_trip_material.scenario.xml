@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 머티리얼 패널 저장 왕복: 테스트 머티리얼(material_preview/preview_blue.material)의 실행마다 새 사본(scratch/saveroundtripmaterial — <Scratch>)을 연다.
+  고치지 않고 저장해 정규 꼴로 만든 뒤(panel.saveDocument — dirty 와 무관하게 저장) 그 글을 붙잡고(asset.snapshotScratch), 디스크에서 다시 읽어(panel.reloadDocument) 또 저장한다.
+  둘째 저장이 첫 저장과 같은 바이트여야 한다(asset.expectScratchUnchanged) — 다르면 읽기가 저장한 값을 잃거나 바꾼다. 원본은 건드리지 않는다.
+  저장 왕복 틀은 패널마다 같다(save_round_trip_sequencer · save_round_trip_sprite_clip).
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/save_round_trip_material.scenario.xml -unattended
+-->
+<Scenario name="editor.save_round_trip_material" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/saveroundtripmaterial"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus material"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/saveroundtripmaterial/preview_blue.material"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument material"/>
+	<DevCommand line="asset.snapshotScratch scratch/saveroundtripmaterial/preview_blue.material"/>
+	<DevCommand line="panel.reloadDocument material"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument material"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/saveroundtripmaterial/preview_blue.material"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Pass/>
+</Scenario>

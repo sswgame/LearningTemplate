@@ -22,8 +22,8 @@ from verify.golden.golden_review import Region, find_expect_image, make_row, rea
 # numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
 import numpy as np  # noqa: E402
 
-GOLDEN = "fixture/golden/dev/automation/p/game.p.view.sky.dx12.ppm"
-GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/automation/p/game.p.view.sky.dx12.ppm"
+GOLDEN = "fixture/golden/dev/game/automation/p/game.p.view.sky.dx12.ppm"
+GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/game/automation/p/game.p.view.sky.dx12.ppm"
 SCENARIO = """<Scenario name="game.p.view">
   <Steps>
     <ExpectImage golden="ground" file="ground.ppm"/>
@@ -75,15 +75,15 @@ class GoldenReviewTest(unittest.TestCase):
         # 시나리오는 골든 메타의 `scenario` 칸이 정한다(파일 이름 앞머리로 짐작하지 않는다)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "Content_Dev/automation/p").mkdir(parents=True)
-            (root / "Content_Dev/automation/p/view.scenario.xml").write_text(SCENARIO, encoding="utf-8")
+            (root / "Content/game/hub/dev/automation/p").mkdir(parents=True)
+            (root / "Content/game/hub/dev/automation/p/view.scenario.xml").write_text(SCENARIO, encoding="utf-8")
             (root / GOLDEN_PATH).parent.mkdir(parents=True)
             for golden_name in ("sky", "none"):
-                (root / make_meta_path(GOLDEN_PATH.replace(".sky.", f".{golden_name}."))).write_text('{\n    "scenario": "dev/automation/p/view.scenario.xml"\n}\n', encoding="utf-8")
+                (root / make_meta_path(GOLDEN_PATH.replace(".sky.", f".{golden_name}."))).write_text('{\n    "scenario": "dev/game/automation/p/view.scenario.xml"\n}\n', encoding="utf-8")
             source = read_golden_source(root, GOLDEN_PATH)
             self.assertEqual((source.scenario_name, source.expect["region"]), ("game.p.view", "0.25, 0, 0.75 ,0.5"))
-            no_meta = f"{GOLDEN_ROOT}/dev/automation/p/game.p.view.ground.dx12.ppm"
-            for golden_path in (f"{GOLDEN_ROOT}/dev/automation/p/game.p.view.none.dx12.ppm", "Content_Dev/automation/p/golden/game.p.view.sky.dx12.ppm", no_meta):
+            no_meta = f"{GOLDEN_ROOT}/dev/game/automation/p/game.p.view.ground.dx12.ppm"
+            for golden_path in (f"{GOLDEN_ROOT}/dev/game/automation/p/game.p.view.none.dx12.ppm", "Content/game/hub/dev/automation/p/golden/game.p.view.sky.dx12.ppm", no_meta):
                 with self.assertRaises(CommandError, msg=golden_path):
                     read_golden_source(root, golden_path)
 
@@ -93,7 +93,7 @@ class GoldenReviewTest(unittest.TestCase):
         self.assertEqual(to_golden_path(root, GOLDEN_PATH), GOLDEN_PATH)
         self.assertEqual(to_golden_path(root, str(root / GOLDEN_PATH)), GOLDEN_PATH)
         with self.assertRaises(CommandError):
-            to_golden_path(root, "dev/automation/p/golden/game.p.view.sky.dx12.ppm")
+            to_golden_path(root, "dev/game/automation/p/golden/game.p.view.sky.dx12.ppm")
         with tempfile.TemporaryDirectory() as outside, self.assertRaises(CommandError):   # 저장소 밖 절대 경로는 ValueError 트레이스백이 아니라 명령 실패다
             to_golden_path(root, str(Path(outside) / "a.ppm"))
 

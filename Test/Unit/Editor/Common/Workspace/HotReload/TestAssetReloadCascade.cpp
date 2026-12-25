@@ -89,7 +89,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, MaterialRouteInlinesReferences )
     using sw::editor::AssetReferenceUse;
     using sw::editor::EditorAssetTypeRegistry;
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/materials/hub/child.material" )._referenceUse == AssetReferenceUse::InlinedAtLoad );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "dev/textures/albedo.png" )._referenceUse == AssetReferenceUse::ResolvedAtUse );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "dev/engine/textures/albedo.png" )._referenceUse == AssetReferenceUse::ResolvedAtUse );
 }
 
 /**

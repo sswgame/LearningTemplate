@@ -1,7 +1,7 @@
 /**
  * @file DataInheritanceSchemaRegistry.h
  * @brief 손 XML 형식이 부모를 가리킬 수 있게 루트 이름마다 규칙(합치기 스키마 또는 합치기 함수)을 올리는 정적 등록입니다. 팩 쿠커 · 읽기가 루트 이름으로 찾습니다.
- * @details 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 모듈의 정적 등록을 보지 못하므로 Engine 만 쓴다. 게임 · 키트 형식은 `Content/engine/settings/datacataloginheritance.xml` 의 `<Document>` 줄에 적는다.
+ * @details 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 모듈의 정적 등록을 보지 못하므로 Engine 만 쓴다. 게임 · 키트 형식은 `Content/engine/resource/settings/datacataloginheritance.xml` 의 `<Document>` 줄에 적는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
