@@ -1052,7 +1052,8 @@ namespace sw
             _listUnit[static_cast<size_t>( spawned )]._place = place;
         }
 
-        _waveTimer -= kStep;
+        if ( _bWaveHeld == false )
+            _waveTimer -= kStep;
         if ( _waveTimer > 0.0f )
             return;
         _waveTimer += rules._waveTime;
@@ -1126,6 +1127,71 @@ namespace sw
         }
         if ( _stepCount % Internal::kVisionSteps == 0 )
             rebuildVision();
+    }
+
+    bool LaneBattleMatch::holdBots()
+    {
+        if ( _phase != LanePhase::Battle )
+            return false;
+        for ( LaneChampion& champion : _listChampion )
+        {
+            champion._bBot                                           = false;
+            champion._bMoving                                        = false;
+            champion._recall                                         = 0.0f;
+            _listUnit[static_cast<size_t>( champion._unit )]._target = kNoLaneIndex;
+        }
+        _bWaveHeld = true;
+        return true;
+    }
+
+    bool LaneBattleMatch::spawnWave()
+    {
+        if ( _phase != LanePhase::Battle )
+            return false;
+        _waveTimer = 0.0f;
+        return true;
+    }
+
+    bool LaneBattleMatch::placeUnit( int32 unit, const float2& position )
+    {
+        const float32 mapSize = _phase == LanePhase::Battle ? _pCatalog->getRules()._mapSize : 0.0f;
+        const bool    bInside = 0.0f <= position._x && position._x < mapSize && 0.0f <= position._y && position._y < mapSize;
+        if ( bInside == false || isUnitID( unit ) == false )
+            return false;
+        LaneUnit& body = _listUnit[static_cast<size_t>( unit )];
+        if ( body.isAlive() == false || Internal::isBuilding( body._kind ) )
+            return false;
+        body._position = position;
+        body._target   = kNoLaneIndex;
+        if ( body._kind == LaneUnitKind::Champion )
+        {
+            LaneChampion& champion = _listChampion[static_cast<size_t>( body._champion )];
+            champion._destination  = position;
+            champion._bMoving      = false;
+            champion._recall       = 0.0f;
+        }
+        rebuildVision();
+        return true;
+    }
+
+    bool LaneBattleMatch::applyDamage( int32 target, float32 amount, int32 attacker )
+    {
+        const bool bUnits = isUnitID( target ) && isUnitID( attacker );
+        if ( _phase != LanePhase::Battle || bUnits == false )
+            return false;
+        if ( amount <= 0.0f || canDamage( _listUnit[static_cast<size_t>( attacker )]._team, target ) == false )
+            return false;
+        damage( target, amount, attacker );
+        return true;
+    }
+
+    bool LaneBattleMatch::setGold( int32 champion, int32 gold )
+    {
+        const bool bChampion = 0 <= champion && champion < static_cast<int32>( _listChampion.size() );
+        if ( bChampion == false || gold < 0 )
+            return false;
+        _listChampion[static_cast<size_t>( champion )]._gold = static_cast<float32>( gold );
+        return true;
     }
 
     uint64 LaneBattleMatch::computeStateHash() const
