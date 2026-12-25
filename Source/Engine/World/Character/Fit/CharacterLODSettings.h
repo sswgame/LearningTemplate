@@ -20,6 +20,7 @@
 namespace sw
 {
     struct CharacterLODSectionRule;
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
 
     class Mesh;
@@ -62,7 +63,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_characterLODSettings`)입니다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). 부품별 차이는 `CharacterLODSectionRule` 이다. */
-        static const CharacterLODSettings& getDefault();
+        static const CharacterLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
 
     private:
         /** @brief 찾은 루트를 새 값에 읽습니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */

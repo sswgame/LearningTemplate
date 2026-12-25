@@ -19,8 +19,9 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/EditorNaming.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -28,7 +29,7 @@ namespace sw::editor
 {
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return AssetIdentityProjectRules::get().isImportSource( ModelImporter::kImportFolder, path );
+        return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
     void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )

@@ -16,8 +16,9 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -174,7 +175,7 @@ namespace sw::editor
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
-        const AssetIdentityRules& rules    = AssetIdentityProjectRules::get();
+        const AssetIdentityRules& rules    = editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
         bool                      bWritten = true;
         for ( size_t index = 0; bWritten && index < listPending.size(); ++index )
         {

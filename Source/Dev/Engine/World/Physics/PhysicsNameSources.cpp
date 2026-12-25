@@ -9,6 +9,7 @@
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
@@ -37,7 +38,7 @@ namespace sw
                 const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
                 if ( system.isInitialized() )
                     return system.getSettings();
-                return EngineStartupSettings<PhysicsSettings, &PhysicsNameSourcesInternal::loadSettingsFromFile>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<PhysicsSettings, &PhysicsNameSourcesInternal::loadSettingsFromFile>>();
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */

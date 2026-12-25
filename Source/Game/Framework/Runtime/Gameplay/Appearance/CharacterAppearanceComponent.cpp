@@ -13,6 +13,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -2273,7 +2274,7 @@ namespace sw
             return;
         }
         job._bodyPart     = _bodyPart;
-        job._pLODSettings = &CharacterLODSettings::getDefault(); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
+        job._pLODSettings = &CharacterLODSettings::getLoaded( game::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
         _meshBuild        = build;
         if ( bShares )
         {

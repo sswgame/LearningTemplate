@@ -10,6 +10,8 @@
 
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
 namespace sw
@@ -32,7 +34,7 @@ namespace sw
 
             static void collectBusNames( vector<hashed_string>& outListName )
             {
-                PropertyNameSource::collectDefNames( EngineStartupSettings<AudioMixerDef, &AudioBusNameSourcesInternal::loadMixerFromFile>::get()._listBus, outListName );
+                PropertyNameSource::collectDefNames( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<AudioMixerDef, &AudioBusNameSourcesInternal::loadMixerFromFile>>()._listBus, outListName );
             }
         };
     } // namespace

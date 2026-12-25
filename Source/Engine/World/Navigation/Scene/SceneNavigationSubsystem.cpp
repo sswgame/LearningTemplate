@@ -15,6 +15,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -381,7 +382,7 @@ namespace sw
         if ( _bSettingsLoaded == false )
         {
             _bSettingsLoaded = SW_TRUE;
-            _settings        = NavMeshSettings::getDefault(); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
+            _settings        = NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
         }
         return _settings;
     }

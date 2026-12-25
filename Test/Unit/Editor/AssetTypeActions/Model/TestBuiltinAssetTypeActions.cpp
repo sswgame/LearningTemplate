@@ -10,7 +10,8 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
@@ -179,7 +180,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
  */
 SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 {
-    const AssetIdentityRules& rules = AssetIdentityProjectRules::get();
+    const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
     for ( const AssetImportedFolder& imported : rules._listImportedFolder )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.

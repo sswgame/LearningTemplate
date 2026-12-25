@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Material/RenderBlendPreset.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -31,7 +33,8 @@ namespace sw
 
     const RenderBlendPreset* RenderBlendPresetTable::find( string_view name )
     {
-        for ( const RenderBlendPreset& preset : LoadedRenderBlendPresets::get()._listPreset )
+        const RenderBlendPresetTable& table = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<LoadedRenderBlendPresets>();
+        for ( const RenderBlendPreset& preset : table._listPreset )
         {
             if ( preset._name == name )
                 return &preset;

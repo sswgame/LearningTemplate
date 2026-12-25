@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -115,7 +116,7 @@ namespace sw
 
     void MeshLODSubsystem::updateImpostorLOD()
     {
-        const float32 hysteresis = MeshLODSettings::getDefault()._refineHysteresis;
+        const float32 hysteresis = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
         for ( MeshImpostorComponent* const pImpostor : _manager.getComponentRegistry().getAll<MeshImpostorComponent>() )
         {
             MeshComponent* const pComponent = pImpostor->getOwner().getComponent<MeshComponent>();
@@ -185,7 +186,7 @@ namespace sw
         if ( strictLOD >= currentLOD )
             return strictLOD;
         // 고운 쪽으로는 허용 오차가 여유만큼 더 줄어야 간다. 허용을 그만큼 늘려 다시 고른다.
-        const uint32 relaxedLOD = levels.selectLOD( allowedError * ( 1.0f + MeshLODSettings::getDefault()._refineHysteresis ) );
+        const uint32 relaxedLOD = levels.selectLOD( allowedError * ( 1.0f + MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis ) );
         return MathUtil::min( relaxedLOD, currentLOD );
     }
 
@@ -218,7 +219,7 @@ namespace sw
         if ( views.hasViewToMeasure() == false )
             return nullopt;
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 allowed = views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
+        const float32 allowed = views.computeAllowedError( center, radius, MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
         if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
             return allowed;
         return allowed / worldScale;
@@ -264,7 +265,7 @@ namespace sw
         else if ( hasViews() == false )
             text.append( "no-views" );
         else
-            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getDefault()._refineHysteresis );
+            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis );
         return text.toString();
     }
 

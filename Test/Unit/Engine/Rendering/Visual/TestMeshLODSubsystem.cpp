@@ -6,6 +6,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -94,7 +96,7 @@ namespace
 SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 {
     using Internal                  = TestMeshLODSystemInternal;
-    const MeshLODSettings& settings = MeshLODSettings::getDefault();
+    const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
     const LODView          view     = test::LODTestView::make();
     constexpr float32      kDepth   = 30.0f;
     const float3           center{ 0.0f, 0.0f, kDepth - 10.0f };
@@ -218,7 +220,7 @@ SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
     const test::ScopedAssertCapture capture;
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_TRUE( MeshLODSettings::getDefault()._referenceViewHeight >= 1.0f );
+        SW_EXPECT_TRUE( MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._referenceViewHeight >= 1.0f );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
@@ -538,7 +540,7 @@ namespace
         /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p arrCurrent 입니다. */
         static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &arrCurrent )[3] )
         {
-            const float32                                 hysteresis   = MeshLODSettings::getDefault()._refineHysteresis;
+            const float32                                 hysteresis   = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
             const float32                                 arrAllowed[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
             vector<MeshLODSubsystem::SkinBudgetCandidate> listCandidate;
             for ( size_t index = 0; index < SW_COUNT_OF( arrAllowed ); ++index )
@@ -568,7 +570,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
     using Internal                          = TestSkinBudgetInternal;
     const shared_ptr<Mesh> mesh             = TestMeshLODSystemInternal::makeCountedLODMesh();
     const uint32           arrStart[3]      = { 0, 0, 0 };
-    const float32          refineHysteresis = MeshLODSettings::getDefault()._refineHysteresis;
+    const float32          refineHysteresis = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( 0.0f < refineHysteresis && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
     const MeshLODTable levels{ *mesh };
@@ -603,7 +605,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
     const shared_ptr<Mesh> mesh        = TestMeshLODSystemInternal::makeCountedLODMesh();
     const uint32           arrStart[3] = { 0, 0, 0 };
     SW_REQUIRE_NOT_NULL( mesh.get() );
-    SW_REQUIRE_TRUE( MeshLODSettings::getDefault()._refineHysteresis < 0.3f );
+    SW_REQUIRE_TRUE( MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis < 0.3f );
     const MeshLODTable levels{ *mesh };
 
     vector<MeshLODSubsystem::SkinBudgetCandidate> listFirst = Internal::makeCandidates( levels, arrStart );

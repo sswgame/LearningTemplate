@@ -20,6 +20,7 @@
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
@@ -354,13 +355,13 @@ namespace sw::editor
             return false;
         if ( ShaderSourceAsset::isRawSource( lowerPath ) )
             return true;
-        return AssetReferenceFields::getProjectRules().isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
+        return AssetReferenceFields::getLoaded( editor::getSubsystem<EngineDefaultAssetsSubsystem>() ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
     }
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
         using Internal                         = EditorAssetIndexInternal;
-        const vector<string>&       listDomain = AssetReferenceFields::getProjectRules().getDomains();
+        const vector<string>&       listDomain = AssetReferenceFields::getLoaded( editor::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains();
         const string_view           guidPrefix = AssetIndex::kReferencePrefix;
         uint32                      line       = 1;
         size_t                      offset     = 0;

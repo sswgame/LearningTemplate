@@ -4,7 +4,6 @@
 #include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -60,7 +59,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     SW_EXPECT_TRUE( hostCount >= 7u ); // 기본 설정 셋 + 정체성 규칙 · 블렌드 프리셋 · 셰이더 DDC · 경고 목록
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( AssetIdentityProjectRules::get()._listImportedFolder.empty() );
+        SW_EXPECT_FALSE( pDefaultAssets->getIdentityRules()._listImportedFolder.empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

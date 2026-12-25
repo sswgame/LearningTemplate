@@ -11,6 +11,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -1272,7 +1273,7 @@ namespace sw
         {
             if ( ObjectStateSerializerInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& uniqueName = ClientOnlyTypeNames::get();
+            const unordered_set<string>& uniqueName = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
             return ContainerUtil::contains( uniqueName, typeName );
         }
     }
