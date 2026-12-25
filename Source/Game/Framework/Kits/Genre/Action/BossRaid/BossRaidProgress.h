@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "BRPG" };
+        static constexpr StateFormatDesc kStateFormat{ "BRPG" };
 
         /** @brief 진행 파일의 바이트입니다. 깨진 바이트 · 음수 값은 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();

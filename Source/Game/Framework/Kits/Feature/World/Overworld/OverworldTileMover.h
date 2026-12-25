@@ -55,7 +55,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "OPLC" };
+        static constexpr StateFormatDesc kStateFormat{ "OPLC" };
 
         /** @brief 타일 (1,1), 입력 허용으로 시작합니다. */
         OverworldTileMover();

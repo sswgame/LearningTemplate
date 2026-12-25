@@ -37,7 +37,7 @@ namespace sw
     {
         struct FarmVillageGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FVIL" };
+            static constexpr StateFormatDesc kStateFormat{ "FVIL" };
 
             /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
             static int32 computeAbsoluteMinute( const WorldClock& clock )
@@ -201,7 +201,6 @@ namespace sw
     void FarmVillageGameModeComponent::serializeGameState( StateIO& io )
     {
         using Internal = FarmVillageGameModeComponentInternal;
-        // 판이 정확히 같을 때만 읽는다(첫 출시 전이라 옛 판 리더가 없다).
         io.header( Internal::kStateFormat );
         if ( io.isOk() == false )
             return;

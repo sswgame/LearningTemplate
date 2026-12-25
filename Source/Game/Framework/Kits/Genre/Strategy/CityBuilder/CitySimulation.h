@@ -153,7 +153,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CITY", 2 };
+        static constexpr StateFormatDesc kStateFormat{ "CITY" };
 
         /**
          * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CityRules::_currency`)에서 나가고 들어옵니다.

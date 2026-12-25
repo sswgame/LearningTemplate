@@ -13,6 +13,8 @@ namespace sw
     namespace
     {
         static_assert( FormatDesc{ "SWPK" }._tag == ByteOrderCodec::makeFourCC( "SWPK" ), "a format tag is the FourCC of its letters" );
+        static_assert( std::is_constructible_v<FormatDesc, const utf8 ( & )[5], uint32>, "derived data raises its version by number" );
+        static_assert( std::is_constructible_v<StateFormatDesc, const utf8 ( & )[5], uint32> == false, "a state format version is its upgrade step count, never a number" );
     } // namespace
 
     void FormatDesc::write( vector<uint8>& outBytes ) const

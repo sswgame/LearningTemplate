@@ -54,7 +54,7 @@ namespace sw
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            io.header( FormatDesc{ "TGBC" } );
+            io.header( StateFormatDesc{ "TGBC" } );
             io.value( _tickCount );
         }
 
@@ -168,7 +168,7 @@ namespace sw
         }
         void serializeGameState( StateIO& io ) override
         {
-            io.header( FormatDesc{ "TGME" } );
+            io.header( StateFormatDesc{ "TGME" } );
             io.end();
         }
         void updateGame( GameSeconds frameTime ) override { (void)frameTime; }

@@ -26,7 +26,7 @@ namespace sw
     {
         struct MechArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MAGM", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "MAGM" };
 
             static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
             static constexpr float32     kEvenChance   = 0.5f;

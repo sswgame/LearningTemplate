@@ -28,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 7 };
+            static constexpr StateFormatDesc kStateFormat{ "RTMS" };
 
             /** @brief 열린 판의 유닛 · 건물 중 @p predicate 가 참인 수입니다. 판이 열려 있지 않으면 nullopt 입니다. */
             template <typename Predicate>

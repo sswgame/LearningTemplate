@@ -30,9 +30,9 @@ namespace sw
 
         struct HordeSpawnerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "HRDE", 1 };
-            static constexpr float32    kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
-            static constexpr int32      kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
+            static constexpr StateFormatDesc kStateFormat{ "HRDE" };
+            static constexpr float32         kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
+            static constexpr int32           kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
 
             /** @brief 쓰러지지 않고 깨어 있는 감염체가 하나라도 있으면 true 입니다. */
             static bool hasLivingInfected( const GameObjectManager& manager )

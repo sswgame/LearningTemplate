@@ -119,7 +119,7 @@ namespace sw
     {{
         struct {name}GameModeComponentInternal
         {{
-            static constexpr FormatDesc kStateFormat{{ "{format_tag}" }};
+            static constexpr StateFormatDesc kStateFormat{{ "{format_tag}" }};
         }};
     }} // namespace
 

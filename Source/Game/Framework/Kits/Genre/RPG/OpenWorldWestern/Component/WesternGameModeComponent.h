@@ -58,7 +58,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WWDR", 1 }; ///< 1: 가게 상태
+        static constexpr StateFormatDesc kStateFormat{ "WWDR" };
 
         explicit WesternGameModeComponent( GameObject& owner );
         ~WesternGameModeComponent() override;

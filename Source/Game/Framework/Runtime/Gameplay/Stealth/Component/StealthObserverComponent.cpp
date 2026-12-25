@@ -32,12 +32,12 @@ namespace sw
 
         struct StealthObserverComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "STOB" };
-            static constexpr float32    kArrivalDistance  = 0.2f;     ///< 이 안이면 순찰 · 수색 지점에 닿았다
-            static constexpr float32    kGoldenAngle      = 2.39996f; ///< 수색 지점을 마지막 자리 둘레에 고르게 흩는 각(라디안)
-            static constexpr int32      kSearchPointCount = 6;
-            static constexpr float3     kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
-            static constexpr float3     kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
+            static constexpr StateFormatDesc kStateFormat{ "STOB" };
+            static constexpr float32         kArrivalDistance  = 0.2f;     ///< 이 안이면 순찰 · 수색 지점에 닿았다
+            static constexpr float32         kGoldenAngle      = 2.39996f; ///< 수색 지점을 마지막 자리 둘레에 고르게 흩는 각(라디안)
+            static constexpr int32           kSearchPointCount = 6;
+            static constexpr float3          kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
+            static constexpr float3          kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
 
             static void face( SceneComponent& scene, const float3& target )
             {

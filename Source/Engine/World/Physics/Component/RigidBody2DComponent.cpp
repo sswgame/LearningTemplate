@@ -18,7 +18,7 @@ namespace sw
     {
         struct RigidBody2DComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RB2S" };
+            static constexpr StateFormatDesc kStateFormat{ "RB2S" };
             /** @brief 감쇠 기본값입니다(Box2D `b2DefaultBodyDef` 의 기본 감쇠). */
             static constexpr float32 kDefaultDamping = 0.0f;
         };

@@ -29,7 +29,7 @@ namespace sw
     class SW_KIT_API BeastHuntCamp
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "BHCP" };
+        static constexpr StateFormatDesc kStateFormat{ "BHCP" };
 
         /** @brief 진행 파일의 바이트입니다. 음수 횟수 · 시간과 빈 재료 줄은 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();

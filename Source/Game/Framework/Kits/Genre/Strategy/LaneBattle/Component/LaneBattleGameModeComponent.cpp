@@ -16,7 +16,7 @@ namespace sw
     {
         struct LaneBattleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "LANE", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "LANE" };
         };
     } // namespace
 

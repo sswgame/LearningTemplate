@@ -29,7 +29,7 @@ namespace sw
         int32         _deathCount{ 0 };
         int32         _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
 
-        static constexpr FormatDesc kStateFormat{ "RNAC" };
+        static constexpr StateFormatDesc kStateFormat{ "RNAC" };
 
         /** @brief 진행 파일의 바이트입니다(고른 랭크 목록만 싣는다). 깨진 바이트 · 음수 횟수는 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();

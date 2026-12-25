@@ -52,8 +52,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "VLEN" };
-        static constexpr FormatDesc kRoomFormat{ "VLRM" }; ///< 룸 구간(지역이 표에서 빠진 판은 길이로 건너뛴다)
+        static constexpr StateFormatDesc kStateFormat{ "VLEN" };
+        static constexpr StateFormatDesc kRoomFormat{ "VLRM" }; ///< 룸 구간(지역이 표에서 빠진 판은 길이로 건너뛴다)
 
         explicit VelmoraEncounterGameModeComponent( GameObject& owner );
         ~VelmoraEncounterGameModeComponent() override;

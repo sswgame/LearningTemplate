@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    /** @brief 명령 종류입니다. 바이트에 들어가므로 새 종류는 `Count` 앞에만 더하고 `RTSCommand::kFormat` 의 판을 올립니다. */
+    /** @brief 명령 종류입니다. 바이트에 들어가므로 새 종류는 `Count` 앞에만 더합니다. */
     ENUM()
     enum class RTSCommandKind : uint8
     {
@@ -50,8 +50,8 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC", 5 };
-        static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
+        static constexpr StateFormatDesc kFormat{ "RTSC" };
+        static constexpr int32           kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};
         float3            _target{};

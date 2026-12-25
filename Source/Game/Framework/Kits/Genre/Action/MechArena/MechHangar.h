@@ -31,7 +31,7 @@ namespace sw
     class SW_KIT_API MechHangar
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "MHGR" };
+        static constexpr StateFormatDesc kStateFormat{ "MHGR" };
 
         /** @brief 진행 파일의 바이트(개발 점수 · 보유 기체 id · 기체마다 고른 도색)입니다. 트리로 닿을 수 없는 배치는 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();

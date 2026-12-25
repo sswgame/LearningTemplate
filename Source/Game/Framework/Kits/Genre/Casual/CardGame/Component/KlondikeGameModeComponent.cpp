@@ -12,7 +12,7 @@ namespace sw
     {
         struct KlondikeGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KLGM" };
+            static constexpr StateFormatDesc kStateFormat{ "KLGM" };
         };
     } // namespace
 
