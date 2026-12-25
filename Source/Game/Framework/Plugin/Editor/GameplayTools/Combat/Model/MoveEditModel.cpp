@@ -29,7 +29,7 @@ namespace sw::editor
     } // namespace
 
     MoveEditModel::MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, std::move( readInteraction ) }
+        : CatalogDomainEditModel{ stack, MoveCatalog::kAssetType, std::move( readInteraction ) }
         , _catalog{}
         , _listMove{}
     {

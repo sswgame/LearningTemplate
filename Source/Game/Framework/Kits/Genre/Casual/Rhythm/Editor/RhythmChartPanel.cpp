@@ -267,7 +267,7 @@ namespace sw::editor
                                    RhythmChartPanel, &RhythmChartPanel::getValidationState, Simulation );
 
     RhythmChartPanel::RhythmChartPanel()
-        : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "rhythmChart", EditorWidth::columns( kListColumns ) }, RhythmChart::kAssetType )
+        : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "rhythmChart", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack(), SW_DELEGATE_FUNCTION( CatalogDocument::InteractionDelegate, &EditorWidgets::getEditInteraction ) } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
         , _timelineState{}
         , _view{}

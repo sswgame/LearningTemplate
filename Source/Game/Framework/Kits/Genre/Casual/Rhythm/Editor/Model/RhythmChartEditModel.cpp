@@ -43,7 +43,7 @@ namespace sw::editor
     }
 
     RhythmChartEditModel::RhythmChartEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, std::move( readInteraction ) }
+        : CatalogDomainEditModel{ stack, RhythmChart::kAssetType, std::move( readInteraction ) }
         , _chart{}
         , _listNote{}
     {

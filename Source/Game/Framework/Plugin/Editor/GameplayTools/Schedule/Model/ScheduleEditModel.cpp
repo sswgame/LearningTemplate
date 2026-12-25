@@ -64,7 +64,7 @@ namespace sw::editor
     } // namespace
 
     ScheduleEditModel::ScheduleEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, std::move( readInteraction ) }
+        : CatalogDomainEditModel{ stack, ScheduleCatalog::kAssetType, std::move( readInteraction ) }
         , _catalog{}
         , _listOwner{}
         , _listPlace{}

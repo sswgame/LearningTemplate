@@ -15,6 +15,11 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 
+namespace sw
+{
+    struct AssetTypeDesc;
+} // namespace sw
+
 namespace sw::editor
 {
     /**
@@ -39,6 +44,8 @@ namespace sw::editor
          */
         void reportEdit( bool bEdited );
 
+        /** @brief 이 모델이 고치는 에셋 종류입니다. 창이 받을 경로(`AssetRefBase::isPathOfTarget`)와 저장 뒤 검증의 로더가 이 하나에서 온다. */
+        const AssetTypeDesc&      getKind() const { return _kind; }
         const CatalogFileSession& getSession() const { return _session; }
         CatalogFileSession&       editSession() { return _session; }
         const CatalogDocument&    getDocument() const { return _session.getDocument(); }
@@ -48,9 +55,11 @@ namespace sw::editor
     protected:
         /**
          * @brief 문서의 되돌리기를 @p stack(창의 문서 스택, 테스트는 자기 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param kind 고치는 에셋 종류입니다(파생의 런타임 형식 `X::kAssetType` — 프로그램이 끝날 때까지 사는 상수). 연 파일의 종류는 경로로 가리지 않고 이것으로 정한다:
+         *             접미사로만 가르는 종류(채보)와 팩 매니페스트가 선언하는 종류(카트 코스)의 사본은 경로로 종류를 알 수 없어 저장 뒤 검증이 서지 않는다.
          * @param readInteraction 끄는 칸의 편집을 한 단계로 묶을 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다. 묶지 않으면 편집마다 한 단계다.
          */
-        CatalogDomainEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction );
+        CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction );
         ~CatalogDomainEditModel();
 
         /**
@@ -88,8 +97,9 @@ namespace sw::editor
         [[nodiscard]] bool readWithLoader( string_view text, vector<string>& outListWarning );
 
     private:
-        CatalogFileSession _session;
-        uint32             _loaderWarningCount; ///< 지금 원문을 읽으며 로더가 남긴 경고 수. 편집이 이보다 많은 경고를 낳으면 넣지 않는다
-        uint8              _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
+        CatalogFileSession   _session;
+        const AssetTypeDesc& _kind;               ///< 고치는 에셋 종류(`getKind`)
+        uint32               _loaderWarningCount; ///< 지금 원문을 읽으며 로더가 남긴 경고 수. 편집이 이보다 많은 경고를 낳으면 넣지 않는다
+        uint8                _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
     };
 } // namespace sw::editor

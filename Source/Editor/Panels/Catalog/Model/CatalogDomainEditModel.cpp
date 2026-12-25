@@ -7,6 +7,8 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+
 namespace sw::editor
 {
     namespace
@@ -18,8 +20,9 @@ namespace sw::editor
         }
     } // namespace
 
-    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
+    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction )
         : _session{ stack, nullptr, std::move( readInteraction ) }
+        , _kind{ kind }
         , _loaderWarningCount{ 0 }
         , _bRuntimeLoaded{ SW_FALSE }
     {
@@ -32,14 +35,17 @@ namespace sw::editor
     ToolAssetLoadResult CatalogDomainEditModel::loadDocument( string_view path )
     {
         const ToolAssetLoadResult result = _session.loadDocument( path );
-        if ( result != ToolAssetLoadResult::Malformed )
-            rebuild();
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
+        // 세션은 종류를 경로로 가린다(경로 규칙 · 팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 경로로 가릴 수 없는 사본도 같은 로더로 검증한다.
+        _session.setKindLabel( _kind._name );
+        rebuild();
         return result;
     }
 
     bool CatalogDomainEditModel::load( string_view text )
     {
-        _session.open( {}, text );
+        _session.open( _kind._name, text );
         rebuild();
         return isRuntimeLoaded();
     }

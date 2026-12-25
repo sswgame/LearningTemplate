@@ -14,11 +14,6 @@
 
 #include "Editor/Panels/Catalog/CatalogPanelBase.h"
 
-namespace sw
-{
-    struct AssetTypeDesc;
-} // namespace sw
-
 namespace sw::editor
 {
     class CatalogDomainEditModel;
@@ -33,11 +28,8 @@ namespace sw::editor
         CatalogValidationState getValidationState() const final;
 
     protected:
-        /**
-         * @param desc 틀 설정입니다(처음 크기 · 표식 앞말 · 목록 폭).
-         * @param kind 이 창이 여는 에셋 종류입니다(접미사 · 경로 규칙으로 가른다, `AssetRefBase::isPathOfTarget`). 종류 서술은 프로그램이 끝날 때까지 사는 상수다.
-         */
-        CatalogDomainPanel( const CatalogPanelDesc& desc, const AssetTypeDesc& kind );
+        /** @param desc 틀 설정입니다(처음 크기 · 표식 앞말 · 목록 폭). 이 창이 여는 에셋 종류는 편집 모델의 것이다(`CatalogDomainEditModel::getKind`). */
+        explicit CatalogDomainPanel( const CatalogPanelDesc& desc );
 
         /** @brief 파생이 든 편집 모델입니다. 모델은 `getDocumentCommandStack()` 으로 만들어 편집이 이 창의 문서 스택에 오른다. */
         virtual CatalogDomainEditModel&       editDomainModel()      = 0;
@@ -70,7 +62,6 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument( string_view path ) final;
 
     private:
-        const AssetTypeDesc& _kind;
-        const utf8*          _pMarkPrefix;
+        const utf8* _pMarkPrefix;
     };
 } // namespace sw::editor

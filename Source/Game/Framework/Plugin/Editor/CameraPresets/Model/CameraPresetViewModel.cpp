@@ -43,7 +43,7 @@ namespace sw::editor
     } // namespace
 
     CameraPresetViewModel::CameraPresetViewModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, std::move( readInteraction ) }
+        : CatalogDomainEditModel{ stack, CameraPresetCatalog::kAssetType, std::move( readInteraction ) }
         , _catalog{}
         , _listPresetElement{}
         , _selectedIndex{}

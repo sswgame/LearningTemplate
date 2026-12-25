@@ -113,7 +113,9 @@ namespace sw::editor
         /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. */
         void open( string_view kindLabel, string_view text );
 
-        const string&          getKindLabel() const { return _kindLabel; }
+        const string& getKindLabel() const { return _kindLabel; }
+        /** @brief 열린 파일의 종류를 @p kindLabel(등록된 종류 이름)로 정합니다. 종류가 정해진 편집 모델(`CatalogDomainEditModel`)이 경로로 가린 값 대신 자기 종류를 적는다. */
+        void                   setKindLabel( string_view kindLabel ) { _kindLabel = string( kindLabel ); }
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
         void                   setStatus( string_view status ) { _status = string( status ); }

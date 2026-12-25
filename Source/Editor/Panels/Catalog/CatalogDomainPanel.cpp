@@ -12,9 +12,8 @@
 
 namespace sw::editor
 {
-    CatalogDomainPanel::CatalogDomainPanel( const CatalogPanelDesc& desc, const AssetTypeDesc& kind )
+    CatalogDomainPanel::CatalogDomainPanel( const CatalogPanelDesc& desc )
         : CatalogPanelBase( desc )
-        , _kind{ kind }
         , _pMarkPrefix{ desc._pMarkPrefix }
     {
     }
@@ -54,7 +53,7 @@ namespace sw::editor
 
     bool CatalogDomainPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return AssetRefBase::isPathOfTarget( assetPath, _kind );
+        return AssetRefBase::isPathOfTarget( assetPath, getDomainModel().getKind() );
     }
 
     const CatalogDocument& CatalogDomainPanel::getCatalogDocument() const
