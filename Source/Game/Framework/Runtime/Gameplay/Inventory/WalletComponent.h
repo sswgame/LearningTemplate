@@ -60,8 +60,8 @@ namespace sw
         [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, GameObject& object );
 
     private:
-        PROPERTY( DefaultName, Category = "Wallet", DisplayName = "Currency", Tooltip = "Currency the player pays costs and receives rewards in when the cost or reward names none" )
-        hashed_string _currency{ "Gold" };
+        PROPERTY( Required, Category = "Wallet", DisplayName = "Currency", Tooltip = "Currency the player pays costs and receives rewards in when the cost or reward names none" )
+        hashed_string _currency{};
         PROPERTY( RuntimeState )
         Wallet _wallet{};
         PROPERTY( CustomState )

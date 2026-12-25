@@ -415,7 +415,7 @@
 						<_proficiencyCurve _base="10" _exponent="0" _linear="0" _maxLevel="5" />
 					</CharacterGrowthComponent>
 					<SkillTreeComponent _localID="7306141945205823118" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
-					<WalletComponent _localID="7306141945205823119" />
+					<WalletComponent _localID="7306141945205823119" _currency="Gold" />
 					<TrainingComponent _localID="7306141945205823120" _recoveryPerSecond="1" _bRepeat="false">
 						<_listDrill>
 							<TrainingDrillDef _id="spar" _duration="0.5" _cost="0" _fatigue="10" _trialDummy="PracticeDummy" _trialCombo="2" _bPromote="true" />

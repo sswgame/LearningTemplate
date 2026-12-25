@@ -43,6 +43,7 @@ namespace
             GameObject* const pHero = _manager.createGameObject( hashed_string( "Hero" ) );
             _pTraining              = pHero->addComponent<TrainingComponent>();
             _pWallet                = pHero->addComponent<WalletComponent>();
+            test::ReflectedFieldRead::edit<hashed_string>( *_pWallet, "_currency" ) = hashed_string( "Gold" );
             _pWallet->getWallet().setBalance( _pWallet->getCurrency(), 100 );
             _manager.beginPlay();
         }

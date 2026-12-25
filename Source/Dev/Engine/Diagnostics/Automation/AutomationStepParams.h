@@ -352,7 +352,10 @@ namespace sw
         uint32 _frames{ 1 }; ///< 의도 목록을 이 수만큼 한 번에 만든다. 상한(60 Hz 로 10 분)이 없으면 오타가 수백 GB 할당으로 멈춘다
     };
 
-    /** @brief 판정이 백엔드에 달릴 수 있는 에디터 단계(캡처 · 자체 테스트)의 칸입니다 — 적으면 백엔드 나누기가 모든 백엔드에서 그 시나리오를 돕니다(`AutomationPerBackend`). 패널 · 글자만 찍은 캡처는 적지 않는다. */
+    /**
+     * @brief 판정이 백엔드에 달릴 수 있는 에디터 단계의 칸입니다 — true 면 백엔드 나누기가 모든 백엔드에서 그 시나리오를 돕니다(`AutomationPerBackend`).
+     * @details 패널 · 글자만 찍은 캡처는 적지 않는다. 자체 테스트(`EditorSelfTestParams`)는 같은 이름의 필수 칸을 따로 갖는다.
+     */
     REFLECT()
     struct SW_DEV_ENGINE_API AutomationEveryBackendParams
     {

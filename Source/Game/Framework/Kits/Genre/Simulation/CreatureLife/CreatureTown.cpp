@@ -90,14 +90,8 @@ namespace sw
         }
         for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
         {
-            const hashed_string factionID = CreatureTownInternal::makeFactionID( species._id );
-            for ( const utf8* pActivityID : { BondRules::kTalkActivity, BondRules::kGiftActivity, BondRules::kRequestActivity } )
-            {
-                if ( reputation.canPerform( factionID, hashed_string( pActivityID ), clock.getDay() ) != BondResult::UnknownActivity )
-                    continue;
-                SW_LOG_ERROR_ID( "CreatureTown.FriendshipActivityMissing", "[CreatureTown] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), pActivityID );
+            if ( reputation.hasRequiredActivities( CreatureTownInternal::makeFactionID( species._id ), { BondRules::kTalkActivity, BondRules::kGiftActivity, BondRules::kRequestActivity } ) == false )
                 return nullopt;
-            }
         }
         return CreatureTown{ catalog, reputation, questLog, clock, width, height };
     }

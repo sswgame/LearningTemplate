@@ -163,7 +163,7 @@ namespace sw
             static bool isEvaluatedPerBackend( const AutomationStep& step )
             {
                 const expected<AutomationEveryBackendParams> every = step.readPart<AutomationEveryBackendParams>();
-                if ( every.has_value() == false || every->_bEveryBackend.has_value() ) // 틀린 값도 적은 것이다
+                if ( every.has_value() == false || every->_bEveryBackend.value_or( false ) ) // 읽지 못한 값은 모든 백엔드로 본다
                     return true;
                 const AutomationStepRegistration* const pStep = AutomationStepRegistry::find( step._kind );
                 if ( pStep != nullptr && pStep->_bBackendEvaluation )

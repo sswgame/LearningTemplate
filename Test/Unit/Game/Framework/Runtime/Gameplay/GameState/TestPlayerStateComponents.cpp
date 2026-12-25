@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPlayerStateComponents )
 
@@ -267,7 +268,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" />" ) );
+    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" _currency=\"Gold\" />" ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Cells" };
@@ -384,8 +385,10 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     GameObject* pLantern = addChild( *find( "Cart" ), "Lantern" );
     parts.registerNestedPart( pWheel->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/wheel.prefab.xml", "#00000000000000aa", 0 );
     parts.registerNestedPart( pLantern->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/lantern.prefab.xml", "#00000000000000bb", 0 );
-    SW_REQUIRE_NOT_NULL( pWheel->addComponent<WalletComponent>() );
-    pWheel->getComponent<WalletComponent>()->getWallet().add( hashed_string( "Gold" ), 70 );
+    WalletComponent* const pWheelWallet = pWheel->addComponent<WalletComponent>();
+    SW_REQUIRE_NOT_NULL( pWheelWallet );
+    test::ReflectedFieldRead::edit<hashed_string>( *pWheelWallet, "_currency" ) = hashed_string( "Gold" ); // 필수 칸이다 — 비운 채 저장하면 다시 읽지 못한다
+    pWheelWallet->getWallet().add( hashed_string( "Gold" ), 70 );
     (void)addChild( *pWheel, "Flag" );
     objects.destroyGameObject( pLantern );
     objects.processDeferredDestruction();

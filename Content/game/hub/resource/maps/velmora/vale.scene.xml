@@ -115,7 +115,7 @@
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
-					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" />
+					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
 					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
 					<HubServerBagComponent _localID="6208417593021874426" _componentName="HubServerBagComponent" _bActive="true" />
@@ -178,7 +178,7 @@
 					                             _hitHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b60"
 					                             _metalHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b61"
 					                             _woodHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b62"
-					                             _workbenchPosition="-6,11"
+					                             _workbenchPosition="-6,11" _workbenchStation="Workbench"
 					                             _leverPosition="8,10"
 					                             _leverFlag="velmora.hero.lever"
 					                             _barrelName="Barrel"

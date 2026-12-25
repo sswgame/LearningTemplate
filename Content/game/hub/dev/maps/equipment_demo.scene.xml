@@ -27,7 +27,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
 					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="8" _bagMaxWeight="50" _pickupPrefab="guid:035aa9cc6dce4590b4c25dd89d9d9e67" />
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
-					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" />
+					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<HubServerBagComponent _localID="6208417593021874411" _componentName="HubServerBagComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>

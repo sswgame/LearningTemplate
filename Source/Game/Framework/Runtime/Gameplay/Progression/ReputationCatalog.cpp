@@ -33,6 +33,11 @@ namespace sw
         {
             static constexpr int32 kUnknownMin = 0;
             static constexpr int32 kUnknownMax = 1000;
+
+            static void logActivityMissing( const hashed_string& factionID, const hashed_string& activityID )
+            {
+                SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
+            }
         };
     } // namespace
 
@@ -192,8 +197,21 @@ namespace sw
     {
         const BondResult result = perform( factionID, activityID, day, giftItemID );
         if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
-            SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
+            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
         return result;
+    }
+
+    bool ReputationState::hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const
+    {
+        for ( const utf8* pActivityID : listActivityID )
+        {
+            const hashed_string activityID{ pActivityID };
+            if ( canPerform( factionID, activityID, 0 ) != BondResult::UnknownActivity )
+                continue; // 활동이 있는지만 본다 — 횟수 상한은 상관없다
+            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
+            return false;
+        }
+        return true;
     }
 
     void ReputationState::advanceDay()

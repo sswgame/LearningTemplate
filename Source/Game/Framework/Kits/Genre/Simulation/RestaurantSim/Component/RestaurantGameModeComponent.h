@@ -160,8 +160,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌린 새 식당을 짓습니다(직원은 고용하지 않는다). */
-        [[nodiscard]] RestaurantSimulation        makeSimulation();
+        /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌리고 @p currency 로 사고파는 새 식당을 짓습니다(직원은 고용하지 않는다). */
+        [[nodiscard]] RestaurantSimulation        makeSimulation( const hashed_string& currency );
         [[nodiscard]] RestaurantSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         [[nodiscard]] const RestaurantSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 @p dishIndex 번째 요리를 만드는 스테이션입니다. 없는 요리이거나 아무 데서나 만드는 요리면 비어 있습니다. */

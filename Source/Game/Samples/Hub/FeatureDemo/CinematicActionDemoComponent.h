@@ -146,8 +146,8 @@ namespace sw
         hashed_string _barrelName{};
         PROPERTY( Category = "Actors", DisplayName = "Camera" )
         hashed_string _cameraName{};
-        PROPERTY( DefaultName, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
-        hashed_string _workbenchStation{ "Workbench" };
+        PROPERTY( Required, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
+        hashed_string _workbenchStation{};
         PROPERTY( DefaultName, Category = "Camera", DisplayName = "Follow Preset", Tooltip = "Camera preset (*.cameras.xml) while playing" )
         hashed_string _followPreset{ "follow" };
         PROPERTY( DefaultName, Category = "Camera", DisplayName = "Finisher Preset", Tooltip = "Camera preset shown during a finisher" )

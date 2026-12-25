@@ -180,6 +180,15 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ReadButListsNo", "[Village] %# was read but lists no villager - the villagers stay home", _scheduleDataPath.c_str() );
             return false;
         }
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+        {
+            for ( const NPCScheduleDef& npc : _pCatalog->getNPCs() )
+            {
+                if ( pReputation->requireReputation().hasRequiredActivities( npc._id, { BondRules::kTalkActivity, BondRules::kGiftActivity } ) == false )
+                    return false; // 선물은 `FarmLifeGameModeComponent` 가 같은 주민에게 한다
+            }
+        }
         if ( rebuildNavGrid() == false )
             return false;
         const WorldClock& clock = pState->getClock();

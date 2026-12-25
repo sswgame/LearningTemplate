@@ -65,6 +65,12 @@ SW_TEST_CASE( BondTest, RequiredActivityMissingFromTheDataIsAnError )
         SW_EXPECT_LOG( "Reputation.ActivityMissing" );
         SW_EXPECT_TRUE( state.performRequired( kFriend, BondRules::kPetActivity, 0 ) == BondResult::UnknownActivity );
     }
+    // 판을 시작할 때 묻는 검사는 하나라도 없으면 거절한다
+    SW_EXPECT_TRUE( state.hasRequiredActivities( kFriend, { BondRules::kTalkActivity, BondRules::kGiftActivity } ) );
+    {
+        SW_EXPECT_LOG( "Reputation.ActivityMissing" );
+        SW_EXPECT_FALSE( state.hasRequiredActivities( kFriend, { BondRules::kTalkActivity, BondRules::kPetActivity } ) );
+    }
     ReputationState open{ ReputationCatalog::getEmpty() };
     SW_EXPECT_TRUE( open.performRequired( kFriend, BondRules::kTalkActivity, 0 ) == BondResult::UnknownActivity );
 }

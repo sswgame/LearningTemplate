@@ -19,7 +19,7 @@ namespace sw
 {
     class AssetID;
 
-    /** @class PhysicsSubsystem@brief 물리 서비스입니다. 파일 머리말 참고. */
+    /** @class PhysicsSubsystem @brief 물리 서비스입니다. 파일 머리말 참고. */
     class SW_API PhysicsSubsystem : public Subsystem
     {
     public:
