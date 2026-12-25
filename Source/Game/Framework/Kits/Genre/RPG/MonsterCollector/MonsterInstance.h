@@ -88,6 +88,8 @@ namespace sw
         int32 getStat( MonsterStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool  isFainted() const { return _hp <= 0; }
         int32 countMoves() const;
+        /** @brief PP 가 남은 기술이 하나라도 있으면 true 입니다. 없으면 기술 명령이 발버둥이 됩니다(`MonsterBattleRules::makeStruggleMove`). */
+        bool hasUsableMove() const;
         /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
         int32 getEvTotal() const;
         /** @brief 이 기술을 가진 슬롯을 반환합니다. 없으면 비어 있습니다. */
@@ -137,8 +139,8 @@ namespace sw
          * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
-        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). shortcut: 슬롯이 차 있으면 그 기술은 버린다, 잊을 칸을 묻는 흐름(`submitReplaceMove`)을 진화에도 열 때 올린다 */
-        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
+        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outListEvent 에 더합니다. */
+        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
         static void restore( MonsterInstance& inoutMonster );
 

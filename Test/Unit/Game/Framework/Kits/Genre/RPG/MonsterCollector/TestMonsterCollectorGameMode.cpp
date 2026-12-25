@@ -326,7 +326,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ReplaceMoveForgetsTheChosenSlot )
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) ); // 기다리는 기술이 없다
 
-    sw::test::ReflectedFieldRead::edit<hashed_string>( *fixture._pGameMode, "_pendingMove" ) = hashed_string( "m5" );
+    sw::test::ReflectedFieldRead::edit<vector<MonsterPendingMove>>( *fixture._pGameMode, "_listPendingMove" ).push_back( MonsterPendingMove{ hashed_string( "m5" ), 0 } );
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( MonsterInstance::kMoveSlotCount ) ); // 슬롯 밖은 거절하고 기다림은 그대로다
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
@@ -335,6 +335,85 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ReplaceMoveForgetsTheChosenSlot )
     SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[1]._moveID == hashed_string( "m2" ) );
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 결함: 한 레벨에 기술 둘이 막히면 앞의 것을 잃었다. 막힌 순서대로 둘 다 묻고, 앞의 것을 버리면 다음 것이 온다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, TwoBlockedMovesBothWait )
+{
+    // 레벨 10 에서 경험치 24 로는 오르지 않으므로 상대의 경험치를 키워 11 로 올린다(56 → 1000: 1000 × 3 / 7 = 428, 11³ = 1331).
+    constexpr const utf8* kTwoBlockedXML = R"(<MonsterCollectorCatalog>
+  <Move id="m1" name="M1" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m2" name="M2" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m3" name="M3" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m4" name="M4" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m5" name="M5" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m6" name="M6" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="m1"/><Learn level="2" move="m2"/><Learn level="3" move="m3"/><Learn level="4" move="m4"/><Learn level="11" move="m5"/><Learn level="11" move="m6"/></Species>
+  <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="1000"><Learn level="1" move="m1"/></Species>
+  <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
+</MonsterCollectorCatalog>)";
+
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "", "", kTwoBlockedXML ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    fixture.walkToEncounter();
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
+    SW_REQUIRE_EQUAL( 11, fixture._pGameMode->findLead()->_level );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitReplaceMove( 0 ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[0]._moveID == hashed_string( "m5" ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->hasPendingMove() );
+    SW_EXPECT_TRUE( fixture._pGameMode->submitSkipMove() );
+    SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
+    SW_EXPECT_FALSE( fixture._pGameMode->findLead()->findMoveSlot( hashed_string( "m6" ) ).has_value() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitSkipMove() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 결함: 교환하면 지닌 물건이 사라졌다(가방도 떼는 명령도 없다). 받은 개체가 이어 든다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, TradeKeepsTheHeldItem )
+{
+    constexpr const utf8* kHeldItemXML = R"(<MonsterCollectorCatalog>
+  <Move id="leafslap" name="Leaf Slap" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
+  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="leafslap"/></Species>
+  <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56"><Learn level="1" move="leafslap"/></Species>
+  <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
+</MonsterCollectorCatalog>)";
+
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _tradePosition=\"0,0\" _tradeWant=\"fernling\" _tradeGive=\"glintbug\" ",
+                                         "<_listHeldItem><item>berry</item></_listHeldItem>", kHeldItemXML ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitGiveItem() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitTrade() );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "glintbug" ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_heldItemID == hashed_string( "berry" ) );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 결함: 쓰러진 자리를 채운 교체의 알림이 다음 라운드까지 밀렸다. 교체한 그 명령이 소리를 낸다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, FaintedSwitchReportsRightAway )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_trainerPosition=\"0,0\" _trainerLevel=\"60\" ", "<_listTrainerFoe><item>amberwing</item></_listTrainerFoe>" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    vector<MonsterInstance>& listParty = const_cast<MonsterStorage&>( fixture._pGameMode->getStorage() ).getParty();
+    listParty.push_back( listParty.front() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->isAwaitingSwitch() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitSwitch( 1 ) );
+    const vector<MonsterBattleEvent>& listEvent = test::ReflectedFieldRead::readReference<vector<MonsterBattleEvent>>( *fixture._pGameMode, "_listBattleEvent" );
+    SW_REQUIRE_EQUAL( 1u, listEvent.size() );
+    SW_EXPECT_EQUAL( MonsterBattleEvent::Kind::Switched, listEvent.front()._kind );
     fixture._manager.endPlay();
 }
 
