@@ -188,6 +188,20 @@ namespace sw::editor
         return commitEdit( CatalogXMLText::removeAttribute( _session.getDocument().getText(), *pElement, name ) );
     }
 
+    bool CatalogDomainEditModel::setText( int32 element, string_view name, string_view value )
+    {
+        const CatalogXMLElement* pElement = findElement( element );
+        if ( pElement == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        if ( pElement->getAttributeValue( name ) == value )
+            return false;
+        if ( value.empty() )
+            return removeAttribute( element, name );
+        return setAttributes( element, {
+                                           CatalogXMLNewAttribute{ string( name ), string( value ) }
+        } );
+    }
+
     bool CatalogDomainEditModel::addElement( int32 parent, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
     {
         const CatalogXMLElement* pParent = findElement( parent );

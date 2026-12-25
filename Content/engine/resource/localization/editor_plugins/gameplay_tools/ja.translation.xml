@@ -251,6 +251,21 @@
 		<entry key="EdScheduleCatalog.Places" text="場所" sourceHash="00f7e86dc3ff339d" />
 		<entry key="EdScheduleCatalog.RemoveBlock" text="ブロックを削除" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSkillTree.AddRequirement" text="前提を追加..." sourceHash="e0525355e0d4de68" />
+		<entry key="EdSkillTree.AddRequirementHint"
+		       text="リストかグラフで前提スキルをクリックしてください。このスキルをクリックするとやめます。"
+		       sourceHash="7feb628957f4de31" />
+		<entry key="EdSkillTree.AddSkill" text="スキルを追加" sourceHash="df50aeeff4f85851" />
+		<entry key="EdSkillTree.NoFileHint"
+		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。"
+		       sourceHash="0055984cd579c448" />
+		<entry key="EdSkillTree.NoRequirementHint"
+		       text="このスキルに前提はありません。"
+		       sourceHash="0e90aecccb8e71c7" />
+		<entry key="EdSkillTree.PickSkillHint"
+		       text="リストかグラフのスキルをクリックすると編集できます。"
+		       sourceHash="8125936b19e6804b" />
+		<entry key="EdSkillTree.Requirements" text="前提スキル" sourceHash="b5f486d606728940" />
 		<entry key="EdUndo.ZoneOverrideParam" text="ゾーンパラメーターを上書き" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="ゾーンモジュールを元に戻す" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="ゾーンパラメーターを元に戻す" sourceHash="ee424136ab42d00c" />

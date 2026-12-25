@@ -11963,6 +11963,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Skill Tree Editor" source="Skill Tree Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Snap selected objects onto the ground plane"
 		       source="Snap selected objects onto the ground plane"
 		       context="Editor command palette detail">

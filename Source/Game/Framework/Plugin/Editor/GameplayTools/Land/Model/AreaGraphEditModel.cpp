@@ -146,18 +146,6 @@ namespace sw::editor
         return listAttribute.empty() == false && setAttributes( row._element, listAttribute );
     }
 
-    bool AreaGraphEditModel::setText( int32 element, string_view name, string_view value )
-    {
-        const CatalogXMLElement& row = getDocument().getParsed().getElement( element );
-        if ( row.getAttributeValue( name ) == value )
-            return false;
-        if ( value.empty() )
-            return removeAttribute( element, name );
-        return setAttributes( element, {
-                                           CatalogXMLNewAttribute{ string( name ), string( value ) }
-        } );
-    }
-
     bool AreaGraphEditModel::setAreaName( uint32 area, string_view name )
     {
         return area < _listArea.size() && setText( _listArea[area]._element, AreaGraphEditModelInternal::kNameAttribute, name );

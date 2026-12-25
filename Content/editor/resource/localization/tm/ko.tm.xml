@@ -2479,6 +2479,7 @@
 		<entry source="Skeleton to check and paint this mask against. It is not saved in the graph."
 		       text="이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다." />
 		<entry source="Skeleton view" text="스켈레톤 보기" />
+		<entry source="Skill Tree Editor" text="스킬 트리 편집기" />
 		<entry source="Skip build" text="빌드 건너뛰기" />
 		<entry source="Skip configure and build, and stage this editor's Bin"
 		       text="구성 · 빌드를 건너뛰고 이 에디터의 Bin 을 스테이징합니다" />

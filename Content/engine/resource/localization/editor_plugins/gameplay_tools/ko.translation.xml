@@ -245,6 +245,21 @@
 		<entry key="EdScheduleCatalog.Places" text="장소" sourceHash="00f7e86dc3ff339d" />
 		<entry key="EdScheduleCatalog.RemoveBlock" text="칸 빼기" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSkillTree.AddRequirement" text="선행 더하기..." sourceHash="e0525355e0d4de68" />
+		<entry key="EdSkillTree.AddRequirementHint"
+		       text="목록이나 그래프에서 선행 스킬을 누르세요. 이 스킬을 다시 누르면 그만둡니다."
+		       sourceHash="7feb628957f4de31" />
+		<entry key="EdSkillTree.AddSkill" text="스킬 더하기" sourceHash="df50aeeff4f85851" />
+		<entry key="EdSkillTree.NoFileHint"
+		       text="Open... 으로 스킬 트리 파일(*.skilltrees.xml)을 열면 스킬과 선행을 고칠 수 있습니다."
+		       sourceHash="0055984cd579c448" />
+		<entry key="EdSkillTree.NoRequirementHint"
+		       text="이 스킬에는 선행이 없습니다."
+		       sourceHash="0e90aecccb8e71c7" />
+		<entry key="EdSkillTree.PickSkillHint"
+		       text="목록이나 그래프에서 스킬을 누르면 고칠 수 있습니다."
+		       sourceHash="8125936b19e6804b" />
+		<entry key="EdSkillTree.Requirements" text="선행 스킬" sourceHash="b5f486d606728940" />
 		<entry key="EdUndo.ZoneOverrideParam" text="지역 매개변수 덮어쓰기" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="지역 모듈 되돌리기" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="지역 매개변수 되돌리기" sourceHash="ee424136ab42d00c" />

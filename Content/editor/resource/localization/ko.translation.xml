@@ -4420,6 +4420,7 @@
 		<entry key="Show the asset in the Content Browser"
 		       text="콘텐츠 브라우저에서 에셋을 보입니다"
 		       sourceHash="9b4535ef179707c8" />
+		<entry key="Skill Tree Editor" text="스킬 트리 편집기" sourceHash="39b290b8e2590e2b" />
 		<entry key="Snap selected objects onto the ground plane"
 		       text="선택한 오브젝트를 바닥 평면에 붙입니다"
 		       sourceHash="2381d6ed11c97f3e" />

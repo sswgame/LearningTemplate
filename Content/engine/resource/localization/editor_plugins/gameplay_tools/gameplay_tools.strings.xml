@@ -763,6 +763,43 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdSkillTree.AddRequirement" source="Add prerequisite...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddRequirementHint"
+		       source="Click the prerequisite skill in the list or the graph. Click this skill to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddSkill" source="Add skill">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoFileHint"
+		       source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoRequirementHint" source="This skill has no prerequisite.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.PickSkillHint" source="Click a skill in the list or the graph to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.Requirements" source="Prerequisites">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdUndo.ZoneOverrideParam" source="Override zone parameter">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>

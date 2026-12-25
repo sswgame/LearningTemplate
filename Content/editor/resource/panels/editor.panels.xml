@@ -69,6 +69,7 @@
 		<EditorPanelTitles _title="Rig Debug" _label="Rig Debug" _icon="Rig" />
 		<EditorPanelTitles _title="Scene" _label="Scene" _icon="Scene" />
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
+		<EditorPanelTitles _title="Skill Tree Editor" _label="Skill Tree Editor" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" _icon="Flask" />

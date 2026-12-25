@@ -103,6 +103,8 @@ namespace sw::editor
         [[nodiscard]] bool editElements( const vector<CatalogElementAttribute>& listAttribute, vector<int32> listRemovedElement );
         /** @brief 원소 @p element 의 속성 @p name 을 뺍니다(로더가 기본값으로 읽는다). */
         [[nodiscard]] bool removeAttribute( int32 element, string_view name );
+        /** @brief 원소 @p element 의 글 속성 @p name 을 적습니다. 빈 글이면 속성을 빼고(로더가 기본값으로 읽는다), 지금 값과 같으면 단계를 남기지 않고 false 입니다. */
+        [[nodiscard]] bool setText( int32 element, string_view name, string_view value );
         /** @brief @p parent 의 마지막 자식으로 `<name …/>` 를 더합니다. */
         [[nodiscard]] bool addElement( int32 parent, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute );
         /** @brief 원소 @p element 를 자식째 뺍니다. */

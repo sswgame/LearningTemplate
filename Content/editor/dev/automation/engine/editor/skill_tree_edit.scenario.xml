@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 스킬 트리 편집 창(Game_EditorPlugin_GameplayTools 의 skill_tree): 테스트 스킬 트리(skill_tree_edit/skills.skilltrees.xml — 트리 둘, 앞 트리는 스킬 셋)의 실행마다 새 사본(scratch/skilltreeedit)을 연다.
+  ① 앞 트리의 스킬 셋이 노드로 그려진다(Editor.GraphNodeCount). power 를 고르면 선행 하나 · 깊이 1 이다(Editor.SkillTreeRequirementCount · Editor.SkillTreeDepth).
+  ② 스킬 더하기 → 넷이 되고 새 스킬은 깊이 0 이다. "Add prerequisite…" 뒤에 목록의 power 를 누르면 이어져 깊이 2 가 된다. Undo 단추로 0, Redo 단추로 다시 2.
+  ③ 최대 랭크를 4 로 친다(Editor.SkillTreeMaxRank).
+  ④ basic 을 빼면 power 의 선행도 함께 빠지고(셋 · 선행 0), Undo 한 번에 둘 다 돌아온다.
+  ⑤ 트리를 craft 로 바꾸면 스킬 하나가 그려진다.
+  ⑥ 저장하면 런타임 로더로 검증한다(Editor.SkillTreeValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/skill_tree_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.skill_tree_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_GameplayTools">
+	<Scratch from="dev/editor/automation/engine/editor/skill_tree_edit" as="scratch/skilltreeedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus skill_tree"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/skilltreeedit/skills.skilltrees.xml"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="3" timeoutFrames="120"/>
+
+	<!-- ① 그래프 · 고르기 -->
+	<WaitUntil watch="Editor.GraphNodeCount" equals="3" timeoutFrames="90"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.skill.power"/>
+	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.SkillTreeDepth" equals="1"/>
+
+	<!-- ② 더하기 · 잇기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.addSkill"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="4" timeoutFrames="60"/>
+	<Expect watch="Editor.SkillTreeDepth" equals="0"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.addRequirement"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.skill.power"/>
+	<WaitUntil watch="Editor.SkillTreeDepth" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.SkillTreeRequirementCount" equals="1"/>
+	<EditorClick mark="skillTree.undo"/>
+	<WaitUntil watch="Editor.SkillTreeDepth" equals="0" timeoutFrames="60"/>
+	<EditorClick mark="skillTree.redo"/>
+	<WaitUntil watch="Editor.SkillTreeDepth" equals="2" timeoutFrames="60"/>
+
+	<!-- ③ 최대 랭크 -->
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.maxRank"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="4"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.SkillTreeMaxRank" equals="4" timeoutFrames="60"/>
+
+	<!-- ④ 스킬 빼기 — 그것을 요구하던 선행까지 한 단계 -->
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.skill.basic"/>
+	<WaitUntil watch="Editor.SkillTreeMaxRank" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.removeSkill"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.skill.power"/>
+	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="0" timeoutFrames="60"/>
+	<EditorClick mark="skillTree.undo"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="4" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.skill.power"/>
+	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="1" timeoutFrames="60"/>
+
+	<!-- ⑤ 트리 바꾸기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.tree"/>
+	<EditorWaitStable/>
+	<EditorClick mark="skillTree.tree.craft"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.GraphNodeCount" equals="1" timeoutFrames="60"/>
+
+	<!-- ⑥ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument skill_tree"/>
+	<WaitUntil watch="Editor.SkillTreeValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/skilltreeedit/skills.skilltrees.xml"/>
+	<DevCommand line="panel.reloadDocument skill_tree"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SkillTreeSkillCount" equals="4"/>
+	<DevCommand line="panel.saveDocument skill_tree"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/skilltreeedit/skills.skilltrees.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

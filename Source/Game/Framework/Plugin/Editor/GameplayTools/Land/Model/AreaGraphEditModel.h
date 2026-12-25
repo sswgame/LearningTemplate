@@ -84,8 +84,6 @@ namespace sw::editor
     private:
         bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
-        /** @brief 원소의 글 속성을 적습니다. 빈 글이면 속성을 빼고, 지금 값과 같으면 false 입니다. */
-        [[nodiscard]] bool setText( int32 element, string_view name, string_view value );
         /** @brief 지금 방 가운데 id 가 @p id 인 것의 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findArea( string_view id ) const;
 

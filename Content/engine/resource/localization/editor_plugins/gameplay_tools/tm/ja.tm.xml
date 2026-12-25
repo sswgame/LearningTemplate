@@ -18,7 +18,9 @@
 		<entry source="Add hitbox" text="ヒットボックスを追加" />
 		<entry source="Add move" text="技を追加" />
 		<entry source="Add node" text="ノードを追加" />
+		<entry source="Add prerequisite..." text="前提を追加..." />
 		<entry source="Add set" text="セットを追加" />
+		<entry source="Add skill" text="スキルを追加" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
 		<entry source="Attributes" text="アトリビュート" />
@@ -31,10 +33,14 @@
 		<entry source="Click a block on the timeline to edit it."
 		       text="タイムラインのブロックをクリックすると編集できます。" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
+		<entry source="Click a skill in the list or the graph to edit it."
+		       text="リストかグラフのスキルをクリックすると編集できます。" />
 		<entry source="Click an area on the map to edit it."
 		       text="マップの部屋をクリックすると編集できます。" />
 		<entry source="Click the other area on the map or in the list. Click this area to cancel."
 		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。" />
+		<entry source="Click the prerequisite skill in the list or the graph. Click this skill to cancel."
+		       text="リストかグラフで前提スキルをクリックしてください。このスキルをクリックするとやめます。" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
 		<entry source="Could not read ''{path}''" text="''{path}'' を読み込めませんでした" />
@@ -97,6 +103,8 @@
 		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
 		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
 		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
+		<entry source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites."
+		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。" />
 		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
 		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
@@ -113,6 +121,7 @@
 		       text="左で項目を選ぶと、その項目が使うものと使われている場所が見えます。" />
 		<entry source="Place" text="場所" />
 		<entry source="Places" text="場所" />
+		<entry source="Prerequisites" text="前提スキル" />
 		<entry source="Problems" text="問題" />
 		<entry source="Raw timeline" text="生のタイムライン" />
 		<entry source="Recent effects" text="最近のエフェクト" />
@@ -175,6 +184,7 @@
 		<entry source="This file has no place." text="このファイルには場所がありません。" />
 		<entry source="This move has no hitbox. Add one to give it a hit area."
 		       text="この技にはヒットボックスがありません。追加すると当たり判定ができます。" />
+		<entry source="This skill has no prerequisite." text="このスキルに前提はありません。" />
 		<entry source="Time" text="時刻" />
 		<entry source="To" text="宛先" />
 		<entry source="Total" text="全体" />

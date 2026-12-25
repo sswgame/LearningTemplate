@@ -11614,6 +11614,12 @@ msgctxt "Show the asset in the Content Browser"
 msgid "Show the asset in the Content Browser"
 msgstr "콘텐츠 브라우저에서 에셋을 보입니다"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Skill Tree Editor"
+msgid "Skill Tree Editor"
+msgstr "스킬 트리 편집기"
+
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
 msgctxt "Snap selected objects onto the ground plane"

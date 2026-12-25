@@ -18,7 +18,9 @@
 		<entry source="Add hitbox" text="히트박스 더하기" />
 		<entry source="Add move" text="기술 더하기" />
 		<entry source="Add node" text="노드 추가" />
+		<entry source="Add prerequisite..." text="선행 더하기..." />
 		<entry source="Add set" text="세트 더하기" />
+		<entry source="Add skill" text="스킬 더하기" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요." />
 		<entry source="Attributes" text="어트리뷰트" />
@@ -31,9 +33,13 @@
 		<entry source="Click a block on the timeline to edit it."
 		       text="시간축에서 칸을 누르면 고칠 수 있습니다." />
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
+		<entry source="Click a skill in the list or the graph to edit it."
+		       text="목록이나 그래프에서 스킬을 누르면 고칠 수 있습니다." />
 		<entry source="Click an area on the map to edit it." text="지도에서 방을 누르면 고칠 수 있습니다." />
 		<entry source="Click the other area on the map or in the list. Click this area to cancel."
 		       text="지도나 목록에서 이을 방을 누르세요. 이 방을 다시 누르면 그만둡니다." />
+		<entry source="Click the prerequisite skill in the list or the graph. Click this skill to cancel."
+		       text="목록이나 그래프에서 선행 스킬을 누르세요. 이 스킬을 다시 누르면 그만둡니다." />
 		<entry source="Connect" text="연결" />
 		<entry source="Cooldown" text="쿨다운" />
 		<entry source="Could not read ''{path}''" text="''{path}'' 를 읽지 못했습니다" />
@@ -96,6 +102,8 @@
 		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다." />
 		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
 		       text="Open... 으로 일정 카탈로그(*.schedules.xml)를 열면 하루 칸과 장소를 고칠 수 있습니다." />
+		<entry source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites."
+		       text="Open... 으로 스킬 트리 파일(*.skilltrees.xml)을 열면 스킬과 선행을 고칠 수 있습니다." />
 		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
 		       text="Open... 으로 지역 그래프(*.areas.xml)를 열면 방과 문을 놓을 수 있습니다." />
 		<entry source="Opened {path}" text="{path} 를 열었습니다" />
@@ -112,6 +120,7 @@
 		       text="왼쪽에서 항목을 고르면 그 항목이 쓰는 것과 그것을 쓰는 곳을 봅니다." />
 		<entry source="Place" text="장소" />
 		<entry source="Places" text="장소" />
+		<entry source="Prerequisites" text="선행 스킬" />
 		<entry source="Problems" text="문제" />
 		<entry source="Raw timeline" text="타임라인 원문" />
 		<entry source="Recent effects" text="최근 이펙트" />
@@ -172,6 +181,7 @@
 		<entry source="This file has no place." text="이 파일에는 장소가 없습니다." />
 		<entry source="This move has no hitbox. Add one to give it a hit area."
 		       text="이 기술에는 히트박스가 없습니다. 하나 더하면 판정 영역이 생깁니다." />
+		<entry source="This skill has no prerequisite." text="이 스킬에는 선행이 없습니다." />
 		<entry source="Time" text="시각" />
 		<entry source="To" text="받는 곳" />
 		<entry source="Total" text="전체" />
