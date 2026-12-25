@@ -263,6 +263,7 @@ namespace sw
          * @details 필수 칸(`Required`)은 늘 쓰고, 나머지는 @p pDefaults(같은 타입의 기본 인스턴스)와 글이 다를 때만 쓴다 — 손으로 쓴 파일처럼 기본값을 생략한다.
          *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
          *          자식 원소 칸은 자식 원소로, 표시 없는 목록 칸은 속성 하나의 글로(`readProperties` 가 읽는 꼴) 쓴다. optional 칸은 값이 있을 때만 쓴다.
+         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)은 원소마다 제 이름의 속성으로 쓴다.
          */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief `writeProperties` 의 타입 지정 버전입니다. 기본값은 `TDef{}` 입니다. */

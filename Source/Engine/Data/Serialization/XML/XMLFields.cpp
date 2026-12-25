@@ -418,6 +418,34 @@ namespace sw
                     (void)node.removeChild( child );
             }
 
+            /** @brief 열린 이름 목록 칸(`PROPERTY( ExtraAttributes )`)의 원소 형식입니다 — 첫 칸이 이름, 둘째 칸이 값이다. 그 꼴이 아니면 단언이고 nullptr 입니다. */
+            [[nodiscard]] static const TypeInfo* findNamedValueType( const PropertyInfo& prop, const SerializeContext& context )
+            {
+                const TypeInfo* const pElementType = prop.findFlatSequence() != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
+                const bool            bNamedValue  = pElementType != nullptr && pElementType->getProperties().size() >= 2;
+                SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
+                return bNamedValue ? pElementType : nullptr;
+            }
+
+            /** @brief 열린 이름 목록 칸의 원소마다 속성 하나를 씁니다(`XMLFields::appendExtraAttribute` 의 짝). */
+            static void writeExtraAttributes( const XMLNode& node, const PropertyInfo& prop, const void* pInstance, const SerializeContext& context )
+            {
+                const TypeInfo* const pElementType = findNamedValueType( prop, context );
+                if ( pElementType == nullptr )
+                    return;
+                const ISequenceContainerWrapper& sequence     = *prop.findFlatSequence();
+                const PropertyListView           listField    = pElementType->getProperties();
+                const void* const                pContainer   = prop.getRawPointer( pInstance );
+                const size_t                     elementCount = sequence.getSize( pContainer );
+                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+                {
+                    const ObjectAddress element{ sequence.getElementConst( pContainer, elementIndex ) };
+                    const string        name = PropertySerializer::formatPropertyText( listField[0], element, context );
+                    const string        text = PropertySerializer::formatPropertyText( listField[1], element, context );
+                    node.setAttribute( name.c_str(), string_view{ text } );
+                }
+            }
+
             /**
              * @brief 본문 칸(`PROPERTY( ElementText )`)을 원소의 글로 씁니다(본문 읽기의 짝). @p pDefaults 와 같은 칸은 필수가 아니면 쓰지 않는다.
              * @details 빈 글도 쓰지 않는다 — 줄을 나눠 적는 큰 목록(타일맵 셀)은 쓰는 쪽이 본문을 먼저 적고 이 칸을 비워 둔다.
@@ -457,14 +485,12 @@ namespace sw
 
     bool XMLFields::appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value )
     {
-        const SerializeContext&                context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
-        const TypeInfo* const                  pElementType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
-        const bool                             bNamedValue  = pSequence != nullptr && pElementType != nullptr && pElementType->getProperties().size() >= 2;
-        SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
-        if ( bNamedValue == false )
+        const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const TypeInfo* const   pElementType = XMLFieldsInternal::findNamedValueType( prop, context );
+        if ( pElementType == nullptr )
             return false;
-        void* const pContainer = prop.getRawPointer( pInstance );
+        const ISequenceContainerWrapper* const pSequence  = prop.findFlatSequence();
+        void* const                            pContainer = prop.getRawPointer( pInstance );
         if ( elementIndex == 0 )
             pSequence->clear( pContainer );
         const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
@@ -833,11 +859,13 @@ namespace sw
                 XMLFieldsInternal::writeElementText( node, prop, pInstance, pDefaults, context );
                 continue;
             }
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            {
+                XMLFieldsInternal::writeExtraAttributes( node, prop, pInstance, context );
+                continue;
+            }
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
-            // 열린 이름 목록은 원소마다 이름이 달라 칸 하나로 쓰지 않는다 — 쓰는 쪽이 이름 · 글 쌍을 속성으로 쓴다.
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
-                continue;
             if ( const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context ) )
             {
                 const bool bDefaultList = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false &&

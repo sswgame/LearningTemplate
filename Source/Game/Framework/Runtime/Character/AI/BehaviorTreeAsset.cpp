@@ -331,10 +331,7 @@ namespace sw
             const InstancedStruct defaultParams( *data._actionParams.getOps() );
             XMLFields::writeProperties( node, data._actionParams.getInstance(), defaultParams.getInstance(), *data._actionParams.getType() );
         }
-        for ( const BehaviorRawParam& param : data._listRawParam )
-        {
-            node.setAttribute( param._name.c_str(), string_view{ param._value } );
-        }
+        XMLFields::writeProperties( node, BehaviorRawActionParams{ data._listRawParam } );
     }
 
     void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )

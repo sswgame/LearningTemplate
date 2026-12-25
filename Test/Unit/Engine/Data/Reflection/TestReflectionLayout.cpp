@@ -1105,6 +1105,15 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
     SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
     SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
+
+    // 쓰기는 원소마다 제 이름의 속성이다. 결함이면 열린 이름을 읽은 형식이 저장에서 그 값을 말없이 잃는다.
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "limit" ) == "7" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "wood" ) == "2" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "kind" ) == "4" );
+    SW_EXPECT_FALSE( writtenRoot.hasAttribute( "stone" ) );
 }
 
 /**
