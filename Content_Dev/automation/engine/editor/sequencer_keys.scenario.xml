@@ -85,6 +85,19 @@
 	<Expect watch="Editor.SequencerTrackIssueCount" equals="1"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="sequencerkeys/sequencer.png"/>
+	<!-- 치던 경로는 누른 트랙이 아니라 떠난 트랙에 든다: 빈 프로퍼티 트랙이 둘일 때 새 트랙의 칸에 경로를 치고 0 번 트랙의 키 띠를 누르면, 0 번의 경로는 비어 있어 배지 하나가 남는다 -->
+	<EditorClick mark="sequencer.addTrack.Property"/>
+	<WaitUntil watch="Editor.SequencerTrackIssueCount" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.SequencerSelectedTrack" equals="2"/>
+	<EditorWaitStable/>
+	<EditorClick mark="sequencer.trackPath"/>
+	<EditorWaitStable/>
+	<EditorText value="SomeComponent._value"/>
+	<EditorWaitStable/>
+	<EditorClick mark="sequencer.keyStrip.0"/>
+	<WaitUntil watch="Editor.SequencerSelectedTrack" equals="0" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SequencerTrackIssueCount" equals="1"/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>
