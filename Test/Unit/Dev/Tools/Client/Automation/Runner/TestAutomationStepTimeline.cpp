@@ -141,7 +141,7 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedWaitEndsOnTheSameStepAsOneTimeSp
                 const HeldWaitResult packed = runHeldWait( timeScale, readyAfter, timeoutFrames );
                 SW_EXPECT_EQUAL( plain._stepCount, packed._stepCount );
                 SW_EXPECT_EQUAL( plain._heldFrameCount, packed._heldFrameCount );
-                SW_EXPECT_EQUAL( plain._bReleased, packed._bReleased );
+                SW_EXPECT_TRUE( plain._bReleased == packed._bReleased );
             }
         }
     }
