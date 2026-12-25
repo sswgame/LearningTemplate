@@ -130,7 +130,7 @@ namespace sw
          *        못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
          * @details 경로마다 공유 캐시 참조를 수집을 넘어 쥔다(처음 보는 경로만 이 자리에서 읽는다). 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
          */
-        [[nodiscard]] int32 appendLightProfile( const string& path );
+        [[nodiscard]] int32 appendLightProfile( const hashed_string& path );
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
@@ -156,7 +156,7 @@ namespace sw
         /** @brief 경로 하나의 IES 프로필 참조입니다. */
         struct LightProfileEntry
         {
-            string                     _path;
+            hashed_string              _path; ///< 빛의 경로 열쇠(`LightComponent::getIESProfilePath`) — 빛마다 프레임마다 견주므로 글이 아니라 열쇠다
             SharedAssetRef<IESProfile> _ref;
             uint8                      _bUsed{ SW_FALSE }; ///< 이번 수집에서 쓴 경로 — 안 쓴 칸은 `finish` 가 지운다
         };

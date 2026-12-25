@@ -22,8 +22,11 @@ namespace sw
     public:
         /** @brief 한도를 정하고, 넘는 만큼 오래된 프레임을 버립니다. */
         void setLimits( Duration maxLength, size_t maxByteCount );
-        /** @brief 새 최신 프레임을 더합니다. @p gap 은 앞 프레임부터 흐른 시간입니다(첫 프레임이면 쓰지 않는다). */
-        void record( vector<uint8>&& frame, Duration gap );
+        /**
+         * @brief 새 최신 프레임을 가져갑니다. @p gap 은 앞 프레임부터 흐른 시간입니다(첫 프레임이면 쓰지 않는다).
+         * @param inoutFrame 부른 뒤에는 앞 프레임이 쓰던 버퍼입니다(내용은 뜻이 없다). 다음 프레임을 여기에 담으면 기록마다 새로 할당하지 않는다.
+         */
+        void record( vector<uint8>& inoutFrame, Duration gap );
         /** @brief 최신 프레임을 버리고 앞 프레임을 최신으로 만듭니다. 앞 프레임이 없으면 false 입니다. */
         [[nodiscard]] bool stepBack();
         /** @brief 버리지 않고 앞 프레임을 @p outFrame 에 풉니다. 앞 프레임이 없으면 false 입니다. */
