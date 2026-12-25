@@ -42,12 +42,9 @@ def find_reply_problems(text: str, rules: dict) -> list:
     return problems
 
 
-def find_stop_refusal(payload: dict, rules: dict) -> dict | None:
-    if payload.get("stop_hook_active"):
-        return None   # 한 번 막아 다시 쓰는 중이다. 두 번 막으면 끝없이 되풀이한다
-    # Stop 때 기록 파일에 마지막 답이 아직 없을 수 있어 입력의 칸을 먼저 본다.
+def find_stop_problems(payload: dict, rules: dict) -> list:
+    """Stop 입력의 마지막 답에서 찾은 문제. 기록 파일에는 마지막 답이 아직 없을 수 있어 입력의 칸을 먼저 본다."""
     text = payload.get("last_assistant_message")
     if not isinstance(text, str) or not text.strip():
         text = _read_last_reply_text(str(payload.get("transcript_path", "")))
-    problems = find_reply_problems(text, rules)
-    return {"decision": "block", "reason": "마지막 답을 다시 쓴다: " + " / ".join(problems)} if problems else None
+    return find_reply_problems(text, rules)

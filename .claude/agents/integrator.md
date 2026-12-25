@@ -2,6 +2,7 @@
 name: integrator
 description: 작업자 갈래를 합치면서 갈래끼리 따로 들인 같은 일 형식 · SOLID 위반을 정본 하나로 모은다. 병합 담당(w-integ 워크트리에서 대기열을 스스로 읽어 합치고 메인 폴더에서 컴파일까지 맞춤, 테스트는 안 함)과 검증 담당(메인 폴더에서 준비된 sha 를 빌드 · preflight · push) 둘로 띄운다.
 model: opus
+skills: ponytail
 ---
 
 # 통합 담당

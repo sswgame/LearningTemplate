@@ -2,13 +2,18 @@
 
 - PreToolUse: 안전 규칙(`_refuse`)에 걸린 호출을 거절하고, 처음 닿은 경로 · 명령의 규칙 문서와 스킬(`_advise`)을 결과 옆에 알린다. 알림은 호출을 막지 않는다.
   Agent 호출은 작업 종류 표(`_agentPrompt`)로 보고, 지시문에 적힌 경로의 문서를 골라 그 작업자가 시작할 때 넣을 쪽지로 둔다.
-- SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다.
-- PreCompact: 알린 기록을 지운다. 요약된 문맥에는 문서 본문이 없다. Stop: 마지막 답을 본다(`_reply`).
+- SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다. 고치는 작업자는 SubagentStop 까지 도는 수에 든다.
+- PreCompact: 알린 기록을 지운다. 요약된 문맥에는 문서 본문이 없다.
+- UserPromptSubmit: 사용자가 한 말을 장부에 적는다. SessionStart(compact): 요약이 지운 그 말을 다시 넣는다.
+- Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐진 워크트리 · 빈 작업자 자리)을 본다. 장부는 `session_state.py` 다.
 
 막는 것은 되돌릴 수 없거나 다른 작업에 해가 되는 일뿐이다. 품질 규칙은 pre-commit 린트 · commit-msg · pre-push 가 본다. 2026-12-25 까지 "먼저 읽어라" 를 거절로
 강제했더니 호출 643,083 건 가운데 14,631 건이 거절됐고 그 대부분이 다시 부르는 왕복이었다.
+경로별 규칙 문서를 `.claude/rules` 의 `paths` 로 두지 않는 까닭: 그 규칙은 세션을 시작한 폴더 안의 파일에만 실리고 형제 워크트리의 파일에는 실리지 않는다
+(code.claude.com/docs/en/memory "Path-specific rules"). 작업자는 모두 형제 워크트리에서 고친다.
 
-훅 계약(code.claude.com/docs/en/hooks): 종료 코드 0 과 JSON 객체 하나로 답한다. 0 · 2 가 아닌 종료 코드는 호출을 막지 않는다. `additionalContext` 만 내면 권한 확인은 평소대로 돈다.
+훅 계약(code.claude.com/docs/en/hooks): 종료 코드 0 과 JSON 객체 하나로 답한다. 0 · 2 가 아닌 종료 코드는 `onFailure: block` 을 건 PreToolUse 만 호출을 막는다.
+`additionalContext` 만 내면 권한 확인은 평소대로 돈다.
 
 도구 호출마다 새 프로세스라 re · json 을 들이는 값이 파이썬 기동만큼 든다. 도구 사건은 내장 모듈(_sre · _json · marshal)과 규칙 캐시만 쓴다.
 경로도 pathlib 이 아니라 `os.path` 로 다룬다: pathlib 을 들이면 호출마다 5~6 ms 가 더 든다(2026-12-25, 빈 파이썬 36 ms 대 41~42 ms, 40 번 잰 최솟값 두 번).
@@ -188,7 +193,7 @@ class RuleTable:
 
 
 class ContextState:
-    """한 문맥(세션이나 하위 에이전트)에 이미 있는 문서 · 스킬 · 도구 이름과, 시작할 때 받은 쪽지. 임시 폴더의 JSON 파일 하나다."""
+    """한 문맥(세션이나 하위 에이전트)에 이미 있는 문서 · 스킬 · 도구 이름 · 알린 사실과, 시작할 때 받은 쪽지, 지난 턴 끝에 돌던 작업자 수. 임시 폴더의 JSON 파일 하나다."""
 
     def __init__(self, key: str) -> None:
         self._path = os.path.join(STATE_DIR, "".join(char if char.isalnum() or char in "_.-" else "_" for char in key) + ".json")
@@ -199,11 +204,12 @@ class ContextState:
             state = {}
         self.known = set(state.get("known", []))
         self.start_names = state.get("startNames")
+        self.worker_count = state.get("workerCount")
 
     def save(self) -> None:
         os.makedirs(STATE_DIR, exist_ok=True)
         with open(self._path, "w", encoding="utf-8") as stream:
-            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names}))
+            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names, "workerCount": self.worker_count}))
 
 
 class AgentStartContext:
@@ -239,6 +245,11 @@ class AgentStartContext:
         return []
 
 
+def _find_session_id(payload: dict) -> str:
+    """Cursor 는 `conversation_id` 로 준다."""
+    return str(payload.get("session_id") or payload.get("conversation_id") or "unknown")
+
+
 def _normalize_tool_name(payload: dict) -> str:
     """Cursor 가 이 훅을 부를 때 쓰는 이름(`Shell` · `MCP:<도구>`)을 Claude Code 이름으로 바꾼다."""
     name = str(payload.get("tool_name", ""))
@@ -261,7 +272,7 @@ class ToolCall:
         self.input = payload.get("tool_input") or {}
         self.agent_id = payload.get("agent_id")
         self.agent_type = payload.get("agent_type")
-        self.session_id = str(payload.get("session_id") or payload.get("conversation_id") or "unknown")
+        self.session_id = _find_session_id(payload)
         self.is_shell = self.tool in SHELL_TOOLS
         self.commands = parse_shell(str(self.input.get("command", "")), self.tool == "PowerShell", str(payload.get("cwd") or PROJECT_ROOT)) if self.is_shell else []
         self.lines = "\n".join(command.line() for command in self.commands)
@@ -433,11 +444,14 @@ def on_agent_start(payload: dict) -> dict:
     start, agent_type = table["_subagentStart"], str(payload.get("agent_type", ""))
     lines = list(start["context"])
     if agent_type in start["editors"]["agentTypes"]:
+        from session_state import WorkerTracker
         lines += start["editors"]["context"]
-        state = ContextState(str(payload.get("agent_id") or "unknown"))
+        session_id, agent_id = _find_session_id(payload), str(payload.get("agent_id") or "unknown")
+        WorkerTracker(STATE_DIR, session_id).start(agent_id)
+        state = ContextState(agent_id)
         if state.start_names is None:
-            state.start_names = AgentStartContext.take(str(payload.get("session_id") or "unknown"), agent_type)
-            state.known |= set(state.start_names)
+            state.start_names = AgentStartContext.take(session_id, agent_type)
+            state.known |= set(state.start_names) | {f"skill:{name}" for name in start["editors"]["preloadedSkills"].get(agent_type, [])}
             state.save()
         if state.start_names:
             lines.append(f"[맡은 경로의 기준] 첫 고침 전에 읽는다: {Advice.format(state.start_names)}.")
@@ -447,19 +461,56 @@ def on_agent_start(payload: dict) -> dict:
 
 
 def on_pre_compact(payload: dict) -> None:
-    state = ContextState(str(payload.get("agent_id") or payload.get("session_id") or payload.get("conversation_id") or "unknown"))
+    state = ContextState(str(payload.get("agent_id") or _find_session_id(payload)))
     if state.known:
         state.known = set()
         state.save()
 
 
-def _on_stop(payload: dict) -> dict | None:
-    from final_reply import find_stop_refusal
-    return find_stop_refusal(payload, RuleTable().table["_reply"])
+def _on_agent_stop(payload: dict) -> None:
+    from session_state import WorkerTracker
+    WorkerTracker(STATE_DIR, _find_session_id(payload)).stop(str(payload.get("agent_id") or "unknown"))
+
+
+def _on_prompt_submit(payload: dict) -> None:
+    from session_state import PromptHistory
+    PromptHistory(STATE_DIR, _find_session_id(payload)).add(str(payload.get("prompt", "")), RuleTable().table["_turnEnd"]["promptLetters"])
+
+
+def on_session_start(payload: dict) -> dict | None:
+    """자동 요약 뒤의 새 문맥에 사용자가 이 세션에서 한 말을 넣는다. 요약은 대화에만 있던 지시 · 결정을 지운다(code.claude.com/docs/en/memory "Instructions seem lost after /compact")."""
+    if payload.get("source") != "compact" or payload.get("agent_id"):
+        return None
+    from session_state import PromptHistory
+    count, text = PromptHistory(STATE_DIR, _find_session_id(payload)).format_recent(RuleTable().table["_turnEnd"]["promptContextLetters"])
+    if not text:
+        return None
+    head = f"[사용자 지시 장부] 요약 전에 사용자가 이 세션에서 한 말 {count} 개 가운데 최근 것이다(오래된 차례). docs/NEXT.md · 규칙 문서에 없는 지시 · 결정이 있으면 지금 적고, 끝내지 못한 것은 이어서 한다."
+    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": f"{head}\n{text}"}}
+
+
+def on_stop(payload: dict) -> dict | None:
+    if payload.get("stop_hook_active"):
+        return None   # 한 번 막아 다시 하는 중이다. 두 번 막으면 끝없이 되풀이한다
+    from final_reply import find_stop_problems
+    table = RuleTable().table
+    problems = find_stop_problems(payload, table["_reply"])
+    parts = ["마지막 답을 다시 쓴다: " + " / ".join(problems)] if problems else []
+    if not payload.get("agent_id"):
+        from session_state import WorkerTracker, find_turn_end_problems
+        session_id = _find_session_id(payload)
+        state, running = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).count()
+        turn_problems = find_turn_end_problems(PROJECT_ROOT, table["_turnEnd"], state.known, running, state.worker_count, table["_agentPrompt"]["workerLimit"])
+        state.worker_count = running
+        state.save()
+        if turn_problems:
+            parts.append("턴을 끝내기 전에 한다: " + " / ".join(turn_problems))
+    return {"decision": "block", "reason": " ".join(parts)} if parts else None
 
 
 # `.claude/settings.json` 에 등록한 사건과 같아야 한다(test_tool_policy 가 본다).
-HANDLERS = {"PreToolUse": on_pre_tool_use, "SubagentStart": on_agent_start, "PreCompact": on_pre_compact, "Stop": _on_stop}
+HANDLERS = {"PreToolUse": on_pre_tool_use, "SubagentStart": on_agent_start, "SubagentStop": _on_agent_stop, "PreCompact": on_pre_compact, "UserPromptSubmit": _on_prompt_submit,
+            "SessionStart": on_session_start, "Stop": on_stop}
 CURSOR_EVENTS = {"preToolUse": "PreToolUse", "preCompact": "PreCompact", "stop": "Stop"}
 
 
