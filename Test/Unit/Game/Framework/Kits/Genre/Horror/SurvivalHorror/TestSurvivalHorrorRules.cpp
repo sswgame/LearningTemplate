@@ -125,7 +125,7 @@ namespace
         vector<hashed_string>                   _listDocument{};
         vector<hashed_string>                   _listClue{};
         vector<hashed_string>                   _listSolved{};
-        vector<std::pair<hashed_string, int32>> _listDial{};
+        vector<pair<hashed_string, int32>> _listDial{};
         vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
         vector<ClueLink>                        _listLink{};
         hashed_string                           _area{ "hall" };
@@ -149,10 +149,10 @@ namespace
             sw::StateBytesTestUtil::appendBody( outArchive, gauge );
         }
 
-        static void writeCounts( Archive& outArchive, const vector<std::pair<hashed_string, int32>>& listEntry )
+        static void writeCounts( Archive& outArchive, const vector<pair<hashed_string, int32>>& listEntry )
         {
             outArchive << static_cast<uint32>( listEntry.size() );
-            for ( const std::pair<hashed_string, int32>& entry : listEntry )
+            for ( const pair<hashed_string, int32>& entry : listEntry )
             {
                 StateIO::writeName( outArchive, entry.first );
                 outArchive << entry.second;

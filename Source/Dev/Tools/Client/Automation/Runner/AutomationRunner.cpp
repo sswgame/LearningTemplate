@@ -352,7 +352,7 @@ namespace sw
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
     {
-        for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
+        for ( const pair<AbsolutePath, string>& entry : _listFileRestore )
         {
             if ( entry.first.isSamePath( absolutePath ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다

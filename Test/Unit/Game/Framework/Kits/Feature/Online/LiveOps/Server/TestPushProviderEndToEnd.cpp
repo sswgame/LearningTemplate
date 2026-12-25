@@ -202,7 +202,7 @@ namespace
             {
                 {
                     const expected<void> result = peer._decoder.decode( pBody, header._length, peer._mapStream[header._streamID]._listHeader );
-                    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+                    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
                 }
             }
             else if ( type == HTTP2FrameType::Data )

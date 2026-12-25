@@ -379,8 +379,8 @@ namespace sw
              */
             static vector<string> compareChildRecords( const vector<ChildStageReports>& listChildReport, const vector<unique_ptr<Child>>& listChild )
             {
-                vector<std::pair<string, vector<AutomationBackendRecords>>> listScenarioRecord; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
-                vector<string>                                              listProblem;
+                vector<pair<string, vector<AutomationBackendRecords>>> listScenarioRecord; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
+                vector<string>                                         listProblem;
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const Child& child = *listChild[childIndex];

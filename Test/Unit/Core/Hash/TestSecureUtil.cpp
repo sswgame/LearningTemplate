@@ -32,9 +32,9 @@ SW_TEST_CASE( SecureUtilTest, ConstantTimeEqualityMatchesPlainEquality )
     SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( arrLeft, arrLeft, 4 ) );
     SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( arrLeft, arrRight, 4 ) );
     SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( arrLeft, arrRight, 3 ) );
-    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( std::string_view( "token" ), std::string_view( "token" ) ) );
-    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( std::string_view( "token" ), std::string_view( "tokem" ) ) );
-    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( std::string_view( "token" ), std::string_view( "token2" ) ) );
+    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "token" ) ) );
+    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "tokem" ) ) );
+    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "token2" ) ) );
 }
 
 SW_TEST_FILE_END()

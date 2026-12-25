@@ -81,14 +81,14 @@ namespace
         }
 
         /** @brief 이름의 이펙트를 만들고 파라미터를 이름으로 겁니다. */
-        static sw::unique_ptr<sw::AudioEffect> createEffect( const utf8* pType, std::initializer_list<std::pair<const utf8*, float32>> listParameter )
+        static sw::unique_ptr<sw::AudioEffect> createEffect( const utf8* pType, std::initializer_list<sw::pair<const utf8*, float32>> listParameter )
         {
             sw::AudioEffectDef desc;
             desc._type                              = sw::hashed_string( pType );
             sw::unique_ptr<sw::AudioEffect> pEffect = sw::AudioEffectRegistry::createEffect( desc, sw::AudioChannelLayout::Stereo );
             if ( pEffect == nullptr )
                 return pEffect;
-            for ( const std::pair<const utf8*, float32>& parameter : listParameter )
+            for ( const sw::pair<const utf8*, float32>& parameter : listParameter )
             {
                 const sw::optional<uint32> parameterIndex = pEffect->findParameterIndex( sw::hashed_string( parameter.first ) );
                 if ( parameterIndex.has_value() == false )

@@ -971,9 +971,9 @@ namespace sw
             {
                 return string{ string_view{ str } };
             }
-            else if constexpr ( std::is_constructible_v<std::wstring_view, T> )
+            else if constexpr ( std::is_constructible_v<wstring_view, T> )
             {
-                const wstring wideTemp{ std::wstring_view{ str } };
+                const wstring wideTemp{ wstring_view{ str } };
                 return StringUtil::utf16ToUTF8( wideTemp.c_str() );
             }
             else

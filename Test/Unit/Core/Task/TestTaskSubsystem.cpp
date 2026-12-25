@@ -112,9 +112,9 @@ namespace
         }
 
         /** @brief 부른 차례의 구간 목록입니다(호출이 모두 끝난 뒤에 읽는다). */
-        sw::vector<std::pair<uint32, uint32>> list() const
+        sw::vector<sw::pair<uint32, uint32>> list() const
         {
-            sw::vector<std::pair<uint32, uint32>> listCall;
+            sw::vector<sw::pair<uint32, uint32>> listCall;
             const uint32                          count = sw::MathUtil::min( _count.load(), kCapacity );
             for ( uint32 index = 0; index < count; ++index )
             {
@@ -1939,13 +1939,13 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
         }
     } ) );
 
-    const sw::vector<std::pair<uint32, uint32>> listCall = recorder.list();
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
     SW_REQUIRE_TRUE( listCall.empty() == false );
     SW_EXPECT_EQUAL( 0u, listCall.front().first );
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     SW_EXPECT_TRUE( listCall.size() >= 3u );
     bool bRestInOneBlock = false;
-    for ( const std::pair<uint32, uint32>& call : listCall )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 64u )
             bRestInOneBlock = true;
@@ -1965,7 +1965,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     constexpr uint32                      kCount = 4000;
-    sw::vector<std::pair<uint32, uint32>> listExpected;
+    sw::vector<sw::pair<uint32, uint32>> listExpected;
     for ( uint32 done = 0, chunk = 1; done < kCount; chunk *= 2 )
     {
         const uint32 end = sw::MathUtil::min( kCount, done + chunk );
@@ -2001,12 +2001,12 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
         pRecorder->record( start, end );
     } ) );
 
-    const sw::vector<std::pair<uint32, uint32>> listCall = recorder.list();
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
     SW_REQUIRE_TRUE( listCall.empty() == false );
     SW_EXPECT_EQUAL( 0u, listCall.front().first );
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     bool bRestInOneBlock = false;
-    for ( const std::pair<uint32, uint32>& call : listCall )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 4000u )
             bRestInOneBlock = true;
@@ -2269,7 +2269,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
 SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
 {
     constexpr uint32                      kCount = 100;
-    sw::vector<std::pair<uint32, uint32>> listCall;
+    sw::vector<sw::pair<uint32, uint32>> listCall;
     sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&listCall]( uint32 start, uint32 end )
     { listCall.emplace_back( start, end ); } ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCall.size() );

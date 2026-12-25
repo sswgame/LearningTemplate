@@ -453,7 +453,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     const DataCatalogReferenceRules&  rules = *pRules;
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
     vector<PropertyRecord>            listRecord;
-    vector<std::pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
+    vector<pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
     TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
@@ -592,7 +592,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     }
     for ( const DataCatalogKeyDerived& row : rules.getDerivedRows() )
     {
-        const bool bMatches = std::any_of( listParent.begin(), listParent.end(), [&row]( const std::pair<string, string>& parent )
+        const bool bMatches = std::any_of( listParent.begin(), listParent.end(), [&row]( const pair<string, string>& parent )
         { return parent.first == row._type && parent.second == row._base; } );
         if ( isLoadedType( row._type ) && bMatches == false )
         {

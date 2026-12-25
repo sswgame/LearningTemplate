@@ -99,12 +99,12 @@ SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerKind )
     byPointer.set( &target );
     SW_EXPECT_EQUAL( 5, byPointer->_value );
 
-    OnceInit<std::unique_ptr<Config>> byUnique;
-    byUnique.set( std::make_unique<Config>( Config{ 6 } ) );
+    OnceInit<unique_ptr<Config>> byUnique;
+    byUnique.set( make_unique<Config>( Config{ 6 } ) );
     SW_EXPECT_EQUAL( 6, byUnique->_value );
 
-    OnceInit<std::shared_ptr<Config>> byShared;
-    byShared.set( std::make_shared<Config>( Config{ 8 } ) );
+    OnceInit<shared_ptr<Config>> byShared;
+    byShared.set( make_shared<Config>( Config{ 8 } ) );
     SW_EXPECT_EQUAL( 8, byShared->_value );
 }
 

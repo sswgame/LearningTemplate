@@ -280,8 +280,8 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     SW_REQUIRE_TRUE_MSG( pLock != nullptr && pUnlock != nullptr, "ntdll exports the loader lock functions" );
 
     // 뗀 스레드는 이 함수보다 오래 살 수 있다 — 플래그는 스레드와 나눠 갖는다.
-    const std::shared_ptr<atomic<bool>> pStarted = std::make_shared<atomic<bool>>( false );
-    const std::shared_ptr<atomic<bool>> pRelease = std::make_shared<atomic<bool>>( false );
+    const shared_ptr<atomic<bool>> pStarted = make_shared<atomic<bool>>( false );
+    const shared_ptr<atomic<bool>> pRelease = make_shared<atomic<bool>>( false );
     thread                              worker{ ThreadTestAccess::getKey(), "TestWorker", [pStarted, pRelease]()
     {
         pStarted->store( true );

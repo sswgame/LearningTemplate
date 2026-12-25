@@ -68,11 +68,11 @@ namespace sw
 
     void SPIRVOpenGLPatch::nameStructMembers( vector<uint8>& ioBytecode )
     {
-        const uint32* const               pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
-        vector<std::pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
-        unordered_set<uint64>             uniqueNamed; // (구조체 번호 << 32) | 멤버
-        size_t                            insertAt = 0;
-        const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
+        const uint32* const          pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
+        vector<pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
+        unordered_set<uint64>        uniqueNamed; // (구조체 번호 << 32) | 멤버
+        size_t                       insertAt = 0;
+        const bool                   bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
         {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = static_cast<size_t>( pInst - pWord );

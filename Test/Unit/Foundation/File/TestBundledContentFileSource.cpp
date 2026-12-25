@@ -49,7 +49,7 @@ namespace
         }
 
         /** @brief @p listFile 을 (이름, 내용) 순서로 이어 묶음 파일을 씁니다. */
-        bool write( const vector<std::pair<string, string>>& listFile )
+        bool write( const vector<pair<string, string>>& listFile )
         {
             vector<uint8> bytes{ 'A', 'P', 'K', '!' }; // 묶음 머리 — 첫 파일도 0 에서 시작하지 않는다
             for ( const auto& [name, content] : listFile )

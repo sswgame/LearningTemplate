@@ -193,7 +193,7 @@ namespace
     using sw::test::ScopedTestModule;
 
     /** @brief @p pFqn 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<std::pair<const utf8*, int64>> listEnumerator )
+    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> listEnumerator )
     {
         sw::EnumInfo info;
         info._fullyQualifiedName = sw::hashed_string( pFqn );
@@ -731,7 +731,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 
     const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
     const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
-    for ( const auto& [pType, pEnumName] : { std::pair{ pLightType, "NestedKindLight::Kind" }, std::pair{ pDoorType, "NestedKindDoor::Kind" } } )
+    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedKindLight::Kind" ), sw::make_pair( pDoorType, "NestedKindDoor::Kind" ) } )
     {
         const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
         SW_REQUIRE_NOT_NULL( pProperty );

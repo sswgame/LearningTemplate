@@ -61,8 +61,8 @@ namespace sw
              */
             static string toUTF8( const wchar_t* pWidePath )
             {
-                const std::wstring_view wide{ pWidePath };
-                wstring                 plain;
+                const wstring_view wide{ pWidePath };
+                wstring            plain;
                 if ( wide.substr( 0, 8 ) == L"\\\\?\\UNC\\" )
                 {
                     plain = L"\\\\";

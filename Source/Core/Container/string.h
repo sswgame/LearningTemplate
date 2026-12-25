@@ -1194,11 +1194,11 @@ namespace sw
     {
         using is_transparent = void;
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( std::string_view s ) const noexcept { return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() ) ); }
+        [[nodiscard]] size_t operator()( string_view s ) const noexcept { return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() ) ); }
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const string& s ) const noexcept { return operator()( std::string_view{ s.data(), s.size() } ); }
+        [[nodiscard]] size_t operator()( const string& s ) const noexcept { return operator()( string_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf8* s ) const noexcept { return operator()( std::string_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf8* s ) const noexcept { return operator()( string_view{ s } ); }
     };
 
     /**
@@ -1209,14 +1209,14 @@ namespace sw
     {
         using is_transparent = void;
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( std::wstring_view s ) const noexcept
+        [[nodiscard]] size_t operator()( wstring_view s ) const noexcept
         {
             return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() * sizeof( utf16 ) ) );
         }
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const wstring& s ) const noexcept { return operator()( std::wstring_view{ s.data(), s.size() } ); }
+        [[nodiscard]] size_t operator()( const wstring& s ) const noexcept { return operator()( wstring_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf16* s ) const noexcept { return operator()( std::wstring_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf16* s ) const noexcept { return operator()( wstring_view{ s } ); }
     };
 } // namespace sw
 

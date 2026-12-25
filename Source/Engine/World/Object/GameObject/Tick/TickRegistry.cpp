@@ -367,8 +367,8 @@ namespace sw
     {
         // 파도는 (orderKey, ordinal) 순이다.
         vector<TickWave>& listWave = _arrListWave[group];
-        const auto        waveIt   = std::lower_bound( listWave.begin(), listWave.end(), std::make_pair( orderKey, ordinal ), []( const TickWave& wave, const std::pair<uint8, uint8>& key )
-        { return std::make_pair( wave._orderKey, wave._ordinal ) < key; } );
+        const auto        waveIt   = std::lower_bound( listWave.begin(), listWave.end(), make_pair( orderKey, ordinal ), []( const TickWave& wave, const pair<uint8, uint8>& key )
+        { return make_pair( wave._orderKey, wave._ordinal ) < key; } );
         const size_t      position = static_cast<size_t>( waveIt - listWave.begin() );
         const bool        bFound   = waveIt != listWave.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
         if ( bFound )
