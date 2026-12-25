@@ -7,7 +7,12 @@
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
-- 디컴파일 저장소 둘(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two 저작물).
+- 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
+- 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
+- 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현(w-contentin · w-minigames 병합 뒤 그 구조 위에). 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
+- 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행(데이터 게임 동작 · 카메라 상황 볼륨 · 전체 지도 화면 · 적 패턴 상태 기계, 갈래 `w-minicommon`) → 지하 등불 → 철갑 전선 → 가라앉은 사원 → 별길 순례 → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 나머지 네 스타일의 설계와 합친 차례는 `minigame_plan2.md` 에서 정한다.
+- 젤다 · GTA3 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare.md`): 데이터에서 시스템을 부르는 게임 동작 · 볼륨 카메라 상황 전환 · 플레이어 주변 인구(보행자 · 차량) · 출동 대응 · 시간대 x 날씨 색조 표. 농장 · 항해 키트의 낚시 구현 둘은 하나로 합친다.
+- RDR2 · 스타듀밸리 · 던그리드 · 스컬 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare2.md`): 로그라이크 방의 대시 · 2단 점프 · 방향 조준, 장신구 · 각인 누적과 런 포만 음식, 구출 NPC 가 여는 마을 시설, 가공 · 선물의 태그 · 품질 조건. 대시 입력 결함 후보(`w-dashinput`)와 낚시 합치기(`w-fishing`)는 작업 중이다.
 - 작업자가 `sleep N; cat …` 으로 폴링하는 것이 거절 규칙을 빠져나간다(2026-12-26 측정: 린트 시간 작업자 92 분 중 58 분). `.claude/hooks/HookRules.json` 의 폴링 규칙을 고치고 테스트를 더한다.
 - 임포트 결과의 `imported` 공유 저장소와 해시 이름을 없앤다(사용자 결정 2026-12-26, 갈래 `w-flatimport`): 다른 것은 원본(모델)별 폴더로 나누고 읽을 수 있는 이름을 쓴다. 클립 · 리그 · 머티리얼 · 꺼낸 이미지가 대상이다. 내용 키 · 안 쓰는 파일 지우기 · 정체성 건너뛰기 예외를 지우고, 같은 원본 안에서 이름이 겹치면 임포트 오류다. 배치는 텍스처와 같이 `raw/` 경로를 비춘다(사용자 지적 2026-12-26). 커밋 dd405c99d48 은 해시 이름을 남겨 다시 고친다.
 - 에디터 3D 렌더 썸네일(머티리얼 · 메시 · 프리팹)과 HDRI · 미리 보기 모델: 렌더한 그림을 썸네일 텍스처로 올리는 길을 만든다(아이콘 · 2D 썸네일은 w-editorux).
@@ -32,7 +37,7 @@
 - LightGrid: DX12 0.49~0.85 ms 대 Vulkan 0.02 ms 의 원인(타임스탬프에 잡힌 큐 대기인지 실제 비용인지)을 가리고 고친다.
 - 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels(규모 20 = 큐브 8000) `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
-- 깊이 · 그림자 패스의 읽는 정점 바이트와 프레임 시간을 dx12 에서 전 · 후로 잰다(스트림과 텍스처 채널 · 밉 보기는 main 에 있다. 남은 틈은 그림자를 끈 풀 36 → 12 B, `w-posstream` 79f7f397816, 병합 대기).
+- 깊이 · 그림자 패스의 읽는 정점 바이트와 프레임 시간을 dx12 에서 전 · 후로 잰다(스트림과 텍스처 채널 · 밉 보기는 main 에 있다. 남은 틈은 그림자를 끈 풀 36 → 12 B, `w-posstream` 6533ea61cc0, 병합 대기).
 - 렌더러에 없는 기법 넷을 들인다(DirectX11-With-Windows-SDK 대조, w-dxref): 순서 무관 반투명(OIT) · VSM/ESM 그림자 필터 · 동적 큐브맵 반사 · MSAA.
 - 컴퓨트 셰이더 후보(사용자 질문 2026-12-24, 옮기기 전 · 후를 잰다): 먼 · 군중 캐릭터의 애니메이션 평가를 `instance_animation` 길로(소켓 · 루트 모션 · 히트 판정이 없는 것만), 인스턴스 메시 LOD 고르기를 `gpu_cull` 에 합치기. 새 기능은 처음부터 컴퓨트로: 군집 이웃 탐색, 눈 · 모래 도장(도장 수를 잰 뒤), 바다 파도 · 항적 · 물거품, 가닥 머리카락 · meshlet 컬링 · 가상 그림자 맵, 그림용 대량 입자(경험치 보석 등). 게임 판정(내비 군중 · 캐릭터 이동 · 탄도 · 붙잡는 힘장 · 트래픽)은 리플레이 · 서버 결정성 때문에 CPU 에 둔다.
 
@@ -71,8 +76,11 @@
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 필수 2 건을 고치는 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
 - 린트 시간 개편(`w-linttime`): 색인을 sqlite 하나로. 검토 중.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토 지적을 고쳐 병합 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
-- 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
+- 데이터 접근 · 이름 하드코딩(`w-hardcode`, 머리 63bd88c337c): 경로 · 이름 · 아이디를 고치고 검토 중. 컴파일 전이고, 데이터의 이름이 틀리면 시작 · 로드가 실패하는 모드가 늘었다. `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)은 남았다.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
+- w-accessors baaf1131088: 검토 중. 병합 때 `FormatRoundTripTestUtil.h` 두 줄을 `engine::getSubsystem<TypeRegistry>()` 로 바꾼다. 예외 표는 16줄 남음.
+- w-plugins 82156ad2a1a: 검토 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
+- w-arm64 32a0ac3f4ac: 검토 중. main 과 `Scripts/packaging/` 세 파일이 충돌한다(import 는 합집합, 상수는 둘 다). ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
