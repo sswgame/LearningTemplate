@@ -167,6 +167,29 @@ namespace sw
         return result;
     }
 
+    bool ConquestGameModeComponent::spawnUnits( const hashed_string& unitID, int32 team, int32 count, float32 x )
+    {
+        if ( isMatchInProgress() == false )
+            return false;
+        const ConquestOrder order = team == kConquestEnemyTeam ? ConquestOrder::Charge : ConquestOrder::Follow;
+        for ( int32 index = 0; index < count; ++index )
+        {
+            if ( requireSimulation().spawnUnit( unitID, team, x, order ).has_value() == false )
+                return false;
+        }
+        return true;
+    }
+
+    int32 ConquestGameModeComponent::removeUnits( int32 team, int32 count )
+    {
+        return isMatchInProgress() ? requireSimulation().removeUnits( team, count ) : 0;
+    }
+
+    bool ConquestGameModeComponent::spawnWave()
+    {
+        return isMatchInProgress() && requireSimulation().spawnWave();
+    }
+
     bool ConquestGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         if ( _simulation.has_value() == false )

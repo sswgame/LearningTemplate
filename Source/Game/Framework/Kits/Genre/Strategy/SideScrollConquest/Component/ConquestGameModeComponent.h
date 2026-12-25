@@ -39,6 +39,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( ConquestGameModeComponent );
 
         explicit ConquestGameModeComponent( GameObject& owner );
         ~ConquestGameModeComponent() override;
@@ -56,6 +57,14 @@ namespace sw
         [[nodiscard]] ConquestActionResult submitTrain();
         /** @brief 시작 건물에 일꾼 @p delta 명을 더하거나 뺍니다(음수). 건물의 칸 수 안으로 자르고, 남는 일꾼이 모자라면 거절합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
         [[nodiscard]] ConquestActionResult submitAssignWorkers( int32 delta );
+
+        // ---- 개발 명령 · 스크립트 ----
+        /** @brief 병사 @p count 명을 @p x 에 세웁니다(적은 돌격, 플레이어 병사는 부대에 든다). 판이 열리지 않았거나 모르는 병종 · 팀이면 false 입니다. */
+        [[nodiscard]] bool spawnUnits( const hashed_string& unitID, int32 team, int32 count, float32 x );
+        /** @brief @p team 의 병사를 @p count 명까지 없애고 없앤 수를 반환합니다. */
+        int32 removeUnits( int32 team, int32 count );
+        /** @brief 반격 웨이브 하나를 지금 내보냅니다. 판이 열리지 않았거나 내보낼 거점이 없으면 false 입니다. */
+        [[nodiscard]] bool spawnWave();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
@@ -88,6 +97,24 @@ namespace sw
         optional<int32> findStartWorkers() const;
         FUNCTION( Watch = "Conquest.FreeWorkers", Tooltip = "Workers of the owned sites not assigned to any building" )
         optional<int32> findFreeWorkers() const { return _simulation.transform( &ConquestSimulation::computeFreeWorkers ); }
+        FUNCTION( Watch = "Conquest.PopulationUsed", Tooltip = "Population of the player's soldiers, the ones in training included" )
+        optional<int32> findPopulation() const { return _simulation.transform( &ConquestSimulation::computePopulation ); }
+        FUNCTION( Watch = "Conquest.PopulationMax", Tooltip = "Population cap of the player" )
+        optional<int32> findPopulationCap() const { return _simulation.transform( &ConquestSimulation::computePopulationCap ); }
+        FUNCTION( Watch = "Conquest.Morale", Tooltip = "Soldiers fighting under the commander's morale bonus" )
+        optional<int32> findMoraleBuffCount() const { return _simulation.transform( &ConquestSimulation::computeMoraleBuffCount ); }
+        FUNCTION( Watch = "Conquest.EnemyCount", Tooltip = "Enemy soldiers alive" )
+        optional<int32> findEnemyCount() const
+        {
+            return _simulation.transform( []( const ConquestSimulation& world )
+            { return world.computeUnitCount( kConquestEnemyTeam ); } );
+        }
+        FUNCTION( Watch = "Conquest.CommanderDown", Tooltip = "1 while the commander waits to respawn" )
+        optional<bool> findCommanderDown() const
+        {
+            return _simulation.transform( []( const ConquestSimulation& world )
+            { return world.getCommander()._bAlive == SW_FALSE; } );
+        }
 
     protected:
         [[nodiscard]] bool startGame() override;

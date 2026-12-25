@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  두 계정의 채팅(첫 사람) — `py -3 -m Scripts online-service-session chat` 이 서버 하나와 클라이언트 둘(`chat_second` 가 짝)로 돈다. 서로의 화면을 볼 수 없는 자리는 실행기가 로그를 보고 잇는다.
+  ① world.hub 에서 주고받고 귓속말을 받는다. ② 기록에는 채널 말 둘만 있다(귓속말은 다른 기록이다). ③ 막힌 동안의 말도 보낸 쪽에는 성공으로 보인다.
+  ④ 실행기가 이 계정을 채널 1 의 운영자로 지정하고 상대의 채팅을 금지시킨다. 금지는 그 채널의 대화방에만 걸린다.
+-->
+<Scenario name="game.testbed.netpair.chat_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.talk join world.hub"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="1" timeoutWall="90"/>
+	<Expect watch="Hub.ChatLastText" is="ready"/>
+	<DevCommand line="hub.online.talk say world.hub hello"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="2" timeoutWall="90"/>
+	<Expect watch="Hub.ChatLastText" is="hi"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.talk history world.hub"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.ChatHistoryCount" equals="2"/>
+	<!-- ③ -->
+	<WaitUntil watch="Hub.ChatMessageCount" equals="3" timeoutWall="90"/>
+	<Expect watch="Hub.ChatLastText" is="blocked"/>
+	<DevCommand line="hub.online.talk say world.hub unseen"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="4" timeoutWall="90"/>
+	<Expect watch="Hub.ChatLastText" is="again"/>
+	<DevCommand line="hub.online.talk say world.hub welcome"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<!-- ④ -->
+	<Expect watch="Hub.Channel" equals="1"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.ChannelModerationResult" is="Ok" timeoutWall="90"/>
+	<DevCommand line="hub.online.talk say world.hub muted"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="5" timeoutWall="90"/>
+	<Expect watch="Hub.ChatLastText" is="still"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

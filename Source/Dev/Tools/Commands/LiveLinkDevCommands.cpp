@@ -29,12 +29,12 @@ namespace sw
                 float32 value = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[2], value ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<LiveLinkFaceComponent*> receiver = AutomationTarget::findStartedComponentInActiveScene<LiveLinkFaceComponent>( listArgument[0] );
+                const expected<LiveLinkFaceComponent*> receiver = AutomationTarget::findComponentInActiveScene<LiveLinkFaceComponent>( listArgument[0] );
                 if ( receiver.has_value() == false )
                     return DevCommandFailure::make( receiver.error() );
                 const uint16 port = ( *receiver )->getBoundPort();
                 if ( port == 0 )
-                    return DevCommandFailure::makeFormat( "livelink.send: '%#' 가 포트를 열지 못했다(로그 참고)", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "livelink.send: '%#' 가 연 포트가 없다(시작 전이거나 열기에 실패했다 - 로그 참고)", listArgument[0] );
                 LiveLinkFaceLayout layout;
                 if ( layout.loadFromAsset( AssetID{ "engine/animation/live_link_face.xml" } ) == false )
                     return DevCommandFailure::make( "livelink.send: the packet layout could not be read (see the log)" );

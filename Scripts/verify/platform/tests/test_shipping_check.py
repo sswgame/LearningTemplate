@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Callable
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
@@ -126,6 +127,60 @@ class EvaluateResultTest(unittest.TestCase):
     def test_failed_run_stays_failed(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             self.assertFalse(evaluate_result(SmokeResult("App", Path(folder) / "missing.log", False, "exit code 3")).passed)
+
+
+class WindowsServiceTest(unittest.TestCase):
+    def test_state_and_exit_code_come_from_the_query(self) -> None:
+        running = "SERVICE_NAME: x\n        STATE              : 4  RUNNING \n        WIN32_EXIT_CODE    : 0  (0x0)\n        SERVICE_EXIT_CODE  : 0  (0x0)\n"
+        failed = "        STATE              : 1  STOPPED \n        WIN32_EXIT_CODE    : 1066  (0x42a)\n        SERVICE_EXIT_CODE  : 11  (0xb)\n"
+        self.assertEqual(shipping_check.parse_service_state(running), ("RUNNING", 0))
+        self.assertEqual(shipping_check.parse_service_state(failed), ("STOPPED", 1066))
+        translated = "        상태               : 2  START_PENDING \n        WIN32_EXIT_CODE    : 0  (0x0)\n"   # 한국어 Windows
+        self.assertEqual(shipping_check.parse_service_state(translated), ("START_PENDING", 0))
+        self.assertEqual(shipping_check.parse_service_state("[SC] EnumQueryServicesStatus:OpenService FAILED 1060:"), ("", 0))
+
+    def test_nothing_is_registered_without_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shipping_check, "is_windows_host", return_value=True), \
+                mock.patch.object(shipping_check, "is_elevated", return_value=False), mock.patch.object(shipping_check, "run_process") as run:
+            result = shipping_check.run_windows_service(Path(folder))
+        run.assert_not_called()
+        self.assertEqual(result.label, "SKIP")
+
+    def run_with_commands(self, answer: Callable[[list[str], list[list[str]]], mock.Mock]) -> tuple[SmokeResult, list[list[str]]]:
+        """`sc.exe` 를 @p answer 로 대신해 등록 → 시작 → 정지 → 삭제의 차례를 본다(실제 서비스를 만들지 않는다)."""
+        commands: list[list[str]] = []
+
+        def run(command: list[object], **_: object) -> mock.Mock:
+            commands.append([str(part) for part in command])
+            return answer(commands[-1], commands)
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shipping_check, "is_windows_host", return_value=True), \
+                mock.patch.object(shipping_check, "is_elevated", return_value=True), mock.patch.object(shipping_check, "run_process", side_effect=run), \
+                mock.patch.object(shipping_check, "set_service_environment"), mock.patch.object(shipping_check, "executable_name", return_value="Server"), \
+                mock.patch.object(shipping_check, "write_server_config_with_ops_port", return_value=(Path("server.json"), 1)):
+            executable = shipping_check.get_bin_dir(shipping_check.WINDOWS_SHIPPING_SERVER_PRESET, Path(folder)) / "Server"
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            return shipping_check.run_windows_service(Path(folder)), commands
+
+    def test_the_registration_is_removed_even_when_the_start_fails(self) -> None:
+        def answer(command: list[str], _: list[list[str]]) -> mock.Mock:
+            state = "STATE : 1  STOPPED" if command[1] == "queryex" else ""
+            return mock.Mock(return_code=5 if command[1] == "start" else 0, stdout=state)
+
+        result, commands = self.run_with_commands(answer)
+        self.assertFalse(result.passed)
+        self.assertEqual(commands[-1][1:], ["delete", commands[0][2]])
+        self.assertIn(shipping_check.SERVICE_ACCOUNT, commands[0])
+
+    def test_a_clean_start_and_stop_passes(self) -> None:
+        def answer(command: list[str], commands: list[list[str]]) -> mock.Mock:
+            stopped = any(earlier[1] == "stop" for earlier in commands)
+            return mock.Mock(return_code=0, stdout="STATE : 1  STOPPED\nWIN32_EXIT_CODE : 0" if stopped else "STATE : 4  RUNNING")
+
+        result, commands = self.run_with_commands(answer)
+        self.assertTrue(result.passed, result.reason)
+        self.assertEqual([command[1] for command in commands if command[1] != "queryex"], ["create", "start", "stop", "delete"])
 
 
 class BuildFolderCheckTest(unittest.TestCase):

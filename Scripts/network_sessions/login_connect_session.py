@@ -1,5 +1,5 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.overrun` · `.floor` · `.respawn` · `.kick` · `.room` · `.bots` · `.cards`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.overrun` · `.floor` · `.respawn` · `.kick` · `.room` · `.bots` · `.cards` · `.cards_return` · `.mod_refusal`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
@@ -10,6 +10,8 @@
   py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session bots --preset Ninja-Release     # 부하 봇 32 가 함께 로그인 → 티켓 → 게임 UDP 접속(허브 서버 하나 · OnlineLoadBot 하나)
   py -3 -m Scripts login-connect-session cards --preset Ninja-Release    # 허브의 카드 탁자 셋을 두 사람이 끝까지 둔다: 같은 승자 · 포커 칩 합 보존(허브 서버 하나 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session cards_return --preset Ninja-Release  # 카드 판을 두다 회선이 끊긴 사람이 새 티켓으로 돌아와 같은 자리에서 잇는다(서버 둘 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session mod_refusal --preset Ninja-Release  # 적용할 수 없는 모드를 켜면 게임도 서버도 뜨지 않는다(시나리오 없이 하나씩 띄운다)
 
 준비(`<Bin>/Automation/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
@@ -35,7 +37,7 @@ from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT
 from common.project_paths import get_project_root
 from common.script_read_keys import NetWireVersionLineKey, ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
-                                              ChildProcess, MultiProcessSession, finish_session)
+                                              ChildProcess, MultiProcessSession, finish_session, report)
 from common.http_server import free_port
 from common.log_lines import payloads
 from network_sessions.network_test_items import CtestItem
@@ -246,6 +248,7 @@ _KICK_ACCOUNTS = tuple((f"hub_kick{number}", f"hub_kick{number}_pw_1") for numbe
 _KICK_REMOVED_ID = "HubKick.Removed"
 _KICK_REFUSED_ID = "HubKick.RejoinRefused"
 _ROOM_SCENARIOS = (_scenario("room_owner"), _scenario("room_guest"))  # 게임 서버의 방장 추방 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
+_CARDS_SCENARIOS = (_scenario("hub_cards_return"), _scenario("hub_cards_partner"))  # 카드 탁자 재입장 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
 
 # 부하 봇 — 샤드 하나에 엔진 기본 연결 상한(16)보다 많은 수를 함께 붙인다(결함: 서버 설정이 상한을 옮기지 않아 샤드마다 16 명만 받았다).
 _BOT_COUNT = 32
@@ -262,6 +265,8 @@ CTEST_ITEMS = (
     CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
     CtestItem(("login-connect-session", "bots"), 600),
     CtestItem(("login-connect-session", "cards"), 900, tuple(scenario for scenario, _ in _CARDS_CLIENTS)),
+    CtestItem(("login-connect-session", "cards_return"), 900, _CARDS_SCENARIOS),
+    CtestItem(("login-connect-session", "mod_refusal"), 600, ()),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
@@ -461,12 +466,68 @@ def _run_bots(argument: argparse.Namespace) -> int:
     return _finish([server], [bots], problems, f"{_BOT_COUNT} load bots login -> ticket -> encrypted game port of the dedicated server at once, no server errors or warnings")
 
 
-_MODES = {"mmo": _run_mmo, "match": _run_match, "overrun": _run_overrun, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "bots": _run_bots, "cards": _run_cards}
+def _run_cards_return(argument: argparse.Namespace) -> int:
+    """먼저 온 사람이 탁자의 첫 자리에 앉은 뒤 짝을 들인다 — 판 도중 회선이 끊긴 쪽이 돌아온 자리와, 둘이 떠난 탁자가 닫힌 것은 허브 서버 로그가 말한다."""
+    with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards_return", clean=True,
+                                                             budget_seconds=_MAP_ITEM["cards_return"].session_seconds, frame_barrier_paced=True) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2])
+        if started is None:
+            return int(ExitCode.FAILURE)
+        list_server, addresses = started
+        hub = list_server[0]
+        list_client = [group.start_scenario("returning", list_exe[1], _CARDS_SCENARIOS[0], addresses)]
+        if hub.wait_for_log("Hub.CardSeatTaken", SESSION_SCENARIO_SECONDS):
+            list_client.append(group.start_scenario("partner", list_exe[1], _CARDS_SCENARIOS[1], addresses))
+        for client in list_client:
+            client.wait(SESSION_SCENARIO_SECONDS)
+        _stop_servers(list_server)
+    if len(list_client) == 1:
+        return _finish(list_server, list_client, ["the first card player never sat down"], "")
+    problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 3), ("Hub.CardSeatReturned", 1), ("Hub.CardRoomClosed", 1))
+    return _finish(list_server, list_client, problems, "card game -> one line drops -> back on the same seat with the same hand -> the game goes on -> the empty table is closed")
+
+
+# (실행 파일, 켜는 모드, 거절한 까닭의 로그 id) — 모드는 `Test/Mods/` 에 있다. 서버의 줄은 온전한 모드가 허용 목록(`Test/Mods/allowlist.xml`, 비어 있다)에 없어서 거절되는 것이다.
+_REFUSED_MODS = (
+    ("App", "refused_needs_missing", "ModResolver.MissingDependency"),
+    ("App", "refused_cycle_a,refused_cycle_b", "ModResolver.DependencyCycle"),
+    ("App", "refused_undeclared", "ModSession.UndeclaredEntry"),
+    ("Server", "velmora_tidecaves", "ModAllowList.NotAllowed"),
+)
+
+
+def _run_mod_refusal(argument: argparse.Namespace) -> int:
+    """요청한 모드를 적용하지 못하면 게임을 띄우지 않는다(`HubGame::onPrepareContent`) — 까닭을 로그에 남기고 스스로 0 이 아닌 코드로 끝나야 한다."""
+    problems: list[str] = []
+    logs: list[Path] = []
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mod_refusal", clean=True, budget_seconds=_MAP_ITEM["mod_refusal"].session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        map_exe = dict(zip(("Server", "App"), list_exe))
+        for index, (stem, mods, log_id) in enumerate(_REFUSED_MODS):
+            process = group.start(f"{index}_{stem.lower()}", [map_exe[stem], app_arguments.flag("unattended"), app_arguments.variable("gv_modList", mods)], stdin=False)
+            process.stop_requested = True   # 스스로 끝나는 것이 기대한 끝이다 - 다음 프로세스의 기다림이 이것을 잃은 상대로 보지 않게 한다
+            logs.append(process.log)
+            if not process.wait(SESSION_EVENT_SECONDS):
+                problems.append(f"{stem} kept running with the mods '{mods}' instead of refusing to start (log: {process.log})")
+                continue
+            if process.return_code == 0:
+                problems.append(f"{stem} exited with code 0 although it could not apply the mods '{mods}' (log: {process.log})")
+            problems += [f"the {process.name} log has no '{expected}' line for the mods '{mods}'" for expected in (log_id, "GameInstance.ContentNotPrepared") if process.count_log(expected) == 0]
+    return report("login-connect-session", problems, logs, "missing dependency, dependency cycle, undeclared file and a mod outside the server's allow list all keep the game from starting")
+
+
+_MODES = {"mmo": _run_mmo, "match": _run_match, "overrun": _run_overrun, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "bots": _run_bots, "cards": _run_cards,
+          "cards_return": _run_cards_return, "mod_refusal": _run_mod_refusal}
 
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards)"
+    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards · cards_return · mod_refusal)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

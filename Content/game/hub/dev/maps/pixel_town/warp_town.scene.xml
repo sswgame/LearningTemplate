@@ -1,0 +1,126 @@
+<!-- 오버월드 워프 · 선택지 테스트(automation/testbed/pixel_town_warp). 안내인은 칸 (1,1), 주인공은 (1,2)에서 시작한다. -->
+<Scene formatVersion="0" name="WarpTown">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera2D">
+			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="10,-6,-10"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="11.25"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="true">
+						<_renderOutput _screenRect="0,0,1,1"
+						               _renderTexture=""
+						               _renderTextureWidth="256"
+						               _renderTextureHeight="256"
+						               _resolutionScale="1"
+						               _updateRate="0"
+						               _visibilityObject="0"
+						               _target="MainView"
+						               _bShadows="false"
+						               _bPostProcess="true" />
+						<_postProcess _bloomScale="0" />
+					</CameraComponent>
+					<PixelPerfectCameraComponent _localID="3993705257342556561" _pixelsPerUnit="16"
+					                             _referenceResolution="320,180"
+					                             _barSortingLayer="Overlay"
+					                             _bCropX="true"
+					                             _bCropY="true"
+					                             _bPixelSnapping="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachComponent="None" />
+					<TileMapComponent _localID="10766413655964845934" _tileMapPath="guid:21c0b7b673c24be896cdd9c7377d3506"
+					                          _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf"
+					                          _sortingLayer="Default"
+					                          _orderInLayer="-20"
+					                          _colliderLayer="0"
+					                          _bGenerateColliders="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Hero">
+			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
+				<_listComponent>
+					<SpriteComponent _localID="9079621422701466312" _localPosition="1.5,-2.9,-0.075"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,2,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _clipPath="guid:7354100977e6417b392a277d432041b2"
+					                 _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf"
+					                 _sortingLayer="Default"
+					                 _orderInLayer="0" />
+					<SpriteAnimatorComponent _localID="6519445003455735703"
+					                         _startAnimation="walk_Down"
+					                         _loopMode="Loop" />
+					<OverworldWalkerViewComponent _localID="9355334654231144314" _gameMode="6" _spriteOffset="0,0.6" _depthPerUnitY="0.01" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move"
+					               _lookAction="None"
+					               _upAction="None"
+					               _aiControllerPrefab=""
+					               _maxPitch="80.21409"
+					               _autoPossess="Player0">
+						<_listButton>
+							<item>Interact</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<ReputationComponent _localID="3720458819265507101" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
+					                     _catalogPath="guid:c07a5d3e1f2b4968a4d1e8357b90cf2a" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Guide">
+			<GameObject _schemaVersion="0" _name="Guide" _bActive="true">
+				<_listComponent>
+					<SpriteComponent _localID="9079621422701466312" _localPosition="1.5,-1.3,-0.065"
+					                 _localRotation="0,0,0"
+					                 _localScale="2,2,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _clipPath="guid:7f7cd6b4d4ad6a9df44f8dd87631a8d1"
+					                 _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf"
+					                 _sortingLayer="Default"
+					                 _orderInLayer="0" />
+					<SpriteAnimatorComponent _localID="6519445003455735703"
+					                         _startAnimation="idle_Down"
+					                         _loopMode="Loop" />
+					<DialogueRunnerComponent _localID="1294512687050719775" _graphPath="guid:76b9e29c036b4a3d975190ee2eb2679a" _bPostSubtitles="true">
+						<_listSpeakerSlot>
+							<DialogueSpeakerContextKey _speaker="1" _object="5" />
+						</_listSpeakerSlot>
+					</DialogueRunnerComponent>
+					<DialogueChoicePanelComponent _localID="5120993471862204417" _panelDocument="guid:d7e61971f0de455cb16e48d7216dd360" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="TownGameMode">
+			<GameObject _schemaVersion="0" _name="TownGameMode" _bActive="true">
+				<_listComponent>
+					<OverworldGameModeComponent _localID="5813994512679157748" _ground="2" _hero="4" _interactButton="Interact">
+						<_moverSettings _moveDeadZone="0.5" _encounterRate="0" _step="0.18" />
+					</OverworldGameModeComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

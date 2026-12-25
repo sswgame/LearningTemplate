@@ -1092,7 +1092,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
             return;
         }
-        const LeaderboardResult result = pSender->submitScore( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), WallClock::nowUnixMilliseconds() );
+        const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+        // 보드는 한 판의 가장 좋은 점수, 같은 이름의 통계는 모든 판의 합이다 — 업적과 채널 입장 조건(`_requiredStat`)이 통계를 읽는다.
+        if ( *score > 0 && pSender->addStat( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), now ) != LeaderboardResult::Ok )
+            SW_LOG_ERROR_ID( "Shooter.MatchStatRefused", "[Shooter] 계정 %# 의 누적 통계 '%#' 를 키트가 받지 않았다", accountID, pActive->_matchBoard.c_str() );
+        const LeaderboardResult result = pSender->submitScore( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), now );
         if ( result == LeaderboardResult::Ok )
             SW_LOG_INFO_ID( "Shooter.MatchScoreReported", "[Shooter] match score of account %# reported: %# = %#", accountID, pActive->_matchBoard.c_str(), *score );
         else

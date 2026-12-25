@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 공성 — 성벽이 길을 막으면 공격 이동하던 병사가 벽을 먼저 부수고 들어간다.
+  화염병은 사거리 0.6 이라 벽 밖에서 안쪽 보급고에 닿지 않는다(사거리 4 인 해병은 벽 너머로 쏜다). 벽은 4 x 4 테두리 열두 칸이다.
+  실행: App -scenario=dev/game/automation/testbed/star_skirmish_siege.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.star_skirmish_siege" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.EnemyUnitCount" key="wall" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
+	<DevCommand line="skirmish.spawnEnemy supply_depot 22 14"/>
+	<DevCommand line="skirmish.spawnEnemy wall 21 13"/>
+	<DevCommand line="skirmish.spawnEnemy wall 22 13"/>
+	<DevCommand line="skirmish.spawnEnemy wall 23 13"/>
+	<DevCommand line="skirmish.spawnEnemy wall 24 13"/>
+	<DevCommand line="skirmish.spawnEnemy wall 21 14"/>
+	<DevCommand line="skirmish.spawnEnemy wall 24 14"/>
+	<DevCommand line="skirmish.spawnEnemy wall 21 15"/>
+	<DevCommand line="skirmish.spawnEnemy wall 24 15"/>
+	<DevCommand line="skirmish.spawnEnemy wall 21 16"/>
+	<DevCommand line="skirmish.spawnEnemy wall 22 16"/>
+	<DevCommand line="skirmish.spawnEnemy wall 23 16"/>
+	<DevCommand line="skirmish.spawnEnemy wall 24 16"/>
+	<Expect watch="Skirmish.EnemyUnitCount" key="wall" equals="12"/>
+	<Expect watch="Skirmish.EnemyUnitCount" key="supply_depot" equals="1"/>
+	<DevCommand line="skirmish.spawn firebat 16 14"/>
+	<DevCommand line="skirmish.spawn firebat 16 15"/>
+	<DevCommand line="skirmish.spawn firebat 17 14"/>
+	<DevCommand line="skirmish.spawn firebat 17 15"/>
+	<DevCommand line="skirmish.order 23 15"/>
+	<!-- 벽 400, 화염병 피해 16 에서 방어 2 를 뺀 14 를 1.2 초마다 → 넷이면 벽 하나에 9 초쯤. -->
+	<WaitUntil watch="Skirmish.EnemyUnitCount" key="wall" atMost="11" timeoutFrames="2400"/>
+	<Expect watch="Skirmish.EnemyHealth" key="supply_depot" equals="500"/> <!-- 벽이 먼저다 -->
+	<WaitUntil watch="Skirmish.EnemyUnitCount" key="supply_depot" equals="0" timeoutFrames="3600"/>
+	<Expect watch="Skirmish.EnemyUnitCount" key="wall" atLeast="1"/> <!-- 벽을 다 부수고 들어간 것이 아니다 -->
+	<Pass/>
+</Scenario>

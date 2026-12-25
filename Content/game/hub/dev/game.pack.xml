@@ -18,4 +18,8 @@
   <Data kind="coasters" owner="themeparklab" asset="77a5ec3ca9555cbd7be4411a56e8baff"/>
   <Data kind="parklayout" owner="themeparklab" asset="edf477625ea916a60fcc891d2f6c940f"/>
   <Data kind="minigame" owner="themeparklab" asset="46afc6265bb32dbf7e2ab4607cf9584d"/>
+  <Data kind="minigame" owner="srpg_support" asset="3a39d7aa4890405b853264b20836fb66"/>
+  <Data kind="SRPGCatalog" owner="srpg_support" asset="9713b74bcaf44027ba03cf48463fb982"/>
+  <Data kind="minigame" owner="srpg_initiative" asset="7348e9e1c34d4578aff9c28a5ba6fe12"/>
+  <Data kind="SRPGCatalog" owner="srpg_initiative" asset="1198767d45fa4661aeb0c477527066ea"/>
 </ContentPack>

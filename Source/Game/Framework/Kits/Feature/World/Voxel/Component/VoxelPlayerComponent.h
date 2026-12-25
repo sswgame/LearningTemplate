@@ -61,6 +61,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( VoxelPlayerComponent ); ///< 개발 명령 `voxel.move` · `voxel.look` 이 플레이어를 찾는다(`findUnique`)
 
         explicit VoxelPlayerComponent( GameObject& owner );
         ~VoxelPlayerComponent() override;
@@ -73,6 +74,8 @@ namespace sw
         const VoxelBody& getBody() const { return _body; }
         /** @brief 월드가 통째로 바뀐 뒤 블록에 묻힌 몸을 위로 올립니다. 디렉터가 틱이 끝난 뒤에 부릅니다. */
         void liftOutOfBlocks( const VoxelWorld& world ) { _body.liftOutOfBlocks( world ); }
+        /** @brief 발을 @p position 으로 옮깁니다. 디렉터의 블록 바꾸기처럼 틱이 끝난 뒤에만 부릅니다. */
+        void teleportTo( const AbsolutePosition& position ) { _body.setPosition( position._value ); }
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
         bool                      isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
         const VoxelSurvivalState& getSurvival() const { return _survival; }

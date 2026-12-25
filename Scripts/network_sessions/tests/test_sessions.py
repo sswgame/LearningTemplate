@@ -21,7 +21,7 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.script_read_keys import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
-from network_sessions import local_store_session, login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
+from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
 from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
@@ -33,8 +33,8 @@ def _hash_line(side: str, events: int, value: str) -> str:
     return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
-def _paired_line(event: str, session: int, anchor: float = 0.0) -> str:
-    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor}
+def _paired_line(event: str, session: int, anchor: float = 0.0, distance: float = 1.5) -> str:
+    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor, PairedAnimationEventLineKey.distance: distance}
     return f"[t] [Game] [Info] [tick=3] - [id:PairedAnimationReplication.{event}] {json.dumps(body, separators=(',', ':'))}\n"
 
 
@@ -47,6 +47,14 @@ class NetChecks(unittest.TestCase):
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
 
+    def test_a_mismatched_client_must_end_at_the_last_server_hash(self) -> None:
+        server = _hash_line("server", 1, "aa") + _hash_line("server", 2, "bb")
+        mismatched = _hash_line("client", 1, "aa") + _hash_line("client", 2, "xx") + _hash_line("client", 3, "yy")
+        self.assertEqual(destruction_session.find_unreached_problems(server, mismatched + _hash_line("client", 2, "bb")), [])
+        self.assertIn("the client has xx", destruction_session.find_unreached_problems(server, mismatched)[0])
+        self.assertIn("the client has nothing", destruction_session.find_unreached_problems(server, "")[0])
+        self.assertIn("nothing broke", destruction_session.find_unreached_problems("", "")[0])
+
     def test_paired_animation_sessions_are_compared_by_session(self) -> None:
         compare = paired_animation_session.compare_logs
         server = "".join(_paired_line("ServerStart", session, session * 0.5) + _paired_line("ServerEnd", session) for session in range(1, 6)) + _paired_line("ServerJoin", 2, 1.25)
@@ -54,6 +62,10 @@ class NetChecks(unittest.TestCase):
         client = joined + "".join(_paired_line("ClientRestore", session, session * 0.5) + _paired_line("ClientEnd", session) for session in range(3, 6))
         self.assertEqual(compare(server, client).problems, [])
         self.assertIn("never sent", compare(server, client.replace('"anchor":1.25', '"anchor":1.5')).problems[0])
+        apart = _paired_line("ClientRestore", 4, 2.0)
+        self.assertEqual(compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.54))).problems, [])
+        self.assertIn("the actors of session 4 stand 1.6 m apart", compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.6))).problems[0])
+        self.assertIn("measured no distance", compare(server.replace('"distance":1.5', '"distance":0.0'), client).problems[0])
         self.assertIn("never restored session 4", compare(server, client.replace(_paired_line("ClientRestore", 4, 2.0), "")).problems[0])
         self.assertIn("never ended session 3", compare(server, client.replace(_paired_line("ClientEnd", 3), "")).problems[0])
         self.assertIn("stopped at session 2", compare(server, joined).problems[-1])
@@ -81,6 +93,7 @@ class NetChecks(unittest.TestCase):
             out.mkdir()
             (source / "Game.json").write_text(json.dumps({CONFIG_BASE_KEY: "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
             (source / "Game.online.json").write_text(json.dumps({CONFIG_BASE_KEY: "Base.online.json"}), encoding="utf-8")
+            (Path(folder) / "Base.json").write_text(json.dumps({field._adminServicePort: 4}), encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
             self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
@@ -88,6 +101,7 @@ class NetChecks(unittest.TestCase):
             online = json.loads((out / "Game.online.json").read_text(encoding="utf-8"))
             self.assertEqual(Path(online[CONFIG_BASE_KEY]), (source / "Base.online.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
+            self.assertNotIn(config.get(field._adminServicePort), (None, 4), "바탕에만 적힌 고정 GM 포트가 사본에 남는다")
 
     def test_login_server_copy_finds_its_base(self) -> None:
         """허브 서버 설정의 `_base` 는 상대 경로다 - 사본이 그대로 베끼면 서버가 Config.BaseMissing 으로 뜨지 못한다."""

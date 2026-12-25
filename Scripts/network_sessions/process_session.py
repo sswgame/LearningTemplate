@@ -224,7 +224,7 @@ class MultiProcessSession:
         return list_path
 
     def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *, stdin: bool = False,
-                       environment: Mapping[str, str] | None = None) -> ChildProcess:
+                       environment: Mapping[str, str] | None = None, arguments: Sequence[str] = ()) -> ChildProcess:
         """
         @p app 을 시나리오 @p scenario(에셋 경로)로 띄운다. 보고는 `<out_dir>/<name>.report.json`. @p stdin 이면 표준 입력 줄을 개발 명령으로 받는다(실행기가 다른 프로세스의 사건을 잇는다).
         무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`). 여러 실행이 나눠 쓰려면 `make_shared_user_data` 의 폴더를 @p environment 로 준다.
@@ -235,7 +235,7 @@ class MultiProcessSession:
             raise ValueError(f"{name}: start_scenario 에 gv_userSettingsFile 을 주지 않는다 - 무인 실행이 실행마다 새 자리를 잡는다")
         report_path = self.out_dir / f"{name}.report.json"
         report_path.unlink(missing_ok=True)
-        command = [app, app_arguments.option("scenario", scenario), app_arguments.option("scenario-report", report_path), app_arguments.flag("unattended")]
+        command = [app, app_arguments.option("scenario", scenario), app_arguments.option("scenario-report", report_path), app_arguments.flag("unattended"), *arguments]
         command += app_arguments.variables({**(variables or {}), **({"gv_standardInputCommands": 1} if stdin else {})})
         return self.start(name, command, environment=environment, stdin=stdin, report_path=report_path, scenario=scenario)
 

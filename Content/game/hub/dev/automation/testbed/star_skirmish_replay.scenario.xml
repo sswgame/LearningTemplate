@@ -9,9 +9,16 @@
 	<WaitUntil watch="Skirmish.Replaying" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
 	<WaitUntil watch="Skirmish.TriggerCount" equals="1" timeoutFrames="180"/>
 	<DevCommand line="skirmish.command smart worker 16 16"/>
+	<!-- 한 걸음(20 Hz)은 세 프레임이라 그 걸음의 상태를 놓치지 않는다. 명령을 낸 뒤 5 초(100 걸음)쯤을 견줄 자리로 삼는다. -->
+	<WaitUntil watch="Skirmish.StepCount" equals="140" timeoutFrames="600"/>
+	<Store watch="Skirmish.StateChecksum" as="live"/>
+	<WaitUntil watch="Skirmish.StepCount" equals="160" timeoutFrames="120"/>
+	<Expect watch="Skirmish.StateChecksum" differsFrom="live"/> <!-- 걸음이 다르면 값도 다르다 -->
 	<DevCommand line="skirmish.replay"/>
 	<Expect watch="Skirmish.Replaying" equals="1"/>
 	<Expect watch="Skirmish.PendingReplayCount" equals="1"/>
 	<WaitUntil watch="Skirmish.PendingReplayCount" equals="0" timeoutFrames="600"/>
+	<WaitUntil watch="Skirmish.StepCount" equals="140" timeoutFrames="600"/>
+	<Expect watch="Skirmish.StateChecksum" sameAs="live"/>
 	<Pass/>
 </Scenario>

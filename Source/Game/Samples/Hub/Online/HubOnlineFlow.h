@@ -123,6 +123,10 @@ namespace sw
         void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
         /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
         const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
+        /** @brief 마지막으로 답을 받은 계정 요청의 종류입니다. */
+        AccountMethodID getLastAccountMethod() const { return _lastAccountMethod; }
+        /** @brief 마지막으로 세션에서 밀려난 까닭입니다(다른 곳에서 로그인 · 운영 조치 …). 밀려난 적이 없으면 None 입니다. */
+        LoginRevokeReason getRevokeReason() const { return _revokeReason; }
         /** @brief 마지막으로 받은 걸린 제재입니다. */
         const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
 
@@ -259,6 +263,7 @@ namespace sw
 
     private:
         vector<AccountClientReply>              _listReplyScratch;
+        vector<AccountRevokedPush>              _listRevokedScratch;
         vector<MatchAssignment>                 _listAssignmentScratch;
         vector<LeaderboardEntry>                _listTopKills;
         vector<AccountSanctionView>             _listSanction;
@@ -301,6 +306,8 @@ namespace sw
         int32                                   _stashRefusedCount;
         int32                                   _mailListCount; ///< 받은 우편 목록 답 수
         HubMatchState                           _matchState;
+        AccountMethodID                         _lastAccountMethod;
+        LoginRevokeReason                       _revokeReason;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다
         uint8                                   _bReconnectHub : 1; ///< 잃은 허브에 다시 붙는다(`HubLost`)

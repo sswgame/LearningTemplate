@@ -199,6 +199,8 @@ namespace sw
     private:
         void startRole( const SceneNetContext& link );
         void stopRole();
+        /** @brief 앉은 자리 · 끊겼다 돌아온 자리 · 닫힌 탁자를 로그에 남깁니다(서버). */
+        void pollServerEvents();
         void pollClientEvents();
         /** @brief 고른 행동을 서버에 보냅니다. 앉은 판이 없으면 false 입니다. */
         [[nodiscard]] bool submitAction( const CardAction& action );

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — GM 도구를 실제 서버의 GM 포트에 붙인다(메모리 제공자로 도는 같은 도구는 `admin_tool`).
+  실행기(`online-service-session admin_live`)가 Super 계정(id 9001)과 대상 계정(9002)을 서버 설정 사본에 심고, 패널이 열리면 표준 입력으로 admin.connect 를 보낸다. 실행마다 다른 포트 · 비밀번호는 여기 적지 않는다.
+  신고 하나는 앞서 돈 채팅 짝이 남기고, 이벤트 하나는 서버 콘솔이 열어 둔다. 잔액은 0 → 지급 100 → 되돌린 뒤 0 이다.
+-->
+<Scenario name="editor.admin_live" needsModule="Game_EditorPlugin_Admin" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor admin.openToolPanel"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Admin.PanelOpened" count="1"/>
+	<DevCommand line="panel.focus admin.tool"/>
+	<WaitUntil watch="Admin.LoggedIn" equals="1" timeoutWall="60"/>
+	<DevCommand line="admin.account lookup 9002"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="1" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="LookupAccount: Ok" count="1"/>
+	<Expect watch="Admin.Balance" key="cur.gold" equals="0"/>
+	<!-- 지급 100 → 되돌리기 미리보기 → 적용. 상태를 바꾼 명령은 답 뒤에 계정을 다시 조회하므로 답 줄이 둘이다 -->
+	<DevCommand line="admin.account grant 9002 cur.gold 100"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="3" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="AdjustAsset: Ok" count="1"/>
+	<Expect watch="Admin.Balance" key="cur.gold" equals="100"/>
+	<DevCommand line="admin.account rollback 9002"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="4" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="PreviewRollback: Ok" count="1"/>
+	<DevCommand line="admin.service applyrollback"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="6" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="ApplyRollback: Ok" count="1"/>
+	<Expect watch="Admin.Balance" key="cur.gold" equals="0"/>
+	<!-- 역할 · 점검 · 공지 · 이벤트 · 신고 -->
+	<DevCommand line="admin.account operator 9002 1"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="7" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="SetChannelOperator: Ok" count="1"/>
+	<DevCommand line="admin.service close channel-2"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="8" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="SetMaintenance: Ok" count="1"/>
+	<DevCommand line="admin.service open channel-2"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="9" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="ClearMaintenance: Ok" count="1"/>
+	<DevCommand line="admin.service announce Hello"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="10" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="PostAnnouncement: Ok" count="1"/>
+	<DevCommand line="admin.service events"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="11" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="ListLiveEvents: Ok" count="1"/>
+	<DevCommand line="admin.service resave"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="13" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="SetLiveEvent: Ok" count="1"/>
+	<DevCommand line="admin.service reports"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="14" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="ListReports: Ok" count="1"/>
+	<Expect watch="Admin.OpenReports" equals="1"/>
+	<DevCommand line="admin.service resolve"/>
+	<WaitUntil watch="Log.Count" key="Admin.CommandResult" equals="16" timeoutWall="30"/>
+	<ExpectLog id="Admin.CommandResult" contains="ResolveReport: Ok" count="1"/>
+	<Expect watch="Admin.OpenReports" equals="0"/>
+	<Pass/>
+</Scenario>

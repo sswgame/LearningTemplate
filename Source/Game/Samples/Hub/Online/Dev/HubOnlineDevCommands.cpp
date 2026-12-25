@@ -451,6 +451,7 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGuildDone, "Hub.OnlineGuildDone", "Guild requests the server applied", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getDoneCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildRefused, "Hub.OnlineGuildRefused", "Guild requests the server refused", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getRefusedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildMembers, "Hub.OnlineGuildMembers", "Members of the own guild (0 without a guild)", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getMemberCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildOfficers, "Hub.OnlineGuildOfficers", "Officers of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getOfficerCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildApplications, "Hub.OnlineGuildApplications", "Join applications the own guild can answer", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getApplicationCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildFunds, "Hub.OnlineGuildFunds", "Funds of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getFunds>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildStorage, "Hub.OnlineGuildStorage", "Amount held in the own guild storage", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getStorageAmount>, Simulation );
@@ -479,6 +480,8 @@ namespace sw
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastAccountResult>, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubAccountLastMethod, "Hub.AccountLastMethod", "AccountMethodID name of the last answered account request", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLastAccountMethod>, Simulation );
+    SW_AUTOMATION_WATCH( hubRevokedReason, "Hub.RevokedReason", "LoginRevokeReason name of the last time the server ended this login (None never)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getRevokeReason>, Simulation );
     SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
     SW_AUTOMATION_WATCH( hubSessionMembers, "Hub.SessionMembers", "Other members of this game server session as the server last listed them", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getMemberCount>, Simulation );
     SW_AUTOMATION_WATCH( hubRemovedReason, "Hub.RemovedReason", "KickReason number of the last removal from a game server session (0 never)", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getRemovedReason>, Simulation );

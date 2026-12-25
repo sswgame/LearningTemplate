@@ -92,6 +92,17 @@ namespace sw
                 return true;
             }
 
+            /** @brief 마지막으로 받은 서비스 상태의 목록 @p List 의 항목 수입니다. */
+            template <auto List>
+            [[nodiscard]] static bool tryGetStatusCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( ( pSession->get<ServerDirectoryClient>().getStatus().*List ).size() );
+                return true;
+            }
+
             /** @brief 지금 채널 줄의 @p pField 를 담습니다(목록에 없으면 0). 온라인 세션이 없으면 false 입니다. */
             template <typename Field>
             [[nodiscard]] static bool tryGetCurrentChannelField( Field ChannelEntry::* pField, float64& outValue )
@@ -144,6 +155,10 @@ namespace sw
                     &OnlineChannelDevCommandsInternal::runChannel );
 
     SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevCommandsInternal::tryGetChannel, Simulation );
+    SW_AUTOMATION_WATCH( hubAnnouncementCount, "Hub.AnnouncementCount", "Announcements in the last service status (asked or pushed)",
+                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_listAnnouncement>, Simulation );
+    SW_AUTOMATION_WATCH( hubMaintenanceCount, "Hub.MaintenanceCount", "Maintenance windows in the last service status (asked or pushed)",
+                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_listMaintenance>, Simulation );
     SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevCommandsInternal::tryGetChannelCount, Simulation );
     SW_AUTOMATION_WATCH( hubChannelPlayerKill, "Hub.ChannelPlayerKill", "1 when the channel this player is in allows player kill (from the last channel list)",
                          &OnlineChannelDevCommandsInternal::tryGetChannelPlayerKill, Simulation );

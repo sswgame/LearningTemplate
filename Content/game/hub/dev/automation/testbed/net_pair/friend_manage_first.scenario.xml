@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  친구 관리(첫 사람) — `py -3 -m Scripts online-service-session friends` 가 서버 하나와 클라이언트 둘(`friend_manage_second` 가 짝)로 돈다.
+  ① 친구가 되어 서로의 활동 문구를 본다. ② 친구를 지우면 양쪽 목록에서 빠진다. ③ 막은 상대의 신청은 오지 않는다(신청한 쪽에는 성공으로 보인다).
+-->
+<Scenario name="game.testbed.netpair.friend_manage_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.friend request hub_dev2"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="90"/>
+	<DevCommand line="hub.online.peer presence match"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.FriendActivity" is="seen" timeoutWall="90"/>
+	<Expect watch="Hub.FriendOnlineCount" equals="1"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.peer remove"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.FriendCount" equals="0" timeoutWall="30"/>
+	<!-- ③ 실행기는 관계 목록의 답을 보고 상대에게 신청시키고, 신청이 끝난 뒤 서비스 상태를 묻게 한다 -->
+	<DevCommand line="hub.online.peer block"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<DevCommand line="hub.online.peer list"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.BlockedCount" equals="1"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<Store watch="Log.Count" key="Hub.FriendList" as="lists"/>
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendList" increaseFrom="lists" increaseBy="1" timeoutWall="30"/>
+	<Expect watch="Hub.FriendPendingCount" equals="0"/>
+	<Expect watch="Hub.FriendCount" equals="0"/>
+	<DevCommand line="hub.online.peer unblock"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<DevCommand line="hub.online.peer list"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.BlockedCount" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

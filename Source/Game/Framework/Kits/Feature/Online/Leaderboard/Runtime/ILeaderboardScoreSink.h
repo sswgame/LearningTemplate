@@ -38,5 +38,11 @@ namespace sw
          * @return 등록하지 않은 보드면 UnknownBoard, 계정 · 키가 비었으면 NotAllowed 이고 아무것도 맡기지 않습니다.
          */
         [[nodiscard]] virtual LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) = 0;
+        /**
+         * @brief 계정 @p accountID 의 누적 통계 @p statName 에 @p delta 를 더합니다. 업적 · 채널 입장 조건 · 매칭 실력이 이 통계를 읽습니다. 저장은 나중에 끝나며 실패는 키트가 로그에 남깁니다.
+         * @param idempotencyKey 판 하나의 제출마다 하나 — 같은 제출을 두 번 더하지 않게 한다. 비면 맡기지 않습니다.
+         * @return 계정 · 키가 비었거나 이름이 규칙 밖이면 NotAllowed 이고 아무것도 맡기지 않습니다.
+         */
+        [[nodiscard]] virtual LeaderboardResult addStat( string_view statName, AccountID accountID, int64 delta, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) = 0;
     };
 } // namespace sw

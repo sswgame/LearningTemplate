@@ -564,8 +564,10 @@ namespace sw
         , _generation{ 0 }
         , _token{ 0 }
         , _seat{ constant::invalid_index::kInt32 }
+        , _wantedSeat{ constant::invalid_index::kInt32 }
         , _submitIDs{}
         , _bStarted{ SW_FALSE }
+        , _bJoinPending{ SW_FALSE }
         , _messageWriter{}
     {
     }
@@ -592,7 +594,8 @@ namespace sw
         body._generation = _generation;
         clearRoom();
         _eventBuffer.clear(); // 떠난 방의 일은 더 알리지 않는다
-        _roomID = 0;
+        _roomID       = 0;
+        _bJoinPending = SW_FALSE;
         if ( body._generation != 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Leave>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보내면 서버가 시간이 지난 뒤 방을 되돌린다
     }
@@ -601,15 +604,26 @@ namespace sw
     {
         if ( _roomID != roomID )
             clearRoom();
-        _roomID = roomID;
+        _roomID       = roomID;
+        _wantedSeat   = seat;
+        _bJoinPending = sendJoin() ? SW_FALSE : SW_TRUE;
+    }
+
+    void TurnRelayClient::update()
+    {
+        if ( _bJoinPending == SW_TRUE && sendJoin() )
+            _bJoinPending = SW_FALSE;
+    }
+
+    bool TurnRelayClient::sendJoin()
+    {
         TurnJoinBody body;
-        body._roomID           = roomID;
-        body._seat             = seat;
+        body._roomID           = _roomID;
+        body._seat             = _wantedSeat;
         body._token            = _token;
         body._generation       = _generation;
         body._knownActionCount = static_cast<uint32>( _listAction.size() );
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( body ) )
-            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보내면 다시 join 한다
+        return _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( body ) && _messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ) != 0;
     }
 
     uint32 TurnRelayClient::submitAction( const vector<uint8>& buffer )

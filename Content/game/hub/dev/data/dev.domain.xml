@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 영역 선포 테스트 카탈로그(testbed). 시나리오 automation/testbed/domain 이 쓴다. -->
+<!-- 영역 선포 테스트 카탈로그(testbed). 시나리오 automation/testbed/domain · domain_overlap · domain_combat 이 쓴다. -->
 <DomainCatalog>
   <Entry id="arena" name="Arena" mode="NewWorld" radius="6" participantTag="Team.Enemy" preload="true" scene="guid:eb0fd9d3e9d64f408c3d376a71708ebf"/>
   <Entry id="bubble" name="Bubble" mode="NewWorld" radius="2" exitAllowed="true" timeScale="0.5" scene="guid:eb0fd9d3e9d64f408c3d376a71708ebf"/>
   <Entry id="field" name="Field" mode="InPlace" radius="4" participantTag="Team.Enemy"/>
   <Entry id="pulse" name="Pulse" mode="InPlace" radius="3" duration="1"/>
+  <Entry id="strong" name="Strong" mode="InPlace" radius="6" priority="1" participantTag="Team.Enemy"/>
 </DomainCatalog>

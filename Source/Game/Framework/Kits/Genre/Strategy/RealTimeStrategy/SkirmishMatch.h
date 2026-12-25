@@ -265,7 +265,9 @@ namespace sw
         /** @brief 플레이어 수(지도의 시작 지점 수)입니다. 판을 열기 전에는 0 입니다. */
         int32 getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
-        uint32                computeChecksum() const;
+        uint32 computeChecksum() const;
+        /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. 리플레이의 같은 걸음을 견줄 때 읽습니다. */
+        uint64                getStepIndex() const { return _stepIndex; }
         bool                  isMatchEnded() const { return getWorld().isMatchEnded(); }
         SkirmishPlayerSummary makeSummary( int32 player ) const;
         /** @brief 플레이어 @p player 를 맡은 컴퓨터 상대입니다. 사람이 맡았거나 범위 밖이면 nullptr 입니다(자동화 감시 값 `Skirmish.AITask`). */

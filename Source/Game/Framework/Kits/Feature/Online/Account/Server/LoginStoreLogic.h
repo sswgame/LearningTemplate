@@ -147,8 +147,9 @@ namespace sw
         LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& ticketAuthority,
                          LoginStoreResult& outResult );
 
-        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다. */
-        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID );
+        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다.
+         *         @p seedAccountID 가 0 이 아니면 그 id 로 만든다(개발용 시드). 이미 쓰는 id 면 `kInvalidRequest` 다. */
+        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID, uint64 seedAccountID = 0 );
         /** @brief 새 비밀번호를 받는 요청(가입 · 연동)의 이름 · 비밀번호 형식을 봅니다. 해시를 맡기기 전에 서비스 스레드가 부른다(형식 밖 입력에 해시를 치르지 않는다). */
         static LoginServiceResult validateNewCredential( const LoginCredential& credential );
         /** @brief ASCII 영숫자와 `_` 로 된 3~16자 이름을 소문자 키로 바꿉니다. 규칙에 맞지 않으면 false 입니다. 저장소 키와 서비스의 (이름, 주소) 시도 키가 같은 정규형을 쓴다. */
