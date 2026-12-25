@@ -13,6 +13,27 @@ namespace sw
     {
         struct RigIKSolverInternal
         {
+            /**
+             * @brief 굽는 쪽 방향(`RigTwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
+             * @details 위 마디가 목표 방향에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
+             */
+            static constexpr float32 kBendHintRatio = 0.05f;
+            /** @brief 방향으로 쓸 수 있는 벡터의 가장 작은 길이 제곱입니다(길이 0.1 mm). 이보다 짧으면 방향이 잡음이다. */
+            static constexpr float32 kMinDirectionLengthSquared = 1e-8f;
+
+            /**
+             * @brief 목표 거리 @p distance 를 사슬 길이 @p reach 안으로 부드럽게 누릅니다.
+             * @details @p softStart 까지는 그대로이고, 넘으면 `softStart + softRange * ( 1 - exp( -( distance - softStart ) / softRange ) )` 다
+             *          (`softRange = reach - softStart`). 경계에서 값과 기울기가 이어지고 `reach` 에 한없이 다가간다. @p softStart 가 `reach` 면 누르지 않는다.
+             */
+            static float32 computeSoftDistance( float32 distance, float32 reach, float32 softStart )
+            {
+                const float32 softRange = reach - softStart;
+                if ( distance <= softStart || softRange <= MathUtil::kEpsilon )
+                    return distance;
+                return softStart + softRange * ( 1.0f - MathUtil::exp( -( distance - softStart ) / softRange ) );
+            }
+
             /** @brief @p direction 에 수직인 아무 단위 벡터입니다. */
             static float3 makePerpendicular( const float3& direction, const RigSolveSpace& space )
             {
@@ -81,7 +102,7 @@ namespace sw
     }
 
     bool RigIKSolver::solveTwoBone( RigPoseBuffer& pose, uint32 rootBone, uint32 midBone, uint32 endBone, const float3& target, const float3* pPole,
-                                    const RigSolveSpace& space )
+                                    const RigTwoBoneSettings& settings, const RigSolveSpace& space )
     {
         const float3  rootPosition       = pose.getModelPosition( rootBone );
         const float3  midPosition        = pose.getModelPosition( midBone );
@@ -97,14 +118,27 @@ namespace sw
 
         const float3  direction = toGoal / goalDistance;
         const float32 reach     = upperLength + lowerLength;
-        const bool    bReached  = goalDistance <= reach;
+        // 부드러운 펴기는 애니메이션이 이미 편 거리까지는 누르지 않는다 — 목표가 지금 끝 자리면 포즈가 그대로다(평지에 곧게 선 다리를 굽히지 않는다).
+        const float32 animatedDistance = MathUtil::min( ( endPosition - rootPosition ).getLength(), reach );
+        const float32 softStart        = MathUtil::max( reach * MathUtil::saturate( settings._softRatio ), animatedDistance );
+        const float32 softDistance     = RigIKSolverInternal::computeSoftDistance( goalDistance, reach, softStart );
+        const bool    bReached         = goalDistance <= reach && softDistance >= goalDistance;
         // 곧게 펴진 무릎은 굽힘 방향을 잃는다. 아주 조금 남겨 다음 프레임도 같은 쪽으로 굽게 한다.
         const float32 minDistance = MathUtil::abs( upperLength - lowerLength ) + MathUtil::kLooseEpsilon;
-        const float32 distance    = MathUtil::clamp( goalDistance, minDistance, reach * 0.9999f );
+        const float32 distance    = MathUtil::clamp( softDistance, minDistance, reach * 0.9999f );
 
         const float3 bendHint      = space.projectVector( ( pPole != nullptr ) ? ( *pPole - rootPosition ) : ( midPosition - rootPosition ) );
         float3       perpendicular = bendHint - direction * bendHint.dot( direction );
-        if ( perpendicular.getLengthSquared() < 1e-8f )
+        // 극점이 없으면 관절이 굽는 쪽(가운데 본에 고정된 방향)을 조금 더한다. 굽은 사슬은 지금 평면을 지키고, 곧게 편 사슬은 잡음 대신 이 방향으로 굽는다 — 그 사이가 끊기지 않는다.
+        const bool bBendDirection = pPole == nullptr && settings._bendDirection.getLengthSquared() > MathUtil::kEpsilon;
+        if ( bBendDirection )
+        {
+            const float3 jointForward     = space.projectVector( float3::transform( settings._bendDirection, pose.getModelRotation( midBone ) ) );
+            const float3 forwardComponent = jointForward - direction * jointForward.dot( direction );
+            if ( forwardComponent.getLengthSquared() > RigIKSolverInternal::kMinDirectionLengthSquared )
+                perpendicular = perpendicular + forwardComponent.normalized() * ( upperLength * RigIKSolverInternal::kBendHintRatio );
+        }
+        if ( perpendicular.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared )
             perpendicular = RigIKSolverInternal::makePerpendicular( direction, space );
         perpendicular = perpendicular.normalized();
 

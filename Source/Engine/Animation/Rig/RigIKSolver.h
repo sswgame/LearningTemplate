@@ -62,6 +62,24 @@ namespace sw
         uint32  _iterationCount{ 10 };
     };
 
+    /** @brief 2 본 IK 의 선택 값입니다. 기본값은 굽는 쪽 없음(지금 굽은 쪽만 본다) · 부드러운 펴기 끔입니다. */
+    struct RigTwoBoneSettings
+    {
+        /**
+         * @brief 가운데 관절(무릎 · 팔꿈치)이 굽는 쪽입니다(가운데 본 로컬 방향, 0 벡터면 없음). 극점이 없을 때만 씁니다.
+         * @details 극점이 없으면 지금 굽은 쪽을 지키는데, 곧게 편 사슬은 그 방향이 0 에 가까워 잡음이 정한다(theorangeduck "Simple Two Joint IK" 의 펴진 다리,
+         *          ozz `IKTwoBoneJob::mid_axis` 가 푸는 문제). 이 방향을 뼈 길이의 작은 몫만큼 더해, 굽은 사슬은 지금 평면을 지키고 편 사슬 · 조금 거꾸로 꺾인 사슬은 이쪽으로 굽는다.
+         */
+        float3 _bendDirection{};
+        /**
+         * @brief 사슬 길이의 이 비율부터 목표를 부드럽게 따라갑니다(0..1, 1 이면 끔 — 끝까지 곧게 편다).
+         * @details 다 펴지는 순간에는 목표가 조금만 움직여도 관절각이 크게 변해 무릎이 튄다. 이 거리부터 목표 거리를 지수로 눌러 사슬 길이에 한없이 다가가게 한다(값과 기울기가 이어진다).
+         *          언리얼 Leg IK 의 Soft Percent Length, ozz `IKTwoBoneJob::soften` 자리다. 누른 만큼 끝은 목표에 못 미친다.
+         *          애니메이션이 이미 편 거리(지금 뿌리 ↔ 끝)까지는 누르지 않는다 — 목표가 지금 끝 자리면 포즈가 그대로다.
+         */
+        float32 _softRatio{ 1.0f };
+    };
+
     /**
      * @struct RigIKSolver
      * @brief IK 풀이 함수 모음입니다. 본 번호는 작업 포즈의 번호이고, 사슬은 루트에서 끝으로 가는 순서입니다(각 본이 다음 본의 조상입니다).
@@ -73,11 +91,11 @@ namespace sw
 
         /**
          * @brief 2 본 IK(해석해)입니다. 루트, 가운데, 끝 관절이 목표에 닿도록 루트와 가운데를 돌립니다. 닿지 않으면 목표 쪽으로 곧게 뻗습니다.
-         * @param pPole 굽힘 쪽을 가리키는 점(모델 공간)입니다. nullptr 이면 현재 굽은 쪽을 유지합니다.
-         * @return 목표에 닿았으면(길이 안) true 를 반환합니다.
+         * @param pPole 굽힘 쪽을 가리키는 점(모델 공간)입니다. nullptr 이면 현재 굽은 쪽을 유지합니다(곧게 편 사슬은 `RigTwoBoneSettings::_bendDirection`).
+         * @return 목표에 닿았으면(길이 안이고 부드러운 펴기가 누르지 않았으면) true 를 반환합니다.
          */
         static bool solveTwoBone( RigPoseBuffer& pose, uint32 rootBone, uint32 midBone, uint32 endBone, const float3& target, const float3* pPole,
-                                  const RigSolveSpace& space );
+                                  const RigTwoBoneSettings& settings, const RigSolveSpace& space );
         /** @brief FABRIK 입니다. 위치를 앞뒤로 번갈아 맞춘 뒤 회전으로 옮깁니다. 제한이 있으면 반복마다 회전을 제한하고 위치를 다시 읽습니다. 사슬은 `kMaxChainBone` 본 이하여야 합니다. */
         static bool solveFABRIK( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
                                  const RigChainSettings& settings, const RigSolveSpace& space );

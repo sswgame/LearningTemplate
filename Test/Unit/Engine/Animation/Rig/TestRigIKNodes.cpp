@@ -362,6 +362,48 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneEndRotationParams )
     SW_EXPECT_TRUE( similarity( free.rotation( kFootL ), quaternion::Identity ) < 0.999f );
 }
 
+// 풀이 칸(`RigLimbSolveParams`): `bend_direction` 은 레퍼런스 포즈의 모델 공간 방향이고, 뒤로 조금 꺾인 무릎도 그쪽으로 굽힌다(적지 않으면 꺾인 쪽을 따른다).
+// `soft_ratio` 는 사슬 길이만큼 떨어진 목표에서 다리를 다 펴지 않는다. 발 디딤도 같은 칸을 받는다.
+SW_TEST_CASE_F( RigIKTest, TwoBoneSolveParamsChooseTheBendSideAndSoftenTheReach )
+{
+    const float3 backBentKnee{ 0.0f, -0.45f, -0.002f };
+    const float3 backBentFoot{ 0.0f, -0.45f, 0.002f };
+    const float3 goal{ -0.2f, 0.4f, 0.0f }; // 엉덩에서 0.6 m — 굽혀야 닿는다
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" bend_direction="0,0,1" />)" ) );
+    setBone( kKneeL, backBentKnee );
+    setBone( kFootL, backBentFoot );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_TRUE( position( kKneeL )._z > 0.05f );
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
+    plain.setBone( kKneeL, backBentKnee );
+    plain.setBone( kFootL, backBentFoot );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( plain.position( kKneeL )._z < -0.05f );
+
+    // 깊게 굽은 다리(마디 0.45 m 둘, 엉덩 ↔ 발 0.72 m)를 사슬 길이만큼 떨어진 목표로 편다.
+    RigIKTest soft;
+    SW_REQUIRE_TRUE( soft.load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" soft_ratio="0.8" />)" ) );
+    soft.setBone( kKneeL, float3{ 0.0f, -0.36f, 0.27f } );
+    soft.setBone( kFootL, float3{ 0.0f, -0.36f, -0.27f } );
+    const float32 length = soft.segment( kHipL, kKneeL ) + soft.segment( kKneeL, kFootL );
+    soft.setBone( kGoal, soft.position( kHipL ) + float3{ 0.0f, -length, 0.0f } );
+    soft.run();
+    // 누른 거리 = 0.8 L + 0.2 L × ( 1 - 1 / e ) ≈ 0.926 L
+    SW_EXPECT_NEAR( soft.segment( kHipL, kFootL ), length * 0.9264f, length * 0.01f );
+
+    // 발 디딤도 같은 칸을 받는다. 평지에서는 목표가 애니메이션 발 자리라 곧게 선 다리를 누르지 않는다.
+    RigIKTest feet;
+    SW_REQUIRE_TRUE( feet.load( makeFootPlacement( R"(interp_speed="0" bend_direction="0,0,1" soft_ratio="0.9")" ) ) );
+    FakeRigGround ground;
+    feet.run( &ground );
+    SW_EXPECT_NEAR( feet.position( kFootL )._y, 0.1f, 1.0e-3f );
+}
+
 // 가중치는 결과를 애니메이션 쪽으로 섞고, 0 이면 평가가 포즈를 바꿀 수 없다.
 SW_TEST_CASE_F( RigIKTest, NodeWeightBlendsTheResult )
 {

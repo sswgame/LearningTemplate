@@ -230,6 +230,23 @@ namespace sw
         bool _bKeepEndRotation{ true };
     };
 
+    /**
+     * @brief 두 마디 사슬(팔 · 다리)을 푸는 노드(`TwoBoneIK` · `FootPlacement`)가 노드 칸과 같은 요소에서 함께 읽는 풀이 칸입니다(`RigTwoBoneSettings` 로 옮긴다).
+     * @details 둘 다 적지 않으면 지금까지와 같다 — 굽는 쪽은 애니메이션이 굽은 쪽만 보고, 목표까지 곧게 편다.
+     */
+    REFLECT()
+    struct SW_API RigLimbSolveParams
+    {
+        REFLECT_BODY();
+
+        /** @brief 가운데 관절이 굽는 쪽입니다(레퍼런스 포즈의 모델 공간 방향 — 무릎은 앞, 팔꿈치는 뒤). 곧게 편 사슬이 이쪽으로 굽습니다. 극점(`pole`)이 있으면 극점이 정합니다. */
+        PROPERTY( Name = "bend_direction" )
+        float3 _bendDirection{};
+        /** @brief 사슬 길이의 이 비율부터 목표를 부드럽게 따라갑니다(1 이면 끔). 다 펴지는 순간 관절이 튀지 않습니다(언리얼 Leg IK 의 Soft Percent Length). */
+        PROPERTY( Name = "soft_ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _softRatio{ 1.0f };
+    };
+
     /** @brief 관절 제한(`<limits><item …/>`) 하나의 칸입니다. 파일의 각은 도 단위다(`Radians`). */
     REFLECT()
     struct SW_API RigJointLimitParams
