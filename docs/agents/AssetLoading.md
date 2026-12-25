@@ -45,8 +45,20 @@
 
 ## 데이터 파일 읽기
 
-- 칸은 `PROPERTY` 구조체 + `XMLFields` · `JSONFields::readProperties` 로만 읽는다(사용자 결정). 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션 쪽을 넓힌다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `XMLReadUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다.
-- 속성 하나에 적는 목록은 `vector` · 고정 배열 칸이다. 구분자는 `XMLReadUtil::kListSeparators` 하나, 구조체 원소는 칸 차례대로 `이름:수`(`archer:2`, 구간은 `5:9`), 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`). 적었는지가 뜻인 칸은 `optional<T>`, 이름이 열린 속성은 `PROPERTY( ExtraAttributes )` 목록이다.
-- **데이터 파일 손 읽기에 예외를 두지 않는다**(사용자 결정 2026-12-25). 저장소의 로더는 리플렉션으로만 읽는다. 양이 많은 칸 · 고유 문법 · 열린 키 · 종류 키도 리플렉션에 표현(맵 키, 인자 글에서 만드는 형식, 있었는지를 뜻하는 `optional<T>`, 곡선)을 더해 읽는다. `XMLReadUtil` · JSON 도우미는 데이터를 가공하려는 사용자 코드를 위해 남긴다. 바깥 표준 형식(glTF · VRM · TMX · JWT · 영수증 · 트레이스)의 해석기는 그 명세를 읽는 코드라 도우미로 파싱한다. 에디터의 XML 편집은 바뀐 칸만 직렬화기로 덮어써 주석을 지킨다. 아직 남은 손 읽기는 이 줄을 따라 없앤다.
+- **로더는 칸을 `PROPERTY` 구조체로만 읽는다**(사용자 결정 2026-12-25, 예외 없음). 입구는 XML 이 `XMLFields::readProperties<TDef>`, JSON 이 `JSONFields::readText<TDef>`(글) · `readAsset<TDef>`(에셋) · `readListText<TDef>`(줄 목록)이다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `XMLReadUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다. 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션을 넓히거나 데이터의 글 문법을 칸으로 바꾼다.
+- **로더와 가공 코드는 폴더로 가른다.** 값을 손으로 읽는 도우미(`XMLNode` 의 속성 · 글 읽기, `XMLReadUtil`, `JSONValue`)는 문서를 고쳐 쓰는 코드의 것이고, 그 코드는 경로 마디가 `Serialization` · `Editor` 이거나 `Source/Dev/Tools/` 아래에 둔다. 그 밖의 파일이 부르면 린트 `code-patterns` 의 `loaderHandReads` 가 막는다. 예외 표는 없다. 바깥 표준 형식(glTF · VRM · JWT · 영수증 · 트레이스)의 해석기는 `JSONDocument{ TextCase::Exact }` 로 연다(키의 대소문자가 뜻인 문서라 엔진 데이터의 너그러운 이름 비교를 쓰지 않는다). 엔진 데이터를 이것으로 열지 않는다. 에디터의 XML 편집은 바뀐 칸만 직렬화기로 덮어써 주석을 지킨다.
+- 칸으로 적는 법:
+
+  | 데이터의 꼴 | 칸 |
+  | --- | --- |
+  | 속성 하나에 적는 목록 | `vector` · 고정 배열. 구분자는 `XMLReadUtil::kListSeparators` 하나, 구조체 원소는 칸 차례대로 `이름:수`(`archer:2`, 구간은 `5:9`), 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`) |
+  | 자식 원소 하나 · 감싼 목록 · 되풀이하는 원소 | `ChildElement`(줄 이름은 `ItemElement`) · `RepeatedElement`. 비면 안 되는 목록은 `NonEmpty` |
+  | 원소의 본문 글 | `ElementText`(글 하나나 수 목록) |
+  | 이름을 데이터가 정하는 속성 · 키 | `ExtraAttributes` 목록(첫 칸이 이름, 둘째 칸이 값). 종류 키로 형식을 고른 뒤 `readNamedValues<TDef>` 로 그 형식에 읽는다 |
+  | JSON 의 이름 → 객체 표, 없을 수 있는 객체 | `map<string, TDef>` · `optional<TDef>`. 다른 읽기에 넘길 JSON 원문은 `RawJSON` |
+  | 적었는지가 뜻인 칸 | `optional<T>`. 실행 형식을 그대로 읽는 곳만 `PropertyWrittenSet` |
+  | 한 원소를 구조체 둘이 읽음 | 서로의 `XMLFields::isFieldName<TOther>` 를 `pfnOtherSchema` 로 넘긴다 |
+
+- 새 XML 형식은 견본 한 줄을 `TestXMLFormatRoundTrip.cpp` 의 표에 더한다(읽고 쓴 꼴이 견본과 같고 다시 읽은 값이 같다). 설정 표가 서기 전에 엔진 설정이 필요하면 `BakedEngineConfig::readSection<T>` 로 그 섹션만 읽는다.
 - 실행 상태 저장 · 복원(세이브 몫 · 리플레이 키 · 되감기 키 포함)은 값 형식의 `SW_DECLARE_STATE_IO()` + `serializeState( StateIO& io )` 하나다. 이름과 상관없이 상태 바이트 함수가 칸을 손으로 맞추면 린트 `code-patterns` `statePair` 가 막는다.
 - **카탈로그 참조 엄격도**: 같은 파일 필수 id 연결은 로드 · 쿠킹 실패, 다른 팩 · 코드가 채울 연결은 `optional="true"` 경고, 코드 등록 이름 오류는 로드 실패, 다른 파일 카탈로그 연결은 둘을 쥐는 쪽이 시작 때 검사, 원소 자기 칸 오류는 그 원소 제외. 참조 검사는 `Content/engine/resource/settings/datacatalogreferences.xml` 의 `<Reference>` 줄 한 벌이다(카탈로그마다 `find( id ) == nullptr` 루프 금지). 카탈로그 항목을 가리키는 칸은 `CatalogKey<EntryDef>` + `<CatalogKey>` · `<Field>` 줄(테스트 `FieldTableMatchesReflection`).
