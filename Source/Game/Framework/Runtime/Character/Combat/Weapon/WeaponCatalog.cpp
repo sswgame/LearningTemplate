@@ -168,6 +168,17 @@ namespace sw
             context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
             bValid = false;
         }
+        for ( const TriggerEffectDef& effect : weapon._listTriggerEffect )
+        {
+            // 패드가 아무 힘도 내지 않는 값이다. 끄려면 mode="Off" 로 적는다
+            const bool bEmptyRange = effect._mode == GamepadTriggerEffectMode::Weapon && effect._end <= effect._start;
+            const bool bNoShake    = effect._mode == GamepadTriggerEffectMode::Vibration && effect._frequency <= 0.0f;
+            if ( bEmptyRange || bNoShake )
+            {
+                context.addError( "Weapon.TriggerEffectInvalid", "무기 '%#' 의 <TriggerEffect> 가 틀렸습니다: Weapon 은 end 가 start 보다 커야 하고 Vibration 은 frequency 가 0 보다 커야 합니다", pID );
+                bValid = false;
+            }
+        }
         if ( bValid == false )
         {
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );

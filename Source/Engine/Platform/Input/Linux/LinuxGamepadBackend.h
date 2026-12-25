@@ -40,6 +40,8 @@ namespace sw
          * @details hidraw 로 같은 장치에 출력 보고를 따로 쓰면 드라이버가 세는 블루투스 순번과 어긋나고 udev 권한도 필요해 열지 않았다.
          */
         bool setTriggerEffect( [[maybe_unused]] GamepadTrigger trigger, [[maybe_unused]] const GamepadTriggerEffect& effect ) override { return false; }
+        /** @brief 할 일이 없습니다. 진동은 `setVibration` 이 바로 evdev 에 씁니다. */
+        void flushOutput( [[maybe_unused]] float32 deltaTime ) override {}
 
         /**
          * @brief joydev 버튼 맵(JSIOCGBTNMAP 의 커널 키 코드)이 게임패드나 조이스틱인지 판정합니다.

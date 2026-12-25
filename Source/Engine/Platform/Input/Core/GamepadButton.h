@@ -72,7 +72,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Force the trigger gives back" )
+        PROPERTY( Required, Tooltip = "Force the trigger gives back" )
         GamepadTriggerEffectMode _mode{ GamepadTriggerEffectMode::Off };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pull position where the effect starts" )
         float32 _start{ 0.0f };

@@ -14,6 +14,12 @@
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h"
+
+    #include "Engine/Platform/Window/NativeWindowEvent.h"
+#endif
+
 SW_TEST_FILE_BEGIN( TestInputUsers )
 
 using namespace sw;
@@ -205,6 +211,44 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
     input.closeLocalUsers();
     input.shutdown();
 }
+
+#if defined( SW_PLATFORM_WINDOWS )
+/**
+ * @brief [InputUsersTest] 창이 포커스를 잃으면 방아쇠 효과가 꺼지고, 배타 가상 입력이 붙어 있으면 포커스가 없어도 걸린다
+ * @details 회귀: 무인 시나리오는 창이 숨어 포커스가 없어 건 효과가 늘 꺼진 값이었다. 포커스는 Win32 메시지로 잃게 한다(판정은 플랫폼과 무관한 코드다).
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsFollowFocusUnlessInputIsVirtual )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode       = GamepadTriggerEffectMode::Weapon;
+    weapon._strength   = 1.0f;
+    Subscription claim = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+
+    NativeWindowEvent focusLost;
+    focusLost._message = WM_KILLFOCUS;
+    input.processNativeEvent( focusLost );
+    SW_REQUIRE_FALSE( input.isWindowFocused() );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    input.endFrame();
+
+    VirtualInputScript script;
+    Subscription       attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_FALSE( input.isWindowFocused() );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    input.endFrame();
+
+    attachment.reset();
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    input.endFrame();
+    claim.reset();
+    input.shutdown();
+}
+#endif
 
 /**
  * @brief [InputUsersTest] 입력 맵 파일은 방아쇠를 축 이름(`RightTrigger`)으로 묶고, 방아쇠가 눌림 문턱을 넘으면 그 액션이 눌린다. 슬롯 글(`Gamepad.RightTrigger`)도 같은 이름으로 오간다

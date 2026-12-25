@@ -566,4 +566,24 @@ SW_TEST_CASE( WeaponTest, TriggerEffectRowsRefuseRepeats )
                                                    "WeaponTest" ) );
 }
 
+/** @brief [WeaponTest] 방아쇠에 아무 힘도 내지 않는 `<TriggerEffect>` 값(끝이 시작 이하인 걸림, 진동수 없는 떨림, 방식 없음)은 오류를 남기고 파일째 거절한다 */
+SW_TEST_CASE( WeaponTest, TriggerEffectRowsRefuseEmptyEffects )
+{
+    SW_EXPECT_LOG( "Weapon.WeaponInvalidFieldsSkipped" );
+    const auto isLoaded = []( const string& row )
+    {
+        WeaponCatalog catalog;
+        string        text = "<WeaponCatalog><Weapon id=\"one\" projectile=\"round\">";
+        text += row;
+        text += "</Weapon></WeaponCatalog>";
+        return catalog.loadFromDetachedText( text, "WeaponTest" );
+    };
+    SW_EXPECT_LOG( "Weapon.TriggerEffectInvalid" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( isLoaded( R"xml(<TriggerEffect trigger="Right" mode="Weapon" start="0.5" end="0.5" strength="1"/>)xml" ) );
+    SW_EXPECT_FALSE( isLoaded( R"xml(<TriggerEffect trigger="Right" mode="Vibration" strength="1"/>)xml" ) );
+    SW_EXPECT_FALSE( isLoaded( R"xml(<TriggerEffect trigger="Right" strength="1"/>)xml" ) );
+    SW_EXPECT_TRUE( isLoaded( R"xml(<TriggerEffect trigger="Right" mode="Off"/>)xml" ) ); // 물려받은 효과를 끄는 줄이다
+}
+
 SW_TEST_FILE_END()

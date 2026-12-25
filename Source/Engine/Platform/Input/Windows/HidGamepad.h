@@ -53,13 +53,17 @@ namespace sw
          * @details 찾는 칸(`startScan`)이 부른다. 패드를 쥔 칸은 묻지 않으므로 그 칸과 같은 번호의 XInput 패드가 꽂혀도 쥔 패드를 놓지 않는다.
          */
         [[nodiscard]] optional<uint32> claimXInputUser( uint32 connectedUserMask );
-        /** @brief 쥔 XInput 사용자 번호를 놓습니다(패드가 뽑혔다). 다시 꽂히면 그때 찾는 칸이 쥡니다. */
-        void releaseXInputUser( uint32 userIndex );
+        /**
+         * @brief @p slotIndex 칸이 쥔 XInput 사용자 번호를 놓습니다(패드가 뽑혔다). 이 칸이 다시 패드를 찾습니다.
+         * @details 놓는 순간 찾는 칸을 이 칸으로 내린다. 위의 빈 칸이 찾는 채로 두면 잠깐 끊긴 무선 패드를 그 칸이 쥐어 패드 번호가 바뀐다. 더 낮은 칸이 찾는 중이면 그대로다.
+         */
+        void releaseXInputUser( uint32 slotIndex, uint32 userIndex );
 
         /** @brief 다른 칸이 쥐지 않았고 건너뛰는 중도 아닌 HID 장치입니다. */
         bool isAvailable( const wstring& path ) const;
         void addClaim( const wstring& path );
-        void removeClaim( const wstring& path );
+        /** @brief @p slotIndex 칸이 쥔 HID 장치를 놓습니다. 찾는 칸은 `releaseXInputUser` 와 같이 이 칸으로 내려갑니다. */
+        void removeClaim( uint32 slotIndex, const wstring& path );
         /** @brief 초기화에 답하지 않은 장치를 `kRejectedScanCount` 번의 훑기 동안 건너뛰게 합니다. */
         void addRejected( const wstring& path );
 
@@ -71,6 +75,10 @@ namespace sw
             uint32  _remainingScanCount{ 0 };
         };
 
+        /** @brief 패드를 놓은 @p slotIndex 칸이 다시 찾습니다. 더 낮은 칸이 찾는 중이면 그대로 둡니다. */
+        void restartSeeking( uint32 slotIndex );
+
+    private:
         vector<wstring>  _listClaimedPath{};
         vector<Rejected> _listRejected{};
         optional<uint32> _seekingSlot{};
@@ -86,7 +94,8 @@ namespace sw
     class HidGamepad
     {
     public:
-        explicit HidGamepad( shared_ptr<PadClaimTracker> pClaimTracker );
+        /** @param slotIndex 이 패드를 드는 패드 칸 번호입니다(놓을 때 그 칸이 다시 찾는다). */
+        HidGamepad( uint32 slotIndex, shared_ptr<PadClaimTracker> pClaimTracker );
         ~HidGamepad();
 
         HidGamepad( const HidGamepad& )            = delete;
@@ -106,9 +115,11 @@ namespace sw
          */
         [[nodiscard]] bool read( float32 deltaTime, HidPadState& outState );
 
-        /** @brief 모터 세기 [0, 1] 를 싣습니다. 다음 `read` 가 보냅니다. */
+        /** @brief 실린 진동 · 방아쇠 명령을 입력을 읽지 않고 보냅니다(폴링을 쉬는 프레임). 입력을 내기 전(`isReady` 가 false)인 패드에는 아무것도 하지 않습니다. */
+        void flushOutput( float32 deltaTime );
+        /** @brief 모터 세기 [0, 1] 를 싣습니다. 다음 `read` · `flushOutput` 이 보냅니다. */
         bool setVibration( float32 lowFrequency, float32 highFrequency );
-        /** @brief 방아쇠 한쪽의 적응형 효과를 싣습니다. 다음 `read` 가 보냅니다. DualSense 가 아니면 false 입니다. */
+        /** @brief 방아쇠 한쪽의 적응형 효과를 싣습니다. 다음 `read` · `flushOutput` 이 보냅니다. DualSense 가 아니면 false 입니다. */
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
 
     private:
@@ -157,6 +168,7 @@ namespace sw
         shared_ptr<PadClaimTracker> _pClaimTracker;
         Channel                     _arrChannel[kMaxChannelCount];
         SonyPadProtocol             _sony;
+        uint32                      _slotIndex;
         uint32                      _channelCount;
         Kind                        _kind;
         uint8                       _bSonyState         : 1; ///< Sony 입력 보고를 하나 받았다

@@ -117,9 +117,16 @@ namespace sw
         return nullopt;
     }
 
-    void PadClaimTracker::releaseXInputUser( uint32 userIndex )
+    void PadClaimTracker::restartSeeking( uint32 slotIndex )
+    {
+        if ( _seekingSlot.has_value() == false || *_seekingSlot > slotIndex )
+            _seekingSlot = slotIndex;
+    }
+
+    void PadClaimTracker::releaseXInputUser( uint32 slotIndex, uint32 userIndex )
     {
         _claimedXInputUserMask &= ~( 1u << userIndex );
+        restartSeeking( slotIndex );
     }
 
     bool PadClaimTracker::isAvailable( const wstring& path ) const
@@ -133,9 +140,10 @@ namespace sw
         VectorUtil::addUnique( _listClaimedPath, path );
     }
 
-    void PadClaimTracker::removeClaim( const wstring& path )
+    void PadClaimTracker::removeClaim( uint32 slotIndex, const wstring& path )
     {
         VectorUtil::removeValue( _listClaimedPath, path );
+        restartSeeking( slotIndex );
     }
 
     void PadClaimTracker::addRejected( const wstring& path )
@@ -143,10 +151,11 @@ namespace sw
         VectorUtil::upsertBy<&Rejected::_path>( _listRejected, Rejected{ path, kRejectedScanCount } );
     }
 
-    HidGamepad::HidGamepad( shared_ptr<PadClaimTracker> pClaimTracker )
+    HidGamepad::HidGamepad( uint32 slotIndex, shared_ptr<PadClaimTracker> pClaimTracker )
         : _pClaimTracker{ std::move( pClaimTracker ) }
         , _arrChannel{}
         , _sony{}
+        , _slotIndex{ slotIndex }
         , _channelCount{ 0 }
         , _kind{ Kind::Sony }
         , _bSonyState{ SW_FALSE }
@@ -333,7 +342,7 @@ namespace sw
             channel._bWritePending = false;
         }
         if ( channel._path.empty() == false )
-            _pClaimTracker->removeClaim( channel._path );
+            _pClaimTracker->removeClaim( _slotIndex, channel._path );
         channel._path.clear();
         channel._device.reset();
         channel._readEvent.reset();
@@ -501,6 +510,17 @@ namespace sw
         const uint32 leftIndex = _arrChannel[0]._switch.getKind() == SwitchPadKind::JoyConLeft ? 0 : 1;
         outState               = SwitchPadProtocol::mergeJoyConStates( arrState[leftIndex], arrState[1 - leftIndex] );
         return true;
+    }
+
+    void HidGamepad::flushOutput( float32 deltaTime )
+    {
+        // 초기화 중인 Switch 는 답을 읽어야 단계가 넘어간다. 읽지 않으면서 명령만 보내면 답이 없는 것으로 세어 실패한다
+        if ( isReady() == false )
+            return;
+        for ( uint32 index = 0; index < _channelCount; ++index )
+        {
+            (void)writeCommand( _arrChannel[index], deltaTime ); // 뽑힌 패드라면 다음 읽기가 알린다
+        }
     }
 
     bool HidGamepad::setVibration( float32 lowFrequency, float32 highFrequency )

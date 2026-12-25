@@ -112,7 +112,7 @@ namespace sw
         , _xInputUser{}
         , _reconnectTimer{}
         , _pClaimTracker{ std::move( pClaimTracker ) }
-        , _hidPad{ _pClaimTracker }
+        , _hidPad{ slotIndex, _pClaimTracker }
     {
     }
 
@@ -152,8 +152,8 @@ namespace sw
         XINPUT_STATE                                           state{};
         if ( pfnGetState == nullptr || pfnGetState( *_xInputUser, &state ) != ERROR_SUCCESS )
         {
-            // 뽑혔다. 번호를 놓아야 다시 꽂힌 패드를 그때 빈 칸이 쥔다
-            _pClaimTracker->releaseXInputUser( *_xInputUser );
+            // 뽑혔다. 번호를 놓아야 다시 꽂힌 패드를 쥘 수 있다. 이 칸이 다시 찾는 칸이 되어 잠깐 끊긴 패드가 제 칸으로 돌아온다
+            _pClaimTracker->releaseXInputUser( _slotIndex, *_xInputUser );
             _xInputUser.reset();
             pad.setHardwareConnected( false );                                           // 패드가 버튼 · 스틱 · 트리거를 비우고 끊김을 알린다
             _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 한 간격 뒤에 다시 찾는다
@@ -231,6 +231,11 @@ namespace sw
     bool XInputGamepadBackend::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
     {
         return _hidPad.isOpen() && _hidPad.setTriggerEffect( trigger, effect );
+    }
+
+    void XInputGamepadBackend::flushOutput( float32 deltaTime )
+    {
+        _hidPad.flushOutput( deltaTime );
     }
 
     GamepadBatteryInfo XInputGamepadBackend::getBatteryInfo() const

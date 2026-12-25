@@ -35,6 +35,8 @@ namespace sw
         void               stopVibration() override;
         /** @brief HID 로 연 DualSense 만 받습니다. XInput 에는 적응형 방아쇠가 없습니다. */
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override;
+        /** @brief HID 로 연 패드에 실린 출력을 내보냅니다. XInput 진동은 `setVibration` 이 바로 냅니다. */
+        void flushOutput( float32 deltaTime ) override;
 
     private:
         /** @brief 쥔 XInput 사용자의 상태를 읽어 @p pad 에 넣습니다. 뽑혔으면 번호를 놓고 끊김을 알립니다. */

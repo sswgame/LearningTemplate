@@ -60,6 +60,7 @@ namespace sw
         , _bVirtualSession{ SW_FALSE }
         , _bVirtualConnected{ SW_FALSE }
         , _bHardwareConnected{ SW_FALSE }
+        , _bOutputPaused{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -84,8 +85,43 @@ namespace sw
 
     void GamepadDevice::poll( float32 deltaTime )
     {
-        if ( _pBackend != nullptr )
-            _pBackend->poll( *this, deltaTime );
+        if ( _pBackend == nullptr )
+            return;
+        const bool bResume = _bOutputPaused == SW_TRUE;
+        _bOutputPaused     = SW_FALSE;
+        if ( bResume )
+            sendHeldOutput( false );
+        _pBackend->poll( *this, deltaTime );
+    }
+
+    void GamepadDevice::pauseOutput( float32 deltaTime )
+    {
+        if ( _pBackend == nullptr )
+            return;
+        if ( _bOutputPaused == SW_FALSE )
+            sendHeldOutput( true );
+        _bOutputPaused = SW_TRUE;
+        _pBackend->flushOutput( deltaTime ); // 앞 쓰기가 끝나지 않아 밀린 끄기도 다음 프레임에 나간다
+    }
+
+    bool GamepadDevice::canSendOutput() const
+    {
+        const bool bConnected = _bHardwareConnected == SW_TRUE && _pBackend != nullptr;
+        return bConnected && _bOutputPaused == SW_FALSE;
+    }
+
+    void GamepadDevice::sendHeldOutput( bool bSilent )
+    {
+        if ( canSendOutput() == false )
+            return;
+        // 적응형 방아쇠 · 진동이 없는 패드면 낼 것이 없어 결과를 버린다
+        if ( _leftMotorSpeed != 0.0f || _rightMotorSpeed != 0.0f )
+            (void)_pBackend->setVibration( bSilent ? 0.0f : _leftMotorSpeed, bSilent ? 0.0f : _rightMotorSpeed );
+        for ( uint32 index = 0; index < SW_COUNT_OF( _arrTriggerEffect ); ++index )
+        {
+            if ( _arrTriggerEffect[index]._mode != GamepadTriggerEffectMode::Off )
+                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), bSilent ? GamepadTriggerEffect{} : _arrTriggerEffect[index] );
+        }
     }
 
     GamepadBatteryInfo GamepadDevice::getBatteryInfo() const
@@ -97,21 +133,21 @@ namespace sw
     {
         _leftMotorSpeed  = leftMotor;
         _rightMotorSpeed = rightMotor;
-        return _bHardwareConnected == SW_FALSE || _pBackend == nullptr || _pBackend->setVibration( leftMotor, rightMotor );
+        return canSendOutput() == false || _pBackend->setVibration( leftMotor, rightMotor );
     }
 
     void GamepadDevice::stopVibration()
     {
         _hapticPlayback.clear();
         setVibration( 0.0f, 0.0f );
-        if ( _bHardwareConnected == SW_TRUE && _pBackend != nullptr )
+        if ( canSendOutput() )
             _pBackend->stopVibration();
     }
 
     bool GamepadDevice::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
     {
         _arrTriggerEffect[static_cast<uint32>( trigger )] = effect;
-        return _bHardwareConnected == SW_FALSE || _pBackend == nullptr || _pBackend->setTriggerEffect( trigger, effect );
+        return canSendOutput() == false || _pBackend->setTriggerEffect( trigger, effect );
     }
 
     void GamepadDevice::setHardwareConnected( bool bConnected )
@@ -128,13 +164,8 @@ namespace sw
             _gyro         = float3{};
         }
         const bool bNewlyConnected = bConnected && bWasConnected == false;
-        const bool bResend         = bNewlyConnected && _pBackend != nullptr;
-        for ( uint32 index = 0; bResend && index < SW_COUNT_OF( _arrTriggerEffect ); ++index )
-        {
-            // 패드는 꺼졌다 켜지면 방아쇠 효과를 잊는다. 적응형 방아쇠가 없는 패드로 바뀌었으면 낼 것이 없어 결과를 버린다
-            if ( _arrTriggerEffect[index]._mode != GamepadTriggerEffectMode::Off )
-                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), _arrTriggerEffect[index] );
-        }
+        if ( bNewlyConnected )
+            sendHeldOutput( false ); // 패드는 꺼졌다 켜지면 진동 · 방아쇠 효과를 잊는다
         if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
             _onConnectionChanged( _deviceIndex, bConnected );
     }

@@ -22,7 +22,7 @@ SW_TEST_CASE( PadClaimTrackerTest, ClaimedDeviceIsHiddenUntilReleased )
     SW_EXPECT_FALSE( tracker.isAvailable( first ) );
     SW_EXPECT_TRUE( tracker.isAvailable( second ) ); // 같은 모델의 다른 패드는 다음 칸이 연다
 
-    tracker.removeClaim( first );
+    tracker.removeClaim( 0, first );
     SW_EXPECT_TRUE( tracker.isAvailable( first ) );
 }
 
@@ -71,7 +71,7 @@ SW_TEST_CASE( PadClaimTrackerTest, XInputUserGoesToOneSlot )
     SW_EXPECT_EQUAL( 3u, *second );
     SW_EXPECT_FALSE( tracker.claimXInputUser( secondAndFourth ).has_value() ); // 둘 다 쥐였다
 
-    tracker.releaseXInputUser( 1 ); // 뽑혔다가 다시 꽂혔다
+    tracker.releaseXInputUser( 0, 1 ); // 뽑혔다가 다시 꽂혔다
     const optional<uint32> again = tracker.claimXInputUser( secondAndFourth );
     SW_REQUIRE_TRUE( again.has_value() );
     SW_EXPECT_EQUAL( 1u, *again );
@@ -107,6 +107,38 @@ SW_TEST_CASE( PadClaimTrackerTest, LateXInputPadDoesNotMoveHeldPad )
     SW_REQUIRE_TRUE( tracker.startScan( 2 ) );
     SW_EXPECT_FALSE( tracker.claimXInputUser( xInputUser0 ).has_value() );
     SW_EXPECT_FALSE( tracker.isAvailable( dualSense ) );
+}
+
+/**
+ * @brief [PadClaimTrackerTest] 패드를 놓은 칸이 다시 찾는 칸이 된다. 위의 빈 칸이 찾던 중이어도 잠깐 끊긴 패드는 제 칸으로 돌아온다
+ * @details 회귀: 0 번 칸의 무선 패드가 1 초 안에 다시 붙으면 찾던 1 번 칸이 쥐어 패드 번호가 바뀌고, 혼자 하는 판의 조작이 끊겼다.
+ */
+SW_TEST_CASE( PadClaimTrackerTest, ReleasingSlotSeeksBeforeHigherSlots )
+{
+    PadClaimTracker tracker;
+    const wstring   dualSense{ L"\\\\?\\hid#vid_054c&pid_0ce6#1" };
+    const uint32    xInputUser0 = 1u << 0;
+    for ( const bool bXInput : { true, false } )
+    {
+        SW_REQUIRE_TRUE( tracker.startScan( 0 ) );
+        if ( bXInput )
+            (void)tracker.claimXInputUser( xInputUser0 );
+        else
+            tracker.addClaim( dualSense );
+        tracker.stopSeeking( 0 );
+        SW_REQUIRE_TRUE( tracker.startScan( 1 ) ); // 1 번 칸이 찾는 중이다
+
+        if ( bXInput )
+            tracker.releaseXInputUser( 0, 0 );
+        else
+            tracker.removeClaim( 0, dualSense );
+        SW_EXPECT_FALSE( tracker.startScan( 1 ) );
+        SW_EXPECT_TRUE( tracker.startScan( 0 ) );
+    }
+
+    // 더 낮은 칸이 찾는 중이면 위 칸이 놓아도 자리가 올라가지 않는다
+    tracker.removeClaim( 2, dualSense );
+    SW_EXPECT_FALSE( tracker.startScan( 2 ) );
 }
 
 SW_TEST_FILE_END()

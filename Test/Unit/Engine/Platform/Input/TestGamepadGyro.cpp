@@ -10,6 +10,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
@@ -139,19 +140,27 @@ namespace
         }
     };
 
-    /** @brief 받은 방아쇠 효과를 기록하는 패드 백엔드입니다. */
+    /** @brief 받은 진동 · 방아쇠 효과와 읽기 · 내보내기 횟수를 기록하는 패드 백엔드입니다. */
     class RecordingPadBackend final : public IGamepadBackend
     {
     public:
         GamepadTriggerEffect _lastEffect{};
         GamepadTrigger       _lastTrigger{ GamepadTrigger::Left };
+        float32              _lowFrequency{ 0.0f };
         uint32               _effectCount{ 0 };
+        uint32               _pollCount{ 0 };
+        uint32               _flushCount{ 0 };
         bool                 _bSupported{ true };
 
     public:
-        void poll( GamepadDevice&, float32 ) override {}
-        bool setVibration( float32, float32 ) override { return true; }
-        void stopVibration() override {}
+        void poll( GamepadDevice&, float32 ) override { ++_pollCount; }
+        bool setVibration( float32 lowFrequency, float32 ) override
+        {
+            _lowFrequency = lowFrequency;
+            return true;
+        }
+        void stopVibration() override { _lowFrequency = 0.0f; }
+        void flushOutput( float32 ) override { ++_flushCount; }
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override
         {
             _lastTrigger = trigger;
@@ -662,6 +671,89 @@ SW_TEST_CASE( GamepadGyroTest, TriggerEffectIsResentOnConnect )
     SW_EXPECT_TRUE( pRecord->_lastEffect._mode == GamepadTriggerEffectMode::Off );
     pRecord->_bSupported = false;
     SW_EXPECT_FALSE( pad.setTriggerEffect( GamepadTrigger::Left, weapon ) );
+}
+
+/**
+ * @brief [GamepadGyroTest] 폴링을 쉬는 패드는 장치의 진동 · 방아쇠 효과를 끄고 프레임마다 내보낸다. 든 값과 쉬는 동안 바뀐 값은 다시 폴링할 때 나간다
+ * @details 회귀: HID 패드는 읽을 때만 명령을 써서, 창을 벗어나면 끄기가 나가지 않아 계속 떨렸다.
+ */
+SW_TEST_CASE( GamepadGyroTest, PausedPadIsSilentUntilPolledAgain )
+{
+    unique_ptr<RecordingPadBackend> pBackend = make_unique<RecordingPadBackend>();
+    RecordingPadBackend* const      pRecord  = pBackend.get();
+    GamepadDevice                   pad( 0, std::move( pBackend ) );
+    GamepadTriggerEffect            weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._strength = 1.0f;
+    pad.setHardwareConnected( true );
+    SW_EXPECT_TRUE( pad.setVibration( 0.5f, 0.0f ) );
+    SW_EXPECT_TRUE( pad.setTriggerEffect( GamepadTrigger::Right, weapon ) );
+    SW_EXPECT_EQUAL( 0.5f, pRecord->_lowFrequency );
+
+    pad.pauseOutput( 0.016f );
+    SW_EXPECT_EQUAL( 0.0f, pRecord->_lowFrequency );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == GamepadTriggerEffect{} );
+    SW_EXPECT_TRUE( pad.getTriggerEffect( GamepadTrigger::Right ) == weapon ); // 든 값은 남는다
+    SW_EXPECT_EQUAL( 1u, pRecord->_flushCount );
+    SW_EXPECT_EQUAL( 0u, pRecord->_pollCount );
+
+    const uint32 sentCount = pRecord->_effectCount;
+    weapon._strength       = 0.5f;
+    SW_EXPECT_TRUE( pad.setTriggerEffect( GamepadTrigger::Right, weapon ) );
+    SW_EXPECT_TRUE( pad.setVibration( 0.25f, 0.0f ) );
+    pad.setHardwareConnected( false );
+    pad.setHardwareConnected( true ); // 쉬는 동안의 연결도 켜지 않는다
+    pad.pauseOutput( 0.016f );
+    SW_EXPECT_EQUAL( sentCount, pRecord->_effectCount );
+    SW_EXPECT_EQUAL( 0.0f, pRecord->_lowFrequency );
+    SW_EXPECT_EQUAL( 2u, pRecord->_flushCount ); // 앞 쓰기에 밀린 끄기가 나가도록 프레임마다 부른다
+
+    pad.poll( 0.016f );
+    SW_EXPECT_EQUAL( 1u, pRecord->_pollCount );
+    SW_EXPECT_EQUAL( 0.25f, pRecord->_lowFrequency );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == weapon );
+}
+
+/** @brief [GamepadGyroTest] 배타 가상 입력이 붙은 동안 실물 패드의 방아쇠 효과는 꺼지고 건 값은 남는다. 떼면 다시 나가고, 앱이 멈추면 프레임을 기다리지 않고 끈다 */
+SW_TEST_CASE( GamepadGyroTest, HardwareIsSilentWhilePollingIsSkipped )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    unique_ptr<RecordingPadBackend> pBackend = make_unique<RecordingPadBackend>();
+    RecordingPadBackend* const      pRecord  = pBackend.get();
+    unique_ptr<GamepadDevice>       pPad     = make_unique<GamepadDevice>( 0, std::move( pBackend ) );
+    pPad->setTriggerSettings( 0.1f, 0.5f );
+    pPad->setHardwareConnected( true );
+    input.unregisterDevice( input.getGamepad( 0 ) ); // 이 컴퓨터에 꽂힌 패드 대신 기록하는 패드를 둔다
+    input.registerDevice( std::move( pPad ) );
+    SW_REQUIRE_NOT_NULL( input.getGamepad( 0 ) );
+
+    GamepadTriggerEffect weapon;
+    weapon._mode       = GamepadTriggerEffectMode::Weapon;
+    weapon._strength   = 1.0f;
+    Subscription claim = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == weapon );
+
+    VirtualInputScript script;
+    Subscription       attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_EQUAL( 0u, pRecord->_pollCount );
+    SW_EXPECT_EQUAL( 1u, pRecord->_flushCount );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == GamepadTriggerEffect{} );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    input.endFrame();
+
+    attachment.reset();
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_EQUAL( 1u, pRecord->_pollCount );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == weapon );
+    input.endFrame();
+
+    input.onAppSuspended();
+    SW_EXPECT_EQUAL( 2u, pRecord->_flushCount );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == GamepadTriggerEffect{} );
+    claim.reset();
+    input.shutdown();
 }
 
 /** @brief [GamepadGyroTest] evdev 버튼 · 축은 코드로 옮기고, Sony · 닌텐도는 위 · 왼 얼굴 버튼 코드가 xpad 와 반대다 */

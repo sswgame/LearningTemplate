@@ -216,6 +216,8 @@ namespace sw
 
         _mouseLockSubscriptions.detachAll();
         _listMouseLockClaim.clear();
+        _triggerEffectSubscriptions.detachAll();
+        _listTriggerEffectClaim.clear();
         _sharedLayerSubscriptions.detachAll();
         _listSharedLayer.clear();
         _keyboardFocusSubscriptions.detachAll();
@@ -428,9 +430,12 @@ namespace sw
             if ( pDev != nullptr )
             {
                 pDev->onFrameBegin( unscaledDeltaSeconds );
-                const bool bSkipPoll = bOSSuppressed || ( bPadSuppressed && pDev->getDeviceKind() == InputDeviceKind::Gamepad );
+                const bool bGamepad  = pDev->getDeviceKind() == InputDeviceKind::Gamepad;
+                const bool bSkipPoll = bOSSuppressed || ( bPadSuppressed && bGamepad );
                 if ( bSkipPoll == false )
                     pDev->poll( unscaledDeltaSeconds );
+                else if ( bGamepad )
+                    static_cast<GamepadDevice*>( pDev.get() )->pauseOutput( unscaledDeltaSeconds ); // 읽지 않는 패드는 진동 · 방아쇠도 끈다
                 pDev->onPolled();
             }
         }
@@ -961,8 +966,11 @@ namespace sw
     {
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
-            if ( GamepadDevice* const pPad = getGamepad( padIndex ) )
-                pPad->stopVibration();
+            GamepadDevice* const pPad = getGamepad( padIndex );
+            if ( pPad == nullptr )
+                continue;
+            pPad->stopVibration();
+            pPad->pauseOutput( 0.0f ); // 멈춘 동안은 프레임이 돌지 않아 끄기 명령을 지금 내보낸다. 돌아온 첫 폴링이 방아쇠 효과를 되돌린다
         }
         postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
     }
@@ -1488,6 +1496,8 @@ namespace sw
 
     void InputSubsystem::syncTriggerEffects()
     {
+        // 배타 가상 입력(시나리오 · 재생)은 창 포커스와 무관하게 게임을 조작한다 — 무인 실행은 창이 숨어 포커스가 없다. 그동안 실물 패드는 `GamepadDevice::pauseOutput` 이 꺼 둔다
+        const bool bPadOwned = _bWindowFocused == SW_TRUE || isOSInputSuppressed();
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
             GamepadDevice* const pPad = getGamepad( padIndex );
@@ -1497,7 +1507,7 @@ namespace sw
             const TriggerEffectClaim* pClaim = nullptr;
             for ( const TriggerEffectClaim& claim : _listTriggerEffectClaim )
             {
-                if ( _bWindowFocused == SW_TRUE && isUserGamepad( claim._userIndex, padIndex ) )
+                if ( bPadOwned && isUserGamepad( claim._userIndex, padIndex ) )
                     pClaim = &claim;
             }
             for ( uint32 triggerIndex = 0; triggerIndex < TriggerEffectClaim::kTriggerCount; ++triggerIndex )

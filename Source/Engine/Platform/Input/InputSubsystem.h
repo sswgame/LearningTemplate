@@ -159,7 +159,7 @@ namespace sw
         /** @brief 등록된 모든 장치의 입력 상태(키, 버튼, 축)를 초기화합니다(리플레이 재동기화 등에 씁니다). */
         void resetAllDeviceState();
         /**
-         * @brief 앱이 멈췄습니다(창 수명 이벤트 — 감사 P-6). 패드 진동을 지금 멈추고, 눌린 입력은 큐 순서 안에서 놓습니다(포커스를 잃을 때와 같은 길).
+         * @brief 앱이 멈췄습니다(창 수명 이벤트 — 감사 P-6). 패드의 진동 · 방아쇠 효과를 지금 끄고, 눌린 입력은 큐 순서 안에서 놓습니다(포커스를 잃을 때와 같은 길).
          * @details 창 포커스 상태(`isWindowFocused`)는 바꾸지 않는다 — 멈춤을 흉내 내는 데스크톱에서는 돌아온 뒤 포커스 이벤트가 오지 않는다.
          */
         void onAppSuspended();
@@ -359,7 +359,7 @@ namespace sw
          * @brief 로컬 사용자 @p userIndex 의 패드 두 방아쇠에 적응형 효과(DualSense)를 겁니다. 돌려준 구독이 풀리면 끕니다 — 한 사용자에 여럿이 걸면 나중에 건 쪽의 효과다.
          * @details 효과는 다시 둘 때까지 패드에 남는 값이라, 거는 쪽이 끄기를 잊거나 떠나는 쪽의 끄기가 새로 건 효과를 지우지 않게 구독으로 든다(`claimMouseLock` 과 같은 까닭).
          *          로컬 멀티가 닫혔으면 사용자 0 이 모든 패드를 쓰므로 모든 패드에, 열렸으면 그 사용자와 짝지은 패드에 둔다. 짝 · 연결이 나중에 생겨도 `beginFrame` 이 맞춘다.
-         *          창이 포커스를 잃은 동안은 끈다(진동도 그때 멈춘다). 적응형 방아쇠가 없는 패드는 값만 들고 장치에는 아무 일도 없다.
+         *          창이 포커스를 잃은 동안은 끈다(진동도 그때 멈춘다). 배타 가상 입력 중에는 포커스를 보지 않고 걸되 실물 패드로는 내지 않는다. 적응형 방아쇠가 없는 패드는 값만 들고 장치에는 아무 일도 없다.
          */
         [[nodiscard]] Subscription claimTriggerEffects( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right );
 

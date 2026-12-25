@@ -101,6 +101,7 @@ namespace sw
             void stopVibration() override {}
             // Gamepad API 에는 적응형 방아쇠가 없다(https://w3c.github.io/gamepad/). WebHID 는 자이로를 원할 때만 여는 장치라 출력에 쓰지 않는다.
             bool setTriggerEffect( [[maybe_unused]] GamepadTrigger trigger, [[maybe_unused]] const GamepadTriggerEffect& effect ) override { return false; }
+            void flushOutput( [[maybe_unused]] float32 deltaTime ) override {} // 내는 출력이 없다
 
         private:
             WebPadMotion           _motion; ///< 패드 자체 자이로(WebHID)
