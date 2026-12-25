@@ -134,6 +134,23 @@ SW_TEST_CASE( TimePointTest, NanosecondTickDifferenceSaturates )
     SW_EXPECT_EQUAL( kMax - 5, ( sw::MonotonicNanoseconds{ kMax } - sw::MonotonicNanoseconds{ 5 } ).toNanoseconds() );
 }
 
+/**
+ * @brief [TimePointTest] 기간 판정은 시작 틱을 포함하고 끝 틱을 뺀다. 끝이 기준점(0)이면 끝이 열려 있다
+ */
+SW_TEST_CASE( TimePointTest, PeriodIncludesItsStartAndExcludesItsEnd )
+{
+    constexpr sw::UnixMilliseconds kStart{ 1000 };
+    constexpr sw::UnixMilliseconds kEnd{ 2000 };
+    SW_EXPECT_FALSE( sw::UnixMilliseconds{ 999 }.isWithinPeriod( kStart, kEnd ) );
+    SW_EXPECT_TRUE( kStart.isWithinPeriod( kStart, kEnd ) );
+    SW_EXPECT_TRUE( sw::UnixMilliseconds{ 1999 }.isWithinPeriod( kStart, kEnd ) );
+    SW_EXPECT_FALSE( kEnd.isWithinPeriod( kStart, kEnd ) );
+
+    constexpr sw::UnixMilliseconds kOpenEnd{};
+    SW_EXPECT_TRUE( sw::UnixMilliseconds{ std::numeric_limits<int64>::max() }.isWithinPeriod( kStart, kOpenEnd ) );
+    SW_EXPECT_FALSE( sw::UnixMilliseconds{ 999 }.isWithinPeriod( kStart, kOpenEnd ) );
+}
+
 SW_TEST_CASE( ExponentialBackoffTest, FirstRetryIsImmediateThenDoublesUpToTheCap )
 {
     sw::ExponentialBackoff backoff( sw::Duration::fromMilliseconds( 100 ), 7u );
@@ -166,6 +183,43 @@ SW_TEST_CASE( ExponentialBackoffTest, DifferentSeedsSpreadTheRetries )
         differentCount += first.takeDelay( kMaxDelay ) != second.takeDelay( kMaxDelay ) ? 1 : 0;
     }
     SW_EXPECT_TRUE( differentCount >= 5 );
+}
+
+/**
+ * @brief [ExponentialBackoffTest] 씨앗을 운영체제 난수로 정한 두 백오프도 지터 수열이 다르다(프로세스마다 다른 위상으로 다시 시도한다)
+ */
+SW_TEST_CASE( ExponentialBackoffTest, RandomSeedsSpreadTheRetries )
+{
+    sw::ExponentialBackoff first          = sw::ExponentialBackoff::createWithRandomSeed( sw::Duration::fromSeconds( 1 ) );
+    sw::ExponentialBackoff second         = sw::ExponentialBackoff::createWithRandomSeed( sw::Duration::fromSeconds( 1 ) );
+    constexpr sw::Duration kMaxDelay      = sw::Duration::fromSeconds( 30 );
+    int32                  differentCount = 0;
+    for ( int32 failure = 0; failure < 6; ++failure )
+    {
+        differentCount += first.takeDelay( kMaxDelay ) != second.takeDelay( kMaxDelay ) ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( differentCount >= 5 );
+}
+
+/**
+ * @brief [ExponentialBackoffTest] 첫 지연이 상한보다 커도 돌려주는 대기와 다음 대기가 상한을 넘지 않는다(감사 V — 둘째 실패가 [첫 지연 / 2, 첫 지연] 을 냈다)
+ * @details 상한이 호출 사이에 줄어도 지난번에 늘린 값을 이번 상한으로 자른다.
+ */
+SW_TEST_CASE( ExponentialBackoffTest, FirstDelayAboveTheCapIsCut )
+{
+    constexpr sw::Duration kMaxDelay = sw::Duration::fromMilliseconds( 100 );
+    sw::ExponentialBackoff backoff( sw::Duration::fromSeconds( 5 ), 7u );
+    for ( int32 failure = 0; failure < 6; ++failure )
+    {
+        const sw::Duration delay = backoff.takeDelay( kMaxDelay );
+        SW_EXPECT_TRUE( sw::Duration::zero() <= delay && delay <= kMaxDelay );
+        SW_EXPECT_TRUE( backoff.getNextDelay() == kMaxDelay );
+    }
+
+    constexpr sw::Duration kSmallerDelay = sw::Duration::fromMilliseconds( 10 );
+    const sw::Duration     delay         = backoff.takeDelay( kSmallerDelay );
+    SW_EXPECT_TRUE( kSmallerDelay / 2 <= delay && delay <= kSmallerDelay );
+    SW_EXPECT_TRUE( backoff.getNextDelay() == kSmallerDelay );
 }
 
 /** @brief [CalendarDateTest] 유닉스 일 수와 날짜가 서로 되돌아온다(윤년 · 1970 앞 · 400 년 주기 경계) — 그 달에 없는 날은 isValid 가 거른다 */

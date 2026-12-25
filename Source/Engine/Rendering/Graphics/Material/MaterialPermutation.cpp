@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
@@ -94,13 +96,13 @@ namespace sw
 
     uint64 MaterialPermutation::getPermutationGeneration()
     {
-        const MaterialCache* const pCache = MaterialCache::findBound();
+        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         return pCache != nullptr ? pCache->getPermutationLog().getGeneration() : 0u; // 0 = 모름(세대는 1 부터)
     }
 
     void MaterialPermutation::recordPermutationChange( const void* pOwner )
     {
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getPermutationLog().record( pOwner ); // 엔진 없이 만든 머티리얼은 읽는 쪽도 "모름" 이라 적을 곳이 없다
     }

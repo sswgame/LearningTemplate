@@ -179,11 +179,6 @@ namespace sw
     {
     }
 
-    MaterialCache* MaterialCache::findBound()
-    {
-        return AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
-    }
-
     MaterialCache::~MaterialCache() = default;
 
     Material* MaterialCache::acquire( string_view relativePath )

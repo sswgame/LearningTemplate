@@ -24,6 +24,7 @@ from lint.lint_scope import LintScope
 IMGUI_CALL_OWNERS = {
     "input": ("Source/Editor/Common/Input/EditorInputGUI.cpp", "Source/Editor/Common/Backend/ImGuiKeyForward.cpp"),
     "widget": ("Source/Editor/Common/Widgets/EditorWidgets.cpp",),
+    "chrome": ("Source/Editor/Common/GUI/EditorChrome.cpp",),   # 묶음 · 끄기 · 들여쓰기를 감싸는 형식(EditorChrome · ScopedEditorChrome)의 파일
     "nodeGraph": ("Source/Editor/Common/Widgets/EditorNodeGraph.cpp",),
 }
 
@@ -62,7 +63,7 @@ IMGUI_BANNED = (
         "BeginChild EndChild BeginChildEx "),
     ("widget", "ScopedEditorID(PushID 와 같은 인자)",
         "PushID PopID PushOverrideID "),
-    ("widget", "EditorChrome::beginGroup · beginDisabled · beginIndent",
+    ("chrome", "EditorChrome::beginGroup · beginDisabled · beginIndent",
         "BeginGroup EndGroup BeginDisabled EndDisabled Indent Unindent "),
 )
 

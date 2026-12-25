@@ -115,7 +115,6 @@ namespace sw
         unique_ptr<INetAEAD>   _sendAEAD{}; ///< 보내는 방향 키로 초기화한 AEAD.
         NetReceiveCryptContext _receive{};  ///< 받는 방향 상태. 키를 만든 뒤 `NetEndpoint` 가 `update` 스레드 소유로 옮겨 가므로 그 뒤에는 비어 있다.
         uint64                 _sendPacketNumber{ 0 };
-        uint64                 _principalID{ 0 };                                      ///< 서버 전용. 인증기가 지정한 주체.
         uint8                  _arrKeyConfirmTag[NetSecurityConstant::kAEADTagSize]{}; ///< 서버 전용. 수락을 다시 보낼 때 같은 태그를 쓰기 위해 보관한다.
         uint8                  _bKeysReady{ SW_FALSE };
     };

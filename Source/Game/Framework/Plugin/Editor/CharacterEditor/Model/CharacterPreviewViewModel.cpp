@@ -1,34 +1,24 @@
-// 캐릭터 편집 창의 문서 · 미리보기 씬 동기화(몸 · 기즈모 대리 · 제약 리그) · 썸네일과, 미리보기 탭의 값 모으기 · 명령(소켓 축 · 관통 점 · 몸 집기 윤곽 선,
-// 애니메이션 재생, 몸 표면 집기)입니다(ImGui 없음). 그리기는 `CharacterEditorPanel.cpp`(View)이고 `PreviewViewState` 값만 본다(언리얼 컴포넌트 비주얼라이저가
-// FPrimitiveDrawInterface 에 선 값을 넘기는 가름).
 #include "pch.h"
 
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterPreviewViewModel.h"
+
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Math/Ray.h"
+#include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
-#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
@@ -36,16 +26,13 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Scene/Scene.h"
 
-#include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -94,10 +81,9 @@ namespace sw::editor
 
     namespace
     {
-        struct CharacterEditorPanelSceneInternal
+        struct CharacterPreviewViewModelInternal
         {
-            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kPreviewFrameRadius = 1.4f;                                     ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
+            static constexpr uint32 kMatrixElementCount = 16; ///< `float4x4` 의 칸 수(기즈모가 옮겼는지 칸마다 견준다)
 
             static constexpr float32 kSocketAxisLength         = 0.08f; ///< 미리보기 소켓 축 길이(m)
             static constexpr float32 kSelectedSocketAxisLength = 0.18f; ///< 고른 소켓의 축 길이(m)
@@ -106,16 +92,6 @@ namespace sw::editor
             static constexpr float32 kPickMarkLength           = 0.02f; ///< 집은 자리 십자의 한 팔 길이(m)
             static constexpr uint32  kHighlightTriangleBudget  = 4000;  ///< 강조 구간 윤곽으로 긋는 삼각형 상한(넘으면 고르게 건너뛴다 — 큰 몸에서 프레임을 지키려고)
             static constexpr float4  kPenetrationColor{ 1.0f, 0.2f, 0.2f, 1.0f };
-
-            /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
-            [[nodiscard]] static AutomationReadiness readThumbnailCapture()
-            {
-                const EditorPanelCollectionSubsystem* pManager = editor::findSubsystem<EditorPanelCollectionSubsystem>();
-                const CharacterEditorPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
-                if ( pPanel == nullptr )
-                    return AutomationReadiness::notApplicable();
-                return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
-            }
 
             /** @brief 오브젝트가 그리는 메시입니다(메시 컴포넌트 — 스켈레탈이면 그 사본). 없으면 nullptr 입니다. */
             static const Mesh* findPickMesh( const GameObject& object )
@@ -202,10 +178,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( CharacterEditorPanel, CharacterEditorPanel::kPanelID, EditorPanelCategory::Custom, Extension );
-
-    SW_AUTOMATION_BLOCKER( characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelSceneInternal::readThumbnailCapture, Finish );
-
     SocketPreviewPose::SocketPreviewPose()
         : _bindBones{}
         , _poseBones{}
@@ -261,226 +233,80 @@ namespace sw::editor
         return bResolved;
     }
 
-    CharacterEditorPanel::CharacterEditorPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, CharacterEditorPanelSceneInternal::kInitialSize }
-        , _document{ getAssetWriter(), getDocumentCommandStack(), SW_DELEGATE_LAMBDA( CharacterEditorViewModel::InteractionDelegate, [this]()
-    { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다(읽기 함수는 그리기 때만 부른다 — 기즈모 멤버는 그때 섰다)
-        , _newName{}
-        , _renameBuffer{}
-        , _bClipLoop{ SW_TRUE }
+    CharacterPreviewViewModel::CharacterPreviewViewModel( CharacterEditorViewModel& document )
+        : _document{ document }
+        , _state{}
+        , _bodyState{}
         , _previewBody{}
-        , _previewBodyRevision{ 0 }
-        , _previewDatabaseRevision{ 0 }
-        , _bPreviewBodyDressed{ SW_FALSE }
-        , _bCustomizationOpen{ SW_TRUE }
-        , _bCustomizationActive{ SW_FALSE }
-        , _bGizmoPlaced{ SW_FALSE }
-        , _bBodyPicking{ SW_FALSE }
-        , _bBodyPickDrag{ SW_FALSE }
-        , _bBodyPickShown{ SW_FALSE }
-        , _seenFitRevision{ 0 }
-        , _gizmo{}
         , _gizmoProxy{}
         , _placedGizmoWorld{}
-        , _bRigPreview{ SW_FALSE }
-        , _published{}
-        , _previewState{}
-        , _bodyState{}
+        , _previewBodyRevision{ 0 }
+        , _previewDatabaseRevision{ 0 }
+        , _seenFitRevision{ 0 }
+        , _pickCount{ 0 }
         , _bodyHighlightDrive{ constant::invalid_index::kUint32 }
-        , _bodySelectedSection{}
         , _bodyPickLayer{ constant::invalid_index::kUint32 }
+        , _bodySelectedSection{}
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
-        , _bodyStepTimer{}
         , _pickObjectScratch{}
         , _pickPartScratch{}
         , _pickSurfaceScratch{}
         , _outlineSurfaceScratch{}
+        , _socketResolveError{}
         , _socketFrame{ make_unique<SocketPreviewPose>() }
         , _thumbnailCapturePreset{}
         , _thumbnailCaptureTicket{ 0 }
+        , _bPreviewBodyDressed{ SW_FALSE }
+        , _bGizmoPlaced{ SW_FALSE }
+        , _bRigPreview{ SW_FALSE }
+        , _bBodyPicking{ SW_FALSE }
+        , _bBodyPickDrag{ SW_FALSE }
+        , _bBodyPickShown{ SW_FALSE }
     {
     }
 
-    CharacterEditorPanel::~CharacterEditorPanel() = default;
+    CharacterPreviewViewModel::~CharacterPreviewViewModel() = default;
 
-    bool CharacterEditorPanel::saveDocument( AssetWriter& writer )
+    void CharacterPreviewViewModel::resetSceneObjects()
     {
-        return _document.saveFiles( writer ); // 실패 까닭은 상태 줄에 남는다
-    }
-
-    void CharacterEditorPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
-    {
-        vector<string> listAssetID;
-        _document.collectFilesToSave( listAssetID );
-        for ( const string& assetID : listAssetID )
-        {
-            appendFileToSave( assetID, outListPath );
-        }
-    }
-
-    bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const
-    {
-        // 파일의 미저장은 파일마다의 저장 지점으로 본다(창 스택은 파일 여럿이 나눠 쓴다).
-        return _document.isUnsaved() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
-    }
-
-    void CharacterEditorPanel::syncDocumentDirty()
-    {
-        if ( _document.isUnsaved() == false )
-            clearDocumentDirty();
-    }
-
-    bool CharacterEditorPanel::canAcceptDocumentPath( string_view assetPath ) const
-    {
-        return AssetRefBase::isPathOfTarget( assetPath, SocketSet::kAssetType );
-    }
-
-    string CharacterEditorPanel::getSaveAssetPath() const
-    {
-        return _document.isSocketsUnsaved() ? string{ _document.getPaths()._socketPath.c_str() } : string{ getLoadedAssetPath() };
-    }
-
-    void CharacterEditorPanel::onAssetMoved( string_view oldPath, string_view newPath )
-    {
-        _document.moveSocketFile( oldPath, newPath );
-    }
-
-    ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
-    {
-        _document.ensureKindTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
-        return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다
-    }
-
-    string CharacterEditorPanel::getDefaultDocumentPath() const
-    {
-        return string{ _document.getPaths()._socketPath.c_str() }; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
-    }
-
-    ScenePreviewPolicy CharacterEditorPanel::getPreviewPolicy() const
-    {
-        ScenePreviewPolicy policy = EditorPreviewPanel::getPreviewPolicy();
-        policy._bPlay             = true; // 몸의 애니메이터 · 외형 조립은 게임과 같이 onBeginPlay 와 틱으로 돈다(언리얼 FPreviewScene)
-        return policy;
-    }
-
-    void CharacterEditorPanel::populatePreviewScene( Scene& /*scene*/ )
-    {
-        // 몸은 외형 데이터를 읽은 뒤에 세운다(`syncPreviewBody`)
         _previewBody         = GameObjectHandle{};
         _bPreviewBodyDressed = SW_FALSE;
         _gizmoProxy          = GameObjectHandle{}; // 창을 닫았다 다시 열면 새 씬이다 — 앞 씬의 표시 오브젝트 핸들이 새 씬의 다른 오브젝트로 풀리지 않게
         _bGizmoPlaced        = SW_FALSE;
     }
 
-    void CharacterEditorPanel::syncPreviewGizmo()
+    void CharacterPreviewViewModel::releasePickSurfaces()
     {
-        GameObjectManager* pManager = findPreviewManager();
-        GameObject*        pBody    = pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
-        GameObject*        pProxy   = pManager != nullptr ? pManager->resolveGameObject( _gizmoProxy ) : nullptr;
-        float4x4           desiredWorld{};
-        float4x4           parentWorld{};
-        const bool         bFrame = pBody != nullptr && tryGetSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
-        if ( bFrame == false )
-        {
-            if ( pProxy != nullptr )
-                pManager->destroyGameObject( pProxy );
-            _gizmoProxy                   = GameObjectHandle{};
-            _bGizmoPlaced                 = SW_FALSE;
-            _published._socketGizmoPlaced = 0;
-            return;
-        }
-        if ( pProxy == nullptr )
-        {
-            pProxy = pManager->createGameObject( hashed_string( "GizmoProxy" ) );
-            if ( pProxy == nullptr || pProxy->addComponent<SceneComponent>() == nullptr )
-            {
-                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdGizmoTargetFailed" ) );
-                return;
-            }
-            pProxy->setTransient( true ); // 대리의 변환은 되돌리기 단계가 아니다 — 끌기는 모델 편집 한 단계로만 남는다(`EditorTransaction::recordModify`)
-            _gizmoProxy   = pProxy->getHandle();
-            _bGizmoPlaced = SW_FALSE;
-        }
-        SceneComponent* pScene = pProxy->getPrimarySceneComponent();
-        if ( pScene == nullptr )
-            return;
-        if ( getPreviewSelection().getPrimaryObject() != pProxy )
-            getPreviewSelection().selectObject( pProxy );
-        // 지난 그리기에 놓은 자리와 달라졌으면 기즈모가 옮긴 것이다 — 소켓 로컬 변환으로 되돌린다.
-        bool           bMoved       = false;
-        const float4x4 currentWorld = pScene->getWorldMatrix();
-        if ( _bGizmoPlaced )
-        {
-            for ( uint32 element = 0; element < 16 && bMoved == false; ++element )
-            {
-                bMoved = MathUtil::abs( currentWorld.data()[element] - _placedGizmoWorld.data()[element] ) > MathUtil::kLooseEpsilon;
-            }
-        }
-        // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다. 끄는 동안의 편집은 모델이 한 구간으로 쥔다(`readEditInteraction`).
-        if ( bMoved )
-            _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), currentWorld, parentWorld ) );
-        if ( bMoved == false )
-        {
-            pScene->setWorldTransform( desiredWorld );
-            _placedGizmoWorld = pScene->getWorldMatrix();
-        }
-        else
-        {
-            _placedGizmoWorld = currentWorld; // 다음 그리기는 모델 값으로 다시 놓는다(위 `bMoved == false` 경로가 desired 로 맞춘다)
-        }
-        _bGizmoPlaced                 = SW_TRUE;
-        _published._socketGizmoPlaced = 1;
+        _pickSurfaceScratch.clear();
+        _outlineSurfaceScratch.clear();
     }
 
-    bool CharacterEditorPanel::tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
+    void CharacterPreviewViewModel::startSectionPicking()
     {
-        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`gatherSocketAxes`)과 같은 뼈 배열이다(이 프레임의 `gatherPreview` 가 `_socketFrame` 에 옮겨 둔 것).
-        // 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
-        const SkeletalMeshComponent* pUnit      = body.getComponent<SkeletalMeshComponent>();
-        const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
-        const SocketSet&             sockets    = _document.getSocketModel().getSockets();
-        const SocketDef*             pSocket    = sockets.findSocket( _document.getSelectedSocket() );
-        const bool                   bBodyReady = pUnit != nullptr && pBodyScene != nullptr;
-        if ( bBodyReady == false || pSocket == nullptr )
-            return false;
-        float4x4 parentUnit{};
-        if ( sockets.computeParentTransform( *pSocket, _socketFrame->getPoseBones(), parentUnit ) == false )
-            return false; // 모르는 부모 본 — 소켓 축이 상태 줄에 이유를 남긴다
-        outParentWorld = parentUnit * pBodyScene->getWorldMatrix();
-        outWorld       = pSocket->makeLocalTransform() * outParentWorld;
-        return true;
+        stopPicking();
+        _bBodyPicking = SW_TRUE;
     }
 
-    void CharacterEditorPanel::syncRigPreview( GameObject& body )
+    void CharacterPreviewViewModel::startLayerPlacing( uint32 layerIndex, const hashed_string& layer )
     {
-        PoseModifierComponent* pRig = body.getComponent<PoseModifierComponent>();
-        if ( _bRigPreview == SW_FALSE )
-        {
-            if ( pRig != nullptr && pRig->isRigEnabled() )
-                pRig->setRigEnabled( false );
-            return;
-        }
-        if ( pRig == nullptr )
-        {
-            pRig = body.addComponent<PoseModifierComponent>();
-            if ( pRig == nullptr )
-            {
-                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyRigFailed" ) );
-                _bRigPreview = SW_FALSE;
-                return;
-            }
-        }
-        const string_view rigPath( _document.getPaths()._rigPath.c_str() );
-        if ( string_view( pRig->getRigPath() ) != rigPath )
-            pRig->setRigPath( rigPath );
-        if ( pRig->isRigEnabled() == false )
-            pRig->setRigEnabled( true );
+        stopPicking();
+        _bBodyPicking    = SW_TRUE;
+        _bodyPickLayer   = layerIndex;
+        _bodyPickLayerID = layer;
     }
 
-    void CharacterEditorPanel::syncPreviewBody()
+    void CharacterPreviewViewModel::stopPicking()
     {
-        GameObjectManager* pManager = findPreviewManager();
+        _bBodyPicking    = SW_FALSE;
+        _bBodyPickDrag   = SW_FALSE; // 끄는 중에 Esc 로 끄면 단추를 놓는 것을 받을 그리기가 없다
+        _bodyPickLayer   = constant::invalid_index::kUint32;
+        _bodyPickLayerID = hashed_string{};
+    }
+
+    void CharacterPreviewViewModel::syncPreviewBody( Scene* pScene, bool bDeferApply )
+    {
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
         GameObject* pBody = pManager->resolveGameObject( _previewBody );
@@ -518,7 +344,7 @@ namespace sw::editor
         const AppearanceDatabase&     database    = _document.getDatabase();
         const bool                    bChanged    = _bPreviewBodyDressed == false || _previewBodyRevision != appearance.getRevision() || _previewDatabaseRevision != database.getRevision();
         // 슬라이더를 끄는 동안은 다시 입히지 않는다 — 피팅이 무거워 놓을 때 한 번 푼다(첫 입히기는 기다리지 않는다).
-        const bool bDeferred = _bCustomizationActive && _bPreviewBodyDressed;
+        const bool bDeferred = bDeferApply && _bPreviewBodyDressed;
         const bool bSkip     = pAppearance == nullptr || bChanged == false;
         if ( bSkip || bDeferred )
             return;
@@ -529,111 +355,15 @@ namespace sw::editor
         _bPreviewBodyDressed     = SW_TRUE;
     }
 
-    GameObjectManager* CharacterEditorPanel::findPreviewManager() const
+    void CharacterPreviewViewModel::gatherPreview( Scene* pScene )
     {
-        Scene* pScene = getPreviewScene();
-        return Scene::findObjectManager( pScene );
-    }
-
-    void CharacterEditorPanel::revertDocument()
-    {
-        _document.revert();
-    }
-
-    void CharacterEditorPanel::collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject )
-    {
-        outListObject.clear();
-        outListObject.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
-        const CharacterAppearanceComponent* pAppearance = body.getComponent<CharacterAppearanceComponent>();
-        const GameObjectManager*            pManager    = findPreviewManager();
-        if ( pAppearance == nullptr || pManager == nullptr )
-            return;
-        pAppearance->collectPartObjects( _pickPartScratch );
-        for ( const GameObjectHandle& handle : _pickPartScratch )
-        {
-            const GameObject* pPart = pManager->resolveGameObject( handle );
-            if ( pPart != nullptr )
-                outListObject.push_back( pPart );
-        }
-    }
-
-    void CharacterEditorPanel::saveThumbnail()
-    {
-        if ( _thumbnailCaptureTicket != 0 )
-        {
-            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureRunning" ) );
-            return;
-        }
-        if ( _document.validateThumbnailTarget() == false )
-            return; // 까닭은 상태 줄에 남았다
-        const string                             presetName = string{ _document.getPaths()._presetName.c_str() };
-        StringBuilder<constant::buffer::kMax128> requestName;
-        requestName.appendFormat( "charactereditor.thumbnail.%#", presetName );
-        const uint32 ticket = getPreviewViewport().requestImagePNGBytes( requestName.view() );
-        if ( ticket == 0 )
-        {
-            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailNeedsPreview" ) );
-            return;
-        }
-        _thumbnailCaptureTicket = ticket;
-        _thumbnailCapturePreset = presetName;
-        SW_LOG_INFO_ID( "CharacterEditorPanel.CharacterEditorThumbnailPreset", "Character Editor: thumbnail of preset '%#' requested", _thumbnailCapturePreset.c_str() );
-    }
-
-    void CharacterEditorPanel::pollThumbnailCapture()
-    {
-        if ( _thumbnailCaptureTicket == 0 )
-            return;
-        // 제 표의 결과만 읽는다 — 같은 실행의 다른 요청(개발 명령 screenshot · 에디터 버튼)이 끝나도 이 요청의 끝으로 읽히지 않는다.
-        if ( EditorPreviewViewport::findImageFileResult( _thumbnailCaptureTicket ) == ScreenshotTicketState::Pending )
-            return;
-        const uint32 ticket     = _thumbnailCaptureTicket;
-        _thumbnailCaptureTicket = 0;
-        vector<uint8> pngBytes;
-        // 인코딩에 실패했거나 결과 기록 창을 벗어났으면(`Unknown`) 받지 못한다.
-        if ( EditorPreviewViewport::takeImagePNGBytes( ticket, pngBytes ) == false )
-        {
-            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureFailed" ) );
-            return;
-        }
-        _document.attachThumbnail( _thumbnailCapturePreset, std::move( pngBytes ) );
-    }
-
-    bool CharacterEditorPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
-    {
-        outCenter = float3{ 0.0f, 1.0f, 0.0f };
-        outRadius = CharacterEditorPanelSceneInternal::kPreviewFrameRadius;
-        return true;
-    }
-
-    GameObject* CharacterEditorPanel::resolvePreviewBody() const
-    {
-        GameObjectManager* pManager = findPreviewManager();
-        return pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
-    }
-
-    void CharacterEditorPanel::postBodyPreview( const BodyCustomizationViewModel::PreviewCommand& command )
-    {
-        BodyCustomizationViewModel::applyPreview( resolvePreviewBody(), command );
-    }
-
-    void CharacterEditorPanel::onPanelClosed()
-    {
-        // 닫힌 창은 모으기가 돌지 않는다 — 표면이 쥔 `Keep` 메시를 여기서 놓는다
-        _pickSurfaceScratch.clear();
-        _outlineSurfaceScratch.clear();
-        EditorPreviewPanel::onPanelClosed();
-    }
-
-    void CharacterEditorPanel::gatherPreview()
-    {
-        PreviewViewState& state = _previewState;
+        CharacterPreviewViewState& state = _state;
         state._listSocketAxisLine.clear();
         state._listPenetrationLine.clear();
         state._listPickLine.clear();
-        _published._previewPickVertexCount = 0;
+        state._pickVertexCount = 0;
 
-        GameObject*                         pBody       = resolvePreviewBody();
+        GameObject*                         pBody       = resolvePreviewBody( pScene );
         const CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         const SkeletalAnimatorComponent*    pAnimator   = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
         const hashed_string&                clip        = _document.getSelectedClip();
@@ -641,13 +371,10 @@ namespace sw::editor
         state._bHasAnimator                             = pAnimator != nullptr;
         state._bClipPlaying                             = pAnimator != nullptr && clip.empty() == false && pAnimator->getCurrentStateName() == clip && pAnimator->isAnimationActive();
         state._assembleCount                            = pAppearance != nullptr ? pAppearance->getAssembleCount() : 0u;
-        _published._previewAssembleCount                = state._assembleCount;
-        _published._clipPlaying                         = state._bClipPlaying ? 1u : 0u;
         if ( pBody == nullptr )
         {
             // 몸이 없으면 표면이 쥔 `Keep` 메시를 놓는다
-            _pickSurfaceScratch.clear();
-            _outlineSurfaceScratch.clear();
+            releasePickSurfaces();
             return;
         }
         if ( _document.getPaths()._rigPath.empty() == false )
@@ -656,7 +383,7 @@ namespace sw::editor
         const SkeletalMeshComponent* pUnit = pBody->getComponent<SkeletalMeshComponent>();
         if ( pUnit != nullptr )
             _socketFrame->refreshPose( *pUnit );
-        gatherBodyPickOutline( *pBody );
+        gatherBodyPickOutline( pScene, *pBody );
         if ( pAppearance != nullptr )
             gatherSocketAxes( *pBody );
         gatherPenetrationPoints( *pBody );
@@ -669,62 +396,112 @@ namespace sw::editor
         }
     }
 
-    bool CharacterEditorPanel::playPreviewClip()
+    void CharacterPreviewViewModel::syncPreviewGizmo( Scene* pScene, EditorSelectionSubsystem& selection )
     {
-        GameObject*                pBody     = resolvePreviewBody();
-        SkeletalAnimatorComponent* pAnimator = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        const hashed_string&       clip      = _document.getSelectedClip();
-        return pAnimator != nullptr && pAnimator->preloadClip( clip ) && pAnimator->crossfade( clip, _bClipLoop == SW_TRUE ? LoopMode::Loop : LoopMode::Once, Duration::zero() );
-    }
-
-    void CharacterEditorPanel::stopPreviewClip()
-    {
-        GameObject*                pBody     = resolvePreviewBody();
-        SkeletalAnimatorComponent* pAnimator = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        if ( pAnimator != nullptr )
-            pAnimator->stop();
-    }
-
-    void CharacterEditorPanel::gatherBodyTab()
-    {
-        using State = BodyCustomizationViewState;
-        // 고른 구간 · 강조 드라이브는 줄 번호다. 옷을 바꾸거나 외형 데이터를 다시 읽으면 줄이 바뀌므로, 지난 상태에서 열쇠를 잡아 새 상태에서 다시 찾는다.
-        const bool              bHadSection = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._listSection.size();
-        const State::SectionRow sectionKey  = bHadSection ? _bodyState._listSection[*_bodySelectedSection] : State::SectionRow{};
-        const bool              bHadDrive   = _bodyHighlightDrive < _bodyState._listDrive.size();
-        const State::DriveRow   driveKey    = bHadDrive ? _bodyState._listDrive[_bodyHighlightDrive] : State::DriveRow{};
-        BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody(), _bodyHighlightDrive, _bodyState );
-        _bodySelectedSection.reset();
-        for ( uint32 row = 0; bHadSection && row < static_cast<uint32>( _bodyState._listSection.size() ); ++row )
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
+        GameObject*        pBody    = pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
+        GameObject*        pProxy   = pManager != nullptr ? pManager->resolveGameObject( _gizmoProxy ) : nullptr;
+        float4x4           desiredWorld{};
+        float4x4           parentWorld{};
+        const bool         bFrame = pBody != nullptr && tryGetSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
+        if ( bFrame == false )
         {
-            const State::SectionRow& candidate   = _bodyState._listSection[row];
-            const bool               bSameVisual = candidate._owner == sectionKey._owner && candidate._visual == sectionKey._visual;
-            const bool               bSamePart   = candidate._part == sectionKey._part && candidate._section == sectionKey._section;
-            if ( bSameVisual && bSamePart )
-            {
-                _bodySelectedSection = row;
-                break;
-            }
-        }
-        uint32 drive = constant::invalid_index::kUint32;
-        for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._listDrive.size() ); ++row )
-        {
-            if ( _bodyState._listDrive[row]._parameter == driveKey._parameter && _bodyState._listDrive[row]._drive == driveKey._drive )
-            {
-                drive = row;
-                break;
-            }
-        }
-        if ( drive == _bodyHighlightDrive )
+            if ( pProxy != nullptr )
+                pManager->destroyGameObject( pProxy );
+            _gizmoProxy   = GameObjectHandle{};
+            _bGizmoPlaced = SW_FALSE;
             return;
-        // 드라이브 줄이 옮겨졌다(외형 데이터를 다시 읽었다). 강조는 모으기가 번호로 칠하므로 새 번호로 한 번 더 모은다.
-        _bodyHighlightDrive = drive;
-        BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody(), _bodyHighlightDrive, _bodyState );
+        }
+        if ( pProxy == nullptr )
+        {
+            pProxy = pManager->createGameObject( hashed_string( "GizmoProxy" ) );
+            if ( pProxy == nullptr || pProxy->addComponent<SceneComponent>() == nullptr )
+            {
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdGizmoTargetFailed" ) );
+                return;
+            }
+            pProxy->setTransient( true ); // 대리의 변환은 되돌리기 단계가 아니다 — 끌기는 모델 편집 한 단계로만 남는다(`EditorTransaction::recordModify`)
+            _gizmoProxy   = pProxy->getHandle();
+            _bGizmoPlaced = SW_FALSE;
+        }
+        SceneComponent* pProxyScene = pProxy->getPrimarySceneComponent();
+        if ( pProxyScene == nullptr )
+            return;
+        if ( selection.getPrimaryObject() != pProxy )
+            selection.selectObject( pProxy );
+        // 지난 그리기에 놓은 자리와 달라졌으면 기즈모가 옮긴 것이다 — 소켓 로컬 변환으로 되돌린다.
+        bool           bMoved       = false;
+        const float4x4 currentWorld = pProxyScene->getWorldMatrix();
+        if ( _bGizmoPlaced )
+        {
+            for ( uint32 element = 0; element < CharacterPreviewViewModelInternal::kMatrixElementCount && bMoved == false; ++element )
+            {
+                bMoved = MathUtil::abs( currentWorld.data()[element] - _placedGizmoWorld.data()[element] ) > MathUtil::kLooseEpsilon;
+            }
+        }
+        // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다. 끄는 동안의 편집은 모델이 한 구간으로 쥔다(`readEditInteraction`).
+        if ( bMoved )
+            _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), currentWorld, parentWorld ) );
+        if ( bMoved == false )
+        {
+            pProxyScene->setWorldTransform( desiredWorld );
+            _placedGizmoWorld = pProxyScene->getWorldMatrix();
+        }
+        else
+        {
+            _placedGizmoWorld = currentWorld; // 다음 그리기는 모델 값으로 다시 놓는다(위 `bMoved == false` 경로가 desired 로 맞춘다)
+        }
+        _bGizmoPlaced = SW_TRUE;
     }
 
-    void CharacterEditorPanel::gatherSocketAxes( const GameObject& body )
+    bool CharacterPreviewViewModel::tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
     {
-        using Internal                          = CharacterEditorPanelSceneInternal;
+        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`gatherSocketAxes`)과 같은 뼈 배열이다(이 프레임의 `gatherPreview` 가 `_socketFrame` 에 옮겨 둔 것).
+        // 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
+        const SkeletalMeshComponent* pUnit      = body.getComponent<SkeletalMeshComponent>();
+        const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
+        const SocketSet&             sockets    = _document.getSocketModel().getSockets();
+        const SocketDef*             pSocket    = sockets.findSocket( _document.getSelectedSocket() );
+        const bool                   bBodyReady = pUnit != nullptr && pBodyScene != nullptr;
+        if ( bBodyReady == false || pSocket == nullptr )
+            return false;
+        float4x4 parentUnit{};
+        if ( sockets.computeParentTransform( *pSocket, _socketFrame->getPoseBones(), parentUnit ) == false )
+            return false; // 모르는 부모 본 — 소켓 축이 상태 줄에 이유를 남긴다
+        outParentWorld = parentUnit * pBodyScene->getWorldMatrix();
+        outWorld       = pSocket->makeLocalTransform() * outParentWorld;
+        return true;
+    }
+
+    void CharacterPreviewViewModel::syncRigPreview( GameObject& body )
+    {
+        PoseModifierComponent* pRig = body.getComponent<PoseModifierComponent>();
+        if ( _bRigPreview == SW_FALSE )
+        {
+            if ( pRig != nullptr && pRig->isRigEnabled() )
+                pRig->setRigEnabled( false );
+            return;
+        }
+        if ( pRig == nullptr )
+        {
+            pRig = body.addComponent<PoseModifierComponent>();
+            if ( pRig == nullptr )
+            {
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyRigFailed" ) );
+                _bRigPreview = SW_FALSE;
+                return;
+            }
+        }
+        const string_view rigPath( _document.getPaths()._rigPath.c_str() );
+        if ( string_view( pRig->getRigPath() ) != rigPath )
+            pRig->setRigPath( rigPath );
+        if ( pRig->isRigEnabled() == false )
+            pRig->setRigEnabled( true );
+    }
+
+    void CharacterPreviewViewModel::gatherSocketAxes( const GameObject& body )
+    {
+        using Internal                          = CharacterPreviewViewModelInternal;
         const SkeletalMeshComponent* pUnit      = body.getComponent<SkeletalMeshComponent>();
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         if ( pUnit == nullptr || pBodyScene == nullptr )
@@ -759,13 +536,13 @@ namespace sw::editor
             const quaternion     rotation  = world.getRotationLossy();
             EditorVisualizerLine prototype{};
             prototype._color = float4{ 1.0f, 1.0f, 1.0f, bSelected ? 1.0f : Internal::kSocketAxisAlpha };
-            EditorVisualizerGeometryUtil::appendAxes( _previewState._listSocketAxisLine, origin, rotation, length, prototype );
+            EditorVisualizerGeometryUtil::appendAxes( _state._listSocketAxisLine, origin, rotation, length, prototype );
         }
     }
 
-    void CharacterEditorPanel::gatherPenetrationPoints( const GameObject& body )
+    void CharacterPreviewViewModel::gatherPenetrationPoints( const GameObject& body )
     {
-        using Internal                         = CharacterEditorPanelSceneInternal;
+        using Internal                         = CharacterPreviewViewModelInternal;
         const SceneComponent*  pScene          = body.getPrimarySceneComponent();
         const FitCheckSummary& fit             = _document.getFit();
         const bool             bHasPenetration = _document.hasFit() && fit.hasPenetration();
@@ -779,16 +556,16 @@ namespace sw::editor
         {
             for ( const float3& point : penetration._listPoint )
             {
-                EditorVisualizerGeometryUtil::appendCross( _previewState._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
+                EditorVisualizerGeometryUtil::appendCross( _state._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
             }
         }
     }
 
-    void CharacterEditorPanel::gatherBodyPickOutline( const GameObject& body )
+    void CharacterPreviewViewModel::gatherBodyPickOutline( Scene* pScene, const GameObject& body )
     {
-        using Internal = CharacterEditorPanelSceneInternal;
-        collectPickObjects( body, _pickObjectScratch );
-        _published._previewPickVertexCount = Internal::countPickVertices( _pickObjectScratch );
+        using Internal = CharacterPreviewViewModelInternal;
+        collectPickObjects( pScene, body );
+        _state._pickVertexCount = Internal::countPickVertices( _pickObjectScratch );
         EditorVisualizerLine highlight{};
         highlight._colorRole = EditorVisualizerColorRole::SelectionOutline;
         // 드라이브가 고른 구간 · 고른 구간을 윤곽으로 긋는다(지금 포즈 — 집기와 같다). CPU 스키닝은 표시한 구간이 있는 오브젝트의, 긋는 정점만 한다.
@@ -823,34 +600,113 @@ namespace sw::editor
                     EditorVisualizerLine line = highlight;
                     line._from                = pSurface->_listPosition[from];
                     line._to                  = pSurface->_listPosition[to];
-                    _previewState._listPickLine.push_back( line );
+                    _state._listPickLine.push_back( line );
                 }
             }
         }
         _outlineSurfaceScratch.resize( usedCount );
         if ( _bBodyPickShown == SW_TRUE )
-            EditorVisualizerGeometryUtil::appendCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
+            EditorVisualizerGeometryUtil::appendCross( _state._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }
 
-    void CharacterEditorPanel::dropStalePickLayer()
+    void CharacterPreviewViewModel::collectPickObjects( Scene* pScene, const GameObject& body )
     {
-        if ( _bodyPickLayer == constant::invalid_index::kUint32 )
+        _pickObjectScratch.clear();
+        _pickObjectScratch.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
+        const CharacterAppearanceComponent* pAppearance = body.getComponent<CharacterAppearanceComponent>();
+        const GameObjectManager*            pManager    = Scene::findObjectManager( pScene );
+        if ( pAppearance == nullptr || pManager == nullptr )
+            return;
+        pAppearance->collectPartObjects( _pickPartScratch );
+        for ( const GameObjectHandle& handle : _pickPartScratch )
+        {
+            const GameObject* pPart = pManager->resolveGameObject( handle );
+            if ( pPart != nullptr )
+                _pickObjectScratch.push_back( pPart );
+        }
+    }
+
+    bool CharacterPreviewViewModel::playPreviewClip( Scene* pScene, bool bLoop )
+    {
+        GameObject*                pBody     = resolvePreviewBody( pScene );
+        SkeletalAnimatorComponent* pAnimator = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        const hashed_string&       clip      = _document.getSelectedClip();
+        return pAnimator != nullptr && pAnimator->preloadClip( clip ) && pAnimator->crossfade( clip, bLoop ? LoopMode::Loop : LoopMode::Once, Duration::zero() );
+    }
+
+    void CharacterPreviewViewModel::stopPreviewClip( Scene* pScene )
+    {
+        GameObject*                pBody     = resolvePreviewBody( pScene );
+        SkeletalAnimatorComponent* pAnimator = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        if ( pAnimator != nullptr )
+            pAnimator->stop();
+    }
+
+    GameObject* CharacterPreviewViewModel::resolvePreviewBody( Scene* pScene ) const
+    {
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
+        return pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
+    }
+
+    void CharacterPreviewViewModel::postBodyPreview( Scene* pScene, const BodyCustomizationViewModel::PreviewCommand& command )
+    {
+        BodyCustomizationViewModel::applyPreview( resolvePreviewBody( pScene ), command );
+    }
+
+    void CharacterPreviewViewModel::gatherBodyTab( Scene* pScene )
+    {
+        using State = BodyCustomizationViewState;
+        // 고른 구간 · 강조 드라이브는 줄 번호다. 옷을 바꾸거나 외형 데이터를 다시 읽으면 줄이 바뀌므로, 지난 상태에서 열쇠를 잡아 새 상태에서 다시 찾는다.
+        const bool              bHadSection = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._listSection.size();
+        const State::SectionRow sectionKey  = bHadSection ? _bodyState._listSection[*_bodySelectedSection] : State::SectionRow{};
+        const bool              bHadDrive   = _bodyHighlightDrive < _bodyState._listDrive.size();
+        const State::DriveRow   driveKey    = bHadDrive ? _bodyState._listDrive[_bodyHighlightDrive] : State::DriveRow{};
+        BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody( pScene ), _bodyHighlightDrive, _bodyState );
+        _bodySelectedSection.reset();
+        for ( uint32 row = 0; bHadSection && row < static_cast<uint32>( _bodyState._listSection.size() ); ++row )
+        {
+            const State::SectionRow& candidate   = _bodyState._listSection[row];
+            const bool               bSameVisual = candidate._owner == sectionKey._owner && candidate._visual == sectionKey._visual;
+            const bool               bSamePart   = candidate._part == sectionKey._part && candidate._section == sectionKey._section;
+            if ( bSameVisual && bSamePart )
+            {
+                _bodySelectedSection = row;
+                break;
+            }
+        }
+        uint32 drive = constant::invalid_index::kUint32;
+        for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._listDrive.size() ); ++row )
+        {
+            if ( _bodyState._listDrive[row]._parameter == driveKey._parameter && _bodyState._listDrive[row]._drive == driveKey._drive )
+            {
+                drive = row;
+                break;
+            }
+        }
+        if ( drive == _bodyHighlightDrive )
+            return;
+        // 드라이브 줄이 옮겨졌다(외형 데이터를 다시 읽었다). 강조는 모으기가 번호로 칠하므로 새 번호로 한 번 더 모은다.
+        _bodyHighlightDrive = drive;
+        BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody( pScene ), _bodyHighlightDrive, _bodyState );
+    }
+
+    void CharacterPreviewViewModel::dropStalePickLayer()
+    {
+        if ( isPlacingLayer() == false )
             return;
         const vector<SkinLayerValue>& listLayer = _document.getAppearanceModel().getSelection()._listSkinLayer;
         if ( _bodyPickLayer < listLayer.size() && listLayer[_bodyPickLayer]._layer == _bodyPickLayerID )
             return;
-        _bBodyPicking    = SW_FALSE;
-        _bodyPickLayer   = constant::invalid_index::kUint32;
-        _bodyPickLayerID = hashed_string{};
+        stopPicking();
     }
 
-    void CharacterEditorPanel::pickBodySurface( const Ray& ray )
+    void CharacterPreviewViewModel::pickBodySurface( Scene* pScene, const Ray& ray )
     {
-        using Internal          = CharacterEditorPanelSceneInternal;
-        const GameObject* pBody = resolvePreviewBody();
+        using Internal          = CharacterPreviewViewModelInternal;
+        const GameObject* pBody = resolvePreviewBody( pScene );
         if ( pBody == nullptr )
             return;
-        collectPickObjects( *pBody, _pickObjectScratch );
+        collectPickObjects( pScene, *pBody );
         vector<BodySurfacePick>& listSurface = _pickSurfaceScratch;
         size_t                   usedCount   = 0;
         for ( const GameObject* pObject : _pickObjectScratch )
@@ -863,14 +719,14 @@ namespace sw::editor
         if ( listSurface.empty() || listSurface[0]._bSkin == SW_FALSE )
             return; // 몸 메시가 아직 없다(조립 전)
         // 층 배치는 피부(몸 표면)만 본다 — 옷 아래 피부에도 놓는다(층 UV 는 몸 UV 다). 구간 고르기는 부품까지 가장 가까운 것.
-        const bool                                    bPlacingLayer = _bodyPickLayer != constant::invalid_index::kUint32;
+        const bool                                    bPlacingLayer = isPlacingLayer();
         const vector_reference<const BodySurfacePick> listCandidate = bPlacingLayer ? vector_reference<const BodySurfacePick>{ listSurface.data(), 1 } : vector_reference<const BodySurfacePick>{ listSurface };
         BodySurfaceHit                                hit{};
         if ( BodySurfaceHit::pick( listCandidate, ray._origin, ray._direction, hit ) == false )
             return;
         _bodyPickMarker = hit._position;
         _bBodyPickShown = SW_TRUE;
-        ++_published._bodyPickCount; // 층 배치 · 구간 고르기 모두 같은 집기다
+        ++_pickCount; // 층 배치 · 구간 고르기 모두 같은 집기다
         if ( bPlacingLayer )
         {
             // 배치 — 끄는 동안 같은 층의 가운데를 맞은 UV 로 옮긴다(한 되돌리기 단계).
@@ -881,5 +737,47 @@ namespace sw::editor
         const BodySurfacePick& surface = listSurface[hit._surface];
         if ( hit._section.has_value() && *hit._section < surface._listSection.size() )
             _bodySelectedSection = BodyCustomizationViewModel::findSectionRow( _bodyState, surface._listSection[*hit._section]._name );
+    }
+
+    void CharacterPreviewViewModel::saveThumbnail( const EditorPreviewViewport& viewport )
+    {
+        if ( _thumbnailCaptureTicket != 0 )
+        {
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureRunning" ) );
+            return;
+        }
+        if ( _document.validateThumbnailTarget() == false )
+            return; // 까닭은 상태 줄에 남았다
+        const string                             presetName = string{ _document.getPaths()._presetName.c_str() };
+        StringBuilder<constant::buffer::kMax128> requestName;
+        requestName.appendFormat( "charactereditor.thumbnail.%#", presetName );
+        const uint32 ticket = viewport.requestImagePNGBytes( requestName.view() );
+        if ( ticket == 0 )
+        {
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailNeedsPreview" ) );
+            return;
+        }
+        _thumbnailCaptureTicket = ticket;
+        _thumbnailCapturePreset = presetName;
+        SW_LOG_INFO_ID( "CharacterEditorPanel.CharacterEditorThumbnailPreset", "Character Editor: thumbnail of preset '%#' requested", _thumbnailCapturePreset.c_str() );
+    }
+
+    void CharacterPreviewViewModel::pollThumbnailCapture()
+    {
+        if ( _thumbnailCaptureTicket == 0 )
+            return;
+        // 제 표의 결과만 읽는다 — 같은 실행의 다른 요청(개발 명령 screenshot · 에디터 버튼)이 끝나도 이 요청의 끝으로 읽히지 않는다.
+        if ( EditorPreviewViewport::findImageFileResult( _thumbnailCaptureTicket ) == ScreenshotTicketState::Pending )
+            return;
+        const uint32 ticket     = _thumbnailCaptureTicket;
+        _thumbnailCaptureTicket = 0;
+        vector<uint8> pngBytes;
+        // 인코딩에 실패했거나 결과 기록 창을 벗어났으면(`Unknown`) 받지 못한다.
+        if ( EditorPreviewViewport::takeImagePNGBytes( ticket, pngBytes ) == false )
+        {
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureFailed" ) );
+            return;
+        }
+        _document.attachThumbnail( _thumbnailCapturePreset, std::move( pngBytes ) );
     }
 } // namespace sw::editor

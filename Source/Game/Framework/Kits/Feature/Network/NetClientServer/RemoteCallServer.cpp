@@ -180,7 +180,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _pClock{ []() -> MonotonicNanoseconds
-    { return SystemMonotonicClock::get().now(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
+    { return SystemMonotonicClock{}.now(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {

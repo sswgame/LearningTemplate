@@ -9,7 +9,6 @@
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -116,17 +115,17 @@ namespace sw::editor
         return true;
     }
 
-    ViewportInputOverlay* GameViewModel::findInputOverlay()
+    ViewportInputOverlayConfig* GameViewModel::findInputOverlay()
     {
         ViewportInputOverlaySubsystem* const pOverlay = editor::findSubsystem<ViewportInputOverlaySubsystem>();
-        return pOverlay != nullptr ? &pOverlay->_overlay : nullptr;
+        return pOverlay != nullptr ? &pOverlay->_config : nullptr;
     }
-    const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlay& overlay )
+    const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlayConfig& config )
     {
         const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
-        if ( pInput == nullptr || overlay._bEnabled == SW_FALSE )
+        if ( pInput == nullptr || config._bEnabled == SW_FALSE )
             return nullptr;
-        ViewportInputOverlayState::gather( *pInput, overlay._bShowCommandHistory == SW_TRUE, _inputOverlayState );
+        ViewportInputOverlayState::gather( *pInput, config._bShowCommandHistory == SW_TRUE, _inputOverlayState );
         return &_inputOverlayState;
     }
 

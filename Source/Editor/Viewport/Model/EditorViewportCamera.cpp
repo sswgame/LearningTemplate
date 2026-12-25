@@ -1,5 +1,7 @@
-// 씬 뷰 카메라의 값 · 계산 · 씬 카메라 쓰기 · 북마크 저장입니다(ImGui 없음). 입력 읽기는 `EditorViewportCamera.cpp`(MVVM View)다.
+// 씬 뷰 카메라의 값 · 계산 · 씬 카메라 쓰기 · 북마크 저장입니다(ImGui 없음). 입력은 뷰포트 클라이언트(View)가 읽어 값으로 넘긴다.
 #include "pch.h"
+
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
@@ -8,13 +10,14 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
+#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,7 +26,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportCameraViewModelInternal
+        struct EditorViewportCameraInternal
         {
             /** @brief 초점(F)이 물체 반지름에 곱해 궤도 거리를 정하는 비율입니다. 상자가 화면에 여유 있게 들어온다. */
             static constexpr float32 kFrameDistancePerRadius = 2.5f;
@@ -34,6 +37,19 @@ namespace sw::editor
             /** @brief 직교 화면 높이(월드 단위)의 범위입니다(휠 확대 · 초점이 함께 쓴다). */
             static constexpr float32 kOrthoHeightMin = 0.5f;
             static constexpr float32 kOrthoHeightMax = 1000.0f;
+            /** @brief 비행 속도가 휠 한 칸에 곱해지는 비율입니다. */
+            static constexpr float32 kFlySpeedWheelRatio = 1.2f;
+            /** @brief Shift 를 누른 비행의 속도 배율입니다. */
+            static constexpr float32 kFlyBoostScale = 3.0f;
+            /** @brief 마우스 한 픽셀이 돌리는 각도(도)입니다 — 비행과 Alt 궤도. */
+            static constexpr float32 kFlyDegreesPerPixel   = 0.2f;
+            static constexpr float32 kOrbitDegreesPerPixel = 0.3f;
+            /** @brief 피치(도)의 한계입니다. 수직에 닿으면 시선과 위 방향이 겹친다. */
+            static constexpr float32 kPitchLimit = 89.0f;
+            /** @brief Alt + 오른쪽 단추 끌기에서 마우스 한 픽셀이 바꾸는 궤도 거리(m)입니다. */
+            static constexpr float32 kOrbitZoomPerPixel = 0.05f;
+            /** @brief 이보다 작은 휠 값은 굴리지 않은 것으로 봅니다. */
+            static constexpr float32 kWheelDeadZone = 0.01f;
         };
     } // namespace
 
@@ -81,6 +97,63 @@ namespace sw::editor
     {
         _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, mouseWheel, kOrbitDistanceMin );
         _position      = _orbitTarget - computeForward( _rotation ) * _orbitDistance;
+    }
+
+    void EditorViewportCamera::processFlyInput( const EditorPointerState& pointer, const float3& flyAxes, float32 deltaTime, float32& inoutCameraSpeed )
+    {
+        // 회전 (마우스 델타)
+        _rotation._y += pointer._delta._x * EditorViewportCameraInternal::kFlyDegreesPerPixel;
+        _rotation._x += pointer._delta._y * EditorViewportCameraInternal::kFlyDegreesPerPixel;
+        _rotation._x = MathUtil::clamp( _rotation._x, -EditorViewportCameraInternal::kPitchLimit, EditorViewportCameraInternal::kPitchLimit );
+
+        // 이동 (WASD + QE) — 누른 키의 축 합을 앞 · 오른쪽 · 위 차례로 더한다.
+        const float3 forward = computeForward( _rotation );
+        const float3 right   = computeRight( _rotation );
+        const float3 up      = float3{ 0.0f, 1.0f, 0.0f }; // QE 는 월드 위아래다
+
+        float3 moveDir{ 0.0f, 0.0f, 0.0f };
+        moveDir += forward * flyAxes._z;
+        moveDir += right * flyAxes._x;
+        moveDir += up * flyAxes._y;
+
+        // 오른쪽 버튼을 누른 채 휠로 비행 속도를 바꾼다(언리얼과 유니티). 툴바 슬라이더와 같은 값이다.
+        if ( MathUtil::abs( pointer._wheel ) > EditorViewportCameraInternal::kWheelDeadZone )
+            inoutCameraSpeed = MathUtil::clamp( inoutCameraSpeed * MathUtil::pow( EditorViewportCameraInternal::kFlySpeedWheelRatio, pointer._wheel ), kFlySpeedMin, kFlySpeedMax );
+        // 직교 보기에서 비행을 시작하면 원근 보기로 돌아간다. Godot 의 직교 보기와 같다. 직교로 둘러보는 것은 의미가 적기 때문이다.
+        _bOrthographicView = SW_FALSE;
+
+        const float32 speed = inoutCameraSpeed * ( pointer.hasModifier( ModifierKey::Shift ) ? EditorViewportCameraInternal::kFlyBoostScale : 1.0f ) * deltaTime;
+        _position += moveDir * speed;
+        // 궤도 중심은 매 프레임 시선 앞 궤도 거리에 둔다. 비행 뒤 Alt 궤도가 옛 중심으로 튀지 않는다(언리얼 · 유니티).
+        syncOrbitTargetToView();
+
+        // 누르는 프레임에 새 누름으로 지우고, 키로 옮긴 프레임이 하나라도 있으면 비행이다(맥락 메뉴가 놓을 때 본다).
+        // 마우스로 돌린 것은 맥락 메뉴가 끌기 거리(끌기 임계값)로 가린다 — 누를 때의 손떨림 한 픽셀로 메뉴가 막히지 않게 여기서는 세지 않는다.
+        if ( pointer.wasPressed( EditorMouseButton::Right ) )
+            _bFlownThisRightHold = SW_FALSE;
+        const bool bMoved = moveDir._x != 0.0f || moveDir._y != 0.0f || moveDir._z != 0.0f;
+        if ( bMoved )
+            _bFlownThisRightHold = SW_TRUE;
+    }
+
+    void EditorViewportCamera::processOrbitInput( const EditorPointerState& pointer )
+    {
+        // Alt + LMB: 궤도 회전
+        if ( pointer.isDown( EditorMouseButton::Left ) )
+        {
+            _rotation._y += pointer._delta._x * EditorViewportCameraInternal::kOrbitDegreesPerPixel;
+            _rotation._x += pointer._delta._y * EditorViewportCameraInternal::kOrbitDegreesPerPixel;
+            _rotation._x = MathUtil::clamp( _rotation._x, -EditorViewportCameraInternal::kPitchLimit, EditorViewportCameraInternal::kPitchLimit );
+        }
+
+        // Alt + RMB 또는 휠: 궤도 줌
+        if ( pointer.isDown( EditorMouseButton::Right ) )
+            _orbitDistance = MathUtil::max( _orbitDistance + ( pointer._delta._x - pointer._delta._y ) * EditorViewportCameraInternal::kOrbitZoomPerPixel, kOrbitDistanceMin );
+
+        if ( MathUtil::abs( pointer._wheel ) > EditorViewportCameraInternal::kWheelDeadZone )
+            dolly( pointer._wheel );
+
+        _position = _orbitTarget - computeForward( _rotation ) * _orbitDistance;
     }
 
     void EditorViewportCamera::pan( float32 pixelX, float32 pixelY, float32 viewportHeightPixels )
@@ -189,13 +262,13 @@ namespace sw::editor
     {
         _orbitTarget = target;
         // 거리는 경계 반지름에 비례한다. 작은 물체에는 가까이, 큰 지형에는 멀리 물러난다(고정 범위로 자르지 않는다).
-        _orbitDistance = MathUtil::max( MathUtil::max( radius, EditorViewportCameraViewModelInternal::kFrameRadiusMin ) * EditorViewportCameraViewModelInternal::kFrameDistancePerRadius,
+        _orbitDistance = MathUtil::max( MathUtil::max( radius, EditorViewportCameraInternal::kFrameRadiusMin ) * EditorViewportCameraInternal::kFrameDistancePerRadius,
                                         kOrbitDistanceMin );
         _position      = _orbitTarget - computeForward( _rotation ) * _orbitDistance;
         // 직교 보기의 크기는 거리가 아니라 화면 높이가 정한다 — 거리만 바꾸면 큰 물체가 화면 밖에 남고 작은 물체는 점이 된다.
         if ( _bOrthographicView == SW_TRUE )
         {
-            using Internal = EditorViewportCameraViewModelInternal;
+            using Internal = EditorViewportCameraInternal;
             _orthoHeight   = MathUtil::clamp( MathUtil::max( radius, Internal::kFrameRadiusMin ) * Internal::kOrthoHeightPerRadius, Internal::kOrthoHeightMin, Internal::kOrthoHeightMax );
         }
     }
@@ -235,7 +308,7 @@ namespace sw::editor
     void EditorViewportCamera::zoomOrthographic( float32 mouseWheel )
     {
         // 직교 보기에서는 휠이 확대와 축소다
-        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( 0.9f, mouseWheel ), EditorViewportCameraViewModelInternal::kOrthoHeightMin, EditorViewportCameraViewModelInternal::kOrthoHeightMax );
+        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( 0.9f, mouseWheel ), EditorViewportCameraInternal::kOrthoHeightMin, EditorViewportCameraInternal::kOrthoHeightMax );
     }
 
     void EditorViewportCamera::orbitTo( const float3& rotation )

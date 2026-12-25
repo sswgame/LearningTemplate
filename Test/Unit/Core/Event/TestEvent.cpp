@@ -29,6 +29,13 @@ namespace sw
             }
             return count;
         }
+
+        /** @brief 구독 표의 (채널, 타입) 칸 수입니다. */
+        static size_t getChannelCount( const EventDispatcherSubsystem& dispatcher )
+        {
+            ScopedLock<SpinLock> lock{ dispatcher._busSpinLock };
+            return dispatcher._mapChannelDispatchTable.size();
+        }
     };
 } // namespace sw
 
@@ -141,6 +148,21 @@ namespace
         float32 _arrValue[4]{};
 
         SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
+    };
+
+    /** @brief `PushOnDestroyEvent` 가 사라질 때 닫기 이벤트를 넣을 디스패처입니다. 버리는 호출 동안만 걸어 둔다(그 밖의 사본 소멸은 아무것도 넣지 않는다). */
+    sw::EventDispatcherSubsystem* s_pPushOnDestroyTarget{ nullptr };
+
+    /** @brief 사라질 때 디스패처에 이벤트를 하나 더 넣는 이벤트 — 큐를 버리는 길이 소멸자를 큐 잠금 밖에서 부르는지 본다. */
+    struct PushOnDestroyEvent final : sw::EventBase
+    {
+        ~PushOnDestroyEvent() override
+        {
+            if ( s_pPushOnDestroyTarget != nullptr )
+                s_pPushOnDestroyTarget->push( CloseProbeEvent{} );
+        }
+
+        SW_DECLARE_GAMEPLAY_EVENT( PushOnDestroyEvent );
     };
 } // namespace
 
@@ -577,6 +599,52 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
     CloseProbeEvent* pMoved = sw_placement_new( arrStorage ) CloseProbeEvent( std::move( moveSource ) );
     SW_EXPECT_TRUE( pMoved->_next == nullptr );
     pMoved->~CloseProbeEvent();
+}
+
+/**
+ * @brief 큐를 버리는 길(`discardQueuedEvents` · `clear`)은 이벤트의 소멸자를 큐 잠금 밖에서 부른다 — 소멸자가 다시 `push` 해도 멈추지 않는다(감사 G)
+ * @details 잠금 안에서 부르던 때는 소멸자의 `push` 가 재귀하지 않는 큐 잠금을 다시 잡아 그 자리에서 멈췄다. 소멸자가 넣은 이벤트는 큐에 남고,
+ *          `clear` 는 그 이벤트가 든 아레나를 풀지 않는다(다음 `processEvents` 가 온전한 이벤트를 나눈다).
+ */
+SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    dispatcher.push( PushOnDestroyEvent{} );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+
+    s_pPushOnDestroyTarget = &dispatcher;
+    dispatcher.discardQueuedEvents();
+    s_pPushOnDestroyTarget = nullptr;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) ); // 소멸자가 넣은 닫기 이벤트
+
+    dispatcher.push( PushOnDestroyEvent{} );
+    s_pPushOnDestroyTarget = &dispatcher;
+    dispatcher.clear();
+    s_pPushOnDestroyTarget = nullptr;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+
+    uint32                 receivedCount = 0;
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    dispatcher.processEvents();
+    SW_EXPECT_EQUAL( 1u, receivedCount );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+}
+
+/**
+ * @brief 구독자가 없는 채널에 발행해도 구독 표에 빈 칸이 생기지 않는다 — 뒤에 구독하면 그때부터 받는다(감사 H)
+ */
+SW_TEST_CASE( EventTest, PublishWithoutSubscribersLeavesNoChannelEntry )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    const sw::hashed_string      channel{ "EventTestUnsubscribedChannel" };
+    dispatcher.publish( channel, CloseProbeEvent{} );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
+
+    uint32                 receivedCount = 0;
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( channel, [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
+    dispatcher.publish( channel, CloseProbeEvent{} );
+    SW_EXPECT_EQUAL( 1u, receivedCount );
 }
 
 SW_TEST_FILE_END()

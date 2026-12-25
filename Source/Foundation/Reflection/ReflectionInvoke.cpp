@@ -99,8 +99,11 @@ namespace sw
 
     ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult, size_t firstArgument )
     {
+        // 건너뛸 수가 글 수보다 크면 넘길 인자가 없다. 그대로 빼면 감겨서 `reserve` 가 터무니없는 크기를 잡는다.
+        SW_ASSERT( firstArgument <= listArgumentText.size() && "callWithText: 건너뛸 수가 받은 글 수보다 크다" );
+        const size_t           argumentCount = firstArgument < listArgumentText.size() ? listArgumentText.size() - firstArgument : 0;
         vector<ReflectedValue> listArgument;
-        listArgument.reserve( listArgumentText.size() - firstArgument );
+        listArgument.reserve( argumentCount );
         for ( size_t index = firstArgument; index < listArgumentText.size(); ++index )
         {
             listArgument.push_back( ReflectedValue::makeText( listArgumentText[index] ) );

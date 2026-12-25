@@ -65,6 +65,7 @@ namespace sw
                     func( handle );
             } );
         }
+        /** @brief 원에 걸친 핸들을 찾습니다. @p radius 가 0 이하이면 빈 결과입니다(`BVHTree3D::querySphere` 와 같다). */
         void queryCircle( float32 centerX, float32 centerY, float32 radius, vector<SlotHandle>& outListHandle ) const;
         void queryRay( float32 startX, float32 startY, float32 dirX, float32 dirY, float32 maxDist, vector<SlotHandle>& outListHandle ) const;
 
@@ -178,5 +179,7 @@ namespace sw
         unordered_map<SlotHandle, AABB2D>        _mapHandleBound;
         /** @brief 그리드에 흩뿌리기에는 너무 큰 핸들들입니다. 그리드를 보는 질의가 항상 함께 봅니다. */
         vector<CellEntry> _listOversizedHandle;
+        /** @brief 넘친 핸들 → `_listOversizedHandle` 안 자리입니다. 옮기기 · 빼기가 목록을 훑지 않는다(훑으면 넘친 핸들 N 개가 틱마다 움직일 때 N² 이다). */
+        unordered_map<SlotHandle, uint32> _mapOversizedIndex;
     };
 } // namespace sw

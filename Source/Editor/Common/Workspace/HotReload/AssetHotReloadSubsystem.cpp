@@ -33,6 +33,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -259,7 +260,7 @@ namespace sw::editor
         }
 
         const shared_ptr<AssetIdentityRules> pIdentityRules = make_shared<AssetIdentityRules>();
-        if ( pIdentityRules->load( ProcessRoots::get()._project ) )
+        if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, *pIdentityRules ) )
             _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
         FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다

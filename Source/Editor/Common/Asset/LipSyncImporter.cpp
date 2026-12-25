@@ -15,6 +15,7 @@
 #include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Audio/Interface/IMonoAudioDecoder.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -41,7 +42,7 @@ namespace sw::editor
              */
             [[nodiscard]] string find()
             {
-                if ( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityRules::getProjectRules() ) == false )
+                if ( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityProjectRules::get() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetType)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
@@ -93,7 +94,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::LipSyncImport ); }
-            bool         isSourceFile( string_view path ) const override { return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return AssetIdentityProjectRules::get().isImportSource( VisemeTrack::kVoiceFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 // 런타임이 트랙을 찾는 곁 파일 규칙과 같은 함수로 자리를 짓는다(둘이 갈리면 구운 트랙을 런타임이 못 찾는다).
@@ -146,7 +147,7 @@ namespace sw::editor
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+        return AssetIdentityProjectRules::get().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )

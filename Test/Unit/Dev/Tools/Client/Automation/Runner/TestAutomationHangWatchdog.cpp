@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
 
@@ -43,7 +43,7 @@ SW_TEST_CASE( AutomationHangWatchdogTest, StopWakesTheSleepingWatchThread )
 {
     AutomationHangWatchdog           watchdog;
     AutomationHangWatchdog::Settings settings;
-    settings._start = SystemMonotonicClock::get().now();
+    settings._start = MonotonicClock::now();
     settings._limit = Duration::fromSeconds( constant::time::kSecondsPerHour );
     watchdog.start( settings );
     SW_EXPECT_TRUE( watchdog.isRunning() );

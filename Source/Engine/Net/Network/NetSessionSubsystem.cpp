@@ -200,12 +200,6 @@ namespace sw
         NetEndpointCounters       _reported{}; ///< 서버 — 지표에 옮긴 엔드포인트 셈(늘어난 만큼 = 지금 − 이것). 샤드와 함께 0 에서 시작한다
     };
 
-    NetSessionSubsystem* NetSessionSubsystem::findListening()
-    {
-        NetSessionSubsystem* const pSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
-        return pSession != nullptr && pSession->getRole() == NetSessionRole::Server ? pSession : nullptr;
-    }
-
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
         : _listShard{}
         , _transportDecorator{}

@@ -10,8 +10,8 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"

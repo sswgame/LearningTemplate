@@ -1,6 +1,6 @@
 /**
  * @file EditorViewportCamera.h
- * @brief 씬 뷰 카메라의 상태(위치 · 회전 · 궤도 · 직교)와 그 입력(비행 · 궤도 · 북마크 · 초점)입니다. 입력 읽기는 `EditorViewportCamera.cpp`(View), 값 · 씬 쓰기는 `Model/EditorViewportCameraScene.cpp` 다.
+ * @brief 씬 뷰 카메라의 상태(위치 · 회전 · 궤도 · 직교)와 그 조작(비행 · 궤도 · 북마크 · 초점)입니다. ImGui 를 모릅니다 — 입력은 뷰포트 클라이언트(View)가 읽어 값으로 넘긴다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -15,6 +15,7 @@ namespace sw
 namespace sw::editor
 {
     struct CameraBookmark;
+    struct EditorPointerState; // Common/Input/Model/EditorShortcutMap.h
 
     /**
      * @class EditorViewportCamera
@@ -27,16 +28,17 @@ namespace sw::editor
     public:
         EditorViewportCamera();
 
-        /** @brief 오른쪽 단추 비행(마우스 회전 + WASD/QE 이동)입니다. 휠은 @p inoutCameraSpeed(툴바 슬라이더와 같은 값)를 바꿉니다. */
-        void processFlyInput( float32 deltaTime, float32& inoutCameraSpeed );
+        /**
+         * @brief 오른쪽 단추 비행(마우스 회전 + WASD/QE 이동)입니다. 휠은 @p inoutCameraSpeed(툴바 슬라이더와 같은 값)를 바꿉니다.
+         * @param flyAxes 누른 비행 키의 축 합입니다(x 오른쪽 · y 위 · z 앞, 키마다 ±1 — 마주 보는 두 키를 함께 누르면 0).
+         */
+        void processFlyInput( const EditorPointerState& pointer, const float3& flyAxes, float32 deltaTime, float32& inoutCameraSpeed );
         /** @brief Alt 궤도 입력입니다. 왼쪽 단추는 회전, 오른쪽 단추와 휠은 궤도 거리입니다. 궤도 중심은 `processFlyInput` 이 시선 앞으로 이어 둔다. */
-        void processOrbitInput();
+        void processOrbitInput( const EditorPointerState& pointer );
         /** @brief 원근 보기의 휠 줌입니다. 궤도 중심을 두고 궤도 거리를 거리에 비례해 줄이거나 늘립니다(@p mouseWheel 이 양수면 가까워진다). */
         void dolly( float32 mouseWheel );
         /** @brief 가운데 단추 팬입니다. 마우스 이동 픽셀(@p pixelX, @p pixelY)만큼 화면 평면에서 카메라와 궤도 중심을 같이 옮깁니다. @p viewportHeightPixels 는 뷰포트의 실제 높이이고 0 이하이면 옮기지 않습니다. */
         void pan( float32 pixelX, float32 pixelY, float32 viewportHeightPixels );
-        /** @brief 숫자 키 1~9 북마크입니다. Ctrl 과 함께 누르면 저장하고(`saveBookmark`), 수식 키 없이 누르면 불러옵니다(`goToBookmark`). */
-        void processBookmarkKeys();
         /** @brief 지금 시점을 작업 공간 북마크 @p slot(0 부터)에 저장합니다. */
         void saveBookmark( uint32 slot );
         /** @brief 작업 공간 북마크 @p slot 이 있으면 그 시점으로 갑니다. */
@@ -92,8 +94,6 @@ namespace sw::editor
         static constexpr float32 kFlySpeedMax = 20.0f;
 
     private:
-        /** @brief 숫자 북마크 키의 수(1 ~ 9)입니다. */
-        static constexpr uint32 kBookmarkKeyCount = 9;
         /** @brief 궤도 거리(m)의 최솟값입니다. 이보다 가까이 당기면 궤도 중심을 지나친다. */
         static constexpr float32 kOrbitDistanceMin = 0.5f;
 

@@ -6,6 +6,7 @@
 
     #include "Core/Log/Logger.h"
 
+    #include "Engine/Platform/Input/Core/HidPadState.h"
     #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 
 extern "C"

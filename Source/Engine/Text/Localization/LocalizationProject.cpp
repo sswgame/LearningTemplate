@@ -9,8 +9,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -304,7 +305,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, saveToString() );
+        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -348,7 +349,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, saveToString() );
+        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const

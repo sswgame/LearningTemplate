@@ -33,6 +33,7 @@ namespace sw
      *          - 파일 읽기 관찰자(`FileReadDiagnostics`): 만들 때 걸어 기동 첫 읽기부터 디스크 흉내 · 읽기 기록을 한다(호스트 범위 수명).
      *          - 누수 기준선 질의(`gv_leakWindowFullStacks` — `MemoryProfiler::registerLeakBaselineDetailQuery`): 만들 때 걸어 기동 기준선 창의 기록 수준을 답한다.
      *          - 프레임 훅(`EngineFrameHooks`): 씬 틱 뒤에 HUD 를 돌리고, 프레임 끝에 셰이더 재컴파일을 돌리고(Debug) 강제 리로드 단축키를 읽고, 설정 파일 변화를 반영한다.
+     *          호스트 범위가 소유하고 엔진 서비스 칸이 없어 개발 명령은 `engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>()` 으로 찾는다(이 계층이 있어야 명령이 등록되므로 없으면 멈춘다).
      *          언리얼의 개발 모듈(HotReload · DirectoryWatcher · ShaderCompiler 의 재컴파일)이 엔진 바깥에서 엔진 확장점에 붙는 모양과 같다. 게임 스레드에서만 쓴다.
      */
     class SW_DEV_TOOLS_API DevToolsHostSubsystem final : public Subsystem
@@ -46,9 +47,6 @@ namespace sw
         ~DevToolsHostSubsystem() override;
         DevToolsHostSubsystem( const DevToolsHostSubsystem& )            = delete;
         DevToolsHostSubsystem& operator=( const DevToolsHostSubsystem& ) = delete;
-
-        /** @brief 호스트 범위에 서 있는 개발 도구입니다. 개발 명령은 이 계층이 있어야 등록되므로 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`engine::getSubsystem` 과 같은 계약). */
-        static DevToolsHostSubsystem& getRunning();
 
         /**
          * @brief 게임 창 개발 콘솔과 표준 입력 명령 채널을 세웁니다(App 이 호스트 서브시스템 `DevConsole` 자리에서 부른다). @p hostKind 가 Editor 면 입력은 받지 않고 시작 명령만 돌린다.

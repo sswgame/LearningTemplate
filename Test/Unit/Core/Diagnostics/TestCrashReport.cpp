@@ -1,5 +1,5 @@
 // 크래시 보고 — 크래시 경로에서 할당 없이 미리 담아 둔 문맥(키-값 · 빵부스러기)과 세 플랫폼이 함께 쓰는 보고 본문. 앞 절은 케이스마다 제 처리기(설치하지 않은
-// `CrashHandler`)를 만들어 보고 조각을 직접 부른다 — 앱의 처리기는 건드리지 않는다. 끝 절은 자식 역할(`SW_TEST_CHILD_ROLE`)을 띄워 진짜로 죽인다.
+// `CrashHandler`)를 만들어 보고 조각을 직접 부른다 — 앱의 처리기는 건드리지 않는다. 진짜로 죽는 자식이 남기는 보고 · 덤프 · 종료 값은 `Test/Unit/Dev/Tools/Diagnostics/TestCrashInjector.cpp` 가 본다.
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"

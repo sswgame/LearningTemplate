@@ -49,4 +49,18 @@ SW_TEST_CASE( NetInterestGridTest, ALeaveRadiusBelowTheEnterRadiusIsRefused )
     SW_EXPECT_EQUAL( 15.0f, grid.getLeaveRadius() );
 }
 
+/** @brief [NetInterestGridTest] 우선도는 거리 0 에서 중요도 그대로이고 거리 10 에서 반이 되며, 멀어질수록 줄기만 한다 */
+SW_TEST_CASE( NetInterestGridTest, PriorityFallsWithDistance )
+{
+    SW_EXPECT_NEAR( 4.0f, NetInterestGrid::computeDistancePriority( 4.0f, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 2.0f, NetInterestGrid::computeDistancePriority( 4.0f, 10.0f ), 1.0e-6f );
+    float32 previous = NetInterestGrid::computeDistancePriority( 4.0f, 0.0f );
+    for ( const float32 distance : { 1.0f, 5.0f, 20.0f, 100.0f, 1000.0f } )
+    {
+        const float32 priority = NetInterestGrid::computeDistancePriority( 4.0f, distance );
+        SW_EXPECT_TRUE( 0.0f < priority && priority < previous );
+        previous = priority;
+    }
+}
+
 SW_TEST_FILE_END()

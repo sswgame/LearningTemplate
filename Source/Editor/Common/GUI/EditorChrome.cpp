@@ -98,6 +98,64 @@ namespace sw::editor
         other._bDisabled       = SW_FALSE;
     }
 
+    ScopedEditorChrome::~ScopedEditorChrome()
+    {
+        if ( _bDisabled != 0 )
+            ImGui::EndDisabled();
+        if ( _kind == Kind::Group )
+            ImGui::EndGroup();
+        if ( _kind == Kind::Window )
+            ImGui::End();
+        if ( _kind == Kind::Indent )
+            ImGui::Unindent( _indent );
+        ScopedEditorStyle::Pushed pushed{};
+        pushed._colorCount = _styleColorCount;
+        pushed._varCount   = _styleVarCount;
+        ScopedEditorStyle::popDetached( pushed );
+    }
+
+    void ScopedEditorChrome::disable()
+    {
+        ImGui::BeginDisabled();
+        _bDisabled = SW_TRUE;
+    }
+
+    bool ScopedEditorChrome::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
+    {
+        SW_ASSERT( _kind == Kind::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
+        ImGuiContext&           context   = *ImGui::GetCurrentContext();
+        const ImGuiLastItemData innerItem = context.LastItemData;
+        ImGui::EndGroup();
+        _kind                      = Kind::None;
+        outbHovered                = ImGui::IsItemHovered();
+        const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
+        context.LastItemData       = innerItem;
+        return bResetRequested;
+    }
+
+    ScopedEditorChrome EditorChrome::beginGroup()
+    {
+        ImGui::BeginGroup();
+        return ScopedEditorChrome{ ScopedEditorChrome::Kind::Group, true };
+    }
+
+    ScopedEditorChrome EditorChrome::beginIndent( const EditorPx& width )
+    {
+        const float32 screenWidth = width.toScreen();
+        ImGui::Indent( screenWidth );
+        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::Indent, true };
+        scope._indent = screenWidth;
+        return scope;
+    }
+
+    ScopedEditorChrome EditorChrome::beginDisabled( bool bDisabled )
+    {
+        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::None, true };
+        if ( bDisabled )
+            scope.disable();
+        return scope;
+    }
+
     ScopedEditorChrome EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
     {
         if ( pTitle == nullptr )

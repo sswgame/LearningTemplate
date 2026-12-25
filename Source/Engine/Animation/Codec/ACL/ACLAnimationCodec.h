@@ -20,9 +20,6 @@ namespace sw
     class ACLAnimationCodec final : public IAnimationCodec
     {
     public:
-        /** @brief 프로세스에 하나인 인스턴스입니다(상태가 없습니다). */
-        static const ACLAnimationCodec& getInstance();
-
         AnimationCodecID   getID() const override { return AnimationCodecID::ACL; }
         const utf8*        getName() const override { return "acl"; }
         [[nodiscard]] bool compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const override;

@@ -527,6 +527,7 @@ SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
     SW_EXPECT_EQUAL( 0, pair._server.poll( serverRecord ) );
     SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
     SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) ); // 옛 열림도 다시 알리지 않는다
 }
 
 SW_TEST_FILE_END()

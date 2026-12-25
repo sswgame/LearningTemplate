@@ -103,8 +103,6 @@ namespace sw
         };
     } // namespace
 
-    // 규칙 파일 읽기(`load` · `getProjectRules`)는 설정 읽기를 쓰므로 에셋 층에 있다(`Engine/Data/Asset/AssetIdentityProjectRules.cpp`).
-
     void AssetIdentityRules::validate( ValidationContext& context ) const
     {
         const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )

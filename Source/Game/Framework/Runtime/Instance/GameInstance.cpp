@@ -77,11 +77,6 @@ namespace sw
         SaveBlockList& getSaveBlockList() override { return _owner.getSaveBlockList(); }
     };
 
-    GameInstance* GameInstance::findRunningInstance()
-    {
-        return game::findSubsystem<GameInstance>();
-    }
-
     GameInstance::GameInstance()
         : GameInstance( make_unique<LocalStoreSubsystem>() )
     {
@@ -198,7 +193,8 @@ namespace sw
     bool GameInstance::initialize( GenericWindow* pWindow )
     {
         // 프로세스당 하나다 — 다른 인스턴스가 돌면 아무것도 걸지 않고 멈춘다(앞 인스턴스의 지금 범위 · 서비스를 덮지 않는다).
-        const GameInstance* const pRunning = findRunningInstance();
+        // 인스턴스는 기동 때 자기 게임 범위에 자신을 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
+        const GameInstance* const pRunning = game::findSubsystem<GameInstance>();
         if ( pRunning != nullptr && pRunning != this )
         {
             SW_LOG_ERROR_ID( "GameInstance.SecondGameInstance", "Game instance cannot start - another game instance is running in this process (one per process; the host shuts the old one down first)" );
@@ -250,7 +246,7 @@ namespace sw
         if ( game::findGameScope() != &_gameScope )
             _gameScope.setParentScope( game::findGameScope() );
         game::setGameScope( &_gameScope );
-        // 자신도 건다 — 도는 인스턴스(`findRunningInstance`)는 지금 게임 범위에서 찾는다.
+        // 자신도 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(`game::findSubsystem<GameInstance>()`).
         const bool bScopeRegistered = registerScopedSubsystem( this ) && registerScopedSubsystem( &_gamePack._data ) && registerScopedSubsystem( &_saveBlockList );
         if ( bScopeRegistered == false || applyPackConfig() == false )
             return false;

@@ -4,6 +4,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
@@ -16,7 +17,7 @@ namespace sw
         : BorderPanel{}
         , _onClicked{}
     {
-        const UIWidgetSkin::Button& skin = UIWidgetSkin::get()._button;
+        const UIWidgetSkin::Button& skin = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._button;
         setBackground( skin._brush._normal );
         setStateBrushes( skin._brush._hovered, skin._brush._pressed, skin._brush._disabled );
         setContentPadding( skin._padding );

@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
@@ -252,7 +253,7 @@ namespace sw
         const ReadResult           read = ConfigSubsystem::readConfigFile( config, path );
         if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
-        const bool bValid = _identityRules.load( projectRoot ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
+        const bool bValid = AssetIdentityProjectRules::load( projectRoot, _identityRules ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
         _listDomain          = AssetPaths::collectReferenceDomains();

@@ -66,7 +66,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool tryGetPanelExists( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
             if ( pPanels == nullptr )
             {
                 outValue.setText( "no editor context" );
