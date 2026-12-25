@@ -83,10 +83,11 @@ namespace sw
          */
         float3 computeMoveDirection( const float3& position, const float3& cameraForward, const float2& moveInput ) const;
 
-        bool          hasTarget() const { return _selector.hasTarget(); }
-        const float3& getTargetPosition() const { return _targetPosition; }
-        bool          isHeld() const { return _bHeld == SW_TRUE; }
-        bool          isInvulnerable() const { return _invulnerable.isActive(); }
+        AdventureTargetingState getState() const { return _state; }
+        bool                    hasTarget() const { return _selector.hasTarget(); }
+        const float3&           getTargetPosition() const { return _targetPosition; }
+        bool                    isHeld() const { return _bHeld == SW_TRUE; }
+        bool                    isInvulnerable() const { return _invulnerable.isActive(); }
 
         /**
          * @brief 표적 선택 상태(표적, 숨은 시간), 표적 위치, 회피, 무적 남은 시간, 몸놀림 상태, 버튼 누름 여부를 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다.

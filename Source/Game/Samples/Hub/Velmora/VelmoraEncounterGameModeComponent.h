@@ -83,6 +83,13 @@ namespace sw
         /** @brief 다음 공격 입력이 먹으면 true 입니다 — 쿨다운이 끝났고 걸음을 기다리는 공격도 없다. */
         FUNCTION( Watch = "Velmora.AttackReady", Tooltip = "1 once the Velmora player's attack cooldown has run out (the next attack press lands)" )
         bool isAttackReady() const { return _room.isAttackReady() && _bAttackQueued == SW_FALSE; }
+        /** @brief 가방의 무기에 남은 내구도입니다. 부서져 없으면 0 이고, 가방이 없으면(판이 열리지 않음) 값이 없습니다. */
+        FUNCTION( Watch = "Velmora.WeaponDurability", Tooltip = "Durability left on the Velmora player's weapon; 0 while bare-handed" )
+        optional<float32> findWeaponDurability() const;
+        FUNCTION( Watch = "Velmora.Targeting", Tooltip = "AdventureTargetingState name of the Velmora player's lock-on" )
+        AdventureTargetingState getTargetingState() const { return _targeting.getState(); }
+        /** @brief 가방의 무기를 @p amount 만큼 닳립니다. 닳릴 무기가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "velmora.wear", Tooltip = "Wear the player's weapon down by this durability; fails while bare-handed" ) bool wearWeapon( float32 amount );
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라의 피해 줄이기 — 돌 가면(_stoneGuardQuarters 1)과 요리 효과 Sturdy(단계만큼). 피해는 4분의 1 하트 단위이고 adventure.hurt 는 쓰러지지 않으면 실패로 답한다.
+  실행: App -scenario=dev/game/automation/testbed/velmora_guard.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.velmora_guard" fixedDelta="0.0166667" timeoutFrames="2600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Stasis" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Recall" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="IcePillar" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Bomb" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Fuse" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Attach" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Copy" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Song" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Mask" timeoutFrames="10"/>
+	<!-- 돌 가면은 받는 피해에서 1 을 뺀다 -->
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Mask" is="Swift" timeoutFrames="10"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Mask" is="Stone" timeoutFrames="10"/>
+	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<Expect watch="Adventure.Health" equals="10"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Mask" is="None" timeoutFrames="10"/>
+	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<Expect watch="Adventure.Health" equals="7"/> <!-- 가면을 벗으면 3 이 다 든다 -->
+	<AdvanceSimulation frames="1"/>
+	<!-- 도깨비를 잡아 단단이풀 둘을 얻고, 쓰러져 난롯마을로 돌아온다 -->
+	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/>
+	<WaitUntil watch="Velmora.Phase" is="Hall" timeoutFrames="10"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.Phase" is="BossWait" timeoutFrames="60"/>
+	<DevCommand line="adventure.hurt Valley 100"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="30"/>
+	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.05" timeoutFrames="30"/>
+	<!-- 야영지(-3,3) 곁에서 요리하고(Sturdy 2 단계) 쉬어 체력을 채운다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.5"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-3" tolerance="0.15" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.3333"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="2" tolerance="0.15" timeout="2"/>
+	<Action name="Velmora.Cook"/>
+	<WaitUntil watch="Adventure.DishTier" equals="2" timeoutFrames="10"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.Health" equals="12" timeoutFrames="10"/>
+	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<Expect watch="Adventure.Health" equals="11"/> <!-- 3 - 2 -->
+	<DevCommand line="adventure.hurt Valley 1" expect="Failed"/>
+	<Expect watch="Adventure.Health" equals="10"/> <!-- 막아도 4분의 1 하트는 든다 -->
+	<Pass/>
+</Scenario>

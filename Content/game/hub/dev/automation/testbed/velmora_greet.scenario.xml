@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라 난롯마을의 주민에게 말 걸기 — 곁(_useRadius 1.5 m)에서 쓰기를 누를 때만 인사한다.
+  실행: App -scenario=dev/game/automation/testbed/velmora_greet.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.velmora_greet" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<!-- 곁에 아무도 없는 자리의 쓰기는 말을 걸지 않는다 -->
+	<Action name="Velmora.Use"/>
+	<AdvanceSimulation frames="5"/>
+	<ExpectLog id="Adventure.Greeted" count="0"/>
+	<!-- 낮의 장로 자리(-6,-4, villagers.schedules.xml 의 elder_square)로 걷는다 -->
+	<Expect watch="Adventure.NpcX" key="hearth_elder" near="-6" tolerance="0.1"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="-1" holdTime="1"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-6" tolerance="0.15" timeout="2"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.6667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.15" timeout="2"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Log.Count" key="Adventure.Greeted" atLeast="1" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.Greeted" count="1"/>
+	<Pass/>
+</Scenario>
