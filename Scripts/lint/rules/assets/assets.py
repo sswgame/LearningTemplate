@@ -246,7 +246,7 @@ class ReferencePart(RulePart):
 
 
 PLACEMENT = "placement"
-MINIGAME_FOLDER = "minigames"     # 폴더 이름이 미니게임 묶음 이름이다 — 다른 형식 폴더의 묶음 폴더가 이 이름을 쓴다
+MAP_FOLDER = "maps"               # 폴더 이름이 미니게임 묶음 이름이다 — 다른 형식 폴더의 묶음 폴더가 이 이름을 쓴다
 AUTOMATION_FOLDER = "automation"   # 시나리오 접미사의 형식 폴더 — 개발 전용 폴더에만 있다
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
@@ -503,12 +503,12 @@ class StructurePart(RulePart):
         return _find_structure_problems(get_index_keys(self.root), read_table(self.root, CONTENT_FOLDERS_FILE))
 
     def self_check(self) -> None:
-        table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation", ".minigame.xml": "minigames"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
+        table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
                  "_layout": {"_mixedFolders": {"automation": ""}, "_packFolders": ["sounds"], "_vendors": ["kenney"], "_testFolders": ["test"], "_topics": ["rendering"], "_gameFolders": {"vfx_sheets": ""},
                              "_scenarioGroups": {"engine": "", "testbed": ""}}}
         resource, dev = "Content/game/hub/resource/", "Content/game/hub/dev/"
         automation = f"{dev}{AUTOMATION_FOLDER}/"
-        list_bundle = [resource + "minigames/farm/farm.minigame.xml", resource + "maps/farm/farm.scene.xml"]
+        list_bundle = [resource + "maps/farm/farm.scene.xml"]
 
         def find_problems(*list_path: str) -> list[str]:
             return _find_structure_problems({name for path in (*list_bundle, *list_path) for name in (path, path + META_EXTENSION)}, table)
@@ -533,7 +533,7 @@ def _find_structure_problems(set_index: AbstractSet[str], table: Mapping[str, An
     list_entry = [(path, parts, parts.relative.split("/")) for path in set_index
                   if not path.endswith(META_EXTENSION) and path.startswith(f"{CONTENT_FOLDER}/") and path + META_EXTENSION in set_index
                   and (asset_id := find_asset_id(path)) is not None and (parts := LAYOUT.split_asset_id(asset_id)) is not None]
-    set_bundle = {rest[1] for _, parts, rest in list_entry if parts.kind == AUTHORED and parts.domain == "game" and rest[0] == MINIGAME_FOLDER and len(rest) > 2} | layout["_gameFolders"].keys()
+    set_bundle = {rest[1] for _, parts, rest in list_entry if parts.kind == AUTHORED and parts.domain == "game" and rest[0] == MAP_FOLDER and len(rest) > 2} | layout["_gameFolders"].keys()
     list_problem: list[str] = []
     map_file: dict[str, str] = {}   # 폴더 → 그 폴더 바로 아래의 파일 하나
     set_parent: set[str] = set()    # 하위 폴더가 있는 폴더
@@ -556,9 +556,9 @@ def _find_structure_problems(set_index: AbstractSet[str], table: Mapping[str, An
             list_reason.append(f"{folder}/ 아래는 `<배포처>/<팩>/` 두 단이다")
         if parts.kind == AUTHORED and (name := next((name for name in list_middle if name in layout["_testFolders"]), None)) is not None:
             list_reason.append(f"배포 도메인에 시험 자료 폴더 '{name}' 를 두지 않는다 — {LAYOUT.development_domain}/<도메인>/ 으로 옮긴다")
-        if parts.kind == AUTHORED and parts.domain == "game" and folder != MINIGAME_FOLDER and list_middle and list_middle[0] not in set_bundle:
-            list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(minigames/ 의 폴더 이름)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다")
-        if parts.kind == DEVELOPMENT and folder == "maps" and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
+        if parts.kind == AUTHORED and parts.domain == "game" and list_middle and list_middle[0] not in set_bundle:
+            list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(maps/ 의 폴더 이름)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다")
+        if parts.kind == DEVELOPMENT and folder == MAP_FOLDER and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
             list_reason.append(f"개발 전용 맵은 `maps/<주제>/` 바로 아래에 둔다(주제: {' · '.join(layout['_topics'])})")
         if folder == AUTOMATION_FOLDER and path.endswith(".scenario.xml"):
             group = list_middle[0] if list_middle else ""

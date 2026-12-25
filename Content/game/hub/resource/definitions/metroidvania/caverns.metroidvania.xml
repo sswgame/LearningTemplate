@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  메트로배니아 미니게임(minigames/metroidvania)의 규칙 — 게임 기능 Metroidvania 가 미니게임 범위에 건다. 방 그래프는 definitions/metroidvania/caverns.areas.xml(디렉터의 _areaDataPath).
+  메트로배니아 미니게임(maps/metroidvania)의 규칙 — 게임 기능 Metroidvania 가 미니게임 범위에 건다. 방 그래프는 definitions/metroidvania/caverns.areas.xml(디렉터의 _areaDataPath).
   능력 wings(2단 점프)를 주워야 알현실 문턱(4 m)을 넘는다. 부적 edge 는 common/definitions/catalogs/common.items.xml 의 아이템(<MetroidvaniaCharm> 조각)이다. 체력 · 스태미나는 플레이어와 적이 같은 규칙을 쓰고, 보스는 받는 피해를 씬이 줄인다(_bossDamageTakenScale).
 -->
 <Metroidvania currency="geo">

@@ -82,14 +82,14 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
     }
 }
 
-/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류, 미니게임 이름은 목록 차례 */
+/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류 */
 SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 {
     vector<std::pair<string, string>> listManifest;
     listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
-    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="minigame" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
+    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
                                          R"(<Data kind="items" owner="a" asset="0000000000000000000000000000a003"/></ContentPack>)" );
-    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigame" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
+    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="quests" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
     const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
     SW_REQUIRE_TRUE( list.has_value() );
 
@@ -99,17 +99,33 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 
     SW_EXPECT_TRUE( list->findKind( "items", "a" ).error().kind() == ErrorKind::InvalidArgument ); // 공용과 소유 둘 다
     SW_EXPECT_TRUE( list->findKind( "crops", "a" ).error().kind() == ErrorKind::AlreadyExists );   // 두 팩이 같은 (종류, 소유)
-    SW_EXPECT_TRUE( list->findKind( "quests", {} ).error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( list->findKind( "dialogues", {} ).error().kind() == ErrorKind::NotFound );
 
-    const expected<ContentPackKindMatch> owned = list->findKind( "minigame", "b" );
+    const expected<ContentPackKindMatch> owned = list->findKind( "quests", "b" );
     SW_REQUIRE_TRUE( owned.has_value() );
     SW_EXPECT_EQUAL( string{ "game/b" }, *owned->_pPackRoot );
 
-    vector<string> listOwner;
-    list->collectOwners( "minigame", listOwner );
-    SW_EXPECT_TRUE( ( listOwner == vector<string>{ "a", "b" } ) );
     SW_EXPECT_TRUE( list->contains( "GAME/B/" ) );
     SW_EXPECT_FALSE( list->contains( "common" ) );
+}
+
+/** @brief [ContentPackListTest] 팩마다 한 줄인 종류는 목록 차례로 모든 팩의 것을 준다 — 아무 팩도 적지 않았으면 빈 목록, 소유를 단 줄은 오류 */
+SW_TEST_CASE( ContentPackListTest, TypeInEveryPackFollowsThePackOrder )
+{
+    vector<std::pair<string, string>> listManifest;
+    listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="minigames" folder="data/m"/><Data kind="quests" folder="data/q"/></ContentPack>)" );
+    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" folder="data/q"/></ContentPack>)" );
+    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigames" folder="data/m"/></ContentPack>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
+    SW_REQUIRE_TRUE( list.has_value() );
+
+    const expected<vector<string>> listMinigames = list->resolveTypeInEveryPack( "minigames" );
+    SW_REQUIRE_TRUE( listMinigames.has_value() );
+    SW_EXPECT_TRUE( ( *listMinigames == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
+    const expected<vector<string>> listCrops = list->resolveTypeInEveryPack( "crops" );
+    SW_REQUIRE_TRUE( listCrops.has_value() );
+    SW_EXPECT_TRUE( listCrops->empty() );
+    SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().kind() == ErrorKind::InvalidArgument );
 }
 
 /** @brief [ContentPackListTest] 데이터 줄은 제 팩의 에셋만 가리킨다 — 다른 팩의 에셋 · 팩 루트 자체 · 이름만 같은 이웃 팩은 오류, 팩 안이면 그 id */

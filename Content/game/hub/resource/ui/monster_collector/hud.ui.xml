@@ -1,5 +1,5 @@
 <UIDocument _schemaVersion="0">
-	<!-- 풀밭 수집 미니게임(minigames/monster_collector)의 HUD — 값은 MonsterCollectorHUDViewModel, 글은 이 문서(현지화 키)와 카탈로그의 이름이다. -->
+	<!-- 풀밭 수집 미니게임(maps/monster_collector)의 HUD — 값은 MonsterCollectorHUDViewModel, 글은 이 문서(현지화 키)와 카탈로그의 이름이다. -->
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">

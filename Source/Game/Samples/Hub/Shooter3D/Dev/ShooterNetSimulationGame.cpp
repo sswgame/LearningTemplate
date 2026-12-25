@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kName     = "Hub: shooter3d arena"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kMinigame = "shooter3d";            ///< 맵을 가진 미니게임(`minigames/shooter_3d/shooter_3d.minigame.xml`)
+        static constexpr const utf8* kMinigame = "shooter3d";            ///< 맵을 가진 미니게임(`hub.minigames.xml`)
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 

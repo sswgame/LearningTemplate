@@ -20,7 +20,7 @@
           spreadPerShot="1.5" spreadRecovery="4" recoilPitch="3.2" magazineSize="6" maxReserveAmmo="36" pelletCount="9" automatic="false" twoHanded="true" noiseRadius="55"/>
   <Weapon id="pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" projectile="pistol_round" accepts="tag(Ammo.Pistol)" fireInterval="0.16" reloadTime="1.3" minSpread="0.2" maxSpread="2.2"
           spreadPerShot="0.8" spreadRecovery="6" recoilPitch="1.1" magazineSize="12" maxReserveAmmo="96" pelletCount="1" automatic="false"/>
-  <!-- 기체 대전 미니게임(minigames/mech_arena)의 주무기 — 기체(*.mechs.xml)의 Shot 슬롯이 가리킨다. 사격장은 이 탄을 받지 않는다. -->
+  <!-- 기체 대전 미니게임(maps/mech_arena)의 주무기 — 기체(*.mechs.xml)의 Shot 슬롯이 가리킨다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="mech_rifle" fireSound="WeaponMechFire" reloadSound="WeaponMechReload" emptySound="WeaponEmpty" projectile="mech_beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.35" reloadTime="1.6" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="4" magazineSize="8" maxReserveAmmo="400" pelletCount="1" automatic="true"/>
   <!-- 액션 플랫포머 싸움 시연(kitdemos)의 볼트 총 — 날아가는 탄 arena_bolt 를 쓰고 퍼짐이 없어 화면 평면에서 곧게 간다. 사격장은 Ammo.Bolt 를 받는 무기가 이것뿐이다. -->
   <Weapon id="platformer_bolter" projectile="arena_bolt" accepts="tag(Ammo.Bolt)" fireInterval="0.3" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="6" maxReserveAmmo="100" pelletCount="1"
@@ -38,7 +38,7 @@
   <Attachment id="br_suppressor" slot="Muzzle" fits="tag(Ammo.RoyaleRifle) || tag(Ammo.RoyaleLight)" recoilScale="0.85" noiseScale="0.25"/>
   <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" spreadScale="0.7"/>
   <Attachment id="br_extmag" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
-  <!-- 배틀로얄 미니게임(minigames/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
+  <!-- 배틀로얄 미니게임(maps/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>
   <Weapon id="br_shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" ammo="ammo_shell" projectile="br_shell" accepts="tag(Ammo.RoyaleShell)" fireInterval="0.9" reloadTime="2.2" minSpread="5" maxSpread="6.5" spreadPerShot="1.5" spreadRecovery="4" magazineSize="5" maxReserveAmmo="25" pelletCount="5" automatic="false" twoHanded="true"/>
   <Weapon id="br_rifle" fireSound="WeaponRifleFire" reloadSound="WeaponRifleReload" emptySound="WeaponEmpty" item="scifi_rifle" ammo="ammo_rifle" projectile="br_rifle_round" accepts="tag(Ammo.RoyaleRifle)" zeroStep="5" zeroMax="25" fireInterval="0.2"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  서바이버(minigames/survivors/night_swarm) 의 고르기 입력. 걷기와 자리 옮기기는 공통 Move 축이다. 레이어 Survivors 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  서바이버(hub.minigames.xml 의 nightswarm) 의 고르기 입력. 걷기와 자리 옮기기는 공통 Move 축이다. 레이어 Survivors 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
 -->
 <InputMap>
 	<layers>

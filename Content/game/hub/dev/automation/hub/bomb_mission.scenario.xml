@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  폭파 미션(minigames/bomb_mission)을 폰의 이동 · Interact 의도로 끝까지 한다. 1 라운드: 지점으로 걸어가 1 초 누르다 놓으면 설치되지 않고, 3 초를 채우면 설치되어 터진다(팀 0 승).
+  폭파 미션(maps/bomb_mission)을 폰의 이동 · Interact 의도로 끝까지 한다. 1 라운드: 지점으로 걸어가 1 초 누르다 놓으면 설치되지 않고, 3 초를 채우면 설치되어 터진다(팀 0 승).
   2 라운드: 공수가 바뀌어 봇이 8 초 뒤 설치하고, 사람이 5 초 눌러 해체해 2 선승한다.
   실행: ctest -R Scenario.game.hub.bomb_mission
 -->

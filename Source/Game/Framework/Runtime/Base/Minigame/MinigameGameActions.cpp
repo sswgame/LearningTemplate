@@ -18,7 +18,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Minigame whose map files are read ahead (<pack>/minigames/<name>.minigame.xml)" )
+        PROPERTY( Tooltip = "Minigame whose map files are read ahead (a name in *.minigames.xml)" )
         hashed_string _minigame{};
     };
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 물결 생존 미니게임(minigames/survival_horde) — 입력 층(가상 키) → 플레이어 조종자 → 폰의 의도 버튼 → SurvivorMeleeComponent · InteractorComponent 로 판이 진행되는지 값으로 본다.
+  좀비 물결 생존 미니게임(maps/survival_horde) — 입력 층(가상 키) → 플레이어 조종자 → 폰의 의도 버튼 → SurvivorMeleeComponent · InteractorComponent 로 판이 진행되는지 값으로 본다.
   ① 발차기로 다리를 떼고 휘둘러 머리를 뗀다 ② 잔혹 설정(gv_gore)을 끄면 다리가 부서져도 몸은 온전하다 ③ 나무를 주워 벽을 세운다 ④ 둘째 물결을 다 쓰러뜨리면 셋째 물결이 온다 ⑤ 걸어 나가 물려 쓰러지면 시작 자리에서 다시다.
   실행: App -scenario=dev/game/automation/survival_horde/survival_minigame.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->

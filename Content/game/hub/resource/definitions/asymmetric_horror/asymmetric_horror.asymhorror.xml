@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  비대칭 공포 미니게임(minigames/asymmetric_horror)의 규칙(AsymmetricHorrorRulesCatalog — 게임 기능 AsymmetricHorror 가 미니게임 범위에 건다).
+  비대칭 공포 미니게임(maps/asymmetric_horror)의 규칙(AsymmetricHorrorRulesCatalog — 게임 기능 AsymmetricHorror 가 미니게임 범위에 건다).
   발전기 둘이면 전원, 혼자 고치면 6 초, 탈출구는 3 초. 살인마는 생존자보다 1.15 배 빠르고 걸음마다 순찰 · 추격한다(씬의 _botSettings). 보이는데 닿지 않으면 능력을 쓴다 — 4 초 동안 1.35 배 빠르고 심장 소리가 절반 거리에서만 들린다.
 -->
 <AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="0.7" hitHasteScale="1.5" hitHasteTime="1.8" bleedoutTime="90" interactRange="2" generatorsRequired="2">

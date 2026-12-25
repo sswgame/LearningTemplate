@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SeaVoyage">
-	<!-- 항해 미니게임 판(minigames/sea_voyage) — 끝없는 바다(Ocean) 위의 내 배와 약탈선. 적선은 우현 20 m 에서 나란히 선다. 항구는 북쪽, 난파선은 서쪽이다. -->
+	<!-- 항해 미니게임 판(maps/sea_voyage) — 끝없는 바다(Ocean) 위의 내 배와 약탈선. 적선은 우현 20 m 에서 나란히 선다. 항구는 북쪽, 난파선은 서쪽이다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

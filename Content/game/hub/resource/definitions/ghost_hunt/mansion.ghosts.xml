@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  유령 사냥 미니게임(minigames/ghost_hunt)의 손전등 · 청소기 · 유령 · 방 · 문(GhostCatalog — 게임 기능 GhostHunt 가 미니게임 범위에 건다).
+  유령 사냥 미니게임(maps/ghost_hunt)의 손전등 · 청소기 · 유령 · 방 · 문(GhostCatalog — 게임 기능 GhostHunt 가 미니게임 범위에 건다).
   유령 goob(체력 40, 동전 10)은 숨음 1 초 · 나타남 1 초 · 공격 1 초다 — 공격 동작에 손전등을 비추면 기절하고, 단계 0 흡입(초당 20)으로 2 초에 잡힌다. 현관의 열쇠가 응접실 문을 연다.
 -->
 <GhostHunt currency="Coins">

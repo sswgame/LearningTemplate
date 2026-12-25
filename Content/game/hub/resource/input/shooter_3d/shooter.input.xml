@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 미니게임(minigames/shooter_3d)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  사격장 미니게임(maps/shooter_3d)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
   레이어 Shooter 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다 — 허브 · 다른 미니게임의 같은 키와 겹치지 않는다.
   CycleCamera 는 시점 카메라 디렉터의 _cycleAction 이다. 포토 모드 조작은 이 묶음이 아니라 엔진 맵(engine/input/actions/photo_mode.input.xml)이다.
 -->
@@ -50,7 +50,7 @@
 	<action name="CycleThrow" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
-	<!-- 병동(minigames/shooter3d_ward): 쓰기 · 일으키기 · 눈금 돌리기 · 다음 · 초능력 · 처형 · 이면 세계 · 거두기 -->
+	<!-- 병동(hub.minigames.xml 의 shooter3d_ward): 쓰기 · 일으키기 · 눈금 돌리기 · 다음 · 초능력 · 처형 · 이면 세계 · 거두기 -->
 	<action name="WardUse" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="T"/>
 	</action>
@@ -69,7 +69,7 @@
 	<action name="WardHarvest" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="K"/>
 	</action>
-	<!-- 낯선 플레이어 동행(minigames/shooter3d_stranger_road): 짝에게 신호 -->
+	<!-- 낯선 플레이어 동행(hub.minigames.xml 의 shooter3d_stranger_road): 짝에게 신호 -->
 	<action name="Stranger.Ping" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="M"/>
 		<bind source="Gamepad" code="Y"/>

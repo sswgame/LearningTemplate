@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  한 화면 협동(minigames/cloud_step) — 패드 0 의 둘째 플레이어가 서쪽으로 벌어지면 카메라가 두 폰의 가운데로 옮기고 뒤로 물러난다.
+  한 화면 협동(maps/cloud_step) — 패드 0 의 둘째 플레이어가 서쪽으로 벌어지면 카메라가 두 폰의 가운데로 옮기고 뒤로 물러난다.
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_coop.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.coop" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

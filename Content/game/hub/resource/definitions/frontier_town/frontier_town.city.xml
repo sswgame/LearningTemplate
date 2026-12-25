@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 도시 건설 미니게임(minigames/frontier_town)의 도시 데이터(Game_CityBuilder 의 CityCatalog 형식) — 조립 시험이라 최소다. 신전(4 칸)은 첫 틱에 놓는 기념 건물이고 막힌 땅이 된다.
+<!-- 도시 건설 미니게임(maps/frontier_town)의 도시 데이터(Game_CityBuilder 의 CityCatalog 형식) — 조립 시험이라 최소다. 신전(4 칸)은 첫 틱에 놓는 기념 건물이고 막힌 땅이 된다.
      형식 설명은 game/definitions/nile_city/nile_city.city.xml 머리말에 있다. -->
 <CityCatalog roadCost="1">
 	<!-- 규칙(CityRules) — 모든 칸이 필수다 -->

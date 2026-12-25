@@ -48,7 +48,7 @@ namespace sw
         [[nodiscard]] bool canEnterHere( const MinigameSubsystem& flow, const GameObject& activator ) const;
 
     private:
-        PROPERTY( Category = "Minigame", DisplayName = "Minigame", Tooltip = "Minigame to enter (<pack>/minigames/<name>.minigame.xml)" )
+        PROPERTY( Category = "Minigame", DisplayName = "Minigame", Tooltip = "Minigame to enter (a name in *.minigames.xml)" )
         hashed_string _minigame{};
         PROPERTY( Category = "Minigame", DisplayName = "Sub-Level Offset", Tooltip = "Where a sub-level minigame's map origin goes, from this volume (world axes)", Units = m )
         float3 _subLevelOffset{};

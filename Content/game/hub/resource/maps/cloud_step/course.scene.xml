@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Cloudstep">
-	<!-- 구름 계단 코스(minigames/cloud_step) — 껍질 차기 · 두들기기 · 관 · 파워업 · 별 모으기 요소를 한 마당에 둔다. z 0 줄은 껍질 줄(상자가 떨어져 껍질을 밟고 찬다). -->
+	<!-- 구름 계단 코스(maps/cloud_step) — 껍질 차기 · 두들기기 · 관 · 파워업 · 별 모으기 요소를 한 마당에 둔다. z 0 줄은 껍질 줄(상자가 떨어져 껍질을 밟고 찬다). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

@@ -149,7 +149,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
     SW_EXPECT_TRUE( rules.hasRulesFor( "ConquestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRoot( "QuestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRootMentioned( "<?xml version=\"1.0\"?><QuestCatalog/>" ) );
-    SW_EXPECT_FALSE( rules.isCookedRoot( "Minigame" ) ); // 카탈로그 프레임의 루트가 아니다
+    SW_EXPECT_FALSE( rules.isCookedRoot( "Scene" ) ); // 카탈로그 프레임의 루트가 아니다
 }
 
 /**

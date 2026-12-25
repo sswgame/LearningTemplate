@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 물결 생존(minigames/survival_horde)의 공격 입력. 걷기는 공통 Move, 줍기 · 짓기 · 치료 · 구출은 공통 Interact 다. 레이어 SurvivalHorde 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  좀비 물결 생존(maps/survival_horde)의 공격 입력. 걷기는 공통 Move, 줍기 · 짓기 · 치료 · 구출은 공통 Interact 다. 레이어 SurvivalHorde 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
 -->
 <InputMap>
 	<layers>

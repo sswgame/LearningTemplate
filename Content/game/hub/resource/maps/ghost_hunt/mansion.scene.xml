@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="GhostHuntMansion">
-	<!-- 유령 사냥 미니게임(minigames/ghost_hunt)의 무대 — 방은 definitions/ghost_hunt/mansion.areas.xml 의 사각형(미터)이고 유령 · 열쇠 · 가구는 카탈로그(*.ghosts.xml)다. 뷰가 방 바닥과 유령을 그린다. -->
+	<!-- 유령 사냥 미니게임(maps/ghost_hunt)의 무대 — 방은 definitions/ghost_hunt/mansion.areas.xml 의 사각형(미터)이고 유령 · 열쇠 · 가구는 카탈로그(*.ghosts.xml)다. 뷰가 방 바닥과 유령을 그린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

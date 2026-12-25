@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="LaneBattleRidge">
-	<!-- 공격로 대전 미니게임 판(minigames/lane_battle) — 판 좌표 x · y 0..80 이 씬의 x · z 다. 챔피언 · 유닛 표지는 LaneBattleViewComponent 가 옮긴다. -->
+	<!-- 공격로 대전 미니게임 판(maps/lane_battle) — 판 좌표 x · y 0..80 이 씬의 x · z 다. 챔피언 · 유닛 표지는 LaneBattleViewComponent 가 옮긴다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  액션 어드벤처 미니게임(minigames/velmora)의 지역(AdventureRegionCatalog — 게임 기능 ActionAdventure 가 미니게임 범위에 건다). 평면(x, z) 위 사각 경계이고 겹치지 않는다(맞닿는 것은 된다). 동쪽으로 셋이 이어진다.
+  액션 어드벤처 미니게임(maps/velmora)의 지역(AdventureRegionCatalog — 게임 기능 ActionAdventure 가 미니게임 범위에 건다). 평면(x, z) 위 사각 경계이고 겹치지 않는다(맞닿는 것은 된다). 동쪽으로 셋이 이어진다.
   - hearth(난롯마을, 시작): 들어서면 퀘스트 ember_oath 를 받는다. 야영지가 있다.
   - fernwood(고사리숲): 봉화 · 야영지. 탐험만 한다.
   - cinderhold(재의 요새): 들어서면 게이트가 닫히고 홀(불씨 도깨비 하나) → 보스(잿빛 파수꾼)다. 적은 제자리라(speed 0) 닿은 피해가 들지 않는 자리에 둔다.

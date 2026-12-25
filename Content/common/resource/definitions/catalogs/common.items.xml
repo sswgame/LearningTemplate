@@ -69,9 +69,9 @@
   <Item id="br_energy" name="Energy Drink" category="Consumable" maxStack="5" weight="0.3"/>
   <Item id="br_fuel" name="Fuel Can" category="Tool" maxStack="2" weight="3"/>
 
-  <!-- 잠긴 문을 여는 도구(gameminigames/coop_scavenger 의 터미널). 외형이 없다. -->
+  <!-- 잠긴 문을 여는 도구(game/maps/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
-  <!-- 협동 수집 공포의 승무원 장비(game/minigames/coop_scavenger 의 터미널). 외형이 없다. -->
+  <!-- 협동 수집 공포의 승무원 장비(game/maps/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="flashlight" name="Flashlight" category="Tool" weight="0.3" value="10"/>
   <Item id="walkie_talkie" name="Walkie-Talkie" category="Tool" weight="0.3" value="12"/>
   <Item id="shovel" name="Shovel" category="Tool" weight="2" value="15"/>
@@ -98,7 +98,7 @@
   <Item id="howler_oil" name="Howler Oil" category="Consumable"><MonsterHuntAlchemy kind="Oil" element="HowlerOil" hits="6" charges="1"/></Item>
   <Item id="mire_bomb" name="Mire Bomb" category="Consumable"><MonsterHuntAlchemy kind="Bomb" element="Blast" charges="1"/></Item>
   <Item id="amber_tonic" name="Amber Tonic" category="Consumable"><MonsterHuntAlchemy kind="Potion" toxicity="25" duration="10" charges="2"/></Item>
-  <!-- 대형 괴물 수렵(minigames/beast_hunt)의 갈무리 · 포획 소재(definitions/beast_hunt/fen.loot.xml). 외형이 없다. -->
+  <!-- 대형 괴물 수렵(maps/beast_hunt)의 갈무리 · 포획 소재(definitions/beast_hunt/fen.loot.xml). 외형이 없다. -->
   <Item id="fen_hide" name="Fen Hide" category="Material" maxStack="20"/>
   <Item id="fen_fang" name="Fen Fang" category="Material" maxStack="20"/>
   <Item id="fen_tail" name="Fen Tail" category="Material" maxStack="5"/>

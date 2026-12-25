@@ -62,7 +62,7 @@ namespace sw
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
-            /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
+            /** @brief 처치 수 값 이름입니다(`hub.minigames.xml` 의 `shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills     = "kills";
             static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );

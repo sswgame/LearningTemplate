@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  항해 미니게임 — SeaVoyage 키트. 판은 맵의 SeaVoyageGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 SeaVoyageViewComponent(Game_Client_SeaVoyage)다.
-  시나리오 automation/sea_voyage/voyage 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="seavoyage" map="guid:81d4f3b07c2a4e9d8f56a1c3e7b29054" entry="SceneSwitch" portalSlot="43" saveAllowed="false" features="SeaVoyage" inputContexts="Movement,SeaVoyage" catalogs="seavoyage"/>

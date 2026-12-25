@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  협동 수집 공포 미니게임(minigames/coop_scavenger)의 할당량 · 위성 · 고철(ScavengerCatalog — 게임 기능 CoopScavenger 가 미니게임 범위에 건다).
+  협동 수집 공포 미니게임(maps/coop_scavenger)의 할당량 · 위성 · 고철(ScavengerCatalog — 게임 기능 CoopScavenger 가 미니게임 범위에 건다).
   할당량 30 · 하루 뒤 마감 · 시작 크레딧 60. 첫 위성 rust 에 볼트(10 ~ 20) · 나팔(15 ~ 25, 양손) 넷이 방 넷에 흩어져 있다 — 가장 적어도 40 이라 다 실으면 채운다. 마감 날 회사 매입률은 1 이다.
 -->
 <ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100">

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 생존의 몸 상태 표다(minigames/survival_horde 와 개발 시연 맵이 함께 쓴다). 시간 단위는 1 초.
+  좀비 생존의 몸 상태 표다(maps/survival_horde 와 개발 시연 맵이 함께 쓴다). 시간 단위는 1 초.
   wound · infection · health 는 가득 찬 것이 멀쩡함이다. wound 와 infection 은 progressOnceHurt 라 한 번 다친 뒤에만 나빠지고, 붕대 · 항생제가 가득 채우면 멈춘다
   (좀보이드의 상처 · 감염). breath 는 물속(zones/underwater 지역이 넣는 underwater)에서만 줄고 다 떨어지면 익사가 시작된다(INSIDE).
 -->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  카트 반중력 · 수중 구간 — 둘째 코스(minigames/kart_racing/kart_reef)를 자동 플레이로 달리면 차가 반중력 구간과 수중 구간을 지난다.
+  카트 반중력 · 수중 구간 — 둘째 코스(hub.minigames.xml 의 kartreef)를 자동 플레이로 달리면 차가 반중력 구간과 수중 구간을 지난다.
   실행: App -scenario=dev/game/automation/kart_racing/kart_reef.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_reef" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

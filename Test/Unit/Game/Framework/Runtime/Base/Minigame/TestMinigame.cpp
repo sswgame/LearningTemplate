@@ -1,9 +1,11 @@
-// MinigameTest — 미니게임 데이터 읽기 · 참조 검사(모르는 게임 기능 · 겹친 이름 · 빠진 맵, 모르는 속성 · 원소), 칸 스택(쌓기 · 교체 · 빈 스택 나가기 · 깊이 한도 ·
+// MinigameTest — 미니게임 데이터 읽기 · 참조 검사(모르는 게임 기능 · 겹친 이름 · 겹친 입구 자리 · 빠진 맵, 모르는 속성 · 원소), 칸 스택(쌓기 · 교체 · 빈 스택 나가기 · 깊이 한도 ·
 // 저장 막기 · 장치 밖 씬 이동 비우기), 결과 통로(값 목록 · 디렉터 계약 ③ · 매치 점수 빼기), 넷 세션의 씬 전환 거절(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -20,6 +22,7 @@
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameCatalog.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigamePortalSpawnerComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -63,13 +66,31 @@ namespace
 
     constexpr string_view kValidXML = R"(<Minigame name="arcade" map="testproject/minigame/arcade.scene.xml" entry="SceneSwitch" features="TestFeature"
         inputContexts="arcade,menu" ui="testproject/minigame/hud.ui.xml" catalogs="abilities"/>)";
+
+    /** @brief 정의 줄 @p linesXML 을 목록 파일(`<Minigames>`)의 글로 감쌉니다. */
+    string makeCatalogText( string_view linesXML )
+    {
+        StringBuilder<constant::buffer::kMax1024> text;
+        text.append( "<Minigames>" ).append( linesXML ).append( "</Minigames>" );
+        return text.toString();
+    }
+
+    /** @brief 정의 한 줄을 목록 파일의 읽기로 읽습니다. */
+    bool loadMinigame( string_view lineXML, MinigameDef& outDefinition )
+    {
+        MinigameCatalog catalog;
+        if ( catalog.loadFromDetachedText( makeCatalogText( lineXML ), "test.minigames.xml" ) == false )
+            return false;
+        outDefinition = catalog.getMinigames().front();
+        return true;
+    }
 } // namespace
 
-/** @brief [MinigameTest] 루트 속성을 읽는다 — 목록은 쉼표로 가른다 */
+/** @brief [MinigameTest] 정의 한 줄의 속성을 읽는다 — 목록은 쉼표로 가른다 */
 SW_TEST_CASE( MinigameTest, ReadsDefinition )
 {
     MinigameDef definition;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
+    SW_REQUIRE_TRUE( loadMinigame( kValidXML, definition ) );
     SW_EXPECT_EQUAL( string( "arcade" ), string( definition._name.view() ) );
     SW_EXPECT_EQUAL( string( "testproject/minigame/arcade.scene.xml" ), definition._map.get() );
     SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
@@ -82,49 +103,89 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
 }
 
 /**
- * @brief [MinigameTest] 정의는 공유 캐시의 한 벌이다 — 같은 경로를 다시 받으면 같은 객체이고(허브 입구 · 맵 주인 찾기가 활성화마다 XML 을 다시 읽지 않는다), 다시 읽기는 새 판을 준다
- * @details 음성 대조: 캐시 없이 `loadFromAsset` 으로 읽던 때는 부를 때마다 새 사본이라 두 포인터가 달랐다(hub_portals 에서 활성화마다 모든 정의를 다시 읽었다).
+ * @brief [MinigameTest] 정의 목록은 공유 캐시의 한 벌이다 — 같은 경로를 다시 받으면 같은 객체이고(허브 입구 · 맵 주인 찾기가 활성화마다 XML 을 다시 읽지 않는다), 다시 읽기는 새 판을 준다
+ * @details 음성 대조: 캐시 없이 파일을 바로 읽던 때는 부를 때마다 새 사본이라 두 포인터가 달랐다(hub_portals 에서 활성화마다 모든 정의를 다시 읽었다).
  */
-SW_TEST_CASE( MinigameTest, DefinitionIsOneSharedCopy )
+SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
 {
+    constexpr const utf8*            kFile = "definitions/arcade.minigames.xml";
     const test::ScopedScratchPack    pack;
     const test::ScopedScratchDomain& domain = pack.getDomain();
-    (void)domain.makeDiskFolder( "minigames" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "minigames/arcade.minigame.xml" ), kValidXML ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { { MinigameDef::kDataKind, "minigames/arcade.minigame.xml" } } ) );
-    const string definitionID = test::ScopedScratchDomain::makeID( "minigames/arcade.minigame.xml" ).str();
+    (void)domain.makeDiskFolder( "definitions" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( kValidXML ) ).has_value() );
+    SW_REQUIRE_TRUE( pack.declareData( { { MinigameCatalog::kDataKind, kFile } } ) );
+    const string catalogID = test::ScopedScratchDomain::makeID( kFile ).str();
 
-    const shared_ptr<const MinigameDef> pHeld  = SharedAssetCache<MinigameDef>::acquire( definitionID ).snapshot();
-    const shared_ptr<const MinigameDef> pAgain = SharedAssetCache<MinigameDef>::acquire( definitionID ).snapshot();
+    const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
+    const shared_ptr<const MinigameCatalog> pAgain = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
     SW_EXPECT_TRUE( pHeld.get() == pAgain.get() );
-    SW_EXPECT_TRUE( pHeld->_name == hashed_string( "arcade" ) );
-    SW_EXPECT_FALSE( pHeld->hasPortal() );
+    const MinigameDef* const pHeldDefinition = pHeld->findMinigame( hashed_string( "arcade" ) );
+    SW_REQUIRE_NOT_NULL( pHeldDefinition );
+    SW_EXPECT_FALSE( pHeldDefinition->hasPortal() );
+    SW_EXPECT_NULL( pHeld->findMinigame( hashed_string( "pinball" ) ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "minigames/arcade.minigame.xml" ), R"(<Minigame name="arcade" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="2"/>)" ).has_value() );
-    SW_REQUIRE_TRUE( SharedAssetCache<MinigameDef>::reloadShared( definitionID ) );
-    const shared_ptr<const MinigameDef> pFresh = SharedAssetCache<MinigameDef>::acquire( definitionID ).snapshot();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( R"(<Minigame name="arcade" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="2"/>)" ) ).has_value() );
+    SW_REQUIRE_TRUE( SharedAssetCache<MinigameCatalog>::reloadShared( catalogID ) );
+    const shared_ptr<const MinigameCatalog> pFresh = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
-    SW_EXPECT_EQUAL( 2, pFresh->_portalSlot );
-    SW_EXPECT_FALSE( pHeld->hasPortal() ); // 쥔 판은 바뀌지 않는다(A-7)
+    const MinigameDef* const pFreshDefinition = pFresh->findMinigame( hashed_string( "arcade" ) );
+    SW_REQUIRE_NOT_NULL( pFreshDefinition );
+    SW_EXPECT_EQUAL( 2, pFreshDefinition->_portalSlot );
+    SW_EXPECT_FALSE( pHeldDefinition->hasPortal() ); // 쥔 판은 바뀌지 않는다(A-7)
 }
 
-/** @brief [MinigameTest] 허브 입구: portalSlot 을 적은 정의만 입구를 가지고, 자리 순으로 들며, 겹친 자리는 오류를 남기고 뺀다 */
-SW_TEST_CASE( MinigameTest, PortalSlotsAreOrderedAndUnique )
+/** @brief [MinigameTest] 한 파일에 겹친 이름은 읽기 오류다 — 파일째 거절하고 앞 내용을 그대로 둔다 */
+SW_TEST_CASE( MinigameTest, RepeatedNameIsReadError )
+{
+    MinigameCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeCatalogText( kValidXML ), "test.minigames.xml" ) );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeCatalogText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch"/><Minigame name="a" map="a/b.scene.xml" entry="SceneSwitch"/>)" ), "test.minigames.xml" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.getMinigames().size() );
+    SW_EXPECT_NOT_NULL( catalog.findMinigame( hashed_string( "arcade" ) ) );
+}
+
+/** @brief [MinigameTest] 한 파일에 겹친 허브 입구 자리는 읽기 오류다. 자리를 적지 않은 정의는 여럿이어도 된다 */
+SW_TEST_CASE( MinigameTest, RepeatedPortalSlotIsReadError )
+{
+    MinigameCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( makeCatalogText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch"/><Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch"/>)" ), "test.minigames.xml" ) );
+    SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeCatalogText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="3"/><Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="3"/>)" ), "test.minigames.xml" ) );
+}
+
+/** @brief [MinigameTest] 게임이 함께 싣는 두 팩의 목록은 이름도 허브 입구 자리도 겹치지 않아야 한다. 자리를 적지 않은 정의끼리는 겹침이 아니다 */
+SW_TEST_CASE( MinigameTest, TwoPacksMayNotShareANameOrAPortalSlot )
+{
+    MinigameCatalog first;
+    MinigameCatalog other;
+    MinigameCatalog sameName;
+    MinigameCatalog sameSlot;
+    SW_REQUIRE_TRUE( first.loadFromDetachedText( makeCatalogText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="3"/><Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch"/>)" ), "a.minigames.xml" ) );
+    SW_REQUIRE_TRUE( other.loadFromDetachedText( makeCatalogText( R"(<Minigame name="c" map="a/c.scene.xml" entry="SceneSwitch"/><Minigame name="d" map="a/d.scene.xml" entry="SceneSwitch" portalSlot="4"/>)" ), "b.minigames.xml" ) );
+    SW_REQUIRE_TRUE( sameName.loadFromDetachedText( makeCatalogText( R"(<Minigame name="b" map="a/c.scene.xml" entry="SceneSwitch"/>)" ), "b.minigames.xml" ) );
+    SW_REQUIRE_TRUE( sameSlot.loadFromDetachedText( makeCatalogText( R"(<Minigame name="c" map="a/c.scene.xml" entry="SceneSwitch" portalSlot="3"/>)" ), "b.minigames.xml" ) );
+    SW_EXPECT_TRUE( other.validateDistinctFrom( first ).has_value() );
+    SW_EXPECT_TRUE( sameName.validateDistinctFrom( first ).error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( sameSlot.validateDistinctFrom( first ).error().kind() == ErrorKind::AlreadyExists );
+}
+
+/** @brief [MinigameTest] 허브 입구: portalSlot 을 적은 정의만 입구를 가지고, 자리 순으로 든다 */
+SW_TEST_CASE( MinigameTest, PortalSlotsAreOrdered )
 {
     MinigameDef plain;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( kValidXML, "arcade.minigame.xml", plain ) );
+    SW_REQUIRE_TRUE( loadMinigame( kValidXML, plain ) );
     SW_EXPECT_FALSE( plain.hasPortal() );
     MinigameDef second;
     MinigameDef first;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", "b.minigame.xml", second ) );
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", "a.minigame.xml", first ) );
+    SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", second ) );
+    SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", first ) );
     SW_EXPECT_TRUE( second.hasPortal() );
     vector<MinigameDef> listPortal;
-    SW_EXPECT_TRUE( MinigameDef::insertPortal( listPortal, second ) );
-    SW_EXPECT_TRUE( MinigameDef::insertPortal( listPortal, first ) );
-    SW_EXPECT_LOG( "MinigameDef.PortalSlotTaken" );
-    SW_EXPECT_FALSE( MinigameDef::insertPortal( listPortal, second ) );
+    MinigameDef::insertPortal( listPortal, second );
+    MinigameDef::insertPortal( listPortal, first );
     SW_REQUIRE_TRUE( listPortal.size() == 2 );
     SW_EXPECT_TRUE( listPortal[0]._name == hashed_string( "a" ) );
 
@@ -143,7 +204,7 @@ SW_TEST_CASE( MinigameTest, MissingMapIsReadError )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     MinigameDef definition;
-    SW_EXPECT_FALSE( MinigameDef::loadFromDetachedText( R"(<Minigame name="x" entry="SceneSwitch"/>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( loadMinigame( R"(<Minigame name="x" entry="SceneSwitch"/>)", definition ) );
 }
 
 /** @brief [MinigameTest] 모르는 속성(옛 이름 kits 포함) · 원소(지운 `<GameMode>` 포함)는 읽기 오류다(오타 · 옛 데이터가 조용히 빠지지 않는다) */
@@ -152,8 +213,8 @@ SW_TEST_CASE( MinigameTest, UnknownNamesAreReadErrors )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MinigameDef definition;
-    SW_EXPECT_FALSE( MinigameDef::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", "x.minigame.xml", definition ) );
-    SW_EXPECT_FALSE( MinigameDef::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( loadMinigame( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", definition ) );
+    SW_EXPECT_FALSE( loadMinigame( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", definition ) );
 }
 
 /** @brief [MinigameTest] 검사: 등록된 기능 · 있는 맵 · 있는 UI 면 통과하고, 모르는 기능 · 겹친 기능 · 빠진 맵은 진다 */
@@ -171,16 +232,15 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     SW_REQUIRE_TRUE( testFeature.isActive() );
 
     MinigameDef definition;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
-    SW_EXPECT_TRUE( definition.validate( features, "arcade.minigame.xml" ) );
+    SW_REQUIRE_TRUE( loadMinigame( kValidXML, definition ) );
+    SW_EXPECT_TRUE( definition.validate( features, "arcade.minigames.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDef.UnknownFeature" );
     SW_EXPECT_LOG( "MinigameDef.DuplicateName" );
     SW_EXPECT_LOG( "MinigameDef.MapMissing" );
     MinigameDef broken;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
-                                                               "x.minigame.xml", broken ) );
-    SW_EXPECT_FALSE( broken.validate( features, "x.minigame.xml" ) );
+    SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)", broken ) );
+    SW_EXPECT_FALSE( broken.validate( features, "x.minigames.xml" ) );
 }
 
 /** @brief [MinigameTest] 가상 커서 레이어와 그 스틱을 묶은 레이어를 함께 켜는 정의는 거절하고, 커서 레이어만 켜는 정의는 받는다 */
@@ -195,11 +255,11 @@ SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
                                                     "MinigameTest" ) );
     MinigameDef definition;
     definition._listInputContext = { hashed_string( "Command" ) };
-    SW_EXPECT_TRUE( definition.validateInputLayers( inputMap, "x.minigame.xml" ) );
+    SW_EXPECT_TRUE( definition.validateInputLayers( inputMap, "x.minigames.xml" ) );
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "MinigameDef.InputContextsConflict" );
     definition._listInputContext.push_back( hashed_string( "Movement" ) );
-    SW_EXPECT_FALSE( definition.validateInputLayers( inputMap, "x.minigame.xml" ) );
+    SW_EXPECT_FALSE( definition.validateInputLayers( inputMap, "x.minigames.xml" ) );
 }
 
 namespace
@@ -270,15 +330,14 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
     const GameFeatureSubsystem features;
 
     MinigameDef match;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText(
-        R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", "match.minigame.xml", match ) );
+    SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", match ) );
     SW_EXPECT_TRUE( match.isMatch() );
-    SW_EXPECT_TRUE( match.validate( features, "match.minigame.xml" ) );
+    SW_EXPECT_TRUE( match.validate( features, "match.minigames.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDef.MatchIncomplete" );
     MinigameDef partial;
-    SW_REQUIRE_TRUE( MinigameDef::loadFromDetachedText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo"/>)", "match.minigame.xml", partial ) );
-    SW_EXPECT_FALSE( partial.validate( features, "match.minigame.xml" ) );
+    SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo"/>)", partial ) );
+    SW_EXPECT_FALSE( partial.validate( features, "match.minigames.xml" ) );
 }
 
 /** @brief [MinigameTest] 매치 칸의 점수 값은 바탕 판 보상 목록에서 빠진다(점수는 매치 서버가 낸다) — 배정 없이 선 칸은 값 목록을 그대로 둔다 */
@@ -545,24 +604,21 @@ SW_TEST_CASE( MinigameTest, AnchorPlacementIsAbsolute )
 /** @brief [MinigameTest] 게임의 미니게임 정의 파일은 팩 매니페스트가 모두 선언한다 — 줄이 없으면 진입 · 허브 입구 · 시나리오가 돌려야 "선언되지 않았다" 로 진다 */
 SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
 {
-    const AbsolutePath&                                 contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath&                               contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     const expected<shared_ptr<const ContentPackList>> packs       = ContentPackList::loadCached( "game" );
     SW_REQUIRE_TRUE( packs.has_value() );
-    vector<string> listOwner;
-    ( *packs )->collectOwners( MinigameDef::kDataKind, listOwner );
+    const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataKind );
+    SW_REQUIRE_TRUE( listAssetID.has_value() );
     vector<AbsolutePath> listDeclared;
-    for ( const string& owner : listOwner )
+    for ( const string& assetID : *listAssetID )
     {
-        const expected<string> assetID = ( *packs )->resolveType( MinigameDef::kDataKind, owner );
-        SW_REQUIRE_TRUE( assetID.has_value() );
-        listDeclared.push_back( AssetPaths::joinContentPath( contentRoot, *assetID ) );
-        // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 소유와 다른 이름도 여기서 진다
-        const SharedAssetRef<MinigameDef> pDefinition = SharedAssetCache<MinigameDef>::acquire( *assetID );
-        const bool                               bNamed      = pDefinition != nullptr && pDefinition->_name == hashed_string( owner );
-        SW_EXPECT_EQUAL( string(), bNamed ? string() : *assetID );
+        listDeclared.push_back( AssetPaths::joinContentPath( contentRoot, assetID ) );
+        // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 겹친 이름과 입구 자리도 여기서 진다
+        const SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::acquire( assetID );
+        SW_EXPECT_EQUAL( string(), pCatalog != nullptr ? string() : assetID );
     }
     vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigame.xml", listFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigames.xml", listFile, ScanDepth::Recursive ) );
     SW_REQUIRE_TRUE( listFile.empty() == false ); // 하나도 못 모으면 아래 검사가 빈 채로 지나간다
     for ( const AbsolutePath& file : listFile )
     {

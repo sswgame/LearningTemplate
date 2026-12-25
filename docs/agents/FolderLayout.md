@@ -145,7 +145,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
   - 형식 폴더 이름은 접미사 → 폴더 표 `Config/Build/ContentFolders.json` 한 곳이 정하고 lint `assets` 가 본다(이전 중인 옛 자리는 `AssetsBaseline.json`). 형식 폴더 안에 다른 형식 폴더(`models/…/materials`)나 `shared_imports` 를 두지 않는다. 새 층 이름은 위 층과 같은 축을 되풀이하지 않는다(`game` 아래 `games/` 같은 층 금지).
   - **형식 폴더 안의 모양**(사용자 결정 2026-12-25). 이름은 `ContentFolders.json` 의 `_layout` 표가 들고 린트 `assets` 의 `structure` 갈래가 막는다(강제).
     - 폴더 하나에 파일과 하위 폴더를 섞지 않는다(예외 `automation` · `localization`). 하위 폴더 이름은 형식 폴더 이름과 겹치지 않는다. 낱개를 세는 형식 폴더는 복수형이다(`pipelines` · `definitions`).
-    - `game` 의 하위 폴더는 미니게임 묶음 이름(`minigames/` 의 폴더 이름) 하나를 모든 형식 폴더가 같이 쓴다. 여러 묶음이 쓰는 폴더는 `_gameFolders` 에 까닭과 함께 적는다.
+    - `game` 의 하위 폴더는 미니게임 묶음 이름(`*.minigames.xml` 의 `map` 이 든 `maps/` 의 폴더 이름) 하나를 모든 형식 폴더가 같이 쓴다. 여러 묶음이 쓰는 폴더는 `_gameFolders` 에 까닭과 함께 적는다.
     - 개발 전용 맵은 `maps/<주제>/` 바로 아래, 시나리오는 `automation/<미니게임 묶음 또는 주제>/` 에 둔다. 주제는 `_topics` 다. 배포 도메인에 `test` · `sample` 폴더를 두지 않는다.
     - 바깥 원본 팩은 `<배포처>/<팩>/` 두 단이다(`kenney/city_kit`). 배포처 이름은 `_vendors` 에 더한다.
     - 셰이더는 기능 폴더(`common` · `lighting` · `sky` · `post` · `surface` · `sprite` …)에 두고 `#include` 는 셰이더 뿌리부터 적는다.
