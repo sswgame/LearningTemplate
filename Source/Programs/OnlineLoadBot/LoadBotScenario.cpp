@@ -10,10 +10,10 @@
 #include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <iterator>
 
@@ -33,8 +33,35 @@ namespace sw
         Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
     };
 
+    /** @brief 단계의 열린 키 하나입니다 — 동작이 고른 칸 구조체의 키와 품은 단계 목록(`_listStep`, 배열 글)을 이름 · 글로 받는다. */
+    REFLECT()
+    struct LoadBotStepArgument
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _value{};
+    };
+
     /**
-     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다. 시나리오 이름은 파일 이름이다(`loadFromFile`).
+     * @brief 단계 객체의 머리입니다. 동작(`_action`)이 칸 구조체를 고르므로 나머지 키는 열린 이름 목록으로 받아 그 구조체로 읽는다(`XMLFields::readNamedValues`).
+     * @details 비율(`_weight`)은 `pick` 의 자식에만 있어 적었는지가 뜻이다. 품은 단계 목록도 열린 이름의 글로 와 같은 머리로 다시 읽힌다(`JSONFields::readListText`).
+     */
+    REFLECT()
+    struct LoadBotStepHeader
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, ExternalKey = "_action" )
+        string _action{};
+        PROPERTY( ExternalKey = "_weight" )
+        optional<int32> _weight{};
+        PROPERTY( ExtraAttributes )
+        vector<LoadBotStepArgument> _listArgument{};
+    };
+
+    /**
+     * @brief 시나리오 뿌리의 칸입니다. 시나리오 이름은 파일 이름이다(`loadFromFile`).
      * @details 보내기 방식 · 실행기는 시나리오 철자(`closed` · `per_vu_iterations`)라 글로 받아 `loadFromDetachedText` · `readExecutor` 가 열거로 바꾼다. 빈 글도 그 자리에서 거절한다(숨은 기본값 없음).
      *          도착률 칸 둘은 `constant_arrival_rate` 만 받고 거기서는 둘 다 필수다. 칸끼리 걸린 규칙이라 `readExecutor` 가 본다.
      */
@@ -56,38 +83,19 @@ namespace sw
         optional<int32> _arrivalRatePerSecond{};
         PROPERTY( ExternalKey = "_gracefulStop", Units = ms )
         optional<Duration> _gracefulStop{};
-        PROPERTY( HandRead, ExternalKey = "_listStep" )
-        string _listStep{}; ///< 단계 목록은 `readStep` 이 단계마다 손으로 읽는다
-    };
-
-    /** @brief 단계 객체가 동작의 칸 구조체 밖에 늘 적을 수 있는 머리 키입니다. 단계 읽기(`readStep`)가 손으로 읽고, 칸 읽기는 이 형식의 칸 이름을 넘긴다. */
-    REFLECT()
-    struct LoadBotStepHeader
-    {
-        REFLECT_BODY();
-        PROPERTY( HandRead, ExternalKey = "_action" )
-        string _action{};
-        PROPERTY( HandRead, ExternalKey = "_weight" )
-        int32 _weight{ 0 };
-    };
-
-    /** @brief 자식 단계를 가진 동작(반복 · 고르기)의 머리 키입니다. 자식 목록은 부모 동작만 받는다. */
-    REFLECT()
-    struct LoadBotParentStepHeader : public LoadBotStepHeader
-    {
-        REFLECT_BODY();
-        PROPERTY( HandRead, ExternalKey = "_listStep" )
-        string _listStep{};
+        PROPERTY( ExternalKey = "_listStep" )
+        vector<LoadBotStepHeader> _listStep{}; ///< 비면 읽기 오류다(`loadFromDetachedText`)
     };
 
     namespace
     {
-        /** @brief 단계의 칸을 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. `_action` · `_weight`(와 @p bParent 면 자식 `_listStep`)는 단계 읽기가 따로 읽는다. */
-        template <typename TParams, bool bParent = false>
-        [[nodiscard]] bool readStepParams( const JSONValue& value, string_view actionName, LoadBotStep& outStep )
+        /** @brief 단계의 열린 키 @p listArgument 를 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 키 이름과 함께 로그에 남는다. */
+        template <typename TParams>
+        [[nodiscard]] bool readStepParams( const vector<LoadBotStepArgument>& listArgument, string_view actionName, LoadBotStep& outStep )
         {
-            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotParentStepHeader> )
-                                                             : JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotStepHeader> );
+            ValidationContext                 context( actionName );
+            const PropertyReadResult<TParams> read = XMLFields::readNamedValues<TParams>( actionName, listArgument, context );
+            (void)context.report();
             if ( read._bValid )
                 outStep._params = read._value;
             return read._bValid;
@@ -95,7 +103,9 @@ namespace sw
 
         struct LoadBotScenarioInternal
         {
-            using ReadParamsFunction = bool ( * )( const JSONValue& value, string_view actionName, LoadBotStep& outStep );
+            using ReadParamsFunction = bool ( * )( const vector<LoadBotStepArgument>& listArgument, string_view actionName, LoadBotStep& outStep );
+            /** @brief 품은 단계 목록의 키입니다(`repeat` · `pick`). */
+            static constexpr string_view kChildListKey = "_listStep";
 
             /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 칸 읽기(nullptr 면 `_action` · `_weight` 밖의 칸이 없다), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
@@ -123,7 +133,7 @@ namespace sw
                 {        LoadBotAction::Disconnect,                                                                                                         { "disconnect", nullptr, nullptr, 0 }},
                 {         LoadBotAction::Reconnect,                                                                                                          { "reconnect", nullptr, nullptr, 0 }},
                 {              LoadBotAction::Wait,                                                                                    { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
-                {            LoadBotAction::Repeat,                                                                          { "repeat", &readStepParams<LoadBotRepeatParams, true>, nullptr, 0 }},
+                {            LoadBotAction::Repeat,                                                                                { "repeat", &readStepParams<LoadBotRepeatParams>, nullptr, 0 }},
                 {   LoadBotAction::DirectoryStatus,                                                                                                   { "directory_status", nullptr, nullptr, 0 }},
                 {   LoadBotAction::DirectoryAssign,                                                                        { "directory_assign", &readStepParams<LoadBotKindParams>, nullptr, 0 }},
                 {          LoadBotAction::ChatJoin,                                                                            { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
@@ -173,9 +183,9 @@ namespace sw
                 return VectorUtil::contains( span<const string_view>( row._pAllowedText, row._allowedTextCount ), value );
             }
 
-            /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
-            [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, uint32 depth, bool bWeighted );
-            [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted );
+            /** @brief 읽은 머리 @p header 의 단계 하나를 짓습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
+            [[nodiscard]] static expected<void> readStep( const LoadBotStepHeader& header, LoadBotStep& outStep, uint32 depth, bool bWeighted );
+            [[nodiscard]] static expected<void> readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted );
             /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStop`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
             [[nodiscard]] static expected<void> readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario );
         };
@@ -199,27 +209,25 @@ namespace sw
         return LoadBotScenarioInternal::kArrExecutorName[executor].data();
     }
 
-    expected<void> LoadBotScenarioInternal::readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
+    expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
     {
-        if ( listValue.isArray() == false || listValue.size() == 0 )
+        if ( listHeader.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_listStep must be a non-empty array" } );
-        for ( size_t index = 0; index < listValue.size(); ++index )
+        for ( const LoadBotStepHeader& header : listHeader )
         {
-            const expected<void> step = readStep( listValue.at( index ), outListStep.emplace_back(), depth, bWeighted );
+            const expected<void> step = readStep( header, outListStep.emplace_back(), depth, bWeighted );
             if ( step.has_value() == false )
                 return step;
         }
         return {};
     }
 
-    expected<void> LoadBotScenarioInternal::readStep( const JSONValue& value, LoadBotStep& outStep, uint32 depth, bool bWeighted )
+    expected<void> LoadBotScenarioInternal::readStep( const LoadBotStepHeader& header, LoadBotStep& outStep, uint32 depth, bool bWeighted )
     {
         if ( kRepeatLimits.allowsDepth( depth ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "repeat and pick nest too deep" } );
-        if ( value.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "step must be an object" } );
-        const string actionName = value.get( "_action" ).asString();
-        bool         bFound     = false;
+        const string& actionName = header._action;
+        bool          bFound     = false;
         for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )
         {
             if ( kArrAction[action]._name == actionName )
@@ -232,25 +240,34 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "unknown action", actionName } );
 
         // 비율은 `pick` 의 자식에만 있고 거기서는 필수다 — 비율을 코드 기본값으로 두지 않는다
-        if ( value.has( "_weight" ) != bWeighted )
+        if ( header._weight.has_value() != bWeighted )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight is required on every child of pick and allowed nowhere else", actionName } );
-        const bool bWeightValid = bWeighted == false || ( value.readMember( "_weight", Requirement::Optional, outStep._weight ) && outStep._weight > 0 );
-        if ( bWeightValid == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_weight must be a positive integer", actionName } );
+        if ( bWeighted )
+        {
+            if ( *header._weight <= 0 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "_weight must be a positive integer", actionName } );
+            outStep._weight = *header._weight;
+        }
 
-        // 칸은 동작의 구조체가 읽는다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 JSONFields 가 키 이름과 함께 로그에 남긴다.
-        const bool       bRepeat     = outStep._action == LoadBotAction::Repeat;
-        const bool       bPick       = outStep._action == LoadBotAction::Pick;
-        const ActionRow& row         = getRow( outStep._action );
-        bool             bParamsRead = false;
-        if ( row._pReadParams != nullptr )
-            bParamsRead = row._pReadParams( value, actionName, outStep );
-        else if ( bPick )
-            bParamsRead = JSONFields::readProperties<LoadBotParentStepHeader>( value, actionName )._bValid; // 칸 없는 동작은 머리 키만 받는다
-        else
-            bParamsRead = JSONFields::readProperties<LoadBotStepHeader>( value, actionName )._bValid;
-        if ( bParamsRead == false )
+        // 열린 키는 동작의 칸 구조체가 읽는다. 품은 단계 목록(`_listStep`)만 갈라 같은 머리로 다시 읽는다 — 반복 · 고르기만 받는다.
+        const bool                  bRepeat = outStep._action == LoadBotAction::Repeat;
+        const bool                  bPick   = outStep._action == LoadBotAction::Pick;
+        const bool                  bParent = bRepeat || bPick;
+        const ActionRow&            row     = getRow( outStep._action );
+        vector<LoadBotStepArgument> listParam;
+        const LoadBotStepArgument*  pChildList = nullptr;
+        for ( const LoadBotStepArgument& argument : header._listArgument )
+        {
+            if ( bParent && hashed_string::matchesWrittenName( argument._name, kChildListKey ) )
+                pChildList = &argument;
+            else
+                listParam.push_back( argument );
+        }
+        // 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 칸 읽기가 키 이름과 함께 로그에 남긴다. 칸 없는 동작은 머리 키만 받는다.
+        if ( row._pReadParams != nullptr && row._pReadParams( listParam, actionName, outStep ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
+        if ( row._pReadParams == nullptr && listParam.empty() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the action takes no key but one is written", actionName }.appendDetail( " / " ).appendDetail( listParam.front()._name ) );
         // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
         const LoadBotWaitParams* pWait = std::get_if<LoadBotWaitParams>( &outStep._params );
         if ( pWait != nullptr && pWait->getEffectiveMaxWait() < pWait->_minWait )
@@ -258,9 +275,13 @@ namespace sw
         const string_view checkedText = findCheckedText( outStep._params );
         if ( isAllowedText( row, checkedText ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( checkedText ) );
-        if ( bRepeat || bPick )
-            return readStepList( value.get( "_listStep" ), outStep._listStep, depth + 1, bPick );
-        return {};
+        if ( bParent == false )
+            return {};
+        // 품은 단계 목록은 배열 글이다 — 같은 머리 형식으로 다시 읽는다. 없거나 배열이 아니면 빈 목록이라 아래에서 멈춘다.
+        vector<LoadBotStepHeader> listChild;
+        if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, kChildListKey, listChild ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_listStep has an unknown, missing or unreadable key (the log names it)", actionName } );
+        return readStepList( listChild, outStep._listStep, depth + 1, bPick );
     }
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
@@ -303,16 +324,10 @@ namespace sw
 
     expected<LoadBotScenario> LoadBotScenario::loadFromDetachedText( string_view jsonText )
     {
-        JSONDocument document;
-        if ( document.parse( jsonText, "<scenario>" ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "scenario is not valid JSON", document.getLastError() } );
-        const JSONValue root = document.getRoot();
-        if ( root.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root must be an object" } );
-        // 모르는 키 · 읽지 못한 값은 JSONFields 가 키 이름과 함께 로그에 남긴다. 적지 않은 칸은 구조체의 초기값이다.
-        const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readProperties<LoadBotScenarioRoot>( root, "scenario" );
+        // 구문 오류 · 객체가 아닌 뿌리 · 모르는 키 · 읽지 못한 값은 칸 읽기가 키 이름과 함께 로그에 남긴다. 적지 않은 칸은 구조체의 초기값이다.
+        const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readText<LoadBotScenarioRoot>( jsonText, "scenario" );
         if ( rootRead._bValid == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root has an unknown or unreadable key (the log names it)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "scenario is not valid JSON or has an unknown or unreadable key (the log names it)" } );
         const LoadBotScenarioRoot& head = rootRead._value;
         LoadBotScenario            scenario;
         scenario._botCount = head._load._clients;
@@ -327,7 +342,7 @@ namespace sw
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
             return unexpected( executor.error() );
-        const expected<void> steps = LoadBotScenarioInternal::readStepList( root.get( "_listStep" ), scenario._listStep, 0, false );
+        const expected<void> steps = LoadBotScenarioInternal::readStepList( head._listStep, scenario._listStep, 0, false );
         if ( steps.has_value() == false )
             return unexpected( steps.error() );
         return scenario;

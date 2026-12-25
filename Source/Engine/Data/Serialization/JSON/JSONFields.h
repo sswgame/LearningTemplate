@@ -88,12 +88,13 @@ namespace sw
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
          * @details 지금 값이 계약인 곳만 쓴다: 부모 프리셋을 물려받은 규칙, 고른 규칙 위에 얹는 에셋별 덮어쓰기. 새 값을 읽는 곳은 `readProperties` 다.
          */
-        [[nodiscard]] static bool overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName );
-        /** @brief `overlayProperties` 의 타입 지정 버전입니다. */
+        [[nodiscard]] static bool overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
+                                                     XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
+        /** @brief `overlayProperties` 의 타입 지정 버전입니다. @p pfnOtherSchema 는 `readProperties` 와 같다(다른 읽기가 맡는 키). */
         template <typename TDef>
-        [[nodiscard]] static bool overlayProperties( const JSONValue& object, TDef& inoutDef, string_view sourceName )
+        [[nodiscard]] static bool overlayProperties( const JSONValue& object, TDef& inoutDef, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
-            return overlayProperties( object, &inoutDef, *TDef::StaticType(), sourceName );
+            return overlayProperties( object, &inoutDef, *TDef::StaticType(), sourceName, pfnOtherSchema );
         }
         /**
          * @brief 바깥에서 받은 문서(서비스 계정 키 파일 · 스토어 응답 · glTF 확장)를 `readProperties` 규칙으로 새 `TDef{}` 에 읽되, 모르는 키는 오류로 치지 않고 @p outListIgnoredKey 에 `<sourceName>.<키>` 로 모읍니다.

@@ -135,7 +135,9 @@ SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 /** @brief [LoadBotScheduleTest] 단계는 동작의 칸 구조체를 그대로 든다 — 음수 시간 · `_maxWait` < `_minWait` · 표 밖 로그인 방식은 읽기 오류다 */
 SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
 {
-    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    // 단계의 칸은 열린 이름 목록에서 그 동작의 구조체로 읽힌다 — 범위 오류는 속성 읽기의 id 다.
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": -1 } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": 20, "_maxWait": 10 } ] })" ) ).has_value() );

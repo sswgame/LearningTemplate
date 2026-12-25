@@ -106,9 +106,9 @@ namespace sw
         return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, {} );
     }
 
-    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
+    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
-        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
+        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {}, nullptr, pfnOtherSchema );
     }
 
     bool JSONFields::readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo )
