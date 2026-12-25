@@ -65,6 +65,7 @@ sw_glob_source_tree(load_bot_core_source "${CMAKE_CURRENT_SOURCE_DIR}/LoadBot*.c
 	"${SW_UNIT_TEST_ROOT}/Programs/OnlineLoadBot/*.cpp")
 # SHARED(진입점 하나만 내보냄): MODULE 종류는 App 이 올리는 동적 모듈 레지스트리에 들어야 한다(`sw_require_dynamic_module_registry`) — 이 모듈은 봇 실행 파일만 올린다.
 sw_add_bin_library(OnlineLoadBotCore SHARED ${load_bot_core_source}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다(applocal 이 `Bin/Modules` 에 두 번째 사본을 두지 않는다)
+target_compile_definitions(OnlineLoadBotCore PRIVATE SW_TOOL_INTERNAL) # 전용 서버 자리의 도구라 엔진 서비스 표를 직접 찾는다(DevTools 와 같다)
 target_link_libraries(OnlineLoadBotCore
 	PRIVATE
 		sw_public_source_includes # "Programs/OnlineLoadBot/..." 는 Source/ 기준 전체 경로다
