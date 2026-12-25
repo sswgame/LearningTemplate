@@ -41,7 +41,9 @@ class PackagePlatformTest(unittest.TestCase):
 
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
-        self.assertEqual("Ninja-Shipping-Server", find_preset(_make_request(DESKTOP_PLATFORM, "Server")))
+        # 데스크톱은 이 호스트다 — 서버 프리셋은 호스트 OS 마다 다르다(Linux 장비는 x64 · ARM64 가 같은 프리셋을 쓴다).
+        server_preset = {"Windows": "Ninja-Shipping-Server", "Linux": "Linux-Shipping-Server"}[HOST.name]
+        self.assertEqual(server_preset, find_preset(_make_request(DESKTOP_PLATFORM, "Server")))
         self.assertEqual(root / "Hub-Server", make_staging_dir(_make_request(DESKTOP_PLATFORM, "Server"), root))
         self.assertEqual("Web-Shipping", find_preset(_make_request(WEB_PLATFORM)))
         self.assertEqual(root / "Hub-Web", make_staging_dir(_make_request(WEB_PLATFORM), root))
@@ -92,7 +94,7 @@ class PackagePlatformTest(unittest.TestCase):
                         f"{BIN_MODULE_FOLDER}/AppMain{library}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/engine.pack", "Packs/engine.packchunks", "Packs/other/a.pack",
                         "Packs/chunks/game.packchunks", "Packs/patch_2.packpatch",
-                        "Content/game/data/hub/hub.gamesettings.xml"]),
+                        "Content/game/hub/resource/data/hub/hub.gamesettings.xml"]),
             "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine/engine.pack"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/AppMain{library}"]),
         }

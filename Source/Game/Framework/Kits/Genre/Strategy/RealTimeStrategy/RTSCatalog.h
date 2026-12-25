@@ -225,6 +225,8 @@ namespace sw
         float32 _spyStealRatio{ 0.5f }; ///< 첩보원이 적 본진에서 훔치는 광물 · 가스 비율
         PROPERTY( Min = 0.0, Units = s )
         Duration _spyBlackoutDuration{ Duration::fromSeconds( 30 ) }; ///< 첩보원이 끊은 전력이 돌아오기까지
+        PROPERTY( Min = 0.0, Max = 2.0, Units = s )
+        Duration _autoTargetInterval{}; ///< 목표가 없는 유닛이 둘레의 적을 찾는 간격(0 은 걸음마다). 유닛마다 다른 걸음에 찾아 한 걸음에 몰리지 않는다
 
         bool hasResource( const hashed_string& resource ) const
         {
@@ -258,7 +260,7 @@ namespace sw
 
     /**
      * @class RTSCatalog
-     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/data/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
+     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/hub/resource/data/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
      */
     class SW_KIT_API RTSCatalog : public GameCatalog<RTSUnitDef, XMLCatalog<RTSCatalog>>
     {
@@ -287,6 +289,18 @@ namespace sw
                     return true;
             }
             return false;
+        }
+
+        /** @brief 움직이는 유닛의 가장 큰 몸 반지름입니다. */
+        [[nodiscard]] float32 computeMaxMobileRadius() const
+        {
+            float32 radius = 0.0f;
+            for ( const RTSUnitDef& def : getAll() )
+            {
+                if ( def.isMobile() && radius < def._radius )
+                    radius = def._radius;
+            }
+            return radius;
         }
 
     private:

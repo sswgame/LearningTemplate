@@ -188,8 +188,11 @@ namespace sw
 
     void SurvivorsViewComponent::showSwarm( const SurvivorsGameModeComponent& director )
     {
-        const SurvivorsRun&            run = director.getRun();
+        const SurvivorsRun& run = director.getRun();
+        // 목록은 인스턴스 메시로 넘겨 주므로(`moveInstances`) 프레임마다 새로 잡는다. 끝 크기(`capacity`)를 미리 잡아 채우는 동안 다시 할당하지 않는다.
+        const size_t                   capacity = static_cast<size_t>( MathUtil::max( 0, director.getMaxEnemyCount() ) );
         vector<InstancedMeshTransform> listEnemy;
+        listEnemy.reserve( capacity );
         for ( const SurvivorsEnemy& enemy : run.getEnemies() )
         {
             const float32          size = enemy._bElite ? kEliteSize : kEnemySize;
@@ -200,6 +203,7 @@ namespace sw
         }
         writeInstances( "Enemies", listEnemy, director.getMaxEnemyCount() );
         vector<InstancedMeshTransform> listGem;
+        listGem.reserve( capacity );
         for ( const SurvivorsGem& gem : run.getGems() )
         {
             InstancedMeshTransform transform;

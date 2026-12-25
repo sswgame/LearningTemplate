@@ -61,8 +61,11 @@ namespace sw
         [[nodiscard]] bool tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;
         /** @brief 계획대로 움직이고 공격한 뒤 행동을 끝냅니다. @p pOutResult 가 있으면 전투 결과를 담습니다. */
         [[nodiscard]] bool runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) const;
-        /** @brief 지금 페이즈 팀(@p team 일 때만)에서 행동할 수 있는 유닛을 번호 순서로 모두 움직이고, 움직인 수를 반환합니다. */
-        int32 runPhase( SRPGBattlefield& field, int32 team ) const;
+        /**
+         * @brief 지금 페이즈 팀(@p team 일 때만)에서 다음으로 행동할 유닛 하나를 움직입니다. 움직였으면 true, 행동할 유닛이 없으면 false 입니다.
+         * @details 게임 모드는 걸음마다 한 번 부른다 — 페이즈를 한 걸음에 다 돌리면 유닛 수 × (설 칸 × 무기 × 표적) 계획이 한 프레임에 몰린다.
+         */
+        [[nodiscard]] bool runNext( SRPGBattlefield& field, int32 team ) const;
 
     private:
         SRPGCommanderAIRules _settings;

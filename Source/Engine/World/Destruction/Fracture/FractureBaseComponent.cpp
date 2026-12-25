@@ -773,7 +773,7 @@ namespace sw
             return;
         }
         // 폭발: 반경 안의 그룹마다 그 그룹의 자세로 사건을 하나 만든다. 떨어진 덩어리는 현재 위치에서 맞는다.
-        for ( const FractureGroupState& runtime : _listRuntime )
+        for ( const FractureGroupState& runtime : _listRuntime ) // 잎은 그룹 하나에만 들어 폭발 하나가 보는 잎은 모두 합쳐 잎 수다
         {
             if ( runtime._bGone == SW_TRUE )
                 continue;
@@ -1184,20 +1184,23 @@ namespace sw
                 quaternion rotation{};
                 if ( _physics->readPose( runtime._body, position, rotation ) )
                 {
+                    // 마지막으로 쓴 자세와 견준다. 바뀌었을 때만 옮겨야 문턱보다 느린 움직임도 쌓여 그려진다.
                     const bool bChanged = float3::getDistanceSquared( position, runtime._position ) > MathUtil::kLooseEpsilon * MathUtil::kLooseEpsilon ||
                                           MathUtil::abs( rotation.dot( runtime._rotation ) ) < 1.0f - 1.0e-7f;
-                    bMoved              = bMoved || bChanged;
-                    runtime._position   = position;
-                    runtime._rotation   = rotation;
+                    if ( bChanged )
+                    {
+                        bMoved                = true;
+                        runtime._position     = position;
+                        runtime._rotation     = rotation;
+                        runtime._bPoseChanged = SW_TRUE;
+                    }
                 }
                 runtime._sleepTime = _physics->isSleeping( runtime._body ) ? runtime._sleepTime + deltaTime : 0.0f;
                 // 잠들어 쉰 덩어리다. 작은 것은 바디를 제거하고(자세 고정, 정적 렌더링에 합쳐진다), 큰 것은 잠든 바디로 충돌을 유지한다.
                 const bool bRemoveOnSleep = runtime._sleepTime >= getProfile()._debris._sleepRemoveTime.toSecondsFloat32() && runtime._volume < getProfile()._debris._keepCollisionVolume;
                 if ( bRemoveOnSleep )
                 {
-                    outListDestroy.push_back( runtime._body );
-                    removeDebrisBody( runtime._groupID );
-                    runtime._body    = PhysicsBodyHandle{};
+                    releaseGroupRuntime( runtime, outListDestroy );
                     runtime._bFrozen = SW_TRUE;
                 }
             }
@@ -1209,17 +1212,13 @@ namespace sw
             {
                 const float32 fadeSeconds = getProfile()._debris._fadeTime.toSecondsFloat32();
                 runtime._fade             = fadeSeconds > 0.0f ? runtime._fade - deltaTime / fadeSeconds : 0.0f;
+                runtime._bPoseChanged     = SW_TRUE;
                 bMoved                    = true;
                 if ( runtime._fade <= 0.0f )
                 {
                     runtime._fade  = 0.0f;
                     runtime._bGone = SW_TRUE;
-                    if ( runtime._body.isValid() )
-                    {
-                        outListDestroy.push_back( runtime._body );
-                        removeDebrisBody( runtime._groupID );
-                        runtime._body = PhysicsBodyHandle{};
-                    }
+                    releaseGroupRuntime( runtime, outListDestroy );
                 }
             }
             if ( runtime._body.isValid() )
@@ -1244,8 +1243,7 @@ namespace sw
                 if ( pRuntime == nullptr || pRuntime->_body.isValid() == false )
                     continue;
                 pRuntime->_bFading = SW_TRUE;
-                outListDestroy.push_back( pRuntime->_body );
-                pRuntime->_body = PhysicsBodyHandle{};
+                releaseGroupRuntime( *pRuntime, outListDestroy );
                 --liveBodyCount;
                 bMoved = true;
             }
@@ -1282,9 +1280,7 @@ namespace sw
                 break;
             FractureGroupState* pOldest = &_listRuntime[listEvictOrder[evictCursor++]];
             pOldest->_bFading           = SW_TRUE;
-            outListDestroy.push_back( pOldest->_body );
-            removeDebrisBody( pOldest->_groupID );
-            pOldest->_body = PhysicsBodyHandle{};
+            releaseGroupRuntime( *pOldest, outListDestroy );
             --liveBodyCount;
             bMoved = true;
         }
@@ -1294,18 +1290,27 @@ namespace sw
     void FractureBaseComponent::writePiecePoses()
     {
         const quaternion inverseObject = FractureBaseComponentInternal::inverse( _objectRotation );
-        float32          maxOffset     = 0.0f;
+        float32          maxOffset     = 0.0f; // 경계는 움직이지 않은 그룹까지 덮는다
+        for ( const FractureGroupState& runtime : _listRuntime )
+        {
+            maxOffset = MathUtil::max( maxOffset, float3::getDistance( runtime._position, _objectPosition ) / _objectScale );
+        }
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( _listPiecePose.size() ); ++leaf )
         {
             const uint32 runtimeIndex = leaf < _listRuntimeOfLeaf.size() ? _listRuntimeOfLeaf[leaf] : constant::invalid_index::kUint32;
             if ( runtimeIndex >= _listRuntime.size() )
                 continue;
-            const FractureGroupState& runtime  = _listRuntime[runtimeIndex];
-            const quaternion          rotation = inverseObject * runtime._rotation;
-            const float3              offset   = float3::transform( runtime._position - _objectPosition, inverseObject ) / _objectScale;
-            const float32             scale    = runtime._bGone == SW_TRUE ? 0.0f : runtime._fade;
-            _listPiecePose[leaf]               = FractureRenderUnits::makeBoneTransform( _asset->_graph._listNode[leaf]._centroid, rotation, offset, scale );
-            maxOffset                          = MathUtil::max( maxOffset, offset.getLength() );
+            const FractureGroupState& runtime = _listRuntime[runtimeIndex];
+            if ( _bPoseDirty == SW_FALSE && runtime._bPoseChanged == SW_FALSE )
+                continue;
+            const quaternion rotation = inverseObject * runtime._rotation;
+            const float3     offset   = float3::transform( runtime._position - _objectPosition, inverseObject ) / _objectScale;
+            const float32    scale    = runtime._bGone == SW_TRUE ? 0.0f : runtime._fade;
+            _listPiecePose[leaf]      = FractureRenderUnits::makeBoneTransform( _asset->_graph._listNode[leaf]._centroid, rotation, offset, scale );
+        }
+        for ( FractureGroupState& runtime : _listRuntime )
+        {
+            runtime._bPoseChanged = SW_FALSE;
         }
         GameObject& owner = getOwner();
         _renderUnits.writePoses( owner, *_asset, _listPiecePose, maxOffset );

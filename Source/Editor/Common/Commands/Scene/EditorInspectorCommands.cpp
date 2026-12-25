@@ -217,8 +217,7 @@ namespace sw::editor
             if ( bHadFile && bCanRedo )
             {
                 const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
-                transaction.push( SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, newFileText, oldFileText ),
-                                  SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, oldFileText, newFileText ), "Write Prefab" );
+                transaction.pushAssetText<&EditorInspectorCommandsInternal::writePrefabFile>( savedPrefab, oldFileText, newFileText, "Write Prefab" );
             }
             for ( GameObject* pInstance : listInstance )
             {

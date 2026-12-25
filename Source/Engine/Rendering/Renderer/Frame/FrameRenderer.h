@@ -268,7 +268,7 @@ namespace sw
         /** @brief GPUScene 을 반환합니다. */
         const GPUScene& getGPUScene() const { return _state._gpuScene; }
         GPUScene&       getGPUScene() { return _state._gpuScene; }
-        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 놓고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). */
+        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
          * @brief 이 렌더러의 캡처 · 되읽기입니다(Present 결과 캡처, 트랜지언트 첨부와 임의 텍스처 읽기). 개발 도구가 없는 구성(배포 · 전용 서버)은 nullptr 입니다.
@@ -506,7 +506,7 @@ namespace sw
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase );
+        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
          * @details 데칼은 뷰 레이어에 들고 상자(`GPUDecal::overlaps`)가 닿는 것이 없으면, 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
@@ -551,8 +551,10 @@ namespace sw
         /**
          * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
          * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
+         *          @p packet 의 주 시점과 그리는 추가 뷰 어디에도 닿지 않는 데칼(`GPUDecal::overlapsAny`)은 목록에 넣지 않는다 — 올리는 바이트와 그리는 인스턴스가 씬의 데칼 수가 아니라
+         *          보이는 수를 따른다(언리얼이 뷰마다 보이는 데칼 목록을 만드는 자리). 텍스처는 거르기 전에 청해, 카메라가 돌 때 다시 읽느라 데칼이 늦게 뜨지 않는다.
          */
-        void prepareFrameDecals( const RHIUploadPhase& phase );
+        void prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet );
         /**
          * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogSettings::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
          * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.

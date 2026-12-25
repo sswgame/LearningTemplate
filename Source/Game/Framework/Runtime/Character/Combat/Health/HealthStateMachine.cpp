@@ -42,6 +42,7 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( settings, "HealthStateMachine" ) == false )
             return false;
         applySettings( settings );
+        _bSettingsGiven = SW_TRUE;
         return true;
     }
 
@@ -56,7 +57,8 @@ namespace sw
                              _downedHealth, settings._maxHealth, settings._maxShield, settings._downedHealth );
             return false;
         }
-        _settings = settings;
+        _settings       = settings;
+        _bSettingsGiven = SW_TRUE;
         return true;
     }
 
@@ -93,6 +95,7 @@ namespace sw
         if ( MathUtil::isFinite( maxHealth ) == false || maxHealth <= 0.0f )
             return;
         _settings._maxHealth = maxHealth;
+        _bSettingsGiven      = SW_TRUE;
         if ( isAlive() && bFill )
         {
             const float32 healed = maxHealth - _health;
@@ -364,6 +367,9 @@ namespace sw
 
     void HealthStateMachine::validateRead( ValidationContext& context ) const
     {
+        // 설정을 받기 전에는 상한을 모른다 — `replaceSettings` 가 본다
+        if ( _bSettingsGiven == SW_FALSE )
+            return;
         const bool bWithinSettings = _health <= _settings._maxHealth && _shield <= _settings._maxShield && _downedHealth <= _settings._downedHealth; // 칸 사이 검사 — 상한은 설정이다
         if ( bWithinSettings == false )
             context.addError( "health state is above its settings" );

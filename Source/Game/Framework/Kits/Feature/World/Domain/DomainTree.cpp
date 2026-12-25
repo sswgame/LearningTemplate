@@ -149,6 +149,22 @@ namespace sw
         return 0;
     }
 
+    void DomainTree::collectNestedWorldMembers( uint32 serial, vector<GameObjectHandle>& outListObject ) const
+    {
+        outListObject.clear();
+        const uint32 world = findWorldOfDomain( serial );
+        for ( const DomainState& domain : _listDomain )
+        {
+            if ( isAncestor( serial, domain._serial ) == false || findWorldOfDomain( domain._serial ) == world )
+                continue;
+            for ( const DomainMember& member : domain._listMember )
+            {
+                outListObject.push_back( member._object );
+            }
+        }
+        std::sort( outListObject.begin(), outListObject.end() );
+    }
+
     uint32 DomainTree::findByCaster( GameObjectHandle caster ) const
     {
         return findDeepestDomain( [caster]( const DomainState& domain )

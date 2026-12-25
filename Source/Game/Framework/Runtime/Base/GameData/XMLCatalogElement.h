@@ -6,7 +6,7 @@
  *          id 참조("이 칸은 저 원소의 id")는 여기 없다. 쿠커도 읽는 데이터 표(`engine/settings/datacatalogreferences.xml`, `DataCatalogReferenceRules`)에 적고,
  *          카탈로그 읽기(`XMLCatalogLoader`)가 루트 읽기 뒤에 본다. 게임 모듈을 올리기 전에 도는 쿠킹은 코드의 표를 볼 수 없다.
  *          표는 `loadRoot` 안의 `static constexpr` 배열로 둔다. 멤버 함수 안이라 비공개 칸의 멤버 포인터를 적을 수 있고, 클래스 안의 정적 초기화는 완전한 클래스 문맥이 아니라 쓸 수 없다.
- *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/settings/datacataloginheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
+ *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/resource/settings/datacataloginheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
  * @code
  *     XMLElementReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
  *     {

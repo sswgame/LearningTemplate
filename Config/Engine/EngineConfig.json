@@ -8,7 +8,7 @@
     "_fixedDeltaTime": 0.016666668,
     "_maxFixedStepPerFrame": 6,
     "_maxGameStepPerFrame": 16,
-    "_listAssetSearchPriority": [ "game", "dev", "common", "engine", "editor" ],
+    "_listAssetSearchPriority": [ "dlc", "dev/dlc", "game", "dev/game", "common", "dev/common", "engine", "dev/engine", "editor", "dev/editor" ],
     "_splashImage": "editor/textures/splash.dds",
     "_retargetedClipFolder": "common/animation/retargeted",
     "_dataInheritanceMaxDepth": 8,
@@ -36,6 +36,7 @@
     },
     "_rigidBodyReaction": {
         "_impactMinImpulse": 2.0,
+        "_waterEntryMinSpeed": 1.0,
         "_slideMinSpeed": 0.3,
         "_rollMinSpeed": 0.3,
         "_rollMaxSlipRatio": 0.2,

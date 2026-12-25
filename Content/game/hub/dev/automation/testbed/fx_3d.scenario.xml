@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  3D 연출 렌더 — 평면 거울(PlanarReflectionComponent), 반짝이며 흐르는 모래와 카드 포일(gimmick_surface 효과 8 · 9).
+  거울은 카메라 뒤 상자를 비춰야 한다(직접은 보이지 않는 상자라, 상자를 켠 거울 그림이 다르면 반사가 장면을 그린 것이다).
+  모래 골든은 흐름을 끈 머티리얼로 찍는다 — 머티리얼 시계는 게임 시간이라 흐르는 모래는 실행마다 자리가 다르다.
+  실행: ctest -R Scenario.game.testbed.fx_3d
+-->
+<Scenario name="game.testbed.fx_3d" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/render/fx_3d.scene.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_base.ppm"/>
+	<DevCommand line="scene.layer Mirror on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_mirror.ppm"/>
+	<DevCommand line="scene.layer Mirror off"/>
+	<DevCommand line="scene.layer Mirror on"/>
+	<DevCommand line="scene.layer BehindCamera on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_mirrorbox.ppm"/>
+	<DevCommand line="scene.layer Mirror off"/>
+	<DevCommand line="scene.layer BehindCamera off"/>
+	<DevCommand line="scene.layer Sand on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_sand.ppm"/>
+	<DevCommand line="scene.layer Sand off"/>
+	<DevCommand line="scene.layer SandStill on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_sandstill.ppm"/>
+	<DevCommand line="scene.layer SandStill off"/>
+	<DevCommand line="scene.layer Foil on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="fx3d_foil.ppm"/>
+	<DevCommand line="scene.layer Foil off"/>
+	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_mirrorbox.ppm" region="0.32,0.15,0.39,0.175" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="fx3d_mirror.ppm" second="fx3d_mirrorbox.ppm" region="0.32,0.15,0.39,0.175" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_sand.ppm" region="0,0.7,1,1" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="fx3d_sand.ppm" second="fx3d_sandstill.ppm" region="0,0.7,1,1" minDiffering="0.05"/> <!-- 모래가 흐른다(흐름 끈 것과 다르다) -->
+	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_foil.ppm" region="0.72,0.3,0.82,0.55" minDiffering="0.8"/>
+	<ExpectImage file="fx3d_mirrorbox.ppm" golden="fx3d_mirrorbox"/>
+	<ExpectImage file="fx3d_sandstill.ppm" golden="fx3d_sandstill"/>
+	<ExpectImage file="fx3d_foil.ppm" golden="fx3d_foil"/>
+	<Pass/>
+</Scenario>

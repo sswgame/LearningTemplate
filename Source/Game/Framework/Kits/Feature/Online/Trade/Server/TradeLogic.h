@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/unordered_map.h"
+#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
@@ -88,7 +88,7 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이 서비스가 보고 있는 열린 거래 수입니다(시한 감시 대상). 서버 종료 드레인이 끝나기를 기다린다. */
-        int32 getOpenTradeCount() const { return static_cast<int32>( _mapTradeToDeadline.size() ); }
+        int32 getOpenTradeCount() const { return static_cast<int32>( _deadlineQueue.size() ); }
 
     private:
         static TradeCallInput makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds now );
@@ -102,16 +102,16 @@ namespace sw
         void trackTrade( const TradeSnapshot& snapshot );
 
     private:
-        EventBuffer<TradeCompletion>            _completionBuffer;
-        EventBuffer<TradeSnapshot>              _updateBuffer;
-        unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
-        TradeLogicDesc                          _settings;
-        const ITradePolicy*                     _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
-        const ILedgerPolicy*                    _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
-        const IAccountBlockList*                _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다
-        uint64                                  _serverID;
-        uint64                                  _nextSeed;
-        UnixMilliseconds                        _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
-        ServiceStoreTracker                     _store;     ///< 저장소에 맡긴 일의 앞이다
+        EventBuffer<TradeCompletion> _completionBuffer;
+        EventBuffer<TradeSnapshot>   _updateBuffer;
+        DeadlineQueue<uint64>        _deadlineQueue; ///< 이 서비스가 본 열린 거래의 시한이다. 틱은 시한이 된 거래만 꺼낸다
+        TradeLogicDesc               _settings;
+        const ITradePolicy*          _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const ILedgerPolicy*         _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const IAccountBlockList*     _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다
+        uint64                       _serverID;
+        uint64                       _nextSeed;
+        UnixMilliseconds             _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
+        ServiceStoreTracker          _store;     ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

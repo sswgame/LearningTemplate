@@ -2,7 +2,7 @@
  * @file SeaVoyageGameModeComponent.h
  * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSimulation`)을 잇고 판을 돌립니다.
  * @details 배의 움직임은 `BoatComponent` · `BuoyancyComponent` 가 내고, 디렉터는 자세를 읽어 규칙에 넣은 뒤 조타 · 돛 · 닻 · 칸 침수를 돌려줍니다.
- *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/automation/sea_voyage/voyage.scenario.xml`.
+ *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/game/automation/sea_voyage/voyage.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -68,8 +68,10 @@ namespace sw
         void adjustSailTrim( float32 delta );
         /** @brief 원격 선원의 조작을 얹습니다(호스트). 축은 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
         void applyCrewInput( const SeaCrewInput& input );
-        /** @brief 지금까지 모인 이쪽 조작을 꺼내고 한 번짜리 요청을 비웁니다(클라이언트가 호스트에 올릴 때). */
-        SeaCrewInput takeCrewInput();
+        /** @brief 지금까지 모인 이쪽 조작입니다(클라이언트가 호스트에 올릴 때). 한 번짜리 요청은 남아 있으므로 보낸 뒤 `clearCrewRequests` 로 비웁니다. */
+        SeaCrewInput makeCrewInput() const;
+        /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
+        void clearCrewRequests();
 
         // ---- 읽기 ----
         bool                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -140,8 +142,8 @@ namespace sw
         hashed_string _enemyShipKind{};
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
-        PROPERTY( Transient )
-        SeaVoyageSimulation _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
+        PROPERTY( RuntimeState )
+        SeaVoyageSimulation _sim{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )
@@ -153,14 +155,14 @@ namespace sw
         PROPERTY( Transient )
         float2 _crewHelm{}; ///< 원격 선원의 조타. 다음 입력까지 유지
         PROPERTY( Transient )
-        float32 _trimDelta{ 0.0f }; ///< 지난 `takeCrewInput` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
+        float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
         PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( Transient )
         uint8 _bAnchorToggled : 1;
-        PROPERTY( Transient )
-        uint8 _bAnchored : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bAnchored : 1; ///< 닻을 내렸다. 걸음마다 규칙에 넘기므로 싣는다
     };
 } // namespace sw

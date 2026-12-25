@@ -845,6 +845,27 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
         SW_EXPECT_TRUE( rig.send( kAlice, text.view(), kWorld, later + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
     SW_EXPECT_EQUAL( 2, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
+    rig.flush( later ); // 버린 수는 말마다가 아니라 다음 틱에 한 줄로 알린다
+}
+
+/** @brief [ChatLogicTest] 한 틱이 기록 묶음 여럿을 함께 맡긴다 — 한 묶음(기록 31 개쯤)씩이면 말이 몰릴 때 대기열이 넘쳐 기록을 버린다. 나눠 써도 순서와 색인 줄은 같다 */
+SW_TEST_CASE( ChatLogicTest, HistoryBacklogIsWrittenInSeveralBatches )
+{
+    constexpr int32       kMessageCount = 100;
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
+    for ( int32 index = 0; index < kMessageCount; ++index )
+    {
+        fixed_string<constant::buffer::kMax32> text;
+        formatstring( text, "m%#", index );
+        SW_REQUIRE_TRUE( rig.send( kAlice, text.view(), kWorld, kNow + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
+    }
+    rig.flush();
+    SW_EXPECT_EQUAL( 0, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
+    SW_EXPECT_EQUAL( kMessageCount, database.countRecords( ChatLogic::getHistoryTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( ChatLogic::getHistoryIndexTable() ) ); // 묶음마다 넣어도 같은 줄이다
+    SW_EXPECT_EQUAL( string( "m99" ), rig.history( kAlice, kWorld, "", 1 )._listHistory[0]._text );
 }
 
 /** @brief [ChatLogicTest] 신고: 기록에 있는 메시지와 앞 메시지를 레코드로 남긴다. 아직 쓰지 않았으면 NotFound, 자기 메시지 · 틀린 사유는 Invalid, 들어가지 않은 채널은 NotMember, 많이 내면 RateLimited 다 */

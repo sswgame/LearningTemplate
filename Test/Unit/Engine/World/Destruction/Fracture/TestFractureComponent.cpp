@@ -1,16 +1,24 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Destruction/Fracture/FractureComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFractureComponent )
 
@@ -72,6 +80,70 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     sw::ComponentStateCodec::restoreComponent( restored, std::move( snapshot ) );
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
     SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == expected );
+}
+
+/**
+ * @brief [FractureComponentTest] 잠들어 바디를 뺀 덩어리는 컴파운드 셰이프도 놓고, 조각 자세는 그 그룹의 자세와 맞는다
+ * @details 2 m 벽을 0.1 배로 두어 남은 덩어리의 부피가 `keepCollisionVolume` 보다 작다. 모서리만 깨면 나머지 잎이 한 덩어리(컴파운드)로 남는다.
+ */
+SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
+{
+    using namespace sw;
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
+                                                            PhysicsBodyType::Static, false ) );
+    const TypeInfo* pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( "sw::Fracture2DComponent" ) );
+    SW_REQUIRE_NOT_NULL( pType );
+    GameObject* pWall = manager.createGameObject( hashed_string( "Wall" ) );
+    SW_REQUIRE_NOT_NULL( pType->_addComponent( pWall ) );
+    FractureBaseComponent* pFracture = pWall->getComponent<FractureBaseComponent>();
+    SW_REQUIRE_NOT_NULL( pFracture );
+    pFracture->setProfilePath( "engine/destruction/default.destruction.xml" );
+    pFracture->setLocalScale( float3{ 0.1f, 0.1f, 0.1f } );
+
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    const vector<BoneTransform> listRest = pFracture->getPiecePoses(); // 온전한 동안은 이동이 곧 조각 중심이다
+    SW_REQUIRE_TRUE( listRest.empty() == false );
+    pFracture->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
+    bool    bSawCompound = false;
+    float32 worstError   = 0.0f; // 조각 자세와 그룹 자세로 다시 구한 값의 가장 큰 차이(메시 공간)
+    float32 farthestMove = 0.0f;
+    for ( uint32 frame = 0; frame < 300; ++frame )
+    {
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" ) )
+        {
+            bSawCompound = bSawCompound || runtime._shape.isValid();
+            SW_EXPECT_TRUE( runtime._body.isValid() || runtime._shape.isValid() == false );
+        }
+        if ( pFracture->isFractured() == false )
+            continue;
+        const vector<FractureGroupState>& listRuntime    = test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" );
+        const vector<uint32>&             listLeafGroup  =test::ReflectedFieldRead::readReference<vector<uint32>>( *pFracture, "_listRuntimeOfLeaf" );
+        const float3                      objectPosition = test::ReflectedFieldRead::readReference<float3>( *pFracture, "_objectPosition" );
+        const quaternion                  inverseObject  = test::ReflectedFieldRead::readReference<quaternion>( *pFracture, "_objectRotation" ).inverse();
+        const float32                     objectScale    = test::ReflectedFieldRead::readReference<float32>( *pFracture, "_objectScale" );
+        const vector<BoneTransform>&      listPose       = pFracture->getPiecePoses();
+        SW_REQUIRE_TRUE( listPose.size() == listRest.size() );
+        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listLeafGroup.size(); ++leaf )
+        {
+            if ( listLeafGroup[leaf] >= listRuntime.size() )
+                continue;
+            const FractureGroupState& group    = listRuntime[listLeafGroup[leaf]];
+            const float3              offset   = float3::transform( group._position - objectPosition, inverseObject ) / objectScale;
+            const float3              expected = float3::transform( listRest[leaf]._translation, inverseObject * group._rotation ) + offset;
+            const float32             scale    = group._bGone == SW_TRUE ? 0.0f : group._fade;
+            worstError                         = MathUtil::max( worstError, float3::getDistance( expected, listPose[leaf]._translation ) );
+            worstError                         = MathUtil::max( worstError, MathUtil::abs( scale - listPose[leaf]._scale._x ) );
+            farthestMove                       = MathUtil::max( farthestMove, float3::getDistance( listRest[leaf]._translation, listPose[leaf]._translation ) );
+        }
+    }
+    SW_EXPECT_NEAR( 0.0f, worstError, 1.0e-3f );
+    SW_EXPECT_TRUE( farthestMove > 0.1f ); // 떨어진 그룹이 실제로 움직였다
+    SW_EXPECT_TRUE( pFracture->isFractured() );
+    SW_EXPECT_TRUE( bSawCompound );
+    SW_EXPECT_EQUAL( pFracture->getDynamicBodyCount(), 0u );
 }
 
 SW_TEST_FILE_END()

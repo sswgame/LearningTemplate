@@ -74,11 +74,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_REQUIRE_TRUE( params.isField( "_materialPath" ) );
     const vector<string> listDomainBefore = params.getDomains();
 
-    // 칸 목록 · 정체성 규칙 · 엔진 설정은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
+    // 칸 목록 · 정체성 규칙은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
     const AbsolutePath root = test::makeScratchPath( "project" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Dev" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Engine" ) ).has_value() );
-    for ( const utf8* pFile : { AssetReferenceFields::kConfigFile, AssetIdentityRules::kConfigFile, AssetReferenceFields::kEngineConfigFile } )
+    for ( const utf8* pFile : { AssetReferenceFields::kConfigFile, AssetIdentityRules::kConfigFile } )
     {
         SW_REQUIRE_TRUE( FileUtil::copyFile( ProcessRoots::get()._project.join( pFile ), root.join( pFile ) ).has_value() );
     }

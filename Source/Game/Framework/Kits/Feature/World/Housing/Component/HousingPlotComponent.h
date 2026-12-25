@@ -190,10 +190,21 @@ namespace sw
         {
             hashed_string    _partID{};
             HousingTransform _transform{};
+            uint32           _placementID{ 0 }; ///< 슬롯은 다시 쓰이므로 모습에 배치 id 를 둔다 — 같은 부품을 같은 자리에 다시 놓아도 새 배치의 오브젝트(이름 · 스폰 열쇠)로 바뀐다
             bool             _bSwitchedOn{ false };
 
-            bool operator==( const PartVisualSettings& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
+            bool operator==( const PartVisualSettings& other ) const
+            {
+                const bool bSamePlacement = _placementID == other._placementID && _partID == other._partID;
+                return bSamePlacement && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn;
+            }
         };
+
+        /**
+         * @brief 지금 선 배치마다 뷰 슬롯을 정합니다(`_listPlacementViewSlot`). 쓰던 슬롯은 잇고, 사라진 배치의 슬롯은 새 배치가 다시 씁니다.
+         * @details 배치 id 를 슬롯 번호로 쓰면 슬롯 배열이 지금까지 놓은 총 수만큼 자라고, 저장본 · 서버가 적은 큰 id 하나가 그만큼을 한 번에 잡게 한다.
+         */
+        void assignViewSlots();
 
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
         optional<int32> findToday() const;
@@ -258,7 +269,13 @@ namespace sw
         PROPERTY( RuntimeState )
         PeriodicProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
         PROPERTY( Transient )
-        SimulationViewSync<PartVisualSettings> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
+        SimulationViewSync<PartVisualSettings> _partViews; ///< 뷰 슬롯 → 부품 뷰. 슬롯 수는 함께 선 배치의 최대 수다
+        PROPERTY( Transient )
+        vector<uint32> _listViewPlacementID{}; ///< 뷰 슬롯 → 그 슬롯을 쓰는 배치 id(0 이면 빈 슬롯)
+        PROPERTY( Transient )
+        vector<uint32> _listViewOrder{}; ///< 쓰는 슬롯을 배치 id 순으로 줄 세운 것(플러시 그릇)
+        PROPERTY( Transient )
+        vector<uint32> _listPlacementViewSlot{}; ///< 레이아웃의 배치 순서 → 뷰 슬롯(플러시 그릇)
         PROPERTY( Transient )
         HousingCandidate _ghostCandidate;
         PROPERTY( Transient )

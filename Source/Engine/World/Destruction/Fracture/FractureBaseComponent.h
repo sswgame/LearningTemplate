@@ -103,9 +103,10 @@ namespace sw
         uint8              _bAnchored{ SW_FALSE };
         uint8              _bFrozen{ SW_FALSE }; ///< 바디를 제거했다(자세 고정).
         uint8              _bFading{ SW_FALSE };
-        uint8              _bGone{ SW_FALSE };   ///< 사라졌다(그리지 않는다).
-        uint8              _bDriven{ SW_FALSE }; ///< 네트워크가 자세를 정한다. 바디는 키네마틱이고 스텝마다 목표로 옮긴다.
-        uint8              _layer{ 0 };          ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
+        uint8              _bGone{ SW_FALSE };        ///< 사라졌다(그리지 않는다).
+        uint8              _bDriven{ SW_FALSE };      ///< 네트워크가 자세를 정한다. 바디는 키네마틱이고 스텝마다 목표로 옮긴다.
+        uint8              _bPoseChanged{ SW_FALSE }; ///< 조각 자세를 마지막으로 쓴 뒤 움직였거나 옅어졌다(`writePiecePoses` 가 이 그룹의 잎만 다시 쓴다).
+        uint8              _layer{ 0 };               ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
     };
 
     /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
@@ -314,7 +315,7 @@ namespace sw
         bool advanceGroups( float32 deltaTime, vector<PhysicsBodyHandle>& outListDestroy, uint32& outLiveBodyCount );
         /** @brief `updateGroups` 의 예산 단계입니다. 오브젝트 · 전역 바디 수를 넘으면 작은 것 · 오래된 것부터 페이드시키고 없앨 바디를 @p outListDestroy 에 모읍니다. 바꾼 것이 있으면 true 입니다. */
         bool evictOverBudget( vector<PhysicsBodyHandle>& outListDestroy, uint32 liveBodyCount );
-        /** @brief 잎마다 본 로컬 변환을 다시 구해 렌더 유닛에 씁니다. */
+        /** @brief 바뀐 그룹(`_bPoseDirty` 면 모두)의 잎마다 본 로컬 변환을 다시 구해 렌더 유닛에 씁니다. */
         void writePiecePoses();
         /** @brief 렌더 유닛의 스킨드 메시와 정적(베이크한) 메시를 전환합니다. */
         void setBaked( bool bBaked );
@@ -425,7 +426,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bFractured;
         PROPERTY( Transient )
-        uint8 _bPoseDirty;
+        uint8 _bPoseDirty; ///< 그룹이 바뀌어 모든 잎의 자세를 다시 쓴다
         PROPERTY( Transient )
         uint8 _bFractureMissing; ///< 데이터(파쇄 에셋 · 프로필)를 받지 못했다. 캐시 세대가 바뀔 때까지 다시 묻지 않는다.
     };

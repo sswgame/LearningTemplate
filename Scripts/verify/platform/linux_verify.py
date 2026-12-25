@@ -18,7 +18,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   stop                   돌고 있는 실행을 끝낸다(체인 · 게임 · Xvfb). 게임 프로세스는 이름이 GameThread 로 바뀌어 있다
   all [--record] [--only=이름,…]  build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED).
                          빌드 뒤 지면 LINUX_FAILED_TESTS= 줄에 통과하지 못한 이름(unit · server · 체인)을 찍는다. --only 는 빌드 뒤 그 이름만 돈다
-  server                 전용 서버 장비(Linux x64 · ARM64, GPU 없음)의 이 체크아웃에서 setup --install → Ninja-Release-Server 구성 · 빌드 → 단위 → 기동.
+  server                 전용 서버 장비(Linux x64 · ARM64, GPU 없음)의 이 체크아웃에서 setup --install → Linux-Release-Server 구성 · 빌드 → 단위 → 기동.
                          WSL 클론을 쓰지 않는다(python3 Scripts linux-verify server). 끝 줄 SERVER_OK=<sha>
   sanitize [address|thread]  새니타이저 Debug(프리셋 Linux-Debug-ASan · Linux-Debug-TSan)로 App 을 짓고 단위 테스트를 돈다. address 는 끝에 퍼저를 타깃마다 30 초. 끝 줄 SANITIZE_OK=<종류>
   fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, Test/Integration/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 Test/Integration/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
@@ -45,11 +45,11 @@ from typing import Any, Callable, Sequence
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
-from common.project_constants import RELEASE_SERVER_PRESET  # noqa: E402
+from common.project_constants import LINUX_RELEASE_SERVER_PRESET  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
-from common.golden_names import GOLDEN_ROOT, parse_golden_image  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, find_editor_stage_id, parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.parallel import map_in_threads  # noqa: E402
@@ -77,7 +77,7 @@ LOGS = f'{RELEASE}/Testing/Logs'
 VERIFY_LOGS = f'{CLONE}/build/VerifyLogs'  # 단위 · 서버 · 새니타이저 · 퍼저 로그 — /tmp 는 WSL 이 쉬면 지워져 진 까닭을 잃는다
 XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
-FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/fonts/font_catalog.xml)
+FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/resource/fonts/font_catalog.xml)
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
@@ -507,8 +507,8 @@ def run_chains(run: LinuxRun, names: Sequence[str], record: bool) -> list[str]:
 
 def run_stage_set(names: Sequence[str], env: dict[str, str], log_name: str, record: bool = False, extra: Sequence[str] = (), report: pathlib.Path | None = None) -> int:
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
-    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
-    stage_paths = [n if '/' in n else f'dev/automation/engine/editor/{n}.scenario.xml' for n in names]
+    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/game/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
+    stage_paths = [n if '/' in n else find_editor_stage_id(REPO, n) for n in names]
     editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
     command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')
     return _run_stage_command([*command, *([app_arguments.flag('scenario-update-golden')] if record else []), *extra], env, log_name)
@@ -728,12 +728,12 @@ def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     `server` — 전용 서버 장비(ARM64 포함, GPU · 화면 없음)에서 이 체크아웃 그대로 setup → 서버 구성 → 빌드 → 단위 → 기동. 클론 · WSL · Xvfb 를 쓰지 않고 첫 실패에서 멈춘다.
     메모리가 적은 장비는 환경 변수 CMAKE_BUILD_PARALLEL_LEVEL 로 동시 컴파일 수를 줄인다.
     """
-    build_dir = REPO / 'build' / RELEASE_SERVER_PRESET
+    build_dir = REPO / 'build' / LINUX_RELEASE_SERVER_PRESET
     server = build_dir / 'Bin' / 'Server'
     steps = (
         ('setup', lambda: run_process([sys.executable, REPO / 'Scripts', 'setup', '--install'], cwd=REPO, capture=False)),
-        ('서버 구성', lambda: run_cmake(['--preset', RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
-        ('서버 빌드', lambda: run_cmake(['--build', '--preset', RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
+        ('서버 구성', lambda: run_cmake(['--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
+        ('서버 빌드', lambda: run_cmake(['--build', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
         ('서버 단위', lambda: run_process([server, '--test', f'--test-report={build_dir / "server.unit.json"}'], cwd=build_dir, capture=False,
                                       timeout_seconds=read_script_time_limit('_linuxServerUnitSeconds'))),
         ('서버 기동', lambda: run_process([server, '-gv_serverExitAfterTicks=60'], cwd=build_dir, capture=False,

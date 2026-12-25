@@ -117,6 +117,8 @@ namespace sw
         struct ChatLogicInternal
         {
             static constexpr Duration kIndexDay = Duration::fromDays( 1 ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
+            /// 함께 맡겨 두는 기록 묶음 수. 묶음 하나가 기록 31 개쯤이라 하나씩이면 틱마다 31 개가 끝이고, 넘친 기록은 버려진다
+            static constexpr int32 kMaxHistoryWritesInFlight = 4;
 
             static UnixMilliseconds getDayEnd( UnixMilliseconds sent )
             {
@@ -460,7 +462,8 @@ namespace sw
         , _participantBackfill{}
         , _uniqueIndexedGroupKeys{}
         , _indexedDayEnd{}
-        , _bHistoryWriting{ SW_FALSE }
+        , _historyWriteCount{ 0 }
+        , _droppedHistoryCount{ 0 }
         , _deletedAccountQueue{}
     {
     }
@@ -642,9 +645,9 @@ namespace sw
     void ChatLogic::addLocalMember( AccountID accountID, Member& member, const string& channelID )
     {
         member._listChannel.push_back( channelID );
-        vector<AccountID>& listMember = _mapChannelToMember[channelID];
-        listMember.push_back( accountID );
-        if ( listMember.size() == 1 && _dependencies._pBus != nullptr )
+        unordered_set<AccountID>& uniqueMember = _mapChannelToMember[channelID];
+        uniqueMember.insert( accountID );
+        if ( uniqueMember.size() == 1 && _dependencies._pBus != nullptr )
             _busTopicBuffer.push( ServerBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_TRUE } );
     }
 
@@ -654,9 +657,8 @@ namespace sw
         const auto channelIt = _mapChannelToMember.find( channelID );
         if ( channelIt == _mapChannelToMember.end() )
             return;
-        vector<AccountID>& listMember = channelIt->second;
-        VectorUtil::removeValue( listMember, accountID );
-        if ( listMember.empty() == false )
+        const bool bRemoved = channelIt->second.erase( accountID ) > 0;
+        if ( bRemoved == false || channelIt->second.empty() == false )
             return;
         _mapChannelToMember.erase( channelIt );
         if ( _dependencies._pBus != nullptr )
@@ -992,7 +994,7 @@ namespace sw
     {
         if ( static_cast<int32>( _listHistoryQueue.size() ) >= _settings._maxQueuedHistory )
         {
-            SW_LOG_WARNING_ID( "ChatLogic.ChatLogicChatHistoryQueue", "ChatLogic: chat history queue is full (%#) - dropping the oldest record", _listHistoryQueue.size() );
+            ++_droppedHistoryCount; // 넘치는 동안 말마다 적으면 로그가 부하를 더한다. `update` 가 묶어 알린다
             _listHistoryQueue.pop_front();
         }
         _listHistoryQueue.push_back( message );
@@ -1022,9 +1024,13 @@ namespace sw
             _participantBackfill.start( _store, [rollout = _settings._backfillRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
             { return backfillWhisperParticipants( connection, rollout, now, outbDone ); } );
         }
+        if ( _droppedHistoryCount > 0 )
+        {
+            SW_LOG_WARNING_ID( "ChatLogic.ChatLogicChatHistoryQueue", "ChatLogic: chat history queue is full (%#) - dropped the oldest %# records", _settings._maxQueuedHistory, _droppedHistoryCount );
+            _droppedHistoryCount = 0;
+        }
         dropDeletedAccountHistory();
-        const bool bNothingToFlush = _store.hasStore() == false || _bHistoryWriting == SW_TRUE || _listHistoryQueue.empty();
-        if ( bNothingToFlush )
+        if ( _store.hasStore() == false || _listHistoryQueue.empty() )
             return;
         const UnixMilliseconds dayEnd = ChatLogicInternal::getDayEnd( now );
         if ( dayEnd != _indexedDayEnd )
@@ -1032,6 +1038,14 @@ namespace sw
             _uniqueIndexedGroupKeys.clear(); // 지난 날짜의 줄은 이미 넣었다. 늦게 온 지난 날짜 기록은 줄을 다시 넣어도 된다(덮어쓴다)
             _indexedDayEnd = dayEnd;
         }
+        for ( int32 batch = _historyWriteCount; batch < ChatLogicInternal::kMaxHistoryWritesInFlight && _listHistoryQueue.empty() == false; ++batch )
+        {
+            submitHistoryBatch();
+        }
+    }
+
+    void ChatLogic::submitHistoryBatch()
+    {
         // 기록 하나는 쓰기 둘(기록 · 보낸 사람 색인), 이 서버가 아직 넣지 않은 채널 · 날짜는 색인 줄 하나, 묶음 안의 보낸 사람 · 날짜마다 그 TTL 색인 줄 하나가 더 든다.
         // 새 채널 · 날짜가 귓속말이면 참여자 색인 줄 둘과 그 TTL 색인 줄이 더 든다(`ChatWhisperIndexWrites::countNewWrites`). 합이 트랜잭션 상한을 넘지 않게 자른다.
         vector<string>         listIndexKey;
@@ -1069,7 +1083,7 @@ namespace sw
             listMessage.push_back( std::move( _listHistoryQueue.front() ) );
             _listHistoryQueue.pop_front();
         }
-        _bHistoryWriting         = SW_TRUE;
+        ++_historyWriteCount;
         const int32 messageCount = static_cast<int32>( listMessage.size() );
         _store.submit( [listMessage = std::move( listMessage ), listIndexKey, whisperWrites = std::move( whisperWrites )]( IServiceStoreConnection& connection )
         { return ChatStoreJobs::writeHistory( connection, listMessage, listIndexKey, whisperWrites ); },
@@ -1211,7 +1225,7 @@ namespace sw
 
     void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion )
     {
-        _bHistoryWriting = SW_FALSE;
+        --_historyWriteCount;
         if ( bCommitted )
         {
             // 커밋한 줄만 넣었다고 적는다 - 실패한 쓰기의 줄을 적으면 같은 날짜의 다음 기록이 색인 없이 남는다

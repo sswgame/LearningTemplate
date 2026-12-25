@@ -207,6 +207,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Surface.RippleTexels` 입니다. 수면의 물결이 아직 잦아들지 않은 칸 수입니다(0 이면 잔잔한 수면). */
+            [[nodiscard]] static bool tryGetRippleTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
+                if ( pSystem == nullptr )
+                    return false;
+                outValue.setNumber( pSystem->getGrid().countRippleTexels() );
+                return true;
+            }
+
             // 값 하나를 읽는 배 감시 값(속도 · 돛 힘 · 기울기 최댓값)은 `BoatComponent` 의 `FUNCTION( Watch )` 다. 수 또는 글을 내는 회전 반경만 여기 있다.
             /** @brief 감시 값 `Boat.TurnRadius` 입니다. 선수 방향 속도 / 위 축 회전 속도(m)이고, 거의 돌지 않으면 글 `straight` 입니다. */
             [[nodiscard]] static bool tryGetTurnRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -301,6 +311,30 @@ namespace sw
                                                   sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
             }
 
+            /** @brief `surface.ripple <x> <z> <depth> <radius>` — 활성 씬의 수면 (x, z) 를 깊이 · 반지름(m)만큼 눌러 물결을 냅니다(반응 줄의 `_ripple` 과 같은 길 — 값을 맞춰 볼 때와 시나리오가 쓴다). */
+            static DevCommandResult runRipple( const vector<string>& listArgument )
+            {
+                if ( listArgument.size() != 4 )
+                    return DevCommandFailure::invalidArguments();
+                float3           point{};
+                SurfaceRippleDef ripple;
+                const bool       bPlaceRead = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._x ) &&
+                                              DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._z );
+                const bool       bShapeRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[2], ripple._depth ) &&
+                                              DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[3], ripple._radius );
+                if ( bPlaceRead == false || bShapeRead == false )
+                    return DevCommandFailure::invalidArguments();
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                SurfaceDeformSubsystem& deform = pManager->getSubsystem<SurfaceDeformSubsystem>();
+                const uint32            before = deform.getRippleCount();
+                deform.applyRipple( ripple, point );
+                if ( deform.getRippleCount() == before )
+                    return DevCommandFailure::make( "surface.ripple: no texel was pressed (outside the deform window, a dedicated server, or ripples are off in the surface kind table)" );
+                return DevCommandReply::okFormat( "surface.ripple %# %# depth=%# radius=%#", point._x, point._z, ripple._depth, ripple._radius );
+            }
+
             /**
              * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
              *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flow_terrain 의 지형 편집 뒤 나무 한 그루가 남았다).
@@ -372,6 +406,10 @@ namespace sw
     SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
                                false, false, Render );
+    SW_AUTOMATION_WATCH( surfaceRipples, "Surface.Ripples", "Ripples raised on the water channel of the surface deform layer in this scene (cumulative)",
+                         &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water)",
+                               &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Render );
 
     SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
                                &EnvironmentWatchesInternal::tryGetTurnRadius, true, false, Simulation );
@@ -387,6 +425,9 @@ namespace sw
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
                     "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &EnvironmentWatchesInternal::runProbe );
+    SW_DEV_COMMAND( SurfaceRipple, "surface.ripple", "surface.ripple <x> <z> <depth> <radius>",
+                    "Press the water surface at world x z down by depth within radius (meters); the dent spreads as rings on the water channel of the surface deform layer",
+                    &EnvironmentWatchesInternal::runRipple );
 
     SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, Capture );
 

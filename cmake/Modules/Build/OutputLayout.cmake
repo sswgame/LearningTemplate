@@ -9,30 +9,15 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 # 그래서 타깃 규칙(ExcludedSources · TargetCompileRules · ModuleLibrary …)보다 먼저 include 해야 한다.
 
 # ------------------------------------------------------------------------------
-# 플랫폼 · 구성 이름 — 매니페스트(_listExcludedPlatform · _listConfiguration) · 모듈 해석 · 배포 백엔드 확인이 같은 낱말을 쓴다(런타임 ModuleCatalog 와 같은 표).
+# 플랫폼 이름 대조 — `SW_PLATFORM_NAME` 은 project() 앞에 vcpkg triplet · 호스트로 정했고(BuildOptions.cmake 2-2) 모듈 해석이 그 이름으로 이미 돌았다.
+# 툴체인이 정한 대상(CMAKE_SYSTEM_NAME)이 다른 플랫폼이면 다른 플랫폼의 모듈 · 백엔드로 짓게 되므로 여기서 멈춘다.
 # ------------------------------------------------------------------------------
-if(WIN32)
-	set(SW_PLATFORM_NAME "Windows")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-	set(SW_PLATFORM_NAME "Linux")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
-	set(SW_PLATFORM_NAME "Android")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
-	set(SW_PLATFORM_NAME "Web")
-else()
-	sw_log(Build FATAL_ERROR "Platform: unknown CMAKE_SYSTEM_NAME '${CMAKE_SYSTEM_NAME}' (one of Windows, Linux, Android, Emscripten)")
+sw_get_target_platform("${CMAKE_SYSTEM_NAME}" "" "" configured_platform_name configured_platform_loads_modules)
+if(NOT configured_platform_name STREQUAL SW_PLATFORM_NAME)
+	sw_log(Build FATAL_ERROR "Platform: project() 앞에 정한 플랫폼은 '${SW_PLATFORM_NAME}'(vcpkg triplet '${VCPKG_TARGET_TRIPLET}')인데 툴체인의 대상은 '${configured_platform_name}'(CMAKE_SYSTEM_NAME '${CMAKE_SYSTEM_NAME}')이다 — 프리셋의 VCPKG_TARGET_TRIPLET 과 툴체인을 맞춘다")
 endif()
-if(SW_SHIPPING_BUILD)
-	set(SW_CONFIGURATION_NAME "Shipping")
-else()
-	set(SW_CONFIGURATION_NAME "Dev")
-endif()
-
-# 정적 모듈 구성(`SW_STATIC_MODULES`, cmake/Modules/Config/BuildOptions.cmake)의 앞선 조건 — 어긋나면 구성에서 멈춘다(빌드 중간이나 실행에서 나지 않게).
-#   - 웹 · Android 는 모듈을 동적으로 올리지 못한다(Emscripten 은 dlopen 이 없는 정적 wasm, Android 앱은 NativeActivity 가 여는 .so 하나).
-if(SW_PLATFORM_NAME MATCHES "^(Web|Android)$" AND NOT SW_STATIC_MODULES)
-	sw_log(Build FATAL_ERROR "BuildConfig: ${SW_PLATFORM_NAME} cannot load modules dynamically - configure with SW_STATIC_MODULES=ON (presets ${SW_PLATFORM_NAME}-Release or ${SW_PLATFORM_NAME}-Shipping)")
-endif()
+unset(configured_platform_name)
+unset(configured_platform_loads_modules)
 
 
 # ------------------------------------------------------------------------------
@@ -73,10 +58,12 @@ if(WIN32)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Bin/Symbols")
 endif()
 
-# 개발 전용 뿌리(Content_Dev)는 배포하지 않으므로 설치하지 않는다.
-if(EXISTS "${CMAKE_SOURCE_DIR}/Content")
-	install(DIRECTORY "${CMAKE_SOURCE_DIR}/Content" DESTINATION .)
-endif()
+# 배포 폴더(`resource`)만 설치한다 — 임포트 원본(`raw`)과 개발 전용(`dev`)은 같은 `Content/` 아래에 있어 폴더째 담으면 섞인다.
+sw_list_content_folders(authored list_authored_domain list_authored_folder)
+foreach(authored_folder IN LISTS list_authored_folder)
+	file(RELATIVE_PATH install_folder "${CMAKE_SOURCE_DIR}" "${authored_folder}")
+	install(DIRECTORY "${authored_folder}/" DESTINATION "${install_folder}")
+endforeach()
 
 # ------------------------------------------------------------------------------
 # Dev / Shipping 레이아웃 및 글로벌 옵션 (Modern CMake INTERFACE)

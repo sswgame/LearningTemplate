@@ -32,6 +32,8 @@ namespace sw
                 hashed_string _defeat{ kEventDefeat };
                 hashed_string _gold{ AdventureCampaign::kRewardGold };
                 hashed_string _heart{ AdventureCampaign::kRewardHeart };
+                hashed_string _stamina{ AdventureCampaign::kRewardStamina };
+                hashed_string _magic{ AdventureCampaign::kRewardMagic };
 
                 static const Names& get()
                 {
@@ -115,9 +117,22 @@ namespace sw
                     SW_LOG_WARNING_ID( "Adventure.HeartAtLimit", "'%#' gives a heart container, but the hearts are already at the limit", pSourceID );
             }
         }
+        else if ( rewardID == Internal::Names::get()._stamina )
+        {
+            for ( int32 index = 0; index < amount; ++index )
+            {
+                if ( _vitals.addStaminaVessel() == false )
+                    SW_LOG_WARNING_ID( "Adventure.StaminaAtLimit", "'%#' gives a stamina vessel, but the stamina is already at the limit", pSourceID );
+            }
+        }
+        else if ( rewardID == Internal::Names::get()._magic )
+        {
+            if ( amount > 0 && _vitals.upgradeMagic() == false )
+                SW_LOG_WARNING_ID( "Adventure.MagicAtLimit", "'%#' doubles the magic, but it is already doubled", pSourceID );
+        }
         else
         {
-            SW_LOG_WARNING_ID( "Adventure.UnknownReward", "'%#' gives '%#', which the adventure does not know (gold, heart)", pSourceID, rewardID.c_str() );
+            SW_LOG_WARNING_ID( "Adventure.UnknownReward", "'%#' gives '%#', which the adventure does not know (gold, heart, stamina, magic)", pSourceID, rewardID.c_str() );
         }
     }
 

@@ -42,7 +42,7 @@ namespace
 }
 " @ONLY)
 	target_sources(${TARGET_NAME} PRIVATE "${marker_source}")
-	set_source_files_properties("${marker_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
+	sw_set_separate_source_properties(${TARGET_NAME} SOURCES "${marker_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endfunction()
 
 # MODULE_NAME 은 매니페스트 · ABI 다이제스트의 모듈 이름이다(기본 타깃 이름 — 게임은 타깃 `SWGame_<게임>`, 모듈 `SWGame`). 레지스트리에는 타깃 이름이 든다.
@@ -96,7 +96,7 @@ endfunction()
 # 모듈을 하나씩 다시 쓰는 도중의 반쯤 링크된 집합을 올린다. 이 타깃은 모든 모듈에 의존하므로 ninja 가 그것들을 다 링크한 뒤에만 돌고,
 # 링크가 하나라도 실패하면 돌지 않는다. 언리얼 Live Coding · 유니티 도메인 리로드처럼 "빌드가 끝난 뒤"에 올리는 규칙을 바깥 빌드에도 준다.
 # 스탬프는 모듈 산출물에 파일 단위로 의존한다(`DEPENDS` 에 타깃 이름) — 다시 링크된 모듈이 있을 때만 새로 쓰이고, 할 일 없는 빌드는 그대로 "no work" 다.
-# 리로드 쪽은 스탬프가 바뀌면 모듈마다 mtime 을 견줘 바뀐 것만 올린다.
+# 리로드 쪽은 스탬프가 바뀌면 모듈마다 mtime 을 견줘 바뀐 것만 올린다. 에디터 안 빌드(`ModuleCompiler`)도 대상 하나를 청할 때 이 타깃을 함께 짓는다.
 # 배포 빌드는 모듈을 정적으로 링크해 동적 모듈 타깃이 없으므로 만들지 않는다.
 function(sw_add_module_build_stamp)
 	# 정적 구성도 레지스트리의 타깃(.lib)은 있어 목록이 비지 않는다 — 옵션으로 가른다.
@@ -111,8 +111,8 @@ function(sw_add_module_build_stamp)
 		COMMENT "Module build stamp (live reload signal)"
 		VERBATIM
 	)
-	add_custom_target(ModuleBuildStamp ALL DEPENDS "${stamp_path}")
-	set_target_properties(ModuleBuildStamp PROPERTIES FOLDER "Engine/Modules")
+	add_custom_target(${SW_TARGET_MODULE_BUILD_MARKER} ALL DEPENDS "${stamp_path}")
+	set_target_properties(${SW_TARGET_MODULE_BUILD_MARKER} PROPERTIES FOLDER "Engine/Modules")
 endfunction()
 
 # 등록을 **잊을 수 없게** 한다 — 구성 마지막에 한 번 대조합니다.

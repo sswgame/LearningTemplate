@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RPG 공용 규칙 — 무대 maps/rpg_systems. 값으로 판정한다(골든 없음).
+  실행: App -scenario=dev/game/automation/testbed/rpg_systems.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.rpg_systems" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/rpg_systems.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+
+	<!-- 일일 피로도 · 주간 입장 · 임무 · 칭호 · 출석 · 방치 -->
+	<DevCommand line="rpg.day Demo 7"/>
+	<DevCommand line="rpg.spend Demo Fatigue"/>
+	<DevCommand line="rpg.spend Demo Fatigue"/>
+	<DevCommand line="rpg.spend Demo Dungeon"/>
+	<Expect watch="RPG.Remaining" target="Demo" key="Fatigue" equals="0"/>
+	<DevCommand line="rpg.stat Demo kill 5"/>
+	<DevCommand line="rpg.claim Demo Slayer"/>
+	<Expect watch="RPG.HasTitle" target="Demo" key="Slayer" equals="1"/>
+	<DevCommand line="rpg.attend Demo"/>
+	<DevCommand line="rpg.day Demo 8"/>
+	<Expect watch="RPG.Remaining" target="Demo" key="Fatigue" equals="2"/>
+	<Expect watch="RPG.Remaining" target="Demo" key="Dungeon" equals="0"/>
+	<Expect watch="RPG.Mission" target="Demo" key="DailyKill" equals="0"/>
+	<DevCommand line="rpg.attend Demo"/>
+	<Expect watch="RPG.Attendance" target="Demo" equals="2"/>
+	<DevCommand line="rpg.idle Demo 1000"/>
+	<DevCommand line="rpg.idle Demo 101000"/>
+	<Expect watch="RPG.Idle" target="Demo" equals="800"/>
+
+	<!-- 주인공 전환 · 챕터 · 파티 대화 -->
+	<DevCommand line="rpg.hero Demo Ari"/>
+	<DevCommand line="rpg.chapter Demo"/>
+	<DevCommand line="rpg.hero Demo Bom"/>
+	<DevCommand line="rpg.chapter Demo"/>
+	<DevCommand line="rpg.chat Demo"/>
+	<Expect watch="RPG.Chapters" target="Demo" key="Ari" equals="1"/>
+
+	<!-- 직업 트리 · 패시브 습득 -->
+	<DevCommand line="rpg.job Demo Squire"/>
+	<DevCommand line="rpg.joblevel Demo 2"/>
+	<DevCommand line="rpg.job Demo Knight"/>
+	<DevCommand line="rpg.subjob Demo Scholar"/>
+	<Expect watch="RPG.JobLevel" target="Demo" key="Knight" equals="1"/>
+	<DevCommand line="rpg.battle Demo"/>
+	<DevCommand line="rpg.battle Demo"/>
+	<DevCommand line="rpg.equip Demo Guard"/>
+	<Expect watch="RPG.PassiveCost" target="Demo" equals="2"/>
+
+	<!-- 뽑기 천장 · 돌파 · 부옵션 -->
+	<DevCommand line="rpg.draw Demo"/>
+	<DevCommand line="rpg.draw Demo"/>
+	<DevCommand line="rpg.draw Demo"/>
+	<Expect watch="RPG.Owned" target="Demo" key="Star" equals="1"/>
+	<Expect watch="RPG.Breakthrough" target="Demo" key="Common" equals="1"/>
+	<DevCommand line="rpg.reroll Demo 0"/>
+	<Expect watch="RPG.OptionValue" target="Demo" key="Attack" equals="5"/>
+	<Expect watch="RPG.OptionValue" target="Demo" key="Speed" equals="3"/>
+
+	<!-- 원소 반응 · 엄폐 · 버스트 -->
+	<DevCommand line="rpg.element Demo Water"/>
+	<DevCommand line="rpg.element Demo Fire"/>
+	<Expect watch="RPG.Reaction" target="Demo" key="Vaporize" equals="1"/>
+	<DevCommand line="rpg.damage Demo 30"/>
+	<Expect watch="RPG.CoverHP" target="Demo" equals="70"/>
+	<DevCommand line="rpg.fire Demo 1"/>
+	<DevCommand line="rpg.damage Demo 30"/>
+	<Expect watch="RPG.MemberHP" target="Demo" equals="70"/>
+	<DevCommand line="rpg.burst Demo 1"/>
+	<DevCommand line="rpg.burst Demo 2"/>
+	<DevCommand line="rpg.burst Demo 3"/>
+	<Expect watch="RPG.FullBurst" target="Demo" equals="1"/>
+	<WaitUntil watch="RPG.FullBurst" target="Demo" equals="0" timeoutFrames="800"/>
+	<Expect watch="RPG.BurstStage" target="Demo" equals="0"/>
+	<Pass/>
+</Scenario>

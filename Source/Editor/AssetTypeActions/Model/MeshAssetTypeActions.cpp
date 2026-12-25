@@ -9,6 +9,7 @@
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Visual/StrandGroomAsset.h"
 
 namespace sw::editor
 {
@@ -42,11 +43,24 @@ namespace sw::editor
             return rule;
         }
 
+        /**
+         * @brief 가닥 그룸(`.groom`)을 메시 미리보기 창이 문서로 받게 하는 규칙입니다 — 그룸 종류(StrandGroom)가 먼저 가져가고(`Fallback`), 메시 미리보기 창이 포커스한 그룸을 열 때만 이 종류로 본다.
+         * @details 스프라이트 클립 창이 텍스처를 시트로 여는 것과 같은 꼴이다(`BuiltinAssetTypeActions.cpp` 의 `makeSheetTextureRule`). 그룸 전용 창을 두지 않는다 — 보는 것이 가닥 수 · 굵기뿐이라
+         *          미리보기 씬 · 카메라 · 다시 읽기를 메시 미리보기와 나눠 쓴다. 핫 리로드 길은 그룸 종류의 규칙이 정한다(여기는 비운다).
+         */
+        EditorAssetMatchRule makeGroomPreviewRule()
+        {
+            EditorAssetMatchRule rule = EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType );
+            rule._priority            = EditorAssetMatchPriority::Fallback;
+            return rule;
+        }
+
         // 모델 원본은 임포트하는 것이 리로드다.
         const EditorAssetMatchRule kArrMeshRule[] = {
             EditorAssetMatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
             EditorAssetMatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
             makeOutfitAtlasRule(),
+            makeGroomPreviewRule(),
         };
     } // namespace
 

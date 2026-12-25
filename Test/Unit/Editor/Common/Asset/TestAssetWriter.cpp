@@ -134,6 +134,30 @@ SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
 }
 
 /**
+ * @brief [AssetWriterTest] 읽기 앞에 잰 기준은 읽는 사이의 바깥 쓰기를 드러낸다 — 첫 저장이 그 쓰기를 덮지 않고 알린다
+ * @details 결함: 읽은 뒤에 디스크를 재어 그 사이의 바깥 쓰기가 기준에 들었고, 저장이 알리지 않고 덮었다.
+ */
+SW_TEST_CASE( AssetWriterTest, AWriteBetweenBaselineAndReadIsNotOverwritten )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              path = domain.makeDiskPath( "doc.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "read" ).has_value() );
+    const AssetReadBaseline baseline{ path };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
+
+    AssetWriter writer;
+    writer.acceptRead( baseline );
+    SW_EXPECT_TRUE( writer.isChangedOnDisk( path ) );
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
+
+    AssetWriter nextInstance; // 에디터 모듈 리로드가 맡긴 기준도 같은 답을 낸다
+    nextInstance.acceptRead( AssetReadBaseline{ path, writer.getBaselineHash( path ) } );
+    SW_EXPECT_TRUE( nextInstance.isChangedOnDisk( path ) );
+}
+
+/**
  * @brief [AssetWriterTest] 글 · 바이트 쓰기는 쓴 바이트의 해시를 기준으로 적는다. 그 값이 디스크 내용의 해시와 같아야 다음 저장이 밖에서 바뀐 것으로 거절되지 않는다
  * @details 빈 글 · 줄바꿈 · BOM 처럼 쓰기 길이 바이트를 바꿀 수 있는 글을 함께 본다.
  */

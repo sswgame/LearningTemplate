@@ -172,7 +172,7 @@ namespace sw
         uint64 _blockHashOffset{ 0 };  ///< 블록 해시 표(`PackDigest` × `_blockCount`) 시작 — `PackFlag::HasBlockHash` 일 때만, 아니면 0 (offset 70)
         uint32 _blockCount{ 0 };       ///< 블록 표의 줄 수 — 항목마다 `ceil( _uncompressedSize / _blockSize )` 의 합 (offset 78)
         uint32 _blockSize{ 0 };        ///< 압축 전 블록 크기(`kPackMinBlockSize` ~ `kPackMaxBlockSize` 의 2 의 거듭제곱) (offset 82)
-        int32  _mountPriority{ 0 };    ///< 도메인 팩의 마운트 우선순위(팩 매니페스트 `mountPriority`). 패치 팩은 0 — 붙이는 쪽이 정한다 (offset 86)
+        int32  _mountPriority{ 0 };    ///< 도메인 팩의 마운트 우선순위(설정의 검색 차례 — `AssetSearchOrder`). 패치 팩은 0 — 붙이는 쪽이 정한다 (offset 86)
         uint8  _reserved[6]{};         ///< 예약 패딩(총 96바이트) (offset 90)
     };
 

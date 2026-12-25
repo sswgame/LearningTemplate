@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전의 사람 조작 — 밴(Q) · 픽(Q) · 자리 바꾸기(W), 전투에서 마우스 겨눔으로 와드(T)를 누르고 있다 뗀다.
+  팀 0 자리 0 이 플레이어다(자동 플레이 끔). 봇은 자기 자리 차례만 밴픽한다.
+  전투 뒤에는 가드(C)와 상점 화면(P)을 본다.
+  감시 값: LaneBattle.PlayerGuards · .ShopOpen · .ShopItem · .Bans · .PlayerPick · .DraftPicked · .DraftSwaps · .AimSlot · .CursorAim · .PlayerCasts · .LastCastX
+  실행: App -scenario=dev/game/automation/lane_battle/lane_battle_control.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_control" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<Expect watch="Save.Blocked" equals="1"/>
+	<!-- 첫 차례(b0 자리 0)는 플레이어다. 목록 첫 챔피언을 금지한다 -->
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Bans" atLeast="1" timeoutFrames="60"/>
+	<!-- 상대 봇의 금지(b1) 뒤 다시 플레이어 차례(p0) -->
+	<WaitUntil watch="LaneBattle.Bans" equals="2" timeoutFrames="180"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.PlayerPick" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="LaneBattle.DraftPicked" equals="1" timeoutFrames="360"/>
+	<Tap slot="Key.F"/>
+	<WaitUntil watch="LaneBattle.DraftSwaps" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="360"/>
+	<!-- 겨눔 없이 쓰면 x=40 이다. 화면 오른쪽을 가리키면 와드가 오른쪽에 놓인다 -->
+	<MousePosition x="0.9" y="0.5"/>
+	<Press slot="Key.T"/>
+	<WaitUntil watch="LaneBattle.AimSlot" equals="5" timeoutFrames="60"/>
+	<Expect watch="LaneBattle.CursorAim" equals="1"/>
+	<WaitUntil watch="LaneBattle.Preview" equals="1" timeoutFrames="60"/>
+	<Expect watch="LaneBattle.HUD" equals="1"/>
+	<Release slot="Key.T"/>
+	<WaitUntil watch="LaneBattle.PlayerCasts" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="LaneBattle.LastCastX" atLeast="41" timeoutFrames="60"/>
+	<!-- 가드(C)는 판이 받고, 상점 화면(P)에서는 Q 가 다음 아이템, W 가 사기다 -->
+	<Tap slot="Key.C"/>
+	<WaitUntil watch="LaneBattle.PlayerGuards" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.P"/>
+	<WaitUntil watch="LaneBattle.ShopOpen" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.ShopItem" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.F"/>
+	<WaitUntil watch="LaneBattle.PlayerItems" atLeast="1" timeoutFrames="60"/>
+	<Tap slot="Key.P"/>
+	<WaitUntil watch="LaneBattle.ShopOpen" equals="0" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

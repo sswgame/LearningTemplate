@@ -34,7 +34,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kName  = "Sample: hide and seek"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kScene = "dev/maps/hide_seek.scene.xml";
+        static constexpr const utf8* kScene = "dev/game/maps/hide_seek.scene.xml";
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 

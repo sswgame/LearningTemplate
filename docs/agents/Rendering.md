@@ -62,6 +62,7 @@
 - `_listResource` 는 자원의 종류를 적는다(버퍼 주인은 서브시스템). `Persistent` = 프레임을 넘는 히스토리, `External` = 서브시스템이 채우는 버퍼. `Transient` 는 적지 않는다.
 - 선언하지 않은 종류는 PSO 도 준비 작업도 없다. 선언한 접근의 전이는 그래프가 낸다. 패스는 한 패스 안에서 쓰고 읽어 상태가 바뀔 때만, 쓰기로 선언한 자원에 `transition` · `uavBarrier` 를 부른다.
 - `_queue="AsyncCompute"` 는 컴퓨트 프레임 패스에만. `_bAsyncCompute` 가 없으면 그래픽스 큐에서 같은 차례로 돈다(비교 `-gv_asyncCompute=0`). 켜서 느려지면 원인(큐 동기화 횟수 · 조인 위치)을 고친다. 속성을 지워 끄지 않는다(사용자 결정 2026-12-23).
+- 컴퓨트 큐로 가는 것은 프레임 그래프 안의 뒤 그래픽스 패스와 자원을 나누지 않는 패스뿐이다(`RenderGraph::computeQueuePlan`). 그것들을 리스트 하나에 모아 프레임 그래프 끝에서 한 번 포크해 뷰 그래프의 그림자 · 깊이 프리패스 드로우와 겹친다. 자원을 나누는 패스는 선언과 상관없이 그래픽스 큐에서 돈다(그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 않는다 — NVIDIA Vulkan dos and don'ts). 묶음이 그래프 직후에 선언 없이 읽히는 자원(`RenderGraph::setReadsAfterGraph` — 인스턴스 · 변형 정점, 입자 라이트를 쓰는 프레임의 라이트 버퍼)에 닿으면 그 프레임은 모두 그래픽스 큐다. 실행 뒤에 따로 조인하지 않는다.
 - 트랜지언트 앨리어싱은 적을 칸이 없다(수명은 패스 입출력 선언이 정한다). 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)만 나누지 않는다(비교 `-gv_transientAliasing=0`). 렌더 → 출력 공간을 넘기는 패스는 지터 패스뿐이다.
 
 ### 선택 스테이지 · 변위
@@ -120,7 +121,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다(언리얼 Custom 노드).
 - `CustomFunction` 은 `File`(도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
-- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · 설정 이름(`Inputs` · `Output` · `Body` · `File` · `Function`)과 같은 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `dev/materials/matgraph/custom_nodes.matgraph.xml`.
+- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · 설정 이름(`Inputs` · `Output` · `Body` · `File` · `Function`)과 같은 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `dev/engine/materials/matgraph/custom_nodes.matgraph.xml`.
 
 ### 하위 그래프 · 층
 
@@ -139,7 +140,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 ## 렌더 · RHI 결정
 
-- **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다(언리얼 `Engine/Shaders/Shared`). C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
+- **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/resource/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다(언리얼 `Engine/Shaders/Shared`). C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
 - **G버퍼:** 속성을 추가하면 남는 채널 · 정밀도를 검사한 뒤 `SW_GBUFFER_LAYOUT_VERSION` 을 올린다. 겹친 엽(박막 · 털 · 스타킹 · 비단)은 포워드 전용(`MATERIAL_FORWARD_ONLY`)이다. 칸을 늘리면 모든 디퍼드 픽셀이 대역폭을 치른다. 모바일 · 웹은 측정 전까지 포워드. 포워드 · 디퍼드 비교는 같은 장면 · 해상도 · 플랫폼에서 GPU 시간 · G버퍼 대역폭 · PSO 수 · 라이트 수로.
 - **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinAllocation`)마다 두고 메시 사본을 만들지 않으며, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
 - **구조 버퍼 범위:** 원소 수 상수(`g_Sw<Name>Count`)와 함께 넘기고 읽기 함수 한 곳에서 범위 밖이면 0 을 돌려준다(`if` 로, 삼항은 양쪽을 평가한다). 셰이더 `GetDimensions` 로 원소 수를 읽지 않는다(GLSL 변환 · DX12 루트 SRV 에서 뜻이 갈린다).

@@ -591,7 +591,7 @@ namespace sw::editor
 
         /**
          * @struct TextureImporterInternal
-         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
+         * @brief 원본(`Content/…/raw/textures/`)과 임포트된 DDS(`Content/…/resource/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
          */
         struct TextureImporterInternal
         {
@@ -894,6 +894,14 @@ namespace sw::editor
         RawImageData rawImage;
         if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
+        // 선언한 쓰임과 내용이 어긋나면 알린다. 판정이 휴리스틱이라 임포트는 선언대로 한다(`TextureImportRule::isMismatchedContent`).
+        // shortcut: 오탐을 끄는 `.meta` 키가 없다, 저장소 원본에서 오탐이 처음 나오면 더한다.
+        const ImageContentKind content = rawImage.classifyContent();
+        if ( rule.isMismatchedContent( content ) )
+        {
+            SW_LOG_WARNING_ID( "TextureImporter.KindContentMismatch", ".meta 가 선언한 쓰임 %# 이 원본 내용과 어긋납니다 - 내용은 탄젠트 공간 노멀 맵%#: %#", getEnumName( rule._kind ),
+                               content == ImageContentKind::NormalMap ? "입니다" : "이 아닙니다", sourcePath.str() );
+        }
         return importTextureImage( rawImage, sourcePath, outputPath, rule, pTaskManager );
     }
 

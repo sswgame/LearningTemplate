@@ -1,7 +1,7 @@
 """
 빌드 쪽 모듈 해석(`Scripts/generators/resolve_modules.py`) 회귀 검사.
 
-- 정적 모듈 구성은 고른 RHI 백엔드 하나만 켠다. 동적 구성은 모두 켠다.
+- 정적 모듈 구성은 고른 RHI 백엔드 하나만 켠다. 동적 구성은 모두 켠다. `auto` 는 쿠킹 표의 플랫폼 기본으로 풀리고, 표에 없는 이름 · 플랫폼은 멈춘다.
 - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트의 `_listTarget` 으로 본다.
 - 게임이 공유 키트 `Game_<X>` 만 의존해도 짝(`Game_Client_<X>` · `Game_Server_<X>`)은 쓰는 키트다(정적 구성이 짝을 빼던 회귀).
 - 키트 · 게임의 모듈 폴더(`<키트>/` · Runtime · Client · Server · Editor)가 모듈 이름 · 종류를 정하고, 다르면 구성을 세운다.
@@ -27,7 +27,9 @@ from common.config_file import ConfigError  # noqa: E402
 from common.module_manifest import DEFAULT_VERSION, ModuleManifest, find_folder_problem, read_module_manifest, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules  # noqa: E402
+from common.cook_contract_config import CookContractConfig  # noqa: E402
+from generators.resolve_modules import (BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules,  # noqa: E402
+                                        resolve_static_rhi_backend)
 
 DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
@@ -56,6 +58,26 @@ class StaticRHIActivationTest(unittest.TestCase):
     def test_dynamic_keeps_every_backend(self) -> None:
         resolution = resolve_build_modules(self.MANIFESTS, DEV_CLIENT)
         self.assertLessEqual({"RHI_Vulkan", "RHI_DX12"}, set(resolution.list_active))
+
+    def test_auto_is_the_platform_default_of_the_cook_contract(self) -> None:
+        contract = CookContractConfig.load(get_project_root())
+        for platform, default in contract.map_default_backend_by_platform.items():
+            with self.subTest(platform=platform):
+                name, module = resolve_static_rhi_backend(platform, "auto", contract)
+                self.assertEqual(name, default)
+                self.assertEqual(module, next(backend.module_name for backend in contract.list_backend if backend.name == default))
+        self.assertEqual(resolve_static_rhi_backend("Windows", "Vulkan", contract), ("Vulkan", "RHI_Vulkan"))   # 고른 이름은 플랫폼 기본을 이긴다
+
+    def test_unknown_backend_name_or_platform_stops_configure(self) -> None:
+        contract = CookContractConfig.load(get_project_root())
+        for platform, requested in (("Windows", "dx12"), ("Windows", "vulkan"), ("Console", "auto")):   # 명령줄 이름 · 소문자 · 표에 없는 플랫폼
+            with self.subTest(platform=platform, requested=requested), self.assertRaises(GeneratorError):
+                resolve_static_rhi_backend(platform, requested, contract)
+
+    def test_cmake_table_carries_the_resolved_backend(self) -> None:
+        static = BuildModuleContext("Windows", "Shipping", "Client", "Hub", "Vulkan", "RHI_Vulkan")
+        self.assertIn('set(SW_SHIPPING_RHI_BACKEND "Vulkan")', make_cmake_text(self.MANIFESTS, static, resolve_build_modules(self.MANIFESTS, static)))
+        self.assertIn('set(SW_SHIPPING_RHI_BACKEND "")', make_cmake_text(self.MANIFESTS, DEV_CLIENT, resolve_build_modules(self.MANIFESTS, DEV_CLIENT)))
 
 
 class ClientKitModuleTest(unittest.TestCase):
@@ -216,7 +238,7 @@ class ManifestDefaultTest(unittest.TestCase):
 
 class RepositoryManifestTest(unittest.TestCase):
     def test_module_folder_is_written_from_the_cmake_root(self) -> None:
-        text = make_cmake_text(ModuleTableTest.MANIFESTS, resolve_build_modules(ModuleTableTest.MANIFESTS, DEV_CLIENT))
+        text = make_cmake_text(ModuleTableTest.MANIFESTS, DEV_CLIENT, resolve_build_modules(ModuleTableTest.MANIFESTS, DEV_CLIENT))
         self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_Base_DIR "${CMAKE_SOURCE_DIR}/Source/Base")', text)
 
     def test_repository_resolves_for_the_dev_game_build(self) -> None:
@@ -224,7 +246,7 @@ class RepositoryManifestTest(unittest.TestCase):
         resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))
         self.assertIn("SWGame", resolution.list_load_order)
         self.assertLess(resolution.list_load_order.index("GameFramework"), resolution.list_load_order.index("SWGame"))
-        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_SWGame_ACTIVE "ON")', make_cmake_text(list_manifest, resolution))
+        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_SWGame_ACTIVE "ON")', make_cmake_text(list_manifest, DEV_CLIENT, resolution))
 
 
 if __name__ == "__main__":

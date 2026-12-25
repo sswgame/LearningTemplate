@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -58,6 +59,18 @@ namespace sw
         uint8                _bRender{ SW_TRUE }; ///< 이번 프레임에 그린다(갱신 주기, 가시 여부, 예산이 정한다).
         /// @brief 이 뷰의 카메라에 맞춘 방향광 그림자입니다(그리는 뷰만 채운다). 비어 있으면 주 시점의 것을 쓴다.
         ViewShadowData _shadow{};
+
+        /** @brief 이번 프레임에 그리는 뷰의 절두체를 @p outListFrustum 에 채웁니다 — 주 시점 @p mainViewProj 와 @p listView 가운데 그리는 것(`_bRender`)입니다. */
+        static void collectDrawnFrustums( const float4x4& mainViewProj, const vector<RenderViewRequest>& listView, vector<Frustum>& outListFrustum )
+        {
+            outListFrustum.clear();
+            outListFrustum.push_back( Frustum::fromViewProjection( mainViewProj ) );
+            for ( const RenderViewRequest& view : listView )
+            {
+                if ( view._bRender == SW_TRUE )
+                    outListFrustum.push_back( Frustum::fromViewProjection( view._viewProj ) );
+            }
+        }
     };
 
     /**

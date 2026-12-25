@@ -6,9 +6,11 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantValues.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -75,6 +77,44 @@ SW_TEST_CASE( EngineConstantValuesTest, FindsEveryNameAcrossGrowthAndRemoval )
     SW_EXPECT_TRUE( bRestFound );
     values.clear();
     SW_EXPECT_EQUAL( constant::invalid_index::kUint32, EngineConstantTestUtil::read( values, 1 ) );
+}
+
+/**
+ * @brief [EngineConstantValuesTest] 버퍼 번호는 그 버퍼의 칸이 바뀔 때만 오른다: 사본은 번호를 이어 받고, PassCB 칸 · 표에 없는 이름 · 같은 값은 View · Frame 번호를 올리지 않는다
+ * @details 패스 문맥은 시드의 사본이고 ViewCB · FrameCB 를 다시 채울지 이 번호로 가른다(`ShaderParameterBinder::resolveSharedConstantBuffer`).
+ *          변이: 버퍼를 가리지 않고 올리면 둘째 묶음이(패스마다 두 버퍼를 다시 채운다), 뷰 칸을 고쳐도 올리지 않으면 셋째 묶음이 진다(고쳐 쓴 패스를 알리지 못한다).
+ */
+SW_TEST_CASE( EngineConstantValuesTest, BufferVersionMovesOnlyWithItsOwnConstants )
+{
+    static_assert( EngineConstantInfo::getBuffer( EngineConstant::ViewPosition ) == EngineConstantBuffer::View &&
+                       EngineConstantInfo::getBuffer( EngineConstant::KeyLightColor ) == EngineConstantBuffer::Frame &&
+                       EngineConstantInfo::getBuffer( EngineConstant::Flags ) == EngineConstantBuffer::Pass,
+                   "이 테스트가 고른 칸의 버퍼가 표와 다르다" );
+    const EngineConstantNames& names = getEngineConstantNames();
+    EngineConstantValues       seed;
+    seed.setFloat4( names.get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
+    seed.setFloat4( names.get( EngineConstant::KeyLightColor ), float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+    const uint32 viewVersion  = seed.getVersion( EngineConstantBuffer::View );
+    const uint32 frameVersion = seed.getVersion( EngineConstantBuffer::Frame );
+
+    EngineConstantValues pass = seed; // 패스 문맥은 시드의 사본이다
+    SW_EXPECT_EQUAL( viewVersion, pass.getVersion( EngineConstantBuffer::View ) );
+    SW_EXPECT_EQUAL( frameVersion, pass.getVersion( EngineConstantBuffer::Frame ) );
+
+    const uint32 passVersion = pass.getVersion( EngineConstantBuffer::Pass );
+    pass.setUint( names.get( EngineConstant::Flags ), 3u );                                   // PassCB 칸
+    pass.setUint( EngineConstantTestUtil::makeName( 1 ), 7u );                               // 표에 없는 이름(패스 값)
+    pass.setFloat4( names.get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } ); // 같은 값
+    SW_EXPECT_EQUAL( viewVersion, pass.getVersion( EngineConstantBuffer::View ) );
+    SW_EXPECT_EQUAL( frameVersion, pass.getVersion( EngineConstantBuffer::Frame ) );
+    SW_EXPECT_TRUE( pass.getVersion( EngineConstantBuffer::Pass ) != passVersion );
+
+    pass.setFloat4( names.get( EngineConstant::ViewPosition ), float4{ 9.0f, 2.0f, 3.0f, 0.0f } ); // 뷰 칸을 고쳐 썼다
+    SW_EXPECT_TRUE( pass.getVersion( EngineConstantBuffer::View ) != viewVersion );
+    SW_EXPECT_EQUAL( frameVersion, pass.getVersion( EngineConstantBuffer::Frame ) );
+    pass.remove( names.get( EngineConstant::KeyLightColor ) );
+    SW_EXPECT_TRUE( pass.getVersion( EngineConstantBuffer::Frame ) != frameVersion );
+    SW_EXPECT_EQUAL( viewVersion, seed.getVersion( EngineConstantBuffer::View ) ); // 시드는 그대로다
 }
 
 SW_TEST_FILE_END()

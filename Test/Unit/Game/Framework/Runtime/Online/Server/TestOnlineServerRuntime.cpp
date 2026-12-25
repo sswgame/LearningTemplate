@@ -393,6 +393,8 @@ namespace
             settings._config._maxConnectionsPerRemote         = 64;
             settings._config._handshakeTimeout                = Duration::fromSeconds( 10 );
             settings._config._maxPendingCallsPerService       = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._maxTotalPendingReceiveBytes     = 64 * 1024 * 1024;
+            settings._config._sendStallTimeout                = Duration::fromSeconds( 60 );
             settings._config._maxDecompressRatio              = 256;
             settings._config._maxPingsPerSecond               = 4;
             settings._config._maxOutstandingPings             = 4;

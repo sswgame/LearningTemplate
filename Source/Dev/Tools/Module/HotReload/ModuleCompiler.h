@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
@@ -80,6 +81,12 @@ namespace sw
         /** @brief 게임 모듈 이름(`SWGame`)을 지금 고른 게임의 빌드 대상(`SWGame_<게임>`)으로 바꿉니다. 그 밖의 이름(`EditorAll` · `EditorModule` · 빈 글 = 전체)은 그대로입니다. */
         [[nodiscard]] static string  resolveBuildTarget( string_view moduleName );
         static constexpr const utf8* kGameModuleName = "SWGame"; ///< 게임 모듈의 모듈 이름(산출물 `Bin/Modules/SWGame`)
+        /**
+         * @brief 빌드 트리 @p buildDir 에서 @p targetName 을 짓는 `cmake` 인자입니다. 비면 전체 빌드입니다.
+         * @details 대상 하나를 청해도 스탬프 대상(`config::kTargetModuleBuildMarker`)을 함께 지어 동적 모듈을 모두 맞춘다. 대상만 지으면 ninja 는 그것이 링크하는 쪽만 다시 짓고
+         *          그것에 의존하는 쪽은 옛 헤더로 지은 채 두는데, 리로드는 의존하는 쪽까지 새 이미지에 묶어 올린다(키트 형식의 배치가 어긋난 것은 ABI 다이제스트도 못 잡는다).
+         */
+        [[nodiscard]] static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName );
         /** @brief `cmake --build` 를 부를 빌드 트리(바이너리 폴더의 부모)입니다. 그 자리에 build.ninja · CMakeCache.txt 가 없으면(패키지 · 복사한 바이너리) 빈 경로입니다. */
         [[nodiscard]] static AbsolutePath findBuildFolder();
 

@@ -813,10 +813,11 @@ namespace sw::editor
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
-        // 기준은 읽은 뒤에 잡는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        const AssetReadBaseline baseline{ *path };
         if ( _stack.loadFromFile( *path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
-        _pDocument->getWriter().capture( *path );
+        _pDocument->getWriter().acceptRead( baseline );
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );

@@ -8,7 +8,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -29,6 +32,10 @@ namespace sw
             _listEntry.clear();
             _listIndex.clear();
             ++_version;
+            for ( uint32& bufferVersion : _arrBufferVersion )
+            {
+                ++bufferVersion;
+            }
         }
 
         /**
@@ -38,6 +45,12 @@ namespace sw
          *          한 패스 안에서는 보통 이 번호가 움직이지 않습니다.
          */
         uint32 getVersion() const { return _version; }
+        /**
+         * @brief 버퍼 @p buffer 에 드는 칸(`EngineConstantInfo::getBuffer`)의 값이 바뀔 때만 오르는 번호입니다. 표에 없는 이름(패스 값 · 확장 상수)은 PassCB 칸이다.
+         * @details ViewCB · FrameCB 는 한 번 올린 슬롯을 패스들이 함께 건다. 이 번호가 올린 때와 같은 패스는 같은 바이트를 내므로 다시 채워 견주지 않는다
+         *          (`ShaderParameterBinder::resolveSharedConstantBuffer`). 저장소를 복사하면 번호도 함께 간다(패스 문맥은 시드의 사본이다).
+         */
+        uint32 getVersion( EngineConstantBuffer buffer ) const { return _arrBufferVersion[buffer]; }
 
         /** @brief float4x4 값을 이름으로 설정합니다(upsert). */
         void setMatrix( hashed_string name, const float4x4& value );
@@ -61,9 +74,12 @@ namespace sw
         {
             hashed_string                _name;
             uint32                       _size{ 0 };
+            EngineConstantBuffer         _buffer{ EngineConstantBuffer::Pass }; ///< 이 칸이 드는 버퍼. 항목을 넣을 때 한 번 정한다(`findBuffer`)
             array<uint8, kMaxValueBytes> _data{};
         };
 
+        /** @brief 이름 @p name 의 칸이 드는 엔진 상수 버퍼입니다. 표(`shaderslot::kEngineConstants`)에 없는 이름은 PassCB 다. */
+        static EngineConstantBuffer findBuffer( const hashed_string& name );
         /** @brief @p name 의 항목 번호입니다(없으면 `constant::invalid_index::kUint32`). */
         uint32 findIndex( const hashed_string& name ) const;
         /** @brief 표에 항목 하나를 넣습니다. 표가 절반 넘게 차면 먼저 두 배로 늘린다. */
@@ -72,8 +88,9 @@ namespace sw
         void rebuildIndex( size_t capacity );
 
     private:
-        vector<Entry>  _listEntry;
-        vector<uint32> _listIndex; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
-        uint32         _version{ 0 };
+        vector<Entry>                           _listEntry;
+        vector<uint32>                          _listIndex; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
+        uint32                                  _version{ 0 };
+        EnumArray<EngineConstantBuffer, uint32> _arrBufferVersion{}; ///< 버퍼마다 그 버퍼 칸이 바뀐 수(`getVersion( buffer )`)
     };
 } // namespace sw

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  빈 병동(탐험 · 공포 플랫포머의 묶은 무대 maps/hollow_ward). 값으로 판정한다(골든 없음).
+  ① 레일 카메라 · 실루엣 프리셋 ② 숨으면 감시자가 지나치고 나오면 잡는다 ③ 저장 지점, 추격자가 잡으면 화면이 잠기고 1 초 안에 지점으로, 추격자는 제자리로
+  ④ 등불이 있으면 그림자가 굳고 없애면 움직인다 ⑤ 낭떠러지 즉사 ⑥ 정신 조종하는 몸 둘이 같이 걷는다 ⑦ 덩어리가 판자 벽을 밀고 지나간다
+  ⑧ 구덩이를 로프 그네로 건넌다 ⑨ 레버를 당기기 전에는 문이 막고, 당기면 올라간다
+  실행: App -scenario=dev/game/automation/testbed/hollow_ward.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.hollow_ward" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hollowward"/>
+	<WaitUntil watch="Minigame.Active" is="hollowward" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="Warden" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<Expect watch="Object.Property" target="HuskA" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Object.Property" target="Locker" key="MeshComponent._meshID" isAsset="guid:d8dc30a73a75d213a13e0734beeb7289"/>
+	<Expect watch="Object.Property" target="LeverGate" key="MeshComponent._meshID" isAsset="guid:324b655c78a369890de15390fe88f0ec"/>
+
+	<!-- ① 2.5D 레일 카메라 -->
+	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="rail"/>
+	<Expect watch="Object.Property" target="HuskMindA" key="MirrorControllerComponent._bLinked" equals="0"/>
+
+	<!-- ② 숨기: 감시자가 볼 자리에서 곧바로 숨는다 -->
+	<DevCommand line="teleport Player 8 0.05 0"/>
+	<ActionPress name="Interact"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="Interact"/>
+	<AdvanceSimulation frames="360"/> <!-- 잡히지 않음 — 시간이 내용 -->
+	<Expect watch="Object.Property" target="Warden" key="InfectedComponent._attackCount" equals="0"/>
+	<ActionPress name="Interact"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="Interact"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="1" timeoutFrames="600"/>
+
+	<!-- ③ 저장 지점 · 추격 · 단계 연출 즉사 -->
+	<DevCommand line="teleport Player 34 0.05 0"/>
+	<WaitUntil watch="Object.Property" target="Checkpoint" key="TriggerComponent._fireCount" equals="1" timeoutFrames="60"/>
+	<DevCommand line="teleport Player 46 0.05 0"/>
+	<WaitUntil watch="Zone.ScreenWeight" target="Player" atLeast="0.9" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="2" timeoutFrames="60"/>
+	<Expect watch="Object.X" target="Player" near="34" tolerance="0.3"/>
+	<Expect watch="Object.X" target="Chaser" near="54" tolerance="0.3"/>
+
+	<!-- ④ 빛에 굳는 그림자 -->
+	<DevCommand line="teleport Player 70 0.05 0"/>
+	<AdvanceSimulation frames="90"/> <!-- 움직이지 않음 — 시간이 내용 -->
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.X" target="Shade" near="76" tolerance="0.05"/>
+	<DevCommand line="object.destroy Lamp"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="3" timeoutFrames="600"/>
+
+	<!-- ⑤ 낭떠러지 -->
+	<DevCommand line="teleport Player 94 0.05 0"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="4" timeoutFrames="120"/>
+	<Expect watch="Object.X" target="Player" near="34" tolerance="0.3"/>
+
+	<!-- ⑥ 정신 조종: 한 입력에 몸 셋이 걷는다 -->
+	<DevCommand line="teleport Player 102 0.05 0"/>
+	<WaitUntil watch="Object.Property" target="HuskMindA" key="MirrorControllerComponent._bLinked" equals="1" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="BlobMind" key="MirrorControllerComponent._bLinked" equals="0"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="Object.X" target="HuskA" atLeast="106" timeoutFrames="120"/>
+	<WaitUntil watch="Object.X" target="HuskB" atLeast="107" timeoutFrames="120"/>
+	<WaitUntil watch="Object.X" target="ViewCamera" atLeast="95" timeoutFrames="120"/>
+
+	<!-- ⑦ 덩어리 -->
+	<DevCommand line="teleport Player 118 0.05 5"/>
+	<WaitUntil watch="Object.Property" target="BlobMind" key="MirrorControllerComponent._bLinked" equals="1" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="3.5"/>
+	<WaitUntil watch="Object.X" target="Blob" atLeast="129" timeoutFrames="400"/>
+	<WaitUntil watch="Object.X" target="BlobArm" atLeast="126" timeoutFrames="120"/>
+	<WaitUntil watch="Object.X" target="PlankLow" atLeast="129.3" timeoutFrames="120"/>
+
+	<!-- ⑧ 그네: 저장 지점을 밟고, 구덩이 앞에서 +X 를 본 채 Q 를 누른 동안 보에 매달린다 -->
+	<DevCommand line="teleport Player 150 0.05 0"/>
+	<WaitUntil watch="Object.Property" target="PitCheckpoint" key="TriggerComponent._fireCount" equals="1" timeoutFrames="60"/>
+	<DevCommand line="teleport Player 154.6 0.05 0"/>
+	<ActionAxis name="Move" x="1" holdTime="0.2"/>
+	<AdvanceSimulation frames="30"/>
+	<Press slot="Key.Q"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Swing" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="3"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="165.6" timeoutFrames="360"/>
+	<Release slot="Key.Q"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Y" target="Player" atMost="0.3" timeoutFrames="240"/>
+	<Expect watch="Object.X" target="Player" atLeast="165.2"/>
+	<Expect watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="4"/>
+
+	<AdvanceSimulation frames="180"/> <!-- 남은 이동 입력이 ⑨ 로 넘어가지 않는다 -->
+
+	<!-- ⑨ 레버: 당기기 전에는 문에서 멈춘다 -->
+	<DevCommand line="teleport Player 171.5 0.05 0"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<AdvanceSimulation frames="90"/> <!-- 문에 막혀 있다 — 시간이 내용 -->
+	<Expect watch="Object.X" target="Player" near="172.45" tolerance="0.25"/>
+	<DevCommand line="teleport Player 169.8 0.05 0"/>
+	<ActionPress name="Interact"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="Interact"/>
+	<WaitUntil watch="Object.Y" target="LeverGate" atLeast="7" timeoutFrames="180"/>
+	<ActionAxis name="Move" x="1" holdTime="1.5"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="174" timeoutFrames="180"/>
+	<Pass/>
+</Scenario>

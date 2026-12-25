@@ -157,6 +157,9 @@ namespace sw
 
         PROPERTY( Required, Min = 0.0, Tooltip = "Contact start impulse (N s) at or above which an Impact reaction plays" )
         float32 _impactMinImpulse{};
+        /** @brief 충격량 문턱만으로는 무거운 배 · 상자가 물결에 까딱일 때마다 입수가 난다. */
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Fall speed at the water surface from which a body entering the water plays the Impact reaction of the water kind" )
+        float32 _waterEntryMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Slip speed at the contact point from which a Slide reaction plays" )
         float32 _slideMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )

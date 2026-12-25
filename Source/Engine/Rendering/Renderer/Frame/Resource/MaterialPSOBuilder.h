@@ -83,7 +83,7 @@ namespace sw
             MaterialPSOKey             _key{};
             RHIPipelineStateDesc       _desc{};
             RHIPipelineState           _pso{};
-            const ShaderBindingLayout* _pLayout{ nullptr }; ///< `_pso` 의 바인딩 레이아웃(만든 쪽이 구한다). `_pso` 가 비면 nullptr 이다
+            const ShaderBindingLayout* _pLayout{ nullptr }; ///< `_desc` 의 바인딩 레이아웃(만든 쪽이 구한다). `_pso` 가 비어도 셰이더가 컴파일됐으면 있다 — 옛 PSO 로 되돌려도 되는지 견준다
             uint64                     _generation{ 0 };
             bool                       _bDiscarded{ false };
         };

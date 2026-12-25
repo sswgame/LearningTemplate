@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  길드 창(친구 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json), 무대 maps/commerce_demo 의 OnlineGuild(Hub Wardens, 60) · OnlineGuildHall(Harbor Crows, 50).
+  화면 줄은 pickAction 으로 누른다. ① 계정 1: 만들기 · 출석 · 창고 넣고 빼기 · 납품(주간 퀘스트 완료) · 버프 · 거점 점령. ② 계정 2 의 가입 신청을 계정 1 이 승인.
+  ③ 일반 멤버의 창고 꺼내기는 거절된다. ④ 계정 2 가 나가 새 길드를 만들고 남의 거점에 선전포고해 납품 점수로 가져온다. 성(GuildBase 2)은 거점을 가진 뒤에만 잡힌다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.testbed.online_guild" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" needsModule="Game_Server_Mailbox,Game_Server_Economy,Game_Server_Social">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<Launch variable="gv_firstScene" value="dev/game/maps/commerce_demo.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
+	<DevCommand line="hub.online.sendmail 200"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="200" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="exec OnlineGuild pickAction GuildCreate 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildCheckIn 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="20" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildOpen 0"/>
+	<WaitUntil watch="Hub.OnlineGuildDone" equals="3" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildDeposit 0"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="60" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="140" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildWithdraw 0"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="200" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildDeposit 0"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="60" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="140" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildDonate 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="110" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="80" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildBuff 0"/>
+	<WaitUntil watch="Hub.OnlineGuildBuffs" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildFunds" equals="60"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildBase 0"/>
+	<WaitUntil watch="Hub.OnlineGuildBases" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildFunds" equals="10"/>
+	<Expect watch="Hub.OnlineGuildRefused" equals="0"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildOpenCount" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildMembers" equals="0"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildApply 0"/>
+	<WaitUntil watch="Hub.OnlineGuildDone" equals="10" timeoutWall="30"/>
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildApplications" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildApprove 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildApplications" equals="0" timeoutWall="30"/>
+	<!-- ③ -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="10" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="60" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildWithdraw 0"/>
+	<WaitUntil watch="Hub.OnlineGuildRefused" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildStorage" equals="60"/>
+	<Expect watch="Hub.OnlineGuildBuffs" equals="1"/>
+	<!-- ④ -->
+	<DevCommand line="exec OnlineGuild pickAction GuildLeave 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="0" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendmail 100"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="2" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildCreate 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildCheckIn 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="20" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildDonate 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="100" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildBase 2"/>
+	<WaitUntil watch="Hub.OnlineGuildRefused" equals="2" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildBase 0"/>
+	<WaitUntil watch="Hub.OnlineGuildWars" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildFunds" equals="50"/>
+	<Expect watch="Hub.OnlineGuildBases" equals="0"/>
+	<!-- 전쟁 중 납품이 선전포고한 쪽의 점수가 된다 -->
+	<DevCommand line="exec OnlineGuildHall pickAction GuildDonate 0"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="100" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildWarScore" equals="50"/>
+	<!-- 마감이 지나면 다음 읽기에서 서버가 정산한다(개발 설정의 전쟁 10 초) -->
+	<WaitUntil watch="Hub.OnlineGuildEndedWars" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuildHall pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildBases" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildWars" equals="0"/>
+	<DevCommand line="exec OnlineGuildHall pickAction GuildBase 2"/>
+	<WaitUntil watch="Hub.OnlineGuildBases" equals="2" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildFunds" equals="50"/>
+	<Expect watch="Hub.OnlineGuildRefused" equals="2"/>
+	<!-- ⑤ 계정 2 는 혼자인 길드를 해산하고, 계정 1 이 공지를 적고 이름으로 초대한다. 결제 젬 120 을 자기 몫으로 맡긴다 -->
+	<DevCommand line="exec OnlineGuildHall pickAction GuildLeave 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="0" timeoutWall="30"/>
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendasset cur.gem_paid 200"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="3" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="200" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildFunds" equals="10" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild openPanel"/>
+	<DevCommand line="exec OnlineGuild typeText SiegeAtNine"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildAnnounce 0"/>
+	<WaitUntil watch="Hub.OnlineGuildAnnouncementSize" equals="11" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild typeText hub_dev2"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildInvite 0"/>
+	<WaitUntil watch="Hub.OnlineGuildDone" equals="21" timeoutWall="30"/>
+	<!-- GuildDeposit 0 은 금화, 1 은 결제 젬 -->
+	<DevCommand line="exec OnlineGuild pickAction GuildDeposit 1"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="140" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="120" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildDeposit 1"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="80" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="180" timeoutWall="30"/>
+	<!-- ⑥ 계정 2 가 초대를 받고, 허용 없이 남의 몫은 꺼내지 못한다(GuildWithdraw 0 은 공용 금화, 1 은 계정 1 의 젬 몫) -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildInvites" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildAccept 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="180" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildAnnouncementSize" equals="11"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildWithdraw 1"/>
+	<WaitUntil watch="Hub.OnlineGuildRefused" equals="3" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildStorage" equals="180"/>
+	<!-- ⑦ 계정 1 이 60 까지 허용 → 계정 2 가 한 번 꺼내면 한도가 없어 두 번째는 거절 -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="180" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildGrant 0"/>
+	<WaitUntil watch="Hub.OnlineGuildGrantLimit" equals="60" timeoutWall="30"/>
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="180" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildWithdraw 1"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="60" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="120" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildWithdraw 1"/>
+	<WaitUntil watch="Hub.OnlineGuildRefused" equals="4" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildStorage" equals="120"/>
+	<!-- ⑧ 남은 한도 0 을 확인하고, 다시 준 허용을 거둔다 -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.OnlineGuildStorage" equals="120" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildMembers" equals="2" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildGrantLimit" equals="0"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildGrant 0"/>
+	<WaitUntil watch="Hub.OnlineGuildGrantLimit" equals="60" timeoutWall="30"/>
+	<DevCommand line="exec OnlineGuild pickAction GuildRevoke 0"/>
+	<WaitUntil watch="Hub.OnlineGuildGrantLimit" equals="0" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGuildRefused" equals="4"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

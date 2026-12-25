@@ -15,6 +15,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
@@ -47,7 +48,20 @@ namespace sw::editor
 
     void EditorViewportClientViewModel::applyCamera( EditorViewportCamera& camera )
     {
-        camera.applyToCamera( EditorViewportClientViewModelInternal::findSceneViewCamera() );
+        CameraComponent* const         pCamera          = EditorViewportClientViewModelInternal::findSceneViewCamera();
+        const GameObjectManager* const pManager         = editor::getActiveObjectManager();
+        const uint64                   generationBefore = pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() : 0;
+        camera.applyToCamera( pCamera );
+        // 씬 뷰 카메라가 스스로 쓴 트랜스폼은 선택의 월드 행렬 · 상자를 바꾸지 않는다 — 그 몫을 선택에 알려, 큰 선택을 둔 채 카메라를 날리는 프레임마다 기즈모 대상과 선택 상자를
+        // 선택 수만큼 다시 모으지 않게 한다. 카메라 오브젝트가 선택에 들어 있거나(개발 명령으로 고른 경우) 자식이 있으면(`Role` 을 Viewport 로 바꾼 사용자 카메라) 알리지 않는다 —
+        // 선택한 그 오브젝트 · 자식의 상자는 카메라를 따라 움직여야 한다.
+        if ( pManager == nullptr || pCamera == nullptr )
+            return;
+        EditorSelectionSubsystem& selection       = editor::getMainSceneSelection();
+        const GameObject&         cameraObject    = pCamera->getOwner();
+        const bool                bMovesSelection = selection.hasObject( &cameraObject ) || cameraObject.hasChildren();
+        if ( bMovesSelection == false )
+            selection.excludeTransformWrites( pManager->getTransformHierarchy().getGeneration() - generationBefore );
     }
 
     void EditorViewportClientViewModel::fillVisualizerScene( EditorViewportVisualizerArgs& inoutArgs )

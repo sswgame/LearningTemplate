@@ -338,6 +338,6 @@ namespace sw
         {
             module._pProcessor->appendForceField( module, volume, listField );
         }
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), listField );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( listField ) );
     }
 } // namespace sw

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사냥터의 개체 수. 사슴 둘 가운데 하나를 잡으면 하나가 남고, 씨를 남길 수(2)보다 적으니 이틀 뒤에야 돌아온다.
+  실행: App -scenario=dev/game/automation/wild_west/wild_west_wildlife.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.wild_west.wild_west_wildlife" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<WaitUntil watch="Wildlife.Living" target="DeerHerd" equals="2" timeoutFrames="30"/>
+	<DevCommand line="teleport Player 60 0.05 11"/>
+	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Wildlife.Living" target="DeerHerd" equals="1" timeoutFrames="30"/>
+	<AdvanceGameTime hours="24"/>
+	<AdvanceSimulation frames="5"/> <!-- 하루로는 돌아오지 않는다 -->
+	<Expect watch="Wildlife.Living" target="DeerHerd" equals="1"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Wildlife.Living" target="DeerHerd" equals="2" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

@@ -112,7 +112,7 @@ namespace sw
         SeaVoyageSnapshot snapshot;
         snapshot._tick = ++_sendTick;
         getSimulation().makeSnapshot( snapshot );
-        _session.sendSea( snapshot );
+        _session.sendSea( snapshot, isMatchEnded() );
     }
 
     void NetSeaVoyageGameModeComponent::sendInput( GameSeconds frameTime )
@@ -121,11 +121,13 @@ namespace sw
         if ( _session.isClient() == false || _sinceInput < kInputInterval.toSecondsFloat32() )
             return;
         _sinceInput              = 0.0f;
-        const SeaCrewInput input = takeCrewInput();
+        const SeaCrewInput input = makeCrewInput();
         if ( input.hasCommand() == false && input.hasDifferentStick( _sentInput ) == false )
             return;
+        if ( _session.sendSeaInput( input ) == false )
+            return; // 신뢰 창이 찼다 — 요청을 든 채 다음 간격에 다시 올린다
+        clearCrewRequests();
         _sentInput = input;
-        _session.sendSeaInput( input );
     }
 
     optional<int32> NetSeaVoyageGameModeComponent::findNetSnapshotTick() const

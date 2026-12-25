@@ -62,6 +62,7 @@ namespace sw::editor
         TexturePreview,
         AnimationClipPreview,
         RagdollPreview,
+        DestructionPreview,
         CollisionResponse,
         PrefabOverrides,
         PrefabEditor,

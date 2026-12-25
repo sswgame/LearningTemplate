@@ -439,7 +439,7 @@ namespace sw
                         pNormal[0]           = unorm8::fromFloat( texel._normal._x * 0.5f + 0.5f ).getRaw();
                         pNormal[1]           = unorm8::fromFloat( texel._normal._y * 0.5f + 0.5f ).getRaw();
                         pNormal[2]           = unorm8::fromFloat( texel._normal._z * 0.5f + 0.5f ).getRaw();
-                        pNormal[3]           = unorm8::fromFloat( 0.5f - texel._depth * 0.5f ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
+                        pNormal[3]           = unorm8::fromFloat( shadermath::ImpostorMath::encodeDepth( texel._depth ) ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
                     }
                 }
             }

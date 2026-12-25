@@ -273,7 +273,7 @@ namespace sw::editor
             ImGui::SameLine();
             const bool bAsync = pass._queue == RHIQueueKind::AsyncCompute;
             if ( bAsync )
-                ImGui::TextDisabled( "L%u  async #%u", pass._level, pass._asyncBatch );
+                ImGui::TextDisabled( "L%u  async", pass._level );
             else
                 ImGui::TextDisabled( "L%u", pass._level );
             ImGui::SameLine();

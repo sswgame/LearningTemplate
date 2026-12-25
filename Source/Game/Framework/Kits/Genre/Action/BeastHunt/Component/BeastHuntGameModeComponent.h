@@ -1,7 +1,7 @@
 /**
  * @file BeastHuntGameModeComponent.h
  * @brief 수렵 키트(`Game_BeastHunt`)의 디렉터 — 출발 준비(무기 · 방어구 · 식사 · 동행 수)와 사냥 한 판(`BeastHuntEncounter`)을 진행합니다.
- * @details 토벌(갈무리 뒤) · 포획이면 `Win`, 쓰러짐이 한도를 넘으면 `Lose` 로 끝냅니다. 시나리오: `dev/automation/beast_hunt/`.
+ * @details 토벌(갈무리 뒤) · 포획이면 `Win`, 쓰러짐이 한도를 넘으면 `Lose` 로 끝냅니다. 시나리오: `dev/game/automation/beast_hunt/`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

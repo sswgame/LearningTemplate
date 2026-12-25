@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채 레이드 미니게임 — BossRaid 키트. 판은 맵의 NetBossRaidGameModeComponent(키트 디렉터 + 허브 넷)가 돌리고 입력 · 모습은 같은 오브젝트의 BossRaidViewComponent(Game_Client_BossRaid)다.
+  넷 세션이 열려 있으면 호스트의 판을 원격 사람이 함께 보고 공격대원 하나씩을 맡는다. 시나리오 automation/boss_raid 가 실행 전역 변수 gv_firstMinigame 로 들어가고,
+  두 프로세스는 automation/testbed/net_pair/hub_match_ember_keep_* 가 본다.
+-->
+<Minigame name="emberkeep" map="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024" entry="SceneSwitch" portalSlot="46" saveAllowed="false" features="BossRaid" inputContexts="Movement,BossRaid" catalogs="BossRaidCatalog"/>

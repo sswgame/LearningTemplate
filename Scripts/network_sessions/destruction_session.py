@@ -14,27 +14,22 @@
 from __future__ import annotations
 
 import argparse
-import socket
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
 from common.script_read_keys import DestructionHashLineKey
-from common import app_arguments
 from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, payloads, problem_lines, read_log
-from network_sessions.process_session import DEFAULT_PRESET, NET_LISTENING_ID, MultiProcessSession, report
-from common.http_server import free_port
+from common.log_lines import payloads, read_log
+from network_sessions.process_session import DEFAULT_PRESET, MultiProcessSession, pair_problems, report
 from network_sessions.network_test_items import CtestItem
 
 _RUN_ITEM = CtestItem(("destruction-session", "run"), 480)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _HASH_LOG_ID = "DestructionNetSession.HashLine"
-_SCENE = "dev/maps/destruction_net.scene.xml"
+_SCENE = "dev/game/maps/destruction_net.scene.xml"
 _SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초)
-_TIMEOUT_SECONDS = read_script_time_limit("_destructionSessionSeconds")  # 서버가 서기를 · 끝나기를 기다리는 최대 초
 
 
 @dataclass
@@ -109,26 +104,12 @@ def _run(preset: str) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_exe, client_exe = list_exe
-        port = free_port(socket.SOCK_DGRAM)
-        scene = app_arguments.variable("gv_firstScene", _SCENE)
-        server = group.start("server", [server_exe, scene, app_arguments.variable("gv_netListenPort", port),
-                                        app_arguments.variable("gv_serverExitAfterTicks", _SERVER_TICKS)], stdin=False)
-        if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
-            return group.fail(f"the server never opened its port (log: {server.log})")
-        # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
-        client = group.start("client", [client_exe, app_arguments.flag("unattended"), scene, app_arguments.variable("gv_standardInputCommands", 1),
-                                        app_arguments.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
-        if not server.wait(_TIMEOUT_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
-            return group.fail(f"the server did not finish within {_TIMEOUT_SECONDS} s")
-        client.stop()  # 클라이언트는 자동 종료 인자가 없어 서버가 끝난 뒤 닫는다
-    if server.return_code != 0:
-        return group.fail(f"the server exited with code {server.return_code} (log: {server.log})")
+        pair = group.run_server_client_pair(*list_exe, _SCENE, _SERVER_TICKS)
+    if pair is None:
+        return int(ExitCode.FAILURE)
+    server, client = pair
     result = compare_logs(server.text(), client.text())
-    # 해시가 맞아도 클라이언트가 `quit` 에 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다 — 다른 세션의 `finish_session` 과 같은 판정이다.
-    if client.return_code != 0:
-        result.problems.append(f"the client exited with code {client.return_code} after quit (log: {client.log})")
-    result.problems += problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
+    result.problems += pair_problems(server, client)
     return _report(result, [server.log, client.log])
 
 

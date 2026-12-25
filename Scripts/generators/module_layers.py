@@ -14,6 +14,7 @@ Engine(`Source/Engine`)과 GameFramework 런타임(`Source/Game/Framework/Runtim
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -21,11 +22,15 @@ from typing import Sequence
 from common.layer_boundary import COMPILED_SUFFIXES, FOLDER_GUARD_SECTION
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
-from common.project_paths import list_files_under
-from common.project_paths import get_project_root
+from common.project_paths import get_project_root, list_relative_files_under
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 
 TAG = "ModuleLayers"
+
+
+def _get_suffix(relative: str) -> str:
+    """경로 글의 확장자(`Path(relative).suffix` 와 같다 — `.h` 처럼 점으로 시작하는 이름은 확장자가 없다)."""
+    return os.path.splitext(relative)[1]
 
 
 @dataclass(frozen=True)
@@ -101,15 +106,15 @@ def _collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]
     source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
-    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(root_dir) if path.suffix in CPP_LAYERED_SUFFIXES]
-    list_mirror = [path.relative_to(mirror_dir).as_posix() for path in list_files_under(mirror_dir)
-                   if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
+    # 없는 짝 폴더는 빈 목록이다. 경로는 글자로만 다룬다 — 파일마다 `Path` 를 만들어 `relative_to` · `suffix` 를 물으면 층 표 하나에 0.2 초가 든다
+    list_relative = [relative for relative in list_relative_files_under(root_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
+    list_mirror = [relative for relative in list_relative_files_under(mirror_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
     map_source: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
-        if Path(relative).suffix in COMPILED_SUFFIXES:
+        if _get_suffix(relative) in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
     for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
-        if Path(relative).suffix in COMPILED_SUFFIXES:
+        if _get_suffix(relative) in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
     require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
     return sorted(set(map_layer.values())), map_source
@@ -148,11 +153,11 @@ def _collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[s
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     list_unknown: list[str] = []
-    for path in list_files_under(root_dir):
-        is_source = path.suffix in COMPILED_SUFFIXES
-        if not is_source and path.suffix not in CORE_HEADER_SUFFIX:
+    for relative in list_relative_files_under(root_dir):
+        suffix = _get_suffix(relative)
+        is_source = suffix in COMPILED_SUFFIXES
+        if not is_source and suffix not in CORE_HEADER_SUFFIX:
             continue
-        relative = path.relative_to(root_dir).as_posix()
         layer = find_core_layer(map_layer, relative, is_source)
         if layer is None:
             if "/" in relative:

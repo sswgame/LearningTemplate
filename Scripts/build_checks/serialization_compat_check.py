@@ -38,7 +38,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from assets.asset_guid import ASSET_FOLDERS
+from assets.asset_guid import CONTENT_FOLDER, LAYOUT
 from common.config_file import read_json, require_config
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.script_read_keys import StateLayoutKey  # noqa: E402
@@ -181,7 +181,7 @@ def _apply_removals(text: str, schema_id: str, released_version: int, current_ve
 
 def _find_content_files(project_root: Path) -> list[Path]:
     files = []
-    for path in sorted(path for folder in ASSET_FOLDERS for path in (project_root / folder).glob(CONTENT_GLOB)):
+    for path in sorted(path for path in (project_root / CONTENT_FOLDER).glob(CONTENT_GLOB) if LAYOUT.is_asset_path(path.relative_to(project_root).as_posix())):
         text = path.read_text(encoding="utf-8")
         if f"<{CATALOG_TAG}" in text:
             files.append(path)

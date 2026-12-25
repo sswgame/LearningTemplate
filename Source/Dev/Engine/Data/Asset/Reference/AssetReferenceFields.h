@@ -141,8 +141,6 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<string> _listDomain;
-        PROPERTY( Required )
         vector<string> _listUncheckedDomain;
         PROPERTY( Required )
         vector<string> _listTextExtension;
@@ -175,12 +173,9 @@ namespace sw
         /** @brief 리플렉션 파서가 낸 경로 칸 표(프로젝트 루트 기준)입니다. 빌드가 만들고 커밋하지 않는다(`Scripts/generators/asset_reference_field_list.py`). 칸 이름은 이 표뿐이다(`kConfigFile` 에는 칸 이름이 없다). */
         static constexpr const utf8* kGeneratedFile = config::kFileAssetReferenceFieldTable;
 
-        /** @brief 에셋 검색 우선순위가 든 엔진 설정(프로젝트 루트 기준)입니다. 그 목록은 도메인 목록(`_listDomain`)의 부분집합이어야 한다(`load` 가 본다). */
-        static constexpr const utf8* kEngineConfigFile = "Config/Engine/EngineConfig.json";
-
         /**
          * @brief 프로젝트 루트의 칸 목록을 읽습니다. 없거나 칸이 빠지면 오류를 남기고 false 입니다(기본 목록으로 대신하지 않는다).
-         * @details 엔진 설정의 `_listAssetSearchPriority` 에 도메인 목록 밖의 이름이 있어도 false 다. 도메인 목록의 정본은 `_listDomain` 하나다.
+         * @details 도메인은 이 파일에 적지 않고 콘텐츠 뿌리 표에서 온다(`AssetPaths::collectReferenceDomains`).
          */
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
         /**
@@ -189,7 +184,7 @@ namespace sw
          */
         [[nodiscard]] static const AssetReferenceFields& getProjectRules();
 
-        /** @brief 참조 경로가 시작하는 도메인 이름(`engine` · `common` …, `/` 없음)입니다. */
+        /** @brief 참조 경로의 첫 마디(`engine` · `common` · `dlc` · `dev` · 작업 도메인, `/` 없음)입니다. */
         const vector<string>& getDomains() const { return _listDomain; }
 
         /** @brief @p name 이 경로 칸이면 true 입니다(대소문자를 가린다 — 리플렉션 이름 · 속성 이름 그대로). */

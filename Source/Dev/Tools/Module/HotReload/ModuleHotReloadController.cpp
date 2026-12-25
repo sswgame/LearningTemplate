@@ -10,6 +10,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
+#include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
@@ -139,7 +141,7 @@ namespace sw
         uint32 _reloadTargetCount = 0;
         /** @brief 모듈 라이브러리 창구에 건 "씬이 사라졌다" 훅의 구독입니다(창구가 먼저 사라지면 무효가 된다). */
         Subscription _scenesReleasedHook;
-        /** @brief `queueRebuild` 가 처음 부를 때 매니저에게서 받는 컴파일러입니다(빌드 시작 · 끝을 매니저에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
+        /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
         unique_ptr<IModuleCompiler> _rebuildCompiler;
         /** @brief 마지막 예약의 종류입니다 — 다시 짓기(`queueRebuild`)면 컴파일러의 빌드 상태가 끝을 정한다. */
         ReloadRequestKind _requestKind = ReloadRequestKind::Reload;
@@ -177,7 +179,7 @@ namespace sw
         // 여는 방법은 청해진 헤드리스 작업의 등록 줄이 정한다. 대개 리로드할 프레임이 없어 원본을 바로 열고, 자식 App 을 띄워 기다리는 작업은 자식의 다시 짓기를 막지 않게 복사본으로 연다.
         // 도구 프로그램은 언리얼 Program 타깃처럼 라이브 코딩이 없다 — 원본을 연다(프로그램 모듈이 이름으로 링크한 의존과 같은 이미지).
         const ModuleOpenMode openMode      = pProgram != nullptr ? ModuleOpenMode::Direct : CommandletRegistration::findModuleOpenMode( commandLine );
-        _pState->_moduleHotReloadManager   = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
+        _pState->_moduleHotReloadManager   = make_unique<ModuleHotReloadManager>( fileWatch, openMode, make_unique<BuiltModuleImageSource>() );
         _pState->_pHostScope               = &hostScope;
         [[maybe_unused]] const bool bBound = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
         SW_ASSERT( bBound );
@@ -250,7 +252,7 @@ namespace sw
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
             return false;
         if ( _pState->_rebuildCompiler == nullptr )
-            _pState->_rebuildCompiler = pManager->createModuleCompiler();
+            _pState->_rebuildCompiler = make_unique<ModuleCompiler>( pManager->getBuildWatch() );
         // 빌드 성공은 다음 `update` 에서 교체로 이어진다(매니저가 빌드 끝을 받아 그 모듈을 다시 올린다) — 끝을 볼 끝난 연쇄 수는 빌드를 시작한 때의 수 + 1 이다.
         const uint32 targetCount = pManager->getFinishedReloadCount() + 1;
         if ( _pState->_rebuildCompiler->compileModule( pModuleName ) == false )

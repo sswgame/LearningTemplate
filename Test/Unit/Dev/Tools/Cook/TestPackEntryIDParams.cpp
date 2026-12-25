@@ -67,7 +67,7 @@ namespace
             unordered_set<string> _uniqueID;
         };
 
-        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. */
+        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 도메인의 `raw` 폴더라 훑기에 들지 않는다. */
         static bool isSkipped( string_view relativePath )
         {
             return StringUtil::contains( relativePath, "/automation/" ) || StringUtil::startsWith( relativePath, "editor/" );

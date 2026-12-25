@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/kaykit_rig.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "d91670716cf3905ae53901a5c93a1df3ec22d0bf-dirty",
+    "recordedUnixMs": 1796248325887,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}
