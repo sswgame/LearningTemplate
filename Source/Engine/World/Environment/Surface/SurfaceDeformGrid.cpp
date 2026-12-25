@@ -941,29 +941,34 @@ namespace sw
 
     void SurfaceDeformGrid::writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outListByte ) const
     {
+        SW_ASSERT( rect._maxX <= _resolution && rect._maxZ <= _resolution );
         outListByte.assign( static_cast<size_t>( rect.getWidth() ) * rect.getHeight() * 4, 255 );
         constexpr float32 kTexelMax   = SurfaceDeformGridInternal::kTexelMax;
         const float32     scale       = depthRange > 0.0f ? kTexelMax / depthRange : 0.0f;
         const float32     rippleScale = depthRange > 0.0f ? 1.0f / depthRange : 0.0f;
-        size_t            byte        = 0;
+        // 물결이 이는 동안 프레임마다 창의 타일 대부분이 지난다 — 칸마다 번호를 다시 세거나 벡터의 검사를 거치지 않게 행 단위로 원소를 바로 읽고 쓴다.
+        uint8*         pByte   = outListByte.data();
+        const float32* pHeight = _ripple.findHeights();
         for ( uint32 z = rect._minZ; z < rect._maxZ; ++z )
         {
-            for ( uint32 x = rect._minX; x < rect._maxX; ++x )
+            const uint32         rowStart = toIndex( rect._minX, z );
+            const Texel* const   pTexel   = _listTexel.data() + rowStart;
+            const float32* const pRipple  = pHeight != nullptr ? pHeight + rowStart : nullptr;
+            for ( uint32 column = 0; column < rect.getWidth(); ++column )
             {
-                const uint32  index = toIndex( x, z );
-                const Texel&  texel = _listTexel[index];
+                const Texel&  texel = pTexel[column];
                 const float32 sink  = MathUtil::clamp( -texel._height * scale, 0.0f, kTexelMax );
                 const float32 raise = MathUtil::clamp( texel._height * scale, 0.0f, kTexelMax );
                 const float32 wet   = MathUtil::clamp( texel._wet * kTexelMax, 0.0f, kTexelMax );
                 // 물결은 부호 있는 제곱근 눈금이다(파일 머리말) — 0.5 가 잔잔한 수면이고 ±범위가 0 · 1 이다.
-                const float32 rippleHeight = _ripple.getHeight( index );
+                const float32 rippleHeight = pRipple != nullptr ? pRipple[column] : 0.0f;
                 const float32 rippleRoot   = MathUtil::sqrt( MathUtil::min( MathUtil::abs( rippleHeight ) * rippleScale, 1.0f ) );
                 const float32 ripple       = ( 0.5f + ( rippleHeight < 0.0f ? -0.5f : 0.5f ) * rippleRoot ) * kTexelMax;
-                outListByte[byte]          = MathUtil::roundToInt<uint8>( kTexelMax - sink );
-                outListByte[byte + 1]      = MathUtil::roundToInt<uint8>( kTexelMax - raise );
-                outListByte[byte + 2]      = MathUtil::roundToInt<uint8>( kTexelMax - wet );
-                outListByte[byte + 3]      = MathUtil::roundToInt<uint8>( ripple );
-                byte += 4;
+                pByte[0]                   = MathUtil::roundToInt<uint8>( kTexelMax - sink );
+                pByte[1]                   = MathUtil::roundToInt<uint8>( kTexelMax - raise );
+                pByte[2]                   = MathUtil::roundToInt<uint8>( kTexelMax - wet );
+                pByte[3]                   = MathUtil::roundToInt<uint8>( ripple );
+                pByte += 4;
             }
         }
     }
