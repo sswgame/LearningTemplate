@@ -164,6 +164,8 @@ namespace sw
         optional<bool> findSoundPlaying( string_view event ) const;
         FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
         optional<float32> findSkyOpenness() const;
+        FUNCTION( Watch = "Weather.TintWarmth", Tooltip = "Red minus blue of the hour x weather tint named key (fog, ambient, gain); above 0 is warm, below 0 is cool" )
+        optional<float32> findTintWarmth( string_view tint ) const;
 
     protected:
         /**

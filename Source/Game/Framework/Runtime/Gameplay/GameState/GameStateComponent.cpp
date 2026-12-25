@@ -137,7 +137,7 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( GameStateComponent& state, GameObjectManager& manager )
             {
                 state._weatherMaterial.apply( state._weather );
-                state._weatherScene.apply( manager, state._weather );
+                state._weatherScene.apply( manager, state._weather, state._clock.getHour() );
             } );
         }
     }
@@ -266,5 +266,21 @@ namespace sw
         if ( pState == nullptr )
             return nullopt;
         return pState->getWeatherScene().getSkyOpenness();
+    }
+
+    optional<float32> GameStateComponent::findTintWarmth( string_view tint ) const
+    {
+        const GameStateComponent* const pState   = findOpenInOwnScene();
+        const WeatherCatalog* const     pCatalog = pState != nullptr ? pState->_weatherCatalog.findBound() : nullptr;
+        if ( pCatalog == nullptr )
+            return nullopt;
+        const WeatherColorKey color = WeatherSceneWriter::computeColor( *pCatalog, pState->_weather, pState->_clock.getHour() );
+        if ( tint == "fog" )
+            return color._fogTint._r - color._fogTint._b;
+        if ( tint == "ambient" )
+            return color._ambientTint._r - color._ambientTint._b;
+        if ( tint == "gain" )
+            return color._gain._x - color._gain._z;
+        return nullopt;
     }
 } // namespace sw

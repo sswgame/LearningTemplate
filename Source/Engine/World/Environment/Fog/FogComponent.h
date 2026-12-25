@@ -38,6 +38,8 @@ namespace sw
         void        setDensity( float32 density ) { _settings._density = density; }
         /** @brief 적은 밀도에 곱할 배율입니다(날씨 — 짙은 안개). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setDensityScale( float32 scale ) { _densityScale = scale > 0.0f ? scale : 0.0f; }
+        /** @brief 적은 안개색에 곱할 색조입니다(시간대 x 날씨 — 노을빛 · 폭풍의 잿빛). 선형으로 풀어 곱하고 저장하지 않습니다. 흰색이면 적은 색 그대로입니다. */
+        void setColorTint( const SRGBColor& tint ) { _colorTint = tint; }
         /** @brief 이 안개 속에서 AI 시야 거리에 곱할 배율입니다(날씨 — 모래폭풍). 저장하지 않습니다. 0 ~ 1 로 자릅니다. */
         void    setSightScale( float32 scale ) { _sightScale = scale < 0.0f ? 0.0f : ( scale > 1.0f ? 1.0f : scale ); }
         float32 getSightScale() const { return _sightScale; }
@@ -65,5 +67,8 @@ namespace sw
 
         PROPERTY( Transient )
         float32 _sightScale; ///< 날씨가 정하는 AI 시야 배율
+
+        PROPERTY( Transient )
+        SRGBColor _colorTint; ///< 시간대 x 날씨가 정하는 안개 색조(저장하지 않는다)
     };
 } // namespace sw

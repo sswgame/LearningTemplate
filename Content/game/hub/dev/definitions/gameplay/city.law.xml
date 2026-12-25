@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 도시 시연(maps/simulation/city_life)의 법. 추적 단계(level)가 출동의 심각도, lawmen 이 보내는 경찰 수다(definitions/gameplay/city.dispatch.xml). 수배는 시나리오 동안 식지 않게 길게 둔다. -->
+<LawCatalog currency="Dollar">
+	<Crime id="theft" bounty="50" wanted="1"/>
+	<Crime id="robbery" bounty="150" wanted="1"/>
+	<Region id="City" wantedCooldown="600" bountyPerJailDay="50" maxJailDays="7" bailScale="1.5"/>
+	<Pursuit name="patrol" level="1" lawmen="1"/>
+	<Pursuit name="manhunt" level="2" lawmen="3"/>
+</LawCatalog>

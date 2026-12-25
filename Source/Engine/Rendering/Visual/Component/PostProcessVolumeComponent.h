@@ -43,6 +43,11 @@ namespace sw
         const PostProcessOverrides& getOverrides() const { return _overrides; }
         /** @brief 값과 덮어쓰는 칸을 정합니다. */
         void setSettings( const PostProcessSettings& values, const PostProcessOverrides& overrides );
+        /**
+         * @brief 적은 색 보정에 곱할 실행 중 배율입니다(시간대 x 날씨). 게인 @p gain(rgb)은 `_colorGain`, @p saturation 은 `_saturation` 에 곱하고 저장하지 않습니다.
+         * @details 그 칸을 켜지 않은 볼륨은 섞을 때 그 칸을 쓰지 않으므로 바뀌지 않는다 — 색조를 받을 볼륨은 두 칸을 켜 둔다.
+         */
+        void setGradeScale( const float3& gain, float32 saturation );
 
         /**
          * @brief @p base(카메라 자신의 값) 위에 @p position 에 닿는 볼륨들을 우선순위 순으로 섞은 값입니다(`BlendVolumeComponent::blendAt`).
@@ -55,5 +60,9 @@ namespace sw
         PostProcessSettings _values{};
         PROPERTY( Category = "Post Process", DisplayName = "Overrides", Tooltip = "Which value fields this volume overrides" )
         PostProcessOverrides _overrides{};
+        PROPERTY( Transient )
+        float3 _gainScale{ 1.0f, 1.0f, 1.0f }; ///< 색 보정 게인의 실행 중 배율(저장하지 않는다)
+        PROPERTY( Transient )
+        float32 _saturationScale{ 1.0f }; ///< 채도의 실행 중 배율(저장하지 않는다)
     };
 } // namespace sw
