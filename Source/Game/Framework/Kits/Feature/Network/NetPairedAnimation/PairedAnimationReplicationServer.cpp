@@ -16,6 +16,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include <algorithm>
@@ -34,10 +36,10 @@ namespace sw
 
     } // namespace
 
-    string NetPairedAnimationMessage::formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime )
+    string NetPairedAnimationMessage::formatEventLine( uint32 sessionID, float32 anchorTime )
     {
         StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "[PairedAnimationNet] side=%# event=%# session=%# anchor=%#", pSide, pEvent, sessionID, anchorTime );
+        text.appendFormat( "{\"%#\":%#,\"%#\":%#}", PairedAnimationEventLineKey::kSession, sessionID, PairedAnimationEventLineKey::kAnchor, anchorTime );
         return string( text.c_str(), text.size() );
     }
 
@@ -190,7 +192,7 @@ namespace sw
         if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
             (void)_writer.send( *_pHost, NetSendTarget::all() ); // 연결이 없으면 보낼 곳이 없다. 늦게 들어온 쪽은 재생 중인 세션만 받는다
         ++_stats._endSentCount;
-        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
+        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( sessionID, 0.0f ).c_str() );
     }
 
     void PairedAnimationReplicationServer::removeEndedRefused( const PairedAnimationSystem* pSystem )
@@ -220,7 +222,7 @@ namespace sw
             }
             (void)_writer.send( *_pHost, NetSendTarget::all() ); // 연결이 없어도 기록한다 — 나중에 들어온 쪽은 늦은 참가로 받는다
             ++_stats._stateSentCount;
-            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", NetPairedAnimationMessage::formatEventLine( "server", "start", session.getID(), state._snapshot._anchorTime ).c_str() );
+            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", NetPairedAnimationMessage::formatEventLine( session.getID(), state._snapshot._anchorTime ).c_str() );
             _liveSession.add( session.getID() );
         }
     }
@@ -233,7 +235,7 @@ namespace sw
         PairedAnimationNetState state{};
         if ( tryMakeSessionState( *pSession, state ) == false || writeStateMessage( state ) == false )
             return false; // 처음에 복제한 세션이라 여기서 실패하지 않는다. 실패하면 오류는 남겼다
-        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
+        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( sessionID, state._snapshot._anchorTime ).c_str() );
         return true;
     }
 } // namespace sw
