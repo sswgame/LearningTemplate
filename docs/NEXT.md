@@ -81,6 +81,7 @@
 - w-accessors baaf1131088: 검토 중. 병합 때 `FormatRoundTripTestUtil.h` 두 줄을 `engine::getSubsystem<TypeRegistry>()` 로 바꾼다. 예외 표는 16줄 남음.
 - w-plugins 82156ad2a1a: 검토 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
 - w-arm64 32a0ac3f4ac: 검토 중. main 과 `Scripts/packaging/` 세 파일이 충돌한다(import 는 합집합, 상수는 둘 다). ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
+- 폴링 거절 보강(`w-hookpoll`, 머리 0f615e37732): 병합 대기. `sleep N` 만 따로 부르고 다음 호출에서 읽는 꼴, `bash -c` 안의 명령은 못 잡는다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
