@@ -64,6 +64,8 @@ namespace sw
         vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1)
         PROPERTY( Name = "excludes" )
         vector<hashed_string> _listExclude{}; ///< 하나라도 가졌으면 나오지 않는다
+        PROPERTY( Name = "tags" )
+        vector<hashed_string> _listTag{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Name = "maxRank", Min = 1 )
@@ -83,6 +85,28 @@ namespace sw
         void addStats( int32 rank, StatBlock& outStats ) const;
     };
 
+    /** @brief 태그 개수 효과 한 단계(`<Bonus count="2"><Stats melee="1"/></Bonus>`)입니다. */
+    REFLECT()
+    struct SW_GAME_API RunTagBonusDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32     _count{ 1 }; ///< 그 태그의 선택지를 이만큼 고르면 걸린다
+        StatBlock _stats{};    ///< `<Stats>`
+    };
+
+    /** @brief 태그 하나의 개수 효과(`<TagSet tag="bargain">`)입니다. 채운 단계가 모두 걸립니다(`CountTierUtil` — 장비 세트의 조각 수 효과와 같은 규칙). */
+    REFLECT()
+    struct SW_GAME_API RunTagSetDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string          _tag{};
+        vector<RunTagBonusDef> _listBonus{};
+    };
+
     /** @brief 죽음 뒤 대사 한 줄(`<Line text="..."/>`)입니다. */
     REFLECT()
     struct SW_GAME_API RunDialogueLine
@@ -95,7 +119,9 @@ namespace sw
 
     /**
      * @class RunUpgradeCatalog
-     * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/></RunUpgradeCatalog>` 를 읽습니다.
+     * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/>
+     *        <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>` 를 읽습니다.
+     * @details 선택지의 태그에 `<TagSet>` 이 없거나, 태그를 단 선택지보다 많은 개수를 적은 단계는 읽기 오류다(영영 걸리지 않는 효과).
      */
     class SW_GAME_API RunUpgradeCatalog : public GameCatalog<RunUpgradeDef, XMLCatalog<RunUpgradeCatalog>>
     {
@@ -114,6 +140,8 @@ namespace sw
         /** @brief @p deathCount 번째 죽음(1 부터)의 대사입니다. 대사가 없거나 죽은 적이 없으면 nullptr 입니다. */
         const RunDialogueLine* findDeathDialogue( int32 deathCount ) const;
         size_t                 getDeathDialogueCount() const { return _listDeathLine.size(); }
+        /** @brief 태그 개수 효과입니다(적은 순서). */
+        const vector<RunTagSetDef>& getTagSets() const { return _listTagSet; }
         /** @brief 선택지의 능력치 이름이 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
@@ -122,9 +150,13 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadUpgrade( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadLine( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadTagSet( const XMLNode& node, ValidationContext& context );
+        /** @brief 선택지의 태그와 `<TagSet>` 이 서로 맞는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). */
+        [[nodiscard]] bool validateTags( ValidationContext& context ) const;
 
     private:
         vector<RunDialogueLine> _listDeathLine;
+        vector<RunTagSetDef>    _listTagSet;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RunUpgradeCatalog );
@@ -166,8 +198,12 @@ namespace sw
         [[nodiscard]] bool refund( const RunUpgradeCatalog& catalog, int32& inoutGold );
         /** @brief 이 판에서 다시 나오지 않게 합니다. */
         void banish( const hashed_string& id );
-        /** @brief 고른 모든 선택지의 값을 더합니다. */
+        /** @brief 고른 모든 선택지의 값과 채운 태그 개수 효과를 더합니다. */
         void computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const;
+        /** @brief 태그 @p tag 를 단 고른 선택지 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
+        int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
+        /** @brief 채운 태그 개수 단계 수입니다(모든 태그의 합). */
+        int32 countTagBonuses( const RunUpgradeCatalog& catalog ) const;
         /** @brief 고른 난이도 조건의 열기 합입니다. */
         int32 computeHeat( const RunUpgradeCatalog& catalog ) const;
         void  clear();

@@ -182,6 +182,7 @@
 | 쓰는 이의 가방 찾기 | `InventoryComponent::findForUser` | Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h | 자기 오브젝트 · 조종자 · 폰을 차례로 뒤지는 도우미(차례가 갈린다). 지갑은 조종자가 먼저라 `WalletComponent::findForObject` 를 쓴다 |
 | 이름으로 고른 버튼이 이번 프레임에 눌렸나 | `PawnComponent::wasNamedButtonTriggered` | Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h | 폰 컴포넌트마다 버튼 번호를 찾아 `wasButtonTriggered` 에 넘기기 |
 | 카탈로그 루트의 자식 원소를 카탈로그 칸 · 목록 칸에 읽기 | 표 줄에 칸 포인터를 바로 적는다(`XMLCatalogElement`, 몸통 `GameDataXML::readInto`) | Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h | 원소마다 `TDef def; readDef( … ); addUnique( … )` 만 하는 읽기 함수 |
+| "N 개 이상 모으면 걸리는 효과" 단계(세트 조각 · 선택지 태그) | `CountTierUtil::forEachReached` · `findUnreachable`(채운 단계는 모두 걸린다. 같은 개수 둘은 `VectorUtil::containsBy`) | Game/Framework/Runtime/Base/GameData/CountTierUtil.h | 카탈로그마다 적은 `if ( 수 < 단계 ) continue;` 반복과 닿을 수 없는 개수 검사 |
 | 디렉터가 게임 기능 범위에 걸린 카탈로그를 쥐기 | `GameModeComponent::acquireBoundCatalog( BoundAssetRef<T>& )`(없으면 오류를 남기고 false) | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | `game::findSubsystem<const T>()` 널 검사와 오류 로그를 디렉터마다 적기 |
 | HUD 가 있을 때만 뷰모델 걸기 · 떼기 | `IHUDViewModelBinder::bindIfPresent` · `release` | Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h | 인터페이스를 찾아 널 검사 뒤 부르는 사본 |
 | 판에 넣은 명령을 걸음과 함께 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 판마다 `push_back` 뒤 `_step` 을 새기는 두 줄과 재생 루프 |

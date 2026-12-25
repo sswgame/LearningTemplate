@@ -18,9 +18,8 @@ namespace
   <Spell id="nova" name="Nova" kind="Nova" damage="1" mana="3" range="5"/>
   <Room id="hall" kind="Battle" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
   <Room id="throne" kind="Boss" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
-  <Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="10" mana="6" manaPerKill="1" gold="10" floors="2" columns="1" paths="1">
-    <Node kind="Battle"/>
-    <Floor index="-1" kind="Boss"/>
+  <Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="10" mana="6" manaPerKill="1" gold="10">
+    <Chapter floors="2" columns="1" paths="1"><Node kind="Battle"/><Floor index="-1" kind="Boss"/></Chapter>
   </Rogue>
 </ActionPlatformer>)";
 
@@ -171,16 +170,22 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenFacilityIsRejected )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.FacilityUpgradeDuplicate" );
     SW_EXPECT_LOG( "ActionPlatformer.FacilityUnknownUpgrade" );
     // 뒤의 셋은 갈림길에 적혔지만 무게가 0 이거나, 층이 지도 밖이거나, 나올 층이 보스로 고정된 방이다
-    for ( const utf8* pFacility : { R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="smith" room="Boss" upgrades="insight"/>)",
-                                    R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="seer" room="Boss" upgrades="vitality"/>)",
-                                    R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)",
-                                    R"(<Node kind="Shop" weight="0"/><Facility npc="smith" room="Shop" upgrades="vitality"/>)",
-                                    R"(<Node kind="Shop" minFloor="5"/><Facility npc="smith" room="Shop" upgrades="vitality"/>)",
-                                    R"(<Node kind="Shop" minFloor="1"/><Facility npc="smith" room="Shop" upgrades="vitality"/>)" } )
+    struct BrokenFacilityCase
+    {
+        const utf8* _pNode;
+        const utf8* _pFacility;
+    };
+    for ( const BrokenFacilityCase& broken : { BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="smith" room="Boss" upgrades="insight"/>)" },
+                                               BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="seer" room="Boss" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ R"(<Node kind="Shop" weight="0"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ R"(<Node kind="Shop" minFloor="5"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ R"(<Node kind="Shop" minFloor="1"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" } } )
     {
         sw::ActionPlatformerCatalog catalog;
         sw::string                  text = kRogueXML;
-        text.insert( text.find( "</Rogue>" ), pFacility );
+        text.insert( text.find( "</Rogue>" ), broken._pFacility );
+        text.insert( text.find( "</Chapter>" ), broken._pNode );
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
     }
 
@@ -191,6 +196,79 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenFacilityIsRejected )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
     SW_EXPECT_FALSE( catalog.findRogue( sw::hashed_string( "descent" ) )->validateFacilityUpgrades( upgrades ) );
+}
+
+/** @brief [ActionRogueRunTest] 챕터의 보스를 지나면 다음 챕터의 첫 갈림길에 서고, 마지막 챕터의 마지막 방에서 이긴다. 뽑을 축복이 없으면 고르기 없이 이어진다. 챕터 번호는 상태 바이트로 왕복하고 새 판은 첫 챕터다 */
+SW_TEST_CASE( ActionRogueRunTest, BossRoomLeadsToTheNextChapter )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::string                  text = kRogueXML;
+    text.insert( text.find( "</Rogue>" ), R"(<Chapter floors="2"><Node kind="Boss"/><Floor index="-1" kind="Battle"/></Chapter>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
+
+    sw::ActionRogueRun run;
+    run.initialize( def, upgrades, 1 );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    run.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) ); // 하나뿐인 축복
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomKind() );
+    SW_EXPECT_EQUAL( 0, run.getChapterIndex() );
+
+    // 축복이 바닥나 보스를 지나면 바로 다음 챕터의 갈림길이다
+    run.clearRoom( def, upgrades );
+    SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Path );
+    SW_EXPECT_EQUAL( 1, run.getChapterIndex() );
+    SW_EXPECT_FALSE( run.isInDungeon() );
+    SW_EXPECT_EQUAL( 1, run.getBuild().getRank( sw::hashed_string( "glass" ) ) );
+
+    sw::ActionRogueRun restored;
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_EQUAL( 1, restored.getChapterIndex() );
+
+    SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), restored.getRoomKind() );
+    restored.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
+    restored.clearRoom( def, upgrades );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::ActionRoguePhase::Won );
+
+    // 둘째 챕터에서 쓰러진 판의 다음 판은 첫 챕터부터다
+    run.fail( def, upgrades );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_EXPECT_EQUAL( 0, run.getChapterIndex() );
+}
+
+/** @brief [ActionRogueRunTest] 챕터가 없거나, 지도를 그을 수 없는 챕터거나, 진행 파일 이름이 될 수 없는 id 면 읽기 오류다. 진행 파일은 판마다 다르다 */
+SW_TEST_CASE( ActionRogueRunTest, BrokenChapterAndProgressNameAreRejected )
+{
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueNoChapter" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueChapterMap" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueFloorOutside" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueIDNotFileName" );
+    SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
+    const sw::string text = kRogueXML;
+    for ( const utf8* pRogue : { R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"/>)",
+                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter floors="3"><Node kind="Battle" minFloor="1"/></Chapter></Rogue>)",
+                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/><Floor index="2" kind="Boss"/></Chapter></Rogue>)",
+                                 R"(<Rogue id="Abyss" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter></Rogue>)" } )
+    {
+        sw::ActionPlatformerCatalog catalog;
+        sw::string                  broken = text;
+        broken.insert( broken.find( "</ActionPlatformer>" ), pRogue );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( broken, "ActionRogueRunTest" ) );
+    }
+
+    sw::ActionPlatformerCatalog catalog;
+    sw::string                  twoRogues = text;
+    twoRogues.insert( twoRogues.find( "</ActionPlatformer>" ), R"(<Rogue id="ascent" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter></Rogue>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( twoRogues, "ActionRogueRunTest" ) );
+    SW_EXPECT_TRUE( catalog.findRogue( sw::hashed_string( "descent" ) )->makeProgressFileName() == "rogue.descent.progress" );
+    SW_EXPECT_TRUE( catalog.findRogue( sw::hashed_string( "ascent" ) )->makeProgressFileName() == "rogue.ascent.progress" );
 }
 
 /** @brief [ActionRogueRunTest] 판마다 콤보 · 주문 조합이 달라지고, 마나는 모자라면 내지 않으며 쓰러뜨리면 되찾는다 */

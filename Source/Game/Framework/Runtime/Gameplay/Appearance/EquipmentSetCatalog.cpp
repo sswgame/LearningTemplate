@@ -8,6 +8,7 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -161,11 +162,9 @@ namespace sw
                     if ( hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
                 }
-                for ( const EquipmentSetBonusDef& bonus : def._listBonus )
-                {
-                    if ( bonus._pieces > static_cast<int32>( def._listPiece.size() ) )
-                        context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), bonus._pieces );
-                }
+                const EquipmentSetBonusDef* const pUnreachable = CountTierUtil::findUnreachable<&EquipmentSetBonusDef::_pieces>( def._listBonus, static_cast<int32>( def._listPiece.size() ) );
+                if ( pUnreachable != nullptr )
+                    context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), pUnreachable->_pieces );
                 (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
@@ -206,10 +205,8 @@ namespace sw
             if ( set._listBonus.empty() )
                 continue;
             const int32 wornCount = computeProgress( set._id, listSlot, bodyType )._equippedCount;
-            for ( const EquipmentSetBonusDef& bonus : set._listBonus )
+            CountTierUtil::forEachReached<&EquipmentSetBonusDef::_pieces>( set._listBonus, wornCount, [&]( const EquipmentSetBonusDef& bonus )
             {
-                if ( wornCount < bonus._pieces )
-                    continue;
                 StringBuilder<constant::buffer::kMax128> sourceName;
                 sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._pieces );
                 const hashed_string sourceID( sourceName.c_str() );
@@ -217,7 +214,7 @@ namespace sw
                 {
                     outListEffect.push_back( EquipmentWornEffect{ effect.key(), sourceID } );
                 }
-            }
+            } );
         }
     }
 
