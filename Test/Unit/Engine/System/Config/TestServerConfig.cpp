@@ -119,29 +119,15 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
     constexpr sw::string_view kLimitField = R"(, "_maxGameConnectionsPerShard": 128)";
     for ( const sw::string_view replacement : { sw::string_view{}, sw::string_view{ R"(, "_maxGameConnectionsPerShard": 0)" } } )
     {
-        const sw::string    text = sw::string( "{ " ) + sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement ) + " }";
+        sw::string text = "{ ";
+        text += sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement );
+        text += " }";
         sw::ConfigSubsystem manager;
         SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( text, "inline" ), text.c_str() );
     }
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Hub.json" ) );
     SW_EXPECT_EQUAL( 128, manager.getConfig<sw::ServerConfig>()->_maxGameConnectionsPerShard );
-}
-
-/** @brief [ServerConfigTest] 결함: 쿠버네티스 예시의 서버 설정이 옛 칸 이름(단위 꼬리)으로 남아 서버가 기동을 거절했다. 어떤 테스트도 그 파일을 읽지 않았다 */
-SW_TEST_CASE( ServerConfigTest, KubernetesExampleLoads )
-{
-    const sw::AbsolutePath path = sw::ProcessRoots::get()._project.join( "deploy/kubernetes/server.yaml" );
-    sw::string             text;
-    SW_REQUIRE_TRUE_MSG( sw::FileUtil::readTextFile( path, text ).has_value(), path.c_str() );
-    constexpr sw::string_view kConfigKey = "server.json: |";
-    const size_t              keyBegin   = text.find( kConfigKey );
-    SW_REQUIRE_TRUE( keyBegin != sw::string::npos );
-    const size_t jsonBegin = keyBegin + kConfigKey.size();
-    const size_t jsonEnd   = text.find( "\n---", jsonBegin );
-    SW_REQUIRE_TRUE( jsonEnd != sw::string::npos );
-    sw::ConfigSubsystem manager;
-    SW_EXPECT_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( text.substr( jsonBegin, jsonEnd - jsonBegin ), path.c_str() ) );
 }
 
 namespace

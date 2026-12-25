@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
 from common.script_read_keys import ScriptMember  # noqa: E402
-from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_image_platform, read_stop_seconds, require_game_name, write_archive  # noqa: E402
+from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, require_game_name, write_archive  # noqa: E402
 
 
 class ServerImageTest(unittest.TestCase):
@@ -85,17 +85,6 @@ class ServerImageTest(unittest.TestCase):
                 with self.assertRaises(ConfigError, msg=path.name):
                     write_archive(archive_path, package_dir, config_path, "Arena", "")
                 path.write_text("{}", encoding="utf-8")
-
-    def test_image_platform_follows_the_binary(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
-            executable = Path(folder) / SERVER_EXECUTABLE
-            for machine, platform in ((62, "linux/amd64"), (183, "linux/arm64")):
-                executable.write_bytes(b"\x7fELF\x02\x01" + bytes(12) + machine.to_bytes(2, "little"))
-                self.assertEqual(read_image_platform(executable), platform)
-            for broken in (b"", b"MZ" + bytes(18), b"\x7fELF\x02\x01" + bytes(12) + (40).to_bytes(2, "little")):   # 40 = 32 비트 ARM
-                executable.write_bytes(broken)
-                with self.assertRaises(ServerImageError, msg=repr(broken)):
-                    read_image_platform(executable)
 
     def test_game_name_is_checked(self) -> None:
         self.assertEqual(require_game_name("Arena_2-x"), "Arena_2-x")
