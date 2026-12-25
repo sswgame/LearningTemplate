@@ -594,7 +594,16 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5">
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
+ _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
+  <_arrEventSound>
+    <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>
+    <entry key="SpellCast">Sound</entry><entry key="Healed">Sound</entry><entry key="Revived">Sound</entry><entry key="NotEnoughMP">Sound</entry><entry key="NotEnoughInner">Sound</entry>
+    <entry key="CannotUse">Sound</entry><entry key="CastStarted">Sound</entry><entry key="LockBroken">Sound</entry><entry key="CastCancelled">Sound</entry><entry key="CastReleased">Sound</entry>
+    <entry key="ComboPoints">Sound</entry><entry key="ComboUsed">Sound</entry><entry key="ProficiencyGained">Sound</entry><entry key="Defeated">Sound</entry><entry key="FleeFailed">Sound</entry>
+    <entry key="Fled">Sound</entry><entry key="Parried">Sound</entry><entry key="Dodged">Sound</entry><entry key="Jumped">Sound</entry><entry key="CounterAttack">Sound</entry>
+    <entry key="WeaknessRevealed">Sound</entry><entry key="Broken">Sound</entry><entry key="Recovered">Sound</entry><entry key="Shot">Sound</entry><entry key="Ultimate">Sound</entry>
+  </_arrEventSound>
   <_storyRules>
     <_listCharacter>
       <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>

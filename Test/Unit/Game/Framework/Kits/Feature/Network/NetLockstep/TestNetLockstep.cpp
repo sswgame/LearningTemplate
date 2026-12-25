@@ -337,6 +337,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
 /** @brief [NetLockstepTest] 클라이언트의 판정이 서버와 갈리면 서버의 확정 상태를 받아 그 값으로 돌아온다 */
 SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
 {
+    SW_EXPECT_LOG( "Rollback.StateCorrected" );
     test::LoopbackCluster cluster( 31u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );

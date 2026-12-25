@@ -159,7 +159,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, SeatInputDrivesItsOwnPawnAndBodiesReach
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasBothBodies, &secondIndex, kWaitTickLimit ).has_value() );
     NetSimulationWorld* pSecondClient = harness.findClient( secondIndex );
     SW_REQUIRE_NOT_NULL( pSecondClient );
-    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::findObject( *pFirstClient, "CoopPawn1" ) != nullptr );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasBothBodies, &firstIndex, kWaitTickLimit ).has_value() ); // 먼저 온 클라이언트는 다음 스냅샷에 받는다
 
     const float3 secondStart = CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn1" );
     const float3 shownStart  = CoopPawnNetSimulationGame::getPosition( *pSecondClient, "CoopPawn0" );

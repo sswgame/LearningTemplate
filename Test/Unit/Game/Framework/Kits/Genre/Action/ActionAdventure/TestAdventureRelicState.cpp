@@ -329,6 +329,7 @@ SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
     SW_EXPECT_TRUE( regions.findClosedBarrier( outside, inside, flags ) == nullptr );
 
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                   "<Barrier id=\"b\" min=\"0,0\" max=\"1,1\" flag=\"adventureRelicTest.opened\"/></Region></AdventureRegionCatalog>",

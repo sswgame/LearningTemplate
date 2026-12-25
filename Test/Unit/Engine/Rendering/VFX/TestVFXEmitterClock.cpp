@@ -25,6 +25,7 @@ namespace
             pDef->_duration                = Duration::fromSeconds( 1.0 );
             pDef->_loopMode                = LoopMode::Loop;
             pDef->_spawnRate               = 30.0f;
+            pDef->_maxParticles            = 128; // 가장 오래 사는 입자 60 + 버스트 셋보다 크다
             pDef->_lifetimeMin             = Duration::fromSeconds( 1.0 );
             pDef->_lifetimeMax             = Duration::fromSeconds( 2.0 );
             VFXBurstDef burst;

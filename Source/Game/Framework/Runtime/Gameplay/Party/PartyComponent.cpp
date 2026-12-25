@@ -470,6 +470,16 @@ namespace sw
     void PartyComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
+        const GameObjectManager* const pManager = findManager();
+        for ( PartyMember& member : _listMember )
+        {
+            uint64 targetID = member._attackTarget.objectID();
+            io.objectID( targetID );
+            if ( io.isWriting() )
+                continue;
+            const GameObject* const pTarget = pManager != nullptr ? pManager->findGameObjectByID( targetID ) : nullptr;
+            member._attackTarget            = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{}; // 사라진 대상은 지목 없는 공격이다
+        }
         io.end();
     }
 } // namespace sw

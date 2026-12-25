@@ -55,7 +55,8 @@ namespace
             if ( _pipeline.load( AssetID{ string_view( "engine/pipeline/deferred_pipeline.xml" ) }, SerializeFormat::XML ) == false )
                 return false;
             _view._transientPool.setSize( 64, 64, 64, 64 );
-            _view._shadowMapResolution = _settings._shadowMapResolution;
+            _view._shadowMapResolution       = _settings._shadowMapResolution;
+            _view._skyCloudResolutionDivisor = 1; // 실제로는 하늘 적용이 정한다(`setSkyCloudResolutionDivisor`)
             return true;
         }
 

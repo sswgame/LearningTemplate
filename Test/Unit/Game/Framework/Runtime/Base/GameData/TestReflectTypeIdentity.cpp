@@ -58,9 +58,9 @@ namespace identity
 /** @brief [ReflectTypeIdentityTest] 별칭으로 가려진 형식은 표에 적은 정체로 벗겨진다 — `optional` 은 `expected<T, Absent>`, 멀티캐스트 델리게이트는 구독 출처 래퍼가 감싼 구현이다 */
 SW_TEST_CASE( ReflectTypeIdentityTest, AliasesResolveToTableTypes )
 {
-    static_assert( std::is_same_v<sw::optional<int32>, identity::expected<int32, identity::Absent>> );
-    static_assert( std::is_same_v<sw::MulticastDelegate<void()>, identity::SubscriptionSourceOf<identity::MulticastDelegateImpl<void()>>> );
-    static_assert( std::is_same_v<sw::string, identity::basic_string<char>> );
+    SW_EXPECT_TRUE( ( std::is_same_v<sw::optional<int32>, identity::expected<int32, identity::Absent>> ) );
+    SW_EXPECT_TRUE( ( std::is_same_v<sw::MulticastDelegate<void()>, identity::SubscriptionSourceOf<identity::MulticastDelegateImpl<void()>>> ) );
+    SW_EXPECT_TRUE( ( std::is_same_v<sw::string, identity::basic_string<char>> ) );
 }
 
 SW_TEST_FILE_END()

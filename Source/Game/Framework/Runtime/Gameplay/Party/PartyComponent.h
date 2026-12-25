@@ -107,8 +107,8 @@ namespace sw
         bool _bPosted{ false }; ///< `Wait` 명령에 갈 자리가 있다(`sendTo`)
         PROPERTY()
         float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
-        PROPERTY()
-        GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격
+        PROPERTY( Transient )
+        GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격. 실행 핸들이라 `PartyComponent::serializeState` 가 오브젝트 id 로 싣는다
         PROPERTY()
         vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
         PROPERTY()

@@ -100,6 +100,32 @@ SW_TEST_CASE( PartyComponentTest, OrdersCycleAndMembersRoundTrip )
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 }
 
+/** @brief [PartyComponentTest] 지목한 대상은 상태 바이트를 왕복하고, 읽을 때 사라진 대상은 지목 없는 공격이 된다 */
+SW_TEST_CASE( PartyComponentTest, AttackTargetRoundTripsByObjectID )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    GameObject* const      pFoe      = manager.createGameObject( hashed_string( "Foe" ) );
+    const GameObjectHandle foeHandle = pFoe->getHandle();
+    manager.mergePendingAdds();
+    pParty->orderAttack( foeHandle );
+
+    Archive written;
+    pParty->writeState( written );
+    pParty->orderFollow();
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( pParty->readState( reading ) );
+    SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_attackTarget == foeHandle );
+
+    manager.destroyGameObject( pFoe );
+    manager.mergePendingAdds();
+    Archive afterDestroy( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( pParty->readState( afterDestroy ) );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( manager.resolveGameObject( pParty->findMember( hashed_string( "a" ) )->_attackTarget ) == nullptr );
+}
+
 /** @brief [PartyComponentTest] 보내기 명령은 대기와 갈 자리를 남기고 다음 명령 바꾸기가 거둔다 */
 SW_TEST_CASE( PartyComponentTest, SendToPostsUntilTheNextCycle )
 {

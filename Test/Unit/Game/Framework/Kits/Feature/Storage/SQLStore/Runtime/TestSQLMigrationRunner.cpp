@@ -39,14 +39,14 @@ namespace
 
         void write( string_view fileName, string_view text ) const { SW_EXPECT_TRUE( FileUtil::writeFile( _diskFolder.join( fileName ), text ).has_value() ); }
 
-        /** @brief `<Migration _name="…" />` 를 이름마다 적은 목록 파일을 씁니다. */
+        /** @brief `<Migration name="…" />` 를 이름마다 적은 목록 파일을 씁니다. */
         void writeList( std::initializer_list<const utf8*> listName )
         {
             StringBuilder<constant::buffer::kMax1024> text;
             text.append( "<SQLMigrationList>" );
             for ( const utf8* pName : listName )
             {
-                text.appendFormat( "<Migration _name=\"%#\" _compatibility=\"Backward\" />", pName );
+                text.appendFormat( "<Migration name=\"%#\" compatibility=\"Backward\" />", pName );
             }
             text.append( "</SQLMigrationList>" );
             write( SQLMigrationRunner::kListFileName, text.view() );
@@ -420,26 +420,26 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
     fixture.write( SQLMigrationRunner::kListFileName, "<Other />" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList _extra=\"1\"><Migration _name=\"0000_a\" /></SQLMigrationList>" );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList extra=\"1\"><Migration name=\"0000_a\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Other _name=\"0000_a\" /></SQLMigrationList>" );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Other name=\"0000_a\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _more=\"x\" /></SQLMigrationList>" );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" more=\"x\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     // 호환성은 기본값이 없다 — 빠지거나 모르는 값이면 오류다.
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" /></SQLMigrationList>" );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
-    SW_EXPECT_TRUE( error.find( "_compatibility" ) != string::npos );
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _compatibility=\"Maybe\" /></SQLMigrationList>" );
+    SW_EXPECT_TRUE( error.find( "compatibility" ) != string::npos );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Maybe\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _compatibility=\"Backward\" _more=\"x\" /></SQLMigrationList>" );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Backward\" more=\"x\" /></SQLMigrationList>" );
     error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "first" } ); // 번호가 없는 이름

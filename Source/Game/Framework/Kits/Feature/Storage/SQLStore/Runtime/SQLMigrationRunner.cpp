@@ -39,7 +39,7 @@ namespace sw
 
         PROPERTY( Name = "_name", Required )
         string _stem{}; ///< `NNNN_이름`
-        PROPERTY( Name = "_compatibility", Required )
+        PROPERTY( Required )
         SQLMigrationCompatibility _compatibility{ SQLMigrationCompatibility::Backward };
     };
 
@@ -95,7 +95,7 @@ namespace sw
             }
 
             /**
-             * @brief 목록 파일(`<SQLMigrationList><Migration _name="NNNN_이름" _compatibility="Backward|Breaking" />…</SQLMigrationList>`)을 읽습니다.
+             * @brief 목록 파일(`<SQLMigrationList><Migration name="NNNN_이름" compatibility="Backward|Breaking" />…</SQLMigrationList>`)을 읽습니다.
              *        다른 요소 · 속성 · 빠진 호환성 · 빈 목록은 오류입니다.
              */
             [[nodiscard]] static expected<void> readList( string_view folder, vector<SQLMigrationListEntry>& outListEntry )
@@ -127,7 +127,7 @@ namespace sw
                         {
                             errorBuilder.appendFormat( ", %#", issue._message );
                         }
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration _name=\"NNNN_name\" _compatibility=\"Backward|Breaking\" /> elements", errorBuilder.view() } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration name=\"NNNN_name\" compatibility=\"Backward|Breaking\" /> elements", errorBuilder.view() } );
                     }
                     outListEntry.push_back( std::move( entry ) );
                 }

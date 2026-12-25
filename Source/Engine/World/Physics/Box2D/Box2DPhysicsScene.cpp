@@ -359,6 +359,9 @@ namespace sw
         }
         _worldID = b2CreateWorld( &worldDef );
         b2World_SetCustomFilterCallback( _worldID, &Box2DPhysicsScene::filterShapePair, this );
+        // 접촉 재사용(3.2 기본 5 cm)은 재질을 다시 읽지 않아, 서 있던 벨트가 돌아도 그 위의 상자가 옛 `tangentSpeed` 0 으로 남는다(`setBodySurfaceVelocity`).
+        // 바디별 스위치는 이미 있는 접촉에 닿지 않아 월드에서 끈다. 출처: https://github.com/erincatto/box2d/blob/v3.2.0/docs/release_notes_v320.md ("Contact recycling is on by default")
+        b2World_SetContactRecycleDistance( _worldID, 0.0f );
 
         b2BodyDef groundDef = b2DefaultBodyDef();
         groundDef.type      = b2_staticBody;
