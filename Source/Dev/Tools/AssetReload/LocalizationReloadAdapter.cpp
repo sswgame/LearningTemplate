@@ -48,7 +48,7 @@ namespace sw
                 LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>();
                 if ( pLocalization == nullptr )
                     return ReloadResult::NotTracked;
-                return pLocalization->reloadChangedFile( assetID.view() );
+                return pLocalization->reloadChangedFile( assetID );
             }
 
             /** @brief 로드한 프로젝트 개수입니다. */

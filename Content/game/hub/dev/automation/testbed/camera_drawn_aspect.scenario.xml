@@ -10,7 +10,11 @@
 	<WaitUntil watch="Camera.DrawnAspect" target="GameCamera" atLeast="0.1" timeoutFrames="60"/>
 	<ResizeWindow width="900" height="720"/>
 	<WaitUntil watch="Camera.DrawnAspect" target="GameCamera" near="1.25" tolerance="0.02" timeoutFrames="60"/>
+	<AdvanceSimulation frames="5"/> <!-- 닿은 값이 그대로 남는지 본다(프레임 경계) -->
+	<Expect watch="Camera.DrawnAspect" target="GameCamera" near="1.25" tolerance="0.02"/>
 	<ResizeWindow width="1600" height="900"/>
 	<WaitUntil watch="Camera.DrawnAspect" target="GameCamera" near="1.7778" tolerance="0.02" timeoutFrames="60"/>
+	<AdvanceSimulation frames="5"/> <!-- 닿은 값이 그대로 남는지 본다(프레임 경계) -->
+	<Expect watch="Camera.DrawnAspect" target="GameCamera" near="1.7778" tolerance="0.02"/>
 	<Pass/>
 </Scenario>

@@ -53,8 +53,6 @@ namespace sw
         [[nodiscard]] virtual bool registerModuleTypes( string_view moduleName ) = 0;
         /** @brief `registerModuleTypes` 의 짝입니다. 인스턴스를 부순 뒤 서비스를 떼기 전에 부른다(`ModuleInstanceUtil::destroyInstance`). */
         virtual void unregisterModuleTypes( string_view moduleName ) = 0;
-        /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다. 리로드가 없는 정적 링크는 할 일이 없다. */
-        virtual void markReloadGraphBroken( const utf8* pReason ) = 0;
         /** @brief 모듈 컴파일러입니다(동적 구성만 만든다). 에디터 모듈의 서비스 범위에 `IModuleCompiler` 로 건다. 없으면 nullptr 입니다. */
         virtual IModuleCompiler* findModuleCompiler() const = 0;
 

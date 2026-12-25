@@ -1,7 +1,9 @@
 /**
  * @file TestRenderPSOCacheShaderRelease.cpp
- * @brief 셰이더 핫 리로드가 그 셰이더를 쓰는 PSO 만 놓는가 — 패스 자원 · 다른 셰이더의 PSO 는 그대로다(`RenderPSOCache::releasePSOsUsingShader`).
+ * @brief 셰이더 핫 리로드가 그 셰이더를 쓰는 PSO 만 칸에서 빼는가 — 패스 자원 · 다른 셰이더의 PSO 는 그대로다(`RenderPSOCache::invalidatePSOsUsingShader`).
+ *        뺀 PSO 는 새 PSO 가 그 칸에 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 머티리얼 데이터의 구조가 바뀌었으면 되돌리지 않는다.
  * @details 디바이스는 가짜(`test::FakeRHIDevice`)이고 팩토리(`test::FakeRHIDevice`)가 파괴한 PSO 를 적는다. desc 는 레이아웃 없이 적는다(`registerDesc` — 리플렉션이 필요 없다).
+ *          마지막 케이스는 만드는 쪽(`FramePSOManager::createPassPSOs`)이 되돌리기를 부르는지 가짜 셰이더(`test::FakeShaderBytecodeScope`)로 패스 표를 돌려 본다.
  */
 #include "pch.h"
 
@@ -12,11 +14,20 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
@@ -71,14 +82,76 @@ namespace
             inOutListOrder.push_back( result._key._permutationHash );
         }
     }
+
+    /** @brief 머티리얼 구조 버퍼를 원소 @p elementBytes 바이트로 선언한 셰이더의 리플렉션입니다. */
+    ShaderReflectionData makeMaterialReflection( uint32 elementBytes )
+    {
+        const utf8* const    pMaterials = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
+        ShaderReflectionData reflection;
+        test::ShaderTestReflection::addResource( reflection, pMaterials, ShaderBindingKind::StructuredBuffer, 0, shaderslot::kMaterialBuffer, 1 );
+        ShaderVariableInfo roughness{};
+        roughness._name   = "_roughness";
+        roughness._scalar = ShaderScalarKind::Float;
+        roughness._size   = 4;
+        ShaderBufferInfo element{};
+        element._name      = pMaterials;
+        element._totalSize = elementBytes;
+        element._listVariable.push_back( roughness );
+        reflection._listStructuredElement.push_back( element );
+        return reflection;
+    }
+
+    /** @brief 그 셰이더의 바인딩 레이아웃입니다. */
+    ShaderBindingLayout makeMaterialLayout( uint32 elementBytes )
+    {
+        const ShaderReflectionData                            reflection = makeMaterialReflection( elementBytes );
+        vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+        listStage.push_back( { ShaderStage::Pixel, &reflection } );
+        return ShaderBindingLayout::make( listStage );
+    }
+
+    /** @brief 정점은 POSITION 입력을, 픽셀은 원소 `_elementBytes` 의 머티리얼 버퍼를 답하는 공급자입니다. 만든 뒤 바뀌지 않아 작업자가 함께 불러도 된다. */
+    class MaterialShaderProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        explicit MaterialShaderProvider( uint32 elementBytes )
+            : _elementBytes{ elementBytes }
+        {
+        }
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
+        {
+            // 작은 끝 단어: 매직 0x07230203 · 판 1.0 · 생성기 0 · id 상한 1 · 스키마 0(명령 없음).
+            ShaderCompileResult result;
+            result._bytecode = { 0x03, 0x02, 0x23, 0x07, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc ) const override
+        {
+            shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
+            if ( desc._stage == ShaderStage::Pixel )
+            {
+                *pReflection = makeMaterialReflection( _elementBytes );
+                return pReflection;
+            }
+            ShaderVertexInputInfo input{};
+            input._semantic = "POSITION";
+            pReflection->_listVertexInput.push_back( input );
+            return pReflection;
+        }
+
+    private:
+        uint32 _elementBytes;
+    };
 } // namespace
 
 /**
- * @brief [RenderPSOCacheShaderReleaseTest] 바뀐 셰이더의 PSO 만 파괴하고, 패스 PSO 를 놓으면 그 패스에서 나온 머티리얼 변형도 놓는다
- * @details 변이: 빈 경로를 일치로 보면(컴퓨트 desc 의 빈 정점 경로) 첫 놓기에서 엔진 PSO 둘이 함께 사라져 첫 단언 묶음이 진다.
- *          패스 PSO 를 놓을 때 변형을 남기면 변형 PSO(4)가 파괴되지 않아 둘째 묶음이 진다.
+ * @brief [RenderPSOCacheShaderReleaseTest] 바뀐 셰이더의 PSO 만 칸에서 빼 맡아 두고, 새 PSO 가 그 칸에 들어올 때 옛 PSO 를 놓는다. 그 위에 맡아 둔 변형은 새 패스 PSO 의 키로 옮겨 가 변형 생성이 지면 되돌아온다
+ * @details 변이: 빈 경로를 일치로 보면(컴퓨트 desc 의 빈 정점 경로) 첫 빼기에서 엔진 PSO 둘이 함께 사라져 첫 단언 묶음이 진다.
+ *          뺄 때 바로 놓으면(예전) 새 PSO 를 넣기 전의 파괴 목록이 비지 않아 진다. 패스 PSO 를 바꿀 때 변형까지 놓으면(예전) 변형 PSO(4)가 파괴 목록에 들고, 옛 키에 남겨 두면 새 키의 실패가 되돌아오지 못해 마지막 묶음이 진다.
  */
-SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShader )
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedShader )
 {
     test::FakeRHIDevice device;
 
@@ -99,13 +172,13 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     cache.setPipelineComputePSO( &device, computePassName, makePSO( kBlurPSO ), ComputeShaderBindings{} );
     // 머티리얼 변형: 만든 것(4 — 그림자 셰이더) · 실패한 것 · 만드는 중인 것.
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
-    cache.setMaterialPSO( makeVariantKey( 100 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
-    cache.setMaterialPSO( makeVariantKey( 101 ), RenderPSOCache::MaterialPSOEntry::makeFailed() );
-    cache.setMaterialPSO( makeVariantKey( 102 ), RenderPSOCache::MaterialPSOEntry::makeBuilding() );
+    cache.setMaterialPSO( &device, makeVariantKey( 100 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
+    cache.setMaterialPSO( &device, makeVariantKey( 101 ), RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) );
+    cache.setMaterialPSO( &device, makeVariantKey( 102 ), RenderPSOCache::MaterialPSOEntry::makeBuilding() );
 
-    // 컴퓨트 셰이더 하나 — 그 PSO 만 놓고, 실패한 변형 · 만드는 중인 변형은 다시 만들게 지운다. 패스 PSO · 만든 변형은 그대로다.
-    SW_EXPECT_EQUAL( 1u, cache.releasePSOsUsingShader( &device, "engine:shaders/blur_cs.hlsl" ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kBlurPSO } );
+    // 컴퓨트 셰이더 하나 — 그 PSO 만 칸에서 빼고(아직 놓지 않는다), 실패한 변형 · 만드는 중인 변형은 다시 만들게 지운다. 패스 PSO · 만든 변형은 그대로다.
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine:shaders/blur_cs.hlsl" ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
     ComputePipeline found{};
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computePassName, found ) );
     SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
@@ -113,23 +186,43 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( makeVariantKey( 100 ) )._pso );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 101 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 102 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
+    // 새 컴퓨트 PSO 가 그 칸에 들어오면 맡아 둔 옛 PSO 를 놓는다 — 그 뒤에는 되돌릴 것이 없다.
+    const RHIPipelineStateHandle kNewBlurPSO{ 5 };
+    cache.setPipelineComputePSO( &device, computePassName, makePSO( kNewBlurPSO ), ComputeShaderBindings{} );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kBlurPSO } );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restorePipelineComputePSO( computePassName, nullptr ) );
+    SW_REQUIRE_TRUE( cache.findPipelineComputePSO( computePassName, found ) );
+    SW_EXPECT_EQUAL( kNewBlurPSO, found._pso );
 
-    // 포워드 셰이더 — 그 패스 PSO 를 놓고, 변형 키에 패스 PSO 핸들이 들어 있으니 만든 변형도 놓는다. 그림자 패스 PSO 는 그대로다.
+    // 포워드 셰이더 — 그 패스 PSO 를 빼고, 변형 키에 패스 PSO 핸들이 들어 있으니 그 위의 만든 변형도 뺀다. 그림자 패스 PSO 는 그대로다.
     device._listDestroyedPipelineState.clear();
-    SW_EXPECT_EQUAL( 2u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kForwardPSO ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kVariantPSO ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 100 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     RHIPipelineStateDesc desc{};
+    SW_EXPECT_TRUE( cache.findDesc( kForwardPSO, desc ) ); // 맡아 둔 PSO 의 서술은 되돌릴 때까지 남는다
+    // 새 포워드 패스 PSO 가 들어오면 옛 패스 PSO 를 놓고 서술도 지운다. 그 위에 맡아 둔 변형은 아직 새 변형이 없어 놓지 않는다.
+    const RHIPipelineStateHandle kNewForwardPSO{ 6 };
+    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kNewForwardPSO ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kForwardPSO } );
+    SW_EXPECT_EQUAL( kNewForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_FALSE( cache.findDesc( kForwardPSO, desc ) );
+    SW_EXPECT_TRUE( cache.findDesc( kVariantPSO, desc ) );
     SW_EXPECT_TRUE( cache.findDesc( kShadowPSO, desc ) );
+    // 패스 PSO 는 섰는데 그 위의 변형 생성이 졌다 — 새 패스 PSO 의 키로 옛 변형이 되돌아온다.
+    MaterialPSOKey newVariantKey = makeVariantKey( 100 );
+    newVariantKey._passPSO       = kNewForwardPSO;
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( newVariantKey ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, newVariantKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( newVariantKey )._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kForwardPSO } );
 }
 
 /**
- * @brief [RenderPSOCacheShaderReleaseTest] 파이프라인 그래픽스 패스 PSO 는 패스 이름이 열쇠다 — 같은 종류의 두 패스가 PSO 를 따로 가지고, 셰이더를 놓으면 그 패스 PSO 와 그 위의 변형만 놓는다
- * @details 변이: 패스 PSO 를 놓을 때 변형을 남기면 변형(23)이 파괴 목록에 없어 진다. 열쇠가 종류면 둘째 이름이 첫째를 덮어 21 이 첫 파괴 목록에 들어 진다.
+ * @brief [RenderPSOCacheShaderReleaseTest] 파이프라인 그래픽스 패스 PSO 는 패스 이름이 열쇠다 — 같은 종류의 두 패스가 PSO 를 따로 가지고, 셰이더가 바뀌면 그 패스 PSO 와 그 위의 변형만 뺀다. 새 패스 PSO 가 서면 변형은 그 키로 옮겨 가고, 새 변형이 설 때 놓인다
+ * @details 변이: 패스 PSO 를 바꿀 때 변형까지 놓으면(예전) 변형(23)이 새 변형보다 먼저 파괴 목록에 들어 진다. 옛 키에 남겨 두면 새 변형이 서도 놓이지 않아 마지막 단언이 진다. 열쇠가 종류면 둘째 이름이 첫째를 덮어 21 이 첫 파괴 목록에 들어 진다.
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassName )
 {
@@ -157,13 +250,22 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     variantKey._passPSO         = kLocalPSO;
     variantKey._permutationHash = 7;
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
-    cache.setMaterialPSO( variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
-    SW_EXPECT_EQUAL( 2u, cache.releasePSOsUsingShader( &device, "shaders/local_shadow.hlsl" ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kLocalPSO ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kVariantPSO ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( device._listDestroyedPipelineState, kCascadePSO ) );
+    cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/local_shadow.hlsl" ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() ); // 새 PSO 가 올 때까지 맡아 둔다
     SW_EXPECT_FALSE( cache.findPipelinePassPSO( localName, found ) );
     SW_EXPECT_TRUE( cache.findPipelinePassPSO( cascadeName, found ) );
+    const RHIPipelineStateHandle kNewLocalPSO{ 24 };
+    cache.setPipelinePassPSO( &device, localName, makePSO( kNewLocalPSO ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kLocalPSO } );
+    SW_REQUIRE_TRUE( cache.findPipelinePassPSO( localName, found ) );
+    SW_EXPECT_EQUAL( kNewLocalPSO, found );
+    const RHIPipelineStateHandle kNewVariantPSO{ 25 };
+    variantKey._passPSO = kNewLocalPSO;
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
+    cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewVariantPSO ) ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kLocalPSO, kVariantPSO } ) );
+    SW_EXPECT_EQUAL( kNewVariantPSO, cache.findMaterialPSO( variantKey )._pso );
 }
 
 /**
@@ -227,9 +329,9 @@ SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLooku
 {
     const RHIPipelineStateHandle kReadyPSO{ 9 };
     RenderPSOCache               cache;
-    cache.setMaterialPSO( makeVariantKey( 3 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kReadyPSO ) ) );
+    cache.setMaterialPSO( nullptr, makeVariantKey( 3 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kReadyPSO ) ) ); // 놓을 것이 없어 장치가 필요 없다
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
-    cache.setMaterialPSO( makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::makeFailed() );
+    cache.setMaterialPSO( nullptr, makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) );
 
     const RenderPSOCache::MaterialPSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, absent._pso );
@@ -257,7 +359,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
     cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), Priority::High, TaskExecutionThread::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
     SW_EXPECT_EQUAL( 1u, cache.getPendingMaterialPSOBuilds() );
-    SW_EXPECT_EQUAL( 0u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
+    SW_EXPECT_EQUAL( 0u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
     SW_EXPECT_EQUAL( 0u, cache.getPendingMaterialPSOBuilds() );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
@@ -297,6 +399,314 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
     }
     SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
     SW_EXPECT_TRUE( listOrder == listExpected );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 리로드 뒤에 새 PSO 를 만들지 못한 칸은 맡아 둔 옛 PSO 를 되돌려 받는다 — 엔진 · 파이프라인 패스 · 출력 · 코드 · 컴퓨트 표 모두
+ * @details 변이: 뺄 때 바로 놓으면(예전) 되돌릴 것이 없어 첫 묶음이 지고 파괴 목록도 비지 않는다. 되돌린 뒤 맡아 둔 것을 남기면 같은 칸의 둘째 되돌리기가 0 이 아니어서 진다.
+ *          되돌린 PSO 의 서술을 지우면 다음 리로드가 그 PSO 를 찾지 못해 마지막 묶음이 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuildFails )
+{
+    test::FakeRHIDevice device;
+
+    const RHIPipelineStateHandle kEnginePSO{ 31 };
+    const RHIPipelineStateHandle kPassPSO{ 32 };
+    const RHIPipelineStateHandle kOutputPSO{ 33 };
+    const RHIPipelineStateHandle kGlobalPSO{ 34 };
+    const RHIPipelineStateHandle kComputePSO{ 35 };
+    constexpr uint64             kGlobalDescHash = 0x474C'4F42ull; // 서술체 지문 하나(값은 무엇이든 같은 키)
+    const hashed_string          passName{ "Lighting" };
+    const hashed_string          computeName{ "Blur" };
+    RHIPipelineStateDesc         computeDesc{};
+    computeDesc._computeShaderPath = "shaders/edited.hlsl";
+
+    RenderPSOCache cache;
+    for ( const RHIPipelineStateHandle pso : { kEnginePSO, kPassPSO, kOutputPSO, kGlobalPSO } )
+    {
+        cache.registerDesc( pso, makeGraphicsDesc( "shaders/edited.hlsl" ) );
+    }
+    cache.registerDesc( kComputePSO, computeDesc );
+    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kEnginePSO ) );
+    cache.setPipelinePassPSO( &device, passName, makePSO( kPassPSO ) );
+    cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kOutputPSO ) );
+    cache.setGlobalPSO( &device, kGlobalDescHash, makePSO( kGlobalPSO ) );
+    cache.setPipelineComputePSO( &device, computeName, makePSO( kComputePSO ), ComputeShaderBindings{} );
+
+    // 리로드: 다섯 칸이 모두 비고 아무것도 놓이지 않는다.
+    SW_EXPECT_EQUAL( 5u, cache.invalidatePSOsUsingShader( "shaders/edited.hlsl" ) );
+    RHIPipelineStateHandle found{ 0 };
+    ComputePipeline        foundCompute{};
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_FALSE( cache.findPipelinePassPSO( passName, found ) );
+    SW_EXPECT_FALSE( cache.findOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, found ) );
+    SW_EXPECT_FALSE( cache.findGlobalPSO( kGlobalDescHash, found ) );
+    SW_EXPECT_FALSE( cache.findPipelineComputePSO( computeName, foundCompute ) );
+
+    // 새 PSO 를 만들지 못했다 — 칸마다 옛 PSO 를 되돌려 받고, 같은 칸을 다시 되돌리면 0 이다.
+    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( RenderPassKind::Shadow, nullptr ) );
+    SW_EXPECT_EQUAL( kPassPSO, cache.restorePipelinePassPSO( passName, nullptr ) );
+    SW_EXPECT_EQUAL( kOutputPSO, cache.restoreOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, nullptr ) );
+    SW_EXPECT_EQUAL( kGlobalPSO, cache.restoreGlobalPSO( kGlobalDescHash, nullptr ) );
+    SW_EXPECT_EQUAL( kComputePSO, cache.restorePipelineComputePSO( computeName, nullptr ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( RenderPassKind::Shadow, nullptr ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreGlobalPSO( kGlobalDescHash, nullptr ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, nullptr ) ); // 다른 포맷의 칸에는 맡아 둔 것이 없다
+    SW_EXPECT_EQUAL( kEnginePSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_REQUIRE_TRUE( cache.findPipelinePassPSO( passName, found ) );
+    SW_EXPECT_EQUAL( kPassPSO, found );
+    SW_REQUIRE_TRUE( cache.findOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, found ) );
+    SW_EXPECT_EQUAL( kOutputPSO, found );
+    SW_REQUIRE_TRUE( cache.findGlobalPSO( kGlobalDescHash, found ) );
+    SW_EXPECT_EQUAL( kGlobalPSO, found );
+    SW_REQUIRE_TRUE( cache.findPipelineComputePSO( computeName, foundCompute ) );
+    SW_EXPECT_EQUAL( kComputePSO, foundCompute._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+
+    // 고친 셰이더의 다음 리로드: 되돌린 PSO 를 다시 빼고, 이번에는 새 PSO 가 들어와 옛것을 놓는다.
+    const RHIPipelineStateHandle kNewEnginePSO{ 36 };
+    SW_EXPECT_EQUAL( 5u, cache.invalidatePSOsUsingShader( "shaders/edited.hlsl" ) );
+    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kNewEnginePSO ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kEnginePSO } );
+    SW_EXPECT_EQUAL( kNewEnginePSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 리로드 뒤에 새 변형을 만들지 못하면 맡아 둔 옛 변형으로 계속 그리고, 만들면 옛 변형을 놓는다. 맡아 둔 것이 없는 실패는 `Failed` 다
+ * @details 변이: 실패를 그대로 적으면(예전) 첫 묶음의 상태가 `Failed` 라 진다. 새 변형을 넣을 때 맡아 둔 것을 놓지 않으면 둘째 묶음의 파괴 목록이 비어 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenRebuildFails )
+{
+    test::FakeRHIDevice device;
+
+    const RHIPipelineStateHandle kPassPSO{ 41 };
+    const RHIPipelineStateHandle kVariantPSO{ 42 };
+    const RHIPipelineStateHandle kNewVariantPSO{ 43 };
+    MaterialPSOKey               variantKey{};
+    variantKey._passPSO         = kPassPSO;
+    variantKey._permutationHash = 7;
+    MaterialPSOKey otherKey     = variantKey;
+    otherKey._permutationHash   = 8;
+
+    RenderPSOCache cache;
+    cache.registerDesc( kPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
+    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kPassPSO ) );
+    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
+
+    // 머티리얼 셰이더만 바뀌었다 — 패스 PSO 는 그대로이고 변형만 빠진다.
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( kPassPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( variantKey )._state == RenderPSOCache::MaterialPSOState::Absent );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( variantKey )._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    // 맡아 둔 것이 없는 키의 실패는 그대로 실패다.
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, otherKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Failed );
+
+    // 고친 셰이더의 다음 리로드: 새 변형이 들어오면 옛 변형을 놓는다.
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewVariantPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kVariantPSO } );
+    SW_EXPECT_EQUAL( kNewVariantPSO, cache.findMaterialPSO( variantKey )._pso );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 패스 셰이더가 바뀌어도 다른 패스 위의 변형은 그대로다 — 다시 만드는 것은 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 변형뿐이다
+ * @details 변이: 패스 PSO 를 하나라도 빼면 변형을 모두 빼던 옛 규칙이면 다른 패스의 변형(63)이 `Absent` 라 진다. 뺀 패스 위의 변형(64)을 남기면 둘째 단언이 진다.
+ *          되돌린 패스 PSO 위의 변형은 그 키로 되돌려 받는다 — 패스를 되돌릴 때 그 위의 맡아 둔 변형을 놓으면 마지막 묶음이 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsVariantsOfUnaffectedPasses )
+{
+    test::FakeRHIDevice device;
+
+    const RHIPipelineStateHandle kEditedPassPSO{ 61 };
+    const RHIPipelineStateHandle kOtherPassPSO{ 62 };
+    const RHIPipelineStateHandle kOtherVariantPSO{ 63 };
+    const RHIPipelineStateHandle kEditedVariantPSO{ 64 };
+    const hashed_string          editedName{ "ForwardOpaque" };
+    const hashed_string          otherName{ "Shadow" };
+    MaterialPSOKey               otherKey{};
+    otherKey._passPSO         = kOtherPassPSO;
+    otherKey._permutationHash = 1;
+    MaterialPSOKey editedKey{};
+    editedKey._passPSO         = kEditedPassPSO;
+    editedKey._permutationHash = 1;
+
+    RenderPSOCache cache;
+    cache.registerDesc( kEditedPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
+    cache.setPipelinePassPSO( &device, editedName, makePSO( kEditedPassPSO ) );
+    cache.registerDesc( kOtherPassPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
+    cache.setPipelinePassPSO( &device, otherName, makePSO( kOtherPassPSO ) );
+    cache.registerDesc( kOtherVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
+    cache.setMaterialPSO( &device, otherKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kOtherVariantPSO ) ) );
+    cache.registerDesc( kEditedVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
+    cache.setMaterialPSO( &device, editedKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kEditedVariantPSO ) ) );
+
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
+    SW_EXPECT_EQUAL( kOtherVariantPSO, cache.findMaterialPSO( otherKey )._pso );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( editedKey )._state == RenderPSOCache::MaterialPSOState::Absent );
+
+    // 패스 PSO 를 다시 만들지 못해 되돌렸다 — 그 위의 변형도 같은 키로 되돌려 받는다.
+    SW_EXPECT_EQUAL( kEditedPassPSO, cache.restorePipelinePassPSO( editedName, nullptr ) );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( editedKey ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, editedKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_EQUAL( kEditedVariantPSO, cache.findMaterialPSO( editedKey )._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 빌더가 리로드 뒤의 변형을 만들지 못하면 합칠 때 맡아 둔 옛 변형을 되돌리고 그 사실을 알린다
+ * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다. 변이: 합치는 쪽이 실패를 그대로 적으면(예전) 상태가 `Failed` 이고 알림 id 가 달라 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviousVariant )
+{
+    SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+    SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantKept" );
+    test::FakeRHIDevice device;
+
+    const RHIPipelineStateHandle kVariantPSO{ 72 };
+    RenderPSOCache               cache;
+    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.setMaterialPSO( &device, makeVariantKey( 7 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
+    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/toon.hlsl" ), Priority::High, TaskExecutionThread::CallingThread );
+    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    const RenderPSOCache::MaterialPSOLookup kept = cache.findMaterialPSO( makeVariantKey( 7 ) );
+    SW_EXPECT_TRUE( kept._state == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_EQUAL( kVariantPSO, kept._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 머티리얼 데이터의 구조가 바뀐 셰이더가 PSO 생성에서 지면 옛 PSO 로 되돌리지 않고 맡아 둔다. 구조가 같거나 새 레이아웃을 모르면 되돌린다
+ * @details 변이: 레이아웃을 견주지 않으면(예전) 첫 되돌리기가 옛 PSO 를 돌려줘 진다. 어긋난 PSO 를 그 자리에서 놓으면 구조를 되돌린 뒤의 되돌리기가 0 이라 진다.
+ *          빈 레이아웃(리플렉션 실패)을 구조 변경으로 보면 코드 PSO 단언이 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsPreviousAsideWhenMaterialStructChanges )
+{
+    SW_EXPECT_LOG( "RenderPSOCache.PreviousPSOLayoutChanged" );
+    test::FakeRHIDevice device;
+
+    const RHIPipelineStateHandle kEnginePSO{ 81 };
+    const RHIPipelineStateHandle kGlobalPSO{ 82 };
+    constexpr uint64             kGlobalDescHash = 0x474C'4F42ull; // 서술체 지문 하나(값은 무엇이든 같은 키)
+    const ShaderBindingLayout    oldLayout       = makeMaterialLayout( 16 );
+    const ShaderBindingLayout    sameLayout      = makeMaterialLayout( 16 );
+    const ShaderBindingLayout    changedLayout   = makeMaterialLayout( 32 );
+    const ShaderBindingLayout    emptyLayout{};
+
+    RenderPSOCache cache;
+    cache.linkLayout( kEnginePSO, oldLayout, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kEnginePSO ) );
+    cache.linkLayout( kGlobalPSO, oldLayout, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.setGlobalPSO( &device, kGlobalDescHash, makePSO( kGlobalPSO ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &changedLayout ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
+    SW_EXPECT_EQUAL( kGlobalPSO, cache.restoreGlobalPSO( kGlobalDescHash, &emptyLayout ) );
+
+    // 구조를 되돌린 다음 리로드에서도 PSO 생성이 졌다 — 맡아 둔 옛 PSO 를 다시 쓸 수 있다.
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &sameLayout ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 셰이더는 컴파일됐는데 PSO 생성이 진 변형은 새 레이아웃이 합치는 쪽까지 와, 머티리얼 구조가 바뀐 변형은 `Failed`, 그대로인 변형은 옛 PSO 다
+ * @details 변이: 빌더가 진 결과의 레이아웃을 비우면(예전) 구조가 바뀐 변형도 옛 PSO 로 되돌아와 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewMaterialStruct )
+{
+    SW_EXPECT_LOG( "RenderPSOCache.PreviousPSOLayoutChanged" );
+    SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantFailed" );
+    SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantKept" );
+    constexpr uint32    kNewElementBytes = 32;
+    test::FakeRHIDevice device;
+    device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
+    device._bFailPipelineState = SW_TRUE;
+    const test::FakeShaderBytecodeScope shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };
+
+    const RHIPipelineStateHandle kSamePSO{ 91 };
+    const RHIPipelineStateHandle kChangedPSO{ 92 };
+    const ShaderBindingLayout    sameLayout    = makeMaterialLayout( kNewElementBytes );
+    const ShaderBindingLayout    changedLayout = makeMaterialLayout( 16 );
+    RHIPipelineStateDesc         desc          = makeGraphicsDesc( "engine/shaders/toon.hlsl" );
+    desc._numRenderTargets                     = 1;
+
+    RenderPSOCache cache;
+    cache.linkLayout( kSamePSO, sameLayout, desc );
+    cache.setMaterialPSO( &device, makeVariantKey( 1 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kSamePSO ) ) );
+    cache.linkLayout( kChangedPSO, changedLayout, desc );
+    cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kChangedPSO ) ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "engine/shaders/toon.hlsl" ) );
+
+    for ( const uint64 permutationHash : { uint64{ 1 }, uint64{ 2 } } )
+    {
+        SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( permutationHash ) ) );
+        cache.requestMaterialPSO( &device, makeVariantKey( permutationHash ), RHIPipelineStateDesc{ desc }, Priority::High, TaskExecutionThread::CallingThread );
+    }
+    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    SW_EXPECT_EQUAL( kSamePSO, cache.findMaterialPSO( makeVariantKey( 1 ) )._pso );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 2 ) )._state == RenderPSOCache::MaterialPSOState::Failed );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+
+    // 다음 리로드: 되돌리지 않은 변형의 `Failed` 도 지워져 다시 시작할 수 있고, 새 변형이 서면 맡아 둔 옛 PSO 를 놓는다.
+    const RHIPipelineStateHandle kNewPSO{ 93 };
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine/shaders/toon.hlsl" ) );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kChangedPSO } );
+}
+
+/**
+ * @brief [FramePSOManagerShaderReloadTest] 셰이더 리로드 뒤에 PSO 생성이 져도 출력 패스가 멈추지 않고 리로드 앞의 PSO 로 계속 낸다. 다음 리로드가 만들면 옛 PSO 를 놓는다
+ * @details 가짜 장치의 생성 실패(`_bFailPipelineState`)는 셰이더는 컴파일됐는데 PSO 를 만들지 못한 경우다(정점 입력 · 스테이지 연결 · GL 링크).
+ *          변이: 뺀 PSO 를 바로 놓거나(예전) 만들지 못한 칸을 되돌리지 않으면 출력 PSO 가 없어 `reportFatalError` 로 멈춘다.
+ */
+SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutputPSO )
+{
+    SW_EXPECT_LOG( "FramePSOManager.PassPSOKeptPrevious" );
+    test::FakeRHIDevice device;
+    RHICapabilities     startup  = device.getCapabilities();
+    startup._bGeometryStage      = SW_TRUE; // 표의 선택 스테이지 패스가 앞단에서 거절되지 않게(그리지 않는 장치다)
+    startup._bTessellationStages = SW_TRUE;
+    device.bindResourceFront( RHIBackend::Vulkan, startup );
+    IRHIDevice*                         pDevice = &device;
+    RenderPipelineAsset                 pipeline;
+    GPUScene                            gpuScene;
+    RenderFrameSettings                 settings{};
+    FramePSOManager                     psoManager{ pDevice, pipeline, gpuScene, settings };
+    const test::FakeShaderBytecodeScope shaders;
+    psoManager.createPassPSOs();
+
+    const RHIFormat              targetFormat = device.getUITargetFormat();
+    const RHIPipelineStateHandle presentPSO   = psoManager.findOutputPSO( RenderPassKind::Present, targetFormat );
+    RHIPipelineStateDesc         presentDesc{};
+    SW_REQUIRE_TRUE( psoManager.getCache().findDesc( presentPSO, presentDesc ) );
+    const string shaderPath = presentDesc._vertexShaderPath;
+
+    // 리로드: 그 셰이더의 PSO 를 빼고 다시 만드는데 생성이 진다 — 예전에는 출력 PSO 가 없어 여기서 멈췄다.
+    device._listDestroyedPipelineState.clear();
+    device._bFailPipelineState = SW_TRUE;
+    psoManager.onShaderRecompiled( shaderPath );
+    psoManager.createPassPSOs();
+    SW_EXPECT_EQUAL( presentPSO, psoManager.findOutputPSO( RenderPassKind::Present, targetFormat ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+
+    // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다.
+    device._bFailPipelineState = SW_FALSE;
+    psoManager.onShaderRecompiled( shaderPath );
+    psoManager.createPassPSOs();
+    const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( RenderPassKind::Present, targetFormat );
+    SW_EXPECT_TRUE( rebuiltPSO != presentPSO );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, presentPSO ) );
+    psoManager.release();
 }
 
 SW_TEST_FILE_END()

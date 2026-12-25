@@ -41,5 +41,16 @@
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
+
+	<!-- 둘째 판은 자동 플레이를 끄고 손을 뗀다: 노트를 놓치기만 하면 판이 지고 점수 · 콤보가 0 이다 -->
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="minigame.enter rhythm"/>
+	<WaitUntil watch="Minigame.Active" is="rhythm" timeoutWall="60"/>
+	<WaitUntil watch="Rhythm.Missed" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Rhythm.State" is="Lose" timeoutWall="120"/>
+	<ExpectLog id="Rhythm.Failed" count="1"/>
+	<Expect watch="Rhythm.MaxCombo" equals="0"/>
+	<Expect watch="Rhythm.Score" equals="0"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<Pass/>
 </Scenario>

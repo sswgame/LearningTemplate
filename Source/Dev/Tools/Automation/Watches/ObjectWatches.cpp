@@ -191,6 +191,25 @@ namespace sw
             outValue.setText( pOwner->getName().c_str() );
             return true;
         }
+        /**
+         * @brief 감시 값 `Camera.DrawnAspect` 입니다. 대상 오브젝트의 카메라가 마지막으로 그린 뷰의 가로세로 비입니다(0 = 그린 적 없음).
+         * @details 패킷 짓기가 호스트 프레임마다 한 번 적어 `HostFrame` 이다 — 반사 감시 값(`FUNCTION( Watch )`)은 읽는 원천이 `Simulation` 하나라 여기서 등록한다.
+         */
+        [[nodiscard]] bool tryGetDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        {
+            const GameObject* pTarget = query.findTargetObject( outValue );
+            if ( pTarget == nullptr )
+                return false;
+            const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
+            if ( pCamera == nullptr )
+            {
+                outValue.setText( "target object has no camera" );
+                return false;
+            }
+            outValue.setNumber( pCamera->getDrawnAspect() );
+            return true;
+        }
+
         /** @brief 감시 값 `Camera.FrameViewCount` 입니다. 이번 프레임의 화면 뷰 수(주 화면 + 화면 사각형 카메라)입니다. */
         [[nodiscard]] bool tryGetFrameViewCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -224,6 +243,7 @@ namespace sw
                                &tryGetObjectProperty, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &tryGetDrawnAspect, true, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameViewCount, "Camera.FrameViewCount", "Screen views this frame (the game camera plus screen-rect cameras; streaming loads around each)", &tryGetFrameViewCount, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraPendingViewObject, "Camera.PendingViewObject", "Name of the object whose camera the view list holds for the next cut; none without one", &tryGetPendingViewObject, false, false, Simulation );
 } // namespace sw

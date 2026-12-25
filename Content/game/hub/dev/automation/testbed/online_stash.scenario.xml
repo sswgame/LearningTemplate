@@ -50,6 +50,15 @@
 	<WaitUntil watch="Hub.OnlineStashDone" equals="4" timeoutWall="30"/>
 	<Expect watch="Hub.OnlineStashGold" equals="0"/>
 	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<!-- ④ 창고 확장 성공: 값(Hub.online.json 의 _stash — 금화 100)을 내면 칸이 한 번에 4 늘어 8 → 12 가 된다. 위에서 금화 40 으로는 거절됐다 -->
+	<DevCommand line="hub.online.stashexpand"/>
+	<WaitUntil watch="Hub.OnlineStashDone" equals="5" timeoutWall="30"/>
+	<DevCommand line="hub.online.getstash"/> <!-- 서버가 든 칸 수를 다시 읽는다 -->
+	<WaitUntil watch="Hub.OnlineStashDone" equals="6" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineStashSlots" equals="12"/>
+	<Expect watch="Hub.OnlineStashGold" equals="0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="0" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineStashRefused" equals="2"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

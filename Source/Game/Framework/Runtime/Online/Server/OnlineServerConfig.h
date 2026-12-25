@@ -166,6 +166,15 @@ namespace sw
         /** @brief 서비스(키트) 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy`(같은 키로 다시 한다)로 끝납니다 — 저장소 대기열의 상한이다(감사 O-3). */
         PROPERTY( Required, Min = 1, Max = 1000000 )
         int32 _maxPendingCallsPerService{ 0 };
+        /**
+         * @brief 받아 놓고 서버 루프가 아직 처리하지 않은 바이트의 합(모든 서비스 연결)입니다. 넘는 동안에는 줄에 프레임이 남은 연결의 읽기를 멈춥니다(`StreamEndpointDesc::_maxTotalPendingReceiveBytes`).
+         * @details 이 값의 네 배에 닿으면 그 프레임을 보낸 연결을 끊는다(단단한 상한). 하한은 연결 하나의 상한(4 MiB), 상한은 단단한 상한이 1 GiB 를 넘지 않는 값이다.
+         */
+        PROPERTY( Required, Min = 4194304, Max = 268435456 )
+        int32 _maxTotalPendingReceiveBytes{ 0 };
+        /** @brief 보낼 바이트가 남은 서비스 연결이 한 바이트도 받아 가지 않은 채 버티는 시간(초)입니다. 넘으면 끊습니다(`StreamTransportDesc::_sendStallTimeout`, Nginx `send_timeout` 60 초 자리). */
+        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
+        Duration _sendStallTimeout{};
         /** @brief 받은 압축 프레임이 제 크기의 몇 배까지 풀려도 되는지입니다. 넘으면 풀기 전에 연결을 끊습니다(압축 폭탄, `StreamEndpointDesc::_maxDecompressRatio`). */
         PROPERTY( Required, Min = 1, Max = 32768 )
         int32 _maxDecompressRatio{ 0 };

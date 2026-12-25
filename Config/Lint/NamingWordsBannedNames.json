@@ -4292,7 +4292,7 @@
     "check_content_modules": "_require_content_modules — 파이썬 check_ → 멈추면 require_",
     "check_staged_asset_identity": "find_staged_asset_guid_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_working_tree": "find_working_tree_reference_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
-    "check_read_bound": "_find_read_bound_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
+    "check_read_bound": "find_read_bound_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_declaration_order": "find_declaration_order_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_bool_flags": "_find_bool_flag_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
     "check_bit_field_runs": "find_bit_field_run_problems — 파이썬 check_ → 목록을 돌려주면 find_<무엇>_problems",
@@ -11594,6 +11594,7 @@
     "CONTENT_ROOTS": "get_content_layout — 콘텐츠 배치가 도메인 먼저(Content/<도메인>/resource · dev · raw)로 바뀌어 뿌리가 하나다",
     "RELEASE_SERVER_PRESET": "WINDOWS_RELEASE_SERVER_PRESET — 이름만으로는 호스트 공용으로 보였다. 이 호스트의 것은 HOST_*_SERVER_PRESET",
     "SHIPPING_SERVER_PRESET": "WINDOWS_SHIPPING_SERVER_PRESET — 이름만으로는 호스트 공용으로 보였다. 이 호스트의 것은 HOST_*_SERVER_PRESET",
+    "releasePSOsUsingShader": "invalidatePSOsUsingShader — 핫 리로드가 PSO 를 바로 놓지 않고 맡아 둔다 - 새 PSO 를 만들지 못하면 되돌린다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

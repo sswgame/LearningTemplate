@@ -21,10 +21,13 @@ export interface Host {
 export interface Location { uri: string; range: Range }
 export interface DocumentSymbol { name: string; detail?: string; kind: number; range: Range; selectionRange: Range; children?: DocumentSymbol[] }
 export interface AstNode { role: string; kind: string; detail?: string; arcana?: string; range?: Range; children?: AstNode[] }
-export interface SymbolInfo { name: string; containerName: string; usr?: string }
+/** 출처: https://clangd.llvm.org/extensions#symbol-info-request — containerName 은 전역이면 null 이고 inline namespace 를 뺀다 */
+export interface SymbolInfo { name: string; containerName: string | null; usr?: string; declarationRange?: Location; definitionRange?: Location }
 
 /** https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#symbolKind */
 export const SymbolKind = { Namespace: 3, Class: 5, Method: 6, Field: 8, Constructor: 9, Enum: 10, Interface: 11, Function: 12, Struct: 23 } as const;
+
+export const isHeader = (uri: string): boolean => /\.(h|hh|hpp|hxx|inl)$/i.test(uri);
 
 export const isClassKind = (kind: number): boolean =>
     kind === SymbolKind.Class || kind === SymbolKind.Struct || kind === SymbolKind.Interface;
@@ -40,6 +43,8 @@ export interface FeatureResult {
     unresolved: Unresolved[];
     /** 편집을 적용한 뒤 옮길 파일(URI) */
     rename?: { from: string; to: string };
+    /** 편집을 적용한 뒤 커서를 옮길 곳(이동 명령). range 가 없으면 파일만 연다 */
+    reveal?: { uri: string; range?: Range };
     /** 아무것도 하지 않은 까닭 */
     message?: string;
 }
@@ -84,8 +89,12 @@ export class Session {
         return [...new Map(found.map(l => [`${this.host.canonical(l.uri)}:${l.range.start.line}:${l.range.start.character}`, l])).values()];
     }
 
+    async symbolInfos(uri: string, position: Position): Promise<SymbolInfo[]> {
+        return await this.host.request<SymbolInfo[] | null>('textDocument/symbolInfo', { textDocument: { uri }, position }) ?? [];
+    }
+
     async symbolInfo(uri: string, position: Position): Promise<SymbolInfo | undefined> {
-        return (await this.host.request<SymbolInfo[] | null>('textDocument/symbolInfo', { textDocument: { uri }, position }))?.[0];
+        return (await this.symbolInfos(uri, position))[0];
     }
 
     private readonly asts = new Map<string, Promise<AstNode | null>>();

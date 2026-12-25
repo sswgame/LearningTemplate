@@ -11,11 +11,10 @@ Scripts/lint/rules/python_style/python_style.py
 from __future__ import annotations
 
 import ast
-import json
 import re
 from typing import Any, Iterator, Mapping
 
-from lint.index_cache import open_facts
+from lint.index_cache import fold_facts, open_facts, expand_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files
 
@@ -205,18 +204,8 @@ class PythonVisibilityPart(RulePart):
         if not scope.whole_repo and not scope.list_removed and not scope.touches(_MODULE_ROOTS, suffixes=(".py",)):
             return []
         list_python = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
-        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_references,
-                           contribute=lambda file, fact: [json.dumps([file, kind, value]) for kind in ("defined", "used") for value in fact[kind]]
-                           + [json.dumps([file, "unit", True])] * fact["unit"])
-        map_fact: dict[str, dict[str, Any]] = {}
-        for token in facts.summary:
-            file, kind, value = json.loads(token)
-            fact = map_fact.setdefault(file, {"defined": [], "used": [], "unit": False})
-            if kind == "unit":
-                fact[kind] = value
-            else:
-                fact[kind].append(value)
-        return _evaluate_references(map_fact)
+        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_references, contribute=fold_facts)
+        return self.remember(scope, (facts.digest,), lambda: _evaluate_references(expand_facts(facts.summary)))
 
     def self_check(self) -> None:
         def evaluate(map_text: Mapping[str, str]) -> list[str]:

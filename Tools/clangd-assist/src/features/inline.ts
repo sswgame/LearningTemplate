@@ -1,6 +1,6 @@
 // Inline variable / function / typedef. 모든 사용처를 바꾼 때만 선언을 지운다.
 import { findClose, identifierAt, maskCode, Position, skipSpace, splitTopLevel } from '../core/text';
-import { composeEdits, NestedEdit } from '../core/edits';
+import { composeEdits, NestedEdit, OffsetEdit } from '../core/edits';
 import { parseDeclarator, qualifierStart } from '../core/signature';
 import {
     ancestor, bareTypeName, canonicalTypeOf, capturedName, conditionallyEvaluated, hasSideEffects,insideMacro, isAtomic, isExpression, isFunctionNode, isRead, isScalarType,
@@ -17,6 +17,10 @@ export class Edits {
 
     replace(document: Document, start: number, end: number, newText: string): void {
         this.add(document, { start, end, build: () => newText });
+    }
+
+    insert(document: Document, edit: OffsetEdit): void {
+        this.replace(document, edit.start, edit.end, edit.newText);
     }
 
     add(document: Document, edit: NestedEdit): void {

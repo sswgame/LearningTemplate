@@ -276,6 +276,16 @@ namespace sw
         return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._revives );
     }
 
+    optional<int32> RuinTrialGameModeComponent::findDismounts() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._dismounts );
+    }
+
+    optional<int32> RuinTrialGameModeComponent::findFlasks() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getFlasks() );
+    }
+
     optional<int32> RuinTrialGameModeComponent::findRecoveries() const
     {
         return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._recoveries );

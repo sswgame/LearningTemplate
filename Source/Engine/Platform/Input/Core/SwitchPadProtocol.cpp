@@ -22,6 +22,7 @@ namespace sw
             static constexpr uint8 kUsbHandshake              = 0x02;
             static constexpr uint8 kUsbHighSpeed              = 0x03;
             static constexpr uint8 kUsbNoTimeout              = 0x04;
+            static constexpr uint8 kSubcommandDeviceInfo      = 0x02; ///< 답의 셋째 바이트가 종류다(1 왼 Joy-Con · 2 오른 Joy-Con · 3 Pro)
             static constexpr uint8 kSubcommandMode            = 0x03;
             static constexpr uint8 kSubcommandReadFlash       = 0x10;
             static constexpr uint8 kSubcommandEnableMotion    = 0x40;
@@ -62,6 +63,9 @@ namespace sw
             static constexpr uint32 kReplyIDOffset        = 14;
             static constexpr uint32 kReplyDataOffset      = 15; ///< 플래시 읽기 답: 주소(4) · 길이(1) · 데이터
             static constexpr uint32 kReplyFlashDataOffset = 20;
+            static constexpr uint32 kDeviceTypeOffset     = kReplyDataOffset + 2;
+            static constexpr uint8  kDeviceJoyConLeft     = 1;
+            static constexpr uint8  kDeviceJoyConRight    = 2;
 
             static constexpr uint32 kButtonOffset      = 3;
             static constexpr uint32 kLeftStickOffset   = 6;
@@ -214,7 +218,18 @@ namespace sw
             return SwitchPadKind::JoyConLeft;
         if ( productID == kJoyConRightID )
             return SwitchPadKind::JoyConRight;
+        if ( productID == kChargingGripID )
+            return SwitchPadKind::ChargingGrip;
         return nullopt;
+    }
+
+    bool SwitchPadProtocol::canPair( SwitchPadKind first, SwitchPadKind second )
+    {
+        const bool bGrip = first == SwitchPadKind::ChargingGrip || second == SwitchPadKind::ChargingGrip;
+        if ( bGrip )
+            return first == second;
+        const bool bBothJoyCon = first != SwitchPadKind::Pro && second != SwitchPadKind::Pro;
+        return bBothJoyCon && first != second;
     }
 
     void SwitchPadProtocol::reset( SwitchPadKind kind )
@@ -227,16 +242,18 @@ namespace sw
         {
             axis = StickAxis{ Internal::kDefaultStickCenter, Internal::kDefaultStickRange, Internal::kDefaultStickRange };
         }
-        _waited          = Duration::zero();
-        _attempts        = 0;
-        _kind            = kind;
-        _step            = kind == SwitchPadKind::Pro ? Step::Handshake : Step::ReadGyroCalibration;
-        _packetNumber    = 0;
-        _bSideways       = kind != SwitchPadKind::Pro ? SW_TRUE : SW_FALSE;
-        _sinceVibration  = kVibrationRefresh;
-        _vibrationLow    = 0.0f;
-        _vibrationHigh   = 0.0f;
-        _bVibrationDirty = SW_FALSE;
+        // 블루투스뿐인 Joy-Con 한 짝만 USB 핸드셰이크를 건너뛰고 가로로 읽는다. Pro 와 충전 그립은 USB 부터 묻는다
+        const bool bBluetoothJoyCon = kind == SwitchPadKind::JoyConLeft || kind == SwitchPadKind::JoyConRight;
+        _waited                     = Duration::zero();
+        _attempts                   = 0;
+        _kind                       = kind;
+        _step                       = bBluetoothJoyCon ? Step::ReadGyroCalibration : Step::Handshake;
+        _packetNumber               = 0;
+        _bSideways                  = bBluetoothJoyCon ? SW_TRUE : SW_FALSE;
+        _sinceVibration             = kVibrationRefresh;
+        _vibrationLow               = 0.0f;
+        _vibrationHigh              = 0.0f;
+        _bVibrationDirty            = SW_FALSE;
     }
 
     bool SwitchPadProtocol::isOptionalStep( Step step )
@@ -248,7 +265,10 @@ namespace sw
 
     void SwitchPadProtocol::advance()
     {
-        _step     = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
+        _step = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
+        // 장치 정보는 좌우를 모르는 충전 그립만 읽는다
+        if ( _step == Step::ReadDeviceInfo && _kind != SwitchPadKind::ChargingGrip )
+            _step = Step::ReadGyroCalibration;
         _attempts = 0;
         _waited   = Duration::zero();
     }
@@ -271,8 +291,9 @@ namespace sw
         if ( _attempts >= kMaxAttempts )
         {
             // USB 핸드셰이크에 답이 없으면 블루투스 패드다(hid-nintendo). 속도 올리기와 두 번째 핸드셰이크는 실패해도 된다(SDL `BTrySetupUSB`).
+            // 충전 그립은 USB 뿐이라 답이 없으면 Joy-Con 이 빠진 칸이다(hid-nintendo "Failed charging grip handshake").
             if ( _step == Step::Handshake )
-                _step = Step::ReadGyroCalibration;
+                _step = _kind == SwitchPadKind::ChargingGrip ? Step::Failed : Step::ReadGyroCalibration;
             // 사용자 보정은 없어도 되는 값이라 답이 없으면 공장 보정으로 넘어간다
             else if ( isOptionalStep( _step ) )
                 _step = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
@@ -314,6 +335,11 @@ namespace sw
                 outBytes[1] = Internal::kUsbNoTimeout;
                 advance(); // 답이 없는 명령이다
                 return 2;
+            }
+            case Step::ReadDeviceInfo:
+            {
+                subcommand = Internal::kSubcommandDeviceInfo;
+                break;
             }
             case Step::ReadGyroCalibration:
             {
@@ -526,6 +552,21 @@ namespace sw
         uint32      size       = 0;
         switch ( _step )
         {
+            case Step::ReadDeviceInfo:
+            {
+                if ( subcommand != Internal::kSubcommandDeviceInfo || report.size() <= Internal::kDeviceTypeOffset )
+                    return;
+                const uint8 deviceType = report[Internal::kDeviceTypeOffset];
+                const bool  bJoyCon    = deviceType == Internal::kDeviceJoyConLeft || deviceType == Internal::kDeviceJoyConRight;
+                if ( bJoyCon == false )
+                {
+                    _step = Step::Failed; // 그립에 꽂히는 것은 Joy-Con 뿐이다
+                    return;
+                }
+                _kind = deviceType == Internal::kDeviceJoyConLeft ? SwitchPadKind::JoyConLeft : SwitchPadKind::JoyConRight;
+                advance();
+                return;
+            }
             case Step::ReadGyroCalibration:
             {
                 address = Internal::kGyroCalibrationAddress;

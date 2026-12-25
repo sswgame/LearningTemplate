@@ -151,10 +151,10 @@ namespace sw
          */
         void copyStateFrom( const LocalizationSubsystem& source );
         /**
-         * @brief 바뀐 파일이 로드한 프로젝트의 것이면 그 프로젝트를 다시 읽습니다(핫 리로드).
+         * @brief 바뀐 파일이 로드한 프로젝트의 것이면 그 프로젝트를 다시 읽습니다(핫 리로드). 디스크 경로는 어느 프로젝트와도 맞지 않아 에셋 id 형식만 받는다.
          * @return 다시 읽었으면 `Reloaded`, 로드한 프로젝트의 파일이 아니면 `NotTracked`, 다시 읽지 못했으면(오류를 남기고 이전 글을 지켰다) `Failed`
          */
-        [[nodiscard]] ReloadResult reloadChangedFile( string_view changedPath );
+        [[nodiscard]] ReloadResult reloadChangedFile( const AssetID& changedID );
         /** @brief 그 경로가 로드한 프로젝트의 파일(프로젝트, 원문 테이블, 번역 테이블)인지 확인합니다. */
         bool isProjectFile( string_view path ) const;
 

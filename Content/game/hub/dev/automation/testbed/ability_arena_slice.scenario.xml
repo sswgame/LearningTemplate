@@ -9,6 +9,8 @@
 	<!-- 플레이어가 가운데 서고 플레이어 조종자가 쥐었다. -->
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
 	<Expect watch="Arena.PlayerX" near="0" tolerance="0.01"/>
+	<Expect watch="Arena.Wave" equals="1"/> <!-- 판이 열리면 첫 웨이브가 선다 -->
+	<ExpectLog id="ArenaGameMode.WaveGruntsCastersLevel" count="1"/>
 	<!-- D 를 반 초 — 이동 속도 6 m/s 라 3 m 남짓 오른쪽. 선 뒤에 잰다. -->
 	<Press slot="Key.D"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 채인 구간이 시험 내용이다(반 초) -->
@@ -27,12 +29,27 @@
 	<!-- 끄면 플레이어 조종자가 되찾는다. -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<!-- 쓰러짐 · 부활: 플레이어의 체력만 0 으로 두면 쓰러지고, 부활 시간 뒤 체력이 찬 새 몸으로 다시 선다.
+	     무적이면 치트가 체력을 내리지 않고도 성공하고 앞의 자동 전투에서 난 로그가 남아 있을 수 있어, 무적이 끝난 뒤에 쏘고 그 뒤의 로그만 센다 -->
+	<AdvanceSimulation frames="20"/> <!-- AI 가 쓴 대시의 무적(0.25 초)이 끝나는 시간 -->
+	<WaitUntil watch="Ability.Attribute" target="ArenaPlayer" key="Health" atLeast="1" timeoutFrames="600"/>
+	<Store watch="Log.Count" key="ArenaGameMode.PlayerFellWaveAfter" as="fellBefore"/>
+	<DevCommand line="cheat.attribute.object ArenaPlayer Health 0"/>
+	<WaitUntil watch="Log.Count" key="ArenaGameMode.PlayerFellWaveAfter" increaseFrom="fellBefore" increaseBy="1" timeoutFrames="30"/>
+	<WaitUntil watch="Ability.Attribute" target="ArenaPlayer" key="Health" atLeast="1" timeoutFrames="600"/>
+	<!-- 플레이어별 상태(PlayerStateComponent, 오브젝트 ArenaPlayerState): 진행 플래그를 세우고 저장한 뒤 지운다 — 복원이 저장한 값을 되살려야 한다 -->
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="0"/>
+	<DevCommand line="cheat.playerflag ArenaPlayerState visited 1"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="1"/>
 	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
 	<DevCommand line="game.save abilityarena/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
+	<DevCommand line="cheat.playerflag ArenaPlayerState visited 0"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="0"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load abilityarena/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="1"/>
 	<Store watch="Scene.StateHash" as="restored"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load abilityarena/slice"/>

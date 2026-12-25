@@ -76,14 +76,18 @@ namespace sw
 
         struct IocpStreamTransportInternal
         {
-            static constexpr ULONG_PTR kSocketKey          = 1;
-            static constexpr ULONG_PTR kStopKey            = 2;
-            static constexpr ULONG_PTR kRetireKey          = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
-            static constexpr int32     kAcceptPostCount    = 16;
-            static constexpr int32     kCompletionBatch    = 64;
-            static constexpr int32     kLoopWaitMilli      = 100;
-            static constexpr Duration  kPortFailureReport  = Duration::fromSeconds( 5 );  ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
-            static constexpr DWORD     kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
+            static constexpr ULONG_PTR kSocketKey       = 1;
+            static constexpr ULONG_PTR kStopKey         = 2;
+            static constexpr ULONG_PTR kRetireKey       = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
+            static constexpr int32     kAcceptPostCount = 16;
+            static constexpr int32     kCompletionBatch = 64;
+            static constexpr int32     kLoopWaitMilli   = 100;
+            /// 걸어 두는 쓰기 하나의 바이트 상한이다. 겹친 WSASend 는 버퍼를 전송이 다 가져가야 완료되고 그때에만 보내기 멈춤 시계(`StreamSendQueue::consume`)가 돈다.
+            /// 256 KB 를 걸면 약 4.4 KB/s 아래로 꾸준히 받는 상대가 60 초 시한에 끊긴다. 64 KB 면 그 문턱이 약 1.1 KB/s 다.
+            /// 출처: https://learn.microsoft.com/windows/win32/api/winsock2/nf-winsock2-wsasend ("when the buffer(s) have been consumed by the transport")
+            static constexpr int32    kMaxPostedSendBytes = 64 * 1024;
+            static constexpr Duration kPortFailureReport  = Duration::fromSeconds( 5 );  ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
+            static constexpr DWORD    kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
 
             /** @brief 확장 함수(AcceptEx, ConnectEx)를 얻습니다. 함수 포인터 변수에 바로 받으므로 객체와 함수 포인터 사이의 캐스트가 없습니다. */
             template <typename TFunction>
@@ -216,7 +220,7 @@ namespace sw
                     return;
                 }
                 StreamSendSpan arrSpan[kMaxSendSpans];
-                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, kMaxSendBytes );
+                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, IocpStreamTransportInternal::kMaxPostedSendBytes );
                 for ( int32 index = 0; index < spanCount; ++index )
                 {
                     _arrSendBuffer[index].len = static_cast<ULONG>( arrSpan[index]._size );
@@ -546,12 +550,11 @@ namespace sw
                 sockaddr_storage remote{};
                 int32            length = sizeof( remote );
                 (void)getpeername( accepted, reinterpret_cast<sockaddr*>( &remote ), &length );
-                const bool             bFull   = _table.getOpenCount() >= _settings->_maxConnections;
                 const NetAddress       address = NativeSocketAddress::fromNative( remote );
                 StreamConnectionHandle handle{};
                 IocpConnection*        pConnection = nullptr;
-                if ( bFull == false && CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
-                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 표가 가득 차면 nullptr
+                if ( CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
+                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 연결 상한 · 주소당 상한을 넘으면 nullptr(슬롯 표가 판정하고 센다)
                 if ( pConnection == nullptr )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( accepted ) );
@@ -602,7 +605,7 @@ namespace sw
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
-                connection.closeIfExpiredLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
+                connection.sweepLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
                 { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
             } );
         }

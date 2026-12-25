@@ -1,15 +1,21 @@
 /**
  * @file TestSteppedFrameEvents.cpp
- * @brief 배속 프레임의 한 번만 쓰는 값(`SteppedFrameEvents`, `Engine::advanceGameStep` 이 쓴다)
+ * @brief 배속 프레임의 엔진 걸음 — 한 번만 쓰는 값(`SteppedFrameEvents`)과 프레임을 닫은 걸음의 뒤(`Engine::advanceGameStep` · `SceneTick::Done`)
  */
 #include "pch.h"
 
+#include "Core/Time/FrameClock.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Launch/SteppedFrameEvents.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSteppedFrameEvents )
@@ -50,6 +56,37 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
 
     input.endFrame();
     input.shutdown();
+}
+
+/**
+ * @brief [SteppedFrameEventsTest] 걸음 처리기가 닫은 프레임(`SceneTick::Done`)은 걸음 몫을 다시 돌지 않는다 — 그 걸음이 넣은 일은 다음 프레임까지 남는다
+ * @details 기동하지 않은 `Engine` 이라 씬 · 이벤트 창구가 없다. 걸음 몫(`updateStepServices`) 가운데 공용 범위의 에셋 스트리밍 완료로 잰다.
+ *          변이: `Done` 프레임이 걸음 몫을 돌면 닫은 프레임에서 완료 콜백이 불린다.
+ */
+SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
+{
+    AssetStreamingQueueSubsystem& queue = engine::getSubsystem<AssetStreamingQueueSubsystem>();
+    queue.update(); // 남은 완료가 프레임당 상한을 먼저 채우지 않게 비운다
+
+    uint32       completionCount = 0;
+    Subscription handler         = engine::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
+    {
+        const StreamingRequest request = queue.requestAssetData( "materials/default_material.material", Priority::Normal,
+                                                                 SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, [&completionCount]( string_view, bool, const vector<uint8>& )
+        { ++completionCount; } ) );
+        SW_EXPECT_TRUE( request.isValid() );
+        // 읽기가 끝나 완료가 줄에 선 뒤에 닫는다 — 아직 읽는 중이면 아래 0 이 아무것도 재지 않는다
+        SW_EXPECT_TRUE( sw::test::waitUntil( [&queue]()
+        { return queue.getPendingCount() == 0; } ) );
+        return GameStepFlow::EndFrame;
+    } ) );
+
+    Engine frameEngine;
+    SW_EXPECT_TRUE( frameEngine.advanceGameStep( GameSeconds{ 0.016f } ) == GameStepFlow::EndFrame );
+    frameEngine.update( GameSeconds{}, SceneTick::Done );
+    SW_EXPECT_EQUAL( 0u, completionCount );
+    frameEngine.update( GameSeconds{ 0.016f }, SceneTick::Run ); // 다음 프레임
+    SW_EXPECT_EQUAL( 1u, completionCount );
 }
 
 SW_TEST_FILE_END()

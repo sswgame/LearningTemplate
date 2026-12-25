@@ -89,6 +89,8 @@ namespace sw
         // 찍지 못한 발걸음(전용 서버 · 빈 도장)은 세지 않는다 — 감시 값이 보이는 자국 수와 같다.
         if ( deform.getStampCount() != stampedBy )
             ++_placedCount;
+        // 물을 디딘 발은 수면에 고리를 낸다(물 종류의 반응 줄 — 맞은 점은 바닥이지만 물결은 x · z 만 본다). 빈 물결이면 아무것도 하지 않는다.
+        deform.applyRipple( step._ripple, sample._point );
         // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
         updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
         if ( build::kWithClientCode && step._sound.empty() == false )

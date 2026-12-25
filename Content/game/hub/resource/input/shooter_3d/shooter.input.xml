@@ -8,8 +8,10 @@
 	<layers>
 		<layer name="Shooter" enabled="0" blockLower="0"/>
 	</layers>
+	<!-- 패드는 오른쪽 방아쇠(눌림 문턱을 넘으면 누름)와 오른쪽 범퍼 둘 다 쏜다. 무기 표의 <TriggerEffect> 가 이 방아쇠에 적응형 효과를 건다(DualSense). -->
 	<action name="Fire" layer="Shooter" trigger="Pressed">
 		<bind source="Mouse" code="Left"/>
+		<bind source="Gamepad" code="RightTrigger"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="Reload" layer="Shooter" trigger="Pressed">
@@ -27,6 +29,7 @@
 	<!-- 조준 — 누르고 있는 동안 카메라 상황 Aim(shooter.cameras.xml)을 켠다. 궤도 시점의 Camera.LookHold 와 같은 버튼이지만 레이어가 달라 겹치지 않는다. -->
 	<action name="Aim" layer="Shooter" trigger="Down">
 		<bind source="Mouse" code="Right"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<!-- 조준 보조(`AimAssistComponent`)의 대상 전환: 왼쪽 · 오른쪽 -->

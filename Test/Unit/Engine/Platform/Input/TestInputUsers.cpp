@@ -9,14 +9,50 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h"
+
+    #include "Engine/Platform/Window/NativeWindowEvent.h"
+#endif
+
 SW_TEST_FILE_BEGIN( TestInputUsers )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 답을 정해 둔 입력 포획 질의입니다. 사는 동안 엔진의 질의 칸을 차지하고, 사라질 때 앞의 것을 돌려놓습니다. */
+    class ScopedInputCapture final : public IInputCaptureQuery
+    {
+    public:
+        uint8 _bGameInputCaptured : 1; ///< 모달 · 로딩 화면이 떴다
+        uint8 _bCursorShown : 1;       ///< 커서를 바라는 메뉴가 열렸다
+
+        ScopedInputCapture()
+            : _bGameInputCaptured{ SW_FALSE }
+            , _bCursorShown{ SW_FALSE }
+            , _previous{ SubsystemSlotOf<IInputCaptureQuery>::getSlot() }
+        {
+            SubsystemSlotOf<IInputCaptureQuery>::getSlot() = SubsystemSlot{ static_cast<IInputCaptureQuery*>( this ), nullptr };
+        }
+        ~ScopedInputCapture() override { SubsystemSlotOf<IInputCaptureQuery>::getSlot() = _previous; }
+        ScopedInputCapture( const ScopedInputCapture& )            = delete;
+        ScopedInputCapture& operator=( const ScopedInputCapture& ) = delete;
+
+        bool isGameInputCaptured() const override { return _bGameInputCaptured == SW_TRUE; }
+        bool isActionCaptured( const InputMap& /*inputMap*/, const hashed_string& /*action*/ ) const override { return false; }
+        bool shouldShowCursor() const override { return _bCursorShown == SW_TRUE; }
+
+    private:
+        SubsystemSlot _previous;
+    };
+} // namespace
 
 /** @brief [InputUsersTest] 패드는 사용자 1 부터 받고 남으면 사용자 0 이 받는다. 지은 짝은 패드가 끊기거나 다른 패드가 먼저 나타나도 바뀌지 않는다 */
 SW_TEST_CASE( InputUsersTest, PadsPairWithUsersOnce )
@@ -127,6 +163,200 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     SW_REQUIRE_NOT_NULL( input.findUserMap( 1 ) );
     SW_EXPECT_TRUE( input.findUserMap( 1 )->getAccessibilitySettings()._bInvertY == SW_TRUE );
     input.closeLocalUsers();
+    input.shutdown();
+}
+
+/**
+ * @brief [InputUsersTest] 방아쇠 효과는 구독이 쥔 동안만 패드에 걸린다. 혼자 하는 판은 모든 패드에 걸고, 나중에 건 쪽이 이기며, 풀리면 앞의 것으로 · 다 풀리면 꺼진 값으로 돌아간다
+ * @details 패드는 연결되지 않아도 걸어 둔 값을 든다 — 장치 없이 값만 본다. 적응형 방아쇠가 없는 패드는 그 값을 장치로 내지 못할 뿐이다(`GamepadGyroTest.TriggerEffectIsResentOnConnect`).
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsLastWhileClaimed )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._start    = 0.25f;
+    weapon._end      = 0.5f;
+    weapon._strength = 1.0f;
+    GamepadTriggerEffect feedback;
+    feedback._mode     = GamepadTriggerEffectMode::Feedback;
+    feedback._strength = 0.5f;
+    const GamepadTriggerEffect off{};
+
+    Subscription first = input.claimTriggerEffects( 0, feedback, weapon );
+    for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+    {
+        const GamepadDevice* const pPad = input.getGamepad( padIndex );
+        SW_REQUIRE_NOT_NULL( pPad );
+        SW_EXPECT_TRUE( pPad->getTriggerEffect( GamepadTrigger::Left ) == feedback ); // 혼자면 사용자 0 이 모든 패드를 쓴다
+        SW_EXPECT_TRUE( pPad->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    }
+
+    Subscription second = input.claimTriggerEffects( 0, off, feedback ); // 총을 바꿨다 — 새 효과를 먼저 걸고 앞 구독을 놓는 차례
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Left ) == off );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == feedback );
+    first.reset();
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == feedback ); // 앞의 것을 놓아도 나중에 건 효과가 남는다
+
+    second.reset();
+    for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+    {
+        SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Left ) == off );
+        SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Right ) == off );
+    }
+    input.shutdown();
+}
+
+/** @brief [InputUsersTest] 로컬 멀티에서는 방아쇠 효과가 건 사용자와 짝지은 패드에만 걸린다. 짝이 나중에 지어져도 따라가고, 다른 사람의 패드에는 걸리지 않는다 */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "users.input.xml" ),
+                                          "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
+    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._strength = 1.0f;
+
+    Subscription claim = input.claimTriggerEffects( 1, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 사용자 1 은 아직 패드가 없다
+
+    // 배타 가상 입력이라 이 컴퓨터에 꽂힌 패드가 끼지 않는다.
+    VirtualInputScript script;
+    script.addGamepadConnection( 0, 1 );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+    input.beginFrame( RealSeconds{ 0.016f } ); // 1 번 패드가 사용자 1 과 짝지어지고 걸어 둔 효과가 따라간다
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 다른 사람의 패드
+    input.endFrame();
+
+    claim.reset();
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    attachment.reset();
+    input.closeLocalUsers();
+    input.shutdown();
+}
+
+/**
+ * @brief [InputUsersTest] UI 가 입력을 쥔 동안에는 방아쇠 효과가 꺼지고 놓으면 되걸린다. 쥔 동안 새로 건 효과도 놓은 뒤에 걸린다
+ * @details 회귀: 일시정지 메뉴가 뜨면 플레이어 틱이 멈춰 효과를 풀 자리가 없어 메뉴 위에서도 방아쇠가 걸렸다. 그 메뉴는 모달이 아니라 커서만 바란다.
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsRestWhileUIOwnsInput )
+{
+    ScopedInputCapture capture;
+    InputSubsystem     input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode       = GamepadTriggerEffectMode::Weapon;
+    weapon._strength   = 1.0f;
+    Subscription claim = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+
+    for ( const bool bModal : { true, false } ) // 모달 · 로딩, 커서를 바라는 메뉴
+    {
+        capture._bGameInputCaptured = bModal ? SW_TRUE : SW_FALSE;
+        capture._bCursorShown       = bModal ? SW_FALSE : SW_TRUE;
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+        input.endFrame();
+
+        capture._bGameInputCaptured = SW_FALSE;
+        capture._bCursorShown       = SW_FALSE;
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+        input.endFrame();
+    }
+
+    capture._bCursorShown = SW_TRUE;
+    weapon._strength      = 0.5f;
+    claim                 = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    capture._bCursorShown = SW_FALSE;
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    input.endFrame();
+    claim.reset();
+    input.shutdown();
+}
+
+#if defined( SW_PLATFORM_WINDOWS )
+/**
+ * @brief [InputUsersTest] 창이 포커스를 잃으면 방아쇠 효과가 꺼지고, 배타 가상 입력이 붙어 있으면 포커스가 없어도 걸린다
+ * @details 회귀: 무인 시나리오는 창이 숨어 포커스가 없어 건 효과가 늘 꺼진 값이었다. 포커스는 Win32 메시지로 잃게 한다(판정은 플랫폼과 무관한 코드다).
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsFollowFocusUnlessInputIsVirtual )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode       = GamepadTriggerEffectMode::Weapon;
+    weapon._strength   = 1.0f;
+    Subscription claim = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+
+    NativeWindowEvent focusLost;
+    focusLost._message = WM_KILLFOCUS;
+    input.processNativeEvent( focusLost );
+    SW_REQUIRE_FALSE( input.isWindowFocused() );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    input.endFrame();
+
+    VirtualInputScript script;
+    Subscription       attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_FALSE( input.isWindowFocused() );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    input.endFrame();
+
+    attachment.reset();
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    input.endFrame();
+    claim.reset();
+    input.shutdown();
+}
+#endif
+
+/**
+ * @brief [InputUsersTest] 입력 맵 파일은 방아쇠를 축 이름(`RightTrigger`)으로 묶고, 방아쇠가 눌림 문턱을 넘으면 그 액션이 눌린다. 슬롯 글(`Gamepad.RightTrigger`)도 같은 이름으로 오간다
+ * @details 결함: 파일의 패드 이름은 버튼 열거만 받아 방아쇠에 액션을 묶을 수 없었다 — 적응형 방아쇠 효과를 건 방아쇠로 쏠 수 없었다.
+ */
+SW_TEST_CASE( InputUsersTest, TriggerBindsAsButtonByAxisName )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "trigger.input.xml" ),
+                                          "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Fire\" layer=\"Game\" trigger=\"Down\"><bind source=\"Gamepad\" code=\"RightTrigger\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "trigger.input.xml" ) } ) );
+    const hashed_string fire( "Fire" );
+
+    VirtualInputScript script;
+    script.addGamepadConnection( 0 );
+    script.addGamepadAxis( 0, static_cast<uint16>( GamepadDevice::Axis::RightTrigger ), 0.25f ); // 눌림 문턱(0.5) 아래
+    script.addGamepadAxis( 1, static_cast<uint16>( GamepadDevice::Axis::RightTrigger ), 0.75f );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_FALSE( input.getInputMap().isActionDown( fire ) );
+    input.endFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getInputMap().isActionDown( fire ) );
+    input.endFrame();
+    attachment.reset();
+
+    InputKey slot{};
+    SW_REQUIRE_TRUE( InputKey::tryParse( "Gamepad.RightTrigger", slot ) );
+    SW_EXPECT_TRUE( slot._deviceKind == InputDeviceKind::Gamepad );
+    SW_EXPECT_EQUAL( GamepadDevice::kRightTriggerControl, slot._controlIndex );
+    SW_EXPECT_TRUE( InputKey::toText( slot ) == "Gamepad.RightTrigger" );
+    SW_EXPECT_FALSE( InputKey::tryParse( "Gamepad.RightX", slot ) ); // 방아쇠가 아닌 축은 버튼으로 읽지 않는다
     input.shutdown();
 }
 

@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SecretReceiveBufferTestAccess @brief 받기 버퍼가 쥔 블록의 용량을 테스트에 엽니다. */
+    struct SecretReceiveBufferTestAccess
+    {
+        static size_t getCapacity( const SecretReceiveBuffer& buffer ) { return buffer._bytes.capacity(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSecretBuffer )
 
 using namespace sw;
@@ -130,6 +139,33 @@ SW_TEST_CASE( SecretBufferTest, ReceiveBufferCompactsAfterHalfIsRead )
 
     buffer.consume( 100 ); // 남은 것보다 크면 남은 것 전부
     SW_EXPECT_EQUAL( size_t( 0 ), buffer.getUnreadSize() );
+}
+
+/**
+ * @brief [SecretBufferTest] 받기 버퍼는 다 읽은 큰 블록을 다음 받기에서 놓는다 — 한 바이트라도 남아 있으면 놓지 않고, 놓은 뒤에도 새로 받은 바이트는 그대로다
+ * @details 고치기 전에는 큰 프레임 한 번을 받은 연결이 그 용량을 닫힐 때까지 쥐었다(연결 수 × 가장 큰 프레임). 마지막 단언의 용량이 200 KiB 그대로였다.
+ */
+SW_TEST_CASE( SecretBufferTest, ReceiveBufferReleasesAnOversizedBlockOnceDrained )
+{
+    constexpr size_t    kLargeSize = size_t{ 200 } * 1024;
+    constexpr size_t    kIdleLimit = size_t{ 64 } * 1024;
+    const vector<uint8> large( kLargeSize, uint8{ 0x5A } );
+    const uint8         arrSmall[] = { 1, 2, 3 };
+    SecretReceiveBuffer buffer;
+    buffer.append( large.data(), large.size() );
+    SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) >= kLargeSize );
+
+    buffer.consume( kLargeSize - 1 ); // 잘린 프레임의 앞 한 바이트가 남았다 — 덜어 내기만 하고 블록은 든다
+    buffer.append( arrSmall, sizeof( arrSmall ) );
+    SW_REQUIRE_EQUAL( size_t( 4 ), buffer.getUnreadSize() );
+    SW_EXPECT_TRUE( buffer.getUnreadData()[0] == 0x5A && buffer.getUnreadData()[3] == 3 );
+    SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) >= kLargeSize );
+
+    buffer.consume( 4 ); // 다 읽었다 — 다음 받기가 블록을 놓고 작은 블록에 받는다
+    buffer.append( arrSmall, sizeof( arrSmall ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), buffer.getUnreadSize() );
+    SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), arrSmall, sizeof( arrSmall ) ) == 0 );
+    SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) <= kIdleLimit );
 }
 
 /** @brief [SecretBufferTest] 맞바꾸기는 블록만 바꿔 든다. 받는 아레나와 꺼내는 아레나가 번갈아 용량을 다시 쓴다(게임 서비스 엔드포인트의 받은 프레임) */

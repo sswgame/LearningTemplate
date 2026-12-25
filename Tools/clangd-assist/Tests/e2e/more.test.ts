@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateAccessors } from '../../src/features/generate';
+import { introduceField, introduceNamespaceAlias, introduceTypedef } from '../../src/features/introduce';
 import { moveToFolder } from '../../src/features/moveFile';
 import { generateOperators, OperatorKind } from '../../src/features/operators';
 import { rewrite, Rewrite } from '../../src/features/rewrite';
@@ -12,7 +14,7 @@ import {
     createDerivedClass, generateDocComment, generateFromUsage, generateMock, generateOverrides, overridable,
 } from '../../src/features/scaffold';
 import { syncSignature } from '../../src/features/syncSignature';
-import { at, options, withProject, write } from '../project';
+import { at, options, select, withProject, write } from '../project';
 
 test('손으로 고친 정의에 선언을 맞추고 반대 방향도 맞춘다', options, async () => {
     const header = `#pragma once
@@ -167,7 +169,7 @@ struct Square : Shape
         const choices = await overridable(host, uri('shape.h'), position);
         assert.equal(choices.length, 2, JSON.stringify(choices));
         write(await generateOverrides(host, uri('shape.h'), position, choices, '    '));
-        assert.ok(read('shape.h').includes('int area(int scale) const override;'), read('shape.h'));
+        assert.ok(read('shape.h').includes('int area( int scale ) const override;'), read('shape.h'));
         await check(['shape.cpp']);
     });
     await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {
@@ -182,7 +184,7 @@ struct Square : Shape
     });
     await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {
         write(await generateDocComment(host, uri('shape.h'), at(header, 'area')));
-        assert.ok(read('shape.h').includes('    /// @brief \n    /// @param scale \n    /// @return \n    virtual int area'), read('shape.h'));
+        assert.ok(read('shape.h').includes('    /**\n     * @brief\n     * @param scale\n     * @return\n     */\n    virtual int area'), read('shape.h'));
         await check(['shape.cpp']);
     });
 });
@@ -232,5 +234,39 @@ test('파일을 옮기면 include 를 함께 고친다', options, async () => {
         assert.ok(read('main.cpp').includes('#include "ui/widget.h"'), read('main.cpp'));
         assert.ok(read('ui/widget.h').includes('#include "../part/base.h"'), read('ui/widget.h'));
         await check(['main.cpp']);
+    });
+});
+
+test('한 줄 namespace · 템플릿에서도 문서 주석 · 사용에서 선언 · 비교 · getter 를 맞는 자리에 넣는다', options, async () => {
+    const files = {
+        'line.cpp': 'namespace g { void run() { helper( 1 ); } }\n',
+        'tpl.h': '#pragma once\ntemplate <typename T>\nT twice( T v ) { return v + v; }\n',
+        'one.h': '#pragma once\nstruct One { int v; };\n',
+        'two.h': '#pragma once\nclass Two { int _v; };\n',
+        'member.h': '#pragma once\nstruct Holder\n{\npublic:\n    template <typename T>\n    T twice( T v ) { return v + v; }\n};\n',
+        'type.cpp': 'namespace a::b { struct S {}; }\nnamespace g { a::b::S* p; }\n',
+        'alias.cpp': 'namespace a::b { struct S {}; }\nnamespace g { a::b::S* p; }\n',
+        'field.cpp': 'struct Empty { int run(); };\nint Empty::run() { int n = 3; return n; }\n',
+        'use.cpp': '#include "member.h"\n#include "tpl.h"\n#include "one.h"\n#include "two.h"\n',
+    };
+    await withProject(files, async ({ host, uri, read, check }) => {
+        write(await generateFromUsage(host, uri('line.cpp'), at(files['line.cpp'], 'helper'), '    '));
+        assert.equal(read('line.cpp'), 'namespace g {\nvoid helper( int arg1 );\n\nvoid run() { helper( 1 ); } }\n');
+        write(await generateDocComment(host, uri('tpl.h'), at(files['tpl.h'], 'twice')));
+        assert.match(read('tpl.h'), /once\n\/\*\*\n[\s\S]*\*\/\ntemplate <typename T>\nT twice/);
+        write(await generateOperators(host, uri('one.h'), at(files['one.h'], 'One'), 'equality', '    '));
+        assert.match(read('one.h'), /^#pragma once\nstruct One \{ int v;\n\n    friend bool operator==[\s\S]*\n\};\n$/);
+        write(await generateAccessors(host, uri('two.h'), at(files['two.h'], '_v'), { getterPrefix: 'get', setterPrefix: 'set', indentUnit: '    ' }));
+        assert.match(read('two.h'), /^#pragma once\nclass Two \{ int _v;\npublic:\n    int getV\(\) const\n[\s\S]*\n\};\n$/);
+        write(await generateDocComment(host, uri('member.h'), at(files['member.h'], 'twice')));
+        assert.match(read('member.h'), /public:\n    \/\*\*\n[\s\S]*\*\/\n    template <typename T>/);
+        const type = files['type.cpp'];
+        write(await introduceTypedef(host, uri('type.cpp'), select(type, 'a::b::S*'), 'Ptr'));
+        assert.equal(read('type.cpp'), 'namespace a::b { struct S {}; }\nnamespace g {\nusing Ptr = a::b::S*;\nPtr p; }\n');
+        write(await introduceNamespaceAlias(host, uri('alias.cpp'), at(type, 'b::S*'), 'ab'));
+        assert.equal(read('alias.cpp'), 'namespace a::b { struct S {}; }\nnamespace g {\nnamespace ab = a::b;\nab::S* p; }\n');
+        write(await introduceField(host, uri('field.cpp'), select(files['field.cpp'], '3'), '_n', '    '));
+        assert.match(read('field.cpp'), /^struct Empty \{ int run\(\);\n\nprivate:\n    int _n\{\};\n\};\n/);
+        await check(['line.cpp', 'use.cpp', 'type.cpp', 'alias.cpp', 'field.cpp']);
     });
 });

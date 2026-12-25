@@ -1,6 +1,6 @@
 /**
  * @file InputWatches.cpp
- * @brief 입력 관리자의 자동화 감시 값입니다 — `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused`.
+ * @brief 입력 관리자의 자동화 감시 값입니다 — `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused` · `Input.TriggerEffect`.
  * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 읽기는 `InputSubsystem` 의 공개 getter 뿐입니다.
  */
 #include "pch.h"
@@ -8,10 +8,14 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -59,6 +63,21 @@ namespace sw
             outValue = static_cast<float64>( pInput->getRawMouseEventCount().get() );
             return true;
         }
+
+        /**
+         * @brief 감시 값 `Input.TriggerEffect` 입니다. 0 번 패드의 방아쇠(`key` 가 `Left` · `Right`)에 걸린 적응형 효과의 종류 이름입니다.
+         * @details 패드는 연결되지 않아도 걸어 둔 값을 들고 있어(`GamepadDevice::getTriggerEffect`) 장치 없는 시나리오가 게임이 건 효과를 본다. 모르는 `key` 면 값이 없다.
+         */
+        [[nodiscard]] bool tryGetTriggerEffect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        {
+            const InputSubsystem* const    pInput  = engine::findSubsystem<InputSubsystem>();
+            const GamepadDevice* const     pPad    = pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
+            const optional<GamepadTrigger> trigger = tryParseEnum<GamepadTrigger>( query._key );
+            if ( pPad == nullptr || trigger.has_value() == false )
+                return false;
+            outValue.setEnum( pPad->getTriggerEffect( *trigger )._mode );
+            return true;
+        }
     } // namespace
 
     // 무인 자동화가 사람의 마우스와 키보드를 창 메시지 단계에서 버리는 중이면 1 이다.
@@ -75,4 +94,7 @@ namespace sw
                          &tryGetInputFlag<&InputSubsystem::isMouseLockActive>, Simulation );
     SW_AUTOMATION_WATCH( inputWindowFocused, "Input.WindowFocused", "1 while the input manager holds window focus (updated by focus messages; true without a window)",
                          &tryGetInputFlag<&InputSubsystem::isWindowFocused>, Simulation );
+    // 시나리오가 무기 · 상태에 따라 게임이 건 방아쇠 효과를 장치 없이 본다.
+    SW_AUTOMATION_QUERY_WATCH( inputTriggerEffect, "Input.TriggerEffect", "GamepadTriggerEffectMode name of the adaptive effect held on a trigger of gamepad 0 (key: Left or Right)",
+                               &tryGetTriggerEffect, false, true, Simulation );
 } // namespace sw

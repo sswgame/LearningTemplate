@@ -211,7 +211,8 @@ SW_TEST_CASE( FrameClockTest, OnlyWallClockRunsCapTheStepCount )
 }
 
 /**
- * @brief [FrameClockTest] 남은 걸음 루프는 씬 진행 → 결정적 시계 → 다음 걸음의 게임 갱신 순서로 돌고, 종료 요청 · 걸음 안의 정지에서 멈춘다
+ * @brief [FrameClockTest] 남은 걸음 루프는 씬 진행 → 결정적 시계 → 다음 걸음의 게임 갱신 순서로 돌고, 종료 요청 · 걸음 안의 정지 · 호스트가 닫은 프레임에서 멈춘다
+ * @details 변이: 호스트가 프레임을 닫았는데 다음 걸음을 하나 더 돌리면 조건 대기가 1 배속보다 한 걸음 늦게 놓인다.
  */
 SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
 {
@@ -227,19 +228,22 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
         float32      _timeScale{ 4.0f };
         float32      _scaleAfterFirstStep{ 4.0f };
         GameSeconds  _sceneDelta{};
+        uint32       _endFrameAfterSceneCount{ 0 }; ///< 씬 진행을 이만큼 돈 뒤 프레임을 닫는다(0 = 닫지 않는다)
+        uint32       _sceneCount{ 0 };
         bool         _bQuitAfterFirstStep{ false };
         bool         _bQuit{ false };
 
-        bool    isQuitRequested() const { return _bQuit; }
-        float32 getTimeScale() const { return _timeScale; }
-        void    advanceStepClock() { _listCall.push_back( Call::AdvanceClock ); }
-        void    updateGameStep( const FrameTime& ) { _listCall.push_back( Call::UpdateGame ); }
-        void    advanceGameStep( GameSeconds deltaTime )
+        bool         isQuitRequested() const { return _bQuit; }
+        float32      getTimeScale() const { return _timeScale; }
+        void         advanceStepClock() { _listCall.push_back( Call::AdvanceClock ); }
+        void         updateGameStep( const FrameTime& ) { _listCall.push_back( Call::UpdateGame ); }
+        GameStepFlow advanceGameStep( GameSeconds deltaTime )
         {
             _listCall.push_back( Call::AdvanceScene );
             _sceneDelta += deltaTime;
             _timeScale = _scaleAfterFirstStep;
             _bQuit     = _bQuitAfterFirstStep;
+            return ++_sceneCount == _endFrameAfterSceneCount ? GameStepFlow::EndFrame : GameStepFlow::Continue;
         }
     };
 
@@ -247,26 +251,38 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
     FrameClock        timeline{ makeTimestepDefaults() };
     timeline.start();
 
-    RecordingStepHost full{};
-    const FrameTime   last = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), full );
+    RecordingStepHost         full{};
+    const optional<FrameTime> last = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), full );
     SW_REQUIRE_EQUAL( size_t{ 9 }, full._listCall.size() );
     for ( size_t index = 0; index < full._listCall.size(); ++index )
     {
         SW_EXPECT_TRUE( full._listCall[index] == static_cast<Call>( index % 3 ) );
     }
     SW_EXPECT_NEAR( kFrameSeconds * 3.0f, full._sceneDelta.count(), 1e-6f ); // 마지막 걸음은 부른 쪽의 `Engine::update` 가 흘린다
-    SW_EXPECT_NEAR( kFrameSeconds, last._deltaTime.count(), 1e-6f );
+    SW_REQUIRE_TRUE( last.has_value() );
+    SW_EXPECT_NEAR( kFrameSeconds, last->_deltaTime.count(), 1e-6f );
 
     RecordingStepHost stopping{};
-    stopping._scaleAfterFirstStep = 0.0f;
-    const FrameTime stopped       = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), stopping );
+    stopping._scaleAfterFirstStep     = 0.0f;
+    const optional<FrameTime> stopped = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), stopping );
     SW_EXPECT_EQUAL( size_t{ 3 }, stopping._listCall.size() );
-    SW_EXPECT_EQUAL( 0.0f, stopped._deltaTime.count() );
+    SW_REQUIRE_TRUE( stopped.has_value() );
+    SW_EXPECT_EQUAL( 0.0f, stopped->_deltaTime.count() );
 
     RecordingStepHost quit{};
     quit._bQuitAfterFirstStep = true;
     (void)timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), quit );
     SW_EXPECT_EQUAL( size_t{ 3 }, quit._listCall.size() );
+
+    // 둘째 걸음의 씬 진행 뒤에 호스트가 프레임을 닫는다 — 셋째 걸음의 게임 갱신을 돌지 않고, 부른 쪽이 진행할 걸음이 없다.
+    RecordingStepHost ending{};
+    ending._endFrameAfterSceneCount = 2;
+    const optional<FrameTime> ended = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), ending );
+    SW_EXPECT_FALSE( ended.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, ending._listCall.size() ); // 씬 → 시계 → 게임 → 씬
+    SW_EXPECT_TRUE( ending._listCall.back() == Call::AdvanceScene );
+    SW_EXPECT_NEAR( kFrameSeconds * 2.0f, ending._sceneDelta.count(), 1e-6f );
+    SW_EXPECT_FALSE( timeline.hasPendingStep() );
 }
 
 /** @brief [FrameClockTest] 걸음 안에서 배속을 바꾸면(정지) 남은 걸음을 버린다 */

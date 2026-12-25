@@ -219,7 +219,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                bChanged  = workspace.applySceneGeneration( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
         if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
-            workspace.captureSceneDiskBaseline();
+            workspace.acceptOpenedScene();
     }
 
     bool EditorSceneFileCommands::tryBeginQuit()
@@ -276,7 +276,7 @@ namespace sw::editor
             return false;
         }
         editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneSaved();
-        editor::getSubsystem<EditorWorkspaceSubsystem>().captureSceneDiskBaseline();
+        editor::getSubsystem<EditorWorkspaceSubsystem>().captureWrittenScene();
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
         const Scene* pSavedScene = editor::getActiveScene();
         if ( pSavedScene != nullptr )

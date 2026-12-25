@@ -1,8 +1,8 @@
 {
     "name": "clangd-assist",
     "displayName": "clangd Assist",
-    "description": "clangd 를 보조하는 C++ 리팩터링 · 코드 생성: 시그니처 변경, inline · introduce, 안전 삭제, 연산자 · 정의 생성, 식 다시 쓰기",
-    "version": "0.2.1",
+    "description": "clangd 를 보조하는 C++ 이동 · 사용처 강조 · 리팩터링 · 코드 생성: 짝 선언 · 정의와 관련 위치 이동, 강조 고정, 시그니처 변경, inline · introduce, 안전 삭제, 선언 · 정의 · 연산자 생성, 전방 선언 · include 추가, 스니펫",
+    "version": "0.3.0",
     "publisher": "sw",
     "private": true,
     "license": "MIT",
@@ -22,6 +22,41 @@
     "main": "./out/src/extension.js",
     "contributes": {
         "commands": [
+            {
+                "command": "clangdAssist.goToCounterpart",
+                "title": "짝 선언 · 정의로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.goToRelated",
+                "title": "관련 위치로 이동…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.nextMember",
+                "title": "다음 함수 · 형식으로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.previousMember",
+                "title": "이전 함수 · 형식으로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.goToContaining",
+                "title": "감싸는 선언으로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.pinHighlight",
+                "title": "사용처 강조 고정 · 해제",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.clearHighlights",
+                "title": "고정한 강조 모두 지우기",
+                "category": "clangd Assist"
+            },
             {
                 "command": "clangdAssist.addMissingInitializers",
                 "title": "빠진 멤버 초기화 추가",
@@ -45,6 +80,21 @@
             {
                 "command": "clangdAssist.generateDefinitions",
                 "title": "정의 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateDeclaration",
+                "title": "선언 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.addForwardDeclaration",
+                "title": "전방 선언 추가",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.addInclude",
+                "title": "#include 추가",
                 "category": "clangd Assist"
             },
             {
@@ -80,36 +130,6 @@
             {
                 "command": "clangdAssist.sortDefinitions",
                 "title": "정의를 선언 순서로 정렬",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateOverrides",
-                "title": "가상 함수 재정의…",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.createDerivedClass",
-                "title": "파생 클래스 만들기…",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateMock",
-                "title": "Google Mock 클래스 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateDocComment",
-                "title": "문서 주석 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateFromUsage",
-                "title": "사용에서 선언 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.moveToFolder",
-                "title": "파일을 다른 폴더로 옮기기(#include 갱신)…",
                 "category": "clangd Assist"
             },
             {
@@ -153,6 +173,31 @@
                 "category": "clangd Assist"
             },
             {
+                "command": "clangdAssist.generateOverrides",
+                "title": "가상 함수 재정의…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.createDerivedClass",
+                "title": "파생 클래스 만들기…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateMock",
+                "title": "Google Mock 클래스 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateDocComment",
+                "title": "문서 주석 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateFromUsage",
+                "title": "사용에서 선언 생성",
+                "category": "clangd Assist"
+            },
+            {
                 "command": "clangdAssist.toIf",
                 "title": "?: 를 if 로",
                 "category": "clangd Assist"
@@ -185,6 +230,11 @@
             {
                 "command": "clangdAssist.joinDeclaration",
                 "title": "선언과 대입 합치기",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.moveToFolder",
+                "title": "파일을 다른 폴더로 옮기기(#include 갱신)…",
                 "category": "clangd Assist"
             }
         ],
@@ -225,10 +275,48 @@
                     "description": "setter 앞말."
                 }
             }
-        }
+        },
+        "keybindings": [
+            {
+                "command": "clangdAssist.goToCounterpart",
+                "key": "alt+g",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.goToRelated",
+                "key": "shift+alt+g",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.nextMember",
+                "key": "ctrl+alt+pagedown",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.previousMember",
+                "key": "ctrl+alt+pageup",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.goToContaining",
+                "key": "ctrl+alt+home",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.pinHighlight",
+                "key": "ctrl+shift+f7",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            }
+        ],
+        "snippets": [
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp.json"
+            }
+        ]
     },
     "scripts": {
-        "compile": "tsc -p .",
+        "compile": "tsc -p . && node out/src/manifest.js",
         "pretest": "npm run compile",
         "test": "node --test \"out/Tests/**/*.test.js\"",
         "test:vscode": "npm run compile && node out/Tests/vscode/run.js",
