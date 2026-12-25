@@ -5,7 +5,7 @@
  *          무엇을 했는지는 판 상태의 깃발에 남긴다. 깃발은 지역 표가 지역마다 적은 선언된 플래그다(`visitedFlag` · `beaconFlag` · `clearedFlag`, `AdventureRegionDef`).
  *          한 월드 상태를 여러 판이 나눠 쓰면 각 표가 겹치지 않는 이름을 적는다(`LockDef` 의 공유 플래그와 같은 규칙). 확장 팩 지역이 빠진 판을 불러도 그 깃발은 그대로 남고 다시 켜면 이어진다(세이브 승계).
  *          퀘스트에는 일어난 일만 알린다(`Enter` 지역 · `Light` 봉화 · `Clear` 지역 · `DefeatSpecies` 보스 종).
- *          보상은 퀘스트 단계 보상의 값 이름이 정한다 — `gold`(지갑의 기본 통화) · `heart`(하트 그릇). 모르는 이름은 경고한다(데이터 오타가 보상을 조용히 지우지 않게).
+ *          보상은 퀘스트 단계 보상의 값 이름이 정한다 — `gold`(지갑의 기본 통화) · `heart`(하트 그릇) · `stamina`(지구력 그릇) · `magic`(두 배 마법). 모르는 이름은 경고한다(데이터 오타가 보상을 조용히 지우지 않게).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -38,8 +38,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr const utf8* kRewardGold  = "gold";  ///< 퀘스트 보상 값 이름 — 지갑의 기본 통화
-        static constexpr const utf8* kRewardHeart = "heart"; ///< 퀘스트 보상 값 이름 — 하트 그릇 수
+        static constexpr const utf8* kRewardGold    = "gold";    ///< 퀘스트 보상 값 이름 — 지갑의 기본 통화
+        static constexpr const utf8* kRewardHeart   = "heart";   ///< 퀘스트 보상 값 이름 — 하트 그릇 수
+        static constexpr const utf8* kRewardStamina = "stamina"; ///< 퀘스트 보상 값 이름 — 지구력 그릇 수
+        static constexpr const utf8* kRewardMagic   = "magic";   ///< 퀘스트 보상 값 이름 — 두 배 마법(한 번)
 
         AdventureCampaign();
 

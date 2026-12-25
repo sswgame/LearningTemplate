@@ -74,7 +74,7 @@ namespace sw
             return;
         AsymmetricHorrorSnapshot snapshot;
         getMatch().makeSnapshot( snapshot );
-        _session.sendHorror( snapshot );
+        _session.sendHorror( snapshot, isMatchEnded() );
     }
 
     optional<int32> NetAsymmetricHorrorGameModeComponent::findNetSnapshotTick() const

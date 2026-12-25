@@ -1,6 +1,6 @@
 /**
  * @file CoopPawnNetSessionComponent.h
- * @brief 협동 파티 폰의 여러 사람 플레이입니다. 클라이언트의 입력을 그 자리의 서버 폰에 싣고, 자리마다의 폰을 클라이언트 월드에 보이며, 서버에서 사라진 씬 픽업을 클라이언트에서도 지웁니다.
+ * @brief 협동 파티 폰의 여러 사람 플레이입니다. 클라이언트의 입력을 그 자리의 서버 폰에 싣고, 자리마다의 폰을 클라이언트 월드에 보이며, 서버에서 사라진 씬 픽업을 지우고 플레이 중 떨군 픽업을 클라이언트에도 세웁니다.
  *        씬에 `CoopGroupComponent` · `PartyNetSessionComponent` 와 함께 둡니다.
  * @details 연결을 협동 자리에 앉히는 것은 `PartyNetSessionComponent` 이고, 여기서는 연결이 앉은 협동 자리(`CoopGroupComponent::findSeatOf`)만 씁니다. 넷 자리(`SeatSession`)의 번호와 협동 자리 번호는 다를 수 있어
  *          상태에 받는 쪽의 협동 자리를 함께 싣는다. 클라이언트는 자리마다 `_pawnPrefab` 을 저장하지 않는 몸으로 세우고, 자기 자리의 몸은 자기 플레이어 조종자가 쥐며 나머지는 받은 자리를 보간한다.
@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
@@ -17,6 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -90,6 +92,43 @@ namespace sw
         }
     };
 
+    /**
+     * @brief 플레이 중 떨군 픽업(`PickupComponent::spawn`) 하나입니다. 칸마다 레코드 하나라 바뀔 때만 가고, 늦게 온 연결도 받습니다. 사라지면 빈 칸을 보냅니다.
+     * @details shortcut: 자리는 칸을 잡을 때 한 번 싣는다(떨군 픽업은 그 자리에 놓인다). 굴러가는 픽업 프리팹이 생기면 자리를 되풀이해 보낸다
+     */
+    struct CoopDroppedPickupNetState
+    {
+        static constexpr StateFormatDesc kFormat{ "CODP" };
+        static constexpr uint32          kFirstRecordKey = CoopPickupNetState::kRecordKey + 1u;
+        static constexpr uint32          kMaxDropped     = 64;  ///< 함께 놓여 있을 수 있는 수. 넘은 것은 칸이 빌 때까지 클라이언트에 서지 않는다
+        static constexpr size_t          kMaxPathBytes   = 256; ///< 이보다 긴 프리팹 경로는 거절한다
+        static_assert( kFirstRecordKey + kMaxDropped <= SeatSessionMessage::kMaxRecordKeys, "every dropped pickup needs its own record key" );
+
+        InventorySlot _item{};
+        string        _prefabPath{};
+        float3        _position{ 0.0f, 0.0f, 0.0f }; ///< 절대 자리(두 월드의 원점이 다를 수 있다)
+        uint64        _serverObjectID{ 0 };          ///< 서버 월드의 오브젝트 번호. 0 이면 빈 칸이고 받는 쪽이 나머지를 쓰지 않는다
+
+        void serializeState( StateIO& io )
+        {
+            io.header( kFormat );
+            io.value( _serverObjectID );
+            io.value( _prefabPath );
+            io.value( _position._x );
+            io.value( _position._y );
+            io.value( _position._z );
+            io.value( _item );
+            // NaN 은 비교가 거짓이라 함께 걸러진다
+            const bool bX      = -CoopPawnNetState::kMaxPosition <= _position._x && _position._x <= CoopPawnNetState::kMaxPosition;
+            const bool bY      = -CoopPawnNetState::kMaxPosition <= _position._y && _position._y <= CoopPawnNetState::kMaxPosition;
+            const bool bZ      = -CoopPawnNetState::kMaxPosition <= _position._z && _position._z <= CoopPawnNetState::kMaxPosition;
+            const bool bFilled = _prefabPath.empty() == false && _item.isEmpty() == false;
+            io.validate( bX && bY && bZ && _prefabPath.size() <= kMaxPathBytes );
+            io.validate( _serverObjectID == 0 || bFilled );
+            io.end();
+        }
+    };
+
     REFLECT( Category = "Network", DisplayName = "Co-op Pawn Net Session", Tooltip = "Drives each co-op pawn from its connection's input and shows the seats' pawns on clients" )
     class SW_GAME_API CoopPawnNetSessionComponent : public SeatNetSessionComponent
     {
@@ -112,7 +151,14 @@ namespace sw
         /** @brief 클라이언트: 협동 자리 @p seat 의 몸입니다. 없으면 nullptr 입니다. */
         GameObject* findBody( GameObjectManager& manager, size_t seat ) const;
 
-        /** @brief 첫 갱신에 이 월드의 씬 픽업을 한 번 적어 둡니다. 그 뒤에 생긴 픽업(떨군 것)은 복제하지 않는다. */
+        /** @brief 떨군 픽업 칸 하나입니다. 서버는 `_serverObjectID` 만, 클라이언트는 둘 다 씁니다. */
+        struct DroppedSlot
+        {
+            uint64 _serverObjectID{ 0 }; ///< 서버 월드의 오브젝트 번호(0 은 빈 칸)
+            uint64 _localObjectID{ 0 };  ///< 클라이언트: 이 월드에 세운 오브젝트 번호(0 은 못 세웠다)
+        };
+
+        /** @brief 첫 갱신에 이 월드의 씬 픽업을 한 번 적어 둡니다. 떨군 픽업은 칸(`_listDropped`)으로 따로 복제합니다. */
         void capturePickups( GameObjectManager& manager );
         /** @brief 적어 둔 픽업 @p index 가 아직 있으면 그 오브젝트, 사라졌으면 nullptr 입니다. */
         GameObject* findPickup( GameObjectManager& manager, size_t index ) const;
@@ -120,6 +166,10 @@ namespace sw
         void publishPickups( GameObjectManager& manager, SeatSessionServer& server ) const;
         /** @brief 클라이언트: 받은 레코드에 없는 픽업을 지웁니다. */
         void removePickups( GameObjectManager& manager, const CoopPickupNetState& state ) const;
+        /** @brief 서버: 사라진 떨군 픽업의 칸을 비우고, 새로 떨군 픽업에 칸을 주어 레코드로 냅니다. */
+        void publishDroppedPickups( GameObjectManager& manager, SeatSessionServer& server );
+        /** @brief 클라이언트: 칸 @p slot 의 떨군 픽업을 받은 것으로 바꿉니다(빈 칸이면 지운다). */
+        void applyDroppedPickup( GameObjectManager& manager, size_t slot, const CoopDroppedPickupNetState& state );
 
     private:
         PROPERTY( Transient )
@@ -137,6 +187,10 @@ namespace sw
         PROPERTY( Transient )
         vector<uint64> _listPickupObjectID{}; ///< `_listPickupID` 와 같은 차례의 이 월드 오브젝트 번호
         PROPERTY( Transient )
+        vector<DroppedSlot> _listDropped{}; ///< 칸 번호 = 레코드 번호 - `CoopDroppedPickupNetState::kFirstRecordKey`
+        PROPERTY( Transient )
         uint8 _bPickupCaptured{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bDroppedOverflowReported{ SW_FALSE }; ///< 서버: 칸이 모자란 것을 알렸다
     };
 } // namespace sw

@@ -446,6 +446,12 @@ namespace sw
         _bClimbing                  = false;
         _bMounted                   = false;
         _cue                        = RuinTrialCue::None;
+        // 하던 동작은 쓰러지며 끊긴다. 남기면 일어선 자리에서 구르기 · 휘두르기 · 반격 창이 이어진다
+        _rollTimer.clear();
+        _swingTimer.clear();
+        _recoveryTimer.clear();
+        _counterTimer.clear();
+        _defense = DefenseState{};
         if ( _revivesLeft > 0 )
         {
             // 회생: 그 자리에서 일어선다
@@ -554,6 +560,7 @@ namespace sw
                 _cue         = RuinTrialCue::Ready;
                 _feintsLeft  = _random.nextInt( 0, rules._standoffMaxFeints );
                 _standoffTimer.start( rules._standoffDelay );
+                _swingTimer.clear(); // 칼을 거둔다. 휘두르던 칼이 신호 전에 상대를 베면 죽은 상대와 겨루게 된다
                 return;
             }
             return;
@@ -566,9 +573,10 @@ namespace sw
             if ( bWon )
             {
                 ++_stats._standoffWins;
-                (void)foe._health.applyDamage( foe._health.getHealth(), 0.0f, nullopt );
-                killFoe( _standoffFoe );
-                terrify( foe._position );
+                if ( foe._health.applyDamage( foe._health.getHealth(), 0.0f, nullopt )._bDied == SW_TRUE )
+                    killFoe( _standoffFoe );
+                if ( findFoeDef( _standoffFoe )._bLeader == false ) // 우두머리는 쓰러질 때 이미 겁을 줬다
+                    terrify( foe._position );
                 return;
             }
             applyPlayerDamage( findFoeDef( _standoffFoe )._damage );

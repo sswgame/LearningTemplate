@@ -102,7 +102,7 @@ namespace sw
         /** @brief 룸을 비우고 탐험으로 되돌립니다(클리어가 아닌 끝). */
         void stopEncounter();
         /**
-         * @brief 이번 걸음에 공격이 나가면 무기 슬롯으로 한 번 쳐서 내구도를 닳리고, 그 피해를 @p input 에 싣습니다.
+         * @brief 이번 걸음의 공격이 적에게 닿으면 무기 슬롯으로 한 번 쳐서 내구도를 닳리고, 그 피해를 @p input 에 싣습니다.
          * @details 서버에서 산 무기가 있으면 그것부터 쓴다. 무기가 부서져 가방에 없으면(맨손) 피해 0 을 싣고, 룸의 방어 공식이 최소 피해를 보장한다.
          */
         void applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input );
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
 
-        PROPERTY( Required, Category = "Player", DisplayName = "Weapon Wear", Tooltip = "Durability rules of the player's weapon: wear per swing, break damage multiplier, warning ratio" )
+        PROPERTY( Required, Category = "Player", DisplayName = "Weapon Wear", Tooltip = "Durability rules of the player's weapon: wear per hit, break damage multiplier, warning ratio" )
         AdventureWeaponWearRules _weaponWearRules{};
         PROPERTY( Required, Category = "Player", DisplayName = "Weapon Item", Tooltip = "Item id of the weapon the player starts with; its bag slot deals the swing damage and wears" )
         CatalogKey<ItemDef> _weaponItem{};

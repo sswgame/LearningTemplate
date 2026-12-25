@@ -88,6 +88,7 @@ namespace sw
         int32                           _activeWalkerCount{ 0 };
         int32                           _level{ 0 }; ///< 집 단계
         int32                           _population{ 0 };
+        int32                           _incomingCargo{ 0 }; ///< 이 창고로 오는 수레의 짐 합. 수레에서 나오는 값이라 적지 않는다(`restoreDerivedCounts`)
         uint8                           _bAlive{ SW_TRUE };
 
         bool hasRoadAccess() const { return _accessTile._x >= 0; }
@@ -279,11 +280,13 @@ namespace sw
         [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
         /** @brief 그 물건을 @p amount 만큼 받을 수 있고 같은 도로망에 있는 가장 가까운 창고입니다. 없으면 비어 있습니다. */
         optional<int32> findStorageFor( const hashed_string& goodID, int32 roadComponent, const int2& from, int32 amount ) const;
-        int32           computeStorageFree( const CityBuilding& storage ) const;
-        bool            hasReachedHouseLevel( const CityBuilding& house, int32 level ) const;
-        bool            isTerrainBlocked( const CityTile& tile ) const;
-        bool            isRoad( int32 x, int32 y ) const;
-        int32           getRoadComponent( const int2& tile ) const;
+        static int32    computeStorageFree( const CityBuilding& storage );
+        /** @brief 읽은 타일 · 일꾼에서 도로 조각 수와 창고로 오는 짐을 다시 셉니다. */
+        void  restoreDerivedCounts();
+        bool  hasReachedHouseLevel( const CityBuilding& house, int32 level ) const;
+        bool  isTerrainBlocked( const CityTile& tile ) const;
+        bool  isRoad( int32 x, int32 y ) const;
+        int32 getRoadComponent( const int2& tile ) const;
 
     private:
         PROPERTY( CustomState )
@@ -328,6 +331,14 @@ namespace sw
         int32 _casualtyCount{ 0 };
         PROPERTY( Transient )
         vector<uint8> _listUtilityOk{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
+        PROPERTY( Transient )
+        vector<float32> _listUtilitySupply{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        PROPERTY( Transient )
+        vector<float32> _listUtilityDemand{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        PROPERTY( Transient )
+        vector<int32> _listOpenStorage{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
+        PROPERTY( Transient )
+        int32 _roadComponentCount{ 0 };
         PROPERTY( Transient )
         int32 _utilityShortageCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

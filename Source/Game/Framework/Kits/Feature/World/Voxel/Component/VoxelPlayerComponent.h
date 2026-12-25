@@ -164,6 +164,8 @@ namespace sw
 
     private:
         void initializeBody( const VoxelGameModeComponent& gameMode );
+        /** @brief 몸을 처음 자리로 돌립니다(죽음 · 월드 밖으로 떨어짐). */
+        void respawn( const VoxelGameModeComponent& gameMode );
         /** @brief 카메라의 눈 자리를 몸의 눈 자리에 맞춥니다(복셀 월드는 절대 자리라 월드 원점에서 지역으로 바꾼다). */
         void placeCameraEye( FirstPersonCameraComponent& camera );
         /** @brief 폰의 의도 이름(PROPERTY)을 슬롯 번호로 바꿉니다. 폰 스키마에 없는 이름은 모두 오류로 남기고 false 를 반환합니다. */
@@ -310,7 +312,9 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
         PROPERTY( Transient )
-        uint8                  _bFlushScheduled : 1;
-        [[maybe_unused]] uint8 _reserved        : 4;
+        uint8 _bFlushScheduled : 1;
+        PROPERTY( Transient )
+        uint8                  _bRespawnLift : 1; ///< 처음 자리로 돌아온 몸을, 그 청크가 올라오면 블록 위로 올린다
+        [[maybe_unused]] uint8 _reserved     : 3;
     };
 } // namespace sw

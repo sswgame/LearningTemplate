@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -252,13 +253,23 @@ namespace sw
 
     void SeatSessionServer::publishRecord( uint32 key, const vector<uint8>& bytes )
     {
-        if ( _pPeers == nullptr || bytes.size() > static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) )
+        if ( _pPeers == nullptr )
             return;
+        // 부르는 쪽은 프레임마다 내므로 한 번만 알린다
+        if ( bytes.size() > static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) )
+        {
+            SW_LOG_ERROR_ONCE_ID( "SeatSession.RecordTooLarge", "[SeatSession] 레코드 %# 의 %# 바이트가 상한 %# 를 넘어 보내지 않는다 - 클라이언트는 앞 값을 본다", key, bytes.size(),
+                                  SeatSessionMessage::kMaxRecordBytes );
+            return;
+        }
         SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, key );
         if ( pRecord == nullptr )
         {
             if ( _listRecord.size() >= SeatSessionMessage::kMaxRecordKeys )
+            {
+                SW_LOG_ERROR_ONCE_ID( "SeatSession.TooManyRecords", "[SeatSession] 레코드 종류가 상한 %# 개라 레코드 %# 를 보내지 않는다", SeatSessionMessage::kMaxRecordKeys, key );
                 return;
+            }
             _listRecord.push_back( SeatRecord{ {}, key } );
             pRecord = &_listRecord.back();
         }

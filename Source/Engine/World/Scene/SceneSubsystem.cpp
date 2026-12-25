@@ -456,30 +456,35 @@ namespace sw
         _listAheadPreload.clear();
     }
 
-    bool SceneSubsystem::preloadScene( string_view path )
+    ScenePreloadResult SceneSubsystem::preloadScene( string_view path )
     {
         for ( AheadPreload& ahead : _listAheadPreload )
         {
             if ( ahead._path != path )
                 continue;
             ahead._heldFrames = 0;
-            return true;
+            return ScenePreloadResult::Reading;
         }
-        unique_ptr<PreloadJob> pJob = createScenePreload( path );
-        if ( pJob == nullptr )
-            return false;
-        if ( _listAheadPreload.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) ) )
+        const bool bFull = _listAheadPreload.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
+        size_t     oldest{ 0 };
+        if ( bFull )
         {
-            size_t oldest{ 0 };
             for ( size_t index = 1; index < _listAheadPreload.size(); ++index )
             {
                 if ( _listAheadPreload[index]._heldFrames > _listAheadPreload[oldest]._heldFrames )
                     oldest = index;
             }
-            VectorUtil::removeAtSwap( _listAheadPreload, oldest );
+            // 1 은 직전 프레임에 청했고 이번 프레임의 차례가 아직 오지 않은 칸이다. 목록을 열기 전에 거절해야 프레임마다 다시 읽지 않는다.
+            if ( _listAheadPreload[oldest]._heldFrames <= 1 )
+                return ScenePreloadResult::NoSlot;
         }
+        unique_ptr<PreloadJob> pJob = createScenePreload( path );
+        if ( pJob == nullptr )
+            return ScenePreloadResult::NoList;
+        if ( bFull )
+            VectorUtil::removeAtSwap( _listAheadPreload, oldest );
         _listAheadPreload.push_back( AheadPreload{ string( path ), std::move( pJob ), 0 } );
-        return true;
+        return ScenePreloadResult::Reading;
     }
 
     bool SceneSubsystem::isScenePreloadDone( string_view path ) const

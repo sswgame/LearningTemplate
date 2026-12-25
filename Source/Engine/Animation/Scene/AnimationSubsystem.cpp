@@ -214,6 +214,7 @@ namespace sw
                 bool                               _bTiming{ false };
                 atomic<uint32>*                    _pPoseMeshCount{ nullptr }; ///< 포즈를 만든 유닛 수(청크마다 한 번 더한다)
                 atomic<uint32>*                    _pPoseBoneCount{ nullptr }; ///< 그 유닛들이 푼 본 수
+                uint8*                             _pFinishNeeded{ nullptr };  ///< 일하는 유닛 칸마다 마무리할 일이 있는지(제 칸만 쓴다 — 게임 스레드의 마무리 순회가 읽는다)
 
                 void runRange( uint32 start, uint32 end ) const
                 {
@@ -245,6 +246,7 @@ namespace sw
                                 }
                             }
                             pSkeletalMesh->captureAnimationResult();
+                            _pFinishNeeded[skeletalMeshSlot] = pSkeletalMesh->isFinishNeeded() ? SW_TRUE : SW_FALSE;
                         }
                     }
                     _pPoseMeshCount->fetch_add( poseMeshCount, std::memory_order_relaxed );
@@ -384,6 +386,7 @@ namespace sw
         , _componentAll{}
         , _componentActive{}
         , _listScratchActive{}
+        , _listScratchFinish{}
         , _pBoneLODMaskCache{ make_unique<SkeletonBoneLODMaskCache>() }
         , _lodClientList{}
         , _lodViews{}
@@ -909,6 +912,9 @@ namespace sw
             job._bTiming        = engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
             job._pPoseMeshCount = &countedMesh;
             job._pPoseBoneCount = &countedBone;
+            // 성분 구간은 일하는 유닛 칸을 빠짐없이 한 번씩 덮으므로 모든 칸이 이번 프레임의 답으로 덮인다.
+            _listScratchFinish.resize( _componentActive.getSkeletalMeshCount() );
+            job._pFinishNeeded = _listScratchFinish.data();
             // 성분 하나가 항목 하나다 — 항목마다 비용이 다르지만(성분 크기) 앞 항목을 직접 돌아 잰 값으로 나눌지 정한다. 독립 유닛만 있으면 크기 1 의 성분 N 개라 예전과 같은 모양이다.
             engine::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::PoseJob::runRange, &job ) );
         }
@@ -1008,8 +1014,14 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Animation.finish" );
             // 알림 처리(게임 코드)가 다른 메시를 지워도 이 목록의 날 포인터가 파괴 단계까지 살아 있게 콜백 동결을 쥔다.
             const ScopedStructuralFreeze freeze = _pManager->freezeComponentDestroy();
-            for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
+            // 워커가 캡처 뒤에 적은 칸만 본다 — 마무리할 일이 없는 유닛(작업 없는 부품, 알림도 루트 모션도 없는 애니메이터, 본이 그대로인 외형)은 건드리지 않는다.
+            // 비용이 일하는 유닛 수가 아니라 마무리할 일이 있는 유닛 수를 따른다.
+            const size_t activeCount = listActive.size();
+            for ( size_t slot = 0; slot < activeCount; ++slot )
             {
+                if ( _listScratchFinish[slot] == SW_FALSE )
+                    continue;
+                SkeletalMeshComponent* pSkeletalMesh = listActive[slot];
                 if ( pSkeletalMesh->isPendingDestroy() == false )
                     pSkeletalMesh->finishAnimationFrame();
             }

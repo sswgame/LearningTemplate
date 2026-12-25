@@ -84,7 +84,16 @@ namespace sw::editor
             text += ";";
             StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
         }
+        appendClipOptionText( text );
         return text;
+    }
+
+    void ModelImportRule::appendClipOptionText( string& inoutText ) const
+    {
+        if ( _animationKeyFrameStripThreshold > 0.0f )
+            StringBuilder<>::appendFormatTo( inoutText, ";strip=%#", BitUtil::floatToBits( _animationKeyFrameStripThreshold ) );
+        if ( _animationCurveTolerance > 0.0f )
+            StringBuilder<>::appendFormatTo( inoutText, ";curve=%#", BitUtil::floatToBits( _animationCurveTolerance ) );
     }
 
     string ModelImportRule::makeClipParamsText() const
@@ -95,6 +104,7 @@ namespace sw::editor
         appendHashField( text, _rootMotionBone );
         StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
                                          BitUtil::floatToBits( _animationShellDistance ) );
+        appendClipOptionText( text );
         return text;
     }
 
@@ -232,10 +242,18 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
             bRead = false;
         }
-        if ( bRead && AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
+        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec );
+        if ( bRead && pCodec == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),
                              inoutRule._animationCodec.c_str() );
+            bRead = false;
+        }
+        // raw 는 모든 표본을 그대로 쓴다. 문턱을 받아 두면 키프레임이 빠지지 않는데 빠졌다고 읽힌다.
+        const bool bStripWithoutACL = bRead && inoutRule._animationKeyFrameStripThreshold > 0.0f && pCodec->getID() != AnimationCodecID::ACL;
+        if ( bStripWithoutACL )
+        {
+            SW_LOG_ERROR_ID( "ModelImportConfig.KeyFrameStripNeedsACL", "%#: animationKeyFrameStripThreshold 는 acl 코덱만 씁니다(지금 코덱 '%#')", source, inoutRule._animationCodec );
             bRead = false;
         }
         return bRead;

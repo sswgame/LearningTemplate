@@ -55,7 +55,8 @@ namespace sw
         , _bPowerNextQueued{ SW_FALSE }
         , _bPowerUseQueued{ SW_FALSE }
         , _bStowQueued{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bSwapOrbRewardQueued{ SW_FALSE }
+        , _bSprintHeld{ SW_FALSE }
     {
     }
 
@@ -106,7 +107,8 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         if ( _campaign.initialize( _vitalsSettings, _startRegion.key() ) == false )
             return false;
-        _playerPosition      = pStart->_respawn;
+        placePlayer( pStart->_respawn );
+        _orbReward           = AdventureOrbReward::HeartContainer;
         _commandMove         = float2{ 0.0f, 0.0f };
         _facing              = FacingDirection::Right;
         _currentRegion       = hashed_string{};
@@ -117,12 +119,14 @@ namespace sw
         _dishEffect          = hashed_string{};
         _dishTier            = 0;
         _dishRemaining.clear();
-        _bUseQueued       = SW_FALSE;
-        _bCookQueued      = SW_FALSE;
-        _bTorchQueued     = SW_FALSE;
-        _bPowerNextQueued = SW_FALSE;
-        _bPowerUseQueued  = SW_FALSE;
-        _bStowQueued      = SW_FALSE;
+        _bUseQueued           = SW_FALSE;
+        _bCookQueued          = SW_FALSE;
+        _bTorchQueued         = SW_FALSE;
+        _bPowerNextQueued     = SW_FALSE;
+        _bPowerUseQueued      = SW_FALSE;
+        _bStowQueued          = SW_FALSE;
+        _bSwapOrbRewardQueued = SW_FALSE;
+        _bSprintHeld          = SW_FALSE;
         _relicState.reset( *_pRegions, _relicRules );
         return restartVillagers();
     }
@@ -165,21 +169,76 @@ namespace sw
             _bPowerUseQueued = SW_TRUE;
         if ( command._bStow )
             _bStowQueued = SW_TRUE;
+        if ( command._bSwapOrbReward )
+            _bSwapOrbRewardQueued = SW_TRUE;
+        _bSprintHeld = command._bSprint ? SW_TRUE : SW_FALSE;
         return true;
     }
 
-    void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
+    void AdventureGameModeComponent::placePlayer( const float2& position )
+    {
+        _playerPosition = position;
+        _shorePosition  = position;
+        _relicState.land();
+    }
+
+    bool AdventureGameModeComponent::isWaterAt( const float2& position ) const
+    {
+        const bool bInsideX = _waterMin._x <= position._x && position._x < _waterMax._x;
+        const bool bInsideY = _waterMin._y <= position._y && position._y < _waterMax._y;
+        if ( bInsideX && bInsideY )
+            return true;
+        const optional<int2> cell = findElementCell( position );
+        return cell.has_value() && _elements->getMaterial( *cell ) == AdventureMaterial::Water;
+    }
+
+    void AdventureGameModeComponent::updateBody( GameSeconds frameTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
+    {
+        AdventureVitals&   vitals       = _campaign.getVitals();
+        const bool         bRested      = vitals.isStaminaExhausted() == false;
+        const bool         bSprintAsked = _bSprintHeld == SW_TRUE && _commandMove.getLength() > 0.0f;
+        AdventureBodyInput body;
+        body._bInWater                 = isWaterAt( _playerPosition );
+        body._bSprint                  = bSprintAsked && bRested && _encounterRegion.empty();
+        AdventureStaminaAction action  = _relicState.chooseStaminaAction( body );
+        const float32          scale   = action == AdventureStaminaAction::Sprint ? _sprintSpeedScale : 1.0f;
+        const bool             bPushed = movePlayer( _commandMove * scale, frameTime.count(), regions, state );
+        body._bClimbing                = bPushed && bRested;
+        if ( body._bClimbing )
+            action = AdventureStaminaAction::Climb;
+        const AdventureStaminaResult result = vitals.updateStamina( action, frameTime );
+
+        const optional<int2> cell = findElementCell( _playerPosition );
+        AdventureLiftInput   lift;
+        lift._bCanGlide = vitals.isStaminaExhausted() == false;
+        lift._bClimbing = body._bClimbing && lift._bCanGlide;
+        lift._bUpdraft  = cell.has_value() && _elements->hasUpdraft( *cell );
+        _relicState.updateAltitude( _relicRules, _playerPosition, lift, frameTime.count() );
+        if ( result == AdventureStaminaResult::Drown )
+        {
+            SW_LOG_INFO_ID( "Adventure.Drowned", "[Adventure] the player ran out of stamina in the water and is back on the shore" );
+            if ( vitals.isDowned() )
+                handlePlayerDowned( regions );
+            else
+                placePlayer( _shorePosition );
+            return;
+        }
+        if ( isWaterAt( _playerPosition ) == false )
+            _shorePosition = _playerPosition;
+    }
+
+    bool AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
         const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
         if ( _relicState.isBlocked( _playerPosition, next ) )
-            return; // 바위 · 얼음 기둥
+            return true;
         if ( _shadowRules.isBlocked( _shadowWorld.getLayer(), next ) )
-            return; // 지금 겹에만 선 벽
+            return false; // 지금 겹에만 선 벽 — 오르지 못한다
         if ( const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( _playerPosition, next, state.getFlags() ) )
         {
             if ( state.getFlags().hasFlag( pBarrier->_toolFlag ) == false )
-                return; // 여는 도구가 없다
+                return false; // 여는 도구가 없다
             state.getFlags().setFlag( pBarrier->_flag );
             SW_LOG_INFO_ID( "Adventure.BarrierOpened", "[Adventure] opened '%#'", pBarrier->_id.c_str() );
         }
@@ -190,7 +249,7 @@ namespace sw
             if ( pArena != nullptr )
             {
                 _playerPosition = next.clamped( pArena->_min, pArena->_max );
-                return;
+                return false;
             }
         }
         // 지역이 땅이다 — 지역 밖으로는 가지 않는다(축마다 따로 봐서 벽을 따라 미끄러진다).
@@ -200,6 +259,7 @@ namespace sw
             _playerPosition._x = next._x;
         else if ( regions.findAt( float2{ _playerPosition._x, next._y } ) != nullptr )
             _playerPosition._y = next._y;
+        return false;
     }
 
     void AdventureGameModeComponent::updateRegion( const AdventureRegionCatalog& regions, GameStateComponent& state, QuestLog& questLog )
@@ -385,11 +445,11 @@ namespace sw
     {
         if ( _worldMap.has_value() == false )
             return;
-        const AdventureExchangeResult result = _worldMap->exchangeOrbs( AdventureOrbReward::HeartContainer, _campaign.getVitals() );
+        const AdventureExchangeResult result = _worldMap->exchangeOrbs( _orbReward, _campaign.getVitals() );
         if ( result == AdventureExchangeResult::NotEnoughOrbs )
             return;
-        SW_LOG_INFO_ID( "Adventure.OrbsExchanged", "[Adventure] exchanged shrine orbs at the camp (result %#) - hearts %#, orbs left %#", static_cast<int32>( result ),
-                        _campaign.getVitals().getHeartCount(), _worldMap->getOrbCount() );
+        SW_LOG_INFO_ID( "Adventure.OrbsExchanged", "[Adventure] exchanged shrine orbs at the camp for '%#' (result %#) - hearts %#, stamina %#, orbs left %#", getEnumName( _orbReward ),
+                        static_cast<int32>( result ), _campaign.getVitals().getHeartCount(), _campaign.getVitals().getStaminaMax(), _worldMap->getOrbCount() );
     }
 
     void AdventureGameModeComponent::searchRuins( const AdventureRegionDef& region, GameStateComponent& state )
@@ -489,7 +549,7 @@ namespace sw
         _listElementEvent.clear();
         _elements->pollEvents( _listElementEvent );
         const optional<int2> standingCell = findElementCell( _playerPosition );
-        const bool           bStanding    = standingCell.has_value();
+        const bool           bStanding    = standingCell.has_value() && _relicState.getAltitude() <= 0.0f; // 기류를 타고 떠 있으면 데지 않는다
         const bool           bHurt        = stepCount > 0 && bStanding && ( _elements->isBurning( *standingCell ) || _elements->isCharged( *standingCell ) );
         if ( bHurt )
             (void)applyPlayerDamage( _burnQuarters );
@@ -592,15 +652,12 @@ namespace sw
         }
         if ( useResult._result == AdventureRelicResult::IceRequested )
         {
-            const bool           bInsideX   = _waterMin._x <= useResult._point._x && useResult._point._x < _waterMax._x;
-            const bool           bInsideY   = _waterMin._y <= useResult._point._y && useResult._point._y < _waterMax._y;
-            const optional<int2> cell       = findElementCell( useResult._point );
-            const bool           bGridWater = cell.has_value() && _elements->getMaterial( *cell ) == AdventureMaterial::Water;
-            if ( bGridWater )
+            if ( isWaterAt( useResult._point ) == false )
+                return;
+            const optional<int2> cell = findElementCell( useResult._point );
+            if ( cell.has_value() && _elements->getMaterial( *cell ) == AdventureMaterial::Water )
                 (void)_elements->applyIce( *cell ); // 언 칸은 전기를 끊는다
-            const bool bSceneWater = bInsideX && bInsideY;
-            if ( bGridWater || bSceneWater )
-                _relicState.raisePillar( useResult._point );
+            _relicState.raisePillar( useResult._point );
             return;
         }
         if ( useResult._result == AdventureRelicResult::BombBurst )
@@ -617,8 +674,8 @@ namespace sw
             return;
         if ( const AdventureRegionDef* const pRespawn = regions.find( _campaign.getRespawnRegion() ) )
         {
-            _playerPosition = pRespawn->_respawn;
-            _currentRegion  = hashed_string{}; // 옮긴 자리의 진입을 다음 걸음이 처리한다
+            placePlayer( pRespawn->_respawn );
+            _currentRegion = hashed_string{}; // 옮긴 자리의 진입을 다음 걸음이 처리한다
         }
     }
 
@@ -714,6 +771,11 @@ namespace sw
         return string( getEnumName( _relicState.getMask() ) );
     }
 
+    optional<string> AdventureGameModeComponent::getOrbRewardName() const
+    {
+        return string( getEnumName( _orbReward ) );
+    }
+
     optional<float32> AdventureGameModeComponent::findPropX( const hashed_string& propID ) const
     {
         const AdventurePropState* const pProp = _relicState.findProp( propID );
@@ -741,7 +803,7 @@ namespace sw
             _campaign.setRespawnRegion( _startRegion.key() );
         }
         if ( pRespawn != nullptr )
-            _playerPosition = pRespawn->_respawn;
+            placePlayer( pRespawn->_respawn );
         _currentRegion = hashed_string{}; // 일어선 자리의 진입을 다음 틱이 다시 처리한다
         _shadowWorld.wakeInLight();       // 일어설 자리는 빛 세계의 것이다
         if ( _campaign.getVitals().revive() == false )
@@ -766,7 +828,7 @@ namespace sw
             return;
         SW_LOG_WARNING_ID( "Adventure.PlayerOutsideRegions", "Adventure: the loaded player stands at (%#, %#), outside every region (expansion off?) - moved to the respawn point of '%#'",
                            _playerPosition._x, _playerPosition._y, pRespawn->_id.c_str() );
-        _playerPosition = pRespawn->_respawn;
+        placePlayer( pRespawn->_respawn );
     }
 
     void AdventureGameModeComponent::updateGame( GameSeconds frameTime )
@@ -793,7 +855,10 @@ namespace sw
         if ( _bStowQueued == SW_TRUE )
             _relicState.toggleStow();
         _bStowQueued = SW_FALSE;
-        movePlayer( _commandMove, deltaTime, *pRegions, *pState );
+        if ( _bSwapOrbRewardQueued == SW_TRUE && _encounterRegion.empty() ) // 전투 중에는 같은 패드 버튼이 처형이다
+            _orbReward = _orbReward == AdventureOrbReward::HeartContainer ? AdventureOrbReward::StaminaVessel : AdventureOrbReward::HeartContainer;
+        _bSwapOrbRewardQueued = SW_FALSE;
+        updateBody( frameTime, *pRegions, *pState );
         visitArea();
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
         updateDish( deltaTime );

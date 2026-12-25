@@ -118,6 +118,18 @@
       ]
     },
     {
+      "name": "Linux-Release-Server",
+      "displayName": "Linux Ninja Release - Dedicated Server (Clang)",
+      "description": "Linux 전용 서버 타깃(SW_TARGET_TYPE=Server) Release — Ninja-Release-Server 의 Linux 짝(창 · GPU · RHI 백엔드 없음, Server 실행 파일만). x64 와 ARM64 장비가 함께 쓰고 ARM64 Linux 는 이 타깃만 짓는다(vcpkg 트리플릿은 호스트 CPU 가 정한다 — x64-linux · arm64-linux). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). 장비에서 `python3 Scripts linux-verify server` 가 짓고 단위 · 기동을 돈다. 빌드 폴더 build/Linux-Release-Server",
+      "inherits": [
+        "base-linux",
+        "base-release"
+      ],
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Server"
+      }
+    },
+    {
       "name": "base-shipping",
       "hidden": true,
       "inherits": "base-release",
@@ -185,6 +197,11 @@
         "base-windows",
         "base-release"
       ],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
       "cacheVariables": {
         "SW_TARGET_TYPE": "Server"
       }
@@ -194,6 +211,23 @@
       "displayName": "Windows Ninja Shipping - Dedicated Server (Clang-cl)",
       "description": "전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일)",
       "inherits": "Ninja-Shipping",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Server"
+      }
+    },
+    {
+      "name": "Linux-Shipping-Server",
+      "displayName": "Linux Ninja Shipping - Dedicated Server (Clang)",
+      "description": "Linux 전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일) — Ninja-Shipping-Server 의 Linux 짝(x64 · ARM64 장비 공용). 팩은 호스트 개발 빌드 build/Linux-Release-Server 의 Server 가 굽는다(먼저 구성해 둔다 — 서버 팩은 텍스처 · 셰이더 · 오디오를 빼 GPU 도구가 들지 않는다). `python3 Scripts build-package --target Server` 가 짓고 `server-image` 가 묶는다",
+      "inherits": [
+        "base-linux",
+        "base-shipping"
+      ],
       "cacheVariables": {
         "SW_TARGET_TYPE": "Server"
       }
@@ -295,6 +329,14 @@
     {
       "name": "Linux-Release",
       "configurePreset": "Linux-Release"
+    },
+    {
+      "name": "Linux-Release-Server",
+      "configurePreset": "Linux-Release-Server"
+    },
+    {
+      "name": "Linux-Shipping-Server",
+      "configurePreset": "Linux-Shipping-Server"
     },
     {
       "name": "Linux-Debug-ASan",

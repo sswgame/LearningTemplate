@@ -205,6 +205,8 @@ namespace sw
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
         PROPERTY( Transient )
-        DevCounter _correctionCount;
+        DevCounter             _correctionCount;
+        uint8                  _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved               : 7;
     };
 } // namespace sw

@@ -65,6 +65,7 @@
 		<entry source="Seconds" text="초" />
 		<entry source="Start maintenance" text="점검 시작" />
 		<entry source="Subject prefix" text="주체 접두어" />
+		<entry source="Take down content" text="콘텐츠 내리기" />
 		<entry source="no login handler is registered - the tool assembly must register one (registerCredentialsHandler)"
 		       text="로그인 처리기가 등록되지 않았습니다 — 도구 조립 코드가 registerCredentialsHandler 로 등록해야 합니다" />
 		<entry source="the account name and the password are required"

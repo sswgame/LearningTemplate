@@ -36,7 +36,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _operatorMaxEquipmentGrant, _superMaxEquipmentGrant, _rollbackRole (Operator or higher), _rollbackMaxDays)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _operatorMaxEquipmentGrant, _superMaxEquipmentGrant, _rollbackRole (Operator or higher), _rollbackMaxDays, _contentTakeDownRole (Support or higher))" );
             return false;
         }
         _store.linkStore( &store );
@@ -90,15 +90,16 @@ namespace sw
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
         AdminCommand command{ *_pLedgerPolicy };
-        command._request    = request;
-        command._pNameIndex = _settings._pNameIndex;
-        command._roleLimit  = _settings._roleLimit;
-        command._adminID    = adminID;
-        command._keyHigh    = idempotencyKey.getHigh();
-        command._keyLow     = idempotencyKey.getLow();
-        command._issueSeed  = SecureRandom::nextUint64();
-        command._now        = now;
-        command._method     = method;
+        command._request            = request;
+        command._pNameIndex         = _settings._pNameIndex;
+        command._pContentModeration = _settings._pContentModeration;
+        command._roleLimit          = _settings._roleLimit;
+        command._adminID            = adminID;
+        command._keyHigh            = idempotencyKey.getHigh();
+        command._keyLow             = idempotencyKey.getLow();
+        command._issueSeed          = SecureRandom::nextUint64();
+        command._now                = now;
+        command._method             = method;
         _store.submit( [command = std::move( command )]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<AdminServiceResult, AdminReply> done;

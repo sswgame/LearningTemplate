@@ -12,7 +12,7 @@
 | 타깃 | 프리셋 | 실행 파일 | 쿠킹에서 빠지는 것 |
 | --- | --- | --- | --- |
 | `Client` | `Ninja-Shipping` | `App.exe` | 없음 |
-| `Server` | `Ninja-Shipping-Server` | `Server.exe` | `CookContract.json` 의 `target_excluded_asset_kinds`(텍스처 · 셰이더 바이너리 · 오디오) |
+| `Server` | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server.exe` | `CookContract.json` 의 `target_excluded_asset_kinds`(텍스처 · 셰이더 바이너리 · 오디오) |
 
 | 플랫폼 | 프리셋 | 묶는 도구 | 패키지 |
 | --- | --- | --- | --- |
@@ -55,13 +55,15 @@ from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E4
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
-from common.project_constants import ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
+from common.project_constants import (  # noqa: E402
+    ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
+)
 from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, LIST_DOMAIN_FOLDER_NAME, PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
-#: 타깃마다 Shipping 프리셋과 실행 파일 이름.
-MAP_TARGET_PRESET: dict[str, str] = {"Client": SHIPPING_CLIENT_PRESET, "Server": SHIPPING_SERVER_PRESET}
+#: 타깃마다 이 호스트의 Shipping 프리셋.
+MAP_TARGET_PRESET: dict[str, str] = {"Client": SHIPPING_CLIENT_PRESET, "Server": HOST_SHIPPING_SERVER_PRESET}
 #: 플랫폼마다 타깃의 Shipping 프리셋. Desktop 은 이 호스트다.
 DESKTOP_PLATFORM = "Desktop"
 WEB_PLATFORM = "Web"

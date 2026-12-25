@@ -627,7 +627,7 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        return pPickup->pickUp( *_bag, getOwner() ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+        return pPickup->pickUp( *_bag, getOwner() );
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )

@@ -48,13 +48,14 @@
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<BossRaidGameModeComponent _localID="4470912386215094772" _componentName="BossRaidGameModeComponent" _bActive="true"
-					                           _seed="7"
-					                           _tripodTreePath="guid:7a29d05c1e8b4f36b4c1d9a85f20e673"
-					                           _autoPlayInterval="0.5"
-					                           _resultHold="3"
-					                           _winReward="120" _chooseSound="CardBattlePlay" _counterSound="CardBattleEndTurn" _staggerSound="CardBattleEndTurn"
-					                           _gimmickSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost"/>
+					<!-- 넷 세션이 열려 있으면 호스트의 판을 원격 사람과 함께 본다(혼자 하면 키트의 디렉터 그대로다) -->
+					<NetBossRaidGameModeComponent _localID="4470912386215094772" _componentName="NetBossRaidGameModeComponent" _bActive="true"
+					                              _seed="7"
+					                              _tripodTreePath="guid:7a29d05c1e8b4f36b4c1d9a85f20e673"
+					                              _autoPlayInterval="0.5"
+					                              _resultHold="3"
+					                              _winReward="120" _chooseSound="CardBattlePlay" _counterSound="CardBattleEndTurn" _staggerSound="CardBattleEndTurn"
+					                              _gimmickSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost"/>
 					<BossRaidViewComponent _localID="1185602249337015683" _componentName="BossRaidViewComponent" _bActive="true"
 					                       _moveAction="Move"
 					                       _confirmAction="Raid.Confirm"

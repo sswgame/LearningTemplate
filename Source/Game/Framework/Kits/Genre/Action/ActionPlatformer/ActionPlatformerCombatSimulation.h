@@ -110,7 +110,9 @@ namespace sw
          * @param map 투사체가 이 지형의 벽 칸에 닿으면 없앤다
          */
         void advanceFrame( const PlatformTileMap& map, const float2& playerPosition );
-        /** @brief @p team 편의 투사체 중 @p center 를 중심으로 반경 @p radius 안에 있는 것을 꺼내고(맞은 것), 꺼낸 수를 반환합니다. */
+        /** @brief 하던 동작(기술 · 콤보 · 공격 기억 · 방어 · 히트스톱)을 끊습니다. 쓰러진 몸이 다시 설 때 옛 휘두름이 이어지지 않게 게임이 부릅니다. 탄 · 총 · 전환 쿨다운은 그대로입니다. */
+        void cancelActions();
+        /** @brief @p team 편의 투사체 중 이번 프레임에 지난 길이 @p center 를 중심으로 반경 @p radius 안에 든 것을 꺼내고(맞은 것), 꺼낸 수를 반환합니다. */
         int32 takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit );
         void  pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent );
 
@@ -145,6 +147,8 @@ namespace sw
         ProjectileSimulation _projectiles{}; ///< 값 코덱(탄 수치 · id 검사)이 싣고, 편 · 화면 평면은 손 본문이 읽은 뒤 본다
         PROPERTY( RuntimeState )
         WeaponState _gun{}; ///< `equipGun` 이 세운 무기 정의와 id 를 견주는 검사는 WeaponState 의 읽기 검사가 한다(읽기 전에 장비한다)
+        PROPERTY( Transient )
+        vector<ProjectileState> _listEndedShot; ///< 이번 프레임에 벽 · 사거리에서 끝난 탄. 끝나기 전에 지난 몸을 `takeProjectileHits` 가 마저 본다
         PROPERTY( Transient )
         NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )

@@ -65,6 +65,7 @@
 		<entry source="Seconds" text="秒" />
 		<entry source="Start maintenance" text="メンテナンス開始" />
 		<entry source="Subject prefix" text="サブジェクト接頭辞" />
+		<entry source="Take down content" text="コンテンツを取り下げる" />
 		<entry source="no login handler is registered - the tool assembly must register one (registerCredentialsHandler)"
 		       text="ログインハンドラーが登録されていません — ツールの組み立てコードが registerCredentialsHandler で登録する必要があります" />
 		<entry source="the account name and the password are required"

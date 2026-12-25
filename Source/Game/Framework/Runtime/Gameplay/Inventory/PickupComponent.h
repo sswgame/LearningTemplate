@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -16,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -78,8 +80,12 @@ namespace sw
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
         void setItem( const InventorySlot& item );
 
-        /** @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. @p bagObject 는 그 가방의 주인 오브젝트입니다(되감기가 그 `IItemCollector` 에서 도로 뺀다). 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
-        [[nodiscard]] bool pickUp( Inventory& bag, const GameObject& bagObject );
+        /**
+         * @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다.
+         * @details @p bagObject 는 그 가방의 주인 오브젝트다(되감기가 그 `IItemCollector` 에서 도로 뺀다). 다 들어가지 않으면 `NoRoom`, 전리품을 서버가 지급하는
+         *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다.
+         */
+        [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, const GameObject& bagObject );
         /**
          * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
@@ -90,6 +96,8 @@ namespace sw
         bool giveToNamed( const hashed_string& targetName );
 
         const InventorySlot& getItem() const { return _item; }
+        /** @brief `spawn` 이 이것을 세운 프리팹 경로입니다. 씬에 둔 것은 비어 있습니다 — 복제가 씬 픽업(두 쪽에 이미 있다)과 플레이 중 생긴 것(클라이언트에 세워야 한다)을 이것으로 가릅니다. */
+        const string& getSpawnPrefab() const { return _spawnPrefab; }
 
         /** @brief 든 조각의 개체 상태(내구도 · 꾸미기 · 뗀 부품)까지입니다(`Inventory::serializeSlot`). id · 수만 실리면 주운 물건이 새것이 된다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -117,6 +125,8 @@ namespace sw
         optional<RewindMark> _takenMark{};      ///< 가방 주인이 되감기 기록을 가졌으면 주운 순간의 표시
         PROPERTY( RuntimeState )
         InventorySlot _item{}; ///< 든 조각(개체 상태째)
+        PROPERTY( RuntimeState )
+        string _spawnPrefab{}; ///< 세운 프리팹(`getSpawnPrefab`). 세이브에서 되살린 떨군 것도 다시 복제된다
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
         CatalogKey<ItemDef> _itemID{};
         PROPERTY( DisplayName = "Count", Min = 1 )

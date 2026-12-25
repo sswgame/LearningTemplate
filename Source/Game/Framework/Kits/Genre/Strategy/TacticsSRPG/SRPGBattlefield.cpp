@@ -347,17 +347,6 @@ namespace sw
         return cost;
     }
 
-    bool SRPGBattlefield::isInEnemyZone( const SRPGUnit& unit, const int2& cell ) const
-    {
-        for ( const SRPGUnit& other : _listUnit )
-        {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && GridTopology::getManhattanDistance( other._cell, cell ) == 1;
-            if ( bHostileAdjacent )
-                return true;
-        }
-        return false;
-    }
-
     void SRPGBattlefield::computeMoveRange( int32 unitIndex, GridReachability& outReach ) const
     {
         const SRPGUnit* pUnit = findUnit( unitIndex );
@@ -371,14 +360,43 @@ namespace sw
         const SRPGUnit& unit  = *pUnit;
         const int2      start = unit._cell;
         const bool      bZoc  = _settings._bZoneOfControl;
+        // 범위 계산은 칸과 이웃마다 "누가 섰나 · 적 옆인가" 를 묻는다. 그때마다 유닛 목록을 훑으면 칸 × 유닛이라, 칸 표를 한 번 만들어 읽는다.
+        const size_t  cellCount = static_cast<size_t>( _topology.getCellCount() );
+        vector<int32> listOccupant( cellCount, constant::invalid_index::kInt32 );
+        vector<uint8> listEnemyZone( bZoc ? cellCount : 0, SW_FALSE );
+        for ( size_t index = 0; index < _listUnit.size(); ++index )
+        {
+            const SRPGUnit&        other  = _listUnit[index];
+            const optional<size_t> offset = other._bAlive == SW_TRUE ? _topology.findOffset( other._cell ) : nullopt;
+            if ( offset.has_value() == false )
+                continue;
+            if ( listOccupant[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
+                listOccupant[*offset] = static_cast<int32>( index );
+            if ( bZoc == false || isHostileTeam( other._team, unit._team ) == false )
+                continue;
+            for ( int32 direction = 0; direction < GridTopology::kOrthogonalCount; ++direction ) // 맨해튼 거리 1 인 네 이웃
+            {
+                const optional<size_t> neighbor = _topology.findOffset( GridTopology::getNeighbor( other._cell, direction ) );
+                if ( neighbor.has_value() )
+                    listEnemyZone[*neighbor] = SW_TRUE;
+            }
+        }
+        const auto findOccupant = [this, &listOccupant]( const int2& cell ) -> optional<int32>
+        {
+            const optional<size_t> offset    = _topology.findOffset( cell );
+            const bool             bOccupied = offset.has_value() && listOccupant[*offset] != constant::invalid_index::kInt32;
+            return bOccupied ? optional<int32>{ listOccupant[*offset] } : nullopt;
+        };
         outReach.compute(
             _topology._width, _topology._height, start, unit._pDef->_move,
             [&]( const int2& fromCell, const int2& toCell )
         {
-            const optional<int32> occupant = findUnitAt( toCell );
+            const optional<int32> occupant = findOccupant( toCell );
             if ( occupant.has_value() && isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
                 return kSRPGBlockedCost; // 적이 선 셀은 막는다
-            const bool bZocStop = bZoc && fromCell != start && isInEnemyZone( unit, fromCell );
+            const optional<size_t> fromOffset = _topology.findOffset( fromCell );
+            const bool             bInZone    = bZoc && fromOffset.has_value() && listEnemyZone[*fromOffset] == SW_TRUE;
+            const bool             bZocStop   = bInZone && fromCell != start;
             if ( bZocStop )
                 return kSRPGBlockedCost; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
             const bool bOverClimbLimit = unit._pDef->_moveType != SRPGMoveKind::Air && MathUtil::abs( computeHeight( toCell ) - computeHeight( fromCell ) ) > _settings._climbLimit;
@@ -388,7 +406,7 @@ namespace sw
         },
             [&]( const int2& cell )
         {
-            const optional<int32> occupant = findUnitAt( cell );
+            const optional<int32> occupant = findOccupant( cell );
             return occupant.has_value() == false || occupant == unitIndex; // 아군이 선 셀은 지나가기만 한다
         } );
     }
@@ -453,20 +471,28 @@ namespace sw
         return pTerrain != nullptr ? pTerrain->_height : 0;
     }
 
+    optional<int32> SRPGBattlefield::findBurningStatus() const
+    {
+        // 이름의 글자 해시는 한 번만 한다 — 타일을 그리는 쪽이 프레임마다 칸마다 묻는다.
+        static const hashed_string kBurning( SRPGCatalog::kBurningStatus );
+        return _surfaces.has_value() ? _surfaces->getTable().findStatus( kBurning ) : nullopt;
+    }
+
     bool SRPGBattlefield::isBurning( const int2& cell ) const
     {
-        if ( _surfaces.has_value() == false )
-            return false;
-        const optional<int32> burning = _surfaces->getTable().findStatus( hashed_string( SRPGCatalog::kBurningStatus ) );
+        const optional<int32> burning = findBurningStatus();
         return burning.has_value() && _surfaces->hasStatus( cell, *burning );
     }
 
     int32 SRPGBattlefield::countBurningCells() const
     {
+        const optional<int32> burning = findBurningStatus();
+        if ( burning.has_value() == false )
+            return 0;
         int32 count = 0;
         for ( int32 index = 0; index < _topology.getCellCount(); ++index )
         {
-            count += isBurning( _topology.toCell( index ) ) ? 1 : 0;
+            count += _surfaces->hasStatus( _topology.toCell( index ), *burning ) ? 1 : 0;
         }
         return count;
     }

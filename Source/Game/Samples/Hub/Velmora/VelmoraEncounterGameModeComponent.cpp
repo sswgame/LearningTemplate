@@ -172,8 +172,8 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input )
     {
-        if ( input._bAttackPressed == SW_FALSE || _room.isAttackReadyAfter( frameTime ) == false )
-            return;
+        if ( _room.willAttackHit( frameTime, input ) == false )
+            return; // 허공을 가른 휘두름은 무기가 닳지 않는다
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
         if ( pBag == nullptr )
         {

@@ -10,7 +10,7 @@
           · Velmora.Alive · Adventure.Falls · Quest.Status · Session.Money · Autosave.LastCheckpoint · Save.Written · Save.Loaded.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/velmora_vale.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="4400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Object.Property" target="Scrap00" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
@@ -131,6 +131,12 @@
 	<Action name="Velmora.Torch"/>
 	<WaitUntil watch="Adventure.BurningCells" atLeast="1" timeoutFrames="30"/>
 	<ExpectLog id="Adventure.Torched" count="1"/>
+	<!-- 타는 풀 위(19.5)로 들어서면 상승 기류가 띄우고, 불이 꺼지면 활공해 내려선다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.0833"/>
+	<WaitUntil watch="Adventure.Gliding" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Adventure.Altitude" atLeast="1" timeoutFrames="60"/>
 	<WaitUntil watch="Adventure.BurningCells" equals="0" timeoutFrames="600"/>
+	<WaitUntil watch="Adventure.Altitude" equals="0" timeout="6"/>
+	<Expect watch="Adventure.Gliding" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -160,6 +160,7 @@ namespace sw
         }
         pRoot->setWorldPosition( position );
         pPickup->setItem( item );
+        pPickup->_spawnPrefab = string( prefabPath );
         return pObject;
     }
 
@@ -193,11 +194,17 @@ namespace sw
         return true;
     }
 
-    bool PickupComponent::pickUp( Inventory& bag, const GameObject& bagObject )
+    InventoryCommandResult PickupComponent::pickUp( Inventory& bag, const GameObject& bagObject )
     {
-        if ( _item.isEmpty() || bag.addStack( _item ) == false )
-            return false;
+        if ( _item.isEmpty() )
+            return InventoryCommandResult::EmptySlot;
+        const GameObjectManager* const  pWorld = findMutableManager();
+        const CoopGroupComponent* const pGroup = pWorld != nullptr ? CoopGroupComponent::find( *pWorld ) : nullptr;
+        if ( pGroup != nullptr && pGroup->canGrantLoot() == false )
+            return InventoryCommandResult::NotUsable; // `giveTo` 와 같다 — 서버의 것이 남아 두 번 줍는다
+        if ( bag.addStack( _item ) == false )
+            return InventoryCommandResult::NoRoom;
         consume( bagObject, false );
-        return true;
+        return InventoryCommandResult::Ok;
     }
 } // namespace sw

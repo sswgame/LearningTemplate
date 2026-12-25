@@ -50,6 +50,27 @@
 		<bind source="Key" code="J"/>
 	</action>
 
+	<!-- 만든 섬의 온라인 공유(로그인한 온라인 세션): 올리기 · 다음 공유 섬 고르기 · 고른 섬 받기 · 신고 · 내 섬 내리기. -->
+	<action name="Voxel.ShareIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+
+	<action name="Voxel.BrowseIslands" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+
+	<action name="Voxel.FetchIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+
+	<action name="Voxel.ReportIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+
+	<action name="Voxel.RemoveIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="Y"/>
+	</action>
+
 	<action name="Voxel.Mode" layer="Voxel" trigger="Pressed">
 		<bind source="Key" code="M"/>
 	</action>

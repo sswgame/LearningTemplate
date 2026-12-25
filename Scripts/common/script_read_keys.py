@@ -65,6 +65,8 @@ _map_key, _map_header = read_script_read_keys()
 StateLayoutKey = _make_namespace(_map_key["StateLayoutKey"])
 #: 파괴 해시 로그 줄 본문(C++ `DestructionNetSession::formatHashLine`)의 키.
 DestructionHashLineKey = _make_namespace(_map_key["DestructionHashLineKey"])
+#: 페어드 애니메이션 세션 사건 로그 줄 본문(C++ `NetPairedAnimationMessage::formatEventLine`)의 키.
+PairedAnimationEventLineKey = _make_namespace(_map_key["PairedAnimationEventLineKey"])
 #: 셰이더 컴파일 계획(C++ `ShaderBatchCooker::writeCompilePlan`)의 키.
 ShaderPlanKey = _make_namespace(_map_key["ShaderPlanKey"])
 #: 크래시 묶음을 보낸 로그 줄 본문(C++ `TelemetryUploadSubsystem::uploadCrashReports`)의 키.

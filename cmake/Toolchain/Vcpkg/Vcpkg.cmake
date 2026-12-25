@@ -95,6 +95,9 @@ function(sw_plan_vcpkg_manifest_install_internal OUT_REMOVE OUT_BUILD)
         "--host-triplet=${VCPKG_HOST_TRIPLET}"
         "--x-install-root=${VCPKG_INSTALLED_DIR}"
         "--x-manifest-root=${CMAKE_SOURCE_DIR}"
+        # 계획은 포트를 짓지 않는다. 제 폴더를 주어, 다른 빌드가 공유 buildtrees · packages 에서 포트를 짓는 동안(dawn 하나가 한 시간이다) 그 잠금에 걸려 구성이 지지 않게 한다.
+        "--x-buildtrees-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/buildtrees"
+        "--x-packages-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/packages"
     )
 
     # 실제 설치(vcpkg 툴체인)와 같은 기능 집합으로 계획한다 — 빼면 선택 기능의 포트가 "지울 것" 으로 잡힌다.
@@ -274,7 +277,7 @@ set(VCPKG_OVERLAY_TRIPLETS "${generated_triplet_dir}" CACHE STRING "vcpkg 오버
 unset(ENV{VCPKG_OVERLAY_TRIPLETS})
 
 # 데스크톱(Windows · Linux) 포트는 위에서 만든 오버레이 triplet 으로만 짓는다. 생성기에 없는 triplet(arm64 · x86 호스트의 `<arch>-windows` · `<arch>-linux`)이면
-# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 vcpkg 것을 그대로 쓴다.
+# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 생성기가 vcpkg 것을 include 하고 깃발만 더한다.
 foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
     if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
         sw_log(ThirdParty FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")

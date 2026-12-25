@@ -20,7 +20,7 @@ from pathlib import Path
 from common.config_file import require_config, require_value  # noqa: E402
 from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.toolchain_config import load_search_paths  # noqa: E402
-from common.host_platform import is_windows_host  # noqa: E402
+from common.host_platform import download_key, is_windows_host  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
 from common.project_constants import CMAKE_PRESETS_FILE  # noqa: E402
@@ -46,7 +46,8 @@ class PlatformSdk:
 
     def __init__(self) -> None:
         self._search = load_search_paths()
-        self._host_key = "windows" if is_windows_host() else "linux"
+        # 받는 표의 열쇠는 LLVM · Ninja 와 같다 — Linux 는 CPU 마다 갈린다. JDK · Android 명령줄 도구는 x64 판만 있어 ARM64 Linux 에서는 x64 것을 받지 않고 `require` 가 멈춘다.
+        self._host_key = download_key()
 
     def require(self, key: str) -> str:
         value = self._search.get(key)

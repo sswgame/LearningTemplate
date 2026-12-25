@@ -35,6 +35,14 @@ SW_TEST_CASE( ParallelWorldTest, ShiftMovesToTheOtherWorldAndBack )
     SW_EXPECT_TRUE( pShift->isShifted() );
     pShift->shift();
     SW_EXPECT_NEAR( 1.0f, pRoot->getWorldPosition()._x, 0.001f );
+
+    // 월드 원점이 옮겨져도 가운데(절대)를 기준으로 본다: 원점 (-80,0,0) 에서 씬 자리 x=82 는 절대 2 라 첫 세계다(씬 자리로 보면 둘째 세계 쪽이 가깝다)
+    manager.setWorldOrigin( sw::double3{ -80.0, 0.0, 0.0 } );
+    pRoot->setLocalPosition( sw::float3{ 82.0f, 1.0f, -3.0f } );
+    SW_EXPECT_FALSE( pShift->isShifted() );
+    pShift->shift();
+    SW_EXPECT_TRUE( pShift->isShifted() );
+    SW_EXPECT_NEAR( 182.0f, pRoot->getWorldPosition()._x, 0.001f );
 }
 
 SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
