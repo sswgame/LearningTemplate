@@ -15,6 +15,7 @@
 namespace sw
 {
     class DevConsoleController;
+    class IDevToolsClientSubsystem;
     class InputMap;
 
     /**
@@ -30,8 +31,8 @@ namespace sw
         DevConsoleHost();
         ~DevConsoleHost();
 
-        /** @brief 콘솔 오버레이를 만들고 시작 명령(`-gv_devConsoleExec`)을 등록해 둡니다. 엔진이 선 뒤 · 루프에 들어가기 전에 부릅니다. */
-        void initialize( HostKind hostKind );
+        /** @brief 콘솔 오버레이를 만들고 시작 명령(`-gv_devConsoleExec`)을 등록해 둡니다. 엔진이 선 뒤 · 루프에 들어가기 전에 부릅니다. @p pClientSubsystem 은 그리는 쪽을 주는 클라이언트 전용 부분이고 전용 서버는 nullptr 입니다. */
+        void initialize( HostKind hostKind, IDevToolsClientSubsystem* pClientSubsystem );
         /**
          * @brief 콘솔과 표준 입력 읽기 스레드를 내립니다.
          * @details 콘솔은 입력 관리자에 글자 콜백을 등록하고 키보드 포커스를 잡으며 UI 화면을 열므로 엔진보다 먼저 부릅니다.

@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/MemoryProfilerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTaskNodePool )
 
@@ -320,7 +321,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
     // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
-    MemoryProfiler* pMemory = MemoryProfiler::getActive();
+    MemoryProfiler* pMemory = MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
     const TaskNodePoolTestUtil::ScopedTracking tracking{ *pMemory };
     int32                                      mismatchedRoundCount = 0;

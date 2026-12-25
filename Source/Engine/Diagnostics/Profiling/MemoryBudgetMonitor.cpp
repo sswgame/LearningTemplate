@@ -50,7 +50,7 @@ namespace sw
 
     void MemoryBudgetMonitor::applyEngineBudget()
     {
-        MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
         applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, *pProfiler );
@@ -58,7 +58,7 @@ namespace sw
 
     void MemoryBudgetMonitor::onFrameEnd()
     {
-        MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
 

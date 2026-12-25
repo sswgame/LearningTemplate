@@ -77,7 +77,7 @@ namespace sw
         {
             const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
-            const bool                      bRemapActive = pHook != nullptr && CookJob::findCurrent() == nullptr;
+            const bool                      bRemapActive = pHook != nullptr && CookJob::isInsideJob() == false;
             if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
@@ -141,7 +141,7 @@ namespace sw
 
     bool AssetIO::usesSource()
     {
-        return getContentSource() == ContentSource::Source || CookJob::findCurrent() != nullptr;
+        return getContentSource() == ContentSource::Source || CookJob::isInsideJob();
     }
 
     bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
@@ -192,7 +192,7 @@ namespace sw
     bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
     {
         const bool bWhole = range.isWhole();
-        if ( bWhole == false && CookJob::findCurrent() != nullptr )
+        if ( bWhole == false && CookJob::isInsideJob() )
         {
             SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
             outBytes.clear();

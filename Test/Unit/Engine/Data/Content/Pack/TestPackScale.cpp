@@ -122,7 +122,7 @@ namespace
         /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
         static uint64 readLiveBytes()
         {
-            const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+            const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
             return pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : 0;
         }
     };

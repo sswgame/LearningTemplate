@@ -59,8 +59,7 @@ namespace sw
             {
                 if ( findLeftFlow() == nullptr )
                     return false;
-                const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
-                outValue                        = static_cast<float64>( pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : MemoryProfiler::getPlatformHeapBytes() );
+                outValue = static_cast<float64>( MemoryProfiler::getHeapBytes() );
                 return true;
             }
         };

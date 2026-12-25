@@ -32,15 +32,10 @@ namespace sw
         return ScopedActiveSuspension{ s_activeRegistrySlot };
     }
 
-    CompressionCodecRegistrySubsystem* CompressionCodecRegistrySubsystem::getActive()
-    {
-        return s_activeRegistrySlot.get();
-    }
-
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
     {
         if ( pRegistry == nullptr )
-            pRegistry = getActive();
+            pRegistry = s_activeRegistrySlot.get();
         if ( pRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );

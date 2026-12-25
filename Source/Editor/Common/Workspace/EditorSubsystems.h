@@ -63,14 +63,6 @@ namespace sw::editor
     /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
     SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
 
-    /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
-    struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
-    {
-        static SubsystemCollection*     findCurrent() { return findEditorScope(); }
-        static void                     setCurrent( SubsystemCollection* pCollection ) { setEditorScope( pCollection ); }
-        static const ISubsystemLocator* findHost() { return internal::findHostSubsystems(); }
-    };
-
     /**
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
      * @details 지금 에디터 범위와 그 상위 범위에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다. 게임 쪽 `game::findSubsystem<T>()` 와 계약이 같다.
@@ -80,7 +72,7 @@ namespace sw::editor
     [[nodiscard]] T* findSubsystem()
     {
         static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
-        return EditorSubsystemLookup::find<T>();
+        return findSubsystemFrom<T>( findEditorScope(), internal::findHostSubsystems() );
     }
 
     /**
@@ -91,12 +83,18 @@ namespace sw::editor
     template <typename T>
     T& getSubsystem()
     {
-        static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
-        return EditorSubsystemLookup::get<T>();
+        return ::sw::internal::requireNonNull( editor::findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 셸 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
-    using ScopedEditorScope = ScopedSubsystemCollection<EditorSubsystemLookup>;
+    class ScopedEditorScope : public ScopedSubsystemCollection
+    {
+    public:
+        explicit ScopedEditorScope( SubsystemCollection& scope )
+            : ScopedSubsystemCollection{ scope, findEditorScope(), &setEditorScope }
+        {
+        }
+    };
 
     // ------------------------------------------------------------------------------
     // 활성 씬 바로가기

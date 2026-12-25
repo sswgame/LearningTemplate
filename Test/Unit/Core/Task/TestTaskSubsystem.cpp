@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/MemoryProfilerTestAccess.h"
 
 #include <thread>
 
@@ -836,7 +837,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
  */
 SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
 
     runStageLifetimeCycle( kLeakProbeStageCount ); // 워밍업
@@ -865,7 +866,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
  */
 SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true );

@@ -53,7 +53,7 @@ namespace sw
 
         /**
          * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).
-         * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistrySubsystem::getActive`).
+         * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistrySubsystem::bindActive`).
          */
         [[nodiscard]] static bool compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                     CompressionCodecRegistrySubsystem* pRegistry = nullptr );

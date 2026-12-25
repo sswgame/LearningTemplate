@@ -211,6 +211,12 @@ namespace sw
 #endif
     }
 
+    uint64 MemoryProfiler::getHeapBytes()
+    {
+        const MemoryProfiler* const pActive = findActive();
+        return pActive != nullptr ? pActive->getLiveAllocatedBytes() : getPlatformHeapBytes();
+    }
+
     bool MemoryProfiler::getPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount )
     {
         outTotalBytes   = 0;
@@ -260,7 +266,7 @@ namespace sw
         const LeakSpanDetail          detail = query != nullptr ? query() : LeakSpanDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,
         // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakSpan::close` → `LeakSpanReport::print`) 본다.
-        MemoryProfiler* pActive = getActive();
+        MemoryProfiler* const pActive = findActive();
         if ( pActive != nullptr )
             pActive->_leakSpan.open( detail );
         // 이 뒤로 레지스트리가 저장소를 키우면 기준선 때 블록을 보관했다가, 그 뒤 오른 항목이 다 빠지면 그리로 돌아간다 — 키운 블록이 창에 남지 않는다.
@@ -371,7 +377,7 @@ namespace sw
         CallStackCapture::shutdown();
     }
 
-    MemoryProfiler* MemoryProfiler::getActive()
+    MemoryProfiler* MemoryProfiler::findActive()
     {
         return MemoryProfilerInternal::s_activeProfiler.load( std::memory_order_acquire );
     }

@@ -18,6 +18,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -83,7 +84,7 @@ namespace
                 tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ index + 1 } ), RHIMemoryKind::Buffer, 1024 );
             }
             MemorySnapshotSources sources{};
-            sources._pProfiler      = MemoryProfiler::getActive();
+            sources._pProfiler      = engine::findSubsystem<MemoryProfiler>();
             sources._pGPUTracker    = &tracker;
             sources._gpuBackendName = "Bench";
 

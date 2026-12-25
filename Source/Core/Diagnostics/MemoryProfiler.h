@@ -303,6 +303,8 @@ namespace sw
          *          Windows Debug CRT 에서만 측정할 수 있고, 그 밖에서는 0 입니다.
          */
         static uint64 getPlatformHeapBytes();
+        /** @brief 지금 힙 바이트입니다. 할당 훅이 기록하는 프로파일러가 있으면 그것이 센 살아 있는 바이트, 없으면 플랫폼 힙(`getPlatformHeapBytes`)입니다. 서비스 범위에서 프로파일러를 찾지 못하는 게임 층의 개발 측정 값이 쓴다. */
+        static uint64 getHeapBytes();
         /**
          * @brief 프로세스가 시작한 뒤 플랫폼 힙(CRT)이 받은 할당의 누계입니다(바이트 · 횟수). 해제해도 줄지 않습니다.
          * @details 힙 백엔드가 crt 면 이 값에서 sw 할당자의 누계(`getTotalAllocatedBytes` · `getTotalAllocationCount`)를 뺀 것이, 아니면 이 값이 그대로 sw 할당자 밖
@@ -346,12 +348,6 @@ namespace sw
         void initialize();
         /** @brief 추적을 끄고 콜스택 맵을 비웁니다. */
         void shutdown();
-
-        /**
-         * @brief 전역 operator new/delete 훅이 기록하는 대상 프로파일러입니다.
-         * @return 등록된 프로파일러(없으면 nullptr)
-         */
-        static MemoryProfiler* getActive();
 
         /** @brief 할당 추적을 켜거나 끕니다. */
         void setTrackingEnabled( bool bEnabled );
@@ -417,6 +413,10 @@ namespace sw
         vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
 
     private:
+        friend struct MemoryProfilerTestAccess; ///< Core 테스트가 할당기에 걸린 프로파일러로 실제 할당을 잰다(Core 는 엔진의 서비스 범위를 보지 못한다)
+
+        /** @brief `initialize` 로 먼저 걸린 프로파일러입니다. 없으면 nullptr 입니다. */
+        static MemoryProfiler* findActive();
         /**
          * @brief 태그 @p tagIndex 의 살아 있는 바이트 · 수를 칸에서 합쳐 읽고(0 아래는 0), 그 값으로 최고치를 올립니다.
          * @details 최고치는 할당 경로가 아니라 합을 읽는 곳이 올립니다(`MemoryProfileStats::_peakAllocatedBytes`).

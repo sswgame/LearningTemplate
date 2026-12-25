@@ -28,7 +28,7 @@ namespace sw
     {
         INetSecurityProvider*              _pSecurityProvider{ nullptr };
         ILocalStoreKeyProvider*            _pKeyProvider{ nullptr };
-        CompressionCodecRegistrySubsystem* _pCodecRegistry{ nullptr }; ///< 비면 `CompressionCodecRegistrySubsystem::getActive()`
+        CompressionCodecRegistrySubsystem* _pCodecRegistry{ nullptr }; ///< 비면 활성 레지스트리(`CompressionCodecRegistrySubsystem::bindActive`)
 
         // 봉투를 만들고 엽니다. 쓰는 인터페이스들이 스레드 안전하므로 아무 스레드에서나 부를 수 있습니다.
         static constexpr uint8  kEnvelopeVersion = 0;

@@ -38,7 +38,7 @@ namespace sw
 
     DevConsoleHost::~DevConsoleHost() = default;
 
-    void DevConsoleHost::initialize( HostKind hostKind )
+    void DevConsoleHost::initialize( HostKind hostKind, IDevToolsClientSubsystem* pClientSubsystem )
     {
         _hostKind             = hostKind;
         _devConsoleController = make_unique<DevConsoleController>();
@@ -47,8 +47,7 @@ namespace sw
         if ( pInput != nullptr )
         {
             // 그리는 쪽은 런타임 UI 오버레이다(클라이언트 전용 부분) — 전용 서버는 그 소스를 짓지 않아 그리는 쪽 없이 입력과 시작 명령만 돈다.
-            IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find();
-            unique_ptr<IDevConsoleView>     view             = pClientSubsystem != nullptr ? pClientSubsystem->createConsoleView() : nullptr;
+            unique_ptr<IDevConsoleView> view = pClientSubsystem != nullptr ? pClientSubsystem->createConsoleView() : nullptr;
             (void)_devConsoleController->initialize( pInput, std::move( view ) ); // UI 가 없어도 입력과 시작 명령은 돈다
         }
         _bExecPending = gv_devConsoleExec.get().empty() ? SW_FALSE : SW_TRUE;

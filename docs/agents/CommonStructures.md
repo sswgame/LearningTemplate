@@ -293,7 +293,7 @@
 
 | 합치지 않은 것 | 근거 |
 | --- | --- |
-| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 범위 정책 템플릿 하나로 | 범위마다 가상 계약(에디터 `resetToFreshEditor` · 씬 틱과 기여 · 게임 인스턴스 `kSimulationState` 표지)이 달라 정책 인자로 묶어도 범위마다 다른 형식이 남는다(언리얼도 범위마다 기반 하나, 범위 찾기는 이미 `SubsystemLookup<TLookup>`) |
+| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 범위 정책 템플릿 하나로 | 범위마다 가상 계약(에디터 `resetToFreshEditor` · 씬 틱과 기여 · 게임 인스턴스 `kSimulationState` 표지)이 달라 정책 인자로 묶어도 범위마다 다른 형식이 남는다(언리얼도 범위마다 기반 하나, 범위 찾기는 이미 `findSubsystemFrom<T>( 지금 범위, 호스트 )` 하나) |
 | 씬 서브시스템 `onSceneCleared` 의 빈 기본값 | 빈 기본값이면 씬 객체 핸들 · 캐시를 든 새 서브시스템이 비우기를 잊어도 컴파일되어 앞 씬의 상태가 다음 씬으로 샌다(근거는 `ISceneSubsystem::onSceneCleared` 주석, `resetToFreshEditor` 와 같다) |
 | 키트 프로토콜 등록 항목 `kOnlineEntry`(키트 11 개)를 매크로 · 생성으로 | 정의는 모듈 이미지 하나에만 있어야 하고(`DuplicateNamePolicy::Fatal`) 템플릿 `OnlineProtocolService` · `OnlineProtocolClient` 가 `TProtocol::kOnlineEntry` 로 찾으므로, 매크로는 손 줄 둘을 다른 줄 둘로 바꿀 뿐이다(두 줄은 이미 `create_online_kit` 가 만든다) |
 | 구현이 하나인 Dev 인터페이스(`IAutomationRuntime` · `IAutomationLogCounter` · `IAutomationStepContext` · `IShaderCookProvider` · `IDevToolsClientSubsystem` · `IDevConsoleView`)를 구체 형식으로 | 모두 DLL 경계(EngineDev → DevTools, 공용 → 클라이언트)를 넘고 구현이 경계 위쪽에 있어, 구체 형식으로 줄이면 아래 층이 위 층을 include 한다 |

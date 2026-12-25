@@ -220,7 +220,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
             }
             // 할당 횟수도 같은 측정 구간에서 센다. 시간 표에는 보이지 않는 비용이다. 프로파일러가 없는 구성도 있다.
-            MemoryProfiler* pMemory = MemoryProfiler::getActive();
+            MemoryProfiler* pMemory = engine::findSubsystem<MemoryProfiler>();
             if ( pMemory != nullptr )
             {
                 _bTrackingWasEnabled    = pMemory->isTrackingEnabled() ? SW_TRUE : SW_FALSE;
@@ -245,7 +245,7 @@ namespace sw
         const MonotonicNanoseconds frameEnd = MonotonicClock::now();
         recordFrameInterval( ( frameEnd - _lastFrameEnd ).toMicroseconds() );
         _lastFrameEnd                              = frameEnd;
-        const MemoryProfiler* const pTrackedMemory = _bAllocationTrackingStarted == SW_TRUE ? MemoryProfiler::getActive() : nullptr;
+        const MemoryProfiler* const pTrackedMemory = _bAllocationTrackingStarted == SW_TRUE ? engine::findSubsystem<MemoryProfiler>() : nullptr;
         const optional<uint32>      memoryRound    = findMemoryRound( frames, _frameTarget );
         if ( pTrackedMemory != nullptr && memoryRound.has_value() )
             recordMemoryRound( *pTrackedMemory, *memoryRound );
@@ -270,7 +270,7 @@ namespace sw
 
     void FrameProfileSessionSubsystem::restoreRunSettings()
     {
-        MemoryProfiler* const pMemory = MemoryProfiler::getActive();
+        MemoryProfiler* const pMemory = engine::findSubsystem<MemoryProfiler>();
         if ( _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr )
         {
             pMemory->setDetailedTrackingEnabled( _bDetailedTrackingWasOn == SW_TRUE );
@@ -326,7 +326,7 @@ namespace sw
         report._pacingOverOneAndHalf                    = pacing._overOneAndHalfMedian;
         report._pacingOverTwoAndHalf                    = pacing._overTwoAndHalfMedian;
         report._p95FrameMicro                           = pacing._p95Micro;
-        const MemoryProfiler* const pMemory             = MemoryProfiler::getActive();
+        const MemoryProfiler* const pMemory             = engine::findSubsystem<MemoryProfiler>();
         const bool                  bAllocationsTracked = _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr;
         if ( bAllocationsTracked && frames > 0 )
         {
@@ -483,7 +483,7 @@ namespace sw
     void FrameProfileSessionSubsystem::reportAllocations( uint64 frames ) const
     {
         // `fillReport` 가 추적 · 프로파일러 · 프레임 수를 보고 할당 칸을 채웠다.
-        MemoryProfiler* pMemory = MemoryProfiler::getActive();
+        MemoryProfiler* pMemory = engine::findSubsystem<MemoryProfiler>();
         if ( _report._allocationTracked == 0 || pMemory == nullptr )
             return;
 
