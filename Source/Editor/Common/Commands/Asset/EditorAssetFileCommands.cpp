@@ -198,7 +198,7 @@ namespace sw::editor
                     const AssetPaths&        assetPaths   = editor::getSubsystem<AssetPaths>();
                     const optional<DiskPath> referrerFile = assetPaths.findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     // 임포트 산출물의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(언리얼 재임포트와 같다)
-                    if ( referrerFile.has_value() && editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
+                    if ( referrerFile.has_value() && getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
                         continue;
                     PreparedRewrite rewrite{};
                     if ( referrerFile.has_value() == false || rewrite.readOriginal( *referrerFile ) == false )

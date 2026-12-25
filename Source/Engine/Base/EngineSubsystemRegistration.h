@@ -207,7 +207,7 @@ namespace sw::engine
         T& get() const
         {
             requireDependency( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
-            return getSubsystemFrom<T>( _scope );
+            return getSubsystemFrom<T>( &_scope );
         }
         /** @brief `get` 의 판정만 합니다(멈추지 않는다). 순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입이면 오류입니다. */
         template <class T>

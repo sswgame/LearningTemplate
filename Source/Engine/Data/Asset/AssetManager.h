@@ -49,6 +49,7 @@ namespace sw
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
         /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. 팩은 @p fileSource 로 연다(이 매니저보다 오래 산다). */
         explicit AssetManager( const IContentFileSource& fileSource );
+        explicit AssetManager( const IContentFileSource&& fileSource ) = delete; // 빌려 든다 — 임시 객체는 만든 줄에서 사라진다
         /** @brief 캐시를 해제합니다. */
         ~AssetManager() override;
 

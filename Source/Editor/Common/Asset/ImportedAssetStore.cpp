@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/extracted/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
-                const AssetIdentityRules&               rules = editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+                const AssetIdentityRules&               rules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
                 const string_view           ending = endingBuilder.view();

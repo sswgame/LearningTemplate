@@ -278,7 +278,7 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
 
     // 전송의 기한이 실제 시계로 재므로 엔드포인트도 같은 시계로 돈다(가상 시각을 밀면 기다리는 동안 엔드포인트 시한이 먼저 찬다).
     const SystemMonotonicClock clock{};
-    const auto stepOnce = [&]()
+    const auto                 stepOnce = [&]()
     {
         clientHost.update( clock.now() );
         (void)client.pollIO( 0 );

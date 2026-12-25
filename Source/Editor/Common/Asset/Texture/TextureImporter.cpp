@@ -606,7 +606,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
-            static bool isSourceImage( string_view path ) { return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
+            static bool isSourceImage( string_view path ) { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
         };
 
         /**

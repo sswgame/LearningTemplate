@@ -198,7 +198,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceHeightfield( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        if ( editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( kImportFolder, path ) == false )
+        if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) == false )
             return false;
         const string stem{ PathText::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
@@ -259,7 +259,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )

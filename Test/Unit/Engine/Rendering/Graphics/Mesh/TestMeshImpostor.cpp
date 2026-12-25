@@ -5,12 +5,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "shared/impostor_math.hlsli"
 

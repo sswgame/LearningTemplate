@@ -152,7 +152,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "가닥 그룸"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::GroomImport ); }
-            bool         isSourceFile( string_view path ) const override { return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( StrandGroomImporter::kImportFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( StrandGroomImporter::kImportFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, StrandGroomImporter::kImportFolder, StrandGroomAsset::kExtension );
@@ -246,7 +246,7 @@ namespace sw::editor
 
     bool StrandGroomImporter::isRawGroomPath( string_view path )
     {
-        return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void StrandGroomImporter::importChangedSources( AssetSourceBatch& batch )

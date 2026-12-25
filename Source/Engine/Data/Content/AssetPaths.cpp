@@ -1193,10 +1193,11 @@ namespace sw
         const IContentFileSource* const pSource = _pState->_fileSourceSlot.get();
         if ( pSource != nullptr )
             return *pSource;
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
+        // 웹의 팩은 가상 파일 시스템 `/Packs` 에 있어 경로로 열린다(패키징이 미리 올리고 청크는 `WebPackChunkSource` 가 쓴다).
         return _pState->_diskFileSource;
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 파일 경로로 열리지 않는 플랫폼이다 — 호스트가 소스(AAsset · 내려받은 메모리)를 넘겨야 한다(`AppEntry::run`).
+#elif defined( SW_PLATFORM_ANDROID )
+        // 팩이 APK 안이라 경로로 열리지 않는다 — 호스트가 소스(AAsset)를 넘겨야 한다(`AppEntry::run`).
         reportFatalError( "No content file source is bound on this platform" );
 #else
     #error "Unsupported platform"

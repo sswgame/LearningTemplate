@@ -11,13 +11,13 @@
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 
-#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 #include <type_traits>
-#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestPackPatchManifest )
 
@@ -90,7 +90,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
     SW_EXPECT_TRUE( packs.unmountPack( packPath ) );
 
@@ -180,7 +180,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     // 서명 채널은 서명 없는 청크 목록을 담은 폴더를 마운트하지 않는다.
     {
         const DiskContentFileSource diskSource;
-        PackManager packs{ diskSource };
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
         SW_EXPECT_FALSE( packs.mountPackFolder( scan ).has_value() );
@@ -189,7 +189,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     // 가짜 제공자는 목록 서명을 확인하지 못한다. 목록은 신뢰를 걸기 전에 읽고 청크 마운트만 서명 채널로 본다(목록 서명은 `PackPatchCommandLineTest.CheckPatch` 가 실제 키로 본다).
     {
         const DiskContentFileSource diskSource;
-        PackManager packs{ diskSource };
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_FALSE( packs.hasFile( "game/data/test/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
@@ -204,7 +204,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     SW_REQUIRE_TRUE( Util::writeFlippedByte( chunkPath, header._stringPoolOffset + 1 ) );
     {
         const DiskContentFileSource diskSource;
-        PackManager packs{ diskSource };
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackReader.IndexDigestMismatch" );
@@ -227,7 +227,7 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
     const AbsolutePath packPath = test::makeScratchPath( "patch_4.pack" );
     const DiskContentFileSource diskSource;
-    PackManager        packs{ diskSource };
+    PackManager                 packs{ diskSource };
     vector<uint8>      bytes;
     {
         test::FakeNetSecurityProvider provider;
@@ -328,7 +328,7 @@ SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
     const PackIndexTrust secondTrust{ second, *written->_indexDigest };
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &firstTrust ) );
     SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
     first.retire();

@@ -38,11 +38,11 @@ namespace sw::editor
 
             /**
              * @brief 분석 표와 디코더를 찾습니다. 다 찾으면 빈 글이고, 못 찾으면 까닭 한 줄입니다.
-             * @details 핫 리로드 워커에서도 부르므로 에디터 서비스를 찾지 않는다. 표 경로는 엔진 기본 에셋 파일을 직접 읽는다(`EngineDefaultAssets::load`).
+             * @details 핫 리로드 워커에서도 부르므로 에디터 범위를 보지 않는다(호스트 서비스는 `findHostSubsystems` 로 찾는다). 표 경로는 엔진 기본 에셋 파일을 직접 읽는다(`EngineDefaultAssets::load`).
              */
             [[nodiscard]] string find()
             {
-                if ( LipSyncImporter::hasDecodableVoiceExtensions( editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules() ) == false )
+                if ( LipSyncImporter::hasDecodableVoiceExtensions( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetType)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
@@ -94,7 +94,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::LipSyncImport ); }
-            bool         isSourceFile( string_view path ) const override { return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 // 런타임이 트랙을 찾는 곁 파일 규칙과 같은 함수로 자리를 짓는다(둘이 갈리면 구운 트랙을 런타임이 못 찾는다).
@@ -147,7 +147,7 @@ namespace sw::editor
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )

@@ -53,7 +53,7 @@ namespace
         [[nodiscard]] static bool mountFolder( const AbsolutePath& folder, const PackPatchTrust* pTrust )
         {
             const DiskContentFileSource diskSource;
-            PackManager    packs{ diskSource };
+            PackManager                 packs{ diskSource };
             PackFolderScan scan;
             if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
                 return false;
@@ -124,7 +124,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifest._packFileName ), oldFolder.join( manifest._packFileName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
     const DiskContentFileSource diskSource;
-    PackManager    packs{ diskSource };
+    PackManager                 packs{ diskSource };
     PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
     SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );

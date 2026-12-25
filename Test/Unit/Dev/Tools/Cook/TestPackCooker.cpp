@@ -11,15 +11,15 @@
 
 #include "Dev/Tools/Cook/PackCooker.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PackConfig.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/PackConfig.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

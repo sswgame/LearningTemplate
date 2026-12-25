@@ -12,33 +12,32 @@
 #include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/System/Config/PackStorageSettings.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
-#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
-#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
+#include "Engine/System/Config/PackStorageSettings.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 SW_TEST_FILE_BEGIN( TestModSession )
 

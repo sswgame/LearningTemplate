@@ -59,7 +59,7 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
                                           { { "engine/textures/a.txt", "new" } } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( base, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( patch, 100, { "engine/textures/b.txt" } ) );
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
     } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
@@ -99,7 +99,7 @@ SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
     } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( game, 1 ) );
     SW_EXPECT_EQUAL( string( "map" ), Internal::read( packs, "game/x/maps/a.txt" ) );
     SW_EXPECT_EQUAL( string( "mesh" ), Internal::read( packs, "game/x/models/a.mesh" ) );
@@ -126,7 +126,7 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 
     SW_EXPECT_LOG( "Pack.MountDomainMismatch" );
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.mountPatchPack( domain, 100, {} ) );
     SW_EXPECT_FALSE( packs.mountPack( patch, 1 ) );
 }
@@ -173,7 +173,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
     } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager    packs{ diskSource };
+    PackManager                 packs{ diskSource };
     PackFolderScan folder;
     SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, root, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
@@ -201,7 +201,7 @@ SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( patch, {}, { { "game/hub/b.txt", "b" } } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( extra ) );
     SW_EXPECT_EQUAL( int32{ 2500 }, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPack( extra, 7 ) ); // 같은 팩을 밝힌 우선순위로 다시 붙이면 바꿔 끼운다
@@ -255,7 +255,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
                                           { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/data/hub/welcome.xml", "modded" } } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 0, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPatchPack( mod, 3000, {} ) );
@@ -290,7 +290,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
     } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     {
         SW_EXPECT_LOG( "PackManager.NoDLCValidator" );
         SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
@@ -330,7 +330,7 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
     } ) );
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( first, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPack( second, 1 ) );
     SW_EXPECT_EQUAL( string( "a" ), Internal::read( packs, "game/split/maps/a.txt" ) );

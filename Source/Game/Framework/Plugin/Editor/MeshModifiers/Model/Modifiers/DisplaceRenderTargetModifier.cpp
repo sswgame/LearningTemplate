@@ -32,7 +32,7 @@ namespace sw::editor
             static string makeTextureAssetFilter()
             {
                 string filter{ TextureImporter::kImportedExtension };
-                editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
+                getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
                 {
                     filter += ',';
                     filter += extension;

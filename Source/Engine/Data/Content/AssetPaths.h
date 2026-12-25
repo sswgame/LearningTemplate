@@ -277,7 +277,7 @@ namespace sw
         bool isExcludedForHost( string_view assetPath ) const;
 
         /**
-         * @brief 콘텐츠 파일을 읽는 소스입니다. 걸린 것이 없으면 데스크톱은 디스크이고, 파일 경로로 열리지 않는 플랫폼(Android · 웹)은 치명 오류로 멈춘다(디스크로 조용히 가지 않는다).
+         * @brief 콘텐츠 파일을 읽는 소스입니다. 걸린 것이 없으면 데스크톱 · 웹은 디스크(웹은 가상 파일 시스템)이고, 파일 경로로 열리지 않는 Android 는 치명 오류로 멈춘다(디스크로 조용히 가지 않는다).
          * @details 경로를 푸는 객체가 그 경로를 읽는 소스도 든다(언리얼 `IPlatformFile` 사슬이 마운트와 읽기를 함께 갖는 자리).
          */
         const IContentFileSource& getFileSource() const;

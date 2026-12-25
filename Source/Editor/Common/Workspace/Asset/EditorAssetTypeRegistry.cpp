@@ -62,7 +62,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )

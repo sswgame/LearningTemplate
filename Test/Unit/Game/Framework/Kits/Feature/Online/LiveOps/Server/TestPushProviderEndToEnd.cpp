@@ -250,7 +250,7 @@ namespace
     struct FakeFCMEndpoint
     {
         SystemMonotonicClock _clock{}; ///< 실제 소켓을 기다린다. `_server` 가 빌리므로 먼저 선언한다
-        HTTPServer     _server{ _clock };
+        HTTPServer           _server{ _clock };
         vector<string> _listAuthorization{};
         vector<string> _listSendBody{};
         int32          _tokenRequestCount{ 0 };
@@ -405,7 +405,7 @@ namespace
     HTTPClientResponse sendToFakeAPNS( FakeAPNSServer& server, HTTPProtocolMode protocolMode )
     {
         const SystemMonotonicClock clock{};
-        OwnedHTTPClient client{ clock, protocolMode };
+        OwnedHTTPClient            client{ clock, protocolMode };
         SW_EXPECT_TRUE( client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
         StringBuilder<constant::buffer::kMax64> url;
         url.appendFormat( "https://localhost:%#/3/device/%#", static_cast<int32>( server.getPort() ), kAPNSToken );

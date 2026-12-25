@@ -355,13 +355,13 @@ namespace sw::editor
             return false;
         if ( ShaderSourceAsset::isRawSource( lowerPath ) )
             return true;
-        return AssetReferenceFields::getLoaded( editor::getSubsystem<EngineDefaultAssetsSubsystem>() ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
+        return AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
     }
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
         using Internal                         = EditorAssetIndexInternal;
-        const vector<string>&       listDomain = AssetReferenceFields::getLoaded( editor::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains();
+        const vector<string>&       listDomain = AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).getDomains();
         const string_view           guidPrefix = AssetIndex::kReferencePrefix;
         uint32                      line       = 1;
         size_t                      offset     = 0;

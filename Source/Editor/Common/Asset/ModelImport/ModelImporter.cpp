@@ -1381,7 +1381,7 @@ namespace sw::editor
     {
         const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
         const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
-        const string                 folderID    = sideID.empty() ? string{} : editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().makeFormatFolderID( sideID );
+        const string                 folderID    = sideID.empty() ? string{} : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().makeFormatFolderID( sideID );
         return folderID.empty() ? sideFolder.join( ModelImportUtil::kMaterialFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
     }
 

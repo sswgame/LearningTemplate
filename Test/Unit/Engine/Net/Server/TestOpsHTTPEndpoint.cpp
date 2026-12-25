@@ -318,7 +318,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     MetricRegistry        metrics;
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     const SystemMonotonicClock clock{}; // 실제 소켓을 기다린다
-    OpsHTTPEndpoint       endpoint{ clock };
+    OpsHTTPEndpoint            endpoint{ clock };
     OpsHTTPProbe          probe;
     OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만

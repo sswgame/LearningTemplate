@@ -53,7 +53,7 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
     SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
     scan._listDomainFile.push_back( enginePack );
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() ); // 청크 목록 · 팩 폴더는 마운트가 성공해야 받는다
 
     ManualClock     clock{ MonotonicMilliseconds{ 1000 } };

@@ -175,7 +175,7 @@ namespace sw::editor
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
-        const AssetIdentityRules& rules    = editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+        const AssetIdentityRules& rules    = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
         bool                      bWritten = true;
         for ( size_t index = 0; bWritten && index < listPending.size(); ++index )
         {

@@ -54,7 +54,7 @@ namespace sw
 
         /**
          * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
-         * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
+         * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크 경로로 열리지 않는 팩(APK 안의 팩)도 같은 길이다.
          *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
          *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
          *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.

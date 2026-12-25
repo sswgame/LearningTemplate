@@ -130,11 +130,11 @@ namespace sw
         return pFound != nullptr ? pFound : findSubsystemFrom<T>( pHost );
     }
 
-    /** @brief 범위 @p scope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없으면 그 실행의 잘못이라 모든 구성에서 멈춥니다. */
+    /** @brief 범위 @p pScope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없거나 범위가 nullptr(묶기 전 · 푼 뒤)이면 그 실행의 잘못이라 모든 구성에서 형식 이름을 대고 멈춥니다. */
     template <typename T>
-    T& getSubsystemFrom( const ISubsystemLocator& scope )
+    T& getSubsystemFrom( const ISubsystemLocator* pScope )
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
     }
 
     /**

@@ -211,7 +211,7 @@ namespace sw::editor
     {
         const AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
         const AssetPaths&              paths     = editor::getSubsystem<AssetPaths>();
-        const AssetIdentityRules&      rules     = editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+        const AssetIdentityRules&      rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
         vector<EditorAssetReference>   listReference;
         hotReload.getReferenceIndex().findReferrers( _clipPath, listReference );
         const string clipName = _clipName; // `openSource` 가 `_clipName` 을 다시 쓴다 — 그 버퍼를 가리키는 글을 넘기지 않는다
@@ -334,7 +334,7 @@ namespace sw::editor
             return unexpected( text.error() );
 
         const AssetWriteResult written = writer.save( clipDataPath, [&text]( const AbsolutePath& writable )
-        { return editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().writeAssetText( writable, *text ); } );
+        { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().writeAssetText( writable, *text ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다.
         if ( written == AssetWriteResult::Refused )
             return unexpected( Error{ ErrorKind::AccessDenied, "Not saved - the clip data file is read-only or changed on disk", clipDataPath.str() } );

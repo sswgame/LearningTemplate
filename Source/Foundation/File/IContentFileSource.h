@@ -1,7 +1,7 @@
 /**
  * @file IContentFileSource.h
  * @brief 콘텐츠(팩 · 낱개 에셋)를 읽는 자리입니다. 실제 파일 경로를 가정하지 않습니다.
- * @details Android 는 팩이 APK 안이라 경로로 열리지 않고, 웹은 파일이 없어 기동 때 내려받은 바이트를 메모리에 듭니다. 자리가 없으면 `#if` 가 `AssetIO` · `PackReader` 로 번진다.
+ * @details Android 는 팩이 APK 안이라 경로로 열리지 않습니다(웹의 팩은 가상 파일 시스템에 있어 경로로 열립니다). 자리가 없으면 `#if` 가 `AssetIO` · `PackReader` 로 번진다.
  *          언리얼 `IPlatformFile` 체인 · Godot `FileAccess` + `PackedData` 와 같은 자리다(기억). 콘텐츠만 여기를 지난다 — 사용자 저장 · 로그 · 개발 도구는 `FileUtil` 그대로다(웹 OPFS · 앱 전용 폴더가 경로로 보인다).
  */
 #pragma once
@@ -44,7 +44,7 @@ namespace sw
         virtual AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const = 0;
     };
 
-    /** @brief 실제 파일 시스템입니다. 데스크톱의 콘텐츠 소스이고 `FileUtil` 그대로입니다. */
+    /** @brief 실제 파일 시스템입니다. 데스크톱 · 웹(가상 파일 시스템)의 콘텐츠 소스이고 `FileUtil` 그대로입니다. */
     class SW_API DiskContentFileSource final : public IContentFileSource
     {
     public:
@@ -57,7 +57,7 @@ namespace sw
     };
 
     /**
-     * @brief 메모리에 든 파일들입니다. 웹이 기동 때 내려받은 팩을 여기에 담습니다.
+     * @brief 메모리에 든 파일들입니다. 테스트가 경로로 열리지 않는 소스(APK)를 흉내 낼 때 씁니다.
      * @details 채우기(`addFile`)는 소스를 걸기 전에 끝낸다 — 건 뒤에는 읽기만 하므로 잠금이 없다. 경로는 형식 경로(구분자 `/`)이고 대소문자는 가린다.
      */
     class SW_API MemoryContentFileSource final : public IContentFileSource

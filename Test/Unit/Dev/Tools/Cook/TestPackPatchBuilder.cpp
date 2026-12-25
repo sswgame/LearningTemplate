@@ -147,7 +147,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_EXPECT_TRUE( manifest._signatureHex.empty() ); // 서명 제공자가 없으면 서명하지 않는다
 
     const DiskContentFileSource diskSource;
-    PackManager packs{ diskSource };
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( oldFolder.join( "game" ).join( "game.pack" ), 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( output.join( manifest._packFileName ), 100, manifest._listRemovedPath ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );

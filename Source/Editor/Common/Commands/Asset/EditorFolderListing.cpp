@@ -73,7 +73,7 @@ namespace sw::editor
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
                     return false; // 도메인 없는 `raw` 는 짝 폴더가 없다
-                const AssetIdentityRules& rules     = editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+                const AssetIdentityRules& rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 if ( FileUtil::isFolder( mirrorAbs ) == false )
                     return false;
@@ -155,7 +155,7 @@ namespace sw::editor
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
         { return entry._bIsFolder == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
         if ( bOutputsAppended )
-            attachImportedOutputs( editor::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules(), outList );
+            attachImportedOutputs( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules(), outList );
     }
 
     void EditorFolderListing::attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList )
