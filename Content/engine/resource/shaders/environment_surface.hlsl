@@ -8,7 +8,7 @@
  *
  *          한 점의 순서: 밑(색 · 텍스처) → 무늬(둘째 색 · 홈 범프 · 칸마다 색 흔들림) → 잔무늬 · 큰 무늬(타일 반복 깨기) → 모서리 마모(밑 층이 드러난다) → 녹 → 변색 → 때
  *          → 헤어라인 결 → 날씨(젖음 · 웅덩이 · 눈 · 반짝이). 식은 함수 묶음(material_functions.hlsli)의 것이다.
- *          날씨는 전역 값 g_MaterialGlobalWeather(파라미터 묶음 engine/materials/weather.matparams.xml 의 Weather)라 지형과 함께 젖는다 — 머티리얼 값(`_wetness` 등)은 거기에 더한다.
+ *          날씨는 전역 값 g_MaterialGlobalWeather(파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather)라 지형과 함께 젖는다 — 머티리얼 값(`_wetness` 등)은 거기에 더한다.
  *          웅덩이에는 g_MaterialGlobalRain.x(같은 묶음의 비 세기)만큼 빗방울 링이 돈다(`SurfaceFunction::applyRainRipples`).
  *
  *          셰이딩 모델(언리얼 머티리얼의 Shading Model 칸 — 인스턴스가 아니라 머티리얼이 고른다):

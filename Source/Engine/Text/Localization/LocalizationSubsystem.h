@@ -58,7 +58,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Localization module project";
 
-        const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`engine/localization/kits/chat/chat.locproject.xml`)
+        const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`common/localization/kits/chat/chat.locproject.xml`)
 
         const utf8* getEntryName() const { return _pProjectPath; }
         /** @brief 등록 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
@@ -348,7 +348,7 @@ namespace sw
 /**
  * @brief 키트 모듈의 현지화 프로젝트를 등록합니다(그 모듈의 .cpp, 파일 범위). @p id 는 정적 이름 조각이고 @p ProjectPathLiteral 은 프로젝트 에셋 id 입니다.
  * @code
- *     SW_LOCALIZATION_PROJECT( Chat, "engine/localization/kits/chat/chat.locproject.xml" );
+ *     SW_LOCALIZATION_PROJECT( Chat, "common/localization/kits/chat/chat.locproject.xml" );
  * @endcode
  */
 #define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectRegistrar, id, ProjectPathLiteral )

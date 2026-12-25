@@ -7,8 +7,8 @@
  *
  *          쓰는 법:
  *            <GameSettings>
- *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/ui/ui_scale.xml" _uiThemes="engine/ui/ui_themes.xml" _uiOptionsMenu="engine/ui/options.ui.xml"
- *                      _uiPauseMenu="engine/ui/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
+ *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/settings/ui_scale.xml" _uiThemes="engine/settings/ui_themes.xml" _uiOptionsMenu="engine/ui/screens/options.ui.xml"
+ *                      _uiPauseMenu="engine/ui/screens/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
  *              <startMap>…</startMap>
  *            </GameSettings>
  */

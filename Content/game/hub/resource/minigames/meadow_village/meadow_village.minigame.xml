@@ -6,6 +6,6 @@
   맵의 VillageState 오브젝트에 GameStateComponent → FarmPlotGameModeComponent → FarmPlotViewComponent(Game_Client_Farming) → CreatureTownGameModeComponent →
   CreatureTownViewComponent(Game_Client_CreatureLife) → HousingPlotComponent → MeadowHomeGameModeComponent → HousingNetSessionComponent 가 그 순서로 붙어 시계 → 밭 → 마을 → 집 부지 → 집 짓기로 돈다.
   대화(CreatureTown.Talk)는 꺼진 입력 레이어 CreatureTown(data/meadow_village/town.input.xml)이고 미니게임이 켠다 — 빨리 감기 Space 와 타일 마을 말 걸기(Interact)의 Space 가 함께 발화하지 않는다.
-  걷는 것은 협동 자리의 폰(prefabs/meadow_village/coop_pawn)뿐이고 그 폰이 Movement · Interaction 레이어를 스스로 쌓는다. 시나리오 automation/meadowvillage_* 가 실행 전역 변수 gv_firstMinigame 로, 하우징 서버 권위는 automation/editor/meadowvillage_nethousing 이 본다.
+  걷는 것은 협동 자리의 폰(prefabs/meadow_village/world/coop_pawn)뿐이고 그 폰이 Movement · Interaction 레이어를 스스로 쌓는다. 시나리오 automation/meadowvillage_* 가 실행 전역 변수 gv_firstMinigame 로, 하우징 서버 권위는 automation/editor/meadowvillage_nethousing 이 본다.
 -->
 <Minigame name="meadowvillage" map="guid:8685ba5dc56189cf33cde66eb51d7133" entry="SceneSwitch" portalSlot="4" inputContexts="Menu,FastForward,CreatureTown,Housing"/>

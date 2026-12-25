@@ -19,7 +19,7 @@
  *
  *          XML 예(`ReflectedXMLFile`):
  *          @code
- *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/weather.matparams.xml"
+ *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/nature/weather.matparams.xml"
  *                            _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
  *            <_listKind>
  *              <SurfaceKindDef _name="Snow" _moveScale="0.85">

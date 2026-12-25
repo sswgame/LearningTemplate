@@ -20,7 +20,7 @@
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.flow_import"/>
 	<!-- ① 임포트 -->
 	<EditorWaitStable/>
-	<DevCommand line="asset.import common/prefabs/gimmicks/environment/flicker_light.prefab.xml scratch/import/editor.flow_import"/>
+	<DevCommand line="asset.import common/prefabs/gimmicks/nature/flicker_light.prefab.xml scratch/import/editor.flow_import"/>
 	<!-- ② 가져온 리소스 id 로 스폰 -->
 	<EditorWaitStable/>
 	<DevCommand line="prefab.spawn scratch/import/editor.flow_import/flicker_light.prefab.xml"/>

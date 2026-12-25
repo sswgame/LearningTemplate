@@ -6,8 +6,8 @@
 		<item defaultValue="1 1 1 1" name="_color" />
 		<item defaultValue="0 0 0 0" name="_layerColor" />
 		<item defaultValue="0 0 0 0" name="_secondaryColor" />
-		<item assetPath="common/textures/quaternius/characters/t_eye_brown.dds" name="_albedoMap" />
-		<item assetPath="common/textures/quaternius/characters/t_eye_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_eye_brown.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_eye_normal.dds" name="_normalMap" />
 		<item defaultValue="0.35" name="_roughness" />
 		<item defaultValue="0" name="_metallic" />
 	</_properties>

@@ -34,8 +34,8 @@
 
 namespace sw
 {
-    // 에디터 확장 GameplayTools 의 글(엔진 현지화 폴더의 `editor_plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginGameplayToolsText, "engine/localization/editor_plugins/gameplay_tools/gameplay_tools.locproject.xml" );
+    // 에디터 확장 GameplayTools 의 글(에디터 현지화 폴더의 `plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginGameplayToolsText, "editor/localization/plugins/gameplay_tools/gameplay_tools.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

@@ -54,11 +54,11 @@ namespace
 SW_TEST_CASE( MaterialXMLTest, ReadsSrgbAndHDRFlagsOfRealMaterials )
 {
     sw::MaterialProperty splat{};
-    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/terrain.material", "_splatMap", splat ) );
+    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/nature/terrain.material", "_splatMap", splat ) );
     SW_EXPECT_TRUE( splat._bSRGB == 0 );
 
     sw::MaterialProperty emissive{};
-    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/toon.material", "_emissiveColor", emissive ) );
+    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/effects/toon.material", "_emissiveColor", emissive ) );
     SW_EXPECT_TRUE( emissive._bHDR == 1 );
     SW_EXPECT_TRUE( emissive._bSRGB == 1 );
 }
@@ -308,7 +308,7 @@ SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
     const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
     sw::Material&                                    material  = *pMaterial;
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
-    toonPath.appendFormat( "%#/Content/engine/resource/materials/toon.material", sw::ProcessRoots::get()._project.str() );
+    toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
     sw::vector<sw::vector<sw::string>> listDefine;
     sw::vector<uint64>                 listHash;
@@ -346,7 +346,7 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
     const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
     sw::Material&                                    material  = *pMaterial;
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
-    toonPath.appendFormat( "%#/Content/engine/resource/materials/toon.material", sw::ProcessRoots::get()._project.str() );
+    toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
     const uint64 assetHash = material.getPermutationHash();
     SW_EXPECT_LOG( "Material.StaticSwitchUnknown" );

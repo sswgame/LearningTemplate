@@ -18,7 +18,7 @@
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
 	<EditorClick mark="clip.bodyField"/>
-	<EditorText value="common/prefabs/kaykit/knight_merged.prefab.xml"/>
+	<EditorText value="common/prefabs/kaykit/adventurers/knight_merged.prefab.xml"/>
 	<EditorWaitStable/>
 	<EditorClick mark="clip.spawn"/>
 	<WaitUntil watch="Editor.ClipPreviewDuration" near="1.6667" tolerance="0.05" timeoutFrames="600"/>

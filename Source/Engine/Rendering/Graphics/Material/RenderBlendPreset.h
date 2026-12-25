@@ -1,6 +1,6 @@
 /**
  * @file RenderBlendPreset.h
- * @brief 데이터로 둔 블렌드 프리셋 표(`engine/render/default.blendpresets.xml`)입니다. 파이프라인 XML 과 머티리얼 XML 이 이름으로 고릅니다.
+ * @brief 데이터로 둔 블렌드 프리셋 표(`engine/render/blend_presets/default.blendpresets.xml`)입니다. 파이프라인 XML 과 머티리얼 XML 이 이름으로 고릅니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -36,7 +36,7 @@ namespace sw
         vector<RenderBlendPreset> _listPreset;
 
         /** @brief 프리셋 파일의 에셋 경로입니다. */
-        static constexpr const utf8* kAssetPath = "engine/render/default.blendpresets.xml";
+        static constexpr const utf8* kAssetPath = "engine/render/blend_presets/default.blendpresets.xml";
 
         /**
          * @brief 이름으로 프리셋을 찾습니다. 여러 스레드에서 불러도 됩니다(머티리얼은 워커가 읽는다).

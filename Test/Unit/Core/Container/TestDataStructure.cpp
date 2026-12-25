@@ -1545,9 +1545,9 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
 
     // 조회도 세 모양으로 된다.
     sw::unordered_map<sw::string, int32> mapName;
-    mapName.emplace( sw::string( "engine/materials/glass_material.material" ), 7 );
-    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glass_material.material" ) ) != mapName.end() );
-    SW_EXPECT_TRUE( mapName.find( sw::string( "engine/materials/glass_material.material" ) ) != mapName.end() );
+    mapName.emplace( sw::string( "engine/materials/effects/glass_material.material" ), 7 );
+    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/effects/glass_material.material" ) ) != mapName.end() );
+    SW_EXPECT_TRUE( mapName.find( sw::string( "engine/materials/effects/glass_material.material" ) ) != mapName.end() );
     SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glassmaterial.materia" ) ) == mapName.end() );
 }
 

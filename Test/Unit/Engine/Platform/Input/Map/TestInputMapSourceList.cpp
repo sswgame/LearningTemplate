@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/data/bundle_test/bundle_test.gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/data/catalogs/bundle_test.gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );

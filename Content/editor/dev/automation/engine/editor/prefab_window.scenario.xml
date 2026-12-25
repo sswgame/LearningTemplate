@@ -24,7 +24,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/engine/prefabs"/>
+	<DevCommand line="content.open dev/engine/prefabs/gameplay"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<EditorClick mark="contentBrowser.asset.test_prop.prefab.xml" count="2"/>

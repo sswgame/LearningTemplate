@@ -77,7 +77,7 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/default.input.xml" ) );
+    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/actions/default.input.xml" ) );
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     // 문서 판정은 입력 맵 종류의 접미사 표(`InputMap::kAssetType`)와 묶음 선언이다 — 종류는 표에 올라 있다.
     SW_EXPECT_TRUE( AssetTypeRegistry::findType( InputMap::kAssetType._name ) != nullptr );
@@ -465,7 +465,7 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    const string_view             path = "engine/input/default.input.xml";
+    const string_view             path = "engine/input/actions/default.input.xml";
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );

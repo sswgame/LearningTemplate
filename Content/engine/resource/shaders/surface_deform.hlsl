@@ -9,7 +9,7 @@
  * GL(ARB_gl_spirv)은 구조버퍼를 정점 · 픽셀 두 단계에서 읽으면 링크를 거절한다(water.hlsl 과 같은 길). 픽셀이 쓸 값(색 · 거칠기 · 텍스처 번호)은 사용자 보간 칸으로 넘긴다.
  * 알베도는 월드 xz 로 찍는다(한 칸 1 m — 프로토타입 격자와 같다).
  *
- * 날씨(전역 값 g_MaterialGlobalWeather · g_MaterialGlobalRain — 파라미터 묶음 engine/materials/weather.matparams.xml 의 Weather · Rain): 땅은 날씨 젖음과 젖은 발자국(층의 젖음 채널) 중 큰 쪽만큼 젖고,
+ * 날씨(전역 값 g_MaterialGlobalWeather · g_MaterialGlobalRain — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather · Rain): 땅은 날씨 젖음과 젖은 발자국(층의 젖음 채널) 중 큰 쪽만큼 젖고,
  * 노이즈 웅덩이와 꺼진 자리(발자국 · 바퀴 자국 — 깊이 × 날씨 젖음)에 물이 고이며, 웅덩이에 비 세기만큼 빗방울 링이 돈다(함수 묶음 material_functions.hlsli).
  */
 #include "lighting.hlsli"

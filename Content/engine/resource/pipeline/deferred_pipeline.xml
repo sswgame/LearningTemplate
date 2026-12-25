@@ -902,7 +902,7 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 후처리 출력 사슬(선언은 engine/render/post_output.pipelinebase.xml) — 여기서는 자리와 디퍼드 입력만 적는다. 톤맵 앞 머티리얼의 G버퍼 입력은 그래프의 "Post Process" 입력 노드가 읽는다. -->
+		<!-- 후처리 출력 사슬(선언은 engine/render/pipeline_bases/post_output.pipelinebase.xml) — 여기서는 자리와 디퍼드 입력만 적는다. 톤맵 앞 머티리얼의 G버퍼 입력은 그래프의 "Post Process" 입력 노드가 읽는다. -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="MotionBlur">
 			<_listInput>
 				<item>MotionBlurColor</item>

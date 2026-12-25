@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   늪지 사냥 미니게임(maps/monster_hunt_rpg/marsh)의 연금술 · 전투 수치 · 괴물 · 의뢰. 보상 100 에 한도 1.5 배(150)까지 흥정한다.
-  오일 · 물약(howler_oil · amber_tonic)은 common/data/common.items.xml 의 아이템이고 쓰임은 <MonsterHuntAlchemy> 조각이다.
+  오일 · 물약(howler_oil · amber_tonic)은 common/data/catalogs/common.items.xml 의 아이템이고 쓰임은 <MonsterHuntAlchemy> 조각이다.
   수치가 시나리오(automation/monsterhuntrpg_slice)의 바탕이다: 단서 셋(두 단계)은 x 4 · 8 · 12 이고, 쌍바람 스킬 · 바람 샘 변이원(20 + 색 맞춤 10)을 끼우면 표식 위력이 30 % 올라
   대체 표식이 15 × 1.3 × 2 = 39, 날 갈기(10 %)를 배운 오일 공격이 20 × 1.1 × 1.5 = 33, 표식이 건 상태이상의 주기 피해가 2 × 2 = 4 라
   괴물(HP 120)이 120 - 39 - 4 - 33 - 33 = 11 까지 깎이고 폭탄(15)에 쓰러진다.

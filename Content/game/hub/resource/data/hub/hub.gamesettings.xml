@@ -27,7 +27,7 @@
   <autosaveSettings>guid:70b60a0f20789631bcbc0f534d22af0f</autosaveSettings>
   <!-- 저장 아이템(서바이벌 호러의 잉크 리본 · 중세 RPG 의 저장 음료)과 game.save 가 쓰는 슬롯 -->
   <defaultSaveSlot>save/slot0</defaultSaveSlot>
-  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/common.abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/common.projectiles.xml)를 HubAbilities 가, 사격장의 무기 표(common/data/common.weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
+  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/catalogs/common.abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/catalogs/common.projectiles.xml)를 HubAbilities 가, 사격장의 무기 표(common/data/catalogs/common.weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
   <gameFeatures>
     <item>HubAbilities</item>
     <item>Shooter3D</item>

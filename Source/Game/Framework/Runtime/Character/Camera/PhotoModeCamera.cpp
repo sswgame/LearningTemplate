@@ -30,7 +30,7 @@ namespace sw
         {
             /** @brief 켠 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
             static constexpr const utf8* kBlockLayer = "PhotoMode";
-            /** @brief 포토 모드 입력 맵(`engine/input/photo_mode.input.xml`)의 액션 이름입니다. 맵 파일과 이 표가 계약이다. */
+            /** @brief 포토 모드 입력 맵(`engine/input/actions/photo_mode.input.xml`)의 액션 이름입니다. 맵 파일과 이 표가 계약이다. */
             static constexpr const utf8* kMoveAction     = "Photo.Move";
             static constexpr const utf8* kRiseAction     = "Photo.Rise";
             static constexpr const utf8* kLookAction     = "Photo.Look";

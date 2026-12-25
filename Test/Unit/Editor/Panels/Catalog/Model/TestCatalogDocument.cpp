@@ -944,13 +944,13 @@ namespace
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
                                               "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
                                               "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
-                                              "\t<Item id=\"c\" _base=\"common/data/common.items.xml#far\"/>\n"
+                                              "\t<Item id=\"c\" _base=\"common/data/catalogs/common.items.xml#far\"/>\n"
                                               "</ItemCatalog>\n";
 
-        /** @brief 항목 상속의 다른 파일 부모(`common/data/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
+        /** @brief 항목 상속의 다른 파일 부모(`common/data/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
         static void addFarCatalog( test::MapDataInheritanceSource& source )
         {
-            source.add( "common/data/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+            source.add( "common/data/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
         }
     };
 } // namespace

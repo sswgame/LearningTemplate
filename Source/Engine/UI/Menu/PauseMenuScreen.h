@@ -1,6 +1,6 @@
 /**
  * @file PauseMenuScreen.h
- * @brief 일시정지 메뉴입니다. 팩 설정 `_uiPauseMenu` 의 문서(엔진 판 `engine/ui/pause.ui.xml` — 계속, 옵션)를 쓰며, 화면이 없을 때 `UI.Pause`(Esc, 패드 Start)가 엽니다.
+ * @brief 일시정지 메뉴입니다. 팩 설정 `_uiPauseMenu` 의 문서(엔진 판 `engine/ui/screens/pause.ui.xml` — 계속, 옵션)를 쓰며, 화면이 없을 때 `UI.Pause`(Esc, 패드 Start)가 엽니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

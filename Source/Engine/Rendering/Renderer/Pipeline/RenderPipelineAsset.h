@@ -84,13 +84,13 @@ namespace sw
         /**
          * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassKindInfo::isFramePass`).
          * @details 순서는 `_listResource` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
-         *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/frame_compute.renderfeature.xml` 한 벌을 쓴다).
+         *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
          */
         PROPERTY( SkipIfEmpty )
         vector<RenderGraphPassDesc> _listFramePass;
 
         /**
-         * @brief 첨부 · 프레임 자원 · 프레임 패스를 가져올 RenderFeature XML 경로입니다(선택, 예: engine/render/default.renderfeature.xml).
+         * @brief 첨부 · 프레임 자원 · 프레임 패스를 가져올 RenderFeature XML 경로입니다(선택, 예: engine/render/features/default.renderfeature.xml).
          * @details 읽을 때 적은 순서대로 그 파일의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합친다(`RenderPipelineAsset::mergeRenderPassRefs`) — 렌더러는 합친 목록만 본다.
          *          읽지 못하면 로드 실패이고, 이름이 겹치면 검증 오류다. 열쇠는 원소의 글이다(`_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다).
          */

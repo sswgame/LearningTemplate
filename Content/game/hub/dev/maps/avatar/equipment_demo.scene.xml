@@ -1,7 +1,7 @@
 <Scene formatVersion="0" name="EquipmentDemo">
 	<!-- 장비 시연 — 낀 동안의 이펙트 · 어빌리티, 어빌리티 칸, 강화, 조합 · 분해(시나리오 automation/testbed/equipment_*).
 	     Player 는 마을 사람 프리셋에 장비 컴포넌트(가방 8 칸)와 어빌리티 컴포넌트(HubResident 세트) · 지갑(강화 골드)을 단다.
-	     CraftingStation 은 같은 가방으로 조합하는 작업대다(레시피 data/craft_demo.recipes.xml 의 blade_master). -->
+	     CraftingStation 은 같은 가방으로 조합하는 작업대다(레시피 data/gameplay/craft_demo.recipes.xml 의 blade_master). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

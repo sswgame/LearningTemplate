@@ -137,8 +137,8 @@ SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
     const optional<TagID> west      = TagRegistry::find( "West" );
     SW_REQUIRE_TRUE( gameTag.has_value() && west.has_value() );
     SW_EXPECT_TRUE( gameTag->isSubtagOf( *west ) );
-    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/data/common.tags.xml
-    SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/data/engine.tags.xml
+    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/data/catalogs/common.tags.xml
+    SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/data/catalogs/engine.tags.xml
 }
 
 SW_TEST_FILE_END()

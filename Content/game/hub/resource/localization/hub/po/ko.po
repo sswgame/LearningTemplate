@@ -93,7 +93,7 @@ msgid "Allied strength broken - you lose"
 msgstr "아군 전력이 바닥났습니다 - 패배"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Amber Tonic"
 msgid "Amber Tonic"
 msgstr "호박빛 토닉"
@@ -117,7 +117,7 @@ msgid "Another player wins"
 msgstr "다른 사람이 우승했다"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Anvil"
 msgid "Anvil"
 msgstr "모루"
@@ -129,7 +129,7 @@ msgid "Apple"
 msgstr "사과"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Arming Sword"
 msgid "Arming Sword"
 msgstr "아밍 소드"
@@ -159,7 +159,7 @@ msgid "Ask what you like. My apprentice was asleep by nine."
 msgstr "무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소."
 
 #. Context: Weapon name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Assault Rifle"
 msgid "Assault Rifle"
 msgstr "돌격 소총"
@@ -207,13 +207,13 @@ msgid "Balm"
 msgstr "연고"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Banana"
 msgid "Banana"
 msgstr "바나나"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Bandana"
 msgid "Bandana"
 msgstr "반다나"
@@ -261,13 +261,13 @@ msgid "Boast about your cases."
 msgstr "맡았던 사건을 자랑한다."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Bone Axe"
 msgid "Bone Axe"
 msgstr "뼈 도끼"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Bone Shield"
 msgid "Bone Shield"
 msgstr "뼈 방패"
@@ -279,7 +279,7 @@ msgid "Boost overheated"
 msgstr "부스트 과열"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Booster"
 msgid "Booster"
 msgstr "부스터"
@@ -309,20 +309,20 @@ msgid "Bricks"
 msgstr "벽돌"
 
 #. Context: Dish name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 #: game/data/restaurant_sim/restaurant_sim.restaurant.xml
 msgctxt "Broth Bowl"
 msgid "Broth Bowl"
 msgstr "맑은국수"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Broth Noodles"
 msgid "Broth Noodles"
 msgstr "국수 사리"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Bubble"
 msgid "Bubble"
 msgstr "버블"
@@ -340,7 +340,7 @@ msgid "Buy more while open (J)"
 msgstr "영업 중에도 살 수 있습니다 (J)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Can of Beer"
 msgid "Can of Beer"
 msgstr "캔 맥주"
@@ -364,7 +364,7 @@ msgid "Caught"
 msgstr "포획"
 
 #. Context: Dish name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 #: game/data/restaurant_sim/restaurant_sim.restaurant.xml
 msgctxt "Charred Fish"
 msgid "Charred Fish"
@@ -499,7 +499,7 @@ msgid "Credits"
 msgstr "크레딧"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Cursed Blade"
 msgid "Cursed Blade"
 msgstr "저주받은 검"
@@ -577,13 +577,13 @@ msgid "Drawer"
 msgstr "서랍"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Driftwood"
 msgid "Driftwood"
 msgstr "유목"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Dubious Food"
 msgid "Dubious Food"
 msgstr "수상한 음식"
@@ -601,7 +601,7 @@ msgid "Dust the rope for prints"
 msgstr "밧줄에서 지문 채취"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Duster Coat"
 msgid "Duster Coat"
 msgstr "더스터 코트"
@@ -613,7 +613,7 @@ msgid "E: gather, build, set traps, treat, rescue - J: swing - K: kick"
 msgstr "E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Eagle Tattoo"
 msgid "Eagle Tattoo"
 msgstr "독수리 문신"
@@ -631,7 +631,7 @@ msgid "Elder"
 msgstr "장로"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Elite Warden Helm"
 msgid "Elite Warden Helm"
 msgstr "정예 감시자 투구"
@@ -655,7 +655,7 @@ msgid "Ember Sage"
 msgstr "잉걸현자"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Ember Tome"
 msgid "Ember Tome"
 msgstr "잉걸의 책"
@@ -703,7 +703,7 @@ msgid "Energy"
 msgstr "에너지"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Energy Drink"
 msgid "Energy Drink"
 msgstr "에너지 음료"
@@ -739,7 +739,7 @@ msgid "Explored %"
 msgstr "탐색 %"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Extended Magazine"
 msgid "Extended Magazine"
 msgstr "확장 탄창"
@@ -757,25 +757,25 @@ msgid "Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1
 msgstr "빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)   만들기 (B)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fen Fang"
 msgid "Fen Fang"
 msgstr "늪 송곳니"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fen Hide"
 msgid "Fen Hide"
 msgstr "늪 가죽"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fen Scale"
 msgid "Fen Scale"
 msgstr "늪 비늘"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fen Tail"
 msgid "Fen Tail"
 msgstr "늪 꼬리"
@@ -793,7 +793,7 @@ msgid "Fernwarden"
 msgstr "고사리지기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Field Anvil"
 msgid "Field Anvil"
 msgstr "야전 모루"
@@ -811,7 +811,7 @@ msgid "Finish!"
 msgstr "결승!"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fire Bottle"
 msgid "Fire Bottle"
 msgstr "화염병"
@@ -823,13 +823,13 @@ msgid "Fish Stew"
 msgstr "생선 스튜"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Flare Gun"
 msgid "Flare Gun"
 msgstr "신호탄 총"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Flash Grenade"
 msgid "Flash Grenade"
 msgstr "섬광탄"
@@ -859,13 +859,13 @@ msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Forged Knife"
 msgid "Forged Knife"
 msgstr "단조 칼"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Frag Grenade"
 msgid "Frag Grenade"
 msgstr "파편 수류탄"
@@ -877,7 +877,7 @@ msgid "Friendly fire"
 msgstr "아군 피해"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Fuel Can"
 msgid "Fuel Can"
 msgstr "연료통"
@@ -895,7 +895,7 @@ msgid "G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: g
 msgstr "G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Game Meat"
 msgid "Game Meat"
 msgstr "사냥 고기"
@@ -925,7 +925,7 @@ msgid "Get ready!"
 msgstr "준비!"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Gilded Knight Helmet"
 msgid "Gilded Knight Helmet"
 msgstr "금박 기사 투구"
@@ -963,19 +963,19 @@ msgid "Grass Block"
 msgstr "잔디 블록"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Green Herb"
 msgid "Green Herb"
 msgstr "녹색 허브"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Green Shell"
 msgid "Green Shell"
 msgstr "초록 껍데기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Grinding Wheel"
 msgid "Grinding Wheel"
 msgstr "숫돌 바퀴"
@@ -995,19 +995,19 @@ msgid "HP"
 msgstr "체력"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Handgun Bullets"
 msgid "Handgun Bullets"
 msgstr "권총 탄약"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Harbor Fish"
 msgid "Harbor Fish"
 msgstr "항구 생선"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Harbor Stew"
 msgid "Harbor Stew"
 msgstr "항구 스튜"
@@ -1031,19 +1031,19 @@ msgid "Health"
 msgstr "체력"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Health Potion"
 msgid "Health Potion"
 msgstr "체력 물약"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Heraldic Cape"
 msgid "Heraldic Cape"
 msgstr "문장 망토"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Heraldic Surcoat"
 msgid "Heraldic Surcoat"
 msgstr "문장 겉옷"
@@ -1055,7 +1055,7 @@ msgid "Herbal Tonic"
 msgstr "약초 토닉"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Herbwife's Primer"
 msgid "Herbwife's Primer"
 msgstr "약초꾼의 입문서"
@@ -1067,13 +1067,13 @@ msgid "Hero"
 msgstr "영웅"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "High Heels"
 msgid "High Heels"
 msgstr "하이힐"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Hip Pouch"
 msgid "Hip Pouch"
 msgstr "허리 주머니"
@@ -1104,7 +1104,7 @@ msgid "Hour"
 msgstr "시각"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Howler Oil"
 msgid "Howler Oil"
 msgstr "하울러 오일"
@@ -1305,13 +1305,13 @@ msgid "Try on {item}"
 msgstr "{item} 입어 보기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Hunting Rifle"
 msgid "Hunting Rifle"
 msgstr "사냥용 소총"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Husk Charm"
 msgid "Husk Charm"
 msgstr "껍질 부적"
@@ -1383,19 +1383,19 @@ msgid "Infection"
 msgstr "감염"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Ink Ribbon"
 msgid "Ink Ribbon"
 msgstr "잉크 리본"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Inline Skates"
 msgid "Inline Skates"
 msgstr "인라인스케이트"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Iron Bar"
 msgid "Iron Bar"
 msgstr "철괴"
@@ -1420,13 +1420,13 @@ msgid "Iron Pickaxe"
 msgstr "철 곡괭이"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Iron Shard"
 msgid "Iron Shard"
 msgstr "쇳조각"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Iron Sword"
 msgid "Iron Sword"
 msgstr "철검"
@@ -1462,7 +1462,7 @@ msgid "Jam"
 msgstr "잼"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Jerky"
 msgid "Jerky"
 msgstr "육포"
@@ -1504,7 +1504,7 @@ msgid "Karts"
 msgstr "달리는 차"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Keen Edge"
 msgid "Keen Edge"
 msgstr "예리한 칼날"
@@ -1534,31 +1534,31 @@ msgid "Kills"
 msgstr "처치"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Knight Helmet"
 msgid "Knight Helmet"
 msgstr "기사 투구"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Knight Helmet (Dyeable)"
 msgid "Knight Helmet (Dyeable)"
 msgstr "기사 투구(염색 가능)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Knight Helmet (Merged)"
 msgid "Knight Helmet (Merged)"
 msgstr "기사 투구(병합)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Knight Helmet (Tintable)"
 msgid "Knight Helmet (Tintable)"
 msgstr "기사 투구(착색 가능)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Knight Sword (Merged)"
 msgid "Knight Sword (Merged)"
 msgstr "기사 검(병합)"
@@ -1570,7 +1570,7 @@ msgid "Lamp oil, sold to the witness at eleven at night."
 msgstr "밤 열한 시에 증인에게 판 등유."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Lantern Blade"
 msgid "Lantern Blade"
 msgstr "등불의 검"
@@ -1630,7 +1630,7 @@ msgid "Leaf Slap"
 msgstr "잎 치기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Leaf Stone"
 msgid "Leaf Stone"
 msgstr "리프 스톤"
@@ -1666,7 +1666,7 @@ msgid "Life"
 msgstr "라이프"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Light Ammo"
 msgid "Light Ammo"
 msgstr "경량 탄약"
@@ -1678,13 +1678,13 @@ msgid "Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or searc
 msgstr "손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Lockpick"
 msgid "Lockpick"
 msgstr "자물쇠 따개"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Longbow"
 msgid "Longbow"
 msgstr "장궁"
@@ -1696,7 +1696,7 @@ msgid "Look at the lantern glass again, counsel."
 msgstr "변호인, 랜턴 유리를 다시 보세요."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Low Boots"
 msgid "Low Boots"
 msgstr "낮은 장화"
@@ -1720,19 +1720,19 @@ msgid "Magistrate"
 msgstr "치안판사"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Marigold"
 msgid "Marigold"
 msgstr "금잔화"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Marigold Tonic"
 msgid "Marigold Tonic"
 msgstr "금잔화 토닉"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Masterwork Blade"
 msgid "Masterwork Blade"
 msgstr "명장의 검"
@@ -1762,19 +1762,19 @@ msgid "Mind the pond - nobody swims in it."
 msgstr "연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Mire Bomb"
 msgid "Mire Bomb"
 msgstr "늪 폭탄"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Mire Fat"
 msgid "Mire Fat"
 msgstr "늪 기름"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Mixed Herbs"
 msgid "Mixed Herbs"
 msgstr "조합 허브"
@@ -1816,13 +1816,13 @@ msgid "Nobody reads the gate ledger. What do you want?"
 msgstr "문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Notched Blade"
 msgid "Notched Blade"
 msgstr "이 빠진 칼"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Nova Gem"
 msgid "Nova Gem"
 msgstr "파동 보석"
@@ -1840,13 +1840,13 @@ msgid "Oak Log"
 msgstr "참나무 원목"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Oath Sigil"
 msgid "Oath Sigil"
 msgstr "맹세의 인장"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Oats"
 msgid "Oats"
 msgstr "귀리"
@@ -1900,7 +1900,7 @@ msgid "Only the defendant had a reason to be there."
 msgstr "거기 갈 이유가 있는 사람은 피고인뿐이었어요."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Padded Vest"
 msgid "Padded Vest"
 msgstr "누비 조끼"
@@ -1918,7 +1918,7 @@ msgid "People left"
 msgstr "남은 인원"
 
 #. Context: Weapon name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Pistol"
 msgid "Pistol"
 msgstr "권총"
@@ -2020,13 +2020,13 @@ msgid "Prosecutor"
 msgstr "검사"
 
 #. Context: Weapon name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Pump Shotgun"
 msgid "Pump Shotgun"
 msgstr "펌프 산탄총"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Quilted Aketon"
 msgid "Quilted Aketon"
 msgstr "누비 갑옷"
@@ -2062,7 +2062,7 @@ msgid "Rail Cart"
 msgstr "광차"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Raw Meat"
 msgid "Raw Meat"
 msgstr "생고기"
@@ -2074,13 +2074,13 @@ msgid "Ready, Your Honor."
 msgstr "준비됐습니다, 재판장님."
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Red Key"
 msgid "Red Key"
 msgstr "빨간 열쇠"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Red Shell"
 msgid "Red Shell"
 msgstr "빨간 껍데기"
@@ -2104,7 +2104,7 @@ msgid "Rest at the inn (E)   Change class (F)"
 msgstr "여관에서 쉬기 (E)   전직 (F)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Revealing Heels"
 msgid "Revealing Heels"
 msgstr "노출 구두"
@@ -2116,13 +2116,13 @@ msgid "Reward"
 msgstr "보상"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Rifle Ammo"
 msgid "Rifle Ammo"
 msgstr "소총 탄약"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Rifle Scope"
 msgid "Rifle Scope"
 msgstr "소총 조준경"
@@ -2134,7 +2134,7 @@ msgid "Ripplet"
 msgstr "물결이"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Riveted Hauberk"
 msgid "Riveted Hauberk"
 msgstr "리벳 사슬 갑옷"
@@ -2152,13 +2152,13 @@ msgid "Round"
 msgstr "라운드"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Round Shield"
 msgid "Round Shield"
 msgstr "둥근 방패"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Round Shield (Merged)"
 msgid "Round Shield (Merged)"
 msgstr "둥근 방패(병합)"
@@ -2170,13 +2170,13 @@ msgid "Round score"
 msgstr "라운드 점수"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Runed Blade"
 msgid "Runed Blade"
 msgstr "룬 검"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Rusted Helm"
 msgid "Rusted Helm"
 msgstr "녹슨 투구"
@@ -2188,31 +2188,31 @@ msgid "Sacrificed"
 msgstr "희생되었습니다"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Sage Warden Helm"
 msgid "Sage Warden Helm"
 msgstr "현자 감시자 투구"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Sail Cloth"
 msgid "Sail Cloth"
 msgstr "돛천"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Salvage Blade"
 msgid "Salvage Blade"
 msgstr "고철 칼날"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Salvage Bow"
 msgid "Salvage Bow"
 msgstr "고철 활"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Salvage Spear"
 msgid "Salvage Spear"
 msgstr "고철 창"
@@ -2236,7 +2236,7 @@ msgid "Score"
 msgstr "점수"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Scrap Metal"
 msgid "Scrap Metal"
 msgstr "고철"
@@ -2285,7 +2285,7 @@ msgid "Sexton"
 msgstr "종지기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Shield"
 msgid "Shield"
 msgstr "방패"
@@ -2308,7 +2308,7 @@ msgid "A gift for you"
 msgstr "선물이 도착했습니다"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Shotgun Shells"
 msgid "Shotgun Shells"
 msgstr "산탄"
@@ -2326,7 +2326,7 @@ msgid "Signal Wire"
 msgstr "신호선"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Simmered Dish"
 msgid "Simmered Dish"
 msgstr "조림 요리"
@@ -2350,13 +2350,13 @@ msgid "Skill points"
 msgstr "스킬 점수"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Slick Back"
 msgid "Slick Back"
 msgstr "올백 머리"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Small Ale"
 msgid "Small Ale"
 msgstr "약한 맥주"
@@ -2368,13 +2368,13 @@ msgid "Small brass key"
 msgstr "작은 놋쇠 열쇠"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Smith's Breastplate"
 msgid "Smith's Breastplate"
 msgstr "대장장이의 흉갑"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Smoke Grenade"
 msgid "Smoke Grenade"
 msgstr "연막탄"
@@ -2440,7 +2440,7 @@ msgid "Spotted"
 msgstr "발견한 적"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Spring"
 msgid "Spring"
 msgstr "스프링"
@@ -2471,7 +2471,7 @@ msgid "Step through the film"
 msgstr "필름 프레임 분석"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Stetson"
 msgid "Stetson"
 msgstr "스테트슨 모자"
@@ -2502,7 +2502,7 @@ msgid "Stone"
 msgstr "돌"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Stone Mortar"
 msgid "Stone Mortar"
 msgstr "돌절구"
@@ -2514,19 +2514,19 @@ msgid "Stone Pickaxe"
 msgstr "돌 곡괭이"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Stubborn Blade"
 msgid "Stubborn Blade"
 msgstr "고집 센 칼날"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Sturdy Herb"
 msgid "Sturdy Herb"
 msgstr "튼튼한 약초"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Sturdy Stew"
 msgid "Sturdy Stew"
 msgstr "든든한 스튜"
@@ -2574,7 +2574,7 @@ msgid "Support wait"
 msgstr "지원 대기"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Suppressor"
 msgid "Suppressor"
 msgstr "소음기"
@@ -2586,7 +2586,7 @@ msgid "Take the offer (J)   Ask for more (K)"
 msgstr "제안 받기 (J)   더 부르기 (K)"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Taming Rope"
 msgid "Taming Rope"
 msgstr "길들이기 밧줄"
@@ -2599,13 +2599,13 @@ msgid "Target"
 msgstr "대상"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Targeting Core"
 msgid "Targeting Core"
 msgstr "조준 핵"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Tattered Cape"
 msgid "Tattered Cape"
 msgstr "해진 망토"
@@ -2857,19 +2857,19 @@ msgid "Traps set"
 msgstr "설치한 함정"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Travel Backpack"
 msgid "Travel Backpack"
 msgstr "여행 배낭"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Travel Cape"
 msgid "Travel Cape"
 msgstr "여행 망토"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 #: game/data/harvest_valley/harvest_valley.items.xml
 msgctxt "Trout"
 msgid "Trout"
@@ -2942,19 +2942,19 @@ msgid "Walk the glade to meet wild monsters"
 msgstr "풀밭을 걸어 야생 몬스터를 만나세요"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Ward Gem"
 msgid "Ward Gem"
 msgstr "수호 보석"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Warden Boots"
 msgid "Warden Boots"
 msgstr "파수꾼 장화"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Warden Helm"
 msgid "Warden Helm"
 msgstr "파수꾼 투구"
@@ -2978,13 +2978,13 @@ msgid "Wax cylinder"
 msgstr "밀랍 원통"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Wayfarer's Cordial"
 msgid "Wayfarer's Cordial"
 msgstr "나그네의 과일 시럽"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Wayward Compass"
 msgid "Wayward Compass"
 msgstr "제멋대로 나침반"
@@ -3032,7 +3032,7 @@ msgid "Wick Mage"
 msgstr "심지술사"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Wick Robe"
 msgid "Wick Robe"
 msgstr "심지 옷"
@@ -3044,7 +3044,7 @@ msgid "Wild"
 msgstr "야생"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 #: game/data/harvest_valley/harvest_valley.items.xml
 msgctxt "Wild Herb"
 msgid "Wild Herb"
@@ -3069,13 +3069,13 @@ msgid "Wood"
 msgstr "나무"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Wood Log"
 msgid "Wood Log"
 msgstr "통나무"
 
 #. Context: Item name
-#: common/data/common.items.xml
+#: common/data/catalogs/common.items.xml
 msgctxt "Wood Plank"
 msgid "Wood Plank"
 msgstr "나무 판자"

@@ -1,7 +1,7 @@
 /**
  * distortion.hlsl — 화면 왜곡 머티리얼 셰이더(충격파 고리 · 아지랑이 · 마법 물결 · 유리 · 얼음 굴절). 언리얼 머티리얼의 Refraction 출력 · 유니티 왜곡 셰이더의 자리다.
  *
- * 머티리얼은 `_alwaysDefines` 에 MATERIAL_DISTORTION 과 MATERIAL_BLEND_TRANSLUCENT 를 적는다(engine/materials/distortion.material). 그러면 같은 배치가 두 패스에 그려진다.
+ * 머티리얼은 `_alwaysDefines` 에 MATERIAL_DISTORTION 과 MATERIAL_BLEND_TRANSLUCENT 를 적는다(engine/materials/effects/distortion.material). 그러면 같은 배치가 두 패스에 그려진다.
  *   반투명 패스: 표면 색(_tint, 알파로 세기) — 알파 0 이면 보이지 않고 왜곡만 남는다.
  *   왜곡 누적 패스(SW_PASS_DISTORTION): 왜곡 훅이 화면 UV 오프셋을 낸다 — 화면에 투영한 노멀 방향으로 민다. 정면(시선과 평행한 노멀)은 거의 밀지 않고 가장자리일수록 세다
  *   (구 · 고리 메시가 렌즈처럼 보인다). 세기는 _strength(화면 UV 단위), 정점 색 알파가 곱해진다(VFX 메시 입자의 수명 페이드).

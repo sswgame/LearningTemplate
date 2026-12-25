@@ -831,7 +831,7 @@ namespace sw
         MaterialPassFilter _resolvedMaterialFilter;
 
         /**
-         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
+         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
         PROPERTY( SkipIfEmpty )

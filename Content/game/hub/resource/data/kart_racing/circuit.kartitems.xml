@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 카트 경기(minigames/kart_racing)의 순위별 아이템 뽑기 표. 아이템은 common/data/common.items.xml 의 <KartItem> 조각(반응 · 쓰는 법)이고 운동은 탄(*.projectiles.xml 의 kart_*)이다. 뒤처질수록 강한 것이 나온다(네 대 기준). -->
+<!-- 카트 경기(minigames/kart_racing)의 순위별 아이템 뽑기 표. 아이템은 common/data/catalogs/common.items.xml 의 <KartItem> 조각(반응 · 쓰는 법)이고 운동은 탄(*.projectiles.xml 의 kart_*)이다. 뒤처질수록 강한 것이 나온다(네 대 기준). -->
 <KartItemCatalog places="4">
 	<RankTable from="1" to="1"><Entry item="banana" weight="3"/><Entry item="shield" weight="1"/></RankTable>
 	<RankTable from="2" to="3"><Entry item="green" weight="2"/><Entry item="red" weight="2"/><Entry item="booster" weight="1"/></RankTable>

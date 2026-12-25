@@ -60,7 +60,7 @@
       <Option name="Buzzed" visual="hair_buzzed"/>
       <Option name="Bearded" visual="hair_bearded"/>
     </Choice>
-    <!-- 머리카락 — 색은 고른 머리 부품(주인 Hair)의 머티리얼(engine/materials/hair.material)에 건다. 색은 텍스처에 곱하므로 흰색이 원래 모습이다.
+    <!-- 머리카락 — 색은 고른 머리 부품(주인 Hair)의 머티리얼(engine/materials/effects/hair.material)에 건다. 색은 텍스처에 곱하므로 흰색이 원래 모습이다.
          길이는 몸 채널 Hair.Length(중립 0 = 메시 그대로, -1 = 가장 짧게)를 머리 부품의 <ChannelMaterial> 이 _length 로 옮긴다 — 장비 · 프리셋 층도 같은 채널로 닿는다. -->
     <Slider name="HairLength" category="Hair" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length"/></Slider>
     <Color name="HairRoot" category="Hair" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
@@ -135,7 +135,7 @@
       <Option name="Buns" visual="hair_buns"/>
       <Option name="Buzzed" visual="hair_buzzed_female"/>
     </Choice>
-    <!-- 머리카락 — 색은 고른 머리 부품(주인 Hair)의 머티리얼(engine/materials/hair.material)에 건다. 색은 텍스처에 곱하므로 흰색이 원래 모습이다.
+    <!-- 머리카락 — 색은 고른 머리 부품(주인 Hair)의 머티리얼(engine/materials/effects/hair.material)에 건다. 색은 텍스처에 곱하므로 흰색이 원래 모습이다.
          길이는 몸 채널 Hair.Length(중립 0 = 메시 그대로, -1 = 가장 짧게)를 머리 부품의 <ChannelMaterial> 이 _length 로 옮긴다 — 장비 · 프리셋 층도 같은 채널로 닿는다. -->
     <Slider name="HairLength" category="Hair" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length"/></Slider>
     <Color name="HairRoot" category="Hair" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>

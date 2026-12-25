@@ -10,7 +10,7 @@
  *      옛 "절벽 레이어"는 바위 레이어의 경사 규칙(예: 40..90 도)이다.
  *   3. 높이 섞기 — 디테일 맵의 레이어 채널을 높이로 써서 경계에서 높은 레이어(자갈 · 바위)가 먼저 드러난다(`_terrainParams.z` 깊이, 0 = 끔). 텍스처를 읽어야 해서 그림에만 있다.
  *   4. 색 · 거칠기 · 다공성 · 늘 젖음 · 반짝이를 가중치로 섞고, 큰 무늬로 타일 반복을 깬다.
- *   5. 날씨 — 전역 값 g_MaterialGlobalWeather(파라미터 묶음 engine/materials/weather.matparams.xml 의 Weather: x 젖음, y 웅덩이, z 눈, w 설선 m)와
+ *   5. 날씨 — 전역 값 g_MaterialGlobalWeather(파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather: x 젖음, y 웅덩이, z 눈, w 설선 m)와
  *      레이어의 늘 젖음(진흙) · 젖은 발자국(표면 변형 층의 젖음 채널)으로 젖음을, 노이즈 웅덩이와 꺼진 자리(발자국 · 바퀴 자국 — 깊이 × 젖음)로 웅덩이를 얹고,
  *      웅덩이에 빗방울 링(g_MaterialGlobalRain.x — 같은 묶음의 비 세기)을 얹는다. 위를 보는 면에 눈을 쌓는다. 눈과 반짝이 레이어(눈 · 얼음 · 모래)는 작은 거울 칸이 해를 받아 반짝인다.
  *      땅의 젖음 식(max( 날씨 젖음, 레이어 늘 젖음 ))은 CPU 발걸음(`SurfaceSample::_wetness`)과 같다 — 보이는 젖음과 젖은 발소리가 같은 값이다.

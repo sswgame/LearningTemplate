@@ -292,7 +292,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
 
 /**
  * @brief [DataCatalogReferencesTest] 카탈로그 키 칸은 물려받은 항목(루트 `_base`)과 다른 팩의 카탈로그 항목도 찾고, 넘긴 차례(씬이 먼저)에 기대지 않는다
- * @details 게임 팩 카탈로그가 `common/data/common.items.xml` 을 통째로 물려받고 항목 하나를 더한 모양이다 — 키는 부모에만 있는 항목(`helmet_knight`)과 자식이 더한 항목을 가리킨다.
+ * @details 게임 팩 카탈로그가 `common/data/catalogs/common.items.xml` 을 통째로 물려받고 항목 하나를 더한 모양이다 — 키는 부모에만 있는 항목(`helmet_knight`)과 자식이 더한 항목을 가리킨다.
  */
 SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntries )
 {
@@ -302,15 +302,15 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     SW_EXPECT_TRUE( inherited.isMentioned( kLootScene ) );
     SW_EXPECT_FALSE( inherited.isMentioned( "<LootComponentExtra/>" ) );
     addDataText( inherited, kLootScene, "game/maps/test/loot.scene.xml" );
-    addDataText( inherited, R"(<ItemCatalog _base="common/data/common.items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
+    addDataText( inherited, R"(<ItemCatalog _base="common/data/catalogs/common.items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     SW_EXPECT_TRUE( inherited.validate() );
 
     DataCatalogKeyCheck otherPack( rules );
     addDataText( otherPack, kLootScene, "game/maps/test/loot.scene.xml" );
     addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     XMLDocument common;
-    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/data/common.items.xml" } ) );
-    otherPack.addDocument( common.getRoot(), "common/data/common.items.xml" );
+    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/data/catalogs/common.items.xml" } ) );
+    otherPack.addDocument( common.getRoot(), "common/data/catalogs/common.items.xml" );
     SW_EXPECT_TRUE( otherPack.validate() );
 }
 

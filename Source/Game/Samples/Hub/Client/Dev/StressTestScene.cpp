@@ -208,7 +208,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestCharacterColumns, 0, "벤치 캐릭터를 N 열 격자로 세운다 (0=한 줄)" );
 
     /**
-     * @brief `-gv_stressTestCharacterPrefab=<경로>`: 벤치 캐릭터를 KayKit 기사 대신 이 프리팹으로 스폰합니다(예: 외형 · 병합을 쓰는 `common/prefabs/quaternius/townsfolk_merged.prefab.xml`).
+     * @brief `-gv_stressTestCharacterPrefab=<경로>`: 벤치 캐릭터를 KayKit 기사 대신 이 프리팹으로 스폰합니다(예: 외형 · 병합을 쓰는 `common/prefabs/quaternius/bodies/townsfolk_merged.prefab.xml`).
      * @details 프리팹의 애니메이터 · 외형이 스스로 움직이고 차려입으므로 짝수 · 홀수 클립, 시작 시각 흩기, 부품 · 무기 유닛 스위치는 기사에만 걸린다. 위치 · 방향 · 격자는 같다.
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_stressTestCharacterPrefab, "", "벤치 캐릭터 프리팹 (비우면 KayKit 기사)" );

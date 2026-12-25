@@ -47,7 +47,7 @@
 	<WaitUntil watch="Editor.PreviewTimeScale" equals="1" timeoutFrames="30"/>
 	<!-- 캐릭터 타깃: 기사 프리팹을 놓으면 효과가 몸에 붙어 원을 돈다 -->
 	<EditorClick mark="vfx.targetField"/>
-	<EditorText value="common/prefabs/kaykit/knight_merged.prefab.xml"/>
+	<EditorText value="common/prefabs/kaykit/adventurers/knight_merged.prefab.xml"/>
 	<EditorWaitStable/>
 	<EditorClick mark="vfx.targetSpawn"/>
 	<WaitUntil watch="Editor.VFXPreviewHasTarget" equals="1" timeoutFrames="600"/>

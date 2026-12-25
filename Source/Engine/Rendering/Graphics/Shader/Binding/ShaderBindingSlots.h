@@ -19,13 +19,13 @@
 #include "shared/binding/binding_slots.hlsli"
 #include "shared/canvas_quad.hlsli"
 #include "shared/decal_data.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 #include "shared/instance/instance_data.hlsli"
 #include "shared/lens_flare_sprite.hlsli"
 #include "shared/light_data.hlsli"
 #include "shared/local_fog_volume_data.hlsli"
 #include "shared/root_constant_blocks.hlsli"
 #include "shared/scene/scene_compute_params.hlsli"
-#include "shared/vfx/vfx_simulate.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -1093,7 +1093,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance/instance_sort.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/canvas.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/effects/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
@@ -1101,8 +1101,8 @@ namespace sw
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
             { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
             { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
-            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
-            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
+            { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
+            { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer
         };
 

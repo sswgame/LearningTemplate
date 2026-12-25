@@ -160,7 +160,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SharedMaterialKeepsOnlyDifferencesAndIgnor
     ModelImportMaterial::SharedMaterialText renamed;
     ModelImportMaterial::SharedMaterialText otherValue;
     ModelImportMaterial::SharedMaterialText otherTexture;
-    const string                            parent = "engine/materials/pbr_material.material";
+    const string                            parent = "engine/materials/default/pbr_material.material";
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, first ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_other", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, renamed ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_trim", "0.25", "common/textures/a.dds" ), Util::kTemplate, parent, otherValue ) );
@@ -237,7 +237,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, MaterialRemapPointsTheSlotAtTheHandMateria
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( sourcePath, AssetGUID::create(), {}, { remap } ) );
 
     const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
-    const string      parent     = "engine/materials/pbr_material.material";
+    const string      parent     = "engine/materials/default/pbr_material.material";
     AssetMeta sourceMeta;
     SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "body", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "body", sourceMeta, sourcePath, sideFolder ) );

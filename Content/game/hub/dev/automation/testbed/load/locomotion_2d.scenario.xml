@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 2D 이동 블렌드 스페이스(9 표본, dev/editor/animation/ubc_locomotion_2d.animgraph.xml)를 쓰는 Quaternius 마을 사람 400 명(20 열 격자).
+  부하 시나리오 — 2D 이동 블렌드 스페이스(9 표본, dev/editor/animation/authored/ubc_locomotion_2d.animgraph.xml)를 쓰는 Quaternius 마을 사람 400 명(20 열 격자).
   인원은 스킨 변형 풀(GPUDeformPool::kMaxPoolVertices 4M 정점 = 결과 192MB, 언리얼 r.SkinCache.SceneMemoryLimitInMB 기본 128MB 보다 크다)에 맞춘다 — 자리 잡은 뒤는 LOD 로 500 명이 1M 정점(24%)이지만,
   스폰 프레임에는 합친 메시가 걸리기 전이라 캐릭터마다 LOD 없는 원본 몸(8483 정점)을 변형해 494 명이 상한이다. 풀을 키우지 않고 측정(캐릭터당 블렌드 비용)은 인원 비례라 400 명으로 잰다.
   -gv_stressTestCharacterBlend=1 이 캐릭터마다 Speed · Posture 를 범위 안에 흩어(벤치 데이터 _characterBlend*) 표본 위가 아니라 삼각형 안을 섞게 한다.

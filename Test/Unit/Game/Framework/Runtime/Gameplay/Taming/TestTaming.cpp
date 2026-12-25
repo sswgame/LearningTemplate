@@ -30,7 +30,7 @@ namespace
     struct TamingTestUtil
     {
         static constexpr const utf8* kCatalogText =
-            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/tamed_controller.prefab.xml\" "
+            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" "
             "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
 
         static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
@@ -85,7 +85,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
 {
     TamingCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
         "test" ) );
     const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
@@ -95,7 +95,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
     SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog refused;
     SW_EXPECT_FALSE( refused.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" time=\"Night\"/></Species></Taming>",
         "test" ) );
 }
@@ -204,7 +204,7 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
 {
     const auto makeText = []( const utf8* pEvolve )
     {
-        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\"";
+        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\"";
         fixed_string<1024> text;
         (void)formatTruncated( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
         return text;
@@ -267,7 +267,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
 /** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
 SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
 {
-    static constexpr const utf8* kCatalogID = "dev/editor/data/taming_demo.taming.xml";
+    static constexpr const utf8* kCatalogID = "dev/editor/data/gameplay/taming_demo.taming.xml";
     for ( const bool bUsedBeforeRewind : { false, true } )
     {
         GameObjectManager            manager;

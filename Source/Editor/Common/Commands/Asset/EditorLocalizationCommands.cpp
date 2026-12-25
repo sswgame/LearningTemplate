@@ -181,9 +181,16 @@ namespace sw::editor
         return false;
     }
 
-    vector<DiskPath> EditorLocalizationCommands::collectGameDataFolderPaths()
+    vector<GameDataFolder> EditorLocalizationCommands::collectGameDataFolders()
     {
-        return EditorPaths::collectGamePackFolders( constant::path::kDataFolder );
+        vector<GameDataFolder> listFolder;
+        for ( string& packRoot : EditorPaths::collectGamePackRoots() )
+        {
+            DiskPath found = EditorPaths::findContentFolder( PathText::joinPath( packRoot, constant::path::kDataFolder ) );
+            if ( found.empty() == false )
+                listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
+        }
+        return listFolder;
     }
 
     bool EditorLocalizationCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
@@ -295,17 +302,18 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorLocalizationCommands::collectGameDataFiles( const DiskPath& dataFolder, vector<GameDataFileEntry>& outList )
+    bool EditorLocalizationCommands::collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList )
     {
         vector<DiskPath> listFile;
-        const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::TopOnly );
+        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
 
-        const string      folder   = PathText::trimTrailingSlashes( dataFolder.str() );
-        const string_view packName = PathText::getFileNamePart( PathText::getFolderPart( folder ) ); // `<팩 루트>/data` 의 팩 폴더 이름
         for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
-            entry._label        = PathText::joinPath( packName, PathText::getFileNamePart( file.str() ) );
+            string            relativePath;
+            if ( PathText::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
+                continue; // 훑은 파일은 늘 폴더 아래다
+            entry._label        = PathText::joinPath( dataFolder._packRoot, relativePath );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }
@@ -323,7 +331,7 @@ namespace sw::editor
         return sheet;
     }
 
-    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<DiskPath>& listDataFolder, const StopToken& stopToken )
+    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken )
     {
         if ( stopToken.isStopRequested() )
             return nullopt;

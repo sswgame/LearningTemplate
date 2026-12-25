@@ -31,7 +31,7 @@
   <View id="refuse_yard" mesh="guid:83f063b3f7b9447a1f4c880426c74277" width="2"/>
   <View id="oil_press" mesh="guid:2c61f6f5eafadaa4c5179797b6c5c8de" width="2"/>
   <!-- 장식 — 정원 · 광장은 화분(집보다 작게 만든 모델이라 3 배 — 폭 2/3), 조각상은 Nature Kit 석상(색이 정점 색이라 머티리얼을 따로 적는다) -->
-  <View id="statue" mesh="game/models/nile_city/statue/statue_head.mesh" width="0.9" material="guid:8b4c93815b75d42e37170b030d0e0776"/>
+  <View id="statue" mesh="game/models/nile_city/statue_head.mesh" width="0.9" material="guid:8b4c93815b75d42e37170b030d0e0776"/>
   <View id="garden" mesh="guid:695c333b6dddf799f725463e3f4cef9b" width="0.666667"/>
   <View id="plaza" mesh="guid:695c333b6dddf799f725463e3f4cef9b" width="0.666667"/>
 </RuleViewCatalog>

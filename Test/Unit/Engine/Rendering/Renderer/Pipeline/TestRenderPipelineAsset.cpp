@@ -128,7 +128,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassAttachmentsAreMerged )
     StringBuilder<constant::buffer::kMax256> passAttributes;
     passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     const string        xml = RenderPipelineTestUtil::makeXML( passAttributes.view(), "",
-                                                               "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>", "" );
+                                                               "<_listRenderFeatureRef><item>engine/render/features/default.renderfeature.xml</item></_listRenderFeatureRef>", "" );
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, xml ) );
     const vector<RenderPassAttachment>& listAttachment = asset.getDesc()._listAttachment;
@@ -153,7 +153,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, BadRenderPassRefFails )
     RenderPipelineAsset missing;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( missing, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/nothing.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
     RenderPipelineAsset duplicated; // 기본 첨부에 SceneDepth 가 있고 렌더 패스에도 있다
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( duplicated, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( duplicated, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/features/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
 }
 
 /**
@@ -175,7 +175,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedReloadKeepsTheLoadedDesc )
 
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "_shadingModel=\"Deferred\"" ) ) );
     SW_EXPECT_TRUE( asset.getDesc()._shadingModel == RenderPipelineShadingModel::Forward );
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/features/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
     SW_EXPECT_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
     SW_EXPECT_TRUE( asset.getDesc()._listRenderFeatureRef.empty() );
 }
@@ -238,7 +238,7 @@ namespace
 
         static string withShader( string_view extra = "" )
         {
-            string attributes = "_shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" ";
+            string attributes = "_shaderPath=\"dev/engine/shaders/custom/compute_channel_swap.hlsl\" ";
             attributes.append( kNoState );
             attributes += " ";
             attributes.append( extra );
@@ -334,7 +334,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputePassRejectsBadDeclarations )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>A</item><item>A</item><item>A</item>", "<item>B</item>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>D</item>", "<item>B</item>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>B</item>", "<item>B</item>" ) ) );
-    const string blended = "_shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\"";
+    const string blended = "_shaderPath=\"dev/engine/shaders/custom/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\"";
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( blended, "", "<item>B</item>" ) ) );
     StringBuilder<constant::buffer::kMax256> passAttributes;
     passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _computeEntryPoint=\"CSMain\" %#", RenderPipelineTestUtil::kOpaqueState );
@@ -940,7 +940,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\"" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\" _height=\"32\" _resolutionDivisor=\"2\"" ) ) );
     const string      twoWritersSource = makeXML( "_history=\"FixedWeight\"" );
-    const string      secondPass       = "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" _shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" "
+    const string      secondPass       = "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" _shaderPath=\"dev/engine/shaders/custom/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" "
                                          "_bEnableDepthWrite=\"false\"><_listInput><item>A</item></_listInput><_listOutput><item>Lut</item></_listOutput></RenderGraphPassDesc>";
     const string_view whole            = twoWritersSource;
     const size_t      listEnd          = whole.find( "</_listPass>" );
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         xml.append( "</_listValue></RenderGraphPassDesc></_listPass></RenderPipelineDesc>" );
         return string( xml.view() );
     };
-    const string_view kShader = "_shaderPath=\"dev/engine/shaders/fullscreen_trail.hlsl\"";
+    const string_view kShader = "_shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isViewPass() );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isRepeatableViewPass() );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다

@@ -541,7 +541,7 @@ namespace sw
 
         /**
          * @class DebugHUDWindowScreen
-         * @brief 설정 창입니다(문서 `engine/ui/debug_hud.ui.xml`). 표시, 모서리, 불투명도는 문서의 설정 바인딩이 처리하고, 섹션 체크 상자는 이 클래스가 레지스트리에서 만듭니다.
+         * @brief 설정 창입니다(문서 `engine/ui/screens/debug_hud.ui.xml`). 표시, 모서리, 불투명도는 문서의 설정 바인딩이 처리하고, 섹션 체크 상자는 이 클래스가 레지스트리에서 만듭니다.
          * @details 체크 상자를 사용자가 바꾸면 `DebugHUDSubsystem::setSectionShown` 으로 쓰고, 명령이나 다른 곳에서 설정이 바뀌면 체크 상자를 따라 맞춥니다.
          */
         class DebugHUDWindowScreen final : public UIScreen

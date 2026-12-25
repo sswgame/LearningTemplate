@@ -148,8 +148,8 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
 SW_TEST_CASE( CharacterWetnessTest, SkinIsClassifiedByMaterial )
 {
     static constexpr const utf8* kArrSkin[]    = { "common/materials/appearance/ubc_male_skin.material", "common/materials/appearance/ubc_regular_female_skin.material" };
-    static constexpr const utf8* kArrNotSkin[] = { "common/materials/appearance/ubc_peasant.material", "engine/materials/library/stocking/fishnet_over_skin.material",
-                                                   "engine/materials/library/eye/eye_human_brown.material" };
+    static constexpr const utf8* kArrNotSkin[] = { "common/materials/appearance/ubc_peasant.material", "engine/materials/library/substance/stocking/fishnet_over_skin.material",
+                                                   "engine/materials/library/substance/eye/eye_human_brown.material" };
     for ( const utf8* pPath : kArrSkin )
     {
         const shared_ptr<Material> material = Material::create();
@@ -170,7 +170,7 @@ SW_TEST_CASE( CharacterWetnessTest, HairHasNoTearSurface )
     const shared_ptr<Material> cloth = Material::create();
     const shared_ptr<Material> hair  = Material::create();
     SW_REQUIRE_TRUE( cloth->loadFromAsset( AssetID{ "common/materials/appearance/ubc_peasant.material" } ) );
-    SW_REQUIRE_TRUE( hair->loadFromAsset( AssetID{ "engine/materials/hair.material" } ) );
+    SW_REQUIRE_TRUE( hair->loadFromAsset( AssetID{ "engine/materials/effects/hair.material" } ) );
     SW_EXPECT_TRUE( cloth->findProperty( hashed_string( "_surfaceTear" ) ) != nullptr );
     SW_EXPECT_TRUE( hair->findProperty( hashed_string( "_surfaceTear" ) ) == nullptr );
 }

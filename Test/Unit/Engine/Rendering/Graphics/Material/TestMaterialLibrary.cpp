@@ -1,4 +1,4 @@
-// MaterialLibraryTest — 외형 머티리얼 라이브러리(Content/engine/resource/materials/library)의 모든 프리셋이 읽히고, 갈래 규칙(정렬 · 블렌드 · 엽 조합)을 지키는지, 환경 표면 프리셋의 셰이딩 모델 define 이 값과 짝인지(nogpu).
+// MaterialLibraryTest — 외형 머티리얼 라이브러리(Content/engine/resource/materials/library/substance)의 모든 프리셋이 읽히고, 갈래 규칙(정렬 · 블렌드 · 엽 조합)을 지키는지, 환경 표면 프리셋의 셰이딩 모델 define 이 값과 짝인지(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -21,9 +21,9 @@ namespace
 {
     struct MaterialLibraryTestUtil
     {
-        static constexpr const utf8* kLibraryFolder  = "Content/engine/resource/materials/library";
+        static constexpr const utf8* kLibraryFolder  = "Content/engine/resource/materials/library/substance";
         static constexpr const utf8* kImportedFolder = "Content/common/resource/materials/imported";
-        static constexpr const utf8* kRootID         = "engine/materials/library/appearance.material";
+        static constexpr const utf8* kRootID         = "engine/materials/library/base/appearance.material";
 
         struct LoadedMaterial
         {

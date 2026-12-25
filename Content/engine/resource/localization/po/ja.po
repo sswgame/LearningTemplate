@@ -9,53 +9,53 @@ msgstr ""
 "X-Generator: SWEngine LocalizationTools\n"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "-1s"
 msgid "-1s"
 msgstr "-1秒"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
 msgid "Already used by"
 msgstr "使用中:"
 
 #. Context: SliderWidget._accessibleName
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "Amount"
 msgid "Amount"
 msgstr "量"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Apply"
 msgid "Apply"
 msgstr "適用"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
-#: engine/ui/key_rebind.ui.xml
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "Cancel"
 msgid "Cancel"
 msgstr "キャンセル"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Close"
 msgid "Close"
 msgstr "閉じる"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Defaults"
 msgid "Defaults"
 msgstr "初期設定"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
 msgctxt "Discard"
 msgid "Discard"
 msgstr "破棄"
@@ -416,49 +416,49 @@ msgid "unknown"
 msgstr "不明"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Free camera"
 msgid "Free camera"
 msgstr "フリーカメラ"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Game Rules"
 msgid "Game Rules"
 msgstr "ゲームルール"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep"
 msgid "Keep"
 msgstr "維持"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep these display settings?"
 msgid "Keep these display settings?"
 msgstr "この表示設定を維持しますか?"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Leave Minigame"
 msgid "Leave Minigame"
 msgstr "ミニゲームをやめる"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Load"
 msgid "Load"
 msgstr "読み込み"
 
 #. Context: TextWidget._text
-#: engine/ui/loading.ui.xml
+#: engine/ui/screens/loading.ui.xml
 msgctxt "Loading"
 msgid "Loading"
 msgstr "読み込み中"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
 msgctxt "Main Menu"
 msgid "Main Menu"
 msgstr "メインメニュー"
@@ -474,89 +474,89 @@ msgid "Some changes take effect after a restart."
 msgstr "一部の変更は再起動後に反映されます。"
 
 #. Context: TextWidget._text
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "OK"
 msgid "OK"
 msgstr "OK"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
-#: engine/ui/options.ui.xml
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Options"
 msgid "Options"
 msgstr "オプション"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Pause"
 msgid "Pause"
 msgstr "一時停止"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Paused"
 msgid "Paused"
 msgstr "一時停止中"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Press a key. Escape cancels; hold Escape for one second to bind it."
 msgid "Press a key. Escape cancels; hold Escape for one second to bind it."
 msgstr "キーを押してください。Esc でキャンセル、Esc を 1 秒押し続けると Esc を割り当てます。"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Quit Game"
 msgid "Quit Game"
 msgstr "ゲームを終了"
 
 #. Context: TextInputWidget._hintText
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Replay file (.swreplay, absolute path)"
 msgid "Replay file (.swreplay, absolute path)"
 msgstr "リプレイファイル(.swreplay、絶対パス)"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Resume"
 msgid "Resume"
 msgstr "再開"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Return to Title"
 msgid "Return to Title"
 msgstr "タイトルに戻る"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Revert"
 msgid "Revert"
 msgstr "元に戻す"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Reverting in"
 msgid "Reverting in"
 msgstr "元に戻すまで"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Some changes take effect after a restart."
 msgid "Some changes take effect after a restart."
 msgstr "一部の変更は再起動後に反映されます。"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
 msgctxt "Start Game"
 msgid "Start Game"
 msgstr "ゲーム開始"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Swap"
 msgid "Swap"
 msgstr "入れ替え"
@@ -587,13 +587,13 @@ msgid "Island save slot {slot} of {count}"
 msgstr "島のセーブ枠 {slot} / {count}"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
 msgctxt "You have changes that are not applied."
 msgid "You have changes that are not applied."
 msgstr "適用していない変更があります。"
 
 #. Context: TextWidget._text
-#: engine/ui/parts/input_hint.ui.xml
+#: engine/ui/parts/hud/input_hint.ui.xml
 msgctxt "[action=UI.Accept] Select"
 msgid "[action=UI.Accept] Select"
 msgstr "[action=UI.Accept] 選択"
@@ -1296,7 +1296,7 @@ msgid "Send usage data to help improve the game."
 msgstr "ゲームの改善に役立てるため、利用データを送信します。"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "x1"
 msgid "x1"
 msgstr "x1"

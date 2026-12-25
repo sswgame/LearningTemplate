@@ -36,7 +36,7 @@ namespace sw
 
     namespace shadermath
     {
-        struct VFXForceField; // `shared/vfx/vfx_module_math.hlsli` — CPU · GPU 가 함께 읽는 힘장
+        struct VFXForceField; // `shared/effects/vfx_module_math.hlsli` — CPU · GPU 가 함께 읽는 힘장
     } // namespace shadermath
 
     /** @brief 처리기가 대상 · 모듈 하나마다 드는 작은 기억입니다(주기 · 조건 전환 · 지연). */

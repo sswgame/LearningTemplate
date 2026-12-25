@@ -517,15 +517,15 @@ SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHas
 {
     const AssetGUID            guid     = *AssetGUID::tryParse( "0000000000000000000000000000ba5e" );
     const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
-        AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "common/data/common.items.xml" } } }
+        AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "common/data/catalogs/common.items.xml" } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ *registry };
-    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e" ), DataInheritance::makeBaseText( "common/data/common.items.xml" ) );
-    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e#helmet" ), DataInheritance::makeBaseText( "common/data/common.items.xml#helmet" ) );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e" ), DataInheritance::makeBaseText( "common/data/catalogs/common.items.xml" ) );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e#helmet" ), DataInheritance::makeBaseText( "common/data/catalogs/common.items.xml#helmet" ) );
     SW_EXPECT_EQUAL( string( "helmet" ), DataInheritance::makeBaseText( "helmet" ) );
-    SW_EXPECT_EQUAL( string( "common/data/common.items.xml" ), DataInheritance::findBasePath( "<Doc _base=\"guid:0000000000000000000000000000ba5e\" />" ) );
-    SW_EXPECT_EQUAL( string( "common/data/common.items.xml#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000ba5e#helmet" ) );
+    SW_EXPECT_EQUAL( string( "common/data/catalogs/common.items.xml" ), DataInheritance::findBasePath( "<Doc _base=\"guid:0000000000000000000000000000ba5e\" />" ) );
+    SW_EXPECT_EQUAL( string( "common/data/catalogs/common.items.xml#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000ba5e#helmet" ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000dead#helmet" ) );
 }
 

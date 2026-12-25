@@ -706,7 +706,7 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 후처리 출력 사슬(선언은 engine/render/post_output.pipelinebase.xml) — 여기서는 자리와 포워드 입력만 적는다. 톤맵 자리(Tonemap)는 블룸 · 외곽선 · 톤맵 · FXAA 를 한 패스로 합친
+		<!-- 후처리 출력 사슬(선언은 engine/render/pipeline_bases/post_output.pipelinebase.xml) — 여기서는 자리와 포워드 입력만 적는다. 톤맵 자리(Tonemap)는 블룸 · 외곽선 · 톤맵 · FXAA 를 한 패스로 합친
 		     post_chain.hlsl 이고 출력은 TonemapColor 다(Present 는 복사만). 톤맵 앞 머티리얼 결과는 블룸 피라미드 앞이라 블룸은 머티리얼 결과에서 뽑고, 톤맵 대신 머티리얼은 블룸 · 외곽선까지 덮는다. -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="MotionBlur" />
 		<RenderGraphPassDesc _name="Tonemap" _after="BloomUp1" _shaderPath="guid:1596bb5708612b810adf07569f2a2936">

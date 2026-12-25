@@ -11,7 +11,7 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "shared/curve_math.hlsli"
-#include "shared/vfx/vfx_module_math.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

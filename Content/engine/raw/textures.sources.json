@@ -1,0 +1,204 @@
+{
+  "_note": [
+    "Content/engine/raw/textures 의 sky · surfaces · ui/kenney_* · particles · pixel CC0 텍스처 원본 목록. 정본이다 — 파일을 더하거나 바꾸면 이 표를 먼저 고친다(칸은 Content/common/resource/audio.sources.json 과 같다).",
+    "license 는 CC0 1.0 만 쓴다. license_quote 는 license_source(묶음 안 파일 또는 page) 원문에서 옮긴 것이다.",
+    "변환은 없다 — sha256 은 받은 바이트이자 저장소 파일의 해시다. download_sha256 은 묶음(zip)의 해시다. folder 는 원본 에셋 id(raw/<도메인>/…, 디스크 Content/<도메인>/raw/…)다.",
+    "raw/engine/textures/sky: Poly Haven HDRI 2K — 맑은 낮 · 흐림 · 석양 · 야간",
+    "raw/engine/textures/widgets/kenney_*: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
+    "raw/engine/textures/pixel/zelda_like: ArMM1998 \"Zelda-like tilesets and sprites\" (OpenGameArt) — 지상 · 실내 · 동굴 타일, 소품, 4 방향 걷기 캐릭터, NPC, 적(log).",
+    "raw/engine/textures/pixel/zelda_like: 묶음에 라이선스 파일이 없어 근거는 페이지의 라이선스 칸이다. font.png 는 엔진 글꼴을 쓰므로 넣지 않는다.",
+    "raw/engine/textures/pixel/puny_world: Shade \"16x16 Puny World Tileset\" (OpenGameArt) — 지상 타일 · 건물 · 자원. 낱개 파일이라 묶음 해시가 없다.",
+    "raw/engine/textures/pixel/puny_characters: Shade \"Puny Characters\" (OpenGameArt) — 32 px 칸에 그린 16 px 캐릭터, 8 방향 대기 · 걷기 · 공격 · 피격 · 죽음.",
+    "raw/engine/textures/pixel/puny_characters: 직업마다 한 색만 넣는다(나머지 색은 같은 그림의 색 바꿈이다). 오크를 넣은 묶음 · 환경 타일은 넣지 않는다."
+  ],
+  "packs": [
+    {
+      "folder": "raw/engine/textures/sky",
+      "page": "https://polyhaven.com/license",
+      "page_license_marker": "Our assets are all licensed as CC0",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "Our assets are all licensed as CC0",
+      "files": [
+        {
+          "name": "autumn_field_puresky.hdr",
+          "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/autumn_field_puresky_2k.hdr",
+          "sha256": "c54d0b38c90417419f83ed695c56f47675565536b0d3aa9a023a7472a70ed844"
+        },
+        {
+          "name": "overcast_soil_puresky.hdr",
+          "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/overcast_soil_puresky_2k.hdr",
+          "sha256": "5414e1ac0c35e451d28595b2a2cba05e2ca301fdeb755b0a469408443093dafc"
+        },
+        {
+          "name": "belfast_sunset_puresky.hdr",
+          "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr",
+          "sha256": "273003109ca1cfb798ce6b96e09ac8440f763d0ef0c376bbe77492613540b4a3"
+        },
+        {
+          "name": "moonless_golf.hdr",
+          "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/moonless_golf_2k.hdr",
+          "sha256": "d85421f5a0ed59f6f761babf088b80472e7b3b122e492f30668393dd1c1363bd"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/surfaces",
+      "page": "https://polyhaven.com/license",
+      "page_license_marker": "Our assets are all licensed as CC0",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "Our assets are all licensed as CC0",
+      "files": [
+        {
+          "name": "brown_mud_leaves_01/brown_mud_leaves_01_albedo.jpg",
+          "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_diff_1k.jpg",
+          "sha256": "c598c555f13cd5328409fd5e2a45496a26e319e52299e3959042f1449c2f1b06"
+        },
+        {
+          "name": "sand_01/sand_01_normal.jpg",
+          "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg",
+          "sha256": "73984aecdc35b1ffbc322d64b7f8d8165b06970d11f37dd47010609fcb532704"
+        },
+        {
+          "name": "sand_01/sand_01_rough.jpg",
+          "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg",
+          "sha256": "ccb179b12c56a9032d60e4f4e2da690b3612a58e1784eb14576372690cdcd1cb"
+        },
+        {
+          "name": "asphalt_02/asphalt_02_albedo.jpg",
+          "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+          "sha256": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed"
+        },
+        {
+          "name": "asphalt_02/asphalt_02_normal.jpg",
+          "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+          "sha256": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/widgets/kenney_input_prompts",
+      "page": "https://kenney.nl/assets/input-prompts",
+      "page_license_marker": "Creative Commons CC0",
+      "download": "https://kenney.nl/media/pages/assets/input-prompts/8de120163f-1783763952/kenney_input-prompts_1.5.zip",
+      "download_sha256": "ac2fcf599080b0f3ba2d174c9474db6df1a0e96ff0662580e2da79a122ab78a1",
+      "license": "CC0 1.0",
+      "license_source": "License.txt",
+      "license_quote": "License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/",
+      "files": [
+        {
+          "name": "playstation_series/playstation_stick_l.png",
+          "member": "PlayStation Series/Default/playstation_stick_l.png",
+          "sha256": "8d2dc664f862155ddfecd7eaf082345da7c8099881c4cd595f0aa01ecfb2c47f"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/particles/kenney_particle",
+      "page": "https://kenney.nl/assets/particle-pack",
+      "page_license_marker": "Creative Commons CC0",
+      "download": "https://kenney.nl/media/pages/assets/particle-pack/f8fe0f8cb8-1677578741/kenney_particle-pack.zip",
+      "download_sha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+      "license": "CC0 1.0",
+      "license_source": "License.txt",
+      "license_quote": "License (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/",
+      "files": [
+        {
+          "name": "circle_01.png",
+          "member": "PNG (Transparent)/circle_01.png",
+          "sha256": "4b2d03683bf0fe4a946567adc3bd86b8ba045da84cee58dc2cf8aef63bbfaa06"
+        },
+        {
+          "name": "circle_05.png",
+          "member": "PNG (Transparent)/circle_05.png",
+          "sha256": "925b8ac284436f74f9cadf0ecd058da1c08fba65c098e4e34fd220603022f02e"
+        },
+        {
+          "name": "dirt_01.png",
+          "member": "PNG (Transparent)/dirt_01.png",
+          "sha256": "6827a0a32a293ec9570fb98d63963b8dd6e6aaba9e1096afad932e93a378bea9"
+        },
+        {
+          "name": "dirt_02.png",
+          "member": "PNG (Transparent)/dirt_02.png",
+          "sha256": "fcecc70b561f80568b3391c3dc1180126d86ce4fbd4d1b01518e6045203e10a3"
+        },
+        {
+          "name": "smoke_04.png",
+          "member": "PNG (Transparent)/smoke_04.png",
+          "sha256": "2db2f69874cdb1e5203f2f86803d5debde30402590cf50a810afaba882184616"
+        },
+        {
+          "name": "smoke_07.png",
+          "member": "PNG (Transparent)/smoke_07.png",
+          "sha256": "f7419fa4f11e346d0fb36a17ecbf616083c6962633c7847d92119c994ed9b4e4"
+        },
+        {
+          "name": "trace_07.png",
+          "member": "PNG (Transparent)/trace_07.png",
+          "sha256": "4e5f177b7717d291464f01538756eb2f471961b09b39ea82ea72447210af7110"
+        },
+        {
+          "name": "window_01.png",
+          "member": "PNG (Transparent)/window_01.png",
+          "sha256": "373747a996fcfc320c76d093bde08252db2adde8d29672aca98430e521e702fa"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/pixel/zelda_like",
+      "page": "https://opengameart.org/content/zelda-like-tilesets-and-sprites",
+      "page_license_marker": "License(s): CC0",
+      "download": "https://opengameart.org/sites/default/files/gfx_3.zip",
+      "download_sha256": "c678f5447ab44fa31ba2e498dd845f4f4dda97fd1d89291a442e0a23a446c133",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "files": [
+        {
+          "name": "overworld.png",
+          "member": "gfx/Overworld.png",
+          "sha256": "2172a3629161c3c4a8c319efa5584f77d2ec28d6bf498b1d04e3e548e7717697"
+        },
+        {
+          "name": "character.png",
+          "member": "gfx/character.png",
+          "sha256": "c69beb279dafd75ece32755ef3da32d6d720daba7b225f849a220cd73a3f5329"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/pixel/puny_world",
+      "page": "https://opengameart.org/content/16x16-puny-world-tileset",
+      "page_license_marker": "License(s): CC0",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "files": [
+        {
+          "name": "puny_world.png",
+          "download": "https://opengameart.org/sites/default/files/punyworld-overworld-tileset_0.png",
+          "sha256": "14d285bde8dee96cb0113947c8cce4922b86bf1d033b19123112145c7cef3a38"
+        }
+      ]
+    },
+    {
+      "folder": "raw/engine/textures/pixel/puny_characters",
+      "page": "https://opengameart.org/content/puny-characters",
+      "page_license_marker": "License(s): CC0",
+      "download": "https://opengameart.org/sites/default/files/puny-characters.zip",
+      "download_sha256": "971d7b07eea18fb2cce475cd6554a176ebf783bb064dec5a637ba33c7829320e",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "files": [
+        {
+          "name": "mage_cyan.png",
+          "member": "Puny-Characters/Mage-Cyan.png",
+          "sha256": "bd43df96cef751f76252723bfa5a6095d68e982cba59260aec7f4fbfedf7ec3f"
+        }
+      ]
+    }
+  ]
+}

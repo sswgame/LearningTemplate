@@ -16,7 +16,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding/binding.hlsli"
-#include "shared/vfx/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
+#include "shared/effects/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(C++ GPUSceneSnapshot::_listParticleOrder)

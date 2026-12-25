@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Domain">
-	<!-- 영역 선포 테스트 장소. 시나리오 automation/world/domain 이 쓴다. 카탈로그는 data/dev.domain.xml.
+	<!-- 영역 선포 테스트 장소. 시나리오 automation/world/domain 이 쓴다. 카탈로그는 data/catalogs/dev.domain.xml.
 	     Rival(Team.Enemy, x 2)은 참가자, Spectator(태그 없음, x -2)와 Outsider(Team.Enemy, x 15, 반경 밖)는 남는다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

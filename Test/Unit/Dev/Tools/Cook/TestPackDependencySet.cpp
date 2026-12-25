@@ -106,7 +106,7 @@ namespace
 
         /**
          * @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄), 두 팩 매니페스트를 둡니다.
-         * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/data/common.items.xml`)과 외형 폴더(`data/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
+         * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/data/catalogs/common.items.xml`)과 외형 폴더(`data/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
          */
         static void addGame( PackDependencyFiles& ioFiles, MemorySource& ioSource, string_view requiredData )
         {
@@ -121,7 +121,7 @@ namespace
             commonManifest.appendFormat( R"(<ContentPack><Data kind="items" asset="%#"/><Data kind="appearance" folder="data/appearance"/></ContentPack>)", kItemsGUID );
             addText( ioFiles, ioSource, "common/common.pack.xml", string( commonManifest.view() ) );
             ioSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
-            ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/common.items.xml" );
+            ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/catalogs/common.items.xml" );
         }
 
         static constexpr const utf8* kOtherSettingsGUID = "000000000000000000000000000000a2";
@@ -289,8 +289,8 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     Util::MemorySource source;
     Util::addGame( files, source, "" ); // 필수 데이터는 카탈로그를 통째로 담으므로, 항목 하나만 부르는 `#id` 참조로 연다(없는 id 라 아무 항목도 부르지 않는다)
     Util::addText( files, source, "game/x/maps/a.scene.xml",
-                   R"(<Scene><Item _base="common/data/common.items.xml#unused"/><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
-    Util::addText( files, source, "common/data/common.items.xml", R"(<ItemCatalog>
+                   R"(<Scene><Item _base="common/data/catalogs/common.items.xml#unused"/><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
+    Util::addText( files, source, "common/data/catalogs/common.items.xml", R"(<ItemCatalog>
   <Item id="bread"><Part mesh="common/models/bread.mesh"/></Item>
   <Item id="cheese"><Part mesh="common/models/cheese.mesh"/></Item>
   <Item id="rifle"><Part mesh="common/models/rifle.mesh"/></Item>
@@ -399,7 +399,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addText( files, source, "common/data/appearance/appearance.itemvisuals.xml", R"(<Visuals><Part mesh="common/models/knight.mesh"/></Visuals>)" );
     Util::addText( files, source, "common/data/appearance/appearance.slots.xml", "<Slots/>" );
-    Util::addText( files, source, "common/data/common.items.xml", "<Items/>" );
+    Util::addText( files, source, "common/data/catalogs/common.items.xml", "<Items/>" );
     Util::addBinary( files, "common/models/knight.mesh" );
 
     PackDependencySet result;
@@ -407,7 +407,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/appearance.itemvisuals.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/appearance.slots.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/common.items.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/catalogs/common.items.xml" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 게임이 싣는 팩(의존을 따라 닿는 팩)의 매니페스트 줄도 뿌리이고, 자동화 전용 팩(`automationOnly`)의 줄은 자동화를 담는 쿠킹만 담는다 */
@@ -489,7 +489,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 /** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있다 */
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/engine.defaultassets.xml" ) );
+    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/catalogs/engine.defaultassets.xml" ) );
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/physics/physicssettings.xml" ) );
 
     AssetReferenceFields params;
@@ -525,17 +525,17 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
     Util::addText( files, source, "game/x/x.pack.xml",
                    R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e2"/><Data kind="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
-    Util::addText( files, source, "engine/data/engine.tags.xml", "<TagTable/>" );
+    Util::addText( files, source, "engine/data/catalogs/engine.tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
     Util::addText( files, source, "game/y/data/tags.xml", "<TagTable/>" ); // 굽지 않는 게임
-    source._mapGUID.try_emplace( "000000000000000000000000000000e1", "engine/data/engine.tags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e1", "engine/data/catalogs/engine.tags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e2", "game/x/data/tags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e3", "game/x/data/flags.xml" );
 
     PackDependencySet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "engine/data/engine.tags.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "engine/data/catalogs/engine.tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/data/tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/data/flags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/x.pack.xml" ) ) );
@@ -543,8 +543,8 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
 
     // 공용 매니페스트가 적은 표가 있지만 제외 규칙이 뺐다
     Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data kind="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
-    files._uniqueExisting.insert( "common/data/common.flags.xml" );
-    source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/data/common.flags.xml" );
+    files._uniqueExisting.insert( "common/data/catalogs/common.flags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/data/catalogs/common.flags.xml" );
     SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
     files._uniqueExisting.erase( "common/common.pack.xml" );

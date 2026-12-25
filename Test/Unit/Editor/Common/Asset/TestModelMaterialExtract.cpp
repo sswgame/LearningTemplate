@@ -34,7 +34,7 @@ namespace
 	</_properties>
 </MaterialDef>
 )";
-        static constexpr const utf8* kTemplatePath = "engine/materials/pbr_material.material";
+        static constexpr const utf8* kTemplatePath = "engine/materials/default/pbr_material.material";
 
         /** @brief 작업 도메인의 모델 원본 하나와 그 옆 폴더입니다. 없앨 때 원본 · 산출물 · 꺼낸 머티리얼 폴더를 지운다. */
         struct ScratchModel

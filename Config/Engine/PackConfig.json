@@ -50,7 +50,7 @@
   "_cookRules": {
     "_listAlwaysCook": [
       { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_listPattern": [ "engine/localization/*" ], "_bAutomationOnly": false },
-      { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "engine/localization/kits/**" ], "_bAutomationOnly": false },
+      { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "common/localization/kits/**" ], "_bAutomationOnly": false },
       { "_name": "GameData_FoundByKindPathRule", "_listPattern": [ "game/data/**" ], "_bAutomationOnly": false },
       { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/maps/**" ], "_bAutomationOnly": false },
       { "_name": "Scenarios_RunByName", "_listPattern": [ "dev/*/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "dev/*/automation/*/editor/**", "dev/*/automation/*/desktop/editor/**" ] },

@@ -33,7 +33,7 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 
     sw::string path;
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "items", path ) );
-    SW_EXPECT_EQUAL( sw::string( "common/data/common.items.xml" ), path );
+    SW_EXPECT_EQUAL( sw::string( "common/data/catalogs/common.items.xml" ), path );
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "appearance", path ) );
     SW_EXPECT_EQUAL( sw::string( "common/data/appearance" ), path );
 }
@@ -57,7 +57,7 @@ SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
 SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
 {
     const sw::string xml = "<GameSettings>"
-                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiThemes=\"engine/ui/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
+                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/settings/ui_scale.xml\" _uiThemes=\"engine/settings/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/screens/options.ui.xml\" />"
                            "<startMap>game/probe/maps/start.scene.xml</startMap>"
                            "<defaultLanguage>ko_kr</defaultLanguage>"
                            "</GameSettings>";

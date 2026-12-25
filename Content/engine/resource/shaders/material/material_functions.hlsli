@@ -9,7 +9,7 @@
  * CPU 짝: 3 축 가중치는 `MaterialProjection`(C++)이 같은 식이다 — 바꾸면 둘을 함께 바꾸고 `MaterialProjectionTest` 의 값을 다시 계산한다. 타일 변형 해시는 hash.hlsli 한 벌을 C++ 도 컴파일한다.
  * 규칙 띠 · 경사는 C++ `TerrainLayerRule` 과 같은 파일(terrain_layer_math.hlsli)을 부른다.
  *
- * 젖음 · 웅덩이 · 눈의 세기는 전역 값 `g_MaterialGlobalWeather`(x 젖음, y 웅덩이, z 눈, w 설선 높이 m — 파라미터 묶음 `engine/materials/weather.matparams.xml` 의 `Weather`)다 —
+ * 젖음 · 웅덩이 · 눈의 세기는 전역 값 `g_MaterialGlobalWeather`(x 젖음, y 웅덩이, z 눈, w 설선 높이 m — 파라미터 묶음 `engine/materials/nature/weather.matparams.xml` 의 `Weather`)다 —
  * 날씨가 값을 바꾸면 모든 셰이더가 함께 따른다(언리얼 MPC 로 날씨를 돌리는 방식).
  * 지붕 아래는 젖지 않는다 — 표면은 날씨 값에 비 가림 맵의 노출(`computeRainExposure`, 씬에 `RainOcclusionComponent` 가 있을 때)을 곱한다.
  * 비 세기는 `g_MaterialGlobalRain`(x 0..1 — 같은 묶음의 `Rain`)이다 — 웅덩이 위 빗방울 물결(`applyRainRipples`)이 그 세기에 비례하고 머티리얼 시계(`g_SwMaterialTime`)로 돈다.

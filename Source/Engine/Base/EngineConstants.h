@@ -69,7 +69,7 @@ namespace sw
         inline constexpr const utf8* kPresetsFolder = "presets";
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
-        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/engine.defaultassets.xml";
+        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/catalogs/engine.defaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
         inline constexpr const utf8* kGameSettingsKind = "gamesettings";
     } // namespace constant::path

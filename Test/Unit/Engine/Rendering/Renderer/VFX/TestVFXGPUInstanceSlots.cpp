@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "shared/vfx/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"

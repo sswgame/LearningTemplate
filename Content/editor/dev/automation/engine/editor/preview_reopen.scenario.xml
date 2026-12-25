@@ -177,7 +177,7 @@
 	<Variable name="gv_editorWatchPanel" value="prefab_window"/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/engine/prefabs"/>
+	<DevCommand line="content.open dev/engine/prefabs/gameplay"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.asset.test_prop.prefab.xml" count="2"/>
 	<EditorWaitStable/>

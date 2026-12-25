@@ -74,7 +74,7 @@
 	<Expect watch="Weather.SoundPlaying" key="Weather.Rain" equals="1"/>
 	<Expect watch="Weather.SoundPlaying" key="Weather.Wind" equals="1"/>
 	<WaitUntil watch="Weather.SkyOpenness" atLeast="0.99" timeoutFrames="10"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Material.CollectionValue" target="engine/materials/nature/weather.matparams.xml" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -12 12 4 2" atLeast="20" timeout="4"/>
 	<WaitUntil watch="Cloth.HorizontalOffset" target="Flag" atLeast="0.5" timeout="5"/>
 	<Screenshot file="weathergarden_storm.ppm"/>
@@ -99,7 +99,7 @@
 	<WaitUntil watch="Weather.SoundPlaying" key="Weather.Rain" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Snow" key="-12 0 -22 12 8 2" atLeast="20" timeout="10"/>
 	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" equals="0"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Material.CollectionValue" target="engine/materials/nature/weather.matparams.xml" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="DeepGround.RefillSpeed" atLeast="0.05" timeoutFrames="10"/> <!-- 강설이 골을 빨리 덮는다 -->
 	<DevCommand line="cheat.weather clear"/>
 	<WaitUntil watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001" timeoutFrames="10"/>

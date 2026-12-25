@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    SW_LOCALIZATION_PROJECT( RealTimeStrategyKit, "engine/localization/editor_plugins/real_time_strategy/real_time_strategy.locproject.xml" );
+    SW_LOCALIZATION_PROJECT( RealTimeStrategyKit, "editor/localization/plugins/real_time_strategy/real_time_strategy.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

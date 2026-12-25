@@ -234,7 +234,7 @@
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
 	<EditorClick mark="clip.bodyField"/>
-	<EditorText value="common/prefabs/kaykit/knight_merged.prefab.xml"/>
+	<EditorText value="common/prefabs/kaykit/adventurers/knight_merged.prefab.xml"/>
 	<EditorWaitStable/>
 	<EditorClick mark="clip.spawn"/>
 	<WaitUntil watch="Editor.ClipPreviewDuration" near="1.6667" tolerance="0.05" timeoutFrames="600"/>
@@ -276,7 +276,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/engine/prefabs"/>
+	<DevCommand line="content.open dev/engine/prefabs/gameplay"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.asset.test_prop.prefab.xml" count="2"/>
 	<EditorWaitStable/>

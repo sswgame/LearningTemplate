@@ -53,6 +53,24 @@ namespace sw
                 return diskPath.has_value() ? *diskPath : DiskPath{};
             }
 
+            /** @brief @p folder 아래(하위 폴더 포함)의 프로젝트 파일을 이름 차례로 @p inoutListProjectPath 뒤에 더합니다. 이미 있는 것과 없는 폴더는 건너뛴다. */
+            static void appendFolderProjects( const DiskPath& folder, vector<string>& inoutListProjectPath )
+            {
+                vector<DiskPath> listFile;
+                const bool       bFolder = folder.empty() == false && FileUtil::isFolder( folder );
+                if ( bFolder == false || editor::EditorContentScan::collectFiles( folder, ".xml", listFile, ScanDepth::Recursive ) == false )
+                    return;
+                VectorUtil::sort( listFile );
+                for ( const DiskPath& filePath : listFile )
+                {
+                    const bool bProject = StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase );
+                    const bool bListed  = bProject && std::any_of( inoutListProjectPath.begin(), inoutListProjectPath.end(), [&filePath]( const string& listed )
+                    { return PathText::isSameDiskPath( listed, filePath.str() ); } ); // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
+                    if ( bProject && bListed == false )
+                        inoutListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
+                }
+            }
+
             static void applyAssetRule( const LocalizationAssetRule& rule, const XMLNode& node, TextGatherer& gatherer, string_view origin, uint32 depth )
             {
                 if ( gatherer.allowsXMLDepth( origin, depth ) == false )
@@ -578,17 +596,7 @@ namespace sw
         {
             const DiskPath engineProject = LocalizationToolsInternal::resolveAbsolutePath( pDefaultAssets->_localizationProject.get() );
             outListProjectPath.push_back( engineProject.str() );
-            // 키트 프로젝트(엔진 현지화 폴더 아래 `kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 수집은 엔진 프로젝트와 함께 모은다.
-            vector<DiskPath> listNested;
-            if ( editor::EditorContentScan::collectFiles( engineProject.getParent(), ".xml", listNested, ScanDepth::Recursive ) )
-            {
-                VectorUtil::sort( listNested );
-                for ( const DiskPath& nestedPath : listNested )
-                {
-                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && nestedPath.isSamePath( engineProject ) == false ) // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
-                        outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
-                }
-            }
+            LocalizationToolsInternal::appendFolderProjects( engineProject.getParent(), outListProjectPath );
         }
         else
         {
@@ -597,11 +605,19 @@ namespace sw
         // 에디터 UI 문구 — 명령줄 도구는 에디터 범위 없이 돌므로 표를 직접 읽는다.
         editor::EditorDefaultAssets editorAssets;
         if ( editor::EditorDefaultAssets::load( editorAssets ) )
-            outListProjectPath.push_back( LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() ).str() );
+        {
+            const DiskPath editorProject = LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() );
+            outListProjectPath.push_back( editorProject.str() );
+            LocalizationToolsInternal::appendFolderProjects( editorProject.getParent(), outListProjectPath ); // 에디터 플러그인(`plugins/<플러그인>/`)
+        }
         else
+        {
             SW_LOG_ERROR_ID( "LocalizationTools.EditorDefaultAssetsNot", "Editor default assets are not loaded - the editor localization project is left out" );
+        }
 
-        const string     localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
+        const string localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
+        // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
+        LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathText::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {
@@ -617,15 +633,7 @@ namespace sw
 
         for ( const DiskPath& gameFolder : listGameFolder )
         {
-            vector<DiskPath> listFile;
-            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isFolder( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::Recursive ) == false; // 게임 표는 미니게임 폴더(`game/localization/hub/`)에 있다
-            if ( bSkipGameFolder )
-                continue;
-            for ( const DiskPath& filePath : listFile )
-            {
-                if ( StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) )
-                    outListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
-            }
+            LocalizationToolsInternal::appendFolderProjects( gameFolder, outListProjectPath );
         }
     }
 

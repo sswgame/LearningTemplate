@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  신발 바닥 높이 — 사람 몸(UBC, 사격장 플레이어)에 굽 신발 · 인라인 스케이트를 신기면 몸 채널 Heel.Height 가 체형 축 footLiftAxis(common/characters/ubc/ubc.bodyshape.xml)를
+  신발 바닥 높이 — 사람 몸(UBC, 사격장 플레이어)에 굽 신발 · 인라인 스케이트를 신기면 몸 채널 Heel.Height 가 체형 축 footLiftAxis(common/characters/ubc/body/ubc.bodyshape.xml)를
   지나 발 들림(Body.FootLift)이 되고 발 디딤(Feet.foot_lift)에 걸리며 두 발이 땅에 닿는지(ground_hits 2) 본다. 벗으면 0 이다. 해골 쪽 같은 검사는 customize_heels.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_shoes.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->

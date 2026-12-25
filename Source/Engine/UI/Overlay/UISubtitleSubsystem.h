@@ -55,7 +55,7 @@ namespace sw
 
     /**
      * @class UISubtitleSubsystem
-     * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.
+     * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/screens/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.
      * @details 언리얼의 `FSubtitleManager` 에 해당한다. 표시 규칙은 엔진 설정(`EngineConfig::_subtitles`)이 정하고, 없거나 틀리면 기동이 오류로 멈춘다.
      *          줄은 `_maxVisibleLineCount` 까지 동시에 보이고(오래된 것이 위), 넘치는 줄은 대기열에서 기다렸다가 자리가 나면 그때부터 시간을 센다.
      *          보이는 시간은 준 길이, 0 이면 읽기 시간 max( 최소 표시 시간, 글자 수 × 글자당 시간 ) 이다. 음성이 낸 줄은 그 음성이 끝날 때까지도 남는다

@@ -56,7 +56,7 @@
   {
    "mimeType": "image/png",
    "name": "restaurantbits_texture",
-   "uri": "../../../textures/kaykit_restaurant.png"
+   "uri": "../../../textures/kaykit/kaykit_restaurant.png"
   }
  ],
  "accessors": [

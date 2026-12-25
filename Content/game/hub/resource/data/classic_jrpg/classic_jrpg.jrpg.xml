@@ -17,7 +17,7 @@
 		<Learn level="3" spell="balm"/>
 		<Learn level="1" spell="wick_flare"/>
 	</Class>
-	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/data/common.items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
+	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/data/catalogs/common.items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
 	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember" manual="ember_lore">
 		<Growth hp="6" mp="6" str="1" agi="2" vit="2" intellect="7" luck="1"/>
 		<Learn level="1" spell="cinder_wave"/>
