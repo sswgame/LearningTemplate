@@ -46,6 +46,12 @@ class CommentRefsTest(unittest.TestCase):
         facts = extract_facts("Scripts/tool.py", 'def f():\n    """`_oldName` 을 읽는다."""\n')
         self.assertEqual([row[4] for row in find_missing(fold_tokens("Scripts/tool.py", facts), LIST_REPO)], ["_oldName"])
 
+    def test_paths_match_only_at_segment_borders(self) -> None:
+        """마디 중간에서 끊은 경로 · 줄기 뒤에 더 붙인 경로 · 확장자만 다른 파일은 없는 것이다. 폴더 · 줄기 · 꼬리는 있는 것이다."""
+        comment = "// `Engine/Dat` · `ngine/Data` · `Engine/Data/Widget.cpp` · `Engine/Data/Widget.h/more` · `Source/Engine/Data/Widge`"
+        self.assertEqual(_missing_names(comment), ["Engine/Dat", "Engine/Data/Widget.cpp", "Engine/Data/Widget.h/more", "Source/Engine/Data/Widge"])   # `ngine/Data` 는 뿌리 이름이 아니라 판정하지 않는다
+        self.assertEqual(_missing_names("// `Source/Engine` · `Source/Engine/Data/Widget` · `Engine/Data/Widget.h` · `Scripts/tool`"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

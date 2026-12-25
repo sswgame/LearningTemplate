@@ -14,6 +14,7 @@ Scripts/lint/lint.py
 여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
 이 모양은 시간이 아니라 연 파일 수로 지킨다(`_find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
 그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `lint_scope.read_text` · `index_cache` 로만 얻는다.
+저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
 통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
 """
 

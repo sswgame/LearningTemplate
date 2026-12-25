@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import functools
+import hashlib
 import os
 import tempfile
 from dataclasses import dataclass
@@ -67,6 +68,24 @@ def list_repo_files(project_root: Path) -> tuple[str, ...]:
     """git 이 아는 저장소 파일(추적 + 무시되지 않은 새 파일, 작업 트리에서 지운 것은 뺀다) — 저장소 기준 posix 경로, 정렬."""
     state = read_checkout_changes(project_root)
     return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
+
+
+@functools.cache
+def list_repo_folders(project_root: Path) -> frozenset[str]:
+    """저장소 파일(`list_repo_files`)이 든 폴더 모두(저장소 기준 posix 경로, 뿌리는 뺀다). 경로가 있는지 묻는 규칙이 파일마다 앞머리를 모두 잘라 붙이지 않게 한 번만 낸다."""
+    set_folder: set[str] = set()
+    for path in list_repo_files(project_root):
+        cut = path.rfind("/")
+        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            set_folder.add(folder)
+            cut = folder.rfind("/")
+    return frozenset(set_folder)
+
+
+@functools.cache
+def get_repo_digest(project_root: Path) -> str:
+    """저장소 파일 목록(`list_repo_files`)의 지문 — 파일이 있는지에 달린 판정을 기억하는 열쇠(`index_cache.remember_result`)에 넣는다."""
+    return hashlib.sha1("\n".join(list_repo_files(project_root)).encode("utf-8")).hexdigest()
 
 
 def is_under(relative: str, roots: Sequence[str]) -> bool:
@@ -158,8 +177,8 @@ def make_staged_scope(project_root: Path) -> LintScope:
     커밋 훅의 첫 물음이라 뒤의 규칙들이 함께 쓸 작업 트리 상태(`read_checkout_changes`)와 인덱스 키(`read_index_keys`)도 지금 것으로 같이 읽는다.
     git 다섯 번이 서로 기다리지 않아 동시에 띄운다(차례로 띄우면 약 0.34 초였다).
     """
-    read_checkout_changes.cache_clear()
-    read_index_keys.cache_clear()
+    for cached in (read_checkout_changes, read_index_keys, list_repo_files, list_repo_folders, get_repo_digest):
+        cached.cache_clear()
     with concurrent.futures.ThreadPoolExecutor() as pool:
         list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
         future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)

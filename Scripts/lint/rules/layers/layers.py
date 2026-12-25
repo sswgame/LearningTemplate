@@ -24,7 +24,6 @@ Scripts/lint/rules/layers/layers.py
 from __future__ import annotations
 
 import functools
-import json
 import posixpath
 import re
 from collections import Counter
@@ -42,9 +41,9 @@ from common.cpp_text import strip_code
 from common import target_rules
 from common.target_rules import TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, extract_includes, extract_manifest, find_target_problems, make_manifest, read_target_rules
 from common.module_manifest import MANIFEST_SUFFIX
-from lint.index_cache import open_facts
+from lint.index_cache import fold_facts, open_facts, expand_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
+from lint.lint_scope import LintScope, get_repo_digest, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline
 
 
@@ -167,14 +166,17 @@ class TargetIncludePart(RulePart):
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 조각 여럿도 열지 않는다.
         list_file = list_repo_files(self.root)
         list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
-        includes = open_facts(self.root, "layers-targets", [__file__, target_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace",
-                              contribute=lambda path, list_include: [json.dumps([path, list_include])])
+        includes = open_facts(self.root, "layers-targets", [__file__, target_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
-        manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest,
-                               contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
-        list_module = [make_manifest(*json.loads(token)) for token in sorted(manifests.summary)]
-        layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
-        return find_target_problems(dict(json.loads(token) for token in includes.summary), read_target_rules(self.root, list_module), layers)
+        manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
+
+        def find_problems() -> list[str]:
+            list_module = [make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()]
+            layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
+            return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_module), layers)
+
+        # include 글 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
+        return self.remember(scope, (includes.digest, manifests.digest, get_repo_digest(self.root)), find_problems)
 
 
 NAME_GUARDS = {"Core": "core", "Foundation": "foundation", "Engine": "engine", "Game/Framework/Runtime": "gameframework", "Dev/Tools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름

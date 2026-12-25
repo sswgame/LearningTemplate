@@ -474,6 +474,7 @@ class NamePart(RulePart):
 
 class ShadersRule(LintRule):
     id = "shaders"
+    caches_inspect = True   # inspect 하는 세 갈래(분기 사슬 · include 경계 · 이름 꼴)는 파일 글만 본다. 저장소 전체 실행이 C++ · 셰이더 약 1.5 만 파일을 매번 다시 읽고 훑었다
     group = "셰이더"
     blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴"
     why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓰며, 이름 꼴은 컴파일러가 보지 않는다"

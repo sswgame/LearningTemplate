@@ -25,7 +25,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
@@ -33,7 +33,7 @@ from common.script_command import CommandError
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from common.parallel import flat_map_in_processes
-from lint.index_cache import ResultStore, get_working_tree_key
+from lint.index_cache import ResultStore, digest_file, get_working_tree_key, remember_result
 from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙마다 폴더(규칙 · 그 규칙만 쓰는 도우미 · 표). 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
@@ -98,6 +98,10 @@ class RulePart:
 
     def load_exceptions(self, *sections: str) -> ExceptionTable:
         return self.rule.load_exceptions(*sections)
+
+    def remember(self, scope: LintScope, list_input: Sequence[object], evaluate: Callable[[], list[str]]) -> list[str]:
+        """이 갈래의 판정을 입력 지문으로 기억한다(`LintRule.remember`)."""
+        return self.rule.remember(scope, self.key, list_input, evaluate)
 
     def read_table(self, kind: str = "") -> dict:
         return self.rule.read_table(kind)
@@ -182,6 +186,16 @@ class LintRule(abc.ABC):
     def get_table(self, kind: str = "") -> str:
         return get_table_path(self.id, kind)
 
+    def remember(self, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[str]]) -> list[str]:
+        """
+        저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`index_cache.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
+        @p list_input 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
+        기준선 밖 표)은 늘 열쇠에 든다. 저장소 전체 실행은 기억을 쓰지 않는다 — @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다.
+        """
+        if scope.whole_repo:
+            return evaluate()
+        return remember_result(self.root, f"{self.id}-{part}" if part else self.id, (self.result_version, *list_input), evaluate)
+
     def list_problems(self, scope: LintScope) -> list[str]:
         """이 규칙 하나만 — 단독 실행의 길."""
         found, _ = inspect_files(self.root, {self: scope})
@@ -205,7 +219,7 @@ class LintRule(abc.ABC):
             path = self.root / relative
             for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
                 digest.update(f"\0{file.relative_to(self.root).as_posix()}\0".encode("utf-8"))
-                digest.update(file.read_bytes() if file.is_file() else b"-")
+                digest.update(digest_file(file) if file.is_file() else b"-")
         return digest.hexdigest()
 
     def list_own_inputs(self) -> list[str]:
