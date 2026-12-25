@@ -210,6 +210,29 @@ SW_TEST_CASE( EditorAssetIndexTest, CommentedBaseIsNotInlined )
 }
 
 /**
+ * @brief [EditorAssetIndexTest] 참조는 적힌 원소의 `name` 을 칸 이름으로 싣는다 — 앞뒤 차례 · 따옴표 종류 · 값 안의 `>` 를 가리지 않고, `name` 이 없는 원소 · 태그 밖의 글 · 주석 · JSON 은 비었다
+ */
+SW_TEST_CASE( EditorAssetIndexTest, LinksCarryTheSlotTheyAreWrittenIn )
+{
+    vector<EditorAssetLink> listLink;
+    EditorAssetIndex::extractLinks( "<item name=\"_a\" assetPath=\"game/a.dds\"/>\n<item assetPath = 'game/b.dds'\n note=\"x > y\" name='_b'/>\n<Sprite _texture=\"game/c.dds\"/>\n"
+                                    "<item name=\"_d\">game/d.dds</item>\n<!-- <item name=\"_e\" assetPath=\"game/e.dds\"/> -->\n<item name=\"_f\" assetPath=\"guid:0123456789abcdef0000000000000002\"/>",
+                                    listLink );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listLink.size() );
+    SW_EXPECT_EQUAL( string( "_a" ), listLink[0]._slotName );
+    SW_EXPECT_EQUAL( string( "_b" ), listLink[1]._slotName );
+    SW_EXPECT_TRUE( listLink[2]._slotName.empty() );
+    SW_EXPECT_TRUE( listLink[3]._slotName.empty() );
+    SW_EXPECT_TRUE( listLink[4]._slotName.empty() );
+    SW_EXPECT_EQUAL( string( "_f" ), listLink[5]._slotName );
+
+    listLink.clear();
+    EditorAssetIndex::extractLinks( "{ \"name\": \"x\", \"note\": \"a < b\", \"path\": \"game/a.dds\" }", listLink );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLink.size() );
+    SW_EXPECT_TRUE( listLink[0]._slotName.empty() );
+}
+
+/**
  * @brief [EditorAssetIndexTest] 열쇠는 소문자 에셋 id 이고 목록에는 디스크 표기가 그대로 나온다 — 전체 훑기와 한 파일 갱신이 같다. `.meta` 는 목록의 파일이 아니다.
  */
 SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
@@ -289,8 +312,8 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
         index.assign( std::move( data ) );
         return index;
     };
-    const string_view sceneText = "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n";
-    const string_view otherText = "<Scene>\n  <Sprite _texture=\"game/a/new.png\"/>\n</Scene>\n";
+    const string_view sceneText = "<Scene>\n  <Sprite name=\"_s\" _texture=\"game/a/now.png\"/>\n</Scene>\n";
+    const string_view otherText = "<Scene>\n  <Sprite name=\"_s\" _texture=\"game/a/new.png\"/>\n</Scene>\n";
     write( sceneID, sceneText, stable );
     write( spriteID, "png", stable );
     write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, first ), stable );
@@ -300,6 +323,10 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const EditorAssetIndex cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::findReferrerIDs( cached, spriteID ).size() );
     SW_EXPECT_TRUE( cached.findGUID( spriteID ) == optional<AssetGUID>{ first } );
+    vector<EditorAssetReference> listCached;
+    cached.findDependencies( sceneID, listCached );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCached.size() );
+    SW_EXPECT_EQUAL( string( "_s" ), listCached[0]._slotName ); // 칸 이름도 캐시를 지난다
 
     write( sceneID, otherText, stable + FileUtil::kFileTimeTicksPerSecond );
     write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, second ), stable + FileUtil::kFileTimeTicksPerSecond );

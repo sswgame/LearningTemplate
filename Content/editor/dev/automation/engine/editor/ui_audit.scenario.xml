@@ -76,6 +76,9 @@
 	<DevCommand line="panel.close input_map"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
+	<!-- 문서를 열지 않은 도구 창은 패널 아이콘을 크게 곁들인 빈 상태 안내를 그린다(EditorPanel::drawEmptyState — 아이콘은 패널 표의 줄에서 온다). 감시 값은 gv_editorWatchPanel 의 패널만 본다 -->
+	<Variable name="gv_editorWatchPanel" value="material"/>
+	<WaitUntil watch="Editor.EmptyStateIconShown" atLeast="1" timeoutFrames="120"/>
 	<CaptureEditorUI file="audit/14_material.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close material"/>
@@ -112,6 +115,14 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus tile_map"/>
 	<CaptureEditorUI file="audit/21_tile_map.png"/>
+	<!-- 에셋 경로 칸은 앞에 그 에셋의 종류 아이콘을 그린다(EditorWidgets::drawAssetKindIcon). 빈 칸의 파일 아이콘은 세지 않으므로 경로를 친 뒤에 본다(치기만 하면 맵을 열지 않는다) -->
+	<EditorWaitStable/>
+	<EditorClick mark="tileMap.path"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="game/maps/pixel_town/town.tilemap.xml"/>
+	<WaitUntil watch="Editor.AssetKindIconShown" atLeast="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close tile_map"/>
 	<EditorWaitStable/>

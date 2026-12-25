@@ -453,7 +453,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

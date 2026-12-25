@@ -42,6 +42,7 @@ namespace sw::editor
         uint32 _line{ 0 };         ///< 1 부터 시작하는 줄 번호
         bool   _bInlined{ false }; ///< `_base="…"` 칸이다 — 참조자가 로드할 때 대상을 펼쳐 넣으므로 대상이 바뀌면 다시 읽는다(`AssetReloadCascade`). 경로만 적은 칸은 아니다.
         bool   _bByGUID{ false };  ///< GUID 참조(`guid:<32자>`)로 적었다 — 대상을 옮겨도 글을 고칠 것이 없다(옮기기의 다시 쓰기가 건너뛴다).
+        string _slotName;          ///< 참조가 적힌 칸의 이름이다(`EditorAssetLink::_slotName`).
     };
 
     /**
@@ -53,6 +54,7 @@ namespace sw::editor
         string _target;            ///< 소문자 에셋 id 또는 `guid:<32자>`
         uint32 _line{ 0 };         ///< 1 부터 시작하는 줄 번호
         bool   _bInlined{ false }; ///< `_base="…"` 칸이다(`EditorAssetReference::_bInlined`).
+        string _slotName;          ///< 참조가 적힌 XML 원소의 `name` 속성 — 머티리얼 `<item name="_albedoMap" assetPath="…"/>` 의 칸 이름이다. 속성 값이 아닌 참조 · `name` 이 없는 원소 · 주석 안이면 비었다
     };
 
     /** @brief 파일 하나에서 뽑은 것입니다 — 정체성과 나가는 참조. 훑기 캐시에 두는 값도 이것이다. */
@@ -142,7 +144,7 @@ namespace sw::editor
          */
         static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
         /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_listDomain`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
-        static constexpr uint32 kScanPayloadVersion = 1;
+        static constexpr uint32 kScanPayloadVersion = 2;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
         void assign( EditorAssetIndexData&& data );
         /**

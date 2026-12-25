@@ -317,12 +317,12 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._content == RigDebugContent::NoRig )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRigDebug", "SelectRig" ) );
+            drawEmptyState( SW_LOCKEY( "EditorRigDebug", "SelectRig" ) );
             return;
         }
         if ( _viewState._content == RigDebugContent::RigNotReady )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRigDebug", "RigNotReady" ) );
+            drawEmptyState( SW_LOCKEY( "EditorRigDebug", "RigNotReady" ) );
             return;
         }
 

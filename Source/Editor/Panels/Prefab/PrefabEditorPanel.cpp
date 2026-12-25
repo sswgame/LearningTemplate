@@ -161,7 +161,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() || _viewState._bIsolating == SW_FALSE )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAPrefabWithOpenAbove" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAPrefabWithOpenAbove" ) );
             EditorWidgets::drawPanelStatus( _viewState._status.c_str() );
             return;
         }

@@ -47,6 +47,8 @@ namespace sw::editor
     class EditorAssetType;
     class ScopedEditorStyle;
 
+    struct EditorAssetTypeRegistration;
+
     /**
      * @class EditorIconLabel
      * @brief "아이콘 + 공백 두 개 + 라벨" 문자열 값입니다(`EditorThemeUtil::makeIconLabel` 이 만듭니다). 자기 버퍼를 들고 `const utf8*` 로 바뀝니다.
@@ -178,6 +180,10 @@ namespace sw::editor
         static const utf8* getAssetTypeIcon( const EditorAssetType& kind );
         /** @brief 종류의 색을 반환합니다. 애셋 종류 등록을 따르고, 액센트 종류는 테마 액센트를 씁니다. 알 수 없음이면 흐린 글자색입니다. */
         static Color getAssetTypeColor( const EditorAssetType& kind );
+
+        /** @brief 이미 찾은 종류 등록의 아이콘 · 색입니다(nullptr 이면 알 수 없음). 한 경로의 아이콘 · 색 · 동작을 함께 쓰는 쪽은 등록을 한 번만 찾아 이 판을 부른다 — 찾기는 등록된 종류의 규칙을 모두 훑는다. */
+        static const utf8* getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration );
+        static Color       getAssetTypeColor( const EditorAssetTypeRegistration* pRegistration );
 
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
         static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );

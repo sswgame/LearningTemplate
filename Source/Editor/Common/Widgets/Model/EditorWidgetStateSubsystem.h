@@ -38,11 +38,13 @@ namespace sw::editor
         bool   _bMinimapShown{ false };
     };
 
-    /** @brief 0건 안내를 그린 기록입니다. 감시 값이 읽는다. */
+    /** @brief 0건 안내 · 빈 상태 안내를 그린 기록입니다. 감시 값이 읽는다. */
     struct EditorSearchHintRecord
     {
-        uint32                       _filteredHintFrame{ 0 }; ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
-        LocalizedFormatCache<string> _text{};                 ///< 0건 안내 글(검색어가 키)
+        uint32                        _filteredHintFrame{ 0 };   ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
+        unordered_map<uint32, uint32> _mapEmptyStateIconFrame{}; ///< ImGui 창 id → 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그 창에 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
+        uint32                        _assetKindIconFrame{ 0 };  ///< 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetKindIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
+        LocalizedFormatCache<string>  _text{};                   ///< 0건 안내 글(검색어가 키)
     };
 
     /** @brief 컴포넌트 타입 하나의 아이콘 이름 · 색 키입니다. 글리프 · 색 값은 담지 않는다 — 글꼴을 다시 세우면 표를 다시 읽고, 테마를 바꾸면 색이 바뀐다. */

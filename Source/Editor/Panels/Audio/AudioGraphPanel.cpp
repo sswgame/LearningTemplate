@@ -386,7 +386,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorAudioGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

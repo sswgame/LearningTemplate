@@ -145,7 +145,7 @@ namespace sw::editor
 
         if ( sourceControl.getProvider().canTrackChanges() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
             return;
         }
         if ( sourceControl.getLastError().empty() == false )
@@ -161,7 +161,7 @@ namespace sw::editor
         const vector<SourceControlChange>& listChange = sourceControl.getChanges();
         if ( listChange.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
             return;
         }
 

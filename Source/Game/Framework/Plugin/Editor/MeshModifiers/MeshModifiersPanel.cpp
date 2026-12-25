@@ -180,12 +180,12 @@ namespace sw::editor
         drawTargetRow( session );
         if ( session.hasTarget() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMeshModifiers", "HintPickTarget" ) );
+            drawEmptyState( SW_LOCKEY( "EdMeshModifiers", "HintPickTarget" ) );
             return;
         }
         if ( session.findTarget() == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMeshModifiers", "HintTargetGone" ) );
+            drawEmptyState( SW_LOCKEY( "EdMeshModifiers", "HintTargetGone" ) );
             return;
         }
         ImGui::Separator();
