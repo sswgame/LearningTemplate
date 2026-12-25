@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
@@ -82,7 +83,7 @@ SW_TEST_CASE( ActionRogueRunTest, DeathKeepsGoldAndPermanentUpgrades )
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    run.fail( upgrades );
+    run.fail( def, upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Prepare );
     SW_EXPECT_EQUAL( 10, run.getGold() );
     SW_EXPECT_TRUE( run.getBuild()._listRank.empty() );
@@ -95,6 +96,86 @@ SW_TEST_CASE( ActionRogueRunTest, DeathKeepsGoldAndPermanentUpgrades )
     SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 12, restored.getHealth() );
     SW_EXPECT_EQUAL( 2, restored.getRunCount() );
+}
+
+/** @brief [ActionRogueRunTest] 구하기 전에는 시설의 강화를 팔지 않는다. 그 종류의 방을 지나면 구하고, 죽거나 진행 파일을 다시 얹어도 시설이 열려 있다 */
+SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::string                  text = kRogueXML;
+    text.insert( text.find( "</Rogue>" ), R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="seer" room="Boss" upgrades="vitality"/>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
+    SW_REQUIRE_TRUE( def.validateFacilityUpgrades( upgrades ) );
+
+    sw::ActionRogueRun     run;
+    sw::vector<sw::string> listChoice;
+    run.initialize( def, upgrades, 1 );
+    run.describeChoices( upgrades, listChoice );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listChoice.size() ); // 시작뿐이다
+
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    run.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( run.getRescued().size() == 1 );
+    SW_EXPECT_EQUAL( sw::hashed_string( "smith" ), run.getRescued()[0] );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    run.clearRoom( def, upgrades ); // 마지막 방에서 이긴 판도 구한 NPC 를 센다
+    SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Won );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), run.getRescued().size() );
+
+    // 진행 파일로 다시 연 판은 시설이 열린 채 준비 단계에 선다
+    sw::RunAccountProgress saved = run.captureProgress();
+    sw::RunAccountProgress read;
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( saved, read ) );
+    sw::ActionRogueRun reopened;
+    reopened.initialize( def, upgrades, 1 );
+    SW_REQUIRE_TRUE( reopened.applyProgress( def, upgrades, read ) );
+    reopened.describeChoices( upgrades, listChoice );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listChoice.size() );
+    SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 1 ) );
+    SW_EXPECT_EQUAL( 10, reopened.getGold() );
+    SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 0 ) );
+    reopened.fail( def, upgrades );
+    reopened.describeChoices( upgrades, listChoice );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listChoice.size() );
+
+    // 시설이 없는 NPC 를 적은 진행은 얹지 않는다. 겹친 NPC 는 바이트에서 거절한다
+    saved._listRescued.push_back( sw::hashed_string( "ghost" ) );
+    SW_EXPECT_FALSE( reopened.applyProgress( def, upgrades, saved ) );
+    SW_EXPECT_EQUAL( 10, reopened.getGold() );
+    saved._listRescued.back() = saved._listRescued.front();
+    sw::Archive written;
+    saved.writeState( written );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( read.readState( reading ) );
+}
+
+/** @brief [ActionRogueRunTest] 갈림길에 없는 방 · 겹친 NPC 의 시설은 읽기 오류이고, 영구 강화가 아닌 것을 파는 시설은 판을 열 때 거절한다 */
+SW_TEST_CASE( ActionRogueRunTest, BrokenFacilityIsRejected )
+{
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.FacilityUnreachable" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.FacilityDuplicate" );
+    SW_EXPECT_LOG( "ActionPlatformer.FacilityUnknownUpgrade" );
+    for ( const utf8* pFacility : { R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)",
+                                    R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="smith" room="Boss" upgrades="vitality"/>)" } )
+    {
+        sw::ActionPlatformerCatalog catalog;
+        sw::string                  text = kRogueXML;
+        text.insert( text.find( "</Rogue>" ), pFacility );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    }
+
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::string                  text = kRogueXML;
+    text.insert( text.find( "</Rogue>" ), R"(<Facility npc="smith" room="Battle" upgrades="glass"/>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_EXPECT_FALSE( catalog.findRogue( sw::hashed_string( "descent" ) )->validateFacilityUpgrades( upgrades ) );
 }
 
 /** @brief [ActionRogueRunTest] 판마다 콤보 · 주문 조합이 달라지고, 마나는 모자라면 내지 않으며 쓰러뜨리면 되찾는다 */
@@ -113,7 +194,7 @@ SW_TEST_CASE( ActionRogueRunTest, LoadoutVariesAndManaIsSpent )
     {
         SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
         slashCount += run.getComboID() == sw::hashed_string( "slash" ) ? 1 : 0;
-        run.fail( upgrades );
+        run.fail( def, upgrades );
     }
     SW_EXPECT_TRUE( 0 < slashCount && slashCount < 16 );
 

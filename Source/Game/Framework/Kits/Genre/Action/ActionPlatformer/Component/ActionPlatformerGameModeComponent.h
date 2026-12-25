@@ -227,6 +227,8 @@ namespace sw
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
         int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
+        int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRescued().size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
         FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
         int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }

@@ -155,6 +155,8 @@ namespace sw
             }
             if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kArrName ) == false )
                 return false;
+            if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false )
+                return false;
             openRogue( *pRogue );
         }
         if ( _comboID.empty() == false )
@@ -363,7 +365,10 @@ namespace sw
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
         _bKeepRogueProgress = progress.load( *_pUpgrades, ActionPlatformerGameModeComponentInternal::kRogueProgressFile ) ? SW_TRUE : SW_FALSE;
-        _rogue.applyProgress( progress );
+        if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
+            return;
+        SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
+        _bKeepRogueProgress = SW_FALSE;
     }
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
@@ -387,8 +392,11 @@ namespace sw
         const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
         if ( pRogue == nullptr )
             return;
+        const int32 rescuedBefore = getFacilityCount();
         _rogue.clearRoom( *pRogue, *_pUpgrades );
         saveRogueProgress();
+        if ( rescuedBefore < getFacilityCount() )
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueRescued", "[ActionPlatformer] '%#' 을 구했습니다 - 다음 준비 단계부터 시설이 열립니다", _rogue.getRescued().back().c_str() );
         SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomCleared", "[ActionPlatformer] room cleared - %# gold", _rogue.getGold() );
         if ( _rogue.getPhase() != ActionRoguePhase::Won || requireRun().clearStage() == false )
             return;
@@ -499,9 +507,10 @@ namespace sw
             return false;
         if ( isRogue() )
         {
-            if ( _rogue.getPhase() != ActionRoguePhase::Room )
+            const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+            if ( pRogue == nullptr || _rogue.getPhase() != ActionRoguePhase::Room )
                 return false;
-            _rogue.fail( *_pUpgrades );
+            _rogue.fail( *pRogue, *_pUpgrades );
             saveRogueProgress();
             SW_LOG_INFO_ID( "ActionPlatformer.RogueDied", "[ActionPlatformer] the run ended - %# gold kept", _rogue.getGold() );
             if ( openArea() == false )

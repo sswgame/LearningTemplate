@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -29,9 +30,11 @@ namespace sw
         int32         _deathCount{ 0 };
         int32         _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
 
+        vector<hashed_string> _listRescued{}; ///< 판에서 구한 NPC(시설을 연다). 아는 NPC 인지는 규칙을 가진 키트가 본다
+
         static constexpr StateFormatDesc kStateFormat{ "RNAC" };
 
-        /** @brief 진행 파일의 바이트입니다(고른 랭크 목록만 싣는다). 깨진 바이트 · 음수 횟수는 거절하고 상태는 그대로입니다. */
+        /** @brief 진행 파일의 바이트입니다(고른 랭크 목록과 구한 NPC 만 싣는다). 깨진 바이트 · 음수 횟수 · 비거나 겹친 NPC 는 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();
 
         /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */

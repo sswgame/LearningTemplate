@@ -31,6 +31,7 @@
 
 namespace sw
 {
+    class RunUpgradeCatalog;
     class XMLNode;
 
     /** @brief 스테이지 하나입니다. */
@@ -310,8 +311,22 @@ namespace sw
         float32 _range{ 6.0f };
     };
 
+    /** @brief 구출한 NPC 가 준비 단계에 여는 시설(`<Facility npc="smith" room="Battle" upgrades="might"/>`)입니다. 구하기 전에는 그 영구 강화를 팔지 않는다. */
+    REFLECT()
+    struct ActionRogueFacilityDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "npc", Required )
+        hashed_string _npcID{};
+        PROPERTY( Name = "room", Required )
+        hashed_string _roomKind{}; ///< 이 종류의 방을 지나면 구한다
+        PROPERTY( Name = "upgrades", Required )
+        vector<hashed_string> _listUpgrade{}; ///< 이 시설이 파는 영구 강화
+    };
+
     /**
-     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이다.
+     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이고 `<Facility>` 는 구출한 NPC 의 시설이다.
      * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
      */
     REFLECT()
@@ -338,12 +353,15 @@ namespace sw
         PROPERTY( Name = "columns", Min = 1 )
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
-        int32                     _pathCount{ 1 };
-        vector<RunNodeRule>       _listNodeRule{};
-        vector<RunForcedFloorDef> _listForcedFloor{};
+        int32                          _pathCount{ 1 };
+        vector<RunNodeRule>            _listNodeRule{};
+        vector<RunForcedFloorDef>      _listForcedFloor{};
+        vector<ActionRogueFacilityDef> _listFacility{};
 
         /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
+        /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
+        [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };
 
     /**

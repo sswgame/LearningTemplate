@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
-#include "Core/Container/vector.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -56,8 +56,11 @@ namespace sw
         Internal::serializeRankList( io, _permanent._listRank );
         Internal::serializeRankList( io, _conditions._listRank );
         Internal::serializeRankList( io, _bondBuild._listRank );
+        io.list( _listRescued, []( StateIO& element, hashed_string& npcID )
+        { element.value( npcID ); } );
         const bool bNonNegative = 0 <= _gold && 0 <= _runCount && 0 <= _deathCount && 0 <= _heatCleared;
-        (void)io.validate( bNonNegative );
+        const bool bRescued     = VectorUtil::contains( _listRescued, hashed_string{} ) == false && VectorUtil::findDuplicate( _listRescued ) == nullptr;
+        (void)io.validate( bNonNegative && bRescued );
         io.end();
     }
 
