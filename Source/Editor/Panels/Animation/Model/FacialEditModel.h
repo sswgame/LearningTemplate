@@ -104,6 +104,10 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 편집 사본이 열려 있으면 true 입니다. */
         [[nodiscard]] bool isEditable() const;
+        /** @brief 물려받은 부모 리그의 에셋 id 입니다. 없으면 빈 글입니다. */
+        const string& getBaseID() const;
+        /** @brief 고른 포즈가 부모에게서 온 것이면 그리드가 감출 열쇠 칸(이름)입니다. 아니면 빈 이름입니다. */
+        hashed_string findHiddenProperty() const;
 
         // --- 포즈 표 · 고름 -------------------------------------------------------------------------------------------
 
@@ -140,7 +144,7 @@ namespace sw::editor
         float32& editPreviewWeight() { return _previewWeight; }
         /**
          * @brief 확정한 머리를 @p pScene 에 놓고(경로가 바뀌었을 때만), 편집 중인 리그와 지금 보일 것(고른 포즈 · 트랙의 한 시각)을 그 얼굴에 겁니다. 창이 그리기마다 부른다.
-         * @details 머리에 `FacialAnimationComponent` 가 없으면 붙인다. 깜빡임 · 사카드는 끈다(값이 시간에 흔들리지 않게). 바뀐 것만 다시 건다.
+         * @details 머리에 `FacialAnimationComponent` 가 없으면 붙인다. 깜빡임 · 사카드는 끄고(값이 시간에 흔들리지 않게) 머리의 리그 경로는 비운다(리그는 이 문서의 것뿐이다). 바뀐 것만 다시 건다.
          */
         void syncPreview( Scene* pScene );
         /** @brief @p pScene 에 머리(스켈레탈 메시)가 있으면 true 입니다. */

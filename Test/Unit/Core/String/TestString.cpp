@@ -1816,6 +1816,18 @@ SW_TEST_CASE( StringTest, FloatParsersAcceptOnlyFiniteNumbersWithOneSign )
     }
 }
 
+/** @brief [StringTest] float32 를 적은 십진 값으로 넓히면 0.27f 가 0.27 이고, 이웃한 두 float32 가 다른 값으로 남으며 좁히면 원래 값이다 */
+SW_TEST_CASE( StringTest, WrittenDoubleKeepsNeighbouringFloatsApart )
+{
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( 0.27f ) == 0.27 );
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( -2.0f ) == -2.0 );
+    constexpr float32 value     = 0.333333343f;
+    constexpr float32 neighbour = 0.333333373f; // 바로 다음 float32
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( value ) < sw::StringUtil::toWrittenDouble( neighbour ) );
+    SW_EXPECT_TRUE( static_cast<float32>( sw::StringUtil::toWrittenDouble( value ) ) == value );
+    SW_EXPECT_TRUE( static_cast<float32>( sw::StringUtil::toWrittenDouble( neighbour ) ) == neighbour );
+}
+
 /**
  * @brief [StringTest] 잘못된 UTF-8 바이트만 백슬래시 + `xNN` 으로 바뀌고 올바른 글자(한글 포함)는 그대로다 — 로그 한 줄이 통째로 깨지지 않는다
  * @details 한 바이트만 틀려도 줄 전체를 로캘 변환하면 C 로캘이라 Windows 에서는 한글까지 깨지고 glibc 에서는 줄이 빈다.

@@ -36,19 +36,12 @@ namespace sw::editor
         {
             /// @brief 곁 데이터 파일 글의 들여쓰기(칸)입니다 — 손으로 적은 기존 파일과 같다.
             static constexpr int32 kTextIndent = 2;
-            /// @brief 시각 · 값을 적는 정밀도의 역수입니다(소수 여섯 자리). float32 를 그대로 넓혀 적으면 0.27 이 0.27000001072883606 이 된다.
-            static constexpr float64 kWrittenScale = 1000000.0;
             /// @brief 알림 끝 · 키 시각이 클립 길이를 넘는지 볼 때의 여유(초)입니다 — 끝에 맞춘 끌기가 float32 덧셈 한 번의 오차로 거절되지 않게 한다.
             static constexpr float32 kLengthTolerance = MathUtil::kLooseEpsilon;
 
-            static float64 roundForText( float32 value )
-            {
-                return MathUtil::round( static_cast<float64>( value ) * kWrittenScale ) / kWrittenScale;
-            }
-
             /**
              * @brief 클립 줄 @p content 를 객체 @p clip 에 적습니다. 키 이름은 임포터의 읽기(`ModelImportAnimation::readClipData`)와 같다 — 알림 칸은 `AnimationNotifyEvent` 의 속성 이름이다.
-             * @details 한 부모에 항목을 더하면 앞서 받은 형제 핸들이 무효다(`JSONValue` 머리말) — 하나를 받아 다 채운 뒤 다음 것을 받는다.
+             * @details 수는 반올림하지 않는다(`StringUtil::toWrittenDouble`). 자릿수를 줄이면 서로 다른 두 키의 시각이 파일에서 같아져 임포트의 순증가 검사가 진다. 한 부모에 항목을 더하면 앞서 받은 형제 핸들이 무효다(`JSONValue` 머리말) — 하나를 받아 다 채운 뒤 다음 것을 받는다.
              */
             static void writeEntry( const JSONValue& clip, const ClipTrackContent& content )
             {
@@ -64,9 +57,9 @@ namespace sw::editor
                         const JSONValue notify = notifies.pushBack();
                         notify.setObject();
                         notify.set( "name" ).setString( event._name.view() );
-                        notify.set( "time" ).setFloat( roundForText( event._time ) );
+                        notify.set( "time" ).setFloat( StringUtil::toWrittenDouble( event._time ) );
                         if ( event._duration > Duration::zero() )
-                            notify.set( "duration" ).setFloat( roundForText( event._duration.toSecondsFloat32() ) );
+                            notify.set( "duration" ).setFloat( StringUtil::toWrittenDouble( event._duration.toSecondsFloat32() ) );
                     }
                 }
                 if ( content._listCurve.empty() )
@@ -81,8 +74,8 @@ namespace sw::editor
                     {
                         const JSONValue timeAndValue = keys.pushBack();
                         timeAndValue.setArray();
-                        timeAndValue.pushBack().setFloat( roundForText( key._time ) );
-                        timeAndValue.pushBack().setFloat( roundForText( key._value ) );
+                        timeAndValue.pushBack().setFloat( StringUtil::toWrittenDouble( key._time ) );
+                        timeAndValue.pushBack().setFloat( StringUtil::toWrittenDouble( key._value ) );
                     }
                 }
             }
@@ -131,6 +124,7 @@ namespace sw::editor
         , _selectedKey{ kNoSelection }
         , _bResolvePending{ SW_FALSE }
         , _bAwaitingImport{ SW_FALSE }
+        , _bNoDataFile{ SW_FALSE }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
@@ -173,9 +167,10 @@ namespace sw::editor
         _selectedKey         = kNoSelection;
         _bResolvePending     = SW_FALSE;
         _bAwaitingImport     = SW_FALSE;
+        _bNoDataFile         = SW_FALSE;
     }
 
-    void ClipTrackEditModel::openClip( string_view clipPath )
+    void ClipTrackEditModel::openClip( AssetWriter& writer, string_view clipPath )
     {
         close();
         _clipPath                                   = clipPath;
@@ -189,10 +184,10 @@ namespace sw::editor
         _clipLength          = pClip->getDuration();
         _importedNotifyCount = static_cast<uint32>( pClip->getNotifyTrack().getEvents().size() );
         _bResolvePending     = SW_TRUE;
-        update();
+        update( writer );
     }
 
-    void ClipTrackEditModel::update()
+    void ClipTrackEditModel::update( AssetWriter& writer )
     {
         if ( _bResolvePending == SW_FALSE )
             return;
@@ -207,11 +202,11 @@ namespace sw::editor
         if ( _resolveSerial.has_value() && *_resolveSerial == serial )
             return; // 지난번에 찾지 못한 뒤 콘텐츠가 그대로다
         _resolveSerial = serial;
-        if ( openFromReferenceIndex() )
+        if ( openFromReferenceIndex( writer ) )
             _bResolvePending = SW_FALSE;
     }
 
-    bool ClipTrackEditModel::openFromReferenceIndex()
+    bool ClipTrackEditModel::openFromReferenceIndex( AssetWriter& writer )
     {
         const AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
         const AssetPaths&              paths     = editor::getSubsystem<AssetPaths>();
@@ -230,7 +225,7 @@ namespace sw::editor
             const optional<DiskPath> diskPath = paths.toDiskPath( sourceID );
             if ( diskPath.has_value() == false )
                 continue;
-            const expected<void> opened = openSource( FileUtil::toDiskPath( diskPath->str() ), clipName, _clipLength );
+            const expected<void> opened = openSource( writer, FileUtil::toDiskPath( diskPath->str() ), clipName, _clipLength );
             if ( opened.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "ClipTrackEditModel.ClipDataNotOpened", "Clip tracks cannot edit '%#': %#", sourceID, opened.error() );
@@ -246,11 +241,15 @@ namespace sw::editor
         return false;
     }
 
-    expected<void> ClipTrackEditModel::openSource( const AbsolutePath& sourcePath, string_view clipName, Duration clipLength )
+    expected<void> ClipTrackEditModel::openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength )
     {
         const bool bInvalidTarget = sourcePath.empty() || clipName.empty() || clipLength <= Duration::zero();
         if ( bInvalidTarget )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Clip data needs a source model, a clip name and a positive clip length", clipName } );
+        // 기준은 읽기 바로 앞에 뜬다 — 참조 색인을 기다려 늦게 열어도 그 뒤에 바깥에서 바뀐 파일을 저장이 덮지 않는다. 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
+        const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
+        const bool         bNoDataFile  = FileUtil::isRegularFile( clipDataPath ) == false;
+        writer.capture( clipDataPath );
         unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
         if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The clip data next to the source model could not be read", sourcePath.str() } );
@@ -263,6 +262,7 @@ namespace sw::editor
         _selectedNotify = kNoSelection;
         _selectedCurve  = kNoSelection;
         _selectedKey    = kNoSelection;
+        _bNoDataFile    = bNoDataFile ? SW_TRUE : SW_FALSE;
         return {};
     }
 
@@ -273,6 +273,21 @@ namespace sw::editor
 
     expected<string> ClipTrackEditModel::makeClipDataText( const vector<ClipTrackEntry>& listEntry )
     {
+        // JSON 문서는 대소문자를 가리지 않고 멤버를 찾는다 — 겹친 이름을 그대로 적으면 뒤 줄이 앞 줄을 말없이 비운다.
+        vector<string_view> listName;
+        listName.reserve( listEntry.size() );
+        for ( const ClipTrackEntry& entry : listEntry )
+        {
+            listName.push_back( entry._name );
+        }
+        VectorUtil::sort( listName, []( string_view lhs, string_view rhs )
+        { return StringUtil::compare( lhs, rhs, TextCase::IgnoreCase ) < 0; } );
+        for ( size_t nameIndex = 1; nameIndex < listName.size(); ++nameIndex )
+        {
+            if ( StringUtil::compare( listName[nameIndex - 1], listName[nameIndex], TextCase::IgnoreCase ) == 0 )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "Two clips of the source model have the same name ignoring case - rename one in the model", listName[nameIndex] } );
+        }
+
         JSONDocument    document;
         const JSONValue clips = document.makeObject().set( "clips" );
         clips.setObject();
@@ -288,6 +303,15 @@ namespace sw::editor
         expected<void> editable = validateEditable();
         if ( editable.has_value() == false )
             return editable;
+        const AbsolutePath clipDataPath = getClipDataPath();
+        // 열 때 없던 파일이 생겼다. 쓰기 문은 기준이 없는 자리를 새 파일로 보아 막지 않으므로 여기서 한 번 거절하고, 알린 내용을 기준으로 삼아 다시 저장하면 쓴다.
+        const bool bCreatedOutside = _bNoDataFile == SW_TRUE && FileUtil::isRegularFile( clipDataPath );
+        if ( bCreatedOutside )
+        {
+            _bNoDataFile = SW_FALSE;
+            writer.capture( clipDataPath );
+            return unexpected( Error{ ErrorKind::AccessDenied, "Not saved - the clip data file was created after the clip was opened, save again to overwrite it", clipDataPath.str() } );
+        }
         // 다른 클립의 줄은 지금 디스크의 것을 싣는다 — 연 뒤 바깥에서 고친 줄을 옛 사본으로 덮지 않는다.
         unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
         if ( ModelImportAnimation::readClipData( _sourcePath, mapExtra ) == false )
@@ -308,14 +332,14 @@ namespace sw::editor
         if ( text.has_value() == false )
             return unexpected( text.error() );
 
-        const AbsolutePath     clipDataPath = getClipDataPath();
-        const AssetWriteResult written      = writer.save( clipDataPath, [&text]( const AbsolutePath& writable )
+        const AssetWriteResult written = writer.save( clipDataPath, [&text]( const AbsolutePath& writable )
         { return AssetIdentityRules::getProjectRules().writeAssetText( writable, *text ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다.
         if ( written == AssetWriteResult::Refused )
             return unexpected( Error{ ErrorKind::AccessDenied, "Not saved - the clip data file is read-only or changed on disk", clipDataPath.str() } );
         if ( written == AssetWriteResult::Failed )
             return unexpected( Error{ ErrorKind::ExternalFailure, "The clip data file could not be written", clipDataPath.str() } );
+        _bNoDataFile = SW_FALSE;
         _state.markSaved( ClipTrackEditModelInternal::makeEntryText( _content ) );
 
         // 곁 데이터는 원본의 임포트 입력이다 — 저장을 그 자리에서 알려 원본을 다시 임포트하게 한다(감시 사건을 기다리지 않는다).
@@ -335,7 +359,8 @@ namespace sw::editor
 
     optional<string> ClipTrackEditModel::takeImportedClipPath()
     {
-        if ( _bAwaitingImport == SW_FALSE )
+        // 저장 뒤 더 고쳤으면 기다린다 — 새 클립을 열면 그 편집을 버릴지 묻게 된다. 저장하면 다시 임포트하고, 되돌리면 이어서 연다.
+        if ( _bAwaitingImport == SW_FALSE || isUnsaved() )
             return nullopt;
         const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
         if ( pHotReload == nullptr || pHotReload->isImportBusy() )

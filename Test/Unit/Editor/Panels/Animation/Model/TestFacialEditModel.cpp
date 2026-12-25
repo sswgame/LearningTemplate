@@ -6,9 +6,15 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Animation/Model/FacialEditModel.h"
 
+#include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -234,7 +240,98 @@ SW_TEST_CASE( FacialEditModelTest, TrackTimePicksTheStrongestNonSilentViseme )
     SW_EXPECT_TRUE( string_view{ model.getTrackVisemeName() } == "EE" );
     model.setTrackTime( 99.0f );
     SW_EXPECT_NEAR( 0.3f, model.getTrackTime(), 1e-5f ); // 세 프레임 · 10 fps
+    SW_EXPECT_EQUAL( 2u, model.getTrackViseme() );         // 끝에서도 마지막 프레임의 입 모양이다(무음이 아니다)
     (void)FileUtil::removeFile( domain.makeDiskPath( "voice/line.visemes.xml" ) );
+}
+
+/**
+ * @brief [FacialEditModelTest] 리그 경로를 가진 머리를 놓아도 얼굴의 경로가 비고, 저장하지 않은 편집이 얼굴의 리그에 걸리며 저장 뒤에도 그대로인지 검증
+ * @details 경로가 남으면 저장이 그 리그를 다시 읽게 하고(핫 리로드 알림), 얼굴이 디스크의 리그로 바꾸며 건 표정을 0 으로 되돌렸다. 실제 알림의 길은 시나리오 `editor.facial_pose_edit` 이 지난다.
+ */
+SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
+{
+    using Internal = FacialEditModelTestInternal;
+    const test::EditorScratchDomain domain;
+    const string                    assetID = Internal::writeRig( domain, "own.facial.xml", Internal::kRig );
+    string                          prefab  = "<Prefab formatVersion=\"0\" name=\"Head\"><GameObject _schemaVersion=\"0\" _name=\"Head\" _bActive=\"true\"><_listComponent>"
+                                              "<SkeletalMeshComponent _localID=\"1\" /><FacialAnimationComponent _localID=\"2\" _facialRigPath=\"";
+    prefab.append( assetID ).append( "\" /></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "head.prefab.xml" ), prefab ).has_value() );
+
+    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    Scene* const pScene = pSceneManager->createPreviewScene( "FacialEditModelHead" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    {
+        FacialEditModel model;
+        SW_EXPECT_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+        model.editBodyPrefabPath() = test::EditorScratchDomain::makeID( "head.prefab.xml" );
+        model.commitBodyPrefabPath();
+        model.togglePose( 0 );
+        model.setTargetWeight( 0, 0.25f ); // 아직 저장하지 않았다
+        model.syncPreview( pScene );
+
+        GameObject* const pHead = pScene->getObjectManager()->findGameObjectByName( hashed_string( "Head" ) );
+        SW_EXPECT_TRUE( pHead != nullptr );
+        const FacialAnimationComponent* const pFace = pHead != nullptr ? pHead->getComponent<FacialAnimationComponent>() : nullptr;
+        SW_EXPECT_TRUE( pFace != nullptr );
+        if ( pFace != nullptr )
+        {
+            const auto readShownWeight = [pFace]()
+            {
+                const vector<FacialPose>& listExpression = pFace->getFacialRig().getExpressions();
+                return listExpression.empty() ? -1.0f : listExpression[0]._listTarget[0]._weight;
+            };
+            SW_EXPECT_TRUE( pFace->getFacialRigPath().empty() );
+            SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
+            AssetWriter writer;
+            SW_EXPECT_TRUE( model.saveDocument( writer ) );
+            model.syncPreview( pScene );
+            SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
+        }
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    (void)FileUtil::removeFile( domain.makeDiskPath( "own.facial.xml" ) );
+    (void)FileUtil::removeFile( domain.makeDiskPath( "head.prefab.xml" ) );
+}
+
+/**
+ * @brief [FacialEditModelTest] `_base` 로 물려받은 리그의 포즈를 고치면 그 차이가 원문에 쓰이고, 고치지 않은 포즈는 부모를 따르며, 부모에게서 온 포즈의 이름 칸은 감추는지 검증
+ * @details 포즈에 열쇠가 없으면 문서가 물려받은 목록의 원소를 짚지 못해 편집이 화면에만 남고 저장에서 빠졌다.
+ */
+SW_TEST_CASE( FacialEditModelTest, InheritedPoseEditReachesTheFile )
+{
+    using Internal = FacialEditModelTestInternal;
+    const test::EditorScratchDomain domain;
+    const string                    parentID = Internal::writeRig( domain, "parent.facial.xml", Internal::kRig );
+    string                          child    = "<FacialRig _base=\"";
+    child.append( parentID ).append( "\" />\n" );
+    const string childID = Internal::writeRig( domain, "child.facial.xml", child );
+
+    FacialEditModel model;
+    SW_REQUIRE_TRUE( model.loadDocument( childID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.isEditable() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );
+    SW_EXPECT_TRUE( model.getBaseID() == parentID );
+    SW_EXPECT_TRUE( model.findHiddenProperty().empty() ); // 고른 포즈가 없다
+    model.togglePose( 0 );
+    SW_EXPECT_TRUE( model.findHiddenProperty() == hashed_string( "_name" ) );
+    model.setTargetWeight( 0, 0.25f );
+    AssetWriter writer;
+    SW_REQUIRE_TRUE( model.saveDocument( writer ) );
+
+    const string saved = Internal::readDisk( domain, "child.facial.xml" );
+    SW_EXPECT_TRUE( StringUtil::contains( saved, "Happy", TextCase::Exact ) );
+    SW_EXPECT_FALSE( StringUtil::contains( saved, "jawOpen", TextCase::Exact ) ); // 고치지 않은 포즈는 적지 않는다
+    FacialRig rig;
+    SW_REQUIRE_TRUE( rig.loadFromDetachedText( saved, "saved child rig" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rig.getExpressions().size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rig.getExpressions()[0]._listTarget.size() );
+    SW_EXPECT_NEAR( 0.25f, rig.getExpressions()[0]._listTarget[0]._weight, 1e-6f );
+    SW_EXPECT_NEAR( 0.3f, rig.getExpressions()[0]._listTarget[1]._weight, 1e-6f );
+    SW_EXPECT_EQUAL( size_t{ 2 }, rig.getVisemes().size() );
+    (void)FileUtil::removeFile( domain.makeDiskPath( "child.facial.xml" ) );
+    (void)FileUtil::removeFile( domain.makeDiskPath( "parent.facial.xml" ) );
 }
 
 SW_TEST_FILE_END()

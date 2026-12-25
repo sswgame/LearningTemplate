@@ -1001,6 +1001,14 @@ namespace sw
         return StringUtilInternal::parseFiniteFloatToken( token, outValue );
     }
 
+    float64 StringUtil::toWrittenDouble( float32 value )
+    {
+        float64    widened = static_cast<float64>( value );
+        const bool bParsed = parseDouble( StringUtilInternal::numberToString( value ), widened );
+        SW_ASSERT( bParsed );
+        return widened;
+    }
+
     bool StringUtil::parseInt( string_view token, int32& outValue, int32 base )
     {
         return StringUtilInternal::parseSignedInteger<int32, uint32>( token, base, MathUtil::kMinInt32, MathUtil::kMaxInt32, outValue );

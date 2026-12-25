@@ -170,6 +170,19 @@ namespace sw::editor
         _status = SW_LOCKEY( "EdStatus", "Loaded" );
     }
 
+    const string& FacialEditModel::getBaseID() const
+    {
+        return _pDocument->getBaseID();
+    }
+
+    hashed_string FacialEditModel::findHiddenProperty() const
+    {
+        if ( _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
+            return {};
+        const FacialPoseRow& row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
+        return _pDocument->isInheritedItem( FacialEditModelInternal::getListName( row._kind ), row._listIndex ) ? hashed_string( FacialEditModelInternal::kPoseKey ) : hashed_string{};
+    }
+
     const FacialRig* FacialEditModel::findRig() const
     {
         return static_cast<const FacialRig*>( _pDocument->getInstance() );
@@ -355,6 +368,8 @@ namespace sw::editor
                 _status = SW_LOCTEXT( "EdFacial", "FaceNotAdded", "The facial animation component could not be added to the preview head" );
                 return;
             }
+            // 머리의 리그 경로를 비운다 — 리그의 주인은 열린 문서 하나다. 경로가 남으면 그 파일을 다시 읽을 때(저장 · 바깥 편집)마다 얼굴이 디스크의 리그로 바꾸고 건 표정을 0 으로 되돌린다.
+            pFace->setFacialRigPath( string_view{} );
             // 깜빡임 · 사카드는 끈다 — 고른 포즈의 값이 시간에 흔들리지 않게 한다.
             pFace->setAutoBlink( false );
             pFace->setSaccades( false );
@@ -547,7 +562,9 @@ namespace sw::editor
         _trackTime      = MathUtil::clamp( seconds, 0.0f, _track.getDuration().toSecondsFloat32() );
         _source         = FacialPreviewSource::Track;
         _bPreviewForced = SW_TRUE; // 음성을 말하던 얼굴이면 멈추고 이 시각의 자세를 건다
-        _track.sample( _trackTime, _listSampleWeight );
+        // 트랙의 끝 시각은 소리가 끝난 자리라 모두 0 이다. 재생 막대의 끝에서는 마지막 프레임의 입 모양을 보인다(마지막 프레임 뒤는 어차피 그 값이다).
+        const float32 lastFrameTime = static_cast<float32>( _track.getFrameCount() - 1 ) / _track._frameRate;
+        _track.sample( MathUtil::min( _trackTime, lastFrameTime ), _listSampleWeight );
         // 트랙의 첫 비즘은 무음이다 — 그 뒤에서 가장 큰 것을 고른다.
         _trackViseme       = 0;
         float32 bestWeight = 0.0f;

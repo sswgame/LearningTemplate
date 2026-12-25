@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -21,6 +22,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.h"
 #include "Editor/Panels/Animation/Model/ClipTrackEditModel.h"
 
@@ -124,23 +126,22 @@ namespace sw::editor
         void drawTracks();
         /** @brief 알림 더하기 · 빼기, 반복 덮어쓰기, 곡선 · 키 더하기 · 빼기 단추입니다. */
         void drawTrackToolbar();
-        /** @brief 고른 알림의 이름 · 시각 · 구간 길이 칸입니다. */
-        void drawSelectedNotify();
-        /** @brief 고른 곡선 키의 시각 · 값 칸입니다. */
-        void drawSelectedCurveKey();
+        /** @brief 알림 @p selected 의 이름 · 시각 · 구간 길이 칸입니다. 없는 번호면 그리지 않습니다. */
+        void drawSelectedNotify( int32 selected );
+        /** @brief 곡선 @p selectedCurve 의 키 @p selectedKey 의 시각 · 값 칸입니다. 없는 번호면 그리지 않습니다. */
+        void drawSelectedCurveKey( int32 selectedCurve, int32 selectedKey );
         /** @brief 트랙 편집 · 저장의 결과를 상태 줄에 반영합니다(거절한 까닭은 다음 성공한 편집이 지운다). */
         void reportTrackEdit( const expected<void>& result );
 
     private:
         AnimationClipPreviewViewModel _model;
-        ClipTrackEditModel            _tracks;               ///< 알림 · 커브 · 반복 덮어쓰기(원본의 곁 데이터)
-        EditorTimelineState           _trackTimeline;        ///< 트랙 시간축(`EditorTimeline`)의 키 끌기 · 입력 칸 상태. 고른 알림 · 키는 모델이 쥔다
-        string                        _trackError;           ///< 마지막으로 거절된 편집 · 저장의 까닭
-        string                        _newNotifyName;        ///< "Add Notify" 가 붙일 이름
-        string                        _newCurveName;         ///< "Add Curve" 가 붙일 이름
-        string                        _notifyNameDraft;      ///< 고른 알림의 이름 칸(입력을 마칠 때 모델에 넣는다)
-        int32                         _notifyNameDraftIndex; ///< `_notifyNameDraft` 가 따라가는 알림 번호
-        float32                       _trackTime;            ///< 트랙 시간축의 재생 머리(초). 몸이 재생 중이면 그 시각을 따른다
+        ClipTrackEditModel            _tracks;          ///< 알림 · 커브 · 반복 덮어쓰기(원본의 곁 데이터)
+        EditorTimelineState           _trackTimeline;   ///< 트랙 시간축(`EditorTimeline`)의 키 끌기 · 입력 칸 상태. 고른 알림 · 키는 모델이 쥔다
+        string                        _trackError;      ///< 마지막으로 거절된 편집 · 저장의 까닭
+        string                        _newNotifyName;   ///< "Add Notify" 가 붙일 이름
+        string                        _newCurveName;    ///< "Add Curve" 가 붙일 이름
+        EditorTextFieldDraft          _notifyNameDraft; ///< 고른 알림의 이름 칸 초안(`EditorWidgets::drawCommittedText`)
+        float32                       _trackTime;       ///< 트랙 시간축의 재생 머리(초). 몸이 재생 중이면 그 시각을 따른다
     };
 
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
@@ -370,7 +371,6 @@ namespace sw::editor
         , _newNotifyName{ "Notify" }
         , _newCurveName{ "Curve" }
         , _notifyNameDraft{}
-        , _notifyNameDraftIndex{ ClipTrackEditModel::kNoSelection }
         , _trackTime{ 0.0f }
     {
     }
@@ -449,7 +449,7 @@ namespace sw::editor
 
     void AnimationClipPreviewPanel::drawTracks()
     {
-        _tracks.update();
+        _tracks.update( getAssetWriter() );
         // 저장 뒤 다시 임포트한 클립은 내용 키가 바뀐 새 파일이다 — 그 파일이 이 창의 문서가 된다.
         const optional<string> importedClip = _tracks.takeImportedClipPath();
         if ( importedClip.has_value() )
@@ -467,6 +467,11 @@ namespace sw::editor
             _trackTime = bodyTime;
         _trackTime = MathUtil::clamp( _trackTime, 0.0f, _tracks.getClipLength().toSecondsFloat32() );
 
+        // 값 칸은 이 프레임이 시작할 때 고른 것을 그린다. 도구 줄 · 시간축에서 다른 알림을 누르면 고름은 바로 바뀌지만, 치던 칸은 이 프레임에 비활성이 되며 확정한다 —
+        // 새로 고른 것으로 그리면 앞 알림의 칸에 친 글이 새 알림에 들어간다.
+        const int32 shownNotify = _tracks.getSelectedNotify();
+        const int32 shownCurve  = _tracks.getSelectedCurve();
+        const int32 shownKey    = _tracks.getSelectedKey();
         drawTrackToolbar();
 
         EditorTimeline timeline;
@@ -488,8 +493,8 @@ namespace sw::editor
             seekPreviewTimeline( _trackTime );
         }
 
-        drawSelectedNotify();
-        drawSelectedCurveKey();
+        drawSelectedNotify( shownNotify );
+        drawSelectedCurveKey( shownCurve, shownKey );
     }
 
     void AnimationClipPreviewPanel::drawTrackToolbar()
@@ -571,35 +576,22 @@ namespace sw::editor
         EditorAutomationTags::record( "clip.removeCurve" );
     }
 
-    void AnimationClipPreviewPanel::drawSelectedNotify()
+    void AnimationClipPreviewPanel::drawSelectedNotify( int32 selected )
     {
-        const int32 selected = _tracks.getSelectedNotify();
-        if ( selected == ClipTrackEditModel::kNoSelection )
-        {
-            _notifyNameDraftIndex = ClipTrackEditModel::kNoSelection;
+        if ( VectorUtil::isValidIndex( _tracks.getContent()._listNotify, selected ) == false )
             return;
-        }
+        const ScopedEditorID       notifyID( selected ); // 알림마다 다른 칸이다 — ImGui 가 한 칸의 입력을 다음 알림으로 잇지 않는다
         const uint32               notifyIndex = static_cast<uint32>( selected );
         const AnimationNotifyEvent notify      = _tracks.getContent()._listNotify[notifyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
         const float32              clipLength  = _tracks.getClipLength().toSecondsFloat32();
         const float32              length      = notify._duration.toSecondsFloat32();
 
-        // 이름은 입력을 마칠 때 넣는다. 칸을 쥐지 않은 동안은 문서의 이름을 따라간다(다른 알림 고르기 · 되돌리기).
-        if ( _notifyNameDraftIndex != selected )
-        {
-            _notifyNameDraft      = notify._name.c_str();
-            _notifyNameDraftIndex = selected;
-        }
         EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EdClipTrack", "NotifyName", "Notify" ), SW_LOCTEXT( "EdClipTrack", "NotifyNameTip", "Name the notify table (.notifies.xml) maps to a handler" ) );
-        EditorChrome::setNextItemWidthColumns( kNameFieldColumns );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##ClipNotifyName" ), _notifyNameDraft );
-        const bool bNameCommitted = ImGui::IsItemDeactivatedAfterEdit();
-        const bool bNameActive    = ImGui::IsItemActive();
+        string     committedName;
+        const bool bNameCommitted = EditorWidgets::drawCommittedText( "##ClipNotifyName", _notifyNameDraft, notify._name.view(), committedName, EditorWidth::columns( kNameFieldColumns ) );
         EditorAutomationTags::record( "clip.selectedNotifyName" );
         if ( bNameCommitted )
-            reportTrackEdit( _tracks.setNotifyName( notifyIndex, hashed_string( _notifyNameDraft ) ) );
-        else if ( bNameActive == false )
-            _notifyNameDraft = notify._name.c_str();
+            reportTrackEdit( _tracks.setNotifyName( notifyIndex, hashed_string( committedName ) ) );
 
         float32 time = notify._time;
         EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EdClipTrack", "TimeSeconds", "Time (s)" ) );
@@ -617,12 +609,15 @@ namespace sw::editor
         EditorAutomationTags::record( "clip.notifyDuration" );
     }
 
-    void AnimationClipPreviewPanel::drawSelectedCurveKey()
+    void AnimationClipPreviewPanel::drawSelectedCurveKey( int32 selectedCurve, int32 selectedKey )
     {
-        const int32 selectedCurve = _tracks.getSelectedCurve();
-        const int32 selectedKey   = _tracks.getSelectedKey();
-        if ( selectedCurve == ClipTrackEditModel::kNoSelection || selectedKey == ClipTrackEditModel::kNoSelection )
+        const vector<AnimationClipCurve>& listCurve = _tracks.getContent()._listCurve;
+        if ( VectorUtil::isValidIndex( listCurve, selectedCurve ) == false )
             return;
+        if ( VectorUtil::isValidIndex( listCurve[static_cast<size_t>( selectedCurve )]._listKey, selectedKey ) == false )
+            return;
+        const ScopedEditorID        curveID( selectedCurve ); // 키마다 다른 칸이다(`drawSelectedNotify` 와 같은 까닭)
+        const ScopedEditorID        keyID( selectedKey );
         const uint32                curveIndex = static_cast<uint32>( selectedCurve );
         const uint32                keyIndex   = static_cast<uint32>( selectedKey );
         const AnimationClipCurveKey key        = _tracks.getContent()._listCurve[curveIndex]._listKey[keyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
@@ -729,10 +724,10 @@ namespace sw::editor
         if ( result == ToolAssetLoadResult::Loaded )
         {
             // 트랙은 클립이 나온 원본의 곁 데이터다 — 원본을 찾지 못해도 클립은 보인다(고칠 수 없을 뿐이다).
-            _tracks.openClip( path );
+            _tracks.openClip( getAssetWriter(), path );
             _trackError.clear();
-            _trackTime            = 0.0f;
-            _notifyNameDraftIndex = ClipTrackEditModel::kNoSelection;
+            _notifyNameDraft.reset();
+            _trackTime = 0.0f;
         }
         return result;
     }

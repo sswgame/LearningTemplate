@@ -68,28 +68,30 @@ namespace sw::editor
          * @brief 클립 @p clipPath(에셋 id)의 곁 데이터를 엽니다. 클립을 읽지 못했거나 원본 모델을 찾지 못하면 고칠 수 없는 채로 열리고 까닭은 상태 줄에 둔다.
          * @details 원본은 이 클립을 적은 애니메이션 셋(에디터 참조 색인)에서 임포트 원본 규칙(`AssetIdentityRules::findImportedSource`)으로 찾는다. 색인이 아직 훑는 중이면
          *          `update` 가 준비된 뒤 다시 찾는다. 같은 내용의 클립을 여러 모델이 나눠 쓰면 이름순 첫 모델을 고친다(다른 모델의 클립은 그 모델을 다시 임포트할 때 갈린다).
+         *          곁 데이터는 문서를 연 뒤 늦게 열릴 수 있어 읽기마다 저장할 쓰기 문(@p writer — 창의 것)을 받아 그 자리에서 디스크 기준을 뜬다(기준 없이 여는 길이 없다).
          */
-        void openClip( string_view clipPath );
+        void openClip( AssetWriter& writer, string_view clipPath );
         /**
          * @brief 원본 모델 @p sourcePath(디스크)의 곁 데이터에서 클립 @p clipName 을 엽니다(`openClip` 의 몸통, 테스트가 직접 부른다). 기록을 지우고 "저장된 상태" 로 맞춥니다.
          * @return 곁 데이터를 읽지 못하면 이유이고 열린 내용은 부르기 전 그대로입니다.
          */
-        [[nodiscard]] expected<void> openSource( const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
+        [[nodiscard]] expected<void> openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
         /** @brief 원본을 아직 찾지 못했으면 참조 색인이 바뀐 뒤 다시 찾습니다. 창이 그리기마다 부른다. */
-        void update();
+        void update( AssetWriter& writer );
         /**
          * @brief 곁 데이터 파일을 다시 쓰고 원본을 다시 임포트하게 합니다. 고칠 수 없거나 쓰지 못하면 쓰지 않고 이유를 돌려줍니다. 성공하면 "저장된 상태" 로 맞춥니다.
          * @details 이 클립의 줄만 바꾼다. 내용이 빈 클립(반복 · 알림 · 커브 모두 없음)은 줄을 적지 않는다. 클립 줄은 이름순이라 같은 내용은 같은 바이트다.
+         *          연 뒤 바깥에서 바뀌거나 새로 생긴 파일이면 한 번 거절하고, 다시 저장하면 쓴다.
          */
         [[nodiscard]] expected<void> save( AssetWriter& writer );
         /** @brief 저장이 쓸 곁 데이터 파일의 디스크 자리입니다. 고칠 수 없으면 빈 경로입니다. */
         [[nodiscard]] AbsolutePath getClipDataPath() const;
         /**
          * @brief 저장 뒤 다시 임포트가 끝나 이 클립 이름이 다른 파일을 가리키면 그 경로를 한 번 돌려줍니다(창이 그 문서를 연다). 아직이거나 그대로면 없음입니다.
-         * @details 임포트가 도는 동안은 셋을 읽지 않는다(옆 폴더를 다시 쓰는 중이다).
+         * @details 임포트가 도는 동안은 셋을 읽지 않는다(옆 폴더를 다시 쓰는 중이다). 저장 뒤 더 고친 편집이 있는 동안도 없음이다.
          */
         [[nodiscard]] optional<string> takeImportedClipPath();
-        /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있으면 오류입니다. */
+        /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
         [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
 
         // --- 조회 ----------------------------------------------------------------------------------------------------
@@ -146,7 +148,7 @@ namespace sw::editor
         /** @brief 열린 문서를 비웁니다(고칠 수 없는 상태). 기록도 지운다. */
         void close();
         /** @brief 클립 `_clipPath` 를 적은 애니메이션 셋에서 원본 모델을 찾아 엽니다. 색인이 준비되지 않았으면 false 이고 `update` 가 다시 부른다. */
-        [[nodiscard]] bool openFromReferenceIndex();
+        [[nodiscard]] bool openFromReferenceIndex( AssetWriter& writer );
         /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부릅니다(부르는 쪽이 검사를 마쳤다 — 늘 바뀐 것으로 본다). 이 .cpp 만 쓴다. */
         template <typename TMutate>
         void                         commitEdit( string_view label, TMutate&& mutate );
@@ -174,5 +176,6 @@ namespace sw::editor
         int32                                 _selectedKey;         ///< 고른 곡선의 고른 키(없으면 -1)
         uint8                                 _bResolvePending : 1; ///< 원본을 아직 찾지 못했다(색인이 바뀌면 다시 찾는다)
         uint8                                 _bAwaitingImport : 1; ///< 저장한 뒤 다시 임포트가 끝나기를 기다린다
+        uint8                                 _bNoDataFile     : 1; ///< 열 때 곁 데이터 파일이 없었다(그 뒤 생겼으면 저장이 한 번 거절한다)
     };
 } // namespace sw::editor

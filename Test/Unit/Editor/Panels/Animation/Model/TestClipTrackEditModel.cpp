@@ -4,6 +4,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
@@ -36,9 +37,10 @@ namespace
  */
 SW_TEST_CASE( ClipTrackEditModelTest, EveryEditIsOneUndoStep )
 {
+    AssetWriter        writer;
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
-    SW_REQUIRE_TRUE( model.openSource( makeSourcePath( "ClipTrackEditModelUndo" ), "walk", Duration::fromSeconds( 1 ) ).has_value() ); // 곁 데이터가 없는 원본은 빈 내용으로 열린다
+    SW_REQUIRE_TRUE( model.openSource( writer, makeSourcePath( "ClipTrackEditModelUndo" ), "walk", Duration::fromSeconds( 1 ) ).has_value() ); // 곁 데이터가 없는 원본은 빈 내용으로 열린다
     SW_EXPECT_TRUE( model.isEditable() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 
@@ -79,10 +81,11 @@ SW_TEST_CASE( ClipTrackEditModelTest, EveryEditIsOneUndoStep )
  */
 SW_TEST_CASE( ClipTrackEditModelTest, RejectedEditsLeaveNoStep )
 {
+    AssetWriter        writer;
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_EXPECT_FALSE( model.addNotify( hashed_string( "Step" ), 0.0f ).has_value() ); // 원본을 열지 않았다
-    SW_REQUIRE_TRUE( model.openSource( makeSourcePath( "ClipTrackEditModelReject" ), "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.openSource( writer, makeSourcePath( "ClipTrackEditModelReject" ), "walk", Duration::fromSeconds( 1 ) ).has_value() );
 
     SW_EXPECT_FALSE( model.addNotify( hashed_string{}, 0.5f ).has_value() ); // 빈 이름
     SW_EXPECT_FALSE( model.addNotify( hashed_string( "Late" ), 1.5f ).has_value() );
@@ -110,11 +113,12 @@ SW_TEST_CASE( ClipTrackEditModelTest, RejectedEditsLeaveNoStep )
  */
 SW_TEST_CASE( ClipTrackEditModelTest, DragIsOneUndoStep )
 {
+    AssetWriter        writer;
     CommandStack       stack{ kTestLimit };
     EditInteraction    interaction{ EditInteraction::Commit }; // 창의 읽기 함수 자리
     ClipTrackEditModel model{ stack, SW_DELEGATE_LAMBDA( ClipTrackEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    SW_REQUIRE_TRUE( model.openSource( makeSourcePath( "ClipTrackEditModelDrag" ), "walk", Duration::fromSeconds( 2 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.openSource( writer, makeSourcePath( "ClipTrackEditModelDrag" ), "walk", Duration::fromSeconds( 2 ) ).has_value() );
     SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Step" ), 0.25f ).has_value() );
     model.flushEdit();
     SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCommandCount() );
@@ -143,9 +147,10 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "loopMode": "Loop", "notifies": [ { "name": "FootL", "time": 0.2 } ] } } })" } ).has_value() );
 
+    AssetWriter        writer;
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
-    SW_REQUIRE_TRUE( model.openSource( sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
     SW_EXPECT_TRUE( model.getContent()._listNotify.empty() ); // 이 클립의 줄은 아직 없다
     SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Step" ), 0.27f ).has_value() );
     SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Swing" ), 0.5f ).has_value() );
@@ -154,7 +159,6 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( model.addCurve( hashed_string( "foot" ) ).has_value() );
     SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.5f, 0.0f ).has_value() );
     SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.0f, 1.0f ).has_value() ); // 앞 시각의 키는 시각순 자리에 든다
-    AssetWriter writer;
     SW_REQUIRE_TRUE( model.save( writer ).has_value() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 
@@ -190,7 +194,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, firstText ).has_value() );
     CommandStack       reopenedStack{ kTestLimit };
     ClipTrackEditModel reopened{ reopenedStack };
-    SW_REQUIRE_TRUE( reopened.openSource( sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
+    SW_REQUIRE_TRUE( reopened.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
     SW_EXPECT_EQUAL( size_t{ 2 }, reopened.getContent()._listNotify.size() );
     SW_REQUIRE_TRUE( reopened.save( writer ).has_value() );
     string secondText;
@@ -206,6 +210,129 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, mapExtra.size() );
     SW_EXPECT_TRUE( mapExtra.find( string( "run" ) ) != mapExtra.end() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/**
+ * @brief [ClipTrackEditModelTest] 곁 데이터를 연 뒤 바깥에서 바뀐 파일의 첫 저장이 거절되고 파일이 그대로이며, 다시 저장하면 쓰는지 검증
+ * @details 원본은 참조 색인을 기다려 문서보다 늦게 열린다. 패널이 문서를 열 때 뜨는 기준에는 이 파일이 없으므로 읽기 자신이 기준을 뜬다.
+ */
+SW_TEST_CASE( ClipTrackEditModelTest, FileChangedAfterOpeningRefusesTheFirstSave )
+{
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    constexpr string_view kOpened      = R"({ "clips": { "walk": { "notifies": [ { "name": "Step", "time": 0.2 } ] } } })";
+    constexpr string_view kOutside     = R"({ "clips": { "walk": { "notifies": [ { "name": "Step", "time": 0.2 }, { "name": "Outside", "time": 0.4 } ] } } })";
+    const AbsolutePath    sourcePath   = makeSourcePath( "ClipTrackEditModelOutside" );
+    const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOpened ).has_value() );
+
+    AssetWriter        writer;
+    CommandStack       stack{ kTestLimit };
+    ClipTrackEditModel model{ stack };
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOutside ).has_value() );
+    SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Mine" ), 0.6f ).has_value() );
+    SW_EXPECT_FALSE( model.save( writer ).has_value() );
+    SW_EXPECT_TRUE( model.isUnsaved() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
+    SW_EXPECT_TRUE( string_view{ text } == kOutside );
+    SW_EXPECT_TRUE( model.save( writer ).has_value() ); // 알고 다시 저장한다
+
+    // 같은 쓰기 문으로 다시 열면 지금 파일이 기준이다 — 옛 기준으로 거짓 거절하지 않는다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOutside ).has_value() );
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, model.getContent()._listNotify.size() );
+    SW_REQUIRE_TRUE( model.removeNotify( 0 ).has_value() );
+    SW_EXPECT_TRUE( model.save( writer ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/** @brief [ClipTrackEditModelTest] 곁 데이터가 없는 원본을 연 뒤 바깥에서 그 파일이 생기면 첫 저장이 거절되고, 다시 저장하면 쓰는지 검증 */
+SW_TEST_CASE( ClipTrackEditModelTest, FileCreatedAfterOpeningRefusesTheFirstSave )
+{
+    constexpr string_view kOutside     = R"({ "clips": { "walk": { "notifies": [ { "name": "Outside", "time": 0.4 } ] } } })";
+    const AbsolutePath    sourcePath   = makeSourcePath( "ClipTrackEditModelCreated" );
+    const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
+    AssetWriter           writer;
+    CommandStack          stack{ kTestLimit };
+    ClipTrackEditModel    model{ stack };
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Mine" ), 0.6f ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOutside ).has_value() );
+    SW_EXPECT_FALSE( model.save( writer ).has_value() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
+    SW_EXPECT_TRUE( string_view{ text } == kOutside );
+    SW_EXPECT_TRUE( model.save( writer ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/**
+ * @brief [ClipTrackEditModelTest] 저장이 시각을 반올림하지 않아 이웃한 두 키가 파일에서도 다른 시각이고, 임포터가 그 파일을 읽는지 검증
+ * @details 소수 여섯 자리로 줄이면 0.33333334 와 0.333333 이 같은 글이 되어 임포트의 순증가 검사가 지고 창도 파일을 다시 열지 못했다. 저장이 다시 적는 다른 클립의 줄도 같다.
+ */
+SW_TEST_CASE( ClipTrackEditModelTest, NearbyKeyTimesSurviveTheSave )
+{
+    const AbsolutePath sourcePath   = makeSourcePath( "ClipTrackEditModelNearby" );
+    const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "curves": { "foot": [ [ 0.5000001, 0 ], [ 0.5000002, 1 ] ] } } } })" } ).has_value() );
+
+    AssetWriter        writer;
+    CommandStack       stack{ kTestLimit };
+    ClipTrackEditModel model{ stack };
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.addCurve( hashed_string( "foot" ) ).has_value() );
+    SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.33333334f, 0.27f ).has_value() );
+    SW_REQUIRE_TRUE( model.save( writer ).has_value() );
+
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_EXPECT_FALSE( model.addCurveKey( 0, 0.33333334f, 1.0f ).has_value() ); // 다시 열어도 같은 시각이다
+    SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.333333f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( model.save( writer ).has_value() );
+
+    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
+    const auto itEdited = mapExtra.find( string( "walk" ) );
+    const auto itOther  = mapExtra.find( string( "run" ) );
+    SW_REQUIRE_TRUE( itEdited != mapExtra.end() && itOther != mapExtra.end() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itEdited->second._listCurve.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, itEdited->second._listCurve[0]._listKey.size() );
+    SW_EXPECT_TRUE( itEdited->second._listCurve[0]._listKey[0]._time == 0.333333f );
+    SW_EXPECT_TRUE( itEdited->second._listCurve[0]._listKey[1]._time == 0.33333334f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itOther->second._listCurve.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, itOther->second._listCurve[0]._listKey.size() );
+
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
+    SW_EXPECT_FALSE( StringUtil::contains( text, "0.2700", TextCase::Exact ) ); // 적은 값은 손으로 쓴 꼴 그대로다(0.27)
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/** @brief [ClipTrackEditModelTest] 대소문자만 다른 이름의 클립 둘은 한 파일에 적지 못하므로, 저장이 실패하고 앞 클립의 줄이 파일에 남는지 검증 */
+SW_TEST_CASE( ClipTrackEditModelTest, ClipNamesDifferingOnlyInCaseAreNotSaved )
+{
+    constexpr string_view kUpper       = R"({ "clips": { "Walk": { "loopMode": "Loop" } } })";
+    const AbsolutePath    sourcePath   = makeSourcePath( "ClipTrackEditModelCase" );
+    const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kUpper ).has_value() );
+
+    AssetWriter        writer;
+    CommandStack       stack{ kTestLimit };
+    ClipTrackEditModel model{ stack };
+    SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Step" ), 0.25f ).has_value() );
+    SW_EXPECT_FALSE( model.save( writer ).has_value() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
+    SW_EXPECT_TRUE( string_view{ text } == kUpper );
+
+    vector<ClipTrackEntry> listEntry( 2 );
+    listEntry[0]._name = "Run";
+    listEntry[1]._name = "Walk";
+    SW_EXPECT_TRUE( ClipTrackEditModel::makeClipDataText( listEntry ).has_value() );
+    listEntry[1]._name = "Run";
+    SW_EXPECT_FALSE( ClipTrackEditModel::makeClipDataText( listEntry ).has_value() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 얼굴 리그 창의 포즈 편집: 리그 사본(시험 머리의 리그 — 표정 둘 · 비즘 일곱)을 열고 시험 머리 프리팹을 미리보기 씬에 놓는다.
+  에디터 시나리오 — 얼굴 리그 창의 포즈 편집: 리그 사본(시험 머리의 리그 — 표정 둘 · 비즘 일곱)을 열고 그 리그의 경로를 가진 시험 머리 프리팹(사본)을 미리보기 씬에 놓는다.
   ① 표정 Happy 를 고르면 머리의 smile 모프가 1 이다(리그의 타깃 가중 1 × 미리보기 가중 1) ② 미리보기 가중 칸에 0.5 를 치면 모프가 0.5 이고 문서는 그대로다(저장하지 않는 값)
-  ③ 타깃 smile 의 가중 칸에 0.25 를 치면 모프가 0.125 이고 문서가 dirty 다. Ctrl+Z 하나로 0.5 로 돌아오고 Ctrl+Y 로 다시 0.125 다 ④ Ctrl+S 가 리그 파일에 0.25 를 쓴다
+  ③ 타깃 smile 의 가중 칸에 0.25 를 치면 모프가 0.125 이고 문서가 dirty 다. Ctrl+Z 하나로 0.5 로 돌아오고 Ctrl+Y 로 다시 0.125 다 ④ Ctrl+S 가 리그 파일에 0.25 를 쓰고, 저장한 리그를 다시 읽는 알림이 지나가도 모프가 0.125 그대로다
   ⑤ 저장 왕복: 그 글을 붙잡고(asset.snapshotScratch) 디스크에서 다시 읽어(panel.reloadDocument) 또 저장하면 같은 바이트다(틀은 save_round_trip_material 과 같다).
   실행: App -EnableEditor -scenario=dev/automation/engine/editor/facial_pose_edit.scenario.xml -unattended
 -->
@@ -18,7 +18,7 @@
 	<WaitUntil watch="Editor.FacialPoseCount" equals="9" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<EditorClick mark="facial.bodyField"/>
-	<EditorText value="dev/automation/engine/editor/facial_edit/head.prefab.xml"/>
+	<EditorText value="scratch/facialposeedit/rigged_head.prefab.xml"/>
 	<EditorWaitStable/>
 	<EditorClick mark="facial.spawn"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -59,6 +59,8 @@
 	<EditorKey key="Ctrl+S"/>
 	<WaitUntil watch="Editor.DirtyDocumentCount" equals="0" timeoutFrames="120"/>
 	<DevCommand line="asset.expectScratchContains scratch/facialposeedit/head.facial.xml 0.25"/>
+	<AdvanceSimulation frames="10"/> <!-- 저장 앞 값이 이미 0.125 라 기다리는 조건으로는 재지 못한다 — 알림이 지나간 뒤에 잰다 -->
+	<Expect watch="Editor.FacialPreviewMorphWeight" near="0.125" tolerance="0.001"/>
 	<EditorWaitStable/>
 	<!-- ⑤ 저장 왕복 -->
 	<DevCommand line="asset.snapshotScratch scratch/facialposeedit/head.facial.xml"/>

@@ -34,7 +34,7 @@ namespace sw::editor
      * @class FacialPanel
      * @brief 연 얼굴 리그의 포즈(표정 · 비즘)를 표에서 골라 타깃 가중치를 고치고, 미리보기 씬의 머리(프리팹 루트의 `SkeletalMeshComponent`)에 그 포즈나 비즘 트랙의 한 시각을 겁니다.
      * @details 리그는 메시를 모르므로 머리(프리팹)를 사람이 고른다 — 리그의 타깃 이름이 그 메시의 모프 타깃에 있어야 움직인다(없는 타깃은 얼굴 컴포넌트가 오류로 알린다).
-     *          머리에 `FacialAnimationComponent` 가 없으면 창이 붙이고, 있어도 리그는 열린 문서의 편집 중인 원문으로 바꾼다(저장하기 전에도 고친 값이 보인다).
+     *          머리에 `FacialAnimationComponent` 가 없으면 창이 붙이고, 있어도 그 리그 경로는 비우고 열린 문서의 편집 중인 원문으로 바꾼다(저장하기 전에도 고친 값이 보이고, 저장해도 디스크의 리그로 돌아가지 않는다).
      *          비즘 트랙(`*.visemes.xml`)은 음성 임포트의 산출물이라 고치지 않는다 — 음성 경로로 읽어, 재생 막대의 문지르기나 시각 칸으로 고른 시각의 입 모양을 본다.
      */
     class FacialPanel : public EditorPreviewPanel
@@ -275,6 +275,7 @@ namespace sw::editor
     {
         EditorItemEditorDesc desc{};
         desc._bEditable         = _model.isEditable();
+        desc._pBaseID           = _model.getBaseID().c_str();
         desc._pNotEditableText  = SW_LOCTEXT( "EdFacial", "NotEditable", "This facial rig cannot be edited - its file could not be opened as an edit copy" );
         desc._pSelectText       = SW_LOCTEXT( "EdFacial", "SelectPose", "Pick a pose in the table to edit its name and morph targets" );
         desc._pDuplicateTip     = SW_LOCTEXT( "EdFacial", "DuplicatePoseTip", "Copy the picked pose right after it - rename the copy to make a new pose" );
@@ -287,6 +288,7 @@ namespace sw::editor
         desc._target._pInstance = _model.editSelectedPose();
         desc._target._pType     = FacialEditModel::getPoseType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &FacialEditModel::commitPoseProperty, &_model );
+        desc._hiddenProperty    = _model.findHiddenProperty();
         switch ( _grid.drawItemEditor( desc ) )
         {
             case EditorItemEdit::Duplicate:
