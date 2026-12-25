@@ -302,8 +302,9 @@ namespace sw
         if ( command == Command::None && _replyState->hasPending() == false )
             return;
         // 온라인 요청 · 알림 · 디렉터(다른 오브젝트) 쓰기라 틱 뒤 게임 스레드에서 한다. 버튼을 눌렀거나 답이 왔을 때만 미룬다.
-        // 미룬 람다는 캡처를 받지 않으므로 누른 버튼은 멤버로 넘긴다.
-        _pendingCommand = static_cast<uint8>( command );
+        // 미룬 람다는 캡처를 받지 않으므로 누른 버튼은 멤버로 넘긴다. 답만 기다리는 틱이 아직 꺼내지 않은 버튼을 지우지 않는다.
+        if ( command != Command::None )
+            _pendingCommand = static_cast<uint8>( command );
         context.deferPostTickOnComponent( *this, []( HubIslandShareComponent& self, GameObjectManager& manager )
         { self.runPending( manager ); } );
     }
