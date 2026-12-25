@@ -5,8 +5,10 @@
 
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Environment/Fog/SmokeCloudSubsystem.h"
+#include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -171,6 +173,31 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     pTurret->stepOnce();
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     pPlayer->removeTag( TargetFilter::getHiddenTag() );
+    pTurret->stepOnce();
+    SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+}
+
+/** @brief [TurretTest] 다른 세계(영역 선포의 새 세계)로 간 대상은 사거리 안이어도 놓고, 돌아오면 다시 고른다 */
+SW_TEST_CASE( TurretTest, TargetInAnotherWorldIsDropped )
+{
+    GameObjectManager manager;
+    GameObject* const pTurretObject = manager.createGameObject( hashed_string( "Turret" ) );
+    GameObject* const pPlayer       = manager.createGameObject( hashed_string( "Player" ) );
+    (void)pTurretObject->addComponent<SceneComponent>();
+    pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pPlayer->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
+    manager.beginPlay();
+
+    pTurret->stepOnce();
+    SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+    SubLevelMemberComponent::assign( *pPlayer, "Domain_1" );
+    manager.mergePendingAdds();
+    pTurret->stepOnce();
+    SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
+    SW_EXPECT_FALSE( manager.getSubsystem<SceneLinkSubsystem>().areInSameWorld( *pTurretObject, *pPlayer ) );
+    SubLevelMemberComponent::assign( *pPlayer, "" );
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }

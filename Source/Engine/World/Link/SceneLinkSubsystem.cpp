@@ -184,10 +184,20 @@ namespace sw
 
     string SceneLinkSubsystem::findWorld( const GameObject& object ) const
     {
+        return string( findWorldName( object ) );
+    }
+
+    bool SceneLinkSubsystem::areInSameWorld( const GameObject& first, const GameObject& second ) const
+    {
+        return findWorldName( first ) == findWorldName( second );
+    }
+
+    string_view SceneLinkSubsystem::findWorldName( const GameObject& object ) const
+    {
         const SubLevelMemberComponent* const pMember = object.getComponent<SubLevelMemberComponent>();
         if ( pMember != nullptr )
             return pMember->getWorldName();
-        return string( _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() ) );
+        return _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() );
     }
 
     bool SceneLinkSubsystem::isHeld( string_view name ) const
