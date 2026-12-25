@@ -268,15 +268,15 @@ namespace sw
         return 0;
     }
 
-    bool PropertyInfo::isDeclaredRangeReadable() const
+    bool PropertyInfo::isDeclaredRangeReadable( const TypeRegistry& registry ) const
     {
         if ( _metadata->hasAllowedRange() == false )
             return true;
         if ( _bIsBitField == SW_TRUE || hasValueAccessor() )
             return false;
         if ( _bIsContainer == SW_FALSE )
-            return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) ) != 0;
-        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _container._elementTypeName ) ) != 0;
+            return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ) ) != 0;
+        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _container._elementTypeName, registry ) ) != 0;
     }
 
     bool PropertyInfo::readMaxCountLength( const ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const
@@ -311,7 +311,7 @@ namespace sw
         return false;
     }
 
-    bool PropertyInfo::isDeclaredMaxCountReadable() const
+    bool PropertyInfo::isDeclaredMaxCountReadable( const TypeRegistry& registry ) const
     {
         if ( _metadata->_maxCount == 0 )
             return true;
@@ -319,7 +319,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
             return _container._wrapper != nullptr;
-        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
+        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit )

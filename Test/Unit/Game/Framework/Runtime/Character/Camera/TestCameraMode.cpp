@@ -2,6 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
@@ -9,6 +11,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestCameraMode )
@@ -552,11 +555,11 @@ SW_TEST_CASE( CameraModeTest, LensFocalLengthFieldOfViewMustBeInTheCameraRange )
     const TypeInfo& type = *CameraLensDef::StaticType();
     CameraLensDef   lens;
     lens._focalLength = 24.0f;
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
     lens._focalLength = 900.0f; // 24 mm 센서에서 약 1.5 도 — 최소 5.7 도보다 좁다
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
     lens._sensorSize = float2{ 300.0f, 200.0f }; // 큰 센서면 같은 초점 길이도 범위 안이다
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 /**

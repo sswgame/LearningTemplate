@@ -74,7 +74,7 @@ namespace sw
                 if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, text, context, prop.findElementBinding() ) == false )
                     return false;
                 // 빈 이름의 철자(`none`)가 이름 목록에 조용히 빈 이름으로 들어가지 않게 한다(`XMLReadUtil::readAttribute` 의 이름 목록과 같은 판정).
-                return ReflectBuiltinInfo::findBuiltinIndex( prop._container._elementTypeName ) != ReflectBuiltinIndex::khashed_string ||
+                return ReflectBuiltinInfo::findBuiltinIndex( prop._container._elementTypeName, context.getTypeRegistry() ) != ReflectBuiltinIndex::khashed_string ||
                        static_cast<const hashed_string*>( pElement )->empty() == false;
             }
 
@@ -86,7 +86,7 @@ namespace sw
             {
                 const hashed_string&                     elementTypeName = prop._container._elementTypeName;
                 const TypeInfo* const                    pElementType    = ValueSerializer::findNestedObjectType( elementTypeName, prop.findElementBinding(), context );
-                const uint8                              componentCount  = pElementType == nullptr ? prop.getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( elementTypeName ) ) : uint8{ 0 };
+                const uint8                              componentCount  = pElementType == nullptr ? prop.getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( elementTypeName, context.getTypeRegistry() ) ) : uint8{ 0 };
                 void* const                              pContainer      = prop.getRawPointer( pInstance );
                 const size_t                             slotCount       = sequence.isFixedSize() ? sequence.getSize( pContainer ) : 0;
                 size_t                                   elementCount    = 0;
@@ -224,9 +224,9 @@ namespace sw
             }
 
             /** @brief 읽기 검사(`REFLECT( ReadValidate )`)를 돌려 문제를 원소 @p pElement 의 오류로 적습니다. 문제가 없으면 true 입니다. */
-            [[nodiscard]] static bool reportReadCheck( const TypeInfo& typeInfo, const void* pInstance, const utf8* pElement, ValidationContext& context )
+            [[nodiscard]] static bool reportReadCheck( const TypeInfo& typeInfo, const void* pInstance, const utf8* pElement, const SerializeContext& serializeContext, ValidationContext& context )
             {
-                const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
+                const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance, serializeContext.getTypeRegistry() );
                 for ( const ValidationIssue& issue : readCheck.getIssues() )
                 {
                     context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
@@ -249,7 +249,7 @@ namespace sw
                     vector<string> listRangeError;
                     PropertyConstraints::collectPropertyRangeErrors( *pTextField, ObjectAddress{ pStruct }, string(), listRangeError );
                     bRead = reportRangeErrors( listRangeError, typeInfo, node.getName(), context ) && bRead;
-                    bRead = reportReadCheck( typeInfo, pStruct, node.getName(), context ) && bRead;
+                    bRead = reportReadCheck( typeInfo, pStruct, node.getName(), serializeContext, context ) && bRead;
                 }
                 else
                 {
@@ -855,7 +855,7 @@ namespace sw
         bOk = Internal::reportRangeErrors( listRangeError, typeInfo, pElement, context ) && bOk;
 
         // 5) 읽기 검사(`REFLECT( ReadValidate )`)는 세 직렬화기의 읽기 끝처럼 여기서도 돈다. 행동 트리 동작 칸(`task="flag.set" flag="…"`)의 이름 대조가 이 길이다.
-        bOk = Internal::reportReadCheck( typeInfo, pInstance, pElement, context ) && bOk;
+        bOk = Internal::reportReadCheck( typeInfo, pInstance, pElement, serializeContext, context ) && bOk;
         if ( pOutWritten != nullptr )
             pOutWritten->_listWritten = std::move( listWritten );
         return bOk;
