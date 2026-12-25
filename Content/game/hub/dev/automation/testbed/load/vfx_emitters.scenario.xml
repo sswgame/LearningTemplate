@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 입자 방출기 {scale} 쌍(CPU · GPU 하나씩, 둘 다 정렬): 시뮬레이션 · 정렬 · 올리기 · 그리기 비용과 방출기를 만들고 지우는 비용을 잰다.
+  부하 시나리오 — 입자 방출기 {scale} 쌍(CPU · GPU 하나씩, 둘 다 정렬): 시뮬레이션 · 정렬 · 올리기 · 그리기 비용을 재고, 창 앞에서 방출기를 모두 한 번씩 지우고 만들어 오류와 남는 오브젝트를 본다.
   실행: ctest -L ^load$ -R testbed.load.vfx_emitters · App -scenario=dev/game/automation/testbed/load/vfx_emitters.scenario.xml -scenario-scale=128 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.vfx_emitters" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
@@ -10,13 +10,14 @@
 	<Load frames="900" scales="32,128" scope="GT.Scene.tick,GT.VFX.sortParticles,RT.VFX.Upload,RT.VFX.Simulate"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
-	<AdvanceSimulation frames="240" render="true"/> <!-- 퍼프 수명(3 초)을 지나 입자 수가 일정해지게 -->
-	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<!-- 갈아 끼우기는 창 앞에서 한 바퀴 넘게 한다. 창 안에서 하면 방출기 수명이 규모만큼의 프레임이라 규모마다 방출기당 입자 수가 달라져 증가율이 뜻을 잃는다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
 	<Variable name="gv_stressTestSpawnChurn" value="1"/>
-	<BeginLoadWindow/>
-	<AdvanceSimulation frames="960" render="true"/>
+	<AdvanceSimulation frames="160" render="true"/>
 	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
-	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="60"/>
+	<AdvanceSimulation frames="240" render="true"/> <!-- 퍼프 수명(3 초)을 지나 입자 수가 일정해지게 -->
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Expect watch="Scene.ObjectCount" atLeast="{scale}"/>
 </Scenario>

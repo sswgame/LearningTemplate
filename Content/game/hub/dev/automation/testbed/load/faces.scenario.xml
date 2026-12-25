@@ -5,6 +5,7 @@
 -->
 <Scenario name="game.testbed.load.faces" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestFaces" value="{scale}"/>
+	<Launch variable="gv_animationLODGrade" value="0"/> <!-- 규모가 크면 카메라가 물러난다. 등급을 고정해 개체마다 같은 일을 하게 한다 -->
 	<Load frames="900" scales="16,64" scope="GT.Animation.evaluate,RT.Deform.preparePool,GPU.MeshSkin"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="600"/>

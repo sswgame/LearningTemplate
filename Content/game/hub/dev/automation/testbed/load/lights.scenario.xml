@@ -11,6 +11,7 @@
 	<Load frames="900" scales="32,128" scope="RT.Packet.lights,GPU.ForwardOpaque"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*9}" timeoutFrames="600"/>
+	<Expect watch="Scene.ObjectCount" atLeast="1056"/> <!-- 큐브 1024 와 작은 규모의 라이트 32 -->
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*9}" timeoutFrames="60"/>

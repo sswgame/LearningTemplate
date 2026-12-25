@@ -5,11 +5,12 @@
 -->
 <Scenario name="game.testbed.load.rigs" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestRig" value="{scale}"/>
+	<Launch variable="gv_animationLODGrade" value="0"/> <!-- 규모가 크면 카메라가 물러난다. 등급을 고정해 개체마다 같은 일을 하게 한다 -->
 	<Load frames="900" scales="16,64" scope="GT.Animation.evaluate,GPU.MeshSkin"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="600"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*3}" timeoutFrames="600"/>
 	<AdvanceSimulation frames="60" render="true"/> <!-- 스프링 본이 자리 잡게 -->
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
-	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*3}" timeoutFrames="60"/>
 </Scenario>
