@@ -674,6 +674,16 @@ namespace sw
         return userIndex - 1 < _listUserMap.size() ? _listUserMap[userIndex - 1].get() : nullptr;
     }
 
+    bool InputSubsystem::isLocalUserConnected( uint32 userIndex ) const
+    {
+        if ( userIndex == 0 )
+            return true;
+        if ( userIndex >= _listUserDevices.size() || _listUserDevices[userIndex]._padIndex.has_value() == false )
+            return false;
+        const GamepadDevice* const pPad = getGamepad( *_listUserDevices[userIndex]._padIndex );
+        return pPad != nullptr && pPad->isConnected();
+    }
+
     void InputSubsystem::pairLocalUsers()
     {
         if ( _listUserDevices.empty() )
