@@ -1,47 +1,27 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/DetectToolchain.cmake
-# @brief setup 명령(Scripts/environment_setup/setup.py)을 실행하여 개발 환경을 탐색하고,
-# 생성된 build/Environment/ToolchainConfig.json으로부터 LLVM/vcpkg/SDK 경로를 CMake에 주입
+# @brief setup(Scripts/environment_setup/setup.py)이 찾은 LLVM/vcpkg/SDK 경로를 CMake 에 주입
 #
 # [동작 파이프라인]:
-# 1. Python 서브프로세스로 `setup` 을 실행하여 툴체인 및 패키지 매니저 경로를 자동 탐지/다운로드.
-# 2. `ToolchainConfig.json`의 키(llvm_path, vcpkg_root, windows_sdk_dir, manifest_tool_path, ninja_path 등)를 파싱.
+# 1. setup 은 configure 생성기와 같은 파이썬 프로세스에서 이미 돌았다(GenerateConfigConstants.cmake 의 run-generators) — 도구 경로를 찾아(없으면 받는다)
+#    build/Environment/ToolchainConfig.json 과 ToolchainVars.cmake 를 썼다. 실패하면 그 자리에서 구성이 선다(낡은 값으로 다른 컴파일러를 집지 않는다).
+# 2. ToolchainVars.cmake 의 `SW_TOOLCHAIN_*`(llvm_path, vcpkg_root, windows_sdk_dir, manifest_tool_path, ninja_path 등)를 읽는다.
 # 3. `CMAKE_TOOLCHAIN_FILE`, `CMAKE_C_COMPILER`, `CMAKE_CXX_COMPILER`, `CMAKE_AR` 등의 빌드 도구 변수를 강제 바인딩(FORCE).
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/HostPath.cmake") # sw_prepend_env_path
 
 # ------------------------------------------------------------------------------
-# 1) Python 헬퍼 로드 및 자동 부트스트랩 환경 변수 전달
-# ------------------------------------------------------------------------------
-include("${CMAKE_CURRENT_LIST_DIR}/PythonScript.cmake")
-
-if(SW_VCPKG_AUTO_BOOTSTRAP)
-	set(ENV{SW_VCPKG_AUTO_BOOTSTRAP} "1")
-endif()
-
-if(SW_LLVM_AUTO_BOOTSTRAP)
-	set(ENV{SW_LLVM_AUTO_BOOTSTRAP} "1")
-endif()
-
-# setup 실행 (설정 파일 변경 및 도구 경로 갱신을 항상 정확하게 반영).
-# 필수다 — 실패하면 아래가 낡은 ToolchainConfig.json 이나 빈 값으로 지나가 다른 컴파일러를 집는다.
-# 같은 프로세스가 아래 2) 의 ToolchainVars.cmake 도 쓴다(`--cmake-vars` — 파이썬을 한 번 덜 띄운다).
-set(SW_GENERATED_TOOLCHAIN_VARS "${SW_CONFIG_TABLE_DIR}/ToolchainVars.cmake")
-sw_run_scripts_command(
-	setup
-	ARGS --cmake-vars "${SW_GENERATED_TOOLCHAIN_VARS}"
-)
-
-# ------------------------------------------------------------------------------
-# 2) ToolchainConfig.json 파싱 및 project() 호출 전 빌드 환경 주입
+# 1) ToolchainVars.cmake 읽기 및 project() 호출 전 빌드 환경 주입
 # ------------------------------------------------------------------------------
 # ToolchainConfig.json 을 CMake 가 다시 파싱하지 않는다. 그 파일을 쓰는 쪽이 파이썬이니
 # 읽는 모양도 파이썬이 준다 — CMake 가 키마다 `string(JSON ... GET)` 블록을 두면 같은 키를 곳마다
 # 다른 철자(상수 · 리터럴)로 적게 된다.
-# 키는 Environment 가 늘 모두 쓴다. 값이 빈 것은 "이 호스트에 그 도구가 없다" 이다(리눅스의 Windows SDK 등) —
+# 키는 setup 이 늘 모두 쓴다. 값이 빈 것은 "이 호스트에 그 도구가 없다" 이다(리눅스의 Windows SDK 등) —
 # 그래서 아래는 `if(X AND EXISTS ...)` 로 묻는다. 파일 자체가 없으면 구성을 세운다.
-# 생성기는 `Scripts/generators/toolchain_cmake_variables.py`(위 1) 의 Environment 가 부른다).
+# 파일 이름은 run-generators 가 정한다(Scripts/generators/run_generators.py 의 TOOLCHAIN_VARS_FILE_NAME, 내용은 toolchain_cmake_variables.py).
+set(SW_GENERATED_TOOLCHAIN_VARS "${SW_CONFIG_TABLE_DIR}/ToolchainVars.cmake")
 include("${SW_GENERATED_TOOLCHAIN_VARS}")
 
 if(NOT SW_TOOLCHAIN_CONFIG_FOUND)

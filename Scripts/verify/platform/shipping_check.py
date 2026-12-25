@@ -17,7 +17,7 @@ Scripts/verify/platform/shipping_check.py
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
 
 `Ninja-Shipping-Client` 는 띄우지 않는다 — `Ninja-Shipping` 이 대상 종류를 비워 두면 정적 모듈 구성(배포는 늘 정적)은 Client 로 풀려
-(`cmake/Modules/Config/DerivedOptions.cmake` 의 SW_TARGET_TYPE), `SW_TARGET_TYPE=Client` 하나만 더한 그 프리셋은 같은 구성을 두 번 짓는다(병합 뒤 build 단계 29 분).
+(`cmake/Modules/Config/BuildOptions.cmake` 의 SW_TARGET_TYPE), `SW_TARGET_TYPE=Client` 하나만 더한 그 프리셋은 같은 구성을 두 번 짓는다(병합 뒤 build 단계 29 분).
 
 배포 `Bin` 에 허용 목록(`ALLOWED_SHIPPING_DLL_NAMES`) 밖의 `.dll` 이 있으면 실패다 — 배포는 실행 파일 하나에 정적으로 링크한다.
 

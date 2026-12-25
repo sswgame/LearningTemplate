@@ -2,6 +2,9 @@
 CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
 
 - `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
+- `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
+  프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
+- `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
 - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성만 좁게 묶는다.
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
 - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
@@ -110,6 +113,40 @@ class PlatformFolderTest(unittest.TestCase):
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Platform/Window/Web/WebWindow.cpp",
                           "Source/Engine/World/Scene/Scene.cpp"])
+
+
+def _target_platforms(cases: list[tuple[str, str, str]]) -> list[str]:
+    """`sw_get_target_platform` 이 (CMAKE_SYSTEM_NAME, triplet, 호스트)마다 찾은 `<이름>|<모듈 동적 적재>`. 표에 없는 것이 있으면 구성 실패(AssertionError)다."""
+    lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/TargetPlatform.cmake").as_posix()}")']
+    for index, (system_name, triplet, host_system_name) in enumerate(cases):
+        lines += [f'sw_get_target_platform("{system_name}" "{triplet}" "{host_system_name}" name loads_modules)', f'message(NOTICE "{index}=[${{name}}|${{loads_modules}}]")']
+    found = _run_cmake_script("\n".join(lines) + "\n")
+    return [found[str(index)] for index in range(len(cases))]
+
+
+class TargetPlatformTest(unittest.TestCase):
+    def test_before_project_the_triplet_decides_and_the_host_is_the_fallback(self) -> None:
+        # triplet 없는 첫 구성(호스트)과, 프리셋 · Vcpkg.cmake 가 고르는 triplet
+        cases = [("", "", "Windows"), ("", "", "Linux"), ("", "x64-windows", "Windows"), ("", "x64-windows-static-md", "Windows"), ("", "x64-linux-tsan", "Linux"),
+                 ("", "arm64-linux", "Linux"), ("", "arm64-android", "Windows"), ("", "wasm32-emscripten-pthread", "Windows")]
+        self.assertEqual(_target_platforms(cases), ["Windows|ON", "Linux|ON", "Windows|ON", "Windows|ON", "Linux|ON", "Linux|ON", "Android|OFF", "Web|OFF"])
+
+    def test_after_project_the_system_name_gives_the_same_row(self) -> None:
+        cases = [(system_name, "x64-windows", "Windows") for system_name in ("Windows", "Linux", "Android", "Emscripten")]   # 대상 이름이 있으면 triplet · 호스트를 보지 않는다
+        self.assertEqual(_target_platforms(cases), ["Windows|ON", "Linux|ON", "Android|OFF", "Web|OFF"])
+
+    def test_unknown_platform_stops_configure(self) -> None:
+        for case in (("Darwin", "", ""), ("", "arm64-osx", "Darwin"), ("", "", "Darwin"), ("", "windows", "Windows")):
+            with self.subTest(case=case), self.assertRaises(AssertionError):
+                _target_platforms([case])
+
+    def test_every_preset_triplet_and_module_manifest_platform_is_in_the_table(self) -> None:
+        from common.module_manifest import PLATFORM_NAMES
+        presets = json.loads((PROJECT_ROOT / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
+        triplets = sorted({preset["cacheVariables"]["VCPKG_TARGET_TRIPLET"] for preset in presets if "VCPKG_TARGET_TRIPLET" in preset.get("cacheVariables", {})})
+        self.assertTrue(triplets)
+        found = _target_platforms([("", triplet, "Windows") for triplet in triplets] + [("", "", host) for host in ("Windows", "Linux")])
+        self.assertEqual({row.split("|")[0] for row in found}, set(PLATFORM_NAMES))   # 표의 이름은 매니페스트 · 모듈 해석이 쓰는 플랫폼 낱말과 같다
 
 
 def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
@@ -314,6 +351,88 @@ class ShippingLinkCheckTest(unittest.TestCase):
     def test_dev_folder_targets_are_dev_kind(self) -> None:
         graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Hub/Dev/", []), "B": ("Source/Dev/Features/Housing/", [])}
         self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
+
+
+def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
+    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례)."""
+    lines = ["cmake_minimum_required(VERSION 3.24)",
+             f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
+             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)})',
+             "foreach(group IN LISTS unity_GROUPS)",
+             '\tstring(REPLACE ";" "|" members "${unity_MEMBERS_${group}}")',
+             '\tmessage(NOTICE "${group}=[${members}]")',
+             "endforeach()"]
+    return {name: members.split("|") for name, members in _run_cmake_script("\n".join(lines) + "\n").items()}
+
+
+def _make_per_source_unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
+    """소스마다 열쇠와 칸을 세는 기준 구현 — 목록 연산으로 바꾸기 전의 `sw_assign_unity_groups_internal` 과 같은 규칙이다."""
+    counts: dict[str, int] = {}
+    groups: dict[str, list[str]] = {}
+    for path in sorted(set(paths)):
+        if path.startswith(f"{binary_dir}/"):
+            key = "Generated"
+        else:
+            key = "".join(letter if letter.isalnum() else "_" for letter in "/".join(path[len(source_dir) + 1:].split("/")[:2]))
+        groups.setdefault(f"{key}_{counts.get(key, 0) // batch_size}", []).append(path)
+        counts[key] = counts.get(key, 0) + 1
+    return groups
+
+
+class UnityGroupTest(unittest.TestCase):
+    SOURCE = "D:/repo.with+dots"
+    BINARY = f"{SOURCE}/build/Ninja-Debug"
+
+    def test_groups_match_the_per_source_rule(self) -> None:
+        paths = [f"{self.SOURCE}/Source/Engine/World/File{index}.cpp" for index in (9, 3, 7, 1, 5, 2, 8)]
+        paths += [f"{self.SOURCE}/Source/Engine/Audio/Mixer.cpp", f"{self.SOURCE}/Source/Engine/World/File3.cpp"]   # 같은 소스가 두 번 와도 한 칸이다
+        paths += [f"{self.SOURCE}/Test/Unit/Engine/World/Test{index}.cpp" for index in range(4)]
+        paths += [f"{self.SOURCE}/Test/Framework/TestRunner.cpp", f"{self.SOURCE}/Source/Game/Framework/Runtime/Base/Rule.cpp"]
+        paths += [f"{self.BINARY}/Intermediate/Generated/Reflection/Engine/Engine/Bundle{index}.cpp" for index in range(4)]
+        groups = _unity_groups(self.SOURCE, self.BINARY, 3, paths)
+        self.assertEqual(groups, _make_per_source_unity_groups(self.SOURCE, self.BINARY, 3, paths))
+        self.assertEqual(sorted(groups), ["Generated_0", "Generated_1", "Source_Engine_0", "Source_Engine_1", "Source_Engine_2", "Source_Game_0", "Test_Framework_0",
+                                          "Test_Unit_0", "Test_Unit_1"])
+        # 묶음은 최상위 폴더를 넘지 않고, 꽉 찬 묶음은 BATCH_SIZE 개다
+        self.assertEqual(groups["Source_Engine_0"], [f"{self.SOURCE}/Source/Engine/Audio/Mixer.cpp", f"{self.SOURCE}/Source/Engine/World/File1.cpp",
+                                                     f"{self.SOURCE}/Source/Engine/World/File2.cpp"])
+        self.assertEqual([len(groups[name]) for name in ("Source_Engine_1", "Source_Engine_2", "Test_Unit_0", "Test_Unit_1", "Generated_1")], [3, 2, 3, 1, 1])
+
+    def test_paths_outside_the_tree_share_one_key_and_no_source_means_no_group(self) -> None:
+        outside = ["C:/vcpkg/buildtrees/a.cpp", f"{self.SOURCE}/Stray.cpp"]
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, outside), {"External_0": sorted(outside)})
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, []), {})
+
+
+class PathPrefixFilterTest(unittest.TestCase):
+    """`sw_remove_paths_under`(cmake/Modules/Config/CMakeUtility.cmake) — 에디터 View 의 빠짐 표(`[panelViewExempt]` · `[extensionViewExempt]`)가 이 함수로 가른다."""
+
+    BASE = "D:/repo.x/Source/Editor"
+    PREFIXES = ["Common/GUI/Panel", "Panels/Asset/AssetPanel.cpp", "Common/GUI", "Viewport/Gizmo", "Panels/Unused"]
+    NAMES = ["Panels/Asset/AssetPanel.cpp", "Common/GUI/Panel/EditorPanel.cpp", "Panels/Asset/AssetPanelView.cpp", "Common/GUI/EditorChrome.cpp",
+             "Common/GUIExtra/Other.cpp", "Viewport/GizmoDraw.cpp", "Viewport/Gizmo/Handle.cpp", "Panels/Level/LevelPanel.cpp"]
+
+    def test_paths_match_the_per_path_rule(self) -> None:
+        paths = [f"{self.BASE}/{name}" for name in self.NAMES]
+        lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(PROJECT_ROOT / "cmake/Modules/Config/CMakeUtility.cmake").as_posix()}")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "{";".join(self.PREFIXES)}" {" ".join(f"[[{path}]]" for path in paths)})',
+                 'string(REPLACE ";" "|" kept "${kept}")', 'string(REPLACE ";" "|" used "${used}")', 'message(NOTICE "kept=[${kept}]")', 'message(NOTICE "used=[${used}]")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "" [[{paths[0]}]])', 'message(NOTICE "no_table=[${kept}|${used}]")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "Panels")', 'message(NOTICE "no_path=[${kept}|${used}]")']
+        found = _run_cmake_script("\n".join(lines) + "\n")
+        # 경로마다 줄을 도는 기준 구현 — 마디 경계로 맞추고, 처음 맞는 줄 하나만 쓰인 것으로 센다
+        kept, used = [], []
+        for name in self.NAMES:
+            row = next((prefix for prefix in self.PREFIXES if f"{name}/".startswith(f"{prefix}/")), None)
+            if row is None:
+                kept.append(f"{self.BASE}/{name}")
+            elif row not in used:
+                used.append(row)
+        self.assertEqual(found["kept"].split("|"), kept)
+        self.assertEqual(sorted(found["used"].split("|")), sorted(used))
+        self.assertEqual(kept, [f"{self.BASE}/{name}" for name in ("Panels/Asset/AssetPanelView.cpp", "Common/GUIExtra/Other.cpp", "Viewport/GizmoDraw.cpp", "Panels/Level/LevelPanel.cpp")])
+        self.assertNotIn("Panels/Unused", used)   # 파일을 하나도 빼지 않은 줄 — 부르는 쪽이 낡은 줄로 멈춘다
+        self.assertEqual((found["no_table"], found["no_path"]), (f"{paths[0]}|", "|"))
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):
