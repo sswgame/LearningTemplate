@@ -97,8 +97,8 @@ namespace sw::editor
     SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommands::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
     SW_EDITOR_COMMAND( PlayKeepChanges, "play.keepChanges", &EditorPlayCommandsInternal::runKeepChanges, &EditorPlayCommandsInternal::canKeepChanges, SceneDuringPlay, nullptr );
     SW_EDITOR_COMMAND( PlayStandalone, "play.standalone", &EditorPlayCommandsInternal::runLaunchStandalone, nullptr, NoScene, nullptr );
-    SW_AUTOMATION_WATCH( editorStandaloneGameRunning, "Editor.StandaloneGameRunning", "1 while the game Play in New Window started last runs (fails before the first)",
-                         &EditorPlayCommandsInternal::tryGetStandaloneGameRunning, Simulation );
+    SW_AUTOMATION_WALL_WATCH( editorStandaloneGameRunning, "Editor.StandaloneGameRunning", "1 while the game Play in New Window started last runs (fails before the first)",
+                              &EditorPlayCommandsInternal::tryGetStandaloneGameRunning, nullptr, Simulation );
 
     void EditorPlayCommands::update()
     {

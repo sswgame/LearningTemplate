@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 볼륨 안개 창(Volumetric Fog): 볼륨 안개 무대(dev/editor/maps/fog/fog_volumetric.scene.xml)를 열면 창이 주 화면의 볼륨 상태를 "켜짐" 으로 보인다(Render.FogVolumeState = 6).
-  비교(왼쪽 반 볼륨 · 오른쪽 반 평범한 안개) · 산란 단면 · 투과율 단면을 차례로 켜 그림을 찍고(volumetricfog/*.png — 씬 뷰가 바뀌는지 눈으로 본다), 끝에서 보통 그림으로 돌린다.
+  비교(왼쪽 반 볼륨 · 오른쪽 반 평범한 안개) · 산란 단면 · 투과율 단면을 차례로 켜 그 보기(gv_fogDebugView)가 되었는지 보고 그림을 찍고(volumetricfog/*.png — 씬 뷰의 모습은 눈으로 본다), 끝에서 보통 그림으로 돌린다.
   "Select fog" 는 안개 오브젝트를 메인 씬 선택에 올린다 — 값은 인스펙터의 FogComponent 가 정본이다(이 창은 사본을 두지 않는다). 씬은 저장하지 않는다.
   고른 안개의 밀도를 인스펙터에서 0.03 → 0.2 로 바꾸면 씬 뷰가 짙어지고(두 장 비교), Ctrl+Z 하나로 돌아온다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/volumetric_fog.scenario.xml -unattended
@@ -21,18 +21,22 @@
 	<EditorWaitStable/>
 	<EditorClick mark="volumetricFog.view.Compare"/>
 	<EditorWaitStable/>
+	<Expect watch="GlobalVariable.Value" key="gv_fogDebugView" is="Compare"/>
 	<CaptureEditorUI file="volumetricfog/compare.png"/>
 	<EditorWaitStable/>
 	<EditorClick mark="volumetricFog.view.Scattering"/>
 	<EditorWaitStable/>
+	<Expect watch="GlobalVariable.Value" key="gv_fogDebugView" is="Scattering"/>
 	<CaptureEditorUI file="volumetricfog/scattering.png"/>
 	<EditorWaitStable/>
 	<EditorClick mark="volumetricFog.view.Transmittance"/>
 	<EditorWaitStable/>
+	<Expect watch="GlobalVariable.Value" key="gv_fogDebugView" is="Transmittance"/>
 	<CaptureEditorUI file="volumetricfog/transmittance.png"/>
 	<EditorWaitStable/>
 	<EditorClick mark="volumetricFog.view.None"/>
 	<EditorWaitStable/>
+	<Expect watch="GlobalVariable.Value" key="gv_fogDebugView" is="None"/>
 	<EditorClick mark="volumetricFog.selectFog"/>
 	<WaitUntil watch="Editor.SelectionCount" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
