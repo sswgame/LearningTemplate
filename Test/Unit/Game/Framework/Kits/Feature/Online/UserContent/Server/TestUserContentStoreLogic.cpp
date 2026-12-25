@@ -183,8 +183,10 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
 
     string upperHex = contentKey;
     upperHex[upperHex.size() - 1] = 'A'; // 같은 수를 달리 적은 글이 다른 키로 읽히지 않는다
+    string trailingSlash = contentKey;
+    trailingSlash.append( "/" );
     const string arrBroken[] = { "", "voxel_island", "../usercontent_item/x", "voxel island/0000018bcfe56800/0000000000000001", "VOXEL/0000018bcfe56800/0000000000000001",
-                                 "voxel_island/18bcfe56800/1", upperHex, contentKey + "/", string( 200, 'a' ) };
+                                 "voxel_island/18bcfe56800/1", upperHex, trailingSlash, string( 200, 'a' ) };
     for ( const string& broken : arrBroken )
     {
         UserContentDownloadReply fetched;

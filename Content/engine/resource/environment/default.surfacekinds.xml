@@ -11,17 +11,22 @@
 	  _footprint  (발걸음만) 표면 변형 층(SurfaceDeformSubsystem)에 찍는 도장 — 지면 머티리얼(surface_deform.hlsl · terrain.hlsl)이 꺼져 보이고 _fillSpeed 로 메워진다(눈은 깊고 느리게, 모래는 얕고 빠르게).
 	              높이장 · 충돌은 고치지 않는다. 비가 오면 꺼진 자리에 물이 고인다(셰이더 — 깊이 × 젖음).
 	  _feetWetness (발걸음만) 발을 적시는 정도 — 물 · 젖은 진흙을 밟은 발은 그 뒤 _wetFeetSteps 걸음 동안 마른 땅에 젖은 자국(크기 _wetPrintSize, _wetPrintDrySpeed 로 마름)을 남긴다.
+	  _ripple     (발걸음 · 탄 맞음 · 충돌만) 수면을 누르는 물결 — 반지름 _radius 의 안쪽 절반이 _depth 만큼 꺼지고 바깥 절반이 솟아, 그 자국이 변형 층의 물결 채널에서 고리로 퍼진다.
+	              물 머티리얼(water.hlsl)이 그 기울기로 노멀을 흔든다(반사 · 굴절이 일렁인다). 물의 높이 · 부력은 고치지 않는다.
 	  _decal      (탄 맞음 · 충돌만) 면에 세우는 데칼 프리팹, _decalSize 는 한 변. 상한 · 깊이는 EngineConfig _rigidBodyReaction.
 	  Impact · Slide · Roll 은 강체 접촉에서 난다(SurfaceReactionSubsystem — 문턱 · 반복 억제 · 반복 소리 상한도 _rigidBodyReaction). 끌림 · 구름은 강체의 _bNotifyContactStay 를 켠 몸만 내고,
 	              소리 이벤트는 반복이며 파라미터 _speedParameter(접촉 속도 m/s)가 음량 · 음높이를 움직인다.
+	              물 종류의 Impact 는 강체가 _waterEntryMinSpeed 이상으로 떨어져 수면에 든 순간에 난다(물은 바디가 없어 접촉이 아니라 입수를 본다).
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/layers/shooter_3d/surface_reactions).
 	땅의 젖음은 지면 머티리얼이 젖는 바로 그 값이다 — 파라미터 묶음 _wetnessCollection 의 _wetnessParameter x(날씨 Weather.x)와 지형 레이어의 늘 젖음 중 큰 쪽.
 	변형 층은 카메라 앞 _deformExtent m 정사각 창을 _deformResolution 칸(640 / 20 m = 3 cm)으로 나누고 _deformDepthRange m 까지 담는다.
 	창을 벗어난 자국은 _deformStoreByteCount 바이트까지 보관했다가 창이 돌아오면 그동안 메워진 만큼을 빼고 되살린다(넘치면 오래된 타일부터 버림).
+	물결은 _rippleSpeed m/s 로 퍼지고 _rippleDamping(1/초 — 고리 높이가 2 / 값 초마다 1/e)으로 잦아든다. 속도 0 은 물결을 끈다. 칸 크기가 풀 수 없는 속도는 읽기 오류다.
 	_zoneProfile 은 그 표면에 디딘 · 닿은 · 잠긴 것에 거는 지역 프로필(*.zone.xml)이다. 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 얹는다(Hub: game/layers/hub/zones) —
 	프로필이 그 게임의 이펙트를 부르기 때문이다. Lava · Sea 는 액체(WaterBodyComponent _surfaceKind)가 내는 종류, Thorns 는 물리 재질이다.
 -->
 <SurfaceKindCatalog _waterKind="Water" _deformResolution="640" _deformExtent="20" _deformDepthRange="0.15" _deformStoreByteCount="2097152"
+                  _rippleSpeed="0.8" _rippleDamping="1.2"
                   _wetnessCollection="guid:d4a6dcfaefbfafcfd96263788f8a8e54" _wetnessParameter="Weather" _wetThreshold="0.5"
                   _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
 	<_listKind>
@@ -131,16 +136,36 @@
 				<!-- 비스듬하고 빠르면 물수제비, 아니면 물에 잠겨 저항 · 부력을 받는다 -->
 				<SurfaceReactionDef _name="skip" _event="ProjectileHit" _result="Bounce" _minAngle="70" _minSpeed="8" _speedScale="0.7" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
 					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+					<_ripple _depth="0.02" _radius="0.2" />
 				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="sink" _event="ProjectileHit" _result="Sink" _speedScale="0.5" _fluidDrag="2" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
 					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+					<_ripple _depth="0.03" _radius="0.25" />
 				</SurfaceReactionDef>
-				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1" />
+				<!-- 태그 없는 탄은 수면을 지나가며 튀김과 고리만 남긴다(결과 Default) -->
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.02" _radius="0.2" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="splash" _event="Impact" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.06" _radius="0.4" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1">
+					<_ripple _depth="0.04" _radius="0.3" />
+				</SurfaceReactionDef>
 			</_listReaction>
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Sea" _rollingResistance="0.3" _gripScale="0.4" _moveScale="0.6">
 			<_listReaction>
-				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1" />
+				<!-- 태그 없는 탄은 수면을 지나가며 튀김과 고리만 남긴다(결과 Default) -->
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.02" _radius="0.2" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="splash" _event="Impact" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.06" _radius="0.4" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1">
+					<_ripple _depth="0.04" _radius="0.3" />
+				</SurfaceReactionDef>
 			</_listReaction>
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Lava" _rollingResistance="0.2" _gripScale="0.5" _moveScale="0.5" />

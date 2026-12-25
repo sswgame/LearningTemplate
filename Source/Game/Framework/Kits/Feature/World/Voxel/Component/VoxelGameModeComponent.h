@@ -21,6 +21,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -43,7 +44,6 @@
 
 namespace sw
 {
-    struct AbsolutePosition;
     class GameObjectManager;
     struct LocalStoreCompletion;
     struct VoxelBlockDef;

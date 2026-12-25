@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentService.h"
