@@ -6,6 +6,7 @@
 		<EditorPanelTitles _title="Ability Debugger" _label="Ability Debugger" _icon="Bug" />
 		<EditorPanelTitles _title="Animation Graph" _label="Animation Graph" _icon="AnimationGraph" />
 		<EditorPanelTitles _title="Animation Rewind" _label="Animation Rewind" _icon="History" />
+		<EditorPanelTitles _title="Area Graph Editor" _label="Area Graph Editor" _icon="Map" />
 		<EditorPanelTitles _title="Audio Events" _label="Audio Events" _icon="Audio" />
 		<EditorPanelTitles _title="Audio Graph" _label="Audio Graph" _icon="AudioEmitter" />
 		<EditorPanelTitles _title="Audio Mixer" _label="Audio Mixer" _icon="Faders" />

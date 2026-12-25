@@ -23,6 +23,14 @@ namespace sw
 
 namespace sw::editor
 {
+    /** @brief 원소 하나의 속성을 적거나 빼는 고침입니다(`CatalogDomainEditModel::editElements`). */
+    struct CatalogElementAttribute
+    {
+        int32            _element{ 0 };
+        string           _name{};
+        optional<string> _value{}; ///< 비어 있으면 속성을 뺀다(로더가 기본값으로 읽는다)
+    };
+
     /**
      * @class CatalogDomainEditModel
      * @brief 파일 머리말 참고.
@@ -88,6 +96,11 @@ namespace sw::editor
         [[nodiscard]] bool commitEdit( const expected<string>& edited );
         /** @brief 원소 @p element 의 속성 @p listAttribute 를 차례로 고칩니다(없는 속성은 더한다). 한 번이 되돌리기 한 단계입니다. */
         [[nodiscard]] bool setAttributes( int32 element, const vector<CatalogXMLNewAttribute>& listAttribute );
+        /**
+         * @brief 여러 원소의 속성을 고치고 원소 @p listRemovedElement 를 자식째 뺍니다. 모두가 되돌리기 한 단계입니다.
+         * @details 항목을 뺄 때 그것을 가리키던 다른 원소까지 함께 고친다(방과 그 방에 닿은 연결, 스킬과 그것을 요구하던 스킬). 번호는 모두 고치기 전 문서의 것이다.
+         */
+        [[nodiscard]] bool editElements( const vector<CatalogElementAttribute>& listAttribute, vector<int32> listRemovedElement );
         /** @brief 원소 @p element 의 속성 @p name 을 뺍니다(로더가 기본값으로 읽는다). */
         [[nodiscard]] bool removeAttribute( int32 element, string_view name );
         /** @brief @p parent 의 마지막 자식으로 `<name …/>` 를 더합니다. */

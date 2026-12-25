@@ -66,6 +66,24 @@
 		<entry key="EdAbilityDebug.SectionEffects" text="有効なエフェクト" sourceHash="6991d93fa865e70d" />
 		<entry key="EdAbilityDebug.SectionLog" text="最近のエフェクト" sourceHash="562c325175e2853c" />
 		<entry key="EdAbilityDebug.SectionTags" text="所有タグ" sourceHash="35d4aac5d07d7ce3" />
+		<entry key="EdAreaGraph.AddArea" text="部屋を追加" sourceHash="d06e95e0d589becd" />
+		<entry key="EdAreaGraph.LinkTo" text="つなぐ..." sourceHash="b6b5d5af564a1c24" />
+		<entry key="EdAreaGraph.LinkToHint"
+		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。"
+		       sourceHash="6ca3a6722157de32" />
+		<entry key="EdAreaGraph.Links" text="つながり" sourceHash="7859e0b546108aae" />
+		<entry key="EdAreaGraph.NoFileHint"
+		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。"
+		       sourceHash="c1e207b8f25f3e71" />
+		<entry key="EdAreaGraph.NoLinkHint"
+		       text="この部屋につながりはありません。"
+		       sourceHash="9ff6710635c1a65a" />
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       text="二つの部屋が辺を共有していないため、このつながりは歩いて通れません。"
+		       sourceHash="f73482e7a527f9f8" />
+		<entry key="EdAreaGraph.PickAreaHint"
+		       text="マップの部屋をクリックすると編集できます。"
+		       sourceHash="c9c15bb1333ffb8f" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
 		<entry key="EdMoveCatalog.Active" text="持続" sourceHash="a45a194b58837e4f" />

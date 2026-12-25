@@ -198,6 +198,7 @@
 		<entry source="Apply to Outer Prefab" text="바깥 프리팹에 적용" />
 		<entry source="Apply to Prefab" text="프리팹에 적용" />
 		<entry source="Apply to Selection" text="선택에 적용" />
+		<entry source="Area Graph Editor" text="지역 그래프 편집기" />
 		<entry source="Arrange windows" text="창 배치" />
 		<entry source="Ask both slots (a server read over a debug channel, or a session client) for their current per-object hashes and list the objects that differ (pause the server near the divergent tick first; the two answers must carry the same tick)"
 		       text="두 칸(디버그 채널로 읽은 서버, 또는 세션 클라이언트)에 지금의 오브젝트별 해시를 물어 다른 오브젝트를 나열합니다(어긋난 틱 가까이에서 서버를 먼저 멈춥니다. 두 답은 같은 틱이어야 합니다)" />

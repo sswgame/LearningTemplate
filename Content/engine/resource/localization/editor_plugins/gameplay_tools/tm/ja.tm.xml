@@ -12,6 +12,7 @@
 		<entry source="Active Effects" text="有効なエフェクト" />
 		<entry source="Activity" text="行動" />
 		<entry source="Add ability" text="アビリティを追加" />
+		<entry source="Add area" text="部屋を追加" />
 		<entry source="Add block" text="ブロックを追加" />
 		<entry source="Add effect" text="エフェクトを追加" />
 		<entry source="Add hitbox" text="ヒットボックスを追加" />
@@ -30,6 +31,10 @@
 		<entry source="Click a block on the timeline to edit it."
 		       text="タイムラインのブロックをクリックすると編集できます。" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
+		<entry source="Click an area on the map to edit it."
+		       text="マップの部屋をクリックすると編集できます。" />
+		<entry source="Click the other area on the map or in the list. Click this area to cancel."
+		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
 		<entry source="Could not read ''{path}''" text="''{path}'' を読み込めませんでした" />
@@ -64,6 +69,8 @@
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。" />
 		<entry source="Invert" text="反転" />
+		<entry source="Link to..." text="つなぐ..." />
+		<entry source="Links" text="つながり" />
 		<entry source="Links cannot be deleted - delete the node or link it to another parent"
 		       text="リンクは削除できません — ノードを削除するか、別の親につないでください" />
 		<entry source="Live: {liveRunnerName}" text="実行中: {liveRunnerName}" />
@@ -75,6 +82,7 @@
 		<entry source="No effect applied, rejected or removed yet."
 		       text="適用・拒否・削除されたエフェクトはまだありません。" />
 		<entry source="No entry uses this one." text="この項目を使う項目はありません。" />
+		<entry source="No link touches this area." text="この部屋につながりはありません。" />
 		<entry source="No plan for today" text="今日の予定はありません" />
 		<entry source="No schedule system is running. Start play with NPCs that have schedules."
 		       text="スケジュールシステムが動いていません。スケジュールを持つ NPC でプレイを始めてください。" />
@@ -89,6 +97,8 @@
 		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
 		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
 		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
+		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
+		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
 		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
 		<entry source="Owned Tags" text="所有タグ" />
@@ -158,6 +168,8 @@
 		       text="ランタイムローダーが保存したファイルを読み込めませんでした。理由はログを確認してください。" />
 		<entry source="The runtime loader reads the saved file."
 		       text="ランタイムローダーが保存したファイルを読み込みます。" />
+		<entry source="These two areas do not share an edge, so nobody can walk through this link."
+		       text="二つの部屋が辺を共有していないため、このつながりは歩いて通れません。" />
 		<entry source="This file could not be opened: {statusText}"
 		       text="このファイルを開けません: {statusText}" />
 		<entry source="This file has no place." text="このファイルには場所がありません。" />

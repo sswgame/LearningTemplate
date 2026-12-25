@@ -27,6 +27,7 @@
 		<entry key="Apply a .preset.xml to the selected component"
 		       text="선택한 컴포넌트에 .preset.xml 을 적용합니다"
 		       sourceHash="0894cec56c416daa" />
+		<entry key="Area Graph Editor" text="지역 그래프 편집기" sourceHash="1875794763a935b9" />
 		<entry key="Audio Events" text="오디오 이벤트" sourceHash="029182e461f73c8e" />
 		<entry key="Audio Graph" text="오디오 그래프" sourceHash="55bdde920020e1e9" />
 		<entry key="Audio Mixer" text="오디오 믹서" sourceHash="41855769680e93a8" />

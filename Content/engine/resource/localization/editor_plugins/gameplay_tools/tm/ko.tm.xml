@@ -12,6 +12,7 @@
 		<entry source="Active Effects" text="걸린 이펙트" />
 		<entry source="Activity" text="행동" />
 		<entry source="Add ability" text="어빌리티 더하기" />
+		<entry source="Add area" text="방 더하기" />
 		<entry source="Add block" text="칸 더하기" />
 		<entry source="Add effect" text="이펙트 더하기" />
 		<entry source="Add hitbox" text="히트박스 더하기" />
@@ -30,6 +31,9 @@
 		<entry source="Click a block on the timeline to edit it."
 		       text="시간축에서 칸을 누르면 고칠 수 있습니다." />
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
+		<entry source="Click an area on the map to edit it." text="지도에서 방을 누르면 고칠 수 있습니다." />
+		<entry source="Click the other area on the map or in the list. Click this area to cancel."
+		       text="지도나 목록에서 이을 방을 누르세요. 이 방을 다시 누르면 그만둡니다." />
 		<entry source="Connect" text="연결" />
 		<entry source="Cooldown" text="쿨다운" />
 		<entry source="Could not read ''{path}''" text="''{path}'' 를 읽지 못했습니다" />
@@ -64,6 +68,8 @@
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="부모 항목에서 물려받은 값입니다. 고르면 이 항목에 적습니다." />
 		<entry source="Invert" text="반전" />
+		<entry source="Link to..." text="잇기..." />
+		<entry source="Links" text="연결" />
 		<entry source="Links cannot be deleted - delete the node or link it to another parent"
 		       text="링크는 지울 수 없습니다 — 노드를 지우거나 다른 부모에 이으세요" />
 		<entry source="Live: {liveRunnerName}" text="실행 중: {liveRunnerName}" />
@@ -75,6 +81,7 @@
 		<entry source="No effect applied, rejected or removed yet."
 		       text="아직 적용 · 거부 · 제거된 이펙트가 없습니다." />
 		<entry source="No entry uses this one." text="이 항목을 쓰는 곳이 없습니다." />
+		<entry source="No link touches this area." text="이 방에 닿은 연결이 없습니다." />
 		<entry source="No plan for today" text="오늘 계획이 없습니다" />
 		<entry source="No schedule system is running. Start play with NPCs that have schedules."
 		       text="실행 중인 일정 시스템이 없습니다. 일정을 가진 NPC 가 있는 상태로 플레이를 시작하세요." />
@@ -89,6 +96,8 @@
 		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다." />
 		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
 		       text="Open... 으로 일정 카탈로그(*.schedules.xml)를 열면 하루 칸과 장소를 고칠 수 있습니다." />
+		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
+		       text="Open... 으로 지역 그래프(*.areas.xml)를 열면 방과 문을 놓을 수 있습니다." />
 		<entry source="Opened {path}" text="{path} 를 열었습니다" />
 		<entry source="Override zone parameter" text="지역 매개변수 덮어쓰기" />
 		<entry source="Owned Tags" text="소유 태그" />
@@ -157,6 +166,8 @@
 		       text="런타임 로더가 저장한 파일을 읽지 못했습니다. 이유는 로그를 보세요." />
 		<entry source="The runtime loader reads the saved file."
 		       text="런타임 로더가 저장한 파일을 읽습니다." />
+		<entry source="These two areas do not share an edge, so nobody can walk through this link."
+		       text="두 방이 변을 맞대지 않아 이 연결로 걸어서 지날 수 없습니다." />
 		<entry source="This file could not be opened: {statusText}" text="이 파일을 열 수 없습니다: {statusText}" />
 		<entry source="This file has no place." text="이 파일에는 장소가 없습니다." />
 		<entry source="This move has no hitbox. Add one to give it a hit area."

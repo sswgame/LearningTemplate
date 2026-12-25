@@ -224,6 +224,49 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdAreaGraph.AddArea" source="Add area">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkTo" source="Link to...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkToHint"
+		       source="Click the other area on the map or in the list. Click this area to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.Links" source="Links">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoFileHint"
+		       source="Open an area graph (*.areas.xml) with Open... to place its areas and doors.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoLinkHint" source="No link touches this area.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       source="These two areas do not share an edge, so nobody can walk through this link.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.PickAreaHint" source="Click an area on the map to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdButton.ZoneRevert" source="Revert">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>

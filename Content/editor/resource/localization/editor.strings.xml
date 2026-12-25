@@ -81,6 +81,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Area Graph Editor" source="Area Graph Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Audio Events" source="Audio Events" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
