@@ -157,8 +157,11 @@ namespace sw::editor
         /**
          * @brief 환경 하늘을 프리팹 @p prefabPath(HDRI 하늘 — `SkyComponent` 를 뿌리에 든 프리팹)로 바꿉니다. 빈 경로면 기본 그러데이션 하늘입니다.
          * @details 언리얼 `FAdvancedPreviewScene` 의 환경 큐브맵 고르기 자리다. 새 하늘을 만든 뒤 옛 것을 지운다 — 만들지 못하면 옛 하늘이 남고 false 다(오류는 여기서 남긴다). 환경 하늘이 없으면 false 다.
+         *          고른 하늘은 `shutdown` 뒤에도 남아 다시 연 씬이 같은 하늘로 선다.
          */
         [[nodiscard]] bool setSkyPrefab( string_view prefabPath );
+        /** @brief 고른 하늘 프리팹의 경로입니다. 기본 그러데이션 하늘이면 비어 있습니다. */
+        const string& getSkyPrefab() const { return _skyPrefab; }
         /** @brief 이 씬을 다 읽었고 지난 프레임의 그림에 빠진 것이 없으면 true 입니다(`CaptureReadiness` — 주 화면 캡처와 같은 판정). 씬을 훑으므로 필요할 때만 부릅니다. */
         [[nodiscard]] bool isImageReady() const;
         /**
@@ -190,9 +193,10 @@ namespace sw::editor
         float32            _orbitYaw;
         float32            _orbitPitch;
         float32            _fieldOfViewY;
-        optional<SceneKey> _sceneKey; ///< 그리는 미리보기 씬. 씬이 없으면 비어 있다
-        GameObjectHandle   _floor;    ///< `spawnEnvironment` 가 놓은 바닥(없으면 빈 핸들)
-        GameObjectHandle   _sky;      ///< 환경 하늘(없으면 빈 핸들)
+        optional<SceneKey> _sceneKey;  ///< 그리는 미리보기 씬. 씬이 없으면 비어 있다
+        GameObjectHandle   _floor;     ///< `spawnEnvironment` 가 놓은 바닥(없으면 빈 핸들)
+        GameObjectHandle   _sky;       ///< 환경 하늘(없으면 빈 핸들)
+        string             _skyPrefab; ///< 고른 하늘 프리팹(비면 기본 그러데이션)
         uint32             _targetID;
         uint32             _submittedFrameCount;
         uint8              _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)

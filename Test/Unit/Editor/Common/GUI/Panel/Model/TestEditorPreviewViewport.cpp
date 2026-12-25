@@ -178,7 +178,14 @@ SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
     viewport.submitView();
     SW_EXPECT_TRUE( Internal::findOnlySky( viewport ) == pPrefabSky );
 
+    viewport.shutdown(); // 창을 닫았다 다시 열어도 고른 하늘이다
+    SW_REQUIRE_TRUE( viewport.initialize( "SkyChoice", ScenePreviewPolicy{}, EditorPreviewEnvironment{} ) );
+    const SkyComponent* pReopenedSky = Internal::findOnlySky( viewport );
+    SW_REQUIRE_NOT_NULL( pReopenedSky );
+    SW_EXPECT_NEAR( pReopenedSky->makeGradient()._intensity, 3.0f, 0.0001f );
+
     SW_EXPECT_TRUE( viewport.setSkyPrefab( {} ) );
+    SW_EXPECT_TRUE( viewport.getSkyPrefab().empty() );
     const SkyComponent* pRestoredSky = Internal::findOnlySky( viewport );
     SW_REQUIRE_NOT_NULL( pRestoredSky );
     SW_EXPECT_NEAR( pRestoredSky->makeGradient()._intensity, defaultIntensity, 0.0001f );

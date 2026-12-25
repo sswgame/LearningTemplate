@@ -65,6 +65,7 @@ namespace sw::editor
         , _sceneKey{}
         , _floor{}
         , _sky{}
+        , _skyPrefab{}
         , _targetID{ 0 }
         , _submittedFrameCount{ 0 }
         , _bFreeCamera{ SW_FALSE }
@@ -361,7 +362,8 @@ namespace sw::editor
         GameObject* pNewSky = spawnSky( *pManager, prefabPath );
         if ( pNewSky == nullptr )
             return false;
-        _sky = pNewSky->getHandle();
+        _sky       = pNewSky->getHandle();
+        _skyPrefab = prefabPath;
         EditorObjectRemoval::remove( *pManager, pOldSky );
         return true;
     }
@@ -422,11 +424,15 @@ namespace sw::editor
         }
         if ( environment._bSky )
         {
-            const GameObject* pSkyObject = spawnSky( *pManager, {} );
+            const GameObject* pSkyObject = spawnSky( *pManager, _skyPrefab );
             if ( pSkyObject != nullptr )
             {
                 _sky = pSkyObject->getHandle();
                 ++spawnedCount;
+            }
+            else
+            {
+                _skyPrefab.clear(); // 고른 하늘 파일이 사라졌으면 다음에 열 때는 기본 하늘이다
             }
         }
         if ( spawnedCount != requestedCount )
