@@ -267,7 +267,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
 /** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
 SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
 {
-    static constexpr const utf8* kCatalogID = "dev/editor/data/gameplay/taming_demo.taming.xml";
+    static constexpr const utf8* kCatalogID = "dev/editor/definitions/gameplay/taming_demo.taming.xml";
     for ( const bool bUsedBeforeRewind : { false, true } )
     {
         GameObjectManager            manager;

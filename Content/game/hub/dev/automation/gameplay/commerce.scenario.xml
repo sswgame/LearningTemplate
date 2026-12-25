@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  진열대 상점 · 물물 교환 · 교체 진열 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 — 무대 maps/gameplay/commerce_demo, 가게 data/gameplay/commerce_demo.shops.xml, 시작 돈 100.
+  진열대 상점 · 물물 교환 · 교체 진열 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 — 무대 maps/gameplay/commerce_demo, 가게 definitions/gameplay/commerce_demo.shops.xml, 시작 돈 100.
   조작은 개발 명령(exec CommerceDemo …)이고 결과는 Commerce.* 감시 값으로 본다. 끝에서 세이브 → 새 무대 → 불러오기.
   실행: ctest -R Scenario.hub (체인)
 -->

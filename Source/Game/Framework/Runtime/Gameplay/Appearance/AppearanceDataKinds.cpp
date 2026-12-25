@@ -42,6 +42,6 @@ namespace sw
         }
     } // namespace
 
-    /** @brief 외형 데이터(`data/appearance/` 아래 XML)의 종류입니다. */
+    /** @brief 외형 데이터(`definitions/appearance/` 아래 XML)의 종류입니다. */
     SW_ASSET_TYPE( Appearance, AssetTypeDesc::makePackData( AppearanceDatabase::kDataKind, AssetTypeLoader::with<AppearanceDatabase, &loadAppearanceData>() ) );
 } // namespace sw

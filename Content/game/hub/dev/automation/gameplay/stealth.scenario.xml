@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  수배 · 감금 · 감시 공용 시스템(Gameplay/Stealth · Gameplay/Law) — 무대 maps/gameplay/stealth_demo, 법 data/gameplay/stealth.law.xml. 값으로 판정한다(골든 없음).
+  수배 · 감금 · 감시 공용 시스템(Gameplay/Stealth · Gameplay/Law) — 무대 maps/gameplay/stealth_demo, 법 definitions/gameplay/stealth.law.xml. 값으로 판정한다(골든 없음).
   ① 순찰, 앞 6 m 의 Intruder 발각, 경보 전파, 카메라 해킹 ② 보안관 앞의 훔치기는 바로 현상금이 된다
   ③ 항복 → 압송(걷기) → 수감(압수), 형기 하루, 탈옥(현상금 +30), 다시 수감 → 보석(반환), NPC 감금 ④ 은신처의 몸은 들키지 않는다 ⑤ 발전기 곁의 총성은 묻히고, 발전기가 없으면 들린다
   ⑥ 보이는 몸은 발견된다 ⑦ 변장은 가까이 가면 들통난다.

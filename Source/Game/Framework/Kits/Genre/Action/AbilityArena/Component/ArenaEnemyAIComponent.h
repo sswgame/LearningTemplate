@@ -1,6 +1,6 @@
 /**
  * @file ArenaEnemyAIComponent.h
- * @brief 적 유닛의 AI 조종자 — 감각(대상 · 거리)만 냅니다. 판단은 행동 트리 데이터(`data/ai/grunt.bt.xml` · `caster.bt.xml`)이고, 폰(`ArenaUnitComponent`)과 따로 살며 의도만 냅니다.
+ * @brief 적 유닛의 AI 조종자 — 감각(대상 · 거리)만 냅니다. 판단은 행동 트리 데이터(`ai/ability_arena/grunt.bt.xml` · `caster.bt.xml`)이고, 폰(`ArenaUnitComponent`)과 따로 살며 의도만 냅니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

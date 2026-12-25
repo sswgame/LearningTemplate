@@ -1,7 +1,7 @@
 /**
  * @file StealthDemoComponent.h
  * @brief 수배 · 감금 · 감시 공용 시스템의 시연입니다. 관찰자가 발각하면 법이 보는 중이 되고, 범죄 · 항복 · 수감 · 탈옥을 개발 명령으로 겁니다.
- * @details 시나리오: `dev/game/automation/gameplay/stealth.scenario.xml`(무대 maps/gameplay/stealth_demo, 법 데이터 data/gameplay/stealth.law.xml).
+ * @details 시나리오: `dev/game/automation/gameplay/stealth.scenario.xml`(무대 maps/gameplay/stealth_demo, 법 데이터 definitions/gameplay/stealth.law.xml).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

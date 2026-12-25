@@ -210,7 +210,7 @@ namespace sw::editor
     void AbilityCatalogPanel::drawToolbarLead()
     {
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdAbilityCatalog", "File" ), SW_LOCKEY( "EdAbilityCatalog", "FileTip" ) );
-        if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/data/<game>/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
+        if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/definitions/<bundle>/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
             requestOpenDocument( _pathInput.c_str() ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 미저장을 묻고 연다
     }
 

@@ -5,6 +5,6 @@
 		<ContentBrowserFavorite _label="Prefabs" _folder="prefabs" />
 		<ContentBrowserFavorite _label="Textures" _folder="textures" />
 		<ContentBrowserFavorite _label="Shaders" _folder="shaders" _pack="Engine" />
-		<ContentBrowserFavorite _label="Data" _folder="data" />
+		<ContentBrowserFavorite _label="Data" _folder="definitions" />
 	</_listFavorite>
 </ContentBrowserFavoriteTable>

@@ -100,7 +100,7 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     sw::editor::CameraBookmark bookmark;
     bookmark._bValid = true;
     workspace.setCameraBookmark( 0, bookmark );
-    workspace.setFocusedAssetPath( "game/data/hub/a.xml" );
+    workspace.setFocusedAssetPath( "game/definitions/hub/a.xml" );
     workspace.requestOpenPanelByID( "material" );
     workspace.requestLoadScene( "game/maps/hub/a.scene.xml" );
     workspace.setPendingSceneAction( sw::editor::EditorPendingSceneAction::New );

@@ -5,7 +5,7 @@
   py -3 -m Scripts create-kit Inventory --group Feature/Online [--dry-run]   # 온라인 키트(Runtime · Server, `create_online_kit.py`)
 
 폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/Game/Framework/Kits/<묶음>/<이름>/`
-  `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
+  `<이름>Catalog`              데이터 카탈로그(`<팩>/definitions/<묶음>/<파일>.<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
   Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletionUtil` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 콘텐츠 브라우저 썸네일(R9): engine/textures 를 열면 DDS 가 썸네일 캐시에 올라가 실제 텍스처로 그려지고(Editor.ThumbnailCacheCount),
-  그림 썸네일이 없는 종류(engine/data 의 Data)는 종류 아이콘을 가운데에 그린다(Editor.ThumbnailFallbackGlyphCount).
+  그림 썸네일이 없는 종류(engine/definitions 의 Data)는 종류 아이콘을 가운데에 그린다(Editor.ThumbnailFallbackGlyphCount).
   CaptureEditorUI 의 PNG({out}/)로 두 화면을 본다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/content_thumbnails.scenario.xml -unattended
 -->
@@ -26,7 +26,7 @@
 	<!-- engine/textures 에는 빠진 텍스처 그림 자체(missing.dds — 마젠타 체크무늬)가 있어 그 썸네일 한 칸(약 0.07 %)만 허용한다 -->
 	<CaptureEditorUI file="textures.png" maxMagentaFraction="0.001" everyBackend="true"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open engine/data/catalogs"/>
+	<DevCommand line="content.open engine/definitions/catalogs"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ThumbnailFallbackGlyphCount" atLeast="1" timeoutFrames="800"/>
 	<EditorWaitStable/>

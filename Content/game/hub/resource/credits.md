@@ -26,7 +26,7 @@
 - 허브 농장의 Nature Kit 모델(`raw/game/models/harvest_valley/`)은 내려받은 그대로다 — UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만 임포터가 맨 위 조상(`tmpParent`)으로 바꿔 읽고 경고한다. 텍스처가 없고 색은 임포터가 정점 색으로 굽는다.
 - 나일 도시 미니게임(`nilecity/`)의 모델은 모두 한 장의 팔레트 텍스처(`suburban_colormap`)에서 색을 읽는다. 게임은 `PrimitiveLook::_texturePath` 로 그것을 걸고,
   서비스 건물은 색을 곱해 종류를 보인다. Nature Kit 모델(조각상 · 밭)은 텍스처 없이 키트 머티리얼 색을 정점 색으로 굽는다.
-  조각상은 건물 표(`data/nile_city/buildings.views.xml`)가 메시와 머티리얼을 잇는다. 밭은 아직 색 상자다.
+  조각상은 건물 표(`definitions/nile_city/buildings.views.xml`)가 메시와 머티리얼을 잇는다. 밭은 아직 색 상자다.
 - 사격장의 스프라이트 원본: <https://github.com/KenneyNL/Starter-Kit-FPS> (커밋 `185fd2326d74a5cf858cffc616f87cf9696f9cc0`). 에셋(2D 스프라이트 · 3D 모델 · 소리)은
   [CC0](https://creativecommons.org/publicdomain/zero/1.0/), 코드는 MIT 입니다. 우리는 스프라이트 둘만 옮겼고 코드는 쓰지 않았습니다.
 - 원본은 `raw/game/models/shooter_3d/` · `raw/game/textures/shooter_3d/` 에 두고, 엔진이 읽는 `game/models/shooter_3d/*.mesh` · `game/textures/shooter_3d/*.dds` 는 `App --import-models` ·

@@ -32,7 +32,7 @@ namespace sw::editor
             {
                 const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
                 vector<DiskPath>  listFile;
-                for ( const DiskPath& dataFolder : EditorPaths::collectGamePackFolders( constant::path::kDataFolder ) ) // 데이터 폴더가 없는 팩은 검사할 것도 없다
+                for ( const DiskPath& dataFolder : EditorPaths::collectGamePackFolders( constant::path::kDefinitionsFolder ) ) // 데이터 폴더가 없는 팩은 검사할 것도 없다
                 {
                     listFile.clear();
                     (void)EditorContentScan::collectFiles( dataFolder, ".xml", listFile, ScanDepth::Recursive );

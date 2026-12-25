@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  시네마틱 재생 방식(SequencePlayerComponent · SequencePlayer) — 같은 씬(maps/cutscene/cinematic.scene.xml)과 시퀀스(data/cinematic.seq.xml: CutA 30..59 · CutB 60..86 · 끝 100, 30 fps)를
+  시네마틱 재생 방식(SequencePlayerComponent · SequencePlayer) — 같은 씬(maps/cutscene/cinematic.scene.xml)과 시퀀스(cinematics/cinematic.seq.xml: CutA 30..59 · CutB 60..86 · 끝 100, 30 fps)를
   재생 방식만 바꿔 다시 튼다. 고정 60 Hz 라 1 배속은 시퀀스 한 프레임이 틱 둘이다. 판정은 감시 값이다(사진 없음).
   ① 역재생(rate -1): 끝에서 들어와 컷이 CutB → CutA 차례로 뒤집히고, 외형 이벤트(60)는 거꾸로 지나도 한 번 쏘며, 처음 프레임에서 끝난다.
   ② 2 배속: 40 틱에 약 40 프레임, 자막 구간(72..86)에 자막이 떴다가 구간 끝에서 사라진다(보이는 시간은 구간 ÷ 속도).

@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="RhythmStage">
-	<!-- 리듬 한 곡 — 채보는 data/rhythm/stage1.chart.xml, 음악은 common/music 의 CC0 곡(data/rhythm/stage1.music.xml). 레인 · 노트는 뷰가 원시 도형 프리팹으로 세운다. -->
+	<!-- 리듬 한 곡 — 채보는 definitions/rhythm/stage1.chart.xml, 음악은 common/music 의 CC0 곡(definitions/rhythm/stage1.music.xml). 레인 · 노트는 뷰가 원시 도형 프리팹으로 세운다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

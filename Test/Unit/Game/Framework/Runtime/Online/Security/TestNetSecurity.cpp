@@ -125,7 +125,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
     NetSecurityTestFiles files( "net_security_mod_trust" );
     string               certificatePEM;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( files._folder.join( "server.crt" ), certificatePEM ).has_value() );
-    constexpr string_view kTrustAssetID = "game/data/hub/netsecuritytest_mod_trust.pem";
+    constexpr string_view kTrustAssetID = "game/definitions/hub/netsecuritytest_mod_trust.pem";
     const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePEM } } ) );
 

@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="EmberKeepArena">
-	<!-- 잿불 성채 쿼터뷰 투기장 — 관문 · 직업은 data/boss_raid/ember_keep.raid.xml. 바닥 장판 예고는 디렉터 오브젝트의 인스턴스 메시 Telegraph 로 그린다. -->
+	<!-- 잿불 성채 쿼터뷰 투기장 — 관문 · 직업은 definitions/boss_raid/ember_keep.raid.xml. 바닥 장판 예고는 디렉터 오브젝트의 인스턴스 메시 Telegraph 로 그린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

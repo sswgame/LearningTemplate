@@ -109,7 +109,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     SW_REQUIRE_NOT_NULL( pObject );
     sw::SkirmishGameModeComponent* const pDirector = pObject->addComponent<sw::SkirmishGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
-    SW_REQUIRE_TRUE( sw::test::ReflectedFieldRead::edit<sw::AssetRef<sw::RTSCatalog>>( *pDirector, "_unitDataPath" ).assign( "game/data/star_skirmish/star_skirmish.rtsunits.xml" ) );
+    SW_REQUIRE_TRUE( sw::test::ReflectedFieldRead::edit<sw::AssetRef<sw::RTSCatalog>>( *pDirector, "_unitDataPath" ).assign( "game/definitions/star_skirmish/star_skirmish.rtsunits.xml" ) );
     SW_REQUIRE_TRUE( pDirector->getMutableMap()._tileMapPath.assign( "game/maps/star_skirmish/skirmish.tilemap.xml" ) );
     pDirector->getMutableMap()._listPlayerStart.resize( 2 );
 

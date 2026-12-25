@@ -1,6 +1,6 @@
 /**
  * @file ContentRatingSubsystem.h
- * @brief 연령 등급의 기기 쪽입니다. 공용 등급 카탈로그(`game/data/hub/rating.contentrules.xml`)와 기기 연령 기록(`ContentAgeProfile`)으로 규칙의 적용 값을 냅니다.
+ * @brief 연령 등급의 기기 쪽입니다. 공용 등급 카탈로그(`game/definitions/hub/rating.contentrules.xml`)와 기기 연령 기록(`ContentAgeProfile`)으로 규칙의 적용 값을 냅니다.
  * @details 콘솔의 보호자 통제 · 모바일 스토어의 연령 확인과 같은 자리다. 기록은 기기 로컬 저장소에만 두고 서버로 보내지 않는다 — 채팅 · 거래 · 결제 제한은 클라이언트 쪽이다
  *          (서버 강제는 본인 인증을 붙일 때 계정에 둔다). 서브시스템이 없으면(전용 도구 · 단위 테스트) 막지 않는다.
  */

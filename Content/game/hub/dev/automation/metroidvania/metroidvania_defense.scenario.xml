@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   공용 방어 판정(DefenseState)을 메트로배니아 판에서 확인한다 — 허물(x 9)의 공격을 패리하고, 일찍 눌러 막고(가드 게이지가 준다), 계속 막아 가드가 깨진다.
-  플레이어와 같은 입력(키 D · K)만 쓴다. 규칙은 data/metroidvania/caverns.metroidvania.xml 의 <Defense>: 게이지(스태미나 100) 비용 40, 회복 30/s(0.6 초 뒤), 공격 간격 1.5 초.
+  플레이어와 같은 입력(키 D · K)만 쓴다. 규칙은 definitions/metroidvania/caverns.metroidvania.xml 의 <Defense>: 게이지(스태미나 100) 비용 40, 회복 30/s(0.6 초 뒤), 공격 간격 1.5 초.
   감시 값: Metroidvania.EnemyStartup(가장 먼저 닿는 적 공격까지 남은 초) · .Parries · .Blocks · .GuardBreaks · .GuardGauge.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/metroidvania/metroidvania_defense.scenario.xml -unattended
 -->

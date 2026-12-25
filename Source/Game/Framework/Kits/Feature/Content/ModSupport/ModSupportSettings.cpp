@@ -78,7 +78,7 @@ namespace sw
             _listOverridablePath.emplace_back( path );
             return true;
         }
-        // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/data/hub` 가 `game/data/hubextra/…` 까지 열지 않게.
+        // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/definitions/hub` 가 `game/definitions/hubextra/…` 까지 열지 않게.
         const string_view folder     = prefix.empty() ? prefix : prefix.substr( 0, prefix.size() - 1 );
         const bool        bFolder    = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
         const bool        bModFolder = StringUtil::equals( folder, ModManifest::kModDomainRoot ) || AssetPaths::isUnderDomain( folder, ModManifest::kModDomainRoot );

@@ -49,7 +49,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     bool                 bTableRequest         = false;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
     const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
-    const vector<string> listDefaultAsset{ "engine/data/catalogs/engine.defaultassets.xml" };
+    const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
     { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };

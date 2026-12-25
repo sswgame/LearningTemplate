@@ -101,7 +101,7 @@
   DEALINGS IN THE SOFTWARE.
   ```
 
-- 캐릭터 키트(위 표의 `raw/common/models/` · `raw/common/textures/` 행)는 Shooter3D 에서 옮겨 왔다 — 데이터(`materials/kaykit_*` · `blaster_palette` · `rigs/` · `characters/` · `prefabs/` · `data/{anim,sockets,appearance,*.items.xml}`)가 함께 왔다.
+- 캐릭터 키트(위 표의 `raw/common/models/` · `raw/common/textures/` 행)는 Shooter3D 에서 옮겨 왔다 — 데이터(`materials/kaykit_*` · `blaster_palette` · `rigs/` · `characters/` · `prefabs/` · `animation/` · `definitions/{appearance,catalogs/common.items.xml}`)가 함께 왔다.
   원본은 `raw/common/models/` · `raw/common/textures/` 에 두고, 엔진이 읽는 `models/*.mesh` · `textures/*.dds` 는 `App --import-models` · `App --import-textures` 가 만든다(스탬프는 각 폴더의 `import.stamp`).
   활 · 화살은 한 장의 팔레트 텍스처(`blaster_colormap`)에서 색을 읽는다.
 - KayKit 캐릭터는 스킨드 모델이라 `App --import-models` 가 `models/kaykit/<이름>.mesh` 와 옆 폴더 `models/kaykit/<이름>/`(스켈레톤 `<이름>.skeleton.xml` ·

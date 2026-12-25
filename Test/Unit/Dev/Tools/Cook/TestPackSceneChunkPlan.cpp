@@ -39,7 +39,7 @@ namespace
             return listScene;
         }
 
-        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/data/hub/hub.gamesettings.xml" }; }
+        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/definitions/hub/hub.gamesettings.xml" }; }
 
         /** @brief 계획에서 에셋의 청크입니다(계획 밖이면 `-`). */
         static string findChunk( const PackSceneChunkPlan& plan, const string& assetID )

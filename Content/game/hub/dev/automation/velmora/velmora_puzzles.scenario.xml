@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   벨모라 고사리숲의 흩어진 퍼즐(3 초 달리기 · 전기 잇기 · 화로)과 폭풍의 벼락(지닌 금속 검을 치고, 집어넣으면 피한다). 플레이어와 같은 입력 맵 액션만 쓴다.
-  자리는 data/velmora/velmora.regions.xml 의 fernwood 지역 <Prop> · <Plate> · <Cell> 이다. 원소 격자는 씬의 _grassMin ~ _grassMax.
+  자리는 definitions/velmora/velmora.regions.xml 의 fernwood 지역 <Prop> · <Plate> · <Cell> 이다. 원소 격자는 씬의 _grassMin ~ _grassMax.
   실행: App -scenario=dev/game/automation/velmora/velmora_puzzles.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_puzzles" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

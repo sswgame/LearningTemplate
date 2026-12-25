@@ -82,7 +82,7 @@ class FixTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             write_snapshot(root / SNAPSHOT_PATH, Snapshot(released, parse_catalog(RELEASED), {}, {}))
-            path = root / "Content" / "common" / "resource" / "data" / "appearance" / "customization.xml"
+            path = root / "Content" / "common" / "resource" / "definitions" / "appearance" / "customization.xml"
             path.parent.mkdir(parents=True)
             path.write_text(text, encoding="utf-8")
             code = run(root, "check", fix)

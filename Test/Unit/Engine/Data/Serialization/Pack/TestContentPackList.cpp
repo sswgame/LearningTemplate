@@ -120,9 +120,9 @@ SW_TEST_CASE( ContentPackListTest, EntryAssetMustLieInsideItsPack )
     entry._guid = AssetGUID::tryParse( "0000000000000000000000000000a001" );
     SW_REQUIRE_TRUE( entry._guid.has_value() );
 
-    const expected<string> inside = ContentPackManifest::makeEntryID( "game/", entry, string{ "game/data/velmora/velmora.quests.xml" } );
+    const expected<string> inside = ContentPackManifest::makeEntryID( "game/", entry, string{ "game/definitions/velmora/velmora.quests.xml" } );
     SW_REQUIRE_TRUE( inside.has_value() );
-    SW_EXPECT_EQUAL( string{ "game/data/velmora/velmora.quests.xml" }, *inside );
+    SW_EXPECT_EQUAL( string{ "game/definitions/velmora/velmora.quests.xml" }, *inside );
 
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "common/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "gameextra/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );

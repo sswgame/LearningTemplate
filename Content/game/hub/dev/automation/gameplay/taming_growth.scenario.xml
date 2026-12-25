@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  테이밍 성장 · 진화(무대 maps/gameplay/taming_growth, 규칙 data/gameplay/taming_demo.taming.xml 의 cub · direwolf).
+  테이밍 성장 · 진화(무대 maps/gameplay/taming_growth, 규칙 definitions/gameplay/taming_demo.taming.xml 의 cub · direwolf).
   길들인 새끼에게 먹이를 주면 레벨 2 · 충성도 60 이 되어 direwolf 프리팹으로 바뀌고, 경험치 · 충성도 · 주인이 이어진다. 진화한 direwolf 를 타고 내린다.
   실행: ctest -R Scenario.hub (체인)
 -->

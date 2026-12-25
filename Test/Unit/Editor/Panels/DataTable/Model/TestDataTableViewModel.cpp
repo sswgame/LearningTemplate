@@ -673,7 +673,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
     vector<string>     listLabel;
     for ( const string_view pack : { "packa", "packb" } )
     {
-        const AbsolutePath dataFolder = root.join( pack ).join( "resource" ).join( "data" );
+        const AbsolutePath dataFolder = root.join( pack ).join( "resource" ).join( "definitions" );
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder.join( "hub" ) ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "hub/flags.xml" ), "<Flags/>" ).has_value() );
         vector<GameDataFileEntry> listEntry;

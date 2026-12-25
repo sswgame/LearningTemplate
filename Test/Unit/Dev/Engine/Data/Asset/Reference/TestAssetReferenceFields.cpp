@@ -95,9 +95,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, CatalogEntryBaseReferencesTheFileOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/data/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
+    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/definitions/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
     SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listPath[0], string( "common/data/catalogs/common.items.xml" ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "common/definitions/catalogs/common.items.xml" ) );
 }
 
 /**

@@ -20,7 +20,7 @@ from content_baking.bake_face_masks import FEMALE_CHEEKS, FEMALE_EYES, FEMALE_LI
 
 _COMMON = Path(__file__).resolve().parents[3] / "Content" / "common"
 _CHARACTERS = Path("models") / "quaternius" / "bodies"
-_BODY_PROFILES = _COMMON / "resource" / "data" / "appearance" / "appearance.bodyprofiles.xml"
+_BODY_PROFILES = _COMMON / "resource" / "definitions" / "appearance" / "appearance.bodyprofiles.xml"
 _FEMALE, _MALE = "superhero_female_full_body", "superhero_male_full_body"
 
 

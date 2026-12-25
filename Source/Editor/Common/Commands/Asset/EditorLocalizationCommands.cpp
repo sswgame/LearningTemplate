@@ -186,7 +186,7 @@ namespace sw::editor
         vector<GameDataFolder> listFolder;
         for ( string& packRoot : EditorPaths::collectGamePackRoots() )
         {
-            DiskPath found = EditorPaths::findContentFolder( PathText::joinPath( packRoot, constant::path::kDataFolder ) );
+            DiskPath found = EditorPaths::findContentFolder( PathText::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
             if ( found.empty() == false )
                 listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
         }

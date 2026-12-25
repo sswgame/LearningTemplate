@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  시네마틱 액션(회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동 · 흩어짐) — 무대 maps/gameplay/action_adventure_demo, 데이터 data/cutscene. 값으로 판정한다(골든 없음).
+  시네마틱 액션(회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동 · 흩어짐) — 무대 maps/gameplay/action_adventure_demo, 데이터 definitions/cutscene. 값으로 판정한다(골든 없음).
   실행: App -scenario=dev/game/automation/gameplay/action_adventure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.action_adventure" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

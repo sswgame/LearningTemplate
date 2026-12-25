@@ -1,5 +1,5 @@
 <!--
-	Hub 사운드 이벤트(AudioEventLibrary). 시네마틱 시나리오(automation/cinematic)의 시퀀스 소리 구간(data/cinematic.seq.xml 의 Audio 항목)이 낸다 — 화면 소리(2D)다.
+	Hub 사운드 이벤트(AudioEventLibrary). 시네마틱 시나리오(automation/cinematic)의 시퀀스 소리 구간(cinematics/cinematic.seq.xml 의 Audio 항목)이 낸다 — 화면 소리(2D)다.
 	Weather.* 는 환경 마당(maps/outdoor/weather_garden)의 날씨 소리다 — 날씨 카탈로그의 SoundBinding 이 내고, 세기(WeatherRain · WeatherWind)와 듣는 자리의 하늘 열림(WeatherOpenness — 0 실내 .. 1 트임)이 크기 · 먹먹함을 움직인다.
 	Subtitle* 는 자막 시나리오(automation/subtitles)가 개발 명령 audio.post 로 내는 대사다 — 클립의 자막 키 · 이벤트의 화자 키가 자막 서비스로 간다(키는 localization/hub.strings.xml).
 	Farm* 는 허브 농장(minigames/harvest_valley)의 디렉터가 낸다 — 위에서 내려다보는 농장이라 모두 2D 다. 동작이 연달아 나올 수 있어 쿨다운으로 겹침을 줄이고 볼륨 · 피치를 조금씩 흔든다.
@@ -8,9 +8,9 @@
 	City* 는 나일 도시 미니게임(nilecity)의 짓기 입력(CityBuildInputComponent)이 낸다. 모두 2D 다. 선택 · 건설 · 막힘은 ui 버스의 짧은 알림이고, 막힘은 연달아 눌러도 시끄럽지 않게 쿨다운을 둔다.
 	Arena* 는 아레나 미니게임(abilityarena)의 디렉터와 피격 연출(*.abilities.xml 의 AbilityCue)이 낸다 — 3D 아레나지만 모두 2D 다. 피격은 투사체가 한꺼번에 닿을 수 있어 쿨다운과 동시 재생 상한으로 겹침을 줄인다.
 	Shooter* 는 사격장 미니게임(shooter3d)이다 — 플레이어 자신의 소리(착지 · 명중 확인음)는 2D, 적 처치는 그 자리에서 3D(Default 감쇠 · 벽 뒤 가림), ShooterHum 은 환경음.
-	Fighting* 은 격투 미니게임(fighting)의 디렉터가 대전의 알림마다 낸다(기술의 시작 · 맞음 · 막힘은 data/fighting/ring.moves.xml 이 고른다) — 옆에서 보는 대전이라 모두 2D 다.
+	Fighting* 은 격투 미니게임(fighting)의 디렉터가 대전의 알림마다 낸다(기술의 시작 · 맞음 · 막힘은 definitions/fighting/ring.moves.xml 이 고른다) — 옆에서 보는 대전이라 모두 2D 다.
 	BattleRoyale* 은 배틀로얄 미니게임(battleroyale)의 디렉터가 낸다 — 플레이어 자신의 소리 · 구역 · 결과는 2D, 사격 · 기절 · 보급 상자는 그 자리에서 3D(FarCamera 감쇠 — 카메라가 플레이어에서 23 m 떨어져 있다).
-	MechArena* 는 기체 대전 미니게임(mecharena)의 디렉터가 판의 알림마다 낸다(근접 기술은 data/mech_arena/mech_arena.moves.xml 이 고른다) — 모두 2D 다. 탄이 한꺼번에 맞을 수 있어 쿨다운과 동시 재생 상한을 둔다.
+	MechArena* 는 기체 대전 미니게임(mecharena)의 디렉터가 판의 알림마다 낸다(근접 기술은 definitions/mech_arena/mech_arena.moves.xml 이 고른다) — 모두 2D 다. 탄이 한꺼번에 맞을 수 있어 쿨다운과 동시 재생 상한을 둔다.
 	Metroidvania* 는 메트로배니아 미니게임(metroidvania)의 디렉터가 낸다 — 옆에서 보는 탐험이라 모두 2D 다.
 	Weapon* 은 무기 표(*.weapons.xml)의 발사 · 재장전 · 빈 탄창 소리다 — 사격장은 자기 총이라 2D, 배틀로얄은 쏜 자리에서 3D(FarCamera), 기체 대전은 2D 로 낸다.
 	JRPG* · MonsterCollector* · MonsterHunt* · Restaurant* 는 등불 길 · 풀밭 수집 · 늪지 사냥 · 항구 식당 미니게임의 디렉터가 규칙 알림에서 낸다 — 모두 2D 다.

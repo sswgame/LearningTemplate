@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  확률 상품 · 하루 한도 — 프로세스 안 서버(Config/Server/Online/Hub.json), 상품 game/data/hub/hub.offers.xml 의 Offer3 gem_daily(10, 하루 1) · Offer4 gem_box(20, 확률).
+  확률 상품 · 하루 한도 — 프로세스 안 서버(Config/Server/Online/Hub.json), 상품 game/definitions/hub/hub.offers.xml 의 Offer3 gem_daily(10, 하루 1) · Offer4 gem_box(20, 확률).
   ⑴ 나이를 확인하지 않은 기기는 확률 상품을 살 수 없다(AgeRestricted, 재화 그대로). ⑵ 확인한 뒤에는 확인 창이 확률을 공시하고 서버가 뽑아 지급한다(20 차감).
   ⑶ 하루 한도 — 두 번째 gem_daily 는 LimitReached. 끝에 연령 기록을 지운다. 실행: ctest -R Scenario.hub.shooter3d (체인)
 -->

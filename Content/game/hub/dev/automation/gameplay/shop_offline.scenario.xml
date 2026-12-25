@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  오프라인 상점(ShopScreen + LocalShopPurchaseProvider) — 무대 maps/gameplay/inventory_demo, 가게 data/gameplay/inventory_demo.shops.xml(포션 20 · 투구 60 재고 1 · 장화 30), 시작 돈 100.
+  오프라인 상점(ShopScreen + LocalShopPurchaseProvider) — 무대 maps/gameplay/inventory_demo, 가게 definitions/gameplay/inventory_demo.shops.xml(포션 20 · 투구 60 재고 1 · 장화 30), 시작 돈 100.
   패드만으로: 목록 → 구매 확인(확인 대화 상자) → 결과 · 잔액 · 가방 반영. ⑴ 포션 사기, ⑵ 장화 사기, ⑶ 잔액 부족(투구 60 > 50) — 확인 창 없이 알린다,
   ⑷ 가방 무게가 차면(포션 6 개 = 3.0) 가게가 NoRoom 으로 거절하고 돈이 그대로다, ⑸ 세이브 → 새 무대 → 불러오기 뒤 돈 · 가방 · 재고가 남는다.
   줄 이름은 상품 순번(Offer0 …), 닫기 단추에서 위로 가면 마지막 줄이다.

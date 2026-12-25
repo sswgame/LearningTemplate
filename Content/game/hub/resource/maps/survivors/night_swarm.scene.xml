@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="NightSwarmField">
-	<!-- 서바이버 한 판 — 선택지는 data/survivors/night_swarm.runupgrades.xml. 적 · 보석은 디렉터 오브젝트의 인스턴스 메시 Enemies · Gems 로 그린다. -->
+	<!-- 서바이버 한 판 — 선택지는 definitions/survivors/night_swarm.runupgrades.xml. 적 · 보석은 디렉터 오브젝트의 인스턴스 메시 Enemies · Gems 로 그린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

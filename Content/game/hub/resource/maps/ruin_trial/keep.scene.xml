@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="RuinTrialKeep">
-	<!-- 폐허 시련 무대(3D 쿼터뷰) — 적 · 거인 · 규칙은 data/ruin_trial/keep.ruintrial.xml. -->
+	<!-- 폐허 시련 무대(3D 쿼터뷰) — 적 · 거인 · 규칙은 definitions/ruin_trial/keep.ruintrial.xml. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

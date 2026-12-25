@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  장비 조합 · 분해 · 귀속(data/gameplay/craft_demo.recipes.xml 의 blade_master, common.items.xml 의 <Salvage> · bound). 무대 maps/avatar/equipment_demo 의 CraftingStation.
+  장비 조합 · 분해 · 귀속(definitions/gameplay/craft_demo.recipes.xml 의 blade_master, common.items.xml 의 <Salvage> · bound). 무대 maps/avatar/equipment_demo 의 CraftingStation.
   값으로 판정한다(골든 없음).
   ① 귀속 아이템은 버리지도 분해하지도 못한다 ② 조합 결과가 재료의 강화 단계 · 끼운 어빌리티 아이템을 물려받는다 ③ 분해하면 재료와 끼운 것을 돌려받는다.
   실행: App -scenario=dev/game/automation/avatar/equipment_craft.scenario.xml -unattended (체인: ctest -R Scenario.hub)

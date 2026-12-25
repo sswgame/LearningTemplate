@@ -2,7 +2,7 @@
 <!--
   대형 괴물 수렵 — 준비 칸 넘기기 → 꼬리 절단 · 갈무리 → 상처 터뜨리기 · 머리 파괴 · 분노 → 무뎌진 날이 튕김 → 숫돌 → 토벌 · 갈무리 → 승리.
   공격 · 갈무리 · 갈기는 플레이어 입력(BeastHunt.*)이고, 자리 잡기와 긴 싸움은 개발 명령(beasthunt.*)으로 건너뛴다.
-  괴물 · 무기 수치는 data/beast_hunt/fen.beasthunt.xml. 누름 사이의 고정 걸음은 무기 동작(앞동작 + 뒷동작)이 끝나는 시간이다.
+  괴물 · 무기 수치는 definitions/beast_hunt/fen.beasthunt.xml. 누름 사이의 고정 걸음은 무기 동작(앞동작 + 뒷동작)이 끝나는 시간이다.
 -->
 <Scenario name="game.beast_hunt.beast_hunt_carve" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>

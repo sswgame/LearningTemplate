@@ -2,7 +2,7 @@
 <!-- 공용 팩의 데이터 선언(ContentPackManifest). 여러 게임이 Depends 로 읽는 종류(아이템 · 외형)를 적는다. -->
 <ContentPack>
   <Data kind="items" asset="4badc0e51625bfd6a27973c9146fa095"/>
-  <Data kind="appearance" folder="data/appearance"/>
+  <Data kind="appearance" folder="definitions/appearance"/>
   <Data kind="tags" asset="4e7a11ea09a040ac8c0f52d8a22f198b"/>
   <Data kind="flags" asset="2d01eada883a4df5861eee6b413febad"/>
   <Data kind="abilities" asset="d1495cf4de26154a73324b6311e51dd0"/>

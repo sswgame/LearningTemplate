@@ -26,7 +26,7 @@ namespace sw
     {
         struct ContentRatingSubsystemInternal
         {
-            static constexpr const utf8* kCatalogPath         = "game/data/hub/rating.contentrules.xml";
+            static constexpr const utf8* kCatalogPath         = "game/definitions/hub/rating.contentrules.xml";
             static constexpr const utf8* kProfileSlot         = "rating/profile";
             static constexpr uint32      kProfileVersion      = 0;
             static constexpr int64       kMaxStepMilliseconds = 5000; ///< 절전 · 디버거 정지는 이용 시간에 세지 않는다

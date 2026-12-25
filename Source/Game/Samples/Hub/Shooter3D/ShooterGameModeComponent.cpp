@@ -66,7 +66,7 @@ namespace sw
             static constexpr const utf8* kValueKills     = "kills";
             static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
-            // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
+            // 플레이어 통계 id 다(`game/definitions/hub/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
 
