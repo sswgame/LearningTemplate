@@ -540,7 +540,6 @@ namespace sw
             IocpAcceptSlot& slot     = _arrAcceptSlot[slotIndex];
             const SOCKET    accepted = slot._socket;
             slot._socket             = INVALID_SOCKET;
-            _pendingAcceptCount.fetch_sub( 1, std::memory_order_relaxed );
             const bool bStopping     = _stop.isStopRequested();
             const bool bAcceptUsable = bSucceeded && bStopping == false && accepted != INVALID_SOCKET;
             if ( bAcceptUsable )
@@ -578,6 +577,20 @@ namespace sw
             }
             if ( bStopping == false )
                 postAccept( slotIndex );
+            // 연결을 표에 올리고 다음 수락을 건 뒤에 내린다. 먼저 내리면 그 사이 걸린 수 · 열린 수가 함께 0 으로 보여 `shutdown` 이 이 연결을 두고 나간다(`hasOutstandingOperation`).
+            _pendingAcceptCount.fetch_sub( 1, std::memory_order_release );
+        }
+
+        /**
+         * @brief 걸린 수락이나 닫히지 않은 연결이 남았는지입니다. 두 수를 따로 읽지 않고 늘 이것을 씁니다.
+         * @details 수락은 연결을 표에 올린 뒤에 걸린 수를 내린다(`handleAccept`). 그래서 걸린 수를 먼저 읽어 0 을 봤으면 그 수락이 올린 연결은 다음에 읽는 열린 수에 들어 있다.
+         *          열린 수를 먼저 읽으면 두 읽기 사이에 넘어간 연결을 놓친다. 콜백 안의 `connect` 는 부른 연결이 콜백이 끝날 때까지 열린 수에 있어(`retire`) 틈이 없다.
+         */
+        bool hasOutstandingOperation() const
+        {
+            if ( _pendingAcceptCount.load( std::memory_order_acquire ) > 0 )
+                return true;
+            return _table.getOpenCount() > 0;
         }
 
         void handleRetireProbe( uint32 index )
@@ -602,9 +615,17 @@ namespace sw
                 return;
             retryFailedAccepts();
             const Duration idleTimeout = _settings->_idleTimeout;
+            // 멈추는 중이면 아직 열린 연결을 닫는다. `handleAccept` 와 콜백 안의 `connect` 는 멈춤 깃발을 읽은 뒤에 연결을 표에 올리므로, `shutdown` 이 표를 훑고 지나간 뒤에
+            // 올라온 연결은 여기서 닫힌다(epoll 의 `sweepLoop` 과 같다). `shutdown` 은 이 연결이 열린 수에서 빠질 때까지 기다린다(`hasOutstandingOperation`).
+            const bool bStopping = _stop.isStopRequested();
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
+                if ( bStopping )
+                {
+                    connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() );
+                    return;
+                }
                 connection.sweepLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
                 { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
             } );
@@ -688,7 +709,7 @@ namespace sw
          * @brief 완료 포트를 다시 쓸 수 없게 됐습니다. 맡은 것(걸린 수락 · 받기 · 보내기 · 연결, 닫힘 콜백)을 모두 실패로 끝낸 뒤에야 돌아온다.
          * @details 완료 패킷은 실패한 포트에 갇혀 오지 않는다. 소켓을 닫아 OS 가 걸린 작업을 취소하게 하고, OS 가 OVERLAPPED 를 놓으면(`HasOverlappedIoCompleted`)
          *          그 작업의 실패 완료를 직접 처리한다. 놓기 전에 끝내면 OS 가 아직 쓰는 버퍼를 다시 쓴다. 파일 IOCP 백엔드의 `failPort` 와 같은 규칙이다.
-         *          I/O 스레드가 모두 나간 뒤(또는 스레드 없이 `shutdown` 이 돌릴 때) 한 스레드에서만 부른다.
+         *          I/O 스레드가 모두 나간 뒤(또는 스레드 없이 `shutdown` 이 돌릴 때) 한 스레드에서만 부른다. 포트가 멀쩡해도 꺼낼 스레드가 없으면 같은 처지라 `shutdown` 이 합류한 뒤에도 부른다.
          */
         void failPort()
         {
@@ -697,7 +718,7 @@ namespace sw
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
             Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
-            while ( _table.getOpenCount() > 0 || _pendingAcceptCount.load() > 0 )
+            while ( hasOutstandingOperation() )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
                 {
@@ -796,7 +817,7 @@ namespace sw
         {
             // 세대를 먼저 읽고 남은 수를 본다 — 그 뒤에 I/O 스레드가 처리한 묶음은 세대를 올려 아래 대기가 바로 돌아온다.
             const uint32   epoch     = state._progressBroadcast.prepareWait();
-            const bool     bBusy     = state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0;
+            const bool     bBusy     = state.hasOutstandingOperation();
             const Duration remaining = deadline.getRemaining();
             if ( bBusy == false || remaining <= Duration::zero() )
             {
@@ -816,7 +837,7 @@ namespace sw
                 state._progressBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
             }
         }
-        if ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 )
+        if ( state.hasOutstandingOperation() )
             SW_LOG_ERROR_ID( "IocpStreamTransport.IocpStreamTransportShutdownTimedOut", "IocpStreamTransport::shutdown timed out with %# connections and %# accepts outstanding", state._table.getOpenCount(), state._pendingAcceptCount.load() );
         state._bExitThreads.store( true, std::memory_order_release );
         for ( size_t index = 0; index < state._listThread.size(); ++index )
@@ -828,6 +849,9 @@ namespace sw
             thread.join();
         }
         state._listThread.clear();
+        // 멈춤을 보기 전에 시작한 다시 걸기(`retryFailedAccepts`)나 시한을 넘긴 것이 남았을 수 있다. 이제 이 스레드뿐이므로 포트가 실패했을 때처럼 직접 끝낸다(epoll 의 `shutdown` 꼬리와 같다).
+        if ( state.hasOutstandingOperation() )
+            state.failPort();
         state._completionPort.reset(); // I/O 스레드를 모두 합류한 뒤다
         state._arrAcceptSlot.reset();
         state.resetAfterShutdown();

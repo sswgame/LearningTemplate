@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/LinearAllocator.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/MemoryBlock.h"
 #include "Core/Memory/PoolAllocator.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -714,6 +715,56 @@ SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached
 #if !defined( SW_SHIPPING )
     SW_EXPECT_EQUAL( 1u, Record::s_allocateCount.load() );
 #endif
+}
+
+/**
+ * @brief [MemoryTest] MemoryBlock 은 옮기면 원본이 비고 블록은 그대로이며, 소멸 · 이동 대입 · `release` 뒤의 해제가 블록을 한 번씩만 푼다 — 정렬해 잡은 블록도 같은 해제로 풀린다
+ * @details 정렬 블록은 사용자 주소 앞에 채움이 있어 풀 때 머리에서 원래 주소를 되찾는다. 풀리지 않거나(누수) 빈 원본까지 풀면(두 번 해제) 관찰자가 센 수가 어긋난다.
+ */
+SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
+{
+    using Record = AllocationObserverRecordInternal;
+    static constexpr sw::MemoryAllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
+    static constexpr size_t                   kAlignment = 64;
+    Record::s_allocateCount.store( 0 );
+    Record::s_freeCount.store( 0 );
+    Record::s_pLastAllocated.store( nullptr );
+    Record::s_pWatchedFree.store( nullptr );
+    sw::Memory::AllocationObserverSubscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    {
+        sw::MemoryBlock block = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
+        SW_REQUIRE_TRUE( block.isValid() );
+        void* const pData = block.get();
+        SW_EXPECT_EQUAL( size_t{ 0 }, reinterpret_cast<size_t>( pData ) % kAlignment );
+        Record::s_pWatchedFree.store( pData );
+
+        const sw::MemoryBlock moved{ std::move( block ) };
+        SW_EXPECT_FALSE( block.isValid() );
+        SW_EXPECT_TRUE( moved.get() == pData );
+        SW_EXPECT_EQUAL( 0u, Record::s_freeCount.load() ); // 옮기기는 풀지 않는다
+    }
+    SW_EXPECT_EQUAL( 1u, Record::s_allocateCount.load() );
+    SW_EXPECT_EQUAL( 1u, Record::s_freeCount.load() ); // 블록을 쥔 쪽의 소멸만 풀었다
+
+    // 이동 대입: 받는 쪽이 쥐고 있던 블록을 먼저 푼다.
+    sw::MemoryBlock target = sw::MemoryBlock::allocate( Record::kProbeSize );
+    Record::s_pWatchedFree.store( target.get() );
+    sw::MemoryBlock   source  = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
+    void* const       pSource = source.get();
+    target                    = std::move( source );
+    SW_EXPECT_EQUAL( 2u, Record::s_freeCount.load() );
+    SW_EXPECT_TRUE( target.get() == pSource );
+    SW_EXPECT_FALSE( source.isValid() );
+
+    // release 는 소유권을 내려놓는다 — 받은 쪽이 같은 `Memory::free` 로 푼다(정렬 블록도).
+    void* const pReleased = target.release();
+    SW_EXPECT_FALSE( target.isValid() );
+    SW_EXPECT_TRUE( pReleased == pSource );
+    Record::s_pWatchedFree.store( pReleased );
+    sw::Memory::free( pReleased );
+    SW_EXPECT_EQUAL( 3u, Record::s_freeCount.load() );
+    SW_EXPECT_EQUAL( 3u, Record::s_allocateCount.load() );
+    registration.reset();
 }
 
 /** @brief [MemoryTest] 재는 구간은 들어올 때의 태그로 남긴 것만 센다 — 놓은 것 · 다른 태그 · 안쪽에서 잰 것은 세지 않는다 */

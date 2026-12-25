@@ -45,6 +45,8 @@ namespace sw
         Overflow, ///< 잠금 넘침 목록에 쌓는다(넣기가 실패하지 않고 기다리지도 않는다)
     };
 
+    struct ConcurrentQueueTestAccess;
+
     namespace internal
     {
         /**
@@ -144,11 +146,22 @@ namespace sw
                     _listOverflow.clear(); // 저장소는 남겨 다음 넘침이 다시 할당하지 않게 한다
                     _overflowHead = 0;
                 }
+                else if ( _overflowHead >= kMinCompactCount && _overflowHead * 2 >= _listOverflow.size() )
+                {
+                    // 넣는 쪽이 계속 앞서면 목록이 끝내 비지 않아, 꺼낸 앞부분이 자리를 차지한 채 목록만 자란다. 꺼낸 몫이 절반을 넘으면 당긴다
+                    // (옮기는 수가 꺼낸 수를 넘지 않아 꺼내기 하나의 비용은 그대로다).
+                    _listOverflow.erase( _listOverflow.begin(), _listOverflow.begin() + static_cast<ptrdiff_t>( _overflowHead ) );
+                    _overflowHead = 0;
+                }
                 _overflowCount.store( static_cast<uint32>( _listOverflow.size() - _overflowHead ), std::memory_order_release );
                 return true;
             }
 
         private:
+            friend struct ::sw::ConcurrentQueueTestAccess; ///< 테스트만 넘침 저장소의 길이를 본다
+
+            static constexpr size_t kMinCompactCount = 64; ///< 꺼낸 몫이 이보다 적으면 당기지 않는다(짧은 목록은 곧 다 비워진다)
+
             atomic<uint32>          _overflowCount{ 0 };
             mutable mutex           _overflowMutex;
             vector<T> _listOverflow SW_GUARDED_BY( _overflowMutex );

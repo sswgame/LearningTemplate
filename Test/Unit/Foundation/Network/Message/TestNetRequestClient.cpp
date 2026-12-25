@@ -543,4 +543,51 @@ SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepThe
     SW_EXPECT_TRUE( afterLog._listStatus[0] == NetRequestStatus::Ok ); // 연결은 살아 있다
 }
 
+/**
+ * @brief [NetRequestTest] 서버를 끄면 연결의 주체도 잊는다 — 다시 켠 뒤 같은 연결 핸들의 요청은 주체가 정해지기 전이다(감사 O)
+ * @details 다시 켠 전송은 핸들을 처음부터 다시 낸다. 주체가 남아 있으면 새 연결이 주체를 정하기도 전에 옛 계정으로 처리기에 닿는다.
+ */
+SW_TEST_CASE( NetRequestTest, ServerShutdownForgetsConnectionPrincipals )
+{
+    RequestFixture rig( NetRequestServerDesc{}, 7 );
+    ResponseLog&   beforeLog = rig.makeLog();
+    ResponseLog&   afterLog  = rig.makeLog();
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, beforeLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listHandlerContext.size() ) );
+    SW_EXPECT_EQUAL( uint64( 7 ), rig._echo._listHandlerContext[0]._principalID );
+
+    rig._serverSide._server.shutdown();
+    rig._serverSide._server.initialize( &rig._pair._server, NetRequestServerDesc{} );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, afterLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._echo._listHandlerContext.size() ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), rig._echo._listHandlerContext[1]._principalID );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( afterLog._listStatus[0] == NetRequestStatus::Ok );
+}
+
+/**
+ * @brief [NetRequestTest] 끈 클라이언트는 끝점을 놓는다 — 날아가던 요청은 Cancelled 로 끝나고, 끈 뒤의 요청은 보내지 않고 바로 Overloaded 다(감사 Y)
+ * @details 끝점 포인터가 남으면 끈 뒤의 요청이 주인이 이미 지운 끝점으로 나간다.
+ */
+SW_TEST_CASE( NetRequestTest, ShutdownClientCancelsPendingAndRefusesNewRequests )
+{
+    RequestFixture rig;
+    ResponseLog&   pendingLog = rig.makeLog();
+    ResponseLog&   lateLog    = rig.makeLog();
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 1 }, NetRequestParams{}, pendingLog ) != 0 );
+    rig._pair.step( 2 );
+    rig._clientSide._client.shutdown();
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( pendingLog._listStatus[0] == NetRequestStatus::Cancelled );
+
+    const int32 callCountBefore = rig._echo._callCount;
+    SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, lateLog ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( lateLog._listStatus[0] == NetRequestStatus::Overloaded );
+    rig._pair.step( 4 );
+    SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount ); // 서버에 닿지 않았다
+}
+
 SW_TEST_FILE_END()

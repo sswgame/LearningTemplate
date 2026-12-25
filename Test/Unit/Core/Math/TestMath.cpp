@@ -1268,4 +1268,144 @@ SW_TEST_CASE( MathTest, MatrixRowAndColumnFollowRowMajorLayout )
     SW_EXPECT_TRUE( matrix.getColumn( 1 ) == matrix.transpose().getRow( 1 ) );
 }
 
+/**
+ * @brief [MathTest] floorDivide 는 음의 무한대 쪽으로 내리고, packInt32Pair 는 음수 · 최솟값도 그대로 풀리고, addSaturated 는 최댓값에서 멈추고,
+ *        countTrailingZeros 는 가장 낮은 켜진 비트의 번호다
+ */
+SW_TEST_CASE( MathTest, IntegerHelpersAtTheirEdges )
+{
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( -1, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( -8, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( 7, -8 ) );
+    SW_EXPECT_EQUAL( int64{ 1 }, MathUtil::floorDivide( 8, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -2 }, MathUtil::floorDivide( -9, 8 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, MathUtil::floorDivide( 7, 8 ) );
+
+    const int32  lowest = std::numeric_limits<int32>::min();
+    const uint64 packed = MathUtil::packInt32Pair( -1, lowest );
+    SW_EXPECT_EQUAL( -1, MathUtil::unpackHighInt32( packed ) );
+    SW_EXPECT_EQUAL( lowest, MathUtil::unpackLowInt32( packed ) );
+    SW_EXPECT_TRUE( MathUtil::packInt32Pair( 0, -1 ) != MathUtil::packInt32Pair( -1, 0 ) ); // 낮은 쪽의 부호가 높은 쪽으로 번지지 않는다
+
+    const int64 highest = std::numeric_limits<int64>::max();
+    SW_EXPECT_EQUAL( highest, MathUtil::addSaturated( highest, 1 ) );
+    SW_EXPECT_EQUAL( highest, MathUtil::addSaturated( highest - 1, 1 ) );
+    SW_EXPECT_EQUAL( int64{ 5 }, MathUtil::addSaturated( 2, 3 ) );
+
+    SW_EXPECT_EQUAL( uint32{ 0 }, MathUtil::countTrailingZeros( uint64{ 1 } ) );
+    SW_EXPECT_EQUAL( uint32{ 63 }, MathUtil::countTrailingZeros( uint64{ 1 } << 63 ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, MathUtil::countTrailingZeros( uint64{ 0b101000 } ) );
+}
+
+namespace
+{
+    /** @brief 정수 격자 점입니다(`computeOrientation2D` 가 `_x` · `_y` 만 읽는다). */
+    struct GridPoint
+    {
+        int32 _x;
+        int32 _y;
+    };
+} // namespace
+
+/**
+ * @brief [MathTest] computeOrientation2D 는 반시계면 양수 · 시계면 음수 · 한 줄이면 0, lerpAngle 은 ±180 도를 넘는 짧은 쪽으로 가고, lerpDelta 는 무게 0 에서 정확히 시작 값이다
+ */
+SW_TEST_CASE( MathTest, OrientationAndAngleInterpolationPickTheSign )
+{
+    const GridPoint origin{ 0, 0 };
+    const GridPoint right{ 4, 0 };
+    const GridPoint up{ 0, 3 };
+    const GridPoint farRight{ 8, 0 };
+    SW_EXPECT_EQUAL( 12, MathUtil::computeOrientation2D( origin, right, up ) ); // 넓이 × 2
+    SW_EXPECT_EQUAL( -12, MathUtil::computeOrientation2D( origin, up, right ) );
+    SW_EXPECT_EQUAL( 0, MathUtil::computeOrientation2D( origin, right, farRight ) );
+    SW_EXPECT_TRUE( MathUtil::computeOrientation2D( float2( 0.0f, 0.0f ), float2( 1.0f, 0.0f ), float2( 0.0f, 1.0f ) ) > 0.0f );
+
+    // 170 도 → -170 도: 짧은 쪽은 180 도를 지나는 20 도다. 긴 쪽으로 가면 가운데가 0 도다.
+    const float32 from = 170.0f * MathUtil::kDegreeToRadian;
+    const float32 to   = -170.0f * MathUtil::kDegreeToRadian;
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::lerpAngle( from, to, 0.5f ), 1e-5 );
+    SW_EXPECT_NEAR( from, MathUtil::lerpAngle( from, to, 0.0f ), 1e-6 );
+
+    const float32 start = 0.1f;
+    SW_EXPECT_EQUAL( start, MathUtil::lerpDelta( start, 1.0e30f, 0.0f ) ); // 큰 끝값과 섞어도 시작 값의 비트가 그대로다
+    SW_EXPECT_NEAR( 1.5f, MathUtil::lerpDelta( 1.0f, 2.0f, 0.5f ), 1e-6 );
+}
+
+/**
+ * @brief [MathTest] cubicBezier 는 t = 0 · 1 에서 끝 제어점이고, clampedToLength 는 길이 이하면 비트까지 그대로 · 넘으면 방향을 지키며 상한 길이다
+ */
+SW_TEST_CASE( MathTest, CubicBezierEndsAndClampedToLength )
+{
+    const float3 p0( 1.0f, 2.0f, 3.0f );
+    const float3 p1( 9.0f, -4.0f, 0.5f );
+    const float3 p2( -7.0f, 8.0f, 2.0f );
+    const float3 p3( 4.0f, 5.0f, 6.0f );
+    SW_EXPECT_TRUE( float3::cubicBezier( p0, p1, p2, p3, 0.0f ) == p0 );
+    SW_EXPECT_TRUE( float3::cubicBezier( p0, p1, p2, p3, 1.0f ) == p3 );
+    // 제어점이 한 줄에 고르게 놓이면 곡선은 그 선분이고 가운데는 선분의 가운데다.
+    const float3 middle = float3::cubicBezier( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), float3( 2.0f, 0.0f, 0.0f ), float3( 3.0f, 0.0f, 0.0f ), 0.5f );
+    SW_EXPECT_NEAR( 1.5f, middle._x, 1e-6 );
+
+    const float3 shortVector( 0.3f, -0.4f, 0.0f ); // 길이 0.5
+    const float3 kept = shortVector.clampedToLength( 1.0f );
+    SW_EXPECT_EQUAL( shortVector._x, kept._x );
+    SW_EXPECT_EQUAL( shortVector._y, kept._y );
+    SW_EXPECT_EQUAL( shortVector._z, kept._z );
+
+    const float3 longVector( 3.0f, 0.0f, -4.0f ); // 길이 5
+    const float3 clamped = longVector.clampedToLength( 2.0f );
+    SW_EXPECT_NEAR( 2.0f, clamped.getLength(), 1e-5 );
+    SW_EXPECT_NEAR( 1.0f, clamped.normalized().dot( longVector.normalized() ), 1e-5 );
+}
+
+/**
+ * @brief [MathTest] makeTangentBasis 의 세 축은 서로 수직인 단위 벡터이고(tangent × bitangent = normal), 보조 축과 나란한 법선(±Y)과 ±Z 법선에서도 NaN 이 없다
+ */
+SW_TEST_CASE( MathTest, TangentBasisIsOrthonormalForEveryAxisNormal )
+{
+    const float3 arrNormal[] = { float3( 0.0f, 0.0f, 1.0f ), float3( 0.0f, 0.0f, -1.0f ), float3( 0.0f, 1.0f, 0.0f ),
+                                 float3( 0.0f, -1.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), float3( 1.0f, 2.0f, 3.0f ).normalized() };
+    for ( const float3& normal : arrNormal )
+    {
+        float3 tangent;
+        float3 bitangent;
+        float3::makeTangentBasis( normal, tangent, bitangent );
+        SW_EXPECT_TRUE( tangent.isFinite() );
+        SW_EXPECT_TRUE( bitangent.isFinite() );
+        SW_EXPECT_NEAR( 1.0f, tangent.getLength(), 1e-5 );
+        SW_EXPECT_NEAR( 1.0f, bitangent.getLength(), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, tangent.dot( normal ), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, bitangent.dot( normal ), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, tangent.dot( bitangent ), 1e-5 );
+        SW_EXPECT_NEAR( 1.0f, tangent.cross( bitangent ).dot( normal ), 1e-5 );
+    }
+}
+
+/**
+ * @brief [MathTest] AABB::fromPoints 는 점 하나면 그 점, 여럿이면 축마다의 최소 · 최대이고(빈 목록은 무효), getOriginRadius 는 원점에서 가장 먼 모서리까지의 거리다
+ */
+SW_TEST_CASE( MathTest, AABBFromPointsAndOriginRadius )
+{
+    const vector<float3> listNone;
+    SW_EXPECT_FALSE( AABB::fromPoints( listNone ).isValid() );
+
+    const float3 arrSingle[] = { float3( 2.0f, -1.0f, 3.0f ) };
+    const AABB   single      = AABB::fromPoints( arrSingle );
+    SW_EXPECT_TRUE( single.isValid() );
+    SW_EXPECT_TRUE( single._min == arrSingle[0] );
+    SW_EXPECT_TRUE( single._max == arrSingle[0] );
+
+    const float3 arrMany[] = { float3( 1.0f, 5.0f, -2.0f ), float3( -3.0f, 0.0f, 4.0f ), float3( 2.0f, -1.0f, 1.0f ) };
+    const AABB   many      = AABB::fromPoints( arrMany );
+    SW_EXPECT_TRUE( many._min == float3( -3.0f, -1.0f, -2.0f ) );
+    SW_EXPECT_TRUE( many._max == float3( 2.0f, 5.0f, 4.0f ) );
+
+    // 원점 밖 상자: 가장 먼 모서리는 축마다 절댓값이 큰 쪽(4, -5, 6)이다.
+    const AABB away{ float3( 1.0f, -5.0f, 2.0f ), float3( 4.0f, -2.0f, 6.0f ) };
+    SW_EXPECT_NEAR( MathUtil::sqrt( 16.0f + 25.0f + 36.0f ), away.getOriginRadius(), 1e-5 );
+    const AABB around{ float3( -1.0f, -1.0f, -1.0f ), float3( 1.0f, 1.0f, 1.0f ) };
+    SW_EXPECT_NEAR( MathUtil::sqrt( 3.0f ), around.getOriginRadius(), 1e-5 );
+}
+
 SW_TEST_FILE_END()

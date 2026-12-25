@@ -558,7 +558,8 @@ namespace sw
         replyFramed( inoutReply, _protocolID );
     }
 
-    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
+    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
+                                            uint64& outPrincipalID )
     {
         const uint64          clientSalt  = packet._valueA;
         const uint64          challenge   = packet._valueB;
@@ -603,9 +604,9 @@ namespace sw
             denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
             return false;
         }
-        security->_principalID = principalID;
-        security->_bKeysReady  = SW_TRUE;
-        outSecurity            = std::move( security );
+        security->_bKeysReady = SW_TRUE;
+        outSecurity           = std::move( security );
+        outPrincipalID        = principalID;
         return true;
     }
 
@@ -1311,7 +1312,8 @@ namespace sw
         ConsumedChallenge& consumed = consumeChallenge( packet._now, packet._valueB );
         // 암호화 방식에서는 주소가 확인된(챌린지를 통과한) 응답에만 X25519 를 계산한다. 토큰 결속이면 증명이 맞아야 슬롯을 할당한다.
         unique_ptr<NetSlotSecurity> security;
-        if ( isEncrypted() && acceptSecureResponse( reader, packet, consumed, security ) == false )
+        uint64                      principalID = 0;
+        if ( isEncrypted() && acceptSecureResponse( reader, packet, consumed, security, principalID ) == false )
             return; // 거절은 그 함수 안에서 이미 보냈다.
         NetEndpointSlot& slot = _slotTable.get( freeIndex );
         slot                  = NetEndpointSlot{};
@@ -1338,7 +1340,8 @@ namespace sw
         slot._lastReceiveTime = packet._now;
         slot._lastSendTime    = MonotonicNanoseconds::min();
         slot._connection->setFlowIdentity( slot.getConnectionToken(), NetPeerRole::Server ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
-        slot._security = std::move( security );
+        slot._security    = std::move( security );
+        slot._principalID = principalID;
         // 키 확인 태그는 서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값이다. 수락을 다시 보낼 때도 같은 태그를 쓴다.
         if ( slot._security != nullptr )
         {
@@ -1553,9 +1556,17 @@ namespace sw
             addClosingRecord( slot );
         }
         const bool bWasVisible = slot.isEstablished() || _role == NetPeerRole::Client;
+        // 상대나 회선이 끝낸 연결은 받아 둔 메시지를 게임 스레드가 끊김 사건을 꺼낼 때까지 남긴다. 신뢰 메시지와 끊김 알림이 두 꺼내기 사이에 함께 닿으면,
+        // 확인 응답까지 한 메시지가 게임에 닿지 않았다(상대는 전달된 것으로 알고 비우기를 끝냈다). 게임이 스스로 끊은 연결(`Requested`, 비우는 중)은
+        // 그 뒤로 온 것을 넘기지 않는다 — `pollInbound` 가 Connected 만 꺼내는 것과 같다.
+        const bool bKeepReceived = slot._state == NetConnectionState::Connected && reason != NetDisconnectReason::Requested;
         addClosedReceiveCrypt( slotIndex, slot ); // 받는 키는 `update` 스레드가 지운다
         _slotTable.unbindAddress( slotIndex );
-        _slotTable.close( slotIndex, bWasVisible ); // 보인 끊김은 게임 스레드가 사건을 꺼낼 때까지 번호를 다시 주지 않는다(`releaseDisconnectedSlots`)
+        // 보인 끊김은 게임 스레드가 사건을 꺼낼 때까지 번호를 다시 주지 않는다(`releaseDisconnectedSlots`). Connected 는 늘 보인 끊김이다.
+        if ( bKeepReceived )
+            _slotTable.closeKeepingReceived( slotIndex );
+        else
+            _slotTable.close( slotIndex, bWasVisible );
         slot._bRemoteDebugHold = SW_FALSE;
         if ( slot._security != nullptr )
         {
@@ -1704,7 +1715,9 @@ namespace sw
         {
             const int32      index = ( _receiveCursor + step ) % slotCount;
             NetEndpointSlot& slot  = _slotTable.get( index );
-            if ( slot._state != NetConnectionState::Connected )
+            // 상대가 닫은 연결이 남긴 메시지도 끊김 사건을 꺼내기(`pollEvents`) 전까지 꺼낼 수 있다.
+            const bool bReadable = slot._state == NetConnectionState::Connected || slot.hasClosedConnection();
+            if ( bReadable == false )
                 continue;
             for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
             {
@@ -1792,7 +1805,21 @@ namespace sw
     {
         outInbound.clear();
         ScopedLock<mutex> lock{ _mutex };
-        outInbound._listEvent.swap( _listEvent );
+        // 닫힌 연결이 남긴 메시지는 그 끊김 사건보다 한 번 앞선 꺼내기에 넘긴다. 부르는 쪽은 사건을 메시지보다 먼저 처리하므로 함께 넘기면
+        // 끊긴 연결의 메시지로 읽는다. 미룬 사건은 줄 앞에 남아 다음 꺼내기에 나가고, 그때까지 슬롯 번호는 붙잡혀 있다.
+        size_t deferredCount = 0;
+        for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
+        {
+            const NetEndpointEvent event = _listEvent[eventIndex];
+            if ( appendClosedInbound( event, outInbound ) == false )
+            {
+                outInbound._listEvent.push_back( event );
+                continue;
+            }
+            _listEvent[deferredCount] = event;
+            ++deferredCount;
+        }
+        _listEvent.erase( _listEvent.begin() + static_cast<std::ptrdiff_t>( deferredCount ), _listEvent.end() );
         releaseDisconnectedSlots( outInbound._listEvent );
         for ( const NetLiveSlot& live : _slotTable.getLiveSlots() ) // 정원이 아니라 살아 있는 연결만(번호 순)
         {
@@ -1806,21 +1833,40 @@ namespace sw
             {
                 outInbound._listDeliveryNotification[notificationIndex]._connectionID = index;
             }
-            for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
+            appendReceivedMessages( index, *slot._connection, outInbound );
+        }
+    }
+
+    bool NetEndpoint::appendClosedInbound( const NetEndpointEvent& event, NetInbound& outInbound )
+    {
+        if ( event._kind != NetEndpointEvent::Kind::Disconnected || _slotTable.isValid( event._connectionID ) == false )
+            return false;
+        // 클라이언트가 사건을 꺼내기 전에 다시 걸었으면(`resetSlots`) 슬롯은 새 연결의 것이고 옛 연결이 남긴 것은 이미 없다.
+        NetEndpointSlot& slot = _slotTable.get( event._connectionID );
+        if ( slot.hasClosedConnection() == false )
+            return false;
+        // 전달 통지는 넘기지 않는다 — 끊김을 본 쪽이 남은 통지를 스스로 정리한다(두 번 알리지 않는다).
+        const size_t messageCount = outInbound._listMessage.size();
+        appendReceivedMessages( event._connectionID, *slot._connection, outInbound );
+        return outInbound._listMessage.size() != messageCount;
+    }
+
+    void NetEndpoint::appendReceivedMessages( int32 connectionID, NetConnection& connection, NetInbound& outInbound )
+    {
+        for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
+        {
+            // 메시지를 아레나 뒤에 바로 덧붙인다(중간 버퍼를 거치지 않는다).
+            size_t offset = outInbound._bytes.size();
+            while ( connection.receiveMessageAppend( channelKind, outInbound._bytes ) )
             {
-                // 메시지를 아레나 뒤에 바로 덧붙인다(중간 버퍼를 거치지 않는다).
-                size_t offset = outInbound._bytes.size();
-                while ( slot._connection->receiveMessageAppend( channelKind, outInbound._bytes ) )
-                {
-                    const size_t      end = outInbound._bytes.size();
-                    NetInboundMessage message;
-                    message._connectionID = index;
-                    message._offset       = offset;
-                    message._size         = static_cast<int32>( end - offset );
-                    message._channel      = channelKind;
-                    outInbound._listMessage.push_back( message );
-                    offset = end;
-                }
+                const size_t      end = outInbound._bytes.size();
+                NetInboundMessage message;
+                message._connectionID = connectionID;
+                message._offset       = offset;
+                message._size         = static_cast<int32>( end - offset );
+                message._channel      = channelKind;
+                outInbound._listMessage.push_back( message );
+                offset = end;
             }
         }
     }
@@ -1842,8 +1888,8 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( _role == NetPeerRole::Client )
             return 0;
-        const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
-        return pSlot != nullptr && pSlot->_security != nullptr ? pSlot->_security->_principalID : 0;
+        // 0 은 "모름" 이 아니라 계정 없는 손님이라, 닫는 중 · 닫힌 슬롯도 빌 때까지 그 연결의 주체를 답한다(빈 슬롯은 0 이다)
+        return _slotTable.isValid( connectionID ) ? _slotTable.get( connectionID )._principalID : 0;
     }
 
     NetEndpointCounters NetEndpoint::getCounters() const

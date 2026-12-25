@@ -1389,6 +1389,54 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
 }
 
 /**
+ * @brief [ReflectionTypeRegistryTest] 같은 모듈을 다시 내려도 앞선 내리기가 남긴 묘비는 그대로이고(죽은 채 빈 목록을 답한다), 그 사이 새로 오른 타입만 내려간다(감사 Z)
+ * @details 묘비를 내릴 때마다 다시 비우면 상속 목록의 발행을 거뒀다가 다시 내는 틈이 생긴다. 한 스레드에서는 그 틈이 보이지 않아 끝 상태만 본다.
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlone )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestTombstoneUnload" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::hashed_string          firstFqn( "swtest::TombstoneFirst" );
+    const sw::hashed_string          secondFqn( "swtest::TombstoneSecond" );
+    const auto                       countProperties = []( const sw::TypeInfo& type )
+    {
+        size_t count = 0;
+        for ( [[maybe_unused]] const sw::PropertyInfo& prop : type.getProperties() )
+        {
+            ++count;
+        }
+        return count;
+    };
+
+    sw::TypeInfo first;
+    first._name               = sw::hashed_string( "TombstoneFirst" );
+    first._fullyQualifiedName = firstFqn;
+    first._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
+    registry.registerClass( first );
+    const sw::TypeInfo* const pFirst = registry.findType( firstFqn );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    registry.unregisterTypesByModule( "TestTombstoneUnload" );
+    SW_EXPECT_FALSE( pFirst->isAlive() );
+
+    sw::TypeInfo second;
+    second._name               = sw::hashed_string( "TombstoneSecond" );
+    second._fullyQualifiedName = secondFqn;
+    second._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
+    registry.registerClass( second );
+    const sw::TypeInfo* const pSecond = registry.findType( secondFqn );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_NULL( registry.findType( firstFqn ) ); // 묘비는 찾기에 나오지 않는다
+
+    registry.unregisterTypesByModule( "TestTombstoneUnload" );
+    SW_EXPECT_FALSE( pSecond->isAlive() );
+    SW_EXPECT_FALSE( pFirst->isAlive() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pFirst ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pSecond ) );
+    SW_EXPECT_NULL( registry.findType( firstFqn ) );
+    SW_EXPECT_NULL( registry.findType( secondFqn ) );
+}
+
+/**
  * @brief [ReflectionTypeRegistryTest] 레지스트리를 파괴하면 타입 캐시의 답이 버려진다
  * @details 정적 `TypeLookupCache` 는 레지스트리보다 오래 산다. 엔진을 다시 만들면 옛 레지스트리의 `TypeInfo` 는 지워졌으므로,
  *          파괴가 세대를 올려 칸의 답이 더는 적중하지 않아야 한다. 적중하면 해제된 객체를 내준다.

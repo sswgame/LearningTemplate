@@ -589,8 +589,10 @@ namespace sw
             deferMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
-        const NetHandleResult result = dispatch( role, context, pData, message._size );
-        if ( result != NetHandleResult::NotReady )
+        const uint32          sessionSerial = _sessionSerial;
+        const NetHandleResult result        = dispatch( role, context, pData, message._size );
+        // 처리기가 그 안에서 세션을 닫았으면 아직이라 답해도 세우지 않는다 — 닫힌 세션의 메시지가 다음 세션의 처리기에 닿는다.
+        if ( result != NetHandleResult::NotReady || _sessionSerial != sessionSerial )
             return result;
         if ( holdMilliseconds != 0u )
             deferMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey );
@@ -604,7 +606,8 @@ namespace sw
         // 연결마다 줄을 떼어 앞에서부터 다시 준다. 아직이면 새 시한 없이 다시 세워야 하므로 시한은 여기서 지킨다.
         // 떼어 낸 뒤의 연결 줄에는 이번에 다시 세운 앞 메시지만 있어, 앞지르기 검사가 연결 줄 하나만 본다(연결 수에 비례하지 않는다).
         vector<HeldMessage>        listRetry;
-        const MonotonicNanoseconds now = _pClock();
+        const MonotonicNanoseconds now           = _pClock();
+        const uint32               sessionSerial = _sessionSerial;
         for ( size_t connectionIndex = 0; connectionIndex < _listHeldByConnection.size(); ++connectionIndex )
         {
             if ( _listHeldByConnection[connectionIndex].empty() )
@@ -612,11 +615,14 @@ namespace sw
             listRetry.clear();
             listRetry.swap( _listHeldByConnection[connectionIndex] );
             retryConnectionHeldMessages( peers, role, now, connectionIndex, listRetry );
+            if ( _sessionSerial != sessionSerial )
+                return; // 처리기가 세션을 닫았다 — 닫기가 남은 연결의 줄도 비웠다
         }
     }
 
     void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry )
     {
+        const uint32 sessionSerial = _sessionSerial;
         for ( HeldMessage& held : listRetry )
         {
             INetMessageHandler* const pHandler = _arrKind[held._buffer.data()[0]]._pHandler;
@@ -650,12 +656,15 @@ namespace sw
                 if ( bBlocked == false )
                     result = dispatch( role, NetMessageContext{ held._buffer.data(), size, held._connectionID, held._channel, held._buffer.data()[0] }, held._buffer.data(), size );
             }
+            // 처리기가 그 안에서 세션을 닫았다. 이 메시지와 떼어 둔 나머지는 닫힌 세션의 것이라 버린다 — 다시 세우면 다음 세션의 처리기에 닿는다.
+            if ( _sessionSerial != sessionSerial )
+                return;
             if ( result != NetHandleResult::NotReady )
                 continue;
             if ( bExpired )
                 reportDeliveryFailed( peers, held, NetDeliveryFailure::TimedOut );
             else
-                _listHeldByConnection[connectionIndex].push_back( std::move( held ) ); // 처리기가 그 안에서 `closeSession` 을 불러도 바깥 줄은 줄지 않는다(안쪽만 비운다)
+                _listHeldByConnection[connectionIndex].push_back( std::move( held ) ); // 바깥 줄은 줄지 않는다(`closeSession` 도 안쪽만 비운다)
         }
     }
 
@@ -835,7 +844,8 @@ namespace sw
         peers.pollInbound( _inbound );
         _listRejectedConnection.clear();
         std::fill( _listPollCount.begin(), _listPollCount.end(), uint16{ 0 } );
-        const NetPeerRole role = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
+        const NetPeerRole role          = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
+        const uint32      sessionSerial = _sessionSerial; // 처리기가 이 `poll` 안에서 세션을 닫았는지 본다
         announceEnteredPeers( peers );
         for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
@@ -889,6 +899,9 @@ namespace sw
         retryHeldMessages( peers, role ); // 앞서 온 것이 새 메시지보다 먼저다
         for ( const NetInboundMessage& message : _inbound._listMessage )
         {
+            // 처리기가 이번 `poll` 안에서 세션을 닫았다. 함께 받은 나머지는 닫힌 세션의 것이라 넘기지도 세우지도 않는다(세우면 다음 세션의 처리기에 닿는다).
+            if ( _sessionSerial != sessionSerial )
+                break;
             const uint8* pData = _inbound._bytes.data() + message._offset;
             _kindStats.add( pData, message._size );
             if ( VectorUtil::contains( _listRejectedConnection, message._connectionID ) )

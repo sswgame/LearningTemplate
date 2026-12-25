@@ -15,12 +15,14 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
-#include "Engine/Platform/Input/Core/HidPadState.h"
 
 namespace sw
 {
+    struct HidPadState;
+
     /** @brief 패드 모델입니다. 모델마다 보고 배치가 다릅니다. */
     enum class SonyPadModel : uint8
     {

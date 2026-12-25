@@ -2,6 +2,8 @@
 
 #include "Core/Spatial/BVHTree3D.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/Math.h"
@@ -134,6 +136,22 @@ namespace sw
     void BVHTree3D::build( vector<BVHBuildItem> listItem )
     {
         clear();
+        // 무효 핸들은 `insert` 처럼 단언하고 넣지 않는다. 겹친 핸들은 검사 구성에서만 본다(정렬 한 번 — 배포 구성의 일괄 구성 시간을 늘리지 않는다).
+        // 겹치면 핸들 → 잎 표가 한 잎만 가리켜 `remove` 뒤에도 다른 잎이 질의에 남는다.
+        const size_t invalidCount = VectorUtil::removeIf( listItem, []( const BVHBuildItem& item )
+        { return item._handle.isValid() == false; } );
+        SW_ASSERT( invalidCount == 0 && "BVHTree3D::build 에 무효 핸들이 들어왔다" );
+        if constexpr ( sw::build::kDoChecks )
+        {
+            vector<SlotHandle> listHandle;
+            listHandle.reserve( listItem.size() );
+            for ( const BVHBuildItem& item : listItem )
+            {
+                listHandle.push_back( item._handle );
+            }
+            VectorUtil::sortUnique( listHandle );
+            SW_ASSERT( listHandle.size() == listItem.size() && "BVHTree3D::build 에 같은 핸들이 두 번 들어왔다" );
+        }
         _listNode.reserve( listItem.size() * 2 );
         if ( listItem.empty() )
             return;

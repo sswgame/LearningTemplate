@@ -395,10 +395,11 @@ namespace sw
         uint16                                                                                 _nextReliableSendID;
         uint16                                                                                 _oldestUnackedReliableID;
         uint16                                                                                 _nextReliableReceiveID;
-        optional<uint16>                                                                       _barrierEndID;        ///< 확인을 기다리는 마지막 장벽 바로 다음 신뢰 ID. 확인되면 비운다(오래 남으면 16비트 번호가 한 바퀴 돈다)
-        uint8                                                                                  _bAckPending;         ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
-        uint8                                                                                  _bDiscardingAssembly; ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
-        uint8                                                                                  _bUnreliableFirst;    ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
-        uint8                                                                                  _bReceiveOverflowed;  ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
+        uint16                                                                                 _heldReleaseReliableID; ///< 붙든 비신뢰를 마지막으로 본 때의 받기 커서. 커서가 그대로면 넘길 것이 없다(`releaseHeldUnreliable`)
+        optional<uint16>                                                                       _barrierEndID;          ///< 확인을 기다리는 마지막 장벽 바로 다음 신뢰 ID. 확인되면 비운다(오래 남으면 16비트 번호가 한 바퀴 돈다)
+        uint8                                                                                  _bAckPending;           ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
+        uint8                                                                                  _bDiscardingAssembly;   ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
+        uint8                                                                                  _bUnreliableFirst;      ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
+        uint8                                                                                  _bReceiveOverflowed;    ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
     };
 } // namespace sw
