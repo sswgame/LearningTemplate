@@ -63,7 +63,7 @@
 
 - 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 차례는 `w-scenfill-*` · `w-hardcode` 다음.
 - 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
-- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고치는 중.
+- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고쳐 머리 d6a6bd80e7e. `w-contentin` 병합을 기다린다.
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 중. `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
 - 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
