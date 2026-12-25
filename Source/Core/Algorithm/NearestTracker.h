@@ -1,6 +1,6 @@
 /**
  * @file NearestTracker.h
- * @brief 후보를 하나씩 받아 키(거리)가 가장 작은 것 하나만 쥐는 도우미입니다. 후보 목록 · 임시 vector 를 만들지 않아 걸음 · 프레임 경로에 쓴다.
+ * @brief 후보를 하나씩 받아 키(거리)가 가장 작은 것 하나(`NearestTracker`)나 가까운 몇 개(`NearestList`)만 쥐는 도우미입니다. 후보 목록 · 임시 vector 를 만들지 않아 걸음 · 프레임 경로에 쓴다.
  * @details 키가 같을 때 어느 쪽이 이기는지(`NearestTie`)는 형식 인자로 드러낸다. 같은 판이 같은 고르기를 하려면(결정적 재현) 훑는 순서와 동률 규칙이 곧 결과다.
  */
 #pragma once
@@ -57,5 +57,46 @@ namespace sw
     private:
         float32          _bestKey;
         optional<TValue> _best;
+    };
+
+    /**
+     * @class NearestList
+     * @brief 후보를 하나씩 받아 키(거리)가 작은 것부터 @p kCapacity 개를 가까운 순서로 쥡니다. 힙을 쓰지 않습니다.
+     * @details 후보를 모두 모아 정렬한 뒤 앞만 쓰는 꼴(임시 vector · 정렬 버퍼)을 대신한다. 키가 같으면 먼저 받은 쪽이 앞이고(안정 정렬과 같은 차례),
+     *          가득 찼으면 가장 먼 것이 빠진다. 키는 후보마다 한 번만 구해 넘긴다.
+     */
+    template <typename TValue, uint32 kCapacity>
+    class NearestList
+    {
+        static_assert( kCapacity > 0, "NearestList 는 칸이 하나 이상이어야 한다" );
+
+    public:
+        /** @brief 후보 하나를 가까운 순서 자리에 끼웁니다. 가득 찼고 가장 먼 것보다 가깝지 않으면 받지 않습니다. */
+        void offer( float32 key, const TValue& value )
+        {
+            const bool bFull = _count == kCapacity;
+            if ( bFull && key >= _arrKey[_count - 1u] )
+                return;
+            uint32 slot = bFull ? _count - 1u : _count;
+            for ( ; slot > 0u && key < _arrKey[slot - 1u]; --slot )
+            {
+                _arrKey[slot]   = _arrKey[slot - 1u];
+                _arrValue[slot] = _arrValue[slot - 1u];
+            }
+            _arrKey[slot]   = key;
+            _arrValue[slot] = value;
+            if ( bFull == false )
+                ++_count;
+        }
+
+        /** @brief 쥔 후보 수입니다(`kCapacity` 이하). */
+        [[nodiscard]] uint32 size() const { return _count; }
+        /** @brief 가까운 순서로 @p index 번째 후보입니다. @p index 는 `size()` 보다 작아야 합니다. */
+        [[nodiscard]] const TValue& operator[]( uint32 index ) const { return _arrValue[index]; }
+
+    private:
+        float32 _arrKey[kCapacity]{};
+        TValue  _arrValue[kCapacity]{};
+        uint32  _count{ 0 };
     };
 } // namespace sw

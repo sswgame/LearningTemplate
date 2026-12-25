@@ -28,7 +28,7 @@ namespace sw
         static void collectDrawData( Scene& scene, vector<StrandHairDrawData>& outList );
         /** @brief 바디 자세에 놓인 셰이프 @p shape 를 월드 캡슐로 바꿉니다. 구 · 캡슐이 아니면 false 입니다. */
         [[nodiscard]] static bool tryMakeCapsule( const PhysicsShapeDesc3D& shape, const float3& bodyPosition, const quaternion& bodyRotation, StrandHairCapsule& outCapsule );
-        /** @brief @p headCenter 에 겉이 가까운 차례로 상한까지 @p outData 의 캡슐에 담습니다. @p listCapsule 의 차례가 바뀝니다. */
-        static void assignNearest( const float3& headCenter, vector<StrandHairCapsule>& listCapsule, StrandHairDrawData& outData );
+        /** @brief @p point 에서 캡슐 @p capsule 겉까지의 거리(m, 안이면 음수)입니다. 상한을 넘는 몸 캡슐은 머리에서 이 거리가 가까운 것부터 남는다. */
+        [[nodiscard]] static float32 computeSurfaceDistance( const float3& point, const StrandHairCapsule& capsule );
     };
 } // namespace sw

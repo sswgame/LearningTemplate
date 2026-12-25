@@ -146,21 +146,6 @@ namespace sw
         _listPendingImpulse.push_back( impulse );
     }
 
-    void ForceFieldSubsystem::NearestSourceList::insert( const Source& source )
-    {
-        const bool bFull = _count == SW_VFX_MAX_FORCE_FIELD;
-        if ( bFull && source._distance >= _arrSource[_count - 1u]._distance )
-            return; // 거리가 같으면 앞선 것(충격 먼저)이 남는다
-        uint32 slot = bFull ? _count - 1u : _count;
-        for ( ; slot > 0u && source._distance < _arrSource[slot - 1u]._distance; --slot )
-        {
-            _arrSource[slot] = _arrSource[slot - 1u];
-        }
-        _arrSource[slot] = source;
-        if ( bFull == false )
-            ++_count;
-    }
-
     ForceFieldSubsystem::NearestSourceList ForceFieldSubsystem::findNearest( const float3& position ) const
     {
         // 모두 담기면 거리를 재지 않는다(거리 0 으로 넣어 게시한 순서 그대로 둔다).
@@ -168,11 +153,11 @@ namespace sw
         NearestSourceList nearest;
         for ( const Impulse& impulse : _listImpulse )
         {
-            nearest.insert( Source{ &impulse._field, impulse._share, bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( impulse._field, position ) : 0.0f } );
+            nearest.offer( bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( impulse._field, position ) : 0.0f, Source{ &impulse._field, impulse._share } );
         }
         for ( const shadermath::VFXForceField& field : _listField )
         {
-            nearest.insert( Source{ &field, 1.0f, bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( field, position ) : 0.0f } );
+            nearest.offer( bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( field, position ) : 0.0f, Source{ &field, 1.0f } );
         }
         return nearest;
     }
@@ -181,9 +166,9 @@ namespace sw
     {
         outListField.clear();
         const NearestSourceList nearest = findNearest( position );
-        for ( uint32 index = 0; index < nearest._count; ++index )
+        for ( uint32 index = 0; index < nearest.size(); ++index )
         {
-            const Source& source = nearest._arrSource[index];
+            const Source& source = nearest[index];
             outListField.push_back( *source._pField );
             outListField.back()._strength = outListField.back()._strength * source._share;
         }
@@ -193,10 +178,10 @@ namespace sw
     {
         const NearestSourceList nearest = findNearest( position );
         float3                  result  = airVelocity;
-        for ( uint32 index = 0; index < nearest._count; ++index )
+        for ( uint32 index = 0; index < nearest.size(); ++index )
         {
             // 바깥 방향(`RADIAL`)은 충격만 쓴다 — 세기가 속도 ÷ 충격 시간인 가속이라 그 시간만큼 적분해야 게시한 속도가 된다. 속도를 그대로 더하는 읽기라 프레임의 몫을 곱하지 않는다.
-            const shadermath::VFXForceField& field   = *nearest._arrSource[index]._pField;
+            const shadermath::VFXForceField& field   = *nearest[index]._pField;
             const float32                    seconds = field._direction == SW_VFX_FIELD_DIRECTION_RADIAL ? kImpulseDuration.toSecondsFloat32() : 1.0f;
             result                                   = shadermath::VFXModuleMath::applyField( field, position, result, float3{}, 1.0f, seconds );
         }

@@ -37,21 +37,25 @@ SW_TEST_CASE( StrandHairColliderTest, ShapeBecomesWorldCapsule )
     SW_EXPECT_FALSE( StrandHairColliderUtil::tryMakeCapsule( shape, float3{}, quaternion{}, capsule ) );
 }
 
-/** @brief [StrandHairColliderTest] 상한을 넘으면 머리에 겉이 가까운 캡슐부터 남긴다(먼 것이 빠진다) */
-SW_TEST_CASE( StrandHairColliderTest, NearestCapsulesWinTheCapacity )
+/**
+ * @brief [StrandHairColliderTest] 몸 캡슐을 고르는 거리는 중심이 아니라 겉까지다 — 선분의 가장 가까운 점에서 반지름을 빼고, 안쪽은 음수다
+ * @details 상한을 넘는 캡슐은 이 거리가 가까운 것부터 남는다(`NearestList` — 차례 · 상한은 TestNearestTracker 가 본다). 변이: 중심 거리로 재면 굵은 몸통이 가는 손보다 뒤로 밀린다.
+ */
+SW_TEST_CASE( StrandHairColliderTest, SurfaceDistanceSubtractsTheRadius )
 {
-    vector<StrandHairCapsule> listCapsule;
-    // 먼 것부터 넣는다. 거리 17 .. 1 m.
-    for ( uint32 index = SW_STRAND_HAIR_CAPSULE_CAPACITY + 1; 0 < index; --index )
-    {
-        const float3 center{ static_cast<float32>( index ), 0.0f, 0.0f };
-        listCapsule.push_back( StrandHairCapsule{ center, center, 0.1f } );
-    }
-    StrandHairDrawData data;
-    StrandHairColliderUtil::assignNearest( float3{}, listCapsule, data );
-    SW_REQUIRE_EQUAL( uint32( SW_STRAND_HAIR_CAPSULE_CAPACITY ), data._capsuleCount );
-    SW_EXPECT_NEAR( 1.0f, data._arrCapsule[0]._start._x, 1.0e-5f );
-    SW_EXPECT_NEAR( static_cast<float32>( SW_STRAND_HAIR_CAPSULE_CAPACITY ), data._arrCapsule[SW_STRAND_HAIR_CAPSULE_CAPACITY - 1]._start._x, 1.0e-5f );
+    const StrandHairCapsule largeCapsule{
+        float3{ 2.0f, -1.0f, 0.0f },
+        float3{ 2.0f,  1.0f, 0.0f },
+        1.5f
+    };
+    const StrandHairCapsule smallSphere{
+        float3{ 1.0f, 0.0f, 0.0f },
+        float3{ 1.0f, 0.0f, 0.0f },
+        0.1f
+    };
+    SW_EXPECT_NEAR( 0.5f, StrandHairColliderUtil::computeSurfaceDistance( float3{}, largeCapsule ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.9f, StrandHairColliderUtil::computeSurfaceDistance( float3{}, smallSphere ), 1.0e-5f );
+    SW_EXPECT_NEAR( -1.5f, StrandHairColliderUtil::computeSurfaceDistance( float3{ 2.0f, 0.5f, 0.0f }, largeCapsule ), 1.0e-5f );
 }
 
 SW_TEST_FILE_END()

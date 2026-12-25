@@ -103,7 +103,7 @@ namespace sw
         WindSettings wind;
         if ( WindComponent::findWind( _manager, wind ) )
             globals._wind = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
-        (void)FoliageInfluencerComponent::collectNearest( _manager, float3{ _environment._x, _environment._y, _environment._z }, globals._arrFoliageInfluencer ); // 남은 칸은 반지름 0 이라 수는 쓰지 않는다
+        FoliageInfluencerComponent::collectNearest( _manager, float3{ _environment._x, _environment._y, _environment._z }, globals._arrFoliageInfluencer );
         if ( _globalParameters != nullptr && _globalParameters->writeGlobals( globals ) == false )
             SW_LOG_ERROR_ONCE_ID( "SceneEnvironmentSubsystem.MaterialGlobalMissing", "The material globals collection (EngineDefaultAssets _materialGlobals) does not feed every MaterialGlobalSlot - the missing globals stay zero" );
         return globals;

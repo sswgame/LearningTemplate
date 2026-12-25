@@ -9,10 +9,10 @@
  *          (읽는 쪽이 수백이라 읽기마다 잠그면 워커가 한 잠금에서 돈다. 틱 순서에 따라 이번 · 지난 프레임 값을 섞어 읽지도 않는다).
  */
 #pragma once
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Container/array.h"
 #include "Core/Container/map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -96,18 +96,10 @@ namespace sw
         struct Source
         {
             const shadermath::VFXForceField* _pField;
-            float32                          _share;    ///< 충격이 이번 프레임에 주는 몫(지역 필드는 1)
-            float32                          _distance; ///< 읽는 자리에서 감싸는 상자까지의 거리(m)
+            float32                          _share; ///< 충격이 이번 프레임에 주는 몫(지역 필드는 1)
         };
-        /** @brief 읽는 자리에 가까운 원천입니다. 힙을 쓰지 않는다 — 천 · 격자 변형은 점마다 부른다. */
-        struct NearestSourceList
-        {
-            array<Source, SW_VFX_MAX_FORCE_FIELD> _arrSource{};
-            uint32                                _count{ 0 };
-
-            /** @brief 가까운 순서를 지키며 넣습니다. 가득 찼으면 가장 먼 것을 밀어냅니다. */
-            void insert( const Source& source );
-        };
+        /** @brief 읽는 자리에 가까운 원천입니다(키는 읽는 자리에서 감싸는 상자까지의 거리 m). 힙을 쓰지 않는다 — 천 · 격자 변형은 점마다 부른다. 거리가 같으면 앞선 것(충격 먼저)이 남는다. */
+        using NearestSourceList = NearestList<Source, SW_VFX_MAX_FORCE_FIELD>;
 
         /** @brief @p position 에 가까운 원천(충격 먼저, 그다음 지역 필드)을 상한까지 고릅니다. */
         NearestSourceList findNearest( const float3& position ) const;

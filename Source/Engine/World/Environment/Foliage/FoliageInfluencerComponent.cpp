@@ -2,45 +2,28 @@
 
 #include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 namespace sw
 {
-    uint32 FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[MaterialGlobals::kFoliageInfluencerCount] )
+    void FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[MaterialGlobals::kFoliageInfluencerCount] )
     {
-        constexpr uint32 kCapacity = MaterialGlobals::kFoliageInfluencerCount;
-        float32          arrDistance[kCapacity]{};
-        uint32           count{ 0 };
-        for ( float4& sphere : outArrSphere )
-        {
-            sphere = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
-        }
+        NearestList<float4, MaterialGlobals::kFoliageInfluencerCount> nearest;
         for ( const FoliageInfluencerComponent* pInfluencer : manager.getComponentRegistry().getAll<FoliageInfluencerComponent>() )
         {
             const bool bInactiveInfluencer = pInfluencer->isPendingDestroy() || pInfluencer->isActiveInHierarchy() == false || pInfluencer->_radius <= 0.0f;
             if ( bInactiveInfluencer )
                 continue;
-            const float3  center   = pInfluencer->getWorldPosition();
-            const float32 distance = ( center - viewPosition ).getLengthSquared();
-            // 가까운 순서로 삽입한다. 슬롯이 넷뿐이라 정렬 구조가 필요 없다.
-            uint32 slot = count < kCapacity ? count : kCapacity;
-            while ( slot > 0 && arrDistance[slot - 1] > distance )
-            {
-                if ( slot < kCapacity )
-                {
-                    arrDistance[slot]  = arrDistance[slot - 1];
-                    outArrSphere[slot] = outArrSphere[slot - 1];
-                }
-                --slot;
-            }
-            if ( slot >= kCapacity )
-                continue;
-            arrDistance[slot]  = distance;
-            outArrSphere[slot] = float4{ center._x, center._y, center._z, pInfluencer->_radius };
-            count              = count < kCapacity ? count + 1 : count;
+            const float3 center = pInfluencer->getWorldPosition();
+            nearest.offer( ( center - viewPosition ).getLengthSquared(), float4{ center._x, center._y, center._z, pInfluencer->_radius } );
         }
-        return count;
+        for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+        {
+            outArrSphere[slot] = slot < nearest.size() ? nearest[slot] : float4{ 0.0f, 0.0f, 0.0f, 0.0f };
+        }
     }
 } // namespace sw
