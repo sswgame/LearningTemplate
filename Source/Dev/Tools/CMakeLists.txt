@@ -14,9 +14,9 @@
 # 공유 라이브러리다 — 여러 이미지(App · EditorModule · GameFramework)가 링크하므로 정적이면 정적 등록이 이미지마다 돈다(언리얼 Developer 모듈도 DLL).
 # include 경로는 `Dev/Tools/...` 다.
 # ------------------------------------------------------------------------------
-sw_glob_source_tree(DEVTOOLS_SOURCES RECURSE "*.cpp" "*.h")
+sw_glob_source_tree(list_dev_tools_source RECURSE "*.cpp" "*.h")
 if(SW_SHIPPING_BUILD)
-	sw_declare_excluded_sources(${DEVTOOLS_SOURCES})
+	sw_declare_excluded_sources(${list_dev_tools_source})
 	return()
 endif()
 # 구성의 표(`sw_filter_configuration_sources`)가 거른다. 플랫폼 폴더는 OS 파일 감시기(`FileWatch/Windows` · `FileWatch/LinuxKernel` — 리눅스 · Android inotify · `FileWatch/Web`)다.
@@ -24,30 +24,24 @@ endif()
 # 자동화 시나리오 실행기(`Client/Automation` — 언리얼 Automation 컨트롤러 · Gauntlet 이 Developer 모듈인 자리)도 여기다. 창 · RHI · 렌더러 사진을 모는 클라이언트 구동기라 서버는 짓지 않고,
 # 엔진 창구 `IAutomationRuntime` 에 모듈 서브시스템으로 스스로 선다(`SW_MODULE_SUBSYSTEM` — 호스트 라이브러리 등록이 "Engine" 이름으로 걷는다).
 # 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 테스트 · 플랫폼 · 클라이언트/서버 몫은 표가 뺀다.
-sw_filter_configuration_sources(DEVTOOLS_SOURCES)
+sw_filter_configuration_sources(list_dev_tools_source)
 
 # 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`Module/HotReload/` — 모듈 DLL 을 갈아 끼운다)와
 # 에디터 호스트 모듈(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)을 짓지 않는다. 그 창구(`IDevToolsModule` 의 리로드 함수 · `createEditorHostModule`)는 그 구성에서
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/DevToolsModule.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
-	set(devtools_lib_type STATIC)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/(Source|Test/Unit)/Dev/Tools/Module/HotReload/" "/(Source|Test/Unit)/Dev/Tools/Host/Client/")
-else()
-	set(devtools_lib_type SHARED)
+	sw_remove_excluded_sources(list_dev_tools_source "/(Source|Test/Unit)/Dev/Tools/Module/HotReload/" "/(Source|Test/Unit)/Dev/Tools/Host/Client/")
 endif()
 
-sw_add_bin_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})
-sw_set_module_bin_output(DevTools DevTools) # `Bin/Modules`(ModuleOutputs.cmake)
-set_target_properties(DevTools PROPERTIES
+sw_add_engine_library(DevTools
+	EXPORTS DEV_TOOLS
 	FOLDER "Source/Dev/Tools"
-	EXCLUDE_FROM_ALL ON)
-target_link_libraries(DevTools
-	PUBLIC
-		Engine
-	PRIVATE
-		renderdoc # RenderDoc in-app API 헤더 하나(`RenderDoc/RenderDocCapture.cpp`)
-		sw_global_options
+	SOURCES ${list_dev_tools_source}
+	LINK_PUBLIC Engine
+	LINK_PRIVATE renderdoc # RenderDoc in-app API 헤더 하나(`RenderDoc/RenderDocCapture.cpp`)
+	DEFINITIONS SW_TOOL_INTERNAL # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
 )
+set_target_properties(DevTools PROPERTIES EXCLUDE_FROM_ALL ON)
 # 자식 프로세스 덤프(`Automation/Runner/AutomationPerBackend.cpp` 의 MiniDumpWriteDump)
 if(WIN32)
 	target_link_libraries(DevTools PRIVATE dbghelp.lib)
@@ -56,10 +50,6 @@ endif()
 if(TARGET EngineDev)
 	target_link_libraries(DevTools PUBLIC EngineDev)
 endif()
-sw_set_target_identity(DevTools)
-target_compile_definitions(DevTools PRIVATE SW_TOOL_INTERNAL) # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
-sw_configure_dll_exports(DevTools ${devtools_lib_type} DEV_TOOLS)
-sw_configure_pch(DevTools "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 sw_set_unity_build(DevTools)
 
 # Tracy — 엔진 프로파일러의 외부 출력(`Profiling/Tracy/TracyProfilerBackend`, 엔진은 `IProfilerBackend` 만 안다). 헤더는 Profiling/Tracy 에서만 include 한다.

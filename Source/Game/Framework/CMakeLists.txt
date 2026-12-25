@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1) GameFramework — 모듈 라이브러리 기본값은 sw_add_module_library(cmake/Modules/Build/ModuleTargets.cmake). Kits/ 는 키트마다 따로 짓는다.
+# 1) GameFramework — 모듈 라이브러리 기본값은 sw_add_module_library(cmake/Modules/Build/ModuleLibrary.cmake). Kits/ 는 키트마다 따로 짓는다.
 # ------------------------------------------------------------------------------
 sw_skip_inactive_module(GameFramework skip_game_framework)
 if(skip_game_framework)
@@ -30,31 +30,14 @@ list(FILTER list_game_framework_header INCLUDE REGEX "${reflection_input_regex}"
 # 1-1) 층 — Runtime 의 파일마다 층(Config/Build/Layers/GameFrameworkLayers.toml → configure 가 GameFrameworkLayers.cmake 로)을 정하고, 층의 .cpp 는
 #      아래 2) 의 층 부분(`GameFrameworkLayer<N>`)이 짓는다. GameFramework 타깃 자신은 헤더 · 리플렉션 산출물 · Runtime 밖(Client · 루트) 소스만 든다.
 # ------------------------------------------------------------------------------
-include("${SW_CONFIG_TABLE_DIR}/GameFrameworkLayers.cmake")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Build/Layers/GameFrameworkLayers.toml")
-set(list_game_framework_layer_source "")
-foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
-	# 이 구성이 짓는 것(list_game_framework_source — 서버 · 클라이언트 전용을 뺀 것)만 남긴다.
-	set(list_layer_source ${SW_GAMEFRAMEWORK_LAYER_${layer}_SOURCES})
-	set(list_layer_excluded ${list_layer_source})
-	list(REMOVE_ITEM list_layer_excluded ${list_game_framework_source})
-	if(list_layer_excluded)
-		list(REMOVE_ITEM list_layer_source ${list_layer_excluded})
-	endif()
-	list(APPEND list_game_framework_layer_source ${list_layer_source})
-	set(game_framework_layer_source_${layer} ${list_layer_source})
-endforeach()
-set(list_game_framework_module_source ${list_game_framework_source})
-if(list_game_framework_layer_source)
-	list(REMOVE_ITEM list_game_framework_module_source ${list_game_framework_layer_source})
-endif()
+sw_split_layer_sources(GameFramework list_game_framework_source)
 
 sw_add_module_library(GameFramework
 	DEV_TYPE SHARED
 	EXPORTS GAME
 	LOG_TAG "GameFramework"
 	FOLDER "Source/Game/Framework"
-	SOURCES ${list_game_framework_module_source}
+	SOURCES ${list_game_framework_source}
 	LINK_PUBLIC Engine sw_public_source_includes
 	REFLECTION_HEADERS ${list_game_framework_header}
 )
@@ -69,23 +52,11 @@ endif()
 target_link_libraries(GameFramework PRIVATE openssl)
 
 # ------------------------------------------------------------------------------
-# 2) 층 부분 — 층마다 OBJECT 라이브러리 `GameFrameworkLayer<N>`(오브젝트는 GameFramework 이미지 안, `sw_add_module_part`). 층 방향과 `[folderGuard]` 는 린트 `layers` 가 본다.
-#    부분은 GameFramework 의 정의 · 옵션 · include · 링크 목록을 이 파일이 끝날 때 받는다(`LINK_OWNER`, DEFER).
+# 2) 층 부분 — 층마다 OBJECT 라이브러리 `GameFrameworkLayer<N>`(오브젝트는 GameFramework 이미지 안, ModuleLibrary.cmake).
 # ------------------------------------------------------------------------------
-foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
-	if(NOT game_framework_layer_source_${layer})
-		continue()   # 이 구성이 짓지 않는 층
-	endif()
-	sw_add_module_part(GameFrameworkLayer${layer}
-		OWNER GameFramework
-		SOURCES ${game_framework_layer_source_${layer}}
-		LINK_OWNER
-	)
-endforeach()
+sw_add_layer_parts(GameFramework)
 
-add_subdirectory(Kits)
-
-# 에디터 확장 - EditorModule 과 GameFramework(또는 키트)를 링크하는 Dev 전용 SHARED 모듈(`sw_add_editor_extension`, 매니페스트 Game_EditorPlugin_<이름>.module.json)
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Plugin/Editor/CMakeLists.txt")
-	add_subdirectory(Plugin/Editor)
-endif()
+# ------------------------------------------------------------------------------
+# 3) 장르 키트(매니페스트 종류 Kit) — 목록이 없다. 폴더와 매니페스트를 놓으면 짓는다(뼈대 `py -3 -m Scripts create-kit`, 폴더 규칙 docs/agents/FolderLayout.md).
+# ------------------------------------------------------------------------------
+sw_add_modules_of_kind(Kit)

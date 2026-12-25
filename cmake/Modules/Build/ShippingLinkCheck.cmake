@@ -7,15 +7,15 @@
 #          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
 # ------------------------------------------------------------------------------
 # sw_get_dev_kind_folder_regex_internal — 표 TABLE 에서 Dev · Editor 종류 폴더의 정규식(저장소 기준 경로 + `/` 에 맞는다)을 OUT_VAR 에 돌려준다.
 #   `_devModuleRoots` 는 그 폴더 통째로, `_devFolderAllowed` 는 그 아래 `Dev/`, `_editorFolderAllowed` 는 그 아래 `Editor/` 폴더다.
 #   칸이 없거나 비면 멈춘다(빈 목록이면 검사가 아무것도 잡지 않는다). 파이썬 짝은 `is_dev_kind_path`(Scripts/generators/dev_source_folders.py)다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
-
 function(sw_get_dev_kind_folder_regex_internal TABLE OUT_VAR)
 	sw_read_source_folder_table("${TABLE}" _devModuleRoots "" "^" list_module_root)
 	sw_read_source_folder_table("${TABLE}" _devFolderAllowed Dev "^" list_dev_folder)
@@ -80,7 +80,10 @@ function(sw_require_shipping_link_closure)
 	endif()
 	sw_get_all_targets(list_target)
 	foreach(target IN LISTS list_target)
-		get_target_property(source_dir ${target} SOURCE_DIR)
+		get_target_property(source_dir ${target} SW_MODULE_FOLDER) # 모듈은 부모 폴더의 CMakeLists 가 만든다 — 종류는 모듈 폴더로 가른다
+		if(NOT source_dir)
+			get_target_property(source_dir ${target} SOURCE_DIR)
+		endif()
 		file(RELATIVE_PATH relative_dir "${CMAKE_SOURCE_DIR}" "${source_dir}")
 		set(SW_LINK_GRAPH_${target}_DIR "${relative_dir}/")
 		set(list_link "")

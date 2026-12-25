@@ -119,6 +119,14 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 unset(CMAKE_BUILD_PARALLEL_LEVEL CACHE)
 set(SW_FLAG_LIBRARIES "")
 
+# 이 구성이 ThinLTO 로 링크하는가 — 링크 풀 크기(아래)와 IPO(cmake/Modules/Build/Lto.cmake)가 이 값 하나를 읽는다.
+# 배포 빌드만이다 — 개발 Release 에 걸면 엔진 .cpp 하나를 고쳐도 Engine.dll 링크가 코드 생성을 다시 해 75 초였다(Debug 4.7 초).
+# 언리얼도 LTO 는 Shipping 만 한다(Development 는 끈다). 개발 Release 의 성능은 LTO 없는 값이다 — 배포 성능은 Ninja-Shipping 으로 잰다.
+set(SW_SHIPPING_LTO OFF)
+if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")
+	set(SW_SHIPPING_LTO ON)
+endif()
+
 # ------------------------------------------------------------------------------
 # 5) Ninja 빌드 작업 풀(Job Pools) — 컴파일(CPU 풀가동) vs 링크(메모리/디스크 제한) 분리
 # ------------------------------------------------------------------------------
@@ -129,15 +137,13 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 		set(cpu_count 4)
 	endif()
 
-	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성(배포 Release + SW_ENABLE_LTO, OutputLayout.cmake 의 IPO 조건과 같다)만 좁게 묶는다(LinkJobPool.cmake).
+	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성만 좁게 묶는다(LinkJobPool.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
 	include("${CMAKE_CURRENT_LIST_DIR}/LinkJobPool.cmake")
-	set(link_lto OFF)
-	if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")
-		set(link_lto ON)
-	endif()
-	sw_get_link_pool_size(${cpu_count} ${link_lto} link_jobs)
+	set(SW_COMPILE_JOB_COUNT ${cpu_count})
+	sw_get_link_pool_size(${SW_COMPILE_JOB_COUNT} ${SW_SHIPPING_LTO} SW_LINK_JOB_COUNT)
+	unset(cpu_count)
 
-	set_property(GLOBAL PROPERTY JOB_POOLS compile_job_pool=${cpu_count} link_job_pool=${link_jobs})
+	set_property(GLOBAL PROPERTY JOB_POOLS compile_job_pool=${SW_COMPILE_JOB_COUNT} link_job_pool=${SW_LINK_JOB_COUNT})
 	set(CMAKE_JOB_POOL_COMPILE compile_job_pool)
 	set(CMAKE_JOB_POOL_LINK link_job_pool)
 endif()

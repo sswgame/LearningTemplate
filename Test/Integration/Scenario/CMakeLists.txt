@@ -29,6 +29,8 @@ list(LENGTH SW_RHI_SCENARIO_BACKENDS_${SW_PLATFORM_NAME} scenario_backend_count)
 set(scenario_root "${CMAKE_SOURCE_DIR}/Content_Dev") # 개발 전용 콘텐츠 뿌리. 에셋 id 는 `dev/<이 폴더 아래 경로>` 다(`ContentFolders.json` 의 `_roots`)
 sw_add_source_tree_root("${scenario_root}/automation") # 시나리오 폴더만 뿌리로 훑는다(나머지는 에셋 — cmake/Modules/Build/SourceTree.cmake)
 
+include("${CMAKE_CURRENT_LIST_DIR}/ScenarioLaunch.cmake") # sw_read_scenario_launch — 두 번 기동 쌍(RunStateDirPair.cmake)과 함께 쓴다
+
 # 시나리오 뿌리 기준 패턴(`automation/…`)에 맞는 파일의 에셋 id(`dev/automation/…`) 목록이다. RECURSE 는 하위 폴더까지 본다.
 function(sw_glob_scenarios_internal out)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG "RECURSE" "" "")
@@ -47,20 +49,6 @@ endfunction()
 function(sw_get_scenario_file_internal scenario_id out)
 	string(REGEX REPLACE "^dev/" "${scenario_root}/" scenario_file "${scenario_id}")
 	set(${out} "${scenario_file}" PARENT_SCOPE)
-endfunction()
-
-# 시나리오의 `<Launch>` 를 명령줄 인자(`-이름=값` 목록)로 읽는다.
-function(sw_read_scenario_launch_internal scenario_path out)
-	sw_get_scenario_file_internal("${scenario_path}" scenario_file)
-	file(STRINGS "${scenario_file}" list_launch_line REGEX "^[ 	]*<Launch ")
-	set(list_argument "")
-	foreach(launch_line IN LISTS list_launch_line)
-		if(NOT launch_line MATCHES "variable=\"([^\"]+)\"[ 	]+value=\"([^\"]*)\"")
-			sw_log(Test FATAL_ERROR "${scenario_path}: <Launch> must be <Launch variable=\"…\" value=\"…\"/> on one line — ${launch_line}")
-		endif()
-		list(APPEND list_argument "-${CMAKE_MATCH_1}=${CMAKE_MATCH_2}")
-	endforeach()
-	set(${out} "${list_argument}" PARENT_SCOPE)
 endfunction()
 
 # 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`)과 맨 뒤에 둘 시나리오(`_runLast`). 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
@@ -159,7 +147,8 @@ endfunction()
 
 # 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 ARGN(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
 function(sw_add_serial_scenario_internal test_name label timeout scenario_path)
-	sw_read_scenario_launch_internal("${scenario_path}" list_launch)
+	sw_get_scenario_file_internal("${scenario_path}" scenario_file)
+	sw_read_scenario_launch(list_launch "${scenario_file}")
 	sw_register_scenarios("${scenario_path}")
 	sw_add_app_test(${test_name} LABEL ${label} TIMEOUT ${timeout}
 		ARGS ${ARGN} -scenario=${scenario_path} ${list_launch}

@@ -23,6 +23,7 @@ from pathlib import Path
 from common.compile_database import QUOTED_INCLUDE
 from common.layer_boundary import MODEL_FOLDER, is_view_header
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
+from common.module_manifest import EDITOR_PLUGIN_PREFIX, MANIFEST_SUFFIX
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.project_paths import get_project_root, list_files_under
 
@@ -138,7 +139,7 @@ def read_panel_view_exempt(data: dict, root: Path, list_actual: list[str]) -> tu
 def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]) -> list[str]:
     """`[extensionViewExempt]`(확장 모듈에서 View 가드를 받지 않을 폴더 · .cpp → 까닭, Source 기준). 표가 낡으면 멈춘다.
 
-    확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고 `sw_add_editor_extension` 이 폴더에서 고른다. 손 목록(옛 PANEL_VIEW_SOURCES)은
+    확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고 `ModuleKinds.cmake` 가 폴더에서 고른다. 손 목록(옛 PANEL_VIEW_SOURCES)은
     새 패널 파일이 목록에 오르기 전까지 가드를 받지 않았다. 파일을 하나도 빼지 않은 줄은 CMake 가 그 확장을 구성할 때 멈춘다.
     """
     try:
@@ -150,7 +151,7 @@ def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]
         if not path.exists() or any(character in entry for character in '\\";$'):
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 가 Source 아래에 없다(낡은 줄) — 표에서 지우세요")
         if not any(entry == extension or entry.startswith(extension + "/") for extension in list_extension):
-            raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 에디터 확장 모듈(sw_add_editor_extension) 폴더 밖이다 — 표에서 지우세요")
+            raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 에디터 확장 모듈(종류 EditorExtension) 폴더 밖이다 — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}': 까닭이 비었다")
         if MODEL_FOLDER in entry.split("/"):
@@ -193,11 +194,10 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
 
 
 def list_editor_extension_dirs(root: Path) -> list[str]:
-    """`sw_add_editor_extension(` 을 부르는 CMakeLists 의 폴더(Source 기준). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
-    pattern = re.compile(r"^\s*sw_add_editor_extension\(", re.MULTILINE)
+    """에디터 확장 모듈의 폴더(Source 기준). 매니페스트 이름의 앞머리가 종류를 정한다(`find_folder_problem`). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
     source_dir = root / "Source"
     return sorted(path.parent.relative_to(source_dir).as_posix() for path in list_files_under(source_dir)
-                  if path.name == "CMakeLists.txt" and pattern.search(path.read_text(encoding="utf-8")))
+                  if path.name.startswith(EDITOR_PLUGIN_PREFIX) and path.name.endswith(MANIFEST_SUFFIX))
 
 
 def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_extension: list[str]) -> tuple[list[str], list[str]]:

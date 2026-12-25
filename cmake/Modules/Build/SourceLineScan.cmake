@@ -7,6 +7,8 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ARGN 가운데 규칙에 맞는 줄이 있는 파일을 받은 순서대로 OUT_VAR 에 담는다. 파일은 절대 경로로 준다.
 function(sw_filter_files_with_line OUT_VAR RULE)
 	if(NOT DEFINED SW_${RULE})
@@ -43,5 +45,3 @@ function(sw_filter_files_with_line OUT_VAR RULE)
 	endif()
 	set(${OUT_VAR} "${list_result}" PARENT_SCOPE)
 endfunction()
-
-include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")

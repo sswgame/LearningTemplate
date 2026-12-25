@@ -72,21 +72,13 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	#   - 텍스처(교차 빌드만): 모든 배포 대상의 형식 변형(ASTC · ETC2 — EngineConfig.json _textureFormats)을 먼저 굽는다(--cook-texture-variants, 에디터 모듈이 있는 개발 빌드의 일).
 	#     팩은 곁 파일 규칙으로 변형을 함께 담고, 실행이 플랫폼의 대상(_listPlatform)에서 장치가 지원하는 첫 묶음을 고른다.
 	# shortcut: 같은 작업 트리의 데스크톱 팩도 구워 둔 변형을 곁 파일로 담는다(배포 크기), 크기가 문제가 되면 PackCooker 가 굽는 대상의 묶음 변형만 담게 한다.
-	if(CMAKE_HOST_WIN32)
-		set(host_exe_suffix ".exe")
-	elseif(CMAKE_HOST_UNIX)
-		set(host_exe_suffix "")
-	else()
-		sw_log(Cook FATAL_ERROR "unsupported host (Windows or Unix)")
-	endif()
 	# 굽는 실행 파일은 호스트 빌드(SW_HOST_BUILD_DIR — HostTools.cmake)의 것이고, 굽기 앞에 그 빌드를 다시 짓는다 — 형식(EngineConfig 스키마 등)이 바뀐 소스로
 	# 낡은 쿠커가 돌면 설정 읽기부터 멈췄다. 게임 모듈 · 에디터 모듈(텍스처 변형 굽기)도 함께라 대상 하나가 아니라 빌드 전체를 짓는다.
 	# 같은 호스트 빌드 폴더를 다른 빌드가 동시에 짓지 않게 하는 것은 부르는 쪽(Scripts/verify/preflight/preflight_stages.py `ShippingBuildJob`)이다 — ninja 는 폴더 잠금이 없다.
 	if(NOT SW_HOST_BUILD_DIR)
 		sw_log(Cook FATAL_ERROR "SW_HOST_BUILD_DIR is empty - include cmake/Modules/Build/HostTools.cmake before this file (CMakeLists.txt)")
 	endif()
-	set(host_cooker "${SW_HOST_BUILD_DIR}/Bin/${cook_host_name}${host_exe_suffix}")
-	unset(host_exe_suffix)
+	set(host_cooker "${SW_HOST_BUILD_DIR}/Bin/${cook_host_name}${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 	sw_require_rhi_backend_name("${SW_SHIPPING_RHI_BACKEND}")
 	set(shipping_backend_flag "-${SW_RHI_BACKEND_${SW_SHIPPING_RHI_BACKEND}_COMMAND_LINE_NAME}")
 	# 에셋 조건(`_when`)의 platform 축은 굽는 App 이 아니라 이 빌드의 플랫폼이다 — 호스트 App 이 구운 Android 팩이 Windows 조건을 푼 채 나가지 않게.

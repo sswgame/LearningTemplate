@@ -1,5 +1,5 @@
 """
-온라인 키트 뼈대의 글 — 새 키트 하나를 붙이는 자리(매니페스트 둘 · CMake 둘 · 프로토콜 서술자 · 클라이언트 · 서버 서비스 · 서버 조립 · 테스트).
+온라인 키트 뼈대의 글 — 새 키트 하나를 붙이는 자리(매니페스트 둘 · 프로토콜 서술자 · 클라이언트 · 서버 서비스 · 서버 조립 · 테스트).
 명령은 `create-kit` 하나다(`create_kit.py`, `--group Feature/Online` 이면 이 뼈대를 쓴다).
 
   py -3 -m Scripts create-kit Inventory --group Feature/Online [--dry-run]
@@ -38,7 +38,6 @@ def make_files(name: str) -> dict[str, str]:
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = f'''{{
     "_name": "Game_{name}",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
     "_listDependency": [
@@ -53,16 +52,8 @@ def make_files(name: str) -> dict[str, str]:
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }}
-'''
-    files["Runtime/CMakeLists.txt"] = f'''# ==============================================================================
-# @file {KIT_ROOT}/{name}/Runtime/CMakeLists.txt
-# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
-# ==============================================================================
-
-sw_add_game_framework_kit()
 '''
     files[f"Runtime/{name}Protocol.h"] = f'''/**
  * @file {name}Protocol.h
@@ -174,7 +165,6 @@ namespace sw
 '''
     files[f"Server/Game_Server_{name}.module.json"] = f'''{{
     "_name": "Game_Server_{name}",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
     "_listDependency": [
@@ -194,16 +184,8 @@ namespace sw
     ],
     "_listTarget": [
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }}
-'''
-    files["Server/CMakeLists.txt"] = f'''# ==============================================================================
-# @file {KIT_ROOT}/{name}/Server/CMakeLists.txt
-# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
-# ==============================================================================
-
-sw_add_game_framework_kit()
 '''
     files[f"Server/{name}Service.h"] = f'''/**
  * @file {name}Service.h

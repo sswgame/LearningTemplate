@@ -156,6 +156,17 @@ function(sw_require_source_include_roots)
 	endif()
 endfunction()
 
+# 모듈 이미지에 드는 OBJECT 라이브러리(부분 · PCH 소유자)의 POSITION_INDEPENDENT_CODE 값을 OUT_VAR 에.
+#   CMake 는 SHARED · MODULE 자신에게만 PIC 를 붙이고 거기 넣는 OBJECT 라이브러리에는 붙이지 않는다 — 빠지면 ELF 링크가 `R_X86_64_PC32 ... recompile with -fPIC` 로 멈춘다.
+#   정적 모듈 구성은 플랫폼 값(CMAKE_POSITION_INDEPENDENT_CODE — Android 는 앱이 공유 라이브러리라 켬)을 따른다. COFF(Windows)는 무관하다.
+function(sw_get_module_position_independent OUT_VAR)
+	if(NOT SW_STATIC_MODULES OR CMAKE_POSITION_INDEPENDENT_CODE)
+		set(${OUT_VAR} ON PARENT_SCOPE)
+	else()
+		set(${OUT_VAR} OFF PARENT_SCOPE)
+	endif()
+endfunction()
+
 # ------------------------------------------------------------------------------
 # sw_add_shared_pch_owner — 같은 정의를 가진 타깃들이 PCH 하나를 나눠 쓰게 하는 중립 소유자(쓰는 쪽은 `sw_use_shared_pch`).
 #   clang 은 PCH 와 명령줄의 `-D` 가 하나라도 다르면 거부한다(`definition of macro 'SW_LOG_TAG' differs`). 소유자는 타깃 고유 정의가 없고
@@ -173,13 +184,7 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	if(ARG_DEFINITIONS)
 		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS` · 키트 매크로)
 	endif()
-	# clang 은 PIC 수준이 다른 PCH 를 거부한다 — 쓰는 쪽(동적 구성의 키트 SHARED · 게임 MODULE)이 PIC 이므로 소유자도 같게 짓는다.
-	# 정적 모듈 구성은 쓰는 쪽이 STATIC 이라 플랫폼 값(CMAKE_POSITION_INDEPENDENT_CODE — Android 는 켬)을 따른다. COFF(Windows)는 무관하다.
-	if(NOT SW_STATIC_MODULES OR CMAKE_POSITION_INDEPENDENT_CODE)
-		set(owner_pic ON)
-	else()
-		set(owner_pic OFF)
-	endif()
+	sw_get_module_position_independent(owner_pic) # clang 은 PIC 수준이 다른 PCH 를 거부한다 — 쓰는 쪽(키트 · 게임)과 같게 짓는다
 	set_target_properties(${OWNER_NAME} PROPERTIES FOLDER "Build/PCH" EXCLUDE_FROM_ALL ON POSITION_INDEPENDENT_CODE ${owner_pic})
 	sw_enable_undefined_template_error(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)과 같은 옵션으로 PCH 를 굽는다
 	target_precompile_headers(${OWNER_NAME} PRIVATE "${HEADER_PATH}")
@@ -221,12 +226,10 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	if(MSVC)
 		set(pch_header "${pch_dir}/cmake_pch.hxx")
 		target_compile_options(${TARGET_NAME} BEFORE PRIVATE "/Yu${pch_header}" "/Fp${pch_dir}/cmake_pch.cxx.pch" "/FI${pch_header}")
-	elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	else()
 		set(pch_output "${pch_dir}/cmake_pch.hxx.pch")
 		# 옵션과 값을 한 항목(SHELL:)으로 둔다. 둘로 나누면 CMake 의 옵션 중복 제거가 값만 떼어 낼 수 있고, 리플렉션 파서가 받는 옵션 목록에서 값이 홀로 남는다.
 		target_compile_options(${TARGET_NAME} BEFORE PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include-pch ${pch_output}>")
-	else()
-		sw_log(Build FATAL_ERROR "sw_use_shared_pch(${TARGET_NAME}): shared PCH needs clang (clang-cl or the GNU driver), got ${CMAKE_CXX_COMPILER_ID}")
 	endif()
 	get_target_property(pch_stamp ${OWNER_NAME} SW_PCH_STAMP)
 	if(MSVC)
@@ -296,10 +299,8 @@ endfunction()
 # sw_enable_undefined_template_error: 정의를 보지 못한 템플릿 함수를 부르면 컴파일이 멈춘다(clang `-Werror=undefined-func-template`).
 # 템플릿 몸체를 `.inl` 로 뺀 헤더(`GameObjectManager.inl` — 헤더를 읽는 TU 400 여 개 중 부르는 TU 만 읽게)는 `.inl` 를 빠뜨리면 링크에서야 정의 없는 심볼로 섰고,
 # 같은 이미지의 다른 TU 가 같은 인자로 실체화하면 링크도 지나 숨었다(W-S4). 다른 TU 에 실체화가 있는 템플릿은 `extern template` 선언으로 알린다(`SharedAssetCache`).
-# 엔진 · GameFramework · 키트 · 게임만 건다 — 부분(`sw_add_module_part`)과 Jolt 오브젝트는 디렉터리 끝에 소유 타깃의 옵션을 받는다(DEFER). MSVC 에는 같은 진단이 없다.
+# 엔진 · GameFramework · 키트 · 게임만 건다 — 부분(`sw_add_module_part`)과 Jolt 오브젝트는 디렉터리 끝에 소유 타깃의 옵션을 받는다(DEFER).
 # ------------------------------------------------------------------------------
 function(sw_enable_undefined_template_error TARGET_NAME)
-	if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-		target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Werror=undefined-func-template>)
-	endif()
+	target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Werror=undefined-func-template>)
 endfunction()

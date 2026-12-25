@@ -18,6 +18,7 @@
 # ------------------------------------------------------------------------------
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 set(SW_SOURCE_TREE_ROOT "${CMAKE_SOURCE_DIR}/Source")
@@ -124,16 +125,11 @@ function(sw_get_source_tree_files_internal OUT_FILES DIRECTORY RECURSE)
 	sw_log(Build FATAL_ERROR "SourceTree: '${DIRECTORY}' is under no source tree root (${list_root}) — add one with sw_add_source_tree_root (cmake/Modules/Build/SourceTree.cmake)")
 endfunction()
 
-# 글을 정규식 안에 그대로 넣을 수 있게 특수 문자를 이스케이프한다(경로에 `.` · `+` 가 든다 — 워크트리 `.claude/`).
-function(sw_escape_regex OUT_VAR TEXT)
-	string(REGEX REPLACE "([][\\.+*?^$()|{}])" "\\\\\\1" escaped "${TEXT}")
-	set(${OUT_VAR} "${escaped}" PARENT_SCOPE)
-endfunction()
-
 # 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부다.
 # 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/DevSourcePath.h 의 `isTestSourcePath` 이고 셋이 같은 자리를 본다.
-sw_escape_regex(_sw_repository_regex "${CMAKE_SOURCE_DIR}")
-set(SW_TEST_SOURCE_REGEX "^${_sw_repository_regex}/Test/")
+sw_escape_regex(repository_regex "${CMAKE_SOURCE_DIR}")
+set(SW_TEST_SOURCE_REGEX "^${repository_regex}/Test/")
+unset(repository_regex)
 
 # 폴더 DIRECTORY(절대 경로)에 묶는 정규식 앞머리(OUT_VAR, `^` 로 시작). `Source/` 아래 폴더면 그 단위 테스트를 비춘 `Test/Unit/` 짝도 맞는다.
 # 모듈 폴더에 묶어 하위 모듈 · 층을 가르는 자리가 짝 폴더의 테스트도 같은 쪽으로 보내게 한다(sw_glob_source_tree 의 RECURSE 가 짝을 함께 고른다).
@@ -219,21 +215,6 @@ function(sw_glob_tests_under OUT_VAR DIRECTORY)
 	sw_glob_source_tree(list_source RECURSE "${DIRECTORY}/*.cpp")
 	list(FILTER list_source INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
 	set(${OUT_VAR} ${list_source} PARENT_SCOPE)
-endfunction()
-
-# 이 구성의 모든 빌드 타깃(OUT_VAR). 루트부터 모든 디렉터리의 BUILDSYSTEM_TARGETS 를 모은다(구성 끝 검사와 표 적용이 이 함수로 훑는다).
-# `Source/` 에서 시작하면 `Source/Engine` · `Source/Editor` 를 놓친다. 루트가 직접 add_subdirectory 해서 `Source/` 의 SUBDIRECTORIES 에 없다.
-function(sw_get_all_targets OUT_VAR)
-	set(list_directory "${CMAKE_SOURCE_DIR}")
-	set(list_all_target "")
-	while(list_directory)
-		list(POP_FRONT list_directory directory)
-		get_property(list_subdirectory DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
-		list(APPEND list_directory ${list_subdirectory})
-		get_property(list_target DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
-		list(APPEND list_all_target ${list_target})
-	endwhile()
-	set(${OUT_VAR} ${list_all_target} PARENT_SCOPE)
 endfunction()
 
 # 빌드가 생성된 `CMakeFiles/VerifyGlobs.cmake`(CMake 가 빌드마다 다시 훑는 글롭 목록)를 본다 — 뿌리 아래를 이 파일 밖의 `file(GLOB … CONFIGURE_DEPENDS)` 로

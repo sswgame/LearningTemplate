@@ -1,6 +1,5 @@
 {
     "_name": "Game_Parallel",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "Parallel 키트 — 두 세계를 오가는 전환과 인과",
     "_listDependency": [
@@ -15,6 +14,5 @@
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

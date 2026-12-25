@@ -1,12 +1,12 @@
 # ==============================================================================
 # @file cmake/Modules/Build/OutputLayout.cmake
-# @brief 산출물이 어디에 놓이나 — 출력 경로, 전역 옵션 타겟, IPO, 런타임 복사 큐. 모듈 산출물의 자리와 낡은 산출물 지우기는 ModuleOutputs.cmake
+# @brief 산출물이 어디에 놓이나 — 출력 경로와 전역 옵션 타겟. 배포 LTO 는 Lto.cmake, 런타임 복사 큐는 RuntimeDependencies.cmake, 모듈 산출물의 자리와 낡은 산출물 지우기는 ModuleOutputs.cmake
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 # 이 파일은 함수만 정의하지 않는다. include 되는 순간 출력 경로와 sw_global_options 가 정해진다.
-# 그래서 타깃 규칙(ExcludedSources · TargetCompileRules · ModuleTargets …)보다 먼저 include 해야 한다.
+# 그래서 타깃 규칙(ExcludedSources · TargetCompileRules · ModuleLibrary …)보다 먼저 include 해야 한다.
 
 # ------------------------------------------------------------------------------
 # 플랫폼 · 구성 이름 — 매니페스트(_listExcludedPlatform · _listConfiguration) · 모듈 해석 · 배포 백엔드 확인이 같은 낱말을 쓴다(런타임 ModuleCatalog 와 같은 표).
@@ -48,9 +48,9 @@ set(SW_BUILD_SOURCE_ROOT "")
 set(SW_BUILD_BINARY_FOLDER "")
 if(NOT SW_SHIPPING_BUILD AND NOT CMAKE_CROSSCOMPILING)
 	set(SW_BUILD_SOURCE_ROOT "${CMAKE_SOURCE_DIR}")
-	file(REAL_PATH "${CMAKE_BINARY_DIR}" sw_real_binary_dir) # 실행 파일 경로는 링크를 푼 글이다(`/proc/self/exe`)
-	set(SW_BUILD_BINARY_FOLDER "${sw_real_binary_dir}/Bin")
-	unset(sw_real_binary_dir)
+	file(REAL_PATH "${CMAKE_BINARY_DIR}" real_binary_dir) # 실행 파일 경로는 링크를 푼 글이다(`/proc/self/exe`)
+	set(SW_BUILD_BINARY_FOLDER "${real_binary_dir}/Bin")
+	unset(real_binary_dir)
 endif()
 file(CONFIGURE OUTPUT "${SW_GENERATED_DIR}/sw/config/BuildTree.gen.h" CONTENT [[#pragma once
 #include "Core/Base/TypeAliases.h"
@@ -153,139 +153,6 @@ if(SW_DISABLE_CHECKS)
 	target_compile_definitions(sw_global_options INTERFACE SW_NO_CHECKS)
 	sw_log(Build STATUS "BuildConfig: SW_DISABLE_CHECKS=ON -> SW_DO_CHECKS off outside Shipping (bench configuration)")
 endif()
-
-
-# ------------------------------------------------------------------------------
-# IPO — 전역 CMAKE_INTERPROCEDURAL_OPTIMIZATION (Shipping 만)
-# ------------------------------------------------------------------------------
-set(SW_IPO_SUPPORTED FALSE)
-include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
-
-# `SW_ENABLE_LTO` 가 여기도 걸린다 — 이 전역 IPO 와 Shipping LTO 는 한 스위치다(빼면 OFF 를 줘도 LTO 로 간다).
-# 배포 빌드(`SW_SHIPPING_BUILD`)만이다 — 개발 Release 에 걸면 엔진 .cpp 하나를 고쳐도 Engine.dll 링크가 코드 생성을 다시 해 75 초였다(Debug 4.7 초).
-# 언리얼도 LTO 는 Shipping 만 한다(Development 는 끈다). 개발 Release 의 성능은 LTO 없는 값이다 — 배포 성능은 Ninja-Shipping 으로 잰다.
-if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")   # 구성은 Debug · Release 둘이다(BuildOptions.cmake 가 막는다)
-	sw_check_ipo_support(SW_IPO_SUPPORTED SW_IPO_ERROR)
-
-	if(SW_IPO_SUPPORTED)
-		set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-		sw_log(Build STATUS "BuildConfig: IPO enabled globally (opt-out for Tools/Tests/Editor)")
-
-		# ThinLTO 링크 캐시 — 링크마다 최적화·코드 생성을 처음부터 다시 돌지 않고, 입력 비트코드와 옵션이 같은 모듈의 결과를 재사용한다(lld 가 모듈별 해시로 찾는다).
-		# 실행 파일 · DLL 여덟 개가 같은 엔진 정적 라이브러리를 링크하므로 한 폴더를 같이 쓴다(lld 의 캐시 쓰기는 원자적이라 동시 링크가 안전하다).
-		# 폴더는 빌드 폴더 아래라 `.gitignore`(/build/)가 가린다. 빌드 폴더를 지우면 같이 사라지지만 `ninja clean` 은 지우지 않는다.
-		# 크기 상한 · 만료는 아래 정책이 정한다(lld 기본은 남은 디스크의 75 % · 만료 1 주일 · 정리 간격 1 시간 — 크기만 8 GB 로 조인다).
-		# clang 은 LLD 가 필수라(`Clang.cmake`) 이 옵션을 알아듣는다. 다른 컴파일러(IPO 가 되더라도)에는 주지 않는다.
-		if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-			set(SW_LTO_CACHE_DIR "${SW_INTERMEDIATE_DIR}/LTOCache")
-			set(SW_LTO_CACHE_POLICY "cache_size_bytes=8g:prune_after=168h")
-
-			# 링크 풀(`BuildOptions.cmake` 5 — 코어 수 / 4, 2 ~ 4 개)이 동시에 여는 링크 수를 정한다. ThinLTO 백엔드는 링크마다 코어 수만큼 스레드를 띄우므로
-			# 풀이 가득 차면 코어 수 × 풀 크기 스레드가 동시에 코드 생성을 해 풀이 막으려던 메모리 압박이 그대로 온다. 링크 하나의 스레드를 코어 수 / 풀 크기로 나눠
-			# 합이 코어 수에 맞게 한다. 풀이 없는 생성기(Ninja 가 아님)는 상한을 두지 않는다(lld 기본).
-			set(SW_LTO_JOBS_OPTION "")
-
-			if(DEFINED cpu_count AND DEFINED link_jobs)
-				math(EXPR SW_LTO_JOBS "${cpu_count} / ${link_jobs}")
-
-				if(SW_LTO_JOBS LESS 2)
-					set(SW_LTO_JOBS 2)
-				endif()
-
-				set(SW_LTO_JOBS_OPTION "${SW_LTO_JOBS}")
-			endif()
-
-			if(MSVC)
-				target_link_options(sw_global_options INTERFACE "/lldltocache:${SW_LTO_CACHE_DIR}" "/lldltocachepolicy:${SW_LTO_CACHE_POLICY}")
-
-				if(SW_LTO_JOBS_OPTION)
-					target_link_options(sw_global_options INTERFACE "/opt:lldltojobs=${SW_LTO_JOBS_OPTION}")
-				endif()
-			else()
-				target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-cache-dir=${SW_LTO_CACHE_DIR}" "LINKER:--thinlto-cache-policy=${SW_LTO_CACHE_POLICY}")
-
-				if(SW_LTO_JOBS_OPTION)
-					target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-jobs=${SW_LTO_JOBS_OPTION}")
-				endif()
-			endif()
-
-			sw_log(Build STATUS "BuildConfig: ThinLTO link cache: ${SW_LTO_CACHE_DIR} (${SW_LTO_CACHE_POLICY}, backend jobs per link: ${SW_LTO_JOBS_OPTION})")
-		endif()
-	else()
-		# 배포 LTO 를 켰는데 툴체인이 못 하면 멈춘다 — 조용히 끄면 배포본이 LTO 없이 나가고 아무도 모른다(아카이버 짝이 어긋난 때, ToolchainBinaries.cmake 머리말).
-		sw_log(Build FATAL_ERROR "BuildConfig: SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${SW_IPO_ERROR}' (CMAKE_AR=${CMAKE_AR}) - "
-			"put llvm-ar/llvm-lib next to the compiler (py -3 -m Scripts setup --install) or configure with -DSW_ENABLE_LTO=OFF")
-	endif()
-endif()
-
-
-# ------------------------------------------------------------------------------
-# 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
-# ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어의 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
-function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
-	if(NOT TARGET ${TARGET_NAME})
-		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
-	endif()
-
-	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
-	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
-		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
-	endif()
-
-	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
-endfunction()
-
-function(sw_apply_runtime_copies TARGET_NAME)
-	if(NOT TARGET ${TARGET_NAME})
-		sw_log(Build FATAL_ERROR "sw_apply_runtime_copies: target '${TARGET_NAME}' does not exist")
-	endif()
-
-	get_property(already TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED)
-
-	if(already)
-		return()
-	endif()
-
-	get_property(files TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPY_FILES)
-
-	if(NOT files)
-		return()
-	endif()
-
-	list(REMOVE_DUPLICATES files)
-	set(names "")
-	set(commands "")
-
-	foreach(entry IN LISTS files)
-		string(FIND "${entry}" "|" separator)
-		string(SUBSTRING "${entry}" 0 ${separator} subdir)
-		math(EXPR source_start "${separator} + 1")
-		string(SUBSTRING "${entry}" ${source_start} -1 source)
-		get_filename_component(name "${source}" NAME)
-		set(destination_dir "$<TARGET_FILE_DIR:${TARGET_NAME}>")
-		if(subdir)
-			set(destination_dir "${destination_dir}/${subdir}")
-			list(APPEND names "${subdir}/${name}")
-			list(APPEND commands COMMAND ${CMAKE_COMMAND} -E make_directory "${destination_dir}")
-		else()
-			list(APPEND names "${name}")
-		endif()
-		list(APPEND commands
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			"${source}"
-			"${destination_dir}/${name}"
-		)
-	endforeach()
-
-	list(JOIN names ", " summary)
-	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
-		${commands}
-		COMMENT "[${TARGET_NAME}] Runtime deps: ${summary}"
-		VERBATIM
-	)
-	set_property(TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED TRUE)
-endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_keep_import_library_if_unchanged — SHARED 타깃의 임포트 라이브러리(`Lib/<성격>/<타깃>.lib`)를 내용이 바뀔 때만 갱신한다(Windows).

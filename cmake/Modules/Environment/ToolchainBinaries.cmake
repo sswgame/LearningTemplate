@@ -59,7 +59,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 function(sw_bind_pinned_archiver)
 	# 플랫폼이 아니라 컴파일러 앞단으로 고른다 — GNU 앞단 clang(Linux · Android NDK · Emscripten)은 llvm-ar, clang-cl 은 `sw_bind_clang_cl_windows_tools` 가 맡는다.
-	if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+	if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
 		sw_pinned_archiver_path(posix_ar "llvm-ar${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 		set(posix_ranlib "")
 
@@ -107,7 +107,7 @@ function(sw_bind_pinned_archiver)
 
 			sw_log(Toolchain STATUS "ToolchainBinaries: CMAKE_AR=${posix_ar}")
 		else()
-			# 개발 구성은 시스템 ar 로도 묶인다. LTO 를 켠 배포 구성은 IPO 판정이 지고 OutputLayout.cmake 가 멈춘다(조용히 LTO 없이 짓지 않는다).
+			# 개발 구성은 시스템 ar 로도 묶인다. LTO 를 켠 배포 구성은 IPO 판정이 지고 Lto.cmake 가 멈춘다(조용히 LTO 없이 짓지 않는다).
 			sw_log(Toolchain STATUS "ToolchainBinaries: llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
 		endif()
 	endif()
@@ -126,7 +126,7 @@ endfunction()
 function(sw_check_ipo_support OUT_SUPPORTED OUT_ERROR)
 	set(${OUT_ERROR} "" PARENT_SCOPE)
 
-	if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_AR MATCHES "llvm-lib|llvm-ar")
+	if(CMAKE_AR MATCHES "llvm-lib|llvm-ar")
 		set(${OUT_SUPPORTED} TRUE PARENT_SCOPE)
 		return()
 	endif()

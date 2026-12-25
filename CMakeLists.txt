@@ -8,6 +8,10 @@ cmake_minimum_required(VERSION 3.24)
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Modules/Config/Log.cmake")
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+# 이 변수는 CMake 3.31 부터 있다(하한은 3.24) — 옛 Windows CMake 에서 비면 vcpkg · 호스트 도구의 경로가 `.exe` 없이 어긋난다.
+if(CMAKE_HOST_WIN32 AND NOT DEFINED CMAKE_HOST_EXECUTABLE_SUFFIX)
+	set(CMAKE_HOST_EXECUTABLE_SUFFIX ".exe")
+endif()
 # 빌드 폴더의 배치를 먼저 정하고 옛 배치의 산출물을 지운다 — 아래 어느 파일도 쓰기 전이어야 한다(Windows 에서 `intermediate` 는 새 폴더와 같은 자리다).
 include(cmake/Modules/Config/BuildFolders.cmake)
 sw_remove_retired_build_entries("${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}")
@@ -40,24 +44,24 @@ sw_write_vcpkg_manifest_stamp()
 # ------------------------------------------------------------------------------
 # 3) 컴파일 플래그 · 모듈 빌드 규칙 · 런타임 DLL 복사 · 리플렉션 코드젠 · 에셋/도구 타겟
 # ------------------------------------------------------------------------------
-# OutputLayout 은 include 되는 순간 출력 경로와 sw_global_options 를 정하므로 타깃 규칙(ExcludedSources · ModuleTargets)보다 먼저다.
-# RuntimeDependencies 는 OutputLayout 의 sw_queue_runtime_copy 를 쓴다. 나머지는 함수만 정의한다(파일마다 맡는 일은 cmake/README.md).
+# OutputLayout 은 include 되는 순간 출력 경로와 sw_global_options 를 정하므로 타깃 규칙(ExcludedSources · ModuleLibrary)보다 먼저다. 나머지는 함수만 정의한다.
 include(cmake/Modules/Build/NinjaBuildLogs.cmake) # 구성 끝의 ninja 재압축보다 앞 — 지다 만 것을 먼저 끝낸다
 include(cmake/Modules/Config/DerivedOptions.cmake) # 대상 · 다른 옵션에서 유도하는 옵션 — 아래 모든 파일이 푼 값을 본다
 include(cmake/Modules/Build/SourceTree.cmake) # `Source/` 를 한 번 훑은 목록 — 소스 목록은 모두 여기서 거른다(Web.cmake 가 먼저 쓴다)
 include(cmake/Toolchain/LoadCompileFlags.cmake)
 include(cmake/Modules/Build/OutputLayout.cmake)
+include(cmake/Modules/Build/Lto.cmake) # 배포 LTO — 전역 IPO 변수라 타깃을 만들기 전이어야 한다
 include(cmake/Modules/Build/ExcludedSources.cmake)
 include(cmake/Modules/Build/ShippingLinkCheck.cmake)
 include(cmake/Modules/Build/TargetCompileRules.cmake)
 include(cmake/Modules/Build/EngineABIDigest.cmake)
 include(cmake/Modules/Build/ModuleRegistry.cmake)
-include(cmake/Modules/Build/ModuleTargets.cmake)
+include(cmake/Modules/Build/ModuleLibrary.cmake)
+include(cmake/Modules/Build/ModuleKinds.cmake)
 include(cmake/Modules/Build/ExecutableTargets.cmake)
 include(cmake/Modules/Build/TestRegistration.cmake)
 include(cmake/Modules/Build/FuzzTargets.cmake)
 include(cmake/Modules/Build/ModuleManifest.cmake)
-include(cmake/Modules/Build/ModuleActivation.cmake)
 include(cmake/Modules/Build/ThirdPartyLibs.cmake)
 include(cmake/Modules/Build/RuntimeDependencies.cmake)
 include(cmake/Modules/Build/ReflectionCodeGen.cmake)
@@ -93,7 +97,7 @@ include(cmake/Modules/Build/CookTargets.cmake)
 # 모듈 매니페스트를 먼저 해석한다 — 모듈을 만드는 함수가 "켜져 있는가" 를 묻는다(`cmake/Modules/Build/ModuleManifest.cmake`).
 sw_resolve_module_manifests()
 
-# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor →ModuleManager → App · Server → Game(Framework · Samples).
+# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → ModuleManager → App · Server → Game(Framework · Samples · 에디터 확장).
 add_subdirectory(Source/Core)
 if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)

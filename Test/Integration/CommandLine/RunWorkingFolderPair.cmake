@@ -4,6 +4,8 @@
 # 입력: APP · BIN_DIR · OTHER_DIR · OUT_DIR(절대 경로) · FILTER(--test-filter 값).
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunWorkingFolderPair NON_EMPTY APP BIN_DIR OTHER_DIR OUT_DIR FILTER)
 file(REMOVE_RECURSE "${OUT_DIR}" "${OTHER_DIR}")
 file(MAKE_DIRECTORY "${OUT_DIR}" "${OTHER_DIR}")
 foreach(run bin other)

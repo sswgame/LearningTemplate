@@ -39,12 +39,7 @@ if(NOT TARGET sw_android_native_app_glue)
 	target_include_directories(sw_platform_android INTERFACE "${app_glue_dir}")
 endif()
 
-# Vulkan — NDK 의 libvulkan.so(장치가 준다). RHI 표의 graphics_libs 이름이다(CookContract.json).
-if(NOT TARGET sw_graphics_vulkan_libs)
-	add_library(sw_graphics_vulkan_libs INTERFACE)
-	target_link_libraries(sw_graphics_vulkan_libs INTERFACE vulkan)
-endif()
-
+# RHI 가 링크할 그래픽 라이브러리 묶음 — Vulkan 로더(NDK 의 libvulkan.so) 타깃은 ThirdParty/vulkan 이 만든다. 이름은 링크 때 풀린다(이 파일이 먼저 읽힌다).
 if(NOT TARGET sw_graphics_libs)
 	add_library(sw_graphics_libs INTERFACE)
 	target_link_libraries(sw_graphics_libs INTERFACE sw_graphics_vulkan_libs)

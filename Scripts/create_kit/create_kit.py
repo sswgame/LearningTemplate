@@ -1,5 +1,5 @@
 """
-키트 뼈대를 만든다 — 새 키트 하나를 붙이는 자리(매니페스트 · CMake · 카탈로그 · 컴포넌트 · 에디터 확장의 맵 검사 · 테스트)를 한 번에 놓는다.
+키트 뼈대를 만든다 — 새 키트 하나를 붙이는 자리(매니페스트 · 카탈로그 · 컴포넌트 · 에디터 확장의 맵 검사 · 테스트)를 한 번에 놓는다.
 
   py -3 -m Scripts create-kit Fishing --group Feature/World [--dry-run]
   py -3 -m Scripts create-kit Inventory --group Feature/Online [--dry-run]   # 온라인 키트(Runtime · Server, `create_online_kit.py`)
@@ -38,18 +38,11 @@ ONLINE_GROUP = online_kit.GROUP
 def make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
     def make_list(key: str, values: list[str]) -> str:
         rows = ",\n".join(f'        "{value}"' for value in values)
-        return f'    "{key}": [\n{rows}\n    ],\n'
+        return f'    "{key}": [\n{rows}\n    ]'
 
     dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
-    return (f'{{\n    "_name": "{name}",\n    "_version": "1.0.0",\n    "_kind": "{kind}",\n    "_description": "{description}",\n'
-            f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + make_list("_listTarget", targets)
-            + '    "_bEnabledByDefault": true\n}\n')
-
-
-def make_cmake(path: str, call: str) -> str:
-    """모듈 설명은 매니페스트 `_description` 하나에 둔다(CMake 머리말에 다시 적으면 두 곳이 어긋난다)."""
-    line = "# " + "=" * 78
-    return f"{line}\n# @file {path}/CMakeLists.txt\n{line}\n\n{call}\n"
+    return (f'{{\n    "_name": "{name}",\n    "_kind": "{kind}",\n    "_description": "{description}",\n'
+            f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + ",\n" + make_list("_listTarget", targets) + "\n}\n")
 
 
 def make_game_mode_files(name: str, include: str) -> dict[str, str]:
@@ -181,7 +174,6 @@ def make_files(name: str, group: str) -> dict[str, str]:
     kind = name.lower()
     files: dict[str, str] = {}
     files[f"Game_{name}.module.json"] = make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
-    files["CMakeLists.txt"] = make_cmake(kit_path, "sw_add_game_framework_kit()")
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -394,7 +386,6 @@ SW_TEST_FILE_END()
 '''
     files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
                                                                         ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
-    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).

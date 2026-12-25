@@ -131,16 +131,15 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 	endif()
 
 	# ------------------------------------------------------------------------------
-	# 2) GPU — OpenGL/GLX + Vulkan 로더 → sw_graphics_*_libs / sw_graphics_libs (전용 서버는 RHI 가 없어 찾지 않는다 — GPU 없는 기계에서도 구성된다)
+	# 2) GPU — OpenGL/GLX → sw_graphics_gl_libs / sw_graphics_libs (전용 서버는 RHI 가 없어 찾지 않는다 — GPU 없는 기계에서도 구성된다)
 	# Engine PUBLIC 링크로만 전파 (tools/tests는 미링크)
-	# Vulkan: vcpkg vulkan-loader[wayland,xcb,xlib], 없으면 시스템 폴백
 	# ------------------------------------------------------------------------------
 	if(NOT TARGET sw_graphics_gl_libs)
 		add_library(sw_graphics_gl_libs INTERFACE)
 	endif()
 
-	# GL · Vulkan 로더는 필수다 — 못 찾으면 구성을 세운다(예전에는 경고만 남기고 RHI 링크에서야 섰다). 아래 갈래는 폴백이 아니라
-	# FindOpenGL · FindVulkan 이 시스템마다 다른 모양(타깃 · 변수 · GLVND)으로 답하는 것을 받는 자리다.
+	# GL 은 필수다 — 못 찾으면 구성을 세운다(예전에는 경고만 남기고 RHI 링크에서야 섰다). 아래 갈래는 폴백이 아니라
+	# FindOpenGL 이 시스템마다 다른 모양(타깃 · 변수 · GLVND)으로 답하는 것을 받는 자리다.
 	find_package(OpenGL REQUIRED)
 
 	if(OpenGL_FOUND)
@@ -160,23 +159,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		endif()
 	endif()
 
-	if(NOT TARGET sw_graphics_vulkan_libs)
-		add_library(sw_graphics_vulkan_libs INTERFACE)
-	endif()
-
-	find_package(Vulkan QUIET)
-
-	if(TARGET Vulkan::Vulkan)
-		target_link_libraries(sw_graphics_vulkan_libs INTERFACE Vulkan::Vulkan)
-	elseif(Vulkan_LIBRARIES)
-		target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${Vulkan_LIBRARIES})
-	else()
-		# FindVulkan 은 헤더까지 찾아야 답한다 — 헤더는 vcpkg 가 주고 로더만 시스템에 있는 경우 라이브러리를 직접 찾는다.
-		find_library(SW_SYSTEM_VULKAN_LIBRARY NAMES vulkan REQUIRED)
-		target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${SW_SYSTEM_VULKAN_LIBRARY})
-		sw_log(Toolchain STATUS "Linux: Vulkan loader (system): ${SW_SYSTEM_VULKAN_LIBRARY}")
-	endif()
-
+	# Vulkan 로더 타깃(sw_graphics_vulkan_libs)은 ThirdParty/vulkan 이 만든다 — 이름은 링크 때 풀린다(이 파일이 먼저 읽힌다).
 	if(NOT TARGET sw_graphics_libs)
 		add_library(sw_graphics_libs INTERFACE)
 		target_link_libraries(sw_graphics_libs INTERFACE

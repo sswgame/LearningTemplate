@@ -1,6 +1,5 @@
 {
     "_name": "Game_HiddenRole",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "숨은 역할 키트 — 임무 · 처치 · 시신 신고 · 회의 · 투표 · 유령 · 조명 파괴 · 환풍구 · 근접 음성 · 봇",
     "_listDependency": [
@@ -15,6 +14,5 @@
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

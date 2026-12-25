@@ -1,6 +1,5 @@
 {
     "_name": "Game_EditorPlugin_RealTimeStrategy",
-    "_version": "1.0.0",
     "_kind": "EditorExtension",
     "_description": "RealTimeStrategy 키트의 에디터 확장 — 열린 교전 씬의 시작 지점 · 배치를 칸 단위로 놓고 지우는 RTS Map 패널",
     "_listDependency": [
@@ -16,6 +15,5 @@
     ],
     "_listTarget": [
         "Client"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }
