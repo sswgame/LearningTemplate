@@ -234,7 +234,6 @@ namespace sw
 
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
-        using Internal          = PosixPlatformFileSystemInternal;
         const bool bNamesValid  = PathText::isPlainFileName( fromName ) && PathText::isPlainFileName( toName );
         const bool bFoldersHeld = fromParent._handle >= 0 && toParent._handle >= 0;
         if ( bNamesValid == false || bFoldersHeld == false )
