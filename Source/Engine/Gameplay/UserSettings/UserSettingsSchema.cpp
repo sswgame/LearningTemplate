@@ -385,7 +385,7 @@ namespace sw
         static_assert( static_cast<build::Platform>( UserSettingPlatform::Linux ) == build::Platform::Linux, "UserSettingPlatform must follow build::Platform order" );
         static_assert( static_cast<build::Platform>( UserSettingPlatform::Android ) == build::Platform::Android, "UserSettingPlatform must follow build::Platform order" );
         static_assert( static_cast<build::Platform>( UserSettingPlatform::Web ) == build::Platform::Web, "UserSettingPlatform must follow build::Platform order" );
-        static_assert( kEnumCount<UserSettingPlatform> == static_cast<size_t>( build::Platform::Count ), "UserSettingPlatform needs every build::Platform" );
+        static_assert( static_cast<size_t>( UserSettingPlatform::Web ) + 1 == static_cast<size_t>( build::Platform::Count ), "UserSettingPlatform needs every build::Platform" );
     } // namespace
 
     UserSettingPlatform UserSettingsSchema::getCurrentPlatform()

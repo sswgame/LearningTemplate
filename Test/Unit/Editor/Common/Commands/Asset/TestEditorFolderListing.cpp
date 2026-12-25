@@ -1,6 +1,8 @@
 // EditorFolderListingTest — 콘텐츠 브라우저 목록: 원본 폴더 목록에 붙인 콘텐츠의 임포트 산출물은 같은 목록의 원본 아래 하위 에셋으로 묶인다(nogpu). 목록 · 색인 · 종류 판정이 워커에서 도는지도 본다.
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 엔진 서비스(`AssetPaths`)를 직접 쓴다
+
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"

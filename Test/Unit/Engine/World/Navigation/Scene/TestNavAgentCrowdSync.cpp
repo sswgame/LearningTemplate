@@ -16,6 +16,8 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestNavAgentCrowdSync )
