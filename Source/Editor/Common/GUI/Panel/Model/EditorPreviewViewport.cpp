@@ -1,14 +1,12 @@
-// 미리보기 뷰포트의 그리기(렌더 타깃 그림 · 궤도 입력 · 축 표시)와 씬 · 렌더 타깃 · 카메라 계산입니다.
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -23,8 +21,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-
-#include <imgui.h>
 
 namespace sw::editor
 {
@@ -43,96 +39,8 @@ namespace sw::editor
             static constexpr float32 kNearPlane           = 0.05f;
             static constexpr float32 kFarPlane            = 200.0f;
         };
-
     } // namespace
 
-    void EditorPreviewViewport::draw( const float2& size, bool bInputActive )
-    {
-        const bool bHasSize   = size._x > 1.0f && size._y > 1.0f;
-        const bool bHasTarget = _targetID != 0;
-        if ( bHasTarget == false || bHasSize == false )
-            return;
-        void* const pTextureID = acquireTargetTexture( size );
-        if ( pTextureID == nullptr )
-            return;
-
-        const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
-        _imagePosition             = float2{ imagePosition.x, imagePosition.y };
-        _imageSize                 = size;
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ size._x, size._y } );
-        const bool bImageHovered = ImGui::IsItemHovered();
-        if ( bInputActive && bImageHovered )
-        {
-            const EditorPointerState pointer = EditorInputGUI::getPointerState();
-            if ( pointer.isDown( EditorMouseButton::Left ) )
-            {
-                _orbitYaw -= pointer._delta._x * EditorPreviewViewportInternal::kRotateRadiansPerPixel;
-                _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * EditorPreviewViewportInternal::kRotateRadiansPerPixel,
-                                               -kMaxPitch, kMaxPitch );
-            }
-            float3 forward{};
-            float3 right{};
-            float3 up{};
-            computeViewBasis( forward, right, up );
-            // 씬 뷰와 같은 휠 줌과 가운데 단추 팬이다(`EditorOrbitMath`). 궤도 중심이 같이 움직여 이어지는 회전이 같은 점을 돈다.
-            if ( pointer._wheel != 0.0f && _bFreeCamera )
-            {
-                // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
-                _freeEye += forward * ( pointer._wheel * EditorPreviewViewportInternal::kFreeMoveMetersPerWheel );
-            }
-            else if ( pointer._wheel != 0.0f )
-            {
-                _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, kMinDistance );
-            }
-            if ( pointer.isDown( EditorMouseButton::Middle ) )
-            {
-                const float32 scale = EditorOrbitMath::computePanWorldPerPixel( _orbitDistance, _fieldOfViewY, size._y );
-                const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );
-                _orbitTarget += pan;
-                if ( _bFreeCamera )
-                    _freeEye += pan;
-            }
-        }
-
-        submitView();
-    }
-
-    void EditorPreviewViewport::drawAxisIndicator() const
-    {
-        if ( _imageSize._x <= 1.0f || _imageSize._y <= 1.0f )
-            return;
-        // 월드 축 a 의 화면 방향은 ( a·r, -a·u ) 다.
-        float3 forward{};
-        float3 right{};
-        float3 up{};
-        computeViewBasis( forward, right, up );
-        const float32 length = ImGui::GetTextLineHeight() * 1.6f;
-        const ImVec2  origin{ _imagePosition._x + length * 1.5f, _imagePosition._y + _imageSize._y - length * 1.5f };
-        struct Axis
-        {
-            float3      _direction;
-            const utf8* _pLabel{};
-            ImU32       _color{};
-        };
-        // 테마 색 매크로는 토큰 이름을 글자 그대로 받는다(빌드 때 토큰 표와 맞춘다) — 축마다 따로 적는다.
-        const Axis arrAxis[] = {
-            {float3{ 1.0f, 0.0f, 0.0f }, "X", EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisX" ) )},
-            {float3{ 0.0f, 1.0f, 0.0f }, "Y", EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisY" ) )},
-            {float3{ 0.0f, 0.0f, 1.0f }, "Z", EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisZ" ) )},
-        };
-        ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-        for ( const Axis& axis : arrAxis )
-        {
-            const float32 screenX = axis._direction._x * right._x + axis._direction._y * right._y + axis._direction._z * right._z;
-            const float32 screenY = -( axis._direction._x * up._x + axis._direction._y * up._y + axis._direction._z * up._z );
-            const ImVec2  tip{ origin.x + screenX * length, origin.y + screenY * length };
-            const ImU32   color = axis._color;
-            pDrawList->AddLine( origin, tip, color, 2.0f );
-            pDrawList->AddText( ImVec2{ tip.x + 2.0f, tip.y - ImGui::GetTextLineHeight() * 0.5f }, color, axis._pLabel );
-        }
-    }
-
-    // 미리보기 씬 · 렌더 타깃 · 카메라 계산(ImGui 없음)
     /**
      * @brief `-gv_editorPreviewScreenshot=<경로>`: 처음 열린 미리보기 뷰포트가 충분히 그린 뒤 자기 렌더 타깃을 이 경로에 한 번 찍습니다(PPM · PNG).
      * @details 시나리오의 `<Screenshot>` 은 주 출력만 찍는다 — 미리보기 씬이 그려지는지, 메인 씬과 섞이지 않는지는 이 그림으로 본다.
@@ -273,17 +181,57 @@ namespace sw::editor
         outUp      = float3{ outForward._y * outRight._z, outForward._z * outRight._x - outForward._x * outRight._z, -outForward._y * outRight._x };
     }
 
-    void* EditorPreviewViewport::acquireTargetTexture( const float2& size ) const
+    void* EditorPreviewViewport::beginImage( const float2& imagePosition, const float2& size )
     {
+        const bool bHasSize = size._x > 1.0f && size._y > 1.0f;
+        if ( _targetID == 0 || bHasSize == false )
+            return nullptr;
         EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
         // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
-        const bool bNeedsFit = _targetID != 0 && ( pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight ) );
+        const bool bNeedsFit = pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight );
         if ( bNeedsFit )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
-        return pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+        void* const pTextureID = pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+        if ( pTextureID == nullptr )
+            return nullptr;
+        _imagePosition = imagePosition;
+        _imageSize     = size;
+        return pTextureID;
+    }
+
+    void EditorPreviewViewport::processPointerInput( const EditorPointerState& pointer )
+    {
+        using Internal = EditorPreviewViewportInternal;
+        if ( pointer.isDown( EditorMouseButton::Left ) )
+        {
+            _orbitYaw -= pointer._delta._x * Internal::kRotateRadiansPerPixel;
+            _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * Internal::kRotateRadiansPerPixel, -kMaxPitch, kMaxPitch );
+        }
+        float3 forward{};
+        float3 right{};
+        float3 up{};
+        computeViewBasis( forward, right, up );
+        // 씬 뷰와 같은 휠 줌과 가운데 단추 팬이다(`EditorOrbitMath`). 궤도 중심이 같이 움직여 이어지는 회전이 같은 점을 돈다.
+        if ( pointer._wheel != 0.0f && _bFreeCamera )
+        {
+            // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
+            _freeEye += forward * ( pointer._wheel * Internal::kFreeMoveMetersPerWheel );
+        }
+        else if ( pointer._wheel != 0.0f )
+        {
+            _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, kMinDistance );
+        }
+        if ( pointer.isDown( EditorMouseButton::Middle ) )
+        {
+            const float32 scale = EditorOrbitMath::computePanWorldPerPixel( _orbitDistance, _fieldOfViewY, _imageSize._y );
+            const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );
+            _orbitTarget += pan;
+            if ( _bFreeCamera )
+                _freeEye += pan;
+        }
     }
 
     void EditorPreviewViewport::submitView()

@@ -8,7 +8,7 @@
 
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Engine/World/Scene/Scene.h"
