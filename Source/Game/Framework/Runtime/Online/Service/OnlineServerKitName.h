@@ -27,5 +27,6 @@ namespace sw
         static constexpr const utf8* kMailbox     = "mailbox";
         static constexpr const utf8* kTrade       = "trade";
         static constexpr const utf8* kAdmin       = "admin";
+        static constexpr const utf8* kUserContent = "userContent";
     };
 } // namespace sw
