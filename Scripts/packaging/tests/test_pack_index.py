@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from assets.asset_guid import make_source_disk_path  # noqa: E402
 from verify.platform.shipping_check import find_missing_redirect_tables  # noqa: E402
 from packaging.pack_index import FLAG_ENCRYPTED, FLAG_HAS_STRING_POOL, HEADER, MAGIC, PackIndexError, read_pack_paths  # noqa: E402
 
@@ -45,19 +46,19 @@ class PackIndexTest(unittest.TestCase):
                 read_pack_paths(self.root / name)
 
     def test_finds_redirect_tables_missing_from_the_shipped_packs(self) -> None:
-        content = self.root / "Content"
-        for folder in ("engine", "game", "editor"):
-            (content / folder).mkdir(parents=True)
-            (content / folder / "redirects.xml").write_text("<Redirects/>", encoding="utf-8")
+        for domain in ("engine", "game", "editor"):
+            table = self.root / make_source_disk_path(f"{domain}/redirects.xml")
+            table.parent.mkdir(parents=True)
+            table.write_text("<Redirects/>", encoding="utf-8")
         for folder in ("engine", "common", "game", "chunks"):
             (self.root / folder).mkdir()
         _write_pack(self.root / "engine/engine.pack", ["engine", "redirects.xml"])
         _write_pack(self.root / "common/common.pack", ["common"])
         _write_pack(self.root / "game/game.pack", ["game"])
         list_name = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
-        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, ["game/redirects.xml (game/game.pack)"]))
+        self.assertEqual(find_missing_redirect_tables(self.root, self.root, list_name), (2, ["game/redirects.xml (game/game.pack)"]))
         _write_pack(self.root / "chunks/game.map_a.0.pack", ["game", "redirects.xml"])   # 나눈 팩(chunks/)에 있어도 된다
-        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, []))
+        self.assertEqual(find_missing_redirect_tables(self.root, self.root, list_name), (2, []))
 
 
 if __name__ == "__main__":

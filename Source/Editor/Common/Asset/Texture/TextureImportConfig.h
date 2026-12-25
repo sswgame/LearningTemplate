@@ -21,6 +21,8 @@ namespace sw
 
 namespace sw::editor
 {
+    enum class ImageContentKind : uint8; // RawImageData.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @enum TextureSwizzle
      * @brief 채널 순서입니다. 기본은 RGBA 이고, UI 용 BGRA(D3D9 의 `A8R8G8B8` 과 같은 메모리 순서), 불투명 RGB1 이 있습니다.
@@ -162,6 +164,14 @@ namespace sw::editor
             , _reserved{ 0 }
         {
         }
+
+        /**
+         * @brief 원본의 픽셀 값으로 본 내용 @p content 가 이 규칙의 쓰임과 어긋나면 true 입니다(`RawImageData::classifyContent`).
+         * @details 쓰임은 `.meta` 에 손으로 적어 틀려도 형식이 막지 못한다 — 노멀 맵을 Color 로 선언하면 sRGB 곡선이 걸리고, 색을 Normal 로 선언하면 BC5 가 B 를 버려 말없이 틀린 그림이 된다.
+         *          Normal 은 노멀 맵이 아닌 내용과, 색 · 마스크(Color · ORM · Roughness)는 노멀 맵인 내용과 어긋난다. 그림 · 표 · 데이터(UI · PixelArt · LUT · Data · HDR)는 어떤 색도 정상이라 보지 않는다.
+         *          언리얼은 임포트 뒤 내용으로 노멀 맵을 판별해 압축 설정을 바꾼다(기억에 의존한 비교). 이 엔진은 선언이 정본이라 바꾸지 않고 임포터가 경고한다(`TextureImporter.KindContentMismatch`).
+         */
+        [[nodiscard]] bool isMismatchedContent( ImageContentKind content ) const;
     };
 
     /** @brief 텍스처 규칙 해석의 결과입니다(`TextureImportConfig::resolveRule`). 오류가 없으면 `_bMatched` 가 참이다. */
@@ -197,10 +207,10 @@ namespace sw::editor
         /** @brief 쓰임 @p kind 의 설정입니다. 읽은 설정은 모든 쓰임을 든다(로드가 확인한다). */
         [[nodiscard]] const TextureImportRule& getKindRule( TextureKind kind ) const;
 
-        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/extracted/<묶음>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
+        /** @brief 공유 원본 폴더 이름입니다(`Content/<x>/raw/textures/extracted/<묶음>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
         static constexpr string_view kSharedFolderName = "extracted";
         /**
-         * @brief 묶음 @p group 의 공유 원본 경로입니다(원본 쪽 도메인 폴더 `Content_Raw/<x>` → `Content_Raw/<x>/textures/extracted/<소문자 묶음>/<키><확장자>`).
+         * @brief 묶음 @p group 의 공유 원본 경로입니다(원본 쪽 도메인 폴더 `Content/<x>/raw` → `Content/<x>/raw/textures/extracted/<소문자 묶음>/<키><확장자>`).
          * @details 묶음은 같은 바이트를 다른 쓰임으로 꺼낼 때 파일을 가르는 폴더일 뿐이고 임포트는 보지 않는다(쓰임은 그 원본 `.meta` 가 선언한다).
          */
         static AbsolutePath makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension );

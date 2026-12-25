@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -152,9 +153,9 @@ namespace sw
         /**
          * @brief 게임 모듈이 다시 로드된 직후(또는 기동 · 장치 교체가 테이블을 다시 받을 때) 불립니다. API 를 바인딩하고 인스턴스를 만든 뒤 상태를 복원합니다.
          * @param library 새로 로드된 라이브러리. 비었으면 적재기가 든 핸들을 쓴다(정적 링크는 늘 빈 핸들).
-         * @return 게임 인스턴스가 섰으면 true 입니다. 정적 링크 기동은 이 답이 곧 기동 결과다(리로드 그래프가 없어 실패를 따로 알릴 곳이 없다).
+         * @return 게임 인스턴스를 세우지 못했으면 까닭이고 API 표는 비어 있습니다. 정적 링크 기동은 이 답이 곧 기동 결과다.
          */
-        [[nodiscard]] bool onAfterGameReload( DynamicLibraryView library ) override;
+        [[nodiscard]] expected<void> onAfterGameReload( DynamicLibraryView library ) override;
         /**
          * @brief 새 게임 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)
@@ -165,8 +166,6 @@ namespace sw
          * @return 게임 상태를 저장하지 못해 아무것도 언로드하지 않았으면 false 입니다. 그러면 리로드를 취소하고 옛 게임 모듈이 계속 돕니다.
          */
         [[nodiscard]] bool suspendGameForReload() override;
-        /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다(`IGameModuleLoader::markReloadGraphBroken`). */
-        void markReloadGraphBroken( const utf8* pReason ) override;
         /** @brief 게임 · 에디터 모듈이 같은 길을 쓴다(@p bGameModule 은 `fillModuleSubsystemScope` 와 같다). 계약은 `IHostLoop::relinkModuleSubsystems`. */
         void relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const override;
         // IHostLoop — 호스트 모듈이 부르는 지점(계약은 `Engine/System/Module/IHostModule.h`)

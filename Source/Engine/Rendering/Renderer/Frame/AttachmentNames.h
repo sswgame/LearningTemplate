@@ -4,6 +4,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/array.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -61,8 +63,27 @@ namespace sw
             SW_ASSERT( index < kEnumCount<EngineConstant> );
             return _arrConstant[static_cast<EngineConstant>( index )];
         }
+        /**
+         * @brief 이름 @p name 의 열거자입니다. 엔진 상수 칸이 아니면(패스 값 · 확장 상수) 없음입니다.
+         * @details 값 저장소가 항목을 넣을 때마다 묻는다(`EngineConstantValues::findBuffer` — 패스 문맥은 프레임마다 패스 전용 칸을 다시 넣는다).
+         *          이름을 차례로 견주지 않게 이름 번호의 열린 주소 표에서 찾는다.
+         */
+        optional<EngineConstant> find( const hashed_string& name ) const
+        {
+            for ( size_t slot = name.getIndex() & ( kSlotCount - 1u ); _arrSlot[slot] != 0; slot = ( slot + 1u ) & ( kSlotCount - 1u ) )
+            {
+                const EngineConstant constant = static_cast<EngineConstant>( _arrSlot[slot] - 1u );
+                if ( _arrConstant[constant] == name )
+                    return constant;
+            }
+            return nullopt;
+        }
 
     private:
+        /// @brief 이름 번호 → 열거자 표의 칸 수입니다(2 의 거듭제곱이고 열거자 수의 두 배 이상이라 절반 아래로 찬다).
+        static constexpr size_t kSlotCount = 512;
+        static_assert( kEnumCount<EngineConstant> * 2u <= kSlotCount && ( kSlotCount & ( kSlotCount - 1u ) ) == 0, "엔진 상수 이름 표는 2 의 거듭제곱 칸이고 열거자 수의 두 배 이상이어야 한다" );
+
         static EnumArray<EngineConstant, hashed_string> makeConstantNames()
         {
             EnumArray<EngineConstant, hashed_string> arrName{};
@@ -72,6 +93,24 @@ namespace sw
             }
             return arrName;
         }
+        /** @brief 이름 번호(`hashed_string::getIndex`) → 열거자 + 1 의 열린 주소 표를 짓습니다(0 = 빈 칸). */
+        static array<uint16, kSlotCount> makeSlots( const EnumArray<EngineConstant, hashed_string>& arrConstant )
+        {
+            array<uint16, kSlotCount> arrSlot{};
+            for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
+            {
+                size_t slot = arrConstant[constant].getIndex() & ( kSlotCount - 1u );
+                while ( arrSlot[slot] != 0 )
+                {
+                    slot = ( slot + 1u ) & ( kSlotCount - 1u );
+                }
+                arrSlot[slot] = static_cast<uint16>( static_cast<uint32>( constant ) + 1u );
+            }
+            return arrSlot;
+        }
+
+    private:
+        array<uint16, kSlotCount> _arrSlot{ makeSlots( _arrConstant ) }; ///< `find` 의 표 — `_arrConstant` 뒤에 선언해 그 뒤에 짓는다
     };
 
     /**

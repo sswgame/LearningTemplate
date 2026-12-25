@@ -68,7 +68,7 @@ SW_TEST_CASE( FrameBarrierClientTest, InvalidNamesAreRejectedBeforeConnecting )
 SW_TEST_CASE( FrameBarrierClientTest, ReportsOneLinePerFrame )
 {
     constexpr string_view kExpected = "done client1 1500000\n";
-    BarrierServerFixture    fixture;
+    BarrierServerFixture  fixture;
     SW_REQUIRE_TRUE( fixture.connect( "client1" ) );
     fixture._client.reportFrame( Duration::fromMicroseconds( 1500 ) );
     SW_REQUIRE_TRUE( test::waitUntil( [&fixture, kExpected]()
@@ -80,7 +80,7 @@ SW_TEST_CASE( FrameBarrierClientTest, ReportsOneLinePerFrame )
 /** @brief [FrameBarrierClientTest] `go` 줄이 바이트마다 나뉘어 와도 다 받은 때 한 번만 풀린다 — 앞 바이트에서 풀리면 프레임이 서로 어긋난다 */
 SW_TEST_CASE( FrameBarrierClientTest, SplitReleaseCompletesOnce )
 {
-    constexpr Duration kWait = Duration::fromSeconds( 10 ); // 멈춘 실행을 잡는 그물이다 — 바이트가 오면 바로 돌아온다
+    constexpr Duration   kWait = Duration::fromSeconds( 10 ); // 멈춘 실행을 잡는 그물이다 — 바이트가 오면 바로 돌아온다
     BarrierServerFixture fixture;
     SW_REQUIRE_TRUE( fixture.connect( "client1" ) );
     SW_REQUIRE_TRUE( fixture.send( "g" ) );

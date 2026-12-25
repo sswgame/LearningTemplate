@@ -145,7 +145,7 @@ namespace
         {
             const AutomationStep         step   = makeStep( "Expect", listAttribute );
             const AutomationExpectParams params = step.readValidatedProperties<AutomationExpectParams>();
-            WatchCompareResult                 result;
+            WatchCompareResult           result;
             result._bRead = _evaluator.compareWatch( _context, params, AutomationWatchText::Build, result._bMatched, result._message );
             return result;
         }
@@ -154,8 +154,8 @@ namespace
         bool matchesNumber( const utf8* pRule, const utf8* pOperand ) const
         {
             const WatchCompareResult result = compare( {
-                AutomationAttribute{ "watch", "EvaluatorTest.Number" },
-                AutomationAttribute{   pRule,               pOperand },
+                AutomationAttribute{"watch", "EvaluatorTest.Number"},
+                AutomationAttribute{  pRule,               pOperand},
             } );
             return result._bRead && result._bMatched;
         }
@@ -164,8 +164,8 @@ namespace
         bool matchesText( const utf8* pRule, const utf8* pOperand ) const
         {
             const WatchCompareResult result = compare( {
-                AutomationAttribute{ "watch", "EvaluatorTest.Text" },
-                AutomationAttribute{   pRule,             pOperand },
+                AutomationAttribute{"watch", "EvaluatorTest.Text"},
+                AutomationAttribute{  pRule,             pOperand},
             } );
             return result._bRead && result._bMatched;
         }
@@ -174,8 +174,8 @@ namespace
         void store( const utf8* pWatch, const utf8* pName )
         {
             _evaluator.runStore( _context, makeStep( "Store", {
-                                                                  AutomationAttribute{ "watch", pWatch },
-                                                                  AutomationAttribute{    "as",  pName },
+                                                                  AutomationAttribute{"watch", pWatch},
+                                                                  AutomationAttribute{   "as",  pName},
             } ) );
         }
     };
@@ -197,9 +197,9 @@ SW_TEST_CASE( AutomationEvaluatorTest, NumberRulesPassAndFail )
     const auto compareNear = [&fixture]( const utf8* pOperand )
     {
         return fixture.compare( {
-            AutomationAttribute{     "watch", "EvaluatorTest.Number" },
-            AutomationAttribute{      "near",               pOperand },
-            AutomationAttribute{ "tolerance",                  "0.1" },
+            AutomationAttribute{    "watch", "EvaluatorTest.Number"},
+            AutomationAttribute{     "near",               pOperand},
+            AutomationAttribute{"tolerance",                  "0.1"},
         } );
     };
     SW_EXPECT_TRUE( compareNear( "3.05" )._bMatched );
@@ -210,13 +210,13 @@ SW_TEST_CASE( AutomationEvaluatorTest, NumberRulesPassAndFail )
 
     // 실패 글은 `<주어> <규칙>, got <값>` 한 꼴이다.
     const WatchCompareResult notEqual = fixture.compare( {
-        AutomationAttribute{  "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{ "equals",                    "4" },
+        AutomationAttribute{ "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{"equals",                    "4"},
     } );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Number == 4, got 3" ), notEqual._message );
     const WatchCompareResult tooSmall = fixture.compare( {
-        AutomationAttribute{   "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{ "atLeast",                  "3.5" },
+        AutomationAttribute{  "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{"atLeast",                  "3.5"},
     } );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Number >= 3.5, got 3" ), tooSmall._message );
 }
@@ -236,20 +236,20 @@ SW_TEST_CASE( AutomationEvaluatorTest, TextRulesPassAndFail )
     SW_EXPECT_FALSE( fixture.matchesNumber( "is", "3.0" ) );
 
     const WatchCompareResult wrongState = fixture.compare( {
-        AutomationAttribute{ "watch", "EvaluatorTest.Text" },
-        AutomationAttribute{    "is",               "Idle" },
+        AutomationAttribute{"watch", "EvaluatorTest.Text"},
+        AutomationAttribute{   "is",               "Idle"},
     } );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Text is 'Idle', got Harvest" ), wrongState._message );
     const WatchCompareResult notListed = fixture.compare( {
-        AutomationAttribute{   "watch", "EvaluatorTest.Text" },
-        AutomationAttribute{ "isOneOf",         "Idle,Sleep" },
+        AutomationAttribute{  "watch", "EvaluatorTest.Text"},
+        AutomationAttribute{"isOneOf",         "Idle,Sleep"},
     } );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Text is one of 'Idle,Sleep', got Harvest" ), notListed._message );
 
     // 글 값은 수로 견줄 수 없다 — 통과도 실패도 아니고 읽지 못한 것으로 낸다(실행기가 그 글을 실패 줄로 적는다).
     const WatchCompareResult numberRuleOnText = fixture.compare( {
-        AutomationAttribute{  "watch", "EvaluatorTest.Text" },
-        AutomationAttribute{ "equals",                  "1" },
+        AutomationAttribute{ "watch", "EvaluatorTest.Text"},
+        AutomationAttribute{"equals",                  "1"},
     } );
     SW_EXPECT_FALSE( numberRuleOnText._bRead );
     SW_EXPECT_FALSE( numberRuleOnText._bMatched );
@@ -263,7 +263,10 @@ SW_TEST_CASE( AutomationEvaluatorTest, AssetRulePassesAndFails )
     const optional<AssetGUID> otherGUID   = AssetGUID::tryParse( "0000000000000000000000000000a002" );
     SW_REQUIRE_TRUE( watchedGUID.has_value() && otherGUID.has_value() );
     vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *watchedGUID, "common/data/watched.xml" }, AssetIndexEntry{ *otherGUID, "common/data/other.xml" } } } );
+    listLayer.push_back( AssetIndexLayer{
+        "test",
+        { AssetIndexEntry{ *watchedGUID, "common/data/watched.xml" }, AssetIndexEntry{ *otherGUID, "common/data/other.xml" } }
+    } );
     expected<AssetIndex> index = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( index.has_value() );
     const test::ScopedAssetIndex scope{ std::move( *index ) };
@@ -272,8 +275,8 @@ SW_TEST_CASE( AutomationEvaluatorTest, AssetRulePassesAndFails )
     s_pWatchText = "common/data/watched.xml";
     SW_EXPECT_TRUE( fixture.matchesText( "isAsset", "guid:0000000000000000000000000000a001" ) );
     const WatchCompareResult otherAsset = fixture.compare( {
-        AutomationAttribute{   "watch",                   "EvaluatorTest.Text" },
-        AutomationAttribute{ "isAsset", "guid:0000000000000000000000000000a002" },
+        AutomationAttribute{  "watch",                    "EvaluatorTest.Text"},
+        AutomationAttribute{"isAsset", "guid:0000000000000000000000000000a002"},
     } );
     SW_EXPECT_TRUE( otherAsset._bRead );
     SW_EXPECT_FALSE( otherAsset._bMatched );
@@ -287,21 +290,21 @@ SW_TEST_CASE( AutomationEvaluatorTest, StoredValueRulesPassAndFail )
     s_watchNumber = 3.0;
 
     const WatchCompareResult nothingStored = fixture.compare( {
-        AutomationAttribute{  "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{ "sameAs",               "before" },
+        AutomationAttribute{ "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{"sameAs",               "before"},
     } );
     SW_EXPECT_FALSE( nothingStored._bRead );
     SW_EXPECT_TRUE( nothingStored._message.find( "nothing was stored as 'before'" ) != string::npos );
     const WatchCompareResult nothingToNegate = fixture.compare( {
-        AutomationAttribute{      "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{ "oppositeOf",               "before" },
+        AutomationAttribute{     "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{"oppositeOf",               "before"},
     } );
     SW_EXPECT_FALSE( nothingToNegate._bRead );
     SW_EXPECT_TRUE( nothingToNegate._message.find( "no number was remembered as 'before'" ) != string::npos );
     const WatchCompareResult nothingToCountFrom = fixture.compare( {
-        AutomationAttribute{        "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{   "increaseBy",                    "1" },
-        AutomationAttribute{ "increaseFrom",               "before" },
+        AutomationAttribute{       "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{  "increaseBy",                    "1"},
+        AutomationAttribute{"increaseFrom",               "before"},
     } );
     SW_EXPECT_FALSE( nothingToCountFrom._bRead );
     SW_EXPECT_TRUE( nothingToCountFrom._message.find( "EvaluatorTest.Number (increaseFrom 'before')" ) == 0 );
@@ -312,8 +315,8 @@ SW_TEST_CASE( AutomationEvaluatorTest, StoredValueRulesPassAndFail )
     SW_EXPECT_FALSE( fixture.matchesNumber( "differsFrom", "before" ) );
     SW_EXPECT_FALSE( fixture.matchesNumber( "oppositeOf", "before" ) );
     const WatchCompareResult unchanged = fixture.compare( {
-        AutomationAttribute{       "watch", "EvaluatorTest.Number" },
-        AutomationAttribute{ "differsFrom",               "before" },
+        AutomationAttribute{      "watch", "EvaluatorTest.Number"},
+        AutomationAttribute{"differsFrom",               "before"},
     } );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Number differs from before ('3'), got 3" ), unchanged._message );
 
@@ -323,9 +326,9 @@ SW_TEST_CASE( AutomationEvaluatorTest, StoredValueRulesPassAndFail )
     const auto increase = [&fixture]( const utf8* pBy )
     {
         return fixture.compare( {
-            AutomationAttribute{        "watch", "EvaluatorTest.Number" },
-            AutomationAttribute{   "increaseBy",                    pBy },
-            AutomationAttribute{ "increaseFrom",               "before" },
+            AutomationAttribute{       "watch", "EvaluatorTest.Number"},
+            AutomationAttribute{  "increaseBy",                    pBy},
+            AutomationAttribute{"increaseFrom",               "before"},
         } );
     };
     SW_EXPECT_TRUE( increase( "2" )._bMatched );
@@ -338,13 +341,13 @@ SW_TEST_CASE( AutomationEvaluatorTest, StoredValueRulesPassAndFail )
     SW_EXPECT_TRUE( fixture.matchesNumber( "oppositeOf", "before" ) );
 
     // 허용 폭을 적으면 글이 아니라 수로 견준다.
-    s_watchNumber      = 3.05;
+    s_watchNumber     = 3.05;
     const auto sameAs = [&fixture]( const utf8* pWatch, const utf8* pName, const utf8* pTolerance )
     {
         return fixture.compare( {
-            AutomationAttribute{     "watch",     pWatch },
-            AutomationAttribute{    "sameAs",      pName },
-            AutomationAttribute{ "tolerance", pTolerance },
+            AutomationAttribute{    "watch",     pWatch},
+            AutomationAttribute{   "sameAs",      pName},
+            AutomationAttribute{"tolerance", pTolerance},
         } );
     };
     SW_EXPECT_FALSE( fixture.matchesNumber( "sameAs", "before" ) );
@@ -372,15 +375,15 @@ SW_TEST_CASE( AutomationEvaluatorTest, MultiLineDifferenceCountsStoredAndNewLine
     const auto compareLines = [&fixture]( const utf8* pRule )
     {
         return fixture.compare( {
-            AutomationAttribute{ "watch", "EvaluatorTest.Text" },
-            AutomationAttribute{   pRule,              "lines" },
+            AutomationAttribute{"watch", "EvaluatorTest.Text"},
+            AutomationAttribute{  pRule,              "lines"},
         } );
     };
     const WatchCompareResult same = compareLines( "sameAs" );
     SW_EXPECT_TRUE( same._bMatched );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Text same as lines, the text is the same" ), same._message );
 
-    s_pWatchText               = "a 1\nb 3\nc 4";
+    s_pWatchText                     = "a 1\nb 3\nc 4";
     const WatchCompareResult changed = compareLines( "sameAs" );
     SW_EXPECT_TRUE( changed._bRead );
     SW_EXPECT_FALSE( changed._bMatched );
@@ -391,31 +394,31 @@ SW_TEST_CASE( AutomationEvaluatorTest, MultiLineDifferenceCountsStoredAndNewLine
 // 값이 없거나 등록이 빠진 감시 값은 비교까지 가지 않는다. 글을 짓지 않는 길(`WaitUntil` 의 대기 프레임)은 출력 글을 건드리지 않는다.
 SW_TEST_CASE( AutomationEvaluatorTest, MissingValueAndUnregisteredWatchAreNotComparisons )
 {
-    EvaluatorFixture fixture;
+    EvaluatorFixture         fixture;
     const WatchCompareResult unregistered = fixture.compare( {
-        AutomationAttribute{  "watch", "EvaluatorTest.Gone" },
-        AutomationAttribute{ "equals",                  "1" },
+        AutomationAttribute{ "watch", "EvaluatorTest.Gone"},
+        AutomationAttribute{"equals",                  "1"},
     } );
     SW_EXPECT_FALSE( unregistered._bRead );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Gone is no longer registered" ), unregistered._message );
 
-    s_bWatchHasValue           = false;
+    s_bWatchHasValue                 = false;
     const WatchCompareResult noValue = fixture.compare( {
-        AutomationAttribute{ "watch", "EvaluatorTest.Text" },
-        AutomationAttribute{   "key",               "slot" },
-        AutomationAttribute{    "is",               "Idle" },
+        AutomationAttribute{"watch", "EvaluatorTest.Text"},
+        AutomationAttribute{  "key",               "slot"},
+        AutomationAttribute{   "is",               "Idle"},
     } );
     SW_EXPECT_FALSE( noValue._bRead );
     SW_EXPECT_FALSE( noValue._bMatched );
     SW_EXPECT_EQUAL( string( "EvaluatorTest.Text(slot) has no value (the panel is closed)" ), noValue._message );
 
-    s_watchNumber                       = 3.0;
-    const AutomationStep         step   = EvaluatorFixture::makeStep( "WaitUntil", {
-                                                                                       AutomationAttribute{  "watch", "EvaluatorTest.Number" },
-                                                                                       AutomationAttribute{ "equals",                    "4" },
+    s_watchNumber                         = 3.0;
+    const AutomationStep         step     = EvaluatorFixture::makeStep( "WaitUntil", {
+                                                                                         AutomationAttribute{ "watch", "EvaluatorTest.Number"},
+                                                                                         AutomationAttribute{"equals",                    "4"},
     } );
-    const AutomationExpectParams params = step.readValidatedProperties<AutomationExpectParams>();
-    string                       text   = "untouched";
+    const AutomationExpectParams params   = step.readValidatedProperties<AutomationExpectParams>();
+    string                       text     = "untouched";
     bool                         bMatched = true;
     SW_EXPECT_TRUE( fixture._evaluator.compareWatch( fixture._context, params, AutomationWatchText::Skip, bMatched, text ) );
     SW_EXPECT_FALSE( bMatched );
@@ -429,18 +432,18 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
     Fixture fixture;
     s_watchNumber = 3.0;
     fixture._evaluator.runExpect( fixture._context, Fixture::makeStep( "Expect", {
-                                                                                     AutomationAttribute{  "watch", "EvaluatorTest.Number" },
-                                                                                     AutomationAttribute{ "equals",                    "3" },
+                                                                                     AutomationAttribute{ "watch", "EvaluatorTest.Number"},
+                                                                                     AutomationAttribute{"equals",                    "3"},
     } ) );
     SW_EXPECT_TRUE( fixture._context._listFailure.empty() );
     fixture._evaluator.runExpect( fixture._context, Fixture::makeStep( "Expect", {
-                                                                                     AutomationAttribute{  "watch", "EvaluatorTest.Number" },
-                                                                                     AutomationAttribute{ "equals",                    "4" },
+                                                                                     AutomationAttribute{ "watch", "EvaluatorTest.Number"},
+                                                                                     AutomationAttribute{"equals",                    "4"},
     } ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._context._listFailure.size() );
     SW_EXPECT_EQUAL( string( "Expect EvaluatorTest.Number == 4, got 3" ), fixture._context._listFailure[0] );
 
-    fixture._context._frameIndex = 12;
+    fixture._context._frameIndex      = 12;
     const AutomationStep recordNumber = Fixture::makeStep( "Record", {
                                                                          AutomationAttribute{ "watch", "EvaluatorTest.Number" }
     } );
@@ -450,8 +453,8 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
 
     s_bWatchHasValue                = false;
     const AutomationStep expectText = Fixture::makeStep( "Expect", {
-                                                                       AutomationAttribute{ "watch", "EvaluatorTest.Text" },
-                                                                       AutomationAttribute{    "is",               "Idle" },
+                                                                       AutomationAttribute{"watch", "EvaluatorTest.Text"},
+                                                                       AutomationAttribute{   "is",               "Idle"},
     } );
     const AutomationStep recordText = Fixture::makeStep( "Record", {
                                                                        AutomationAttribute{ "watch", "EvaluatorTest.Text" }
@@ -466,11 +469,11 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
     SW_EXPECT_EQUAL( size_t{ 1 }, fixture._evaluator.getRecords().size() ); // 값이 없는 기록은 남지 않는다
 
     // 읽지 못한 `<Store>` 는 이름을 남기지 않는다 — 뒤의 `sameAs` 가 빈 글과 견줘 통과하지 않는다.
-    s_bWatchHasValue          = true;
-    s_pWatchText              = "";
+    s_bWatchHasValue                = true;
+    s_pWatchText                    = "";
     const WatchCompareResult sameAs = fixture.compare( {
-        AutomationAttribute{  "watch", "EvaluatorTest.Text" },
-        AutomationAttribute{ "sameAs",              "state" },
+        AutomationAttribute{ "watch", "EvaluatorTest.Text"},
+        AutomationAttribute{"sameAs",              "state"},
     } );
     SW_EXPECT_FALSE( sameAs._bRead );
 }
@@ -493,36 +496,44 @@ SW_TEST_CASE( AutomationEvaluatorTest, ExpectLogCountsTheCapturedLines )
         fixture._evaluator.runExpectLog( fixture._context, Fixture::makeStep( "ExpectLog", listAttribute ) );
         return fixture._context._listFailure.size() == before ? string{} : fixture._context._listFailure.back();
     };
-    SW_EXPECT_EQUAL( string{}, expectLog( {
-                                   AutomationAttribute{    "id", "Test.EvaluatorLine" },
-                                   AutomationAttribute{ "count",                  "2" },
-    } ) );
+    SW_EXPECT_EQUAL( string{
+    },
+                     expectLog( {
+                         AutomationAttribute{ "id", "Test.EvaluatorLine" },
+                         AutomationAttribute{ "count", "2" },
+                     } ) );
     SW_EXPECT_EQUAL( string( "ExpectLog id 'Test.EvaluatorLine' count == 1, got 2" ), expectLog( {
-                                                                                          AutomationAttribute{    "id", "Test.EvaluatorLine" },
-                                                                                          AutomationAttribute{ "count",                  "1" },
+                                                                                          AutomationAttribute{   "id", "Test.EvaluatorLine"},
+                                                                                          AutomationAttribute{"count",                  "1"},
     } ) );
-    SW_EXPECT_EQUAL( string{}, expectLog( {
-                                   AutomationAttribute{      "id", "Test.EvaluatorLine" },
-                                   AutomationAttribute{ "atLeast",                  "2" },
-    } ) );
+    SW_EXPECT_EQUAL( string{
+    },
+                     expectLog( {
+                         AutomationAttribute{ "id", "Test.EvaluatorLine" },
+                         AutomationAttribute{ "atLeast", "2" },
+                     } ) );
     SW_EXPECT_EQUAL( string( "ExpectLog id 'Test.EvaluatorLine' count >= 3, got 2" ), expectLog( {
-                                                                                          AutomationAttribute{      "id", "Test.EvaluatorLine" },
-                                                                                          AutomationAttribute{ "atLeast",                  "3" },
+                                                                                          AutomationAttribute{     "id", "Test.EvaluatorLine"},
+                                                                                          AutomationAttribute{"atLeast",                  "3"},
     } ) );
-    SW_EXPECT_EQUAL( string{}, expectLog( {
-                                   AutomationAttribute{    "id", "Test.EvaluatorLine" },
-                                   AutomationAttribute{ "since",                  "2" },
-                                   AutomationAttribute{ "count",                  "1" },
-    } ) );
-    SW_EXPECT_EQUAL( string{}, expectLog( {
-                                   AutomationAttribute{       "id", "Test.EvaluatorLine" },
-                                   AutomationAttribute{ "contains",             "second" },
-                                   AutomationAttribute{    "count",                  "1" },
-    } ) );
+    SW_EXPECT_EQUAL( string{
+    },
+                     expectLog( {
+                         AutomationAttribute{ "id", "Test.EvaluatorLine" },
+                         AutomationAttribute{ "since", "2" },
+                         AutomationAttribute{ "count", "1" },
+                     } ) );
+    SW_EXPECT_EQUAL( string{
+    },
+                     expectLog( {
+                         AutomationAttribute{ "id", "Test.EvaluatorLine" },
+                         AutomationAttribute{ "contains", "second" },
+                         AutomationAttribute{ "count", "1" },
+                     } ) );
     SW_EXPECT_EQUAL( string( "ExpectLog id 'Test.EvaluatorLine' containing 'third' count >= 1, got 0" ), expectLog( {
-                                                                                                             AutomationAttribute{       "id", "Test.EvaluatorLine" },
-                                                                                                             AutomationAttribute{ "contains",              "third" },
-                                                                                                             AutomationAttribute{  "atLeast",                  "1" },
+                                                                                                             AutomationAttribute{      "id", "Test.EvaluatorLine"},
+                                                                                                             AutomationAttribute{"contains",              "third"},
+                                                                                                             AutomationAttribute{ "atLeast",                  "1"},
     } ) );
 }
 

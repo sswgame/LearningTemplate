@@ -58,6 +58,7 @@ namespace sw
         static constexpr float32 kPlateHeight      = 0.05f;
         static constexpr float32 kNPCSize          = 0.6f;
         static constexpr float32 kNPCHeight        = 0.6f;
+        static constexpr float32 kUpdraftWidth     = 0.08f; ///< 상승 기류를 보이는 기둥의 굵기
 
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 그립니다. */
         void updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director );
@@ -86,6 +87,10 @@ namespace sw
         hashed_string _powerUseAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Stow Action", Tooltip = "InputMap action that puts the gear away or draws it (required)" )
         hashed_string _stowAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Sprint Action", Tooltip = "InputMap Down action that sprints while held (required)" )
+        hashed_string _sprintAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Orb Reward Action", Tooltip = "InputMap action that switches the vessel shrine orbs are exchanged for (required)" )
+        hashed_string _orbRewardAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into region borders and beacons" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
@@ -135,6 +140,8 @@ namespace sw
         IdentityToken _burningRevision; ///< `_listBurningCell` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
         PROPERTY( Transient )
         vector<int2> _listBurningCell;
+        PROPERTY( Transient )
+        vector<int2> _listUpdraftCell; ///< 상승 기류가 있는 칸(`_burningRevision` 과 함께 모은다)
     };
 
     AdventureViewComponent::AdventureViewComponent( GameObject& owner )
@@ -143,6 +150,7 @@ namespace sw
         , _sphereViews{}
         , _burningRevision{}
         , _listBurningCell{}
+        , _listUpdraftCell{}
     {
     }
 
@@ -154,6 +162,7 @@ namespace sw
         _sphereViews.destroyAll( manager );
         _burningRevision.reset();
         _listBurningCell.clear();
+        _listUpdraftCell.clear();
     }
 
     void AdventureViewComponent::updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director )
@@ -166,7 +175,8 @@ namespace sw
     {
         const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
                                               input.wasActionTriggered( _torchAction ),
-                                              input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ) };
+                                              input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ),
+                                              input.wasActionTriggered( _orbRewardAction ), input.wasActionTriggered( _sprintAction ) };
         (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 
@@ -232,14 +242,25 @@ namespace sw
                         _listBurningCell.push_back( int2{ cellX, cellY } );
                 }
             }
+            _listUpdraftCell.clear();
+            pElements->collectUpdraft( _listUpdraftCell );
             _burningRevision = pElements->getRevision();
         }
-        const float32 cellSize = director.getElementCellSize();
-        const float32 side     = cellSize * _burnFill;
+        const float32 cellSize   = director.getElementCellSize();
+        const float32 side       = cellSize * _burnFill;
+        const auto    findCenter = [&grassMin, cellSize]( const int2& cell )
+        {
+            return float2{ grassMin._x + ( static_cast<float32>( cell._x ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cell._y ) + 0.5f ) * cellSize };
+        };
         for ( const int2& cell : _listBurningCell )
         {
-            const float2 cellCenter{ grassMin._x + ( static_cast<float32>( cell._x ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cell._y ) + 0.5f ) * cellSize };
-            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( cellCenter, _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( findCenter( cell ), _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
+        }
+        const float32 updraftHeight = director.getRelicRules()._updraftHeight;
+        for ( const int2& cell : _listUpdraftCell )
+        {
+            const float3 column{ kUpdraftWidth, updraftHeight, kUpdraftWidth };
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( findCenter( cell ), updraftHeight * 0.5f ), column, 0.0f, _borderColor );
         }
     }
 
@@ -249,8 +270,6 @@ namespace sw
         const AdventureRelicState& relicState = director.getRelicState();
         for ( const AdventurePropState& prop : relicState.getProps() )
         {
-            if ( prop._bGone == SW_TRUE )
-                continue;
             const bool    bCeiling = prop._kind == AdventurePropKind::Ceiling;
             const float32 height   = bCeiling ? director.getRelicRules()._ascendHeight : kPropHeight;
             const float3  size     = bCeiling ? float3{ kCeilingWidth, kCeilingThickness, kCeilingWidth } : float3{ kPropSize };

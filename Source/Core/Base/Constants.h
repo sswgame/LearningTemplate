@@ -147,11 +147,6 @@ namespace sw::constant::path
     inline constexpr const utf8* kSaveGamesFolder = "SaveGames";
     /** @brief 콘텐츠 루트 폴더 이름입니다(프로젝트 루트 아래). `ProcessRoots` 가 프로젝트 루트를 이 폴더로 알아본다. */
     inline constexpr const utf8* kContentFolder = "Content";
-    /**
-     * @brief 임포트 원본 루트 폴더 이름입니다(프로젝트 루트 아래, `Content` 의 이웃). 원본은 산출물과 같은 상대 경로에 둔다(`Content_Raw/<경로>.png` → `Content/<경로>.dds`).
-     * @details 언리얼이 원본 아트를 Content 밖에 두는 것과 같은 자리다. 팩 쿠킹은 Content 만 훑으므로 원본이 팩에 섞일 길이 없다. 배포 패키지에는 없다.
-     */
-    inline constexpr const utf8* kContentRawFolder = "Content_Raw";
     /** @brief 구운 팩 폴더 이름입니다(바이너리 폴더 아래 - `ProcessRoots::_packs`). 패키지에는 `Content` 없이 이것만 있다. */
     inline constexpr const utf8* kPacksFolder = "Packs";
     /** @brief 모듈 DLL · 활성 게임 파일 폴더 이름입니다(바이너리 폴더 아래 - `DynamicLibrary::getModuleFolder`). `ProcessRoots` 가 서기 전에도 읽어 낮은 층에 둔다. */

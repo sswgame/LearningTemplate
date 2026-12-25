@@ -3,9 +3,10 @@
 
 #include "Core/Base/BuildConfig.h"
 
-#include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/StaticGameModuleLoader.h"
+
+#include "Framework/TestCaseRegistration.h"
 #include "Unit/Host/ModuleManager/ScopedHostLoopState.h"
 
 SW_TEST_FILE_BEGIN( TestStaticGameModuleLoader )
@@ -22,6 +23,7 @@ SW_TEST_CASE( StaticGameModuleLoaderTest, StartFailsWithoutGameInstance )
     else
     {
         SW_EXPECT_LOG( "StaticGameModuleLoader.LinkedGameAPIMissing" );
+        SW_EXPECT_LOG( "StaticGameModuleLoader.GameNotStarted" );
         const test::ScopedHostLoopState restore;
         unique_ptr<GameHostLoop>        pLoop = GameHostLoop::makeStatic(); // `initialize` 를 부르지 않는다 — 루프가 씬 매니저의 비동기 로드를 멈추지 않게
         StaticGameModuleLoader          loader{ *pLoop };

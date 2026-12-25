@@ -106,8 +106,11 @@ namespace
             const CookJobDesc desc    = CookJobDesc::makeShader( 1, "Bench", 0 );
             const auto        makeRun = [&root]()
             {
-                return CookCache{ root.join( "Record" ),
-                                  DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } } ) };
+                return CookCache{
+                    root.join( "Record" ),
+                    DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
+                     )
+                };
             };
             uint32     bakeCount = 0;
             const auto cookAll   = [&]( const CookCache& cookCache ) -> uint32

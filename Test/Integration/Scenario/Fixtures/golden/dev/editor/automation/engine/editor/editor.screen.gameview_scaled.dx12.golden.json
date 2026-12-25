@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/editor/automation/engine/editor/screen.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "2ba9af147485a4491d556bf5938aa1f8bdb34840-dirty",
+    "recordedUnixMs": 1796206255352,
+    "reason": "missing",
+    "width": 160,
+    "height": 62,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

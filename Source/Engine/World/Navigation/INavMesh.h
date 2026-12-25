@@ -93,7 +93,7 @@ namespace sw
         virtual void resetMoveTarget( NavCrowdAgentID agentID ) = 0;
         /** @brief 순간이동입니다. 경로를 버리고 새 위치에서 다시 시작합니다(목적지는 다시 지정해야 합니다). */
         virtual void teleportAgent( NavCrowdAgentID agentID, const float3& position ) = 0;
-        /** @brief 바깥에서 옮긴 위치를 알립니다(경로는 유지합니다). 다음 `update` 가 그 위치에서 이어 갑니다. */
+        /** @brief 바깥에서 옮긴 위치를 알립니다(경로는 유지합니다). 다음 `update` 가 그 위치에서 이어 갑니다 — 그때까지 `tryGetAgentState` 의 위치는 알리기 전 것입니다. */
         virtual void syncAgentPosition( NavCrowdAgentID agentID, const float3& position ) = 0;
         /** @brief 군중을 @p deltaTime 만큼 진행합니다. */
         virtual void update( float32 deltaTime ) = 0;

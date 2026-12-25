@@ -74,7 +74,7 @@ namespace sw
     {
         BattleRoyaleGameModeComponent::updateMatch( frameTime );
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) )
-            _session.sendZone( getMatch().getZone() );
+            _session.sendZone( getMatch().getZone(), isMatchEnded() );
     }
 
     optional<float32> NetBattleRoyaleGameModeComponent::findNetZoneRadius() const

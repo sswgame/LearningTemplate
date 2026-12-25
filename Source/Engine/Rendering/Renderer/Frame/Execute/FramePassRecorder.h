@@ -29,7 +29,6 @@
 
 namespace sw
 {
-    class RenderGraph;
     class RenderGraphImportedResourceTable;
     struct RenderGraphPassContext;
     class FramePSOManager;
@@ -116,8 +115,11 @@ namespace sw
         bool hasMeshletDrawArgs() const { return _meshletArgsReadyMask != 0; }
         /** @brief 컬링 슬롯 @p cullSlot 의 meshlet 간접 인자 구간 시작 원소입니다. 이번 프레임에 컴퓨트가 쓰지 않았으면 비었습니다 — 그 배치들은 배치 단위 인자로 그린다. */
         [[nodiscard]] optional<uint32> findMeshletArgsBase( uint32 cullSlot ) const;
-        /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)를 @p frameGraph 의 비동기 묶음이 아직 쓰고 있는지입니다 — 그러면 드로우 전에 조인한다. */
-        [[nodiscard]] static bool isMeshInputPending( const RenderGraph& frameGraph );
+        /**
+         * @brief 프레임 그래프 바로 뒤의 그리기가 선언 없이 읽는 자원입니다(`RenderGraph::setReadsAfterGraph`). `beginFrame` 뒤에 부릅니다.
+         * @details 인스턴스 · 변형 정점(메시 드로우)은 늘, 라이트 버퍼(그림자 · 비 가림 맵)는 입자 라이트가 쓰는 프레임에만 든다 — 읽기만 하는 프레임의 라이트 그리드는 겹쳐 돈다.
+         */
+        [[nodiscard]] const vector<hashed_string>& getReadsAfterFrameGraph() const;
         /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다. */
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _occlusion.getSnapshot(); }
 

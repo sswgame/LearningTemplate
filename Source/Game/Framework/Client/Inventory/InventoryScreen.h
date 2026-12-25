@@ -1,7 +1,7 @@
 /**
  * @file InventoryScreen.h
  * @brief 인벤토리 화면입니다. 캐릭터 장비 컴포넌트(`CharacterEquipmentComponent`)의 가방 칸 격자 · 장비 칸 · 능력치 · 무게를 보이고, 모든 조작을 `InventoryCommand` 로 냅니다.
- * @details 문서(`.ui.xml`)는 호출하는 게임이 준다(견본 `Content/common/ui/inventory/inventory.ui.xml`). 갖출 위젯: 칸을 담을 패널 `Grid`, 장비 칸 단추를 담을 패널 `Equipment`,
+ * @details 문서(`.ui.xml`)는 호출하는 게임이 준다(견본 `Content/common/resource/ui/inventory/inventory.ui.xml`). 갖출 위젯: 칸을 담을 패널 `Grid`, 장비 칸 단추를 담을 패널 `Equipment`,
  *          글 `Details` · `Stats` · `Weight` · `Status`, 동작 메뉴 패널 `Actions`(명령 `ActUse` · `ActEquip` · `ActSplit` · `ActDrop` · `ActClose` 단추, 처음엔 접힘), 명령 `Sort` · `Filter` · `Close` 단추.
  */
 #pragma once

@@ -414,46 +414,46 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( uiActiveScreen, "UI.ActiveScreen", "Document path of the active UI screen (the top screen taking input and focus); none for a code screen or no screen",
-                               &UIWatchesInternal::tryGetActiveScreen, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::tryGetFocusedWidget, false, false, Simulation );
+                               &UIWatchesInternal::tryGetActiveScreen, false, false, HostFrame );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::tryGetFocusedWidget, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiMenuStackDepth, "UI.MenuStackDepth", "Open screens taking focus (HUD, overlays and closing screens are not counted)", &UIWatchesInternal::tryGetMenuStackDepth,
-                               false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::tryGetFocusedText, false, false, Simulation );
+                               false, false, HostFrame );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::tryGetFocusedText, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedComposition, "UI.FocusedComposition", "IME composition (not yet committed) of the focused text input; empty without one",
-                               &UIWatchesInternal::tryGetFocusedComposition, false, false, Simulation );
+                               &UIWatchesInternal::tryGetFocusedComposition, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIWatchesInternal::tryGetActionGlyph,
-                               false, true, Simulation );
+                               false, true, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiNotificationShown, "UI.NotificationShown", "1 while a shown notification carries the localization key named by key", &UIWatchesInternal::tryGetNotificationShown, false,
-                               true, Simulation );
+                               true, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
-                               &UIWatchesInternal::tryGetGlyphStyle, false, false, Simulation );
+                               &UIWatchesInternal::tryGetGlyphStyle, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
                                &UIWatchesInternal::tryGetTextOverflowCount, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_AUTOMATION_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, Start );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}, Render );
-    SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, Simulation );
+    SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, HostFrame );
     SW_AUTOMATION_WATCH( uiSafeInsetTop, "UI.SafeInsetTop", "Top safe-area inset of the UI viewport in UI units (notch or status bar, or the debug safe zone)",
-                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>), Simulation );
+                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>), HostFrame );
     SW_AUTOMATION_WATCH( uiSafeInsetBottom, "UI.SafeInsetBottom", "Bottom safe-area inset of the UI viewport in UI units (gesture bar or the debug safe zone)",
-                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_w>), Simulation );
+                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_w>), HostFrame );
     SW_AUTOMATION_WATCH( uiViewportWidth, "UI.ViewportWidth", "UI viewport width in UI units (follows resize and rotation)", (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_x>),
-                         Simulation );
+                         HostFrame );
     SW_AUTOMATION_WATCH( uiViewportHeight, "UI.ViewportHeight", "UI viewport height in UI units (follows resize and rotation)", (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_y>),
-                         Simulation );
+                         HostFrame );
     SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (ui_scale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
-                         Simulation );
+                         HostFrame );
     SW_AUTOMATION_WATCH( uiDeferredGlyphs, "UI.DeferredGlyphs", "Glyphs the last UI paint left for the next frame because the glyph raster budget ran out (0: all text is drawn)",
                          &UIWatchesInternal::tryGetDeferredGlyphs, Render );
     SW_AUTOMATION_QUERY_WATCH( widgetMarkerVisible, "UI.MarkerVisible", "1 while the target object's screen-space widget marker is shown (0: collapsed, world space or no content)",
                                &UIWatchesInternal::tryGetWidgetMarkerVisible, true, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleSpeaker, "UI.SubtitleSpeaker", "Speaker of the newest visible subtitle line (none: no line is shown)", &UIWatchesInternal::tryGetSubtitleSpeaker, false, false,
-                               Simulation );
+                               HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleMasked, "UI.SubtitleMasked", "1 when the newest visible subtitle text has masked characters", &UIWatchesInternal::tryGetSubtitleMasked, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleLineCount, "UI.SubtitleLineCount", "Subtitle lines on screen whose time runs (counted even while the subtitles setting is off)",
                                &UIWatchesInternal::tryGetSubtitleLineCount, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleShown, "UI.SubtitleShown", "1 while the subtitle screen is open (0 when the subtitles setting is off, even with lines)", &UIWatchesInternal::tryGetSubtitleShown,
-                               false, false, Simulation );
+                               false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleTextSize, "UI.SubtitleTextSize", "Body font size of the newest subtitle line (document size times the size setting scale; 0 without the screen)",
                                &UIWatchesInternal::tryGetSubtitleTextSize, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleWrappedLines, "UI.SubtitleWrappedLines", "Most wrapped text lines among the visible subtitle lines (last UI layout)", &UIWatchesInternal::tryGetSubtitleWrappedLines,

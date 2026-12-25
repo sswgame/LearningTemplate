@@ -94,6 +94,44 @@ SW_TEST_CASE( ClothWindTest, WindBlowsTheClothDownwind )
     SW_EXPECT_NEAR( 0.0f, ClothWindTestUtil::simulateCloth( 8.0f, 0.0f, windRun._frameCount, MathUtil::kMaxFloat )._bottomZ, 0.01f );
 }
 
+/**
+ * @brief [ClothWindTest] 돌풍의 위상은 씬에 하나다 — 늦게 생긴 천도 먼저 있던 천과 같은 바람을 받는다
+ * @details 두 천은 같은 자리 · 같은 모양이고 늦은 천은 돌풍이 반 주기 지난 뒤에 생긴다. 앞 천은 고정 방식을 다시 넣어 같은 프레임에 다시 걸어 출발 모양을 맞춘다.
+ *          변이: 천마다 시각을 세면 앞 천은 돌풍의 골, 늦은 천은 처음 위상에서 시작해 벌어진다.
+ */
+SW_TEST_CASE( ClothWindTest, LateClothSharesTheGustPhase )
+{
+    using Util = ClothWindTestUtil;
+    GameObjectManager manager;
+    WindComponent*    pWind  = manager.createGameObject( hashed_string( "Wind" ) )->addComponent<WindComponent>();
+    ClothComponent*   pEarly = manager.createGameObject( hashed_string( "Early" ) )->addComponent<ClothComponent>();
+    SW_REQUIRE_NOT_NULL( pWind );
+    SW_REQUIRE_NOT_NULL( pEarly );
+    pEarly->setLayer( hashed_string( "Default" ) );
+    pWind->setDirection( MathUtil::kHalfPi );
+    pWind->setSpeed( 6.0f );
+    test::ReflectedFieldRead::edit<WindSettings>( *pWind, "_settings" )._gustStrength  = 2.0f;
+    test::ReflectedFieldRead::edit<WindSettings>( *pWind, "_settings" )._gustFrequency = 1.0f;
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 30; ++frame )
+    {
+        manager.update( GameSeconds{ Util::kFrame } );
+    }
+
+    ClothComponent* pLate = manager.createGameObject( hashed_string( "Late" ) )->addComponent<ClothComponent>();
+    SW_REQUIRE_NOT_NULL( pLate );
+    pLate->setLayer( hashed_string( "Default" ) );
+    manager.update( GameSeconds{ Util::kFrame } ); // 늦은 천의 시작(beginPlay)까지 흘린다
+    pLate->setPinMode( ClothPinMode::TopEdge );
+    pEarly->setPinMode( ClothPinMode::TopEdge );
+    for ( uint32 frame = 0; frame < 20; ++frame )
+    {
+        manager.update( GameSeconds{ Util::kFrame } );
+    }
+    SW_EXPECT_TRUE( Util::computeBottomZ( *pEarly ) > 0.01f );
+    SW_EXPECT_NEAR( Util::computeBottomZ( *pEarly ), Util::computeBottomZ( *pLate ), 1.0e-3f );
+}
+
 /** @brief [ClothWindTest] 풍속은 돌풍만큼 커지고 방향은 그대로다 — 돌풍 0 이면 풍속 그대로 */
 SW_TEST_CASE( ClothWindTest, GustRaisesTheWindSpeed )
 {

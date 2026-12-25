@@ -260,6 +260,36 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
     test._manager.endPlay();
 }
 
+/** @brief [BattleRoyaleGameModeTest] 핑은 곁의 무더기 가운데 가장 가까운 것을 찍는다. 결함: 반경 안의 목록 첫 무더기를 찍었다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, PingMarksTheNearestPile )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
+    // 적은 핑이 적을 고르는 거리(30 m) 밖이다 — 무더기를 찍는 갈래로 간다.
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 5.0f, 5.0f ) );
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 45.0f, 45.0f ) );
+
+    vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
+    listItem.clear();
+    BattleRoyaleGroundItem pile;
+    pile._itemID   = hashed_string( "ammo_light" );
+    pile._count    = 1;
+    pile._position = float2{ 9.0f, 5.0f }; // 4 m — 목록의 앞
+    listItem.push_back( pile );
+    pile._position = float2{ 6.0f, 5.0f }; // 1 m — 목록의 뒤
+    listItem.push_back( pile );
+
+    PingKind kind = PingKind::Move;
+    float3   position{};
+    test._pGameMode->describePing( kind, position );
+    SW_EXPECT_TRUE( kind == PingKind::Item );
+    SW_EXPECT_NEAR( 6.0f, position._x, 1.0e-3f );
+    test._manager.endPlay();
+}
+
 /** @brief [BattleRoyaleGameModeTest] 분대원은 빈 운전석의 차에 타지 않고, 구역 밖의 차는 부품이 상하고, 3인칭 고정 서버는 시점을 바꾸지 않는다 */
 SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWearsTheVehicle )
 {

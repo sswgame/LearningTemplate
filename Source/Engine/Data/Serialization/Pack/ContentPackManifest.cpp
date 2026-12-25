@@ -70,12 +70,9 @@ namespace sw
 
         auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
         if ( bHeadRead == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and mountPriority=\"<number>\"", sourceName } );
-        if ( head._mountPriority < 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mountPriority of the pack manifest is negative", sourceName } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\"", sourceName } );
         ContentPackManifest manifest;
         manifest._bAutomationOnly = head._bAutomationOnly;
-        manifest._mountPriority   = head._mountPriority;
         for ( const XMLNode child : root.children() )
         {
             if ( child.isElement() == false )
@@ -504,7 +501,7 @@ namespace sw
                     const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
                     if ( manifest.has_value() == false )
                     {
-                        if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(원본 도메인)
+                        if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(붙인 디스크 도메인)
                             SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%#", manifest.error() );
                         continue;
                     }

@@ -7,8 +7,9 @@
 
 #include "Engine/Base/Module/IDevToolsModule.h"
 
-#include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
+
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestHostLaunch )
 

@@ -1,6 +1,6 @@
 /**
  * @file AssetImportPipeline.h
- * @brief 원본 폴더(`Content_Raw/<x>/<종류>/`)와 임포트 결과(`Content/<x>/<종류>/`, 원본과 같은 콘텐츠 id)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
+ * @brief 원본 폴더(`Content/<x>/raw/<종류>/`)와 임포트 결과(`Content/<x>/resource/<종류>/`, 원본과 같은 콘텐츠 id)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
  * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IAssetSourceImporter` 가 답한다.
  *          원본 확장자, 결과 경로, 원본 해시, 임포트 자체가 그 예다. 폴더 스캔, 스탬프 읽기와 쓰기, 어긋남 판정은 여기에 한 벌만 있다.
  */
@@ -257,7 +257,7 @@ namespace sw::editor
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/extracted/…`)은 지워지면 목록에서 조용히 빠진다.
+         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content/<x>/raw/textures/extracted/…`)은 지워지면 목록에서 조용히 빠진다.
          *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
@@ -343,7 +343,7 @@ namespace sw::editor
          *          원본 도메인이 맞지 않거나 폴더가 없으면 빈 문자열을 반환한다.
          */
         static string makeImportedPath( string_view sourceID, string_view rawFolderName, string_view importedExtension );
-        /** @brief `makeImportedPath` 의 디스크 경로 판입니다(`Content_Raw/<x>/textures/a.png` → `Content/<x>/textures/a.dds`). 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
+        /** @brief `makeImportedPath` 의 디스크 경로 판입니다(`Content/<x>/raw/textures/a.png` → `Content/<x>/resource/textures/a.dds`). 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
         static AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension );
 
         /** @brief 원본 하나의 자리입니다(`findSourcePath`). 결과는 `Content/` 의 `<_domainFolder>/<폴더>/<_relativePath>` 근처에 놓인다. */
@@ -353,9 +353,9 @@ namespace sw::editor
             string       _domainFolder; ///< 원본 폴더 앞의 콘텐츠 id(`common` · `game/x` · 작업 도메인 사본은 `scratch/x`)
             string       _relativePath; ///< 원본 폴더 아래 상대 경로
 
-            /** @brief 결과 쪽 도메인 폴더(`Content/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소가 여기 있다. */
+            /** @brief 결과 쪽 도메인 폴더(`Content/<x>/resource`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소가 여기 있다. */
             [[nodiscard]] AbsolutePath makeOutputDomainFolder() const;
-            /** @brief 원본 쪽 도메인 폴더(`Content_Raw/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/raw/<x>`)입니다. 모델이 꺼낸 이미지 원본이 여기 있다. */
+            /** @brief 원본 쪽 도메인 폴더(`Content/<x>/raw`, 작업 도메인 사본은 `<실행 뿌리>/scratch/raw/<x>`)입니다. 모델이 꺼낸 이미지 원본이 여기 있다. */
             [[nodiscard]] AbsolutePath makeSourceDomainFolder() const;
         };
         /**

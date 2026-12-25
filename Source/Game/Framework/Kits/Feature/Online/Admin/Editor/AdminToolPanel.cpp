@@ -377,6 +377,7 @@ namespace sw::editor
         // 처리 명령은 표를 다 그린 뒤 보낸다 — 메모리 제공자는 그 자리에서 답하고, 답을 받은 세션이 신고 목록을 다시 받아 바꾼다.
         // 그리는 중에 보내면 지금 도는 목록(`getReports`)이 바뀌어 반복자가 풀린 메모리를 가리킨다.
         string              resolveKey;
+        string              takeDownKey;
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
@@ -415,11 +416,20 @@ namespace sw::editor
                             resolveStatus = ServiceReportStatus::Dismissed;
                         }
                     }
+                    // 콘텐츠 신고는 마지막 줄이 콘텐츠 키다. 처리한 신고의 콘텐츠도 내릴 수 있다
+                    if ( report._category == ServiceReportConstant::kUserContentCategory && report._listLine.empty() == false )
+                    {
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
+                        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "TakeDownContent" ) } ) )
+                            takeDownKey = report._listLine.back()._text;
+                    }
                 }
             }
         }
         if ( resolveKey.empty() == false )
             session.requestResolveReport( resolveKey, resolveStatus, _memoText );
+        if ( takeDownKey.empty() == false )
+            session.requestTakeDownContent( takeDownKey, _memoText );
     }
 
     void AdminToolPanel::drawDirectorySection( AdminToolSubsystem& session )

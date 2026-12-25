@@ -20,7 +20,7 @@ namespace sw::editor
     {
         struct EditorTestSelectionInternal
         {
-            /** @brief 시나리오가 있는 폴더 이름입니다(`dev/automation/<묶음>/`). */
+            /** @brief 시나리오가 있는 폴더 이름입니다(`dev/<도메인>/automation/<묶음>/`). */
             static constexpr string_view kAutomationFolder = "/automation/";
 
             /** @brief 패턴에 이름 하나를 잇습니다. 자체 테스트 패턴과 `--test-filter` 가 모두 쉼표로 가른다. */

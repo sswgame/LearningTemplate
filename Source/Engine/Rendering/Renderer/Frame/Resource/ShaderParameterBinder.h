@@ -59,7 +59,8 @@ namespace sw
         /**
          * @brief 뷰 · 프레임 상수 버퍼(@p buffer)를 @p table 의 칸 @p tableKey(배치 해시 — 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)에서 찾고,
          *        없으면 @p ring 의 슬롯을 잡아 @p plan 대로 한 번 올립니다. 올린 슬롯의 bindless 번호를 돌려준다.
-         * @details 패스 문맥마다 첫 드로우에서만 부른다(`FrameRecorder::bindForDraw` 가 표의 세대로 기억한다). 바이트는 부를 때마다 이 패스의 값으로 다시 만들어
+         * @details 패스 문맥마다 첫 드로우에서만 부른다(`FrameRecorder::bindForDraw` 가 표의 세대로 기억한다). 이 패스가 그 버퍼의 칸을 고쳐 쓰지 않았으면
+         *          (`EngineConstantValues::getVersion( buffer )` 가 올린 때와 같다) 바이트를 만들지 않고 표의 슬롯을 건다. 번호가 다르면 이 패스의 값으로 바이트를 만들어
          *          표의 바이트와 견준다 — 다르면 패스가 뷰 · 프레임 칸을 고쳐 쓴 것이라 그 칸을 PassCB 로 옮기라고 알린다(`EngineConstantInfo::getBuffer`).
          *          @p plan 이 비었거나 슬롯을 못 잡으면 무효 번호다(링이 이유를 남겼다).
          */

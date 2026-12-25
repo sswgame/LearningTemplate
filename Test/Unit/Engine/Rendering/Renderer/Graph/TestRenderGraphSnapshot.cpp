@@ -1,6 +1,6 @@
 /**
  * @file TestRenderGraphSnapshot.cpp
- * @brief 렌더 그래프 사본(`RenderGraphSnapshot`) 테스트 — 패스 수 · 레벨 · 전이 수가 실행과 같고, 들인 자원의 처음 접근은 전이로 세지 않는다.
+ * @brief 렌더 그래프 사본(`RenderGraphSnapshot`) 테스트 — 패스 수 · 레벨 · 전이 수 · 큐가 실행과 같고, 들인 자원의 처음 접근은 전이로 세지 않는다.
  */
 #include "pch.h"
 
@@ -95,6 +95,32 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
         bReadsSource = bReadsSource || access._resource == *colorIndex;
     }
     SW_EXPECT_TRUE( bReadsSource );
+}
+
+/**
+ * @brief [RenderGraphSnapshotTest] 패스의 큐는 고른 실행 계획의 것이다 — 전체 계획에서만 그래픽스로 내려가는 비동기 패스는 읽는 그래픽스 패스가 빠진 계획에서 비동기로 보인다
+ * @details 변이: 전체 계획의 큐를 읽으면 렌더 디버거가 컴퓨트 큐에서 도는 Simulate 에 async 를 표시하지 않는다.
+ */
+SW_TEST_CASE( RenderGraphSnapshotTest, QueuesFollowTheSelectedPlan )
+{
+    const hashed_string particles( "Particles" );
+    RenderGraph         graph;
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Simulate" ), { RenderGraphBufferUAV{ particles } }, {}, RHIQueueKind::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferUAV{ hashed_string( "CullResults" ) } }, {}, RHIQueueKind::Graphics, 1 ) );
+    graph.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    const RenderGraphSnapshot fullSnapshot = RenderGraphSnapshot::build( graph, "frame" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fullSnapshot._listPass.size() );
+    SW_EXPECT_EQUAL( string( "Simulate" ), fullSnapshot._listPass[0]._name );
+    SW_EXPECT_TRUE( fullSnapshot._listPass[0]._queue == RHIQueueKind::Graphics );
+
+    graph.addPlan( { 0, 1 }, {} );
+    const RenderGraphSnapshot planSnapshot = RenderGraphSnapshot::build( graph, "frame" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), planSnapshot._listPass.size() );
+    SW_EXPECT_TRUE( planSnapshot._listPass[0]._queue == RHIQueueKind::AsyncCompute );
+    SW_EXPECT_TRUE( planSnapshot._listPass[1]._bSkipped != SW_FALSE );
+    SW_EXPECT_TRUE( planSnapshot._listPass[1]._queue == RHIQueueKind::Graphics );
 }
 
 SW_TEST_FILE_END()

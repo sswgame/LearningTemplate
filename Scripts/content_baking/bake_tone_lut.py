@@ -7,10 +7,10 @@
 텍셀은 sRGB 로 부호화한 8 비트이고, 이 도구가 곁 .meta 에 쓰임 LUT 와 sRGB 예외를 적어(`make_tone_lut_meta`) sRGB 텍스처가 된다. GPU 가 선형으로 풀고 나서 보간하고
 셰이더가 LUT 뒤에 다시 부호화한다(DisplayEncode::finishToneCurve). Tony McMapface 원본은 선형 출력을 선형으로 보간한다. 부호화한 값을 그대로 보간하면
 어두운 쪽에서 원본과 최대 7.8/255 갈라지고, sRGB 텍스처로 읽으면 8 비트 반올림(0.5/255)만 남는다.
-`--dds` 는 남의 LUT(Tony McMapface 의 48³ RGB9E5 3D DDS)를 같은 띠로 옮긴다. 그 결과물의 라이선스 고지는 Content/common/credits.md 에 있다.
+`--dds` 는 남의 LUT(Tony McMapface 의 48³ RGB9E5 3D DDS)를 같은 띠로 옮긴다. 그 결과물의 라이선스 고지는 Content/common/resource/credits.md 에 있다.
 
-  py -3 -m Scripts bake-tone-lut --curve agx --out Content_Raw/dev/textures/post_process/lut_tone_agx.png
-  py -3 -m Scripts bake-tone-lut --dds <받은 폴더>/tony_mc_mapface.dds --out Content_Raw/common/textures/tonymcmapface/lut_tone_tonymcmapface.png
+  py -3 -m Scripts bake-tone-lut --curve agx --out Content/engine/raw/dev/textures/post_process/lut_tone_agx.png
+  py -3 -m Scripts bake-tone-lut --dds <받은 폴더>/tony_mc_mapface.dds --out Content/common/raw/textures/tonymcmapface/lut_tone_tonymcmapface.png
 """
 
 from __future__ import annotations

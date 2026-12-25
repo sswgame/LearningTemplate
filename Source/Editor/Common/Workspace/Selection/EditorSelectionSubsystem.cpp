@@ -376,7 +376,14 @@ namespace sw::editor
         const GameObjectManager* pManager = Scene::findObjectManager( getScene() );
         if ( pManager == nullptr )
             return 0;
-        return Hasher{}.add( _revision ).add( pManager->getStructureGeneration() ).add( pManager->getTransformHierarchy().getGeneration() ).finish();
+        return Hasher{}.add( _revision ).add( pManager->getStructureGeneration() ).add( getEditTransformGeneration() ).finish();
+    }
+
+    uint64 EditorSelectionSubsystem::getEditTransformGeneration() const
+    {
+        const GameObjectManager* pManager = Scene::findObjectManager( getScene() );
+        // 뺄셈은 부호 없는 수라 씬이 바뀌어 세대가 작아져도 값이 하나로 정해진다 — 견주기만 하는 열쇠다.
+        return pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() - _excludedTransformWrites : 0;
     }
 
     void EditorSelectionSubsystem::notifyChanged()

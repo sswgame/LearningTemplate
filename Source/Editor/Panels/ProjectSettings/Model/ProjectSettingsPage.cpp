@@ -100,7 +100,7 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        writer.capture( _entry._absolutePath );
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 읽기 앞이다 — 읽지 못해도 저장은 문서(`_document` · `_tableDocument`)가 막는다
         if ( _entry.isTable() )
         {
             const expected<void> opened = _tableDocument.open( _entry._absolutePath );
@@ -128,7 +128,7 @@ namespace sw::editor
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
+        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -151,7 +151,7 @@ namespace sw::editor
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
     {
-        writer.capture( _entry._absolutePath ); // 디스크에서 다시 읽는다
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 디스크에서 다시 읽기 앞이다
         if ( _entry.isTable() )
         {
             const expected<void> reverted = _tableDocument.revert();
@@ -203,13 +203,14 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the settings file of the active pack '%#' was not found (%#) - its <Engine> settings page is not listed",
                              packRoot.get().c_str(), packFileID.has_value() ? string_view{ *packFileID } : packFileID.error().message() );
         }
-        if ( packFilePath.has_value() )
+        string packRelativePath;
+        if ( packFilePath.has_value() && FileUtil::makeRelativePath( ProcessRoots::get()._project, *packFilePath, packRelativePath ) )
         {
             unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
-            pPackPage->_entry._relativePath           = PathText::joinPath( constant::path::kContentFolder, *packFileID );
+            pPackPage->_entry._relativePath           = PathText::normalizeSeparators( packRelativePath );
             pPackPage->_entry._absolutePath           = *packFilePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );

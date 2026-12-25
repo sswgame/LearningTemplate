@@ -1,6 +1,6 @@
 /**
  * @file EditorThemeColorKey.h
- * @brief 테마 토큰의 키 형(`EditorThemeColorKey` · `EditorThemeMetricKey`)과 리터럴 매크로입니다. 값은 `Content/editor/theme/<이름>.tokens.json` 에만 있습니다.
+ * @brief 테마 토큰의 키 형(`EditorThemeColorKey` · `EditorThemeMetricKey`)과 리터럴 매크로입니다. 값은 `Content/editor/resource/theme/<이름>.tokens.json` 에만 있습니다.
  */
 #pragma once
 #include "Editor/Common/Config/EditorCheckedName.h"

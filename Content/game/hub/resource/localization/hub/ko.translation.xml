@@ -1,0 +1,760 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="...I only went back for my coat."
+		       text="...외투만 가지러 갔던 겁니다."
+		       sourceHash="b400654b5c4bcdc5" />
+		<entry key="A brass lantern found beside the well."
+		       text="우물 옆에서 발견한 황동 랜턴."
+		       sourceHash="5a5e56634d65b7f8" />
+		<entry key="A brass lantern. The soot on its glass is fresh."
+		       text="황동 랜턴. 유리에 묻은 그을음이 아직 새것이다."
+		       sourceHash="22770c6928163844" />
+		<entry key="A cloth with a dried red mark, found under the stairs."
+		       text="계단 밑에서 찾은, 붉은 자국이 마른 천."
+		       sourceHash="21206164562f34da" />
+		<entry key="A cloth with a red mark lies under the stairs."
+		       text="계단 밑에 붉은 자국이 묻은 천이 놓여 있다."
+		       sourceHash="5b8b672f7e312e25" />
+		<entry key="A reel of the fair, shot from the square."
+		       text="광장에서 찍은 장터 필름."
+		       sourceHash="5d7ab62796adfc9c" />
+		<entry key="A small brass key left in the workshop drawer."
+		       text="공방 서랍에 남은 작은 놋쇠 열쇠."
+		       sourceHash="90e7c5b21c3bebbe" />
+		<entry key="A smudged print on the bell rope, not yet read."
+		       text="종 밧줄에 남은 흐릿한 지문. 아직 판독하지 못했다."
+		       sourceHash="67cfafb8b6dd59ea" />
+		<entry key="A wax cylinder that recorded the tower during the fair."
+		       text="장터가 열리는 동안 종탑 소리를 담은 밀랍 원통."
+		       sourceHash="ef8c34b8bbba132b" />
+		<entry key="A wound spool sits in a box beside the lathe."
+		       text="선반 옆 상자에 감긴 필름 릴이 있다."
+		       sourceHash="ce8ddc8011da2e4d" />
+		<entry key="Accuracy (%)" text="정확도(%)" sourceHash="67e78eeed325a546" />
+		<entry key="All sites" text="모든 거점" sourceHash="2942d2349667a12c" />
+		<entry key="Allied strength" text="아군 전력" sourceHash="8d3ba6769f2ebd03" />
+		<entry key="Allied strength broken - you lose"
+		       text="아군 전력이 바닥났습니다 - 패배"
+		       sourceHash="7fc102a6588e40a9" />
+		<entry key="Amber Tonic" text="호박빛 토닉" sourceHash="e71d54cabca505a5" />
+		<entry key="Ambermite" text="호박벌레" sourceHash="4c88b147eaa5ac9d" />
+		<entry key="Amberwing" text="호박날개" sourceHash="8bb70b9b483a27eb" />
+		<entry key="Another player wins" text="다른 사람이 우승했다" sourceHash="cdb3fdf6a7c0f200" />
+		<entry key="Anvil" text="모루" sourceHash="dd971bd8a3fe0755" />
+		<entry key="Apple" text="사과" sourceHash="b8f841b49234961f" />
+		<entry key="Arming Sword" text="아밍 소드" sourceHash="f71bae417b64c032" />
+		<entry key="ArrivalCutA" text="도착 컷 A" sourceHash="26b905e2200d2699" />
+		<entry key="ArrivalCutB" text="도착 컷 B" sourceHash="26b902e2200d2180" />
+		<entry key="Ask anyone in the square."
+		       text="광장에 있던 누구에게든 물어보시오."
+		       sourceHash="dec1f0d3d7a2ccf3" />
+		<entry key="Ask what you like. My apprentice was asleep by nine."
+		       text="무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소."
+		       sourceHash="b920bef257ab8a31" />
+		<entry key="Assault Rifle" text="돌격 소총" sourceHash="67220abc0f738d9a" />
+		<entry key="Attack (J)   Spell (K)   Defend (L)   Flee (R)"
+		       text="공격 (J)   주문 (K)   방어 (L)   도망 (R)"
+		       sourceHash="a5fc363affec7aa6" />
+		<entry key="Attack power" text="공격력" sourceHash="b759cb47dd7308d8" />
+		<entry key="Auto battle" text="자동 전투" sourceHash="4baa0df00b17aa88" />
+		<entry key="Back again, friend - the pond missed you."
+		       text="또 왔구나, 친구. 연못이 널 그리워했어."
+		       sourceHash="103ce580c5e3a9dd" />
+		<entry key="Baked Apple" text="구운 사과" sourceHash="894e31b5dd11c18c" />
+		<entry key="Balls" text="볼" sourceHash="e1c84ee360ef7935" />
+		<entry key="Balm" text="연고" sourceHash="c13bdaa7a88916b7" />
+		<entry key="Banana" text="바나나" sourceHash="f5af816a7d0fc970" />
+		<entry key="Bandana" text="반다나" sourceHash="3c327dc8b8e17770" />
+		<entry key="Bed" text="침대" sourceHash="16342e19b0e5d48c" />
+		<entry key="Bedrock" text="기반암" sourceHash="da44d18a2540805d" />
+		<entry key="Bell rope" text="종 밧줄" sourceHash="547a76469f7e1734" />
+		<entry key="Bell tower" text="종탑" sourceHash="616eac16ab0f78b5" />
+		<entry key="Berry" text="산딸기" sourceHash="b85e4ac50d7f036f" />
+		<entry key="Better than the helmet did." text="투구 쓸 때보다는 낫네." sourceHash="e8f09400401eb96f" />
+		<entry key="Boast about your cases." text="맡았던 사건을 자랑한다." sourceHash="2d8396f6a20cb2c7" />
+		<entry key="Bone Axe" text="뼈 도끼" sourceHash="9e2cdbf7cb3d6953" />
+		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
+		<entry key="Boost overheated" text="부스트 과열" sourceHash="e0efd5a0e587bb71" />
+		<entry key="Booster" text="부스터" sourceHash="1bd53a282d9c749b" />
+		<entry key="Bouquet" text="꽃다발" sourceHash="0678a7037077513e" />
+		<entry key="Bramble Sprite" text="가시덤불 정령" sourceHash="820f516764689b41" />
+		<entry key="Brewing Stand" text="양조대" sourceHash="e9a97c79f3e0c5af" />
+		<entry key="Bricks" text="벽돌" sourceHash="bf61264be23bd9cb" />
+		<entry key="Broth Bowl" text="맑은국수" sourceHash="70e1759a4b511942" />
+		<entry key="Broth Noodles" text="국수 사리" sourceHash="81e4fa33944df33e" />
+		<entry key="Bubble" text="버블" sourceHash="f213a2e1e5d0d66f" />
+		<entry key="Buy (J)   Price up (K)   Price down (L)   Add station (F)   Open (Enter)"
+		       text="사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 들이기 (F)   열기 (Enter)"
+		       sourceHash="5eaf4e0df278044f" />
+		<entry key="Buy more while open (J)" text="영업 중에도 살 수 있습니다 (J)" sourceHash="5a2d858e87b12bb2" />
+		<entry key="Can of Beer" text="캔 맥주" sourceHash="ea4b6b6617877948" />
+		<entry key="Card cost" text="카드 비용" sourceHash="41a0e7d730a44d50" />
+		<entry key="Catfish" text="메기" sourceHash="d5d8d497f6a6e4fd" />
+		<entry key="Caught" text="포획" sourceHash="124f7a6bf27434e5" />
+		<entry key="Charred Fish" text="구운 생선" sourceHash="632c66152fbc17ce" />
+		<entry key="Choose who steps in (L)" text="나설 몬스터를 고르세요 (L)" sourceHash="cdeab7fb476b6aa1" />
+		<entry key="Cinder Wave" text="재의 물결" sourceHash="47524e97addf8de9" />
+		<entry key="Claw marks on the window ledge. Someone leaned out from here."
+		       text="창턱에 긁힌 자국이 있다. 누군가 여기서 몸을 내밀었다."
+		       sourceHash="b26750cd738420c0" />
+		<entry key="Clockmaker" text="시계공" sourceHash="6149415f205f158f" />
+		<entry key="Clockmaker's workshop" text="시계공의 공방" sourceHash="60ca2ca73bdd7222" />
+		<entry key="Clues" text="단서" sourceHash="289958fb66c0ec21" />
+		<entry key="Coal" text="석탄" sourceHash="364d139d1ac403fa" />
+		<entry key="Coal Ore" text="석탄 광석" sourceHash="4a3d6e52ab15b242" />
+		<entry key="Cobblestone" text="조약돌" sourceHash="411cf7b350103c39" />
+		<entry key="Coins" text="동전" sourceHash="50972cf4a4489a2d" />
+		<entry key="Combo" text="콤보" sourceHash="2d258cf48ffbba41" />
+		<entry key="Come back later" text="나중에 다시 온다" sourceHash="552c3a821a638a3e" />
+		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
+		<entry key="Companions" text="동료" sourceHash="a814df0786bf8c72" />
+		<entry key="Confront the clockmaker" text="시계공을 추궁한다" sourceHash="e945fc63ad8b99a1" />
+		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
+		<entry key="Copper Bar" text="구리 주괴" sourceHash="dc33fe9f79ad08a9" />
+		<entry key="Copper Ore" text="구리 광석" sourceHash="7dff2c9f449f4a8c" />
+		<entry key="Crafting Table" text="제작대" sourceHash="000052462f8df9e7" />
+		<entry key="Creature evolution" text="생물 진화" sourceHash="4d70b4872e3639a9" />
+		<entry key="Credits" text="크레딧" sourceHash="7a391ae3182a86b5" />
+		<entry key="Cursed Blade" text="저주받은 검" sourceHash="448ec7d1126a1f15" />
+		<entry key="Dark rooms" text="어두운 방" sourceHash="26d45aeeea26be71" />
+		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
+		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
+		<entry key="Death penalty" text="사망 페널티" sourceHash="631878d63c16fcf0" />
+		<entry key="Dex" text="도감" sourceHash="e0a35019921b168e" />
+		<entry key="Difficulty" text="난이도" sourceHash="c43eabc5a66b8450" />
+		<entry key="Dirt" text="흙" sourceHash="f4cea57358fc1740" />
+		<entry key="Do the horns suit me?" text="뿔이 나한테 어울려?" sourceHash="7e653553f8bfe429" />
+		<entry key="Double K.O. - the bout is a draw"
+		       text="더블 K.O. 시합이 무승부입니다"
+		       sourceHash="2f4f1c8b2a8b8859" />
+		<entry key="Downed" text="쓰러진 아군" sourceHash="f85eb06c6be9f77c" />
+		<entry key="Draw pile" text="뽑을 더미" sourceHash="73e96b4125f82831" />
+		<entry key="Drawer" text="서랍" sourceHash="cd0ddab5a7a0f930" />
+		<entry key="Driftwood" text="유목" sourceHash="e5f9a1eba176b099" />
+		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
+		<entry key="Dusk Moth" text="땅거미 나방" sourceHash="6a5fe98cf648b21c" />
+		<entry key="Dust the rope for prints" text="밧줄에서 지문 채취" sourceHash="fa382d57840e97c7" />
+		<entry key="Duster Coat" text="더스터 코트" sourceHash="a8dc3168eaeb3e01" />
+		<entry key="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       text="E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기"
+		       sourceHash="e9c2f49c429e1847" />
+		<entry key="Eagle Tattoo" text="독수리 문신" sourceHash="4c6967e55ecb69e4" />
+		<entry key="Egg" text="달걀" sourceHash="d8e112198df7ada6" />
+		<entry key="Elder" text="장로" sourceHash="424dbc1360c76777" />
+		<entry key="Elite Warden Helm" text="정예 감시자 투구" sourceHash="db7eab2d5a60948b" />
+		<entry key="Ember Burst" text="잉걸 폭발" sourceHash="8fed0d7991d0184a" />
+		<entry key="Ember Lash" text="잉걸 채찍" sourceHash="6f826f8c734eabb8" />
+		<entry key="Ember Sage" text="잉걸현자" sourceHash="9441758da0ec4d94" />
+		<entry key="Ember Tome" text="잉걸의 책" sourceHash="093cdb520ac886e7" />
+		<entry key="Enchanting Table" text="마법 부여대" sourceHash="8cadf63c4174f55e" />
+		<entry key="Enemy health" text="상대 체력" sourceHash="0d8b794c5bf4bf63" />
+		<entry key="Enemy intent" text="상대가 할 일" sourceHash="edcc8c6379d35fef" />
+		<entry key="Enemy sniper incoming" text="적 저격수가 다가옵니다" sourceHash="64f72719201bb396" />
+		<entry key="Enemy strength" text="적군 전력" sourceHash="b5143e5e2a708834" />
+		<entry key="Enemy strength broken - you win"
+		       text="적군 전력이 바닥났습니다 - 승리"
+		       sourceHash="3ecc332ccec2feeb" />
+		<entry key="Energy" text="에너지" sourceHash="db6622a51b2a94f5" />
+		<entry key="Energy Drink" text="에너지 음료" sourceHash="275a69a20d257163" />
+		<entry key="Engraved on the back: the clockmaker's own mark. It opens the belfry."
+		       text="뒷면에 시계공의 표식이 새겨져 있다. 종루를 여는 열쇠다."
+		       sourceHash="f0da4de898502729" />
+		<entry key="Enough guessing. The court cannot hear you any further."
+		       text="어림짐작은 그만하시오. 더는 들을 수 없소."
+		       sourceHash="20f8162a71a3f872" />
+		<entry key="Escaped" text="탈출했습니다" sourceHash="c586f95cd0c57d26" />
+		<entry key="Every room is lit" text="모든 방에 불을 켰습니다" sourceHash="ebb0223331e334bc" />
+		<entry key="Explored %" text="탐색 %" sourceHash="dba317bb17831f87" />
+		<entry key="Extended Magazine" text="확장 탄창" sourceHash="10d92c54f82da56e" />
+		<entry key="Fair-day film" text="장터 날의 필름" sourceHash="0f2d4871a6553416" />
+		<entry key="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
+		       text="빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)   만들기 (B)"
+		       sourceHash="b8be52d68ee0706f" />
+		<entry key="Fen Fang" text="늪 송곳니" sourceHash="da504a979412b06c" />
+		<entry key="Fen Hide" text="늪 가죽" sourceHash="dff368445d562b1a" />
+		<entry key="Fen Scale" text="늪 비늘" sourceHash="2f23d6943a0be4e0" />
+		<entry key="Fen Tail" text="늪 꼬리" sourceHash="1a377c2da4161fbc" />
+		<entry key="Fernling" text="고사리돌이" sourceHash="431067eaf36b2340" />
+		<entry key="Fernwarden" text="고사리지기" sourceHash="d2277637def3ba7d" />
+		<entry key="Field Anvil" text="야전 모루" sourceHash="9b03e42592c8b715" />
+		<entry key="Filter the wax cylinder" text="밀랍 원통 음성 분석" sourceHash="b3e162ac7978885e" />
+		<entry key="Finish!" text="결승!" sourceHash="24650730cce4bae9" />
+		<entry key="Fire Bottle" text="화염병" sourceHash="861c72dac7014507" />
+		<entry key="Fish Stew" text="생선 스튜" sourceHash="a67e3e0d21560742" />
+		<entry key="Flare Gun" text="신호탄 총" sourceHash="9b89ca13a69ff975" />
+		<entry key="Flash Grenade" text="섬광탄" sourceHash="b1238f300dd7c5fb" />
+		<entry key="Flashed - you cannot see"
+		       text="섬광에 맞아 앞이 보이지 않는다"
+		       sourceHash="8e859d1c2f7bd25c" />
+		<entry key="Flashlight on" text="손전등 켜짐" sourceHash="180c43943fbab594" />
+		<entry key="Flasks" text="물약" sourceHash="75a3f0cc809b1eb9" />
+		<entry key="Follow the lantern trail to its end"
+		       text="등불 길의 끝까지 가세요"
+		       sourceHash="0929e78693e66e6f" />
+		<entry key="Forged Knife" text="단조 칼" sourceHash="597bd96b08290625" />
+		<entry key="Frag Grenade" text="파편 수류탄" sourceHash="a4928e2a992cf6af" />
+		<entry key="Friendly fire" text="아군 피해" sourceHash="9e53bbfb8c56097e" />
+		<entry key="Fuel Can" text="연료통" sourceHash="b3c77d711c0b6b6b" />
+		<entry key="Furnace" text="화로" sourceHash="7832530771553d43" />
+		<entry key="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
+		       sourceHash="ac38fb408e0100b0" />
+		<entry key="Game Meat" text="사냥 고기" sourceHash="d4b7e222c892fa72" />
+		<entry key="Gem" text="보석" sourceHash="eaeb8a199863923c" />
+		<entry key="Generators left" text="남은 발전기" sourceHash="91d6d40e5ad59434" />
+		<entry key="Geo" text="지오" sourceHash="eaeb8c19986395a2" />
+		<entry key="Get ready!" text="준비!" sourceHash="c8e029afe946a77f" />
+		<entry key="Gilded Knight Helmet" text="금박 기사 투구" sourceHash="78c4a96597a1f01e" />
+		<entry key="Glintbug" text="반짝벌레" sourceHash="e0094e14afa8ed53" />
+		<entry key="Gloom" text="어스름" sourceHash="38abc03c467d546b" />
+		<entry key="Gold" text="금" sourceHash="c416c97e0d3218b3" />
+		<entry key="Gotcha!" text="잡았다!" sourceHash="a14c1333d4b1dc2c" />
+		<entry key="Grass Block" text="잔디 블록" sourceHash="ebc8e7b56228b7f8" />
+		<entry key="Green Herb" text="녹색 허브" sourceHash="fa210701720426b3" />
+		<entry key="Green Shell" text="초록 껍데기" sourceHash="3c69f5695c4bc6c6" />
+		<entry key="Grinding Wheel" text="숫돌 바퀴" sourceHash="dd5c6b84dce1cb50" />
+		<entry key="Guard" text="가드" sourceHash="c1031d83daff6d4e" />
+		<entry key="HP" text="체력" sourceHash="09276807b5bba505" />
+		<entry key="Handgun Bullets" text="권총 탄약" sourceHash="3010f59aaf89b573" />
+		<entry key="Harbor Fish" text="항구 생선" sourceHash="43ee415e2cee7e37" />
+		<entry key="Harbor Stew" text="항구 스튜" sourceHash="77a154b06aff67da" />
+		<entry key="Hay" text="건초" sourceHash="49613d19cda8b2a1" />
+		<entry key="Healing Potion" text="치유 물약" sourceHash="9623b37ed2f6dc90" />
+		<entry key="Health" text="체력" sourceHash="baf0a7c417e388af" />
+		<entry key="Health Potion" text="체력 물약" sourceHash="8e172b1950cb2862" />
+		<entry key="Heraldic Cape" text="문장 망토" sourceHash="6f86256a16ab8f26" />
+		<entry key="Heraldic Surcoat" text="문장 겉옷" sourceHash="ffea6c7ec90ca1d6" />
+		<entry key="Herbal Tonic" text="약초 토닉" sourceHash="21d12bbc8c6278e2" />
+		<entry key="Herbwife's Primer" text="약초꾼의 입문서" sourceHash="6915816f1c18c608" />
+		<entry key="Hero" text="영웅" sourceHash="34dbfcd860d2c1d9" />
+		<entry key="High Heels" text="하이힐" sourceHash="226fd9be54338c36" />
+		<entry key="Hip Pouch" text="허리 주머니" sourceHash="4fb9d17569342601" />
+		<entry key="His hand shook at the word evening. The bell will be searched for in the workshop."
+		       text="'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 찾겠소."
+		       sourceHash="10f3d3f6d8581a64" />
+		<entry key="Hold it!" text="잠깐!" sourceHash="f720805197ba528c" />
+		<entry key="Hollow Stag" text="텅 빈 수사슴" sourceHash="0b3a71e1453de039" />
+		<entry key="Hour" text="시각" sourceHash="6b0bffd88024372f" />
+		<entry key="Howler Oil" text="하울러 오일" sourceHash="ede06b44ef7fada0" />
+		<entry key="Hub.ChannelNormal" text="광장" sourceHash="610c62bdd0dd7a88" />
+		<entry key="Hub.ChannelPvp" text="자유 전투" sourceHash="a5f1ef560490c9db" />
+		<entry key="Hub.ChannelVeteran" text="숙련자" sourceHash="836c09758e4880a5" />
+		<entry key="Hub.RemovedForAbuse"
+		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다."
+		       sourceHash="bcfcf7b03b7df9e7" />
+		<entry key="Hub.RemovedForCheating"
+		       text="부정 행위로 방에서 내보내졌습니다."
+		       sourceHash="3f072de4b1babc29" />
+		<entry key="Hub.RemovedForIdling"
+		       text="자리를 비워 방에서 내보내졌습니다."
+		       sourceHash="724be95eb1936e33" />
+		<entry key="Hub.RemovedForOther" text="방에서 내보내졌습니다." sourceHash="d87f3cfd7d55cd2f" />
+		<entry key="HubCard.Blue" text="파랑" sourceHash="af63ff4c86022805" />
+		<entry key="HubCard.Card" text="{color}{value}" sourceHash="70ba07cecf43eed9" />
+		<entry key="HubCard.DrawTwo" text="+2" sourceHash="07e48c07b4a95568" />
+		<entry key="HubCard.Green" text="초록" sourceHash="af63fa4c86021f86" />
+		<entry key="HubCard.Red" text="빨강" sourceHash="af640f4c86024335" />
+		<entry key="HubCard.Reverse" text="리버스" sourceHash="af640b4c86023c69" />
+		<entry key="HubCard.Skip" text="스킵" sourceHash="af640e4c86024182" />
+		<entry key="HubCard.Wild" text="와일드" sourceHash="af640a4c86023ab6" />
+		<entry key="HubCard.WildDrawFour" text="와일드+4" sourceHash="73f24719e58ee4e9" />
+		<entry key="HubCard.Yellow" text="노랑" sourceHash="af64144c86024bb4" />
+		<entry key="HubIsland.BrowseFirst" text="먼저 공유된 섬을 고르세요" sourceHash="447cc1ff4aa08b63" />
+		<entry key="HubIsland.Browsed" text="공유된 섬 {index} / {count} · {author}" sourceHash="123eaa801d8b3935" />
+		<entry key="HubIsland.FetchConfirm"
+		       text="받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다"
+		       sourceHash="85f6f2b4d68e5c15" />
+		<entry key="HubIsland.FetchRejected"
+		       text="공유된 섬이 이 지도와 맞지 않습니다"
+		       sourceHash="cf2ea03800194705" />
+		<entry key="HubIsland.Fetched"
+		       text="{author} 님이 공유한 섬을 받았습니다"
+		       sourceHash="9536e28624792611" />
+		<entry key="HubIsland.NoneShared" text="아직 공유된 섬이 없습니다" sourceHash="1d17dd5fad64a91f" />
+		<entry key="HubIsland.Refused"
+		       text="섬 공유 요청이 거절되었습니다: {result}"
+		       sourceHash="a5869691acb40994" />
+		<entry key="HubIsland.Removed" text="공유한 섬을 내렸습니다" sourceHash="89a870cd3f0c97a1" />
+		<entry key="HubIsland.Reported" text="섬을 신고했습니다" sourceHash="84263e10691043a7" />
+		<entry key="HubIsland.Shared" text="섬을 온라인에 공유했습니다" sourceHash="b8e5ccfcb672e944" />
+		<entry key="HubShop.Buy" text="구매 {item}   {price} {currency}" sourceHash="d1842fd9140ec51a" />
+		<entry key="HubShop.BuyListing" text="구매 {item} x{amount}   {price} {currency}" sourceHash="e7da42bfa71430e2" />
+		<entry key="HubShop.ClaimMail" text="선물 · 우편 첨부 받기" sourceHash="b448c6b86234e1a9" />
+		<entry key="HubShop.ConfirmBuy" text="구매 확인 {item}   {price} {currency}" sourceHash="655321deb35eb7f4" />
+		<entry key="HubShop.ConfirmGift" text="선물 확인 {item}   {price} {currency}" sourceHash="de64714a4f33d5d0" />
+		<entry key="HubShop.Gift" text="{item} 선물하기(입력한 이름에게)" sourceHash="99b3cfeca539c929" />
+		<entry key="HubShop.History" text="구매 내역" sourceHash="edfb1c2e9a7c852e" />
+		<entry key="HubShop.LastRequest" text="마지막 요청: {result}" sourceHash="fe4478e42fbddd91" />
+		<entry key="HubShop.LimitLeft" text="남은 구매 {left} / {limit}" sourceHash="a30ee9719c61531a" />
+		<entry key="HubShop.MonthPaid"
+		       text="이번 달 결제 {paid} / {limit} 원(남은 금액 {left})"
+		       sourceHash="9b27f4a90c51cd50" />
+		<entry key="HubShop.MonthPaidUnknown" text="이번 달 결제: 알 수 없음" sourceHash="f7d4a386f506f189" />
+		<entry key="HubShop.NeedName" text="선물 받을 계정 이름을 입력하세요" sourceHash="1004ead7682156c8" />
+		<entry key="HubShop.NeedPrice" text="가격을 입력하세요" sourceHash="694df0858a97ad77" />
+		<entry key="HubShop.NotLoggedIn" text="로그인하지 않았습니다" sourceHash="c693bc189d40907f" />
+		<entry key="HubShop.Refresh" text="새로 고침" sourceHash="7b7163270e57e8b4" />
+		<entry key="HubShop.Refund" text="{item} 환불" sourceHash="8c10e16f7cf45a8c" />
+		<entry key="HubShop.Sell"
+		       text="{item} 하나 팔기(보유 {amount}, 입력한 가격)"
+		       sourceHash="dfcfb4475a66ac5a" />
+		<entry key="HubShop.ShowAll" text="모든 등록 보기" sourceHash="e819926a6fa51cbc" />
+		<entry key="HubShop.ShowMine" text="내 등록 보기" sourceHash="2f9da14a7ca9da03" />
+		<entry key="HubShop.StopTryOn" text="입어 보기 끝내기" sourceHash="dc4b8aa6c76b1821" />
+		<entry key="HubShop.TakeBack" text="회수 {item} x{amount}   {price} {currency}" sourceHash="fcd2e24d16bd9894" />
+		<entry key="HubShop.TryOn" text="{item} 입어 보기" sourceHash="5c82f9112608c868" />
+		<entry key="Hunting Rifle" text="사냥용 소총" sourceHash="315e66589691b962" />
+		<entry key="Husk Charm" text="껍질 부적" sourceHash="aa0e2570a0daa367" />
+		<entry key="I had no way into the belfry after the doors closed."
+		       text="문이 닫힌 뒤에는 종루에 들어갈 길이 없었소."
+		       sourceHash="0c89b19a5eed4814" />
+		<entry key="I have never touched that rope in my life."
+		       text="나는 평생 그 밧줄에 손댄 적이 없소."
+		       sourceHash="ceb0b4e4f44375ee" />
+		<entry key="I have said what I saw." text="본 대로 말했습니다." sourceHash="a2e3f4b21379c41d" />
+		<entry key="I heard the bell ring once at eleven. Then nothing."
+		       text="열한 시에 종이 한 번 울리는 걸 들었소. 그러고는 조용했지."
+		       sourceHash="1d8a8ff55039b4f1" />
+		<entry key="I locked the shop at nine and went home."
+		       text="아홉 시에 가게를 잠그고 집에 갔습니다."
+		       sourceHash="d201fe2881d1a796" />
+		<entry key="I mend clocks. I do not climb towers."
+		       text="나는 시계를 고칠 뿐이오. 탑에는 오르지 않소."
+		       sourceHash="b4bf7976f0760265" />
+		<entry key="I never went back to the shop that night."
+		       text="그날 밤에는 가게에 다시 가지 않았습니다."
+		       sourceHash="327de0c1d4a1c922" />
+		<entry key="I saw no light in the shop after nine."
+		       text="아홉 시 뒤에 가게에 불빛은 없었습니다."
+		       sourceHash="1b86060a800ba83c" />
+		<entry key="I spent the whole evening at the fair, watching the lanterns with my neighbours."
+		       text="나는 저녁 내내 장터에서 이웃들과 등불을 구경했소."
+		       sourceHash="83299798f206895b" />
+		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
+		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
+		       sourceHash="9e4354dbc98adea2" />
+		<entry key="Infection" text="감염" sourceHash="090365387f54bebe" />
+		<entry key="Ink Ribbon" text="잉크 리본" sourceHash="ab06c64b767c2cd1" />
+		<entry key="Inline Skates" text="인라인스케이트" sourceHash="09d1180ff9ef55bf" />
+		<entry key="Iron Bar" text="철괴" sourceHash="e77b3d2ec1663f8e" />
+		<entry key="Iron Ingot" text="철 주괴" sourceHash="42010191ba567b8c" />
+		<entry key="Iron Ore" text="철광석" sourceHash="48a9f32ef8fbd837" />
+		<entry key="Iron Pickaxe" text="철 곡괭이" sourceHash="1ef6dc68ae700640" />
+		<entry key="Iron Shard" text="쇳조각" sourceHash="efbd998df418fa77" />
+		<entry key="Iron Sword" text="철검" sourceHash="6aceb49ecb9f2782" />
+		<entry key="Is the defense ready?" text="변호인은 준비됐습니까?" sourceHash="8836229db1911f46" />
+		<entry key="It is too dark to see" text="너무 어두워 보이지 않습니다" sourceHash="b738d1982b5607a4" />
+		<entry key="Item ready" text="아이템 있음" sourceHash="c21723a998b01759" />
+		<entry key="Items" text="물건" sourceHash="fe386c25c1567ecf" />
+		<entry key="Jam" text="잼" sourceHash="5b8d9f19d831583b" />
+		<entry key="Jerky" text="육포" sourceHash="ca0fd81684cd8df2" />
+		<entry key="Judge" text="재판장" sourceHash="a51fa993501faba4" />
+		<entry key="Juror baker" text="배심원 빵집 주인" sourceHash="4ecd37b7130b52ca" />
+		<entry key="Juror carter" text="배심원 마차꾼" sourceHash="9e4a5b1393522a68" />
+		<entry key="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" sourceHash="fb3474b00a384899" />
+		<entry key="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" sourceHash="f24709a43b0f812e" />
+		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
+		<entry key="Keen Edge" text="예리한 칼날" sourceHash="b540937e890f4a4f" />
+		<entry key="Keep pressing" text="계속 추궁한다" sourceHash="1eebe989da6428f9" />
+		<entry key="Keys" text="열쇠" sourceHash="d5c688de734bde0d" />
+		<entry key="Killed - watching your killer"
+		       text="사망. 나를 쓰러뜨린 상대를 보는 중"
+		       sourceHash="c7809634e1591106" />
+		<entry key="Kills" text="처치" sourceHash="41121c9df4121efe" />
+		<entry key="Knight Helmet" text="기사 투구" sourceHash="4733227ae193d121" />
+		<entry key="Knight Helmet (Dyeable)" text="기사 투구(염색 가능)" sourceHash="ff08b0d01b60fde4" />
+		<entry key="Knight Helmet (Merged)" text="기사 투구(병합)" sourceHash="bd029e7ca9b9d6ac" />
+		<entry key="Knight Helmet (Tintable)" text="기사 투구(착색 가능)" sourceHash="59e9a748e13a4333" />
+		<entry key="Knight Sword (Merged)" text="기사 검(병합)" sourceHash="3c4283c2efbf5e38" />
+		<entry key="Lamp oil, sold to the witness at eleven at night."
+		       text="밤 열한 시에 증인에게 판 등유."
+		       sourceHash="5414efd4b3115037" />
+		<entry key="Lantern Blade" text="등불의 검" sourceHash="83b85711b9754469" />
+		<entry key="Lantern Guard" text="등불지기" sourceHash="3a83771027d72ef6" />
+		<entry key="Lap" text="바퀴" sourceHash="2507a819b896044a" />
+		<entry key="Laps to race" text="모두 몇 바퀴" sourceHash="afba7a5bea202185" />
+		<entry key="Large Egg" text="큰 달걀" sourceHash="810e3626460b33c9" />
+		<entry key="Large Milk" text="큰 우유" sourceHash="8b3112c671638247" />
+		<entry key="Last squad standing - you win"
+		       text="마지막 분대 - 승리했습니다"
+		       sourceHash="ddaaaecde8b4a637" />
+		<entry key="Lathe" text="선반" sourceHash="b707f0f7899b6fe5" />
+		<entry key="Lava Bucket" text="용암 양동이" sourceHash="f20979b14a46f6cb" />
+		<entry key="Leaf Slap" text="잎 치기" sourceHash="8dbfd28a806dd0e1" />
+		<entry key="Leaf Stone" text="리프 스톤" sourceHash="704c028df6aecc24" />
+		<entry key="Learn (3)   Mutagen (4)" text="배우기 (3)   변이원 (4)" sourceHash="d31264c5c4ae5c03" />
+		<entry key="Leather" text="가죽" sourceHash="ae8210eacf072ce6" />
+		<entry key="Leaves" text="나뭇잎" sourceHash="5f1906110e714089" />
+		<entry key="Lever" text="레버" sourceHash="aa8aaa1ad6f05963" />
+		<entry key="Life" text="라이프" sourceHash="3cdd76b47fc6df9f" />
+		<entry key="Light Ammo" text="경량 탄약" sourceHash="f3408f7b1fa03c57" />
+		<entry key="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
+		       text="손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기"
+		       sourceHash="97bb2ad103e4ee65" />
+		<entry key="Lockpick" text="자물쇠 따개" sourceHash="a2b41c2d0a1ff1d3" />
+		<entry key="Longbow" text="장궁" sourceHash="1ca5e729801861e9" />
+		<entry key="Look at the lantern glass again, counsel."
+		       text="변호인, 랜턴 유리를 다시 보세요."
+		       sourceHash="b13d4616987e9b5b" />
+		<entry key="Low Boots" text="낮은 장화" sourceHash="69c0a6d537704324" />
+		<entry key="Lv" text="레벨" sourceHash="09195207b5af4247" />
+		<entry key="MP" text="마력" sourceHash="09166a07b5ad3538" />
+		<entry key="Magistrate" text="치안판사" sourceHash="b62b1af6546bd71a" />
+		<entry key="Marigold" text="금잔화" sourceHash="a95d00945d772144" />
+		<entry key="Marigold Tonic" text="금잔화 토닉" sourceHash="e9111d4cac4ca391" />
+		<entry key="Masterwork Blade" text="명장의 검" sourceHash="e7221724dca28814" />
+		<entry key="Mayonnaise" text="마요네즈" sourceHash="3a62348defdbf2fd" />
+		<entry key="Mech destroyed - special picks the next mech"
+		       text="기체 격추 - 특수기로 다음 기체를 고릅니다"
+		       sourceHash="3711c7fb7ac4eee8" />
+		<entry key="Milk" text="우유" sourceHash="04e320aea9058222" />
+		<entry key="Mind the pond - nobody swims in it."
+		       text="연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네."
+		       sourceHash="805022e3109d8d1e" />
+		<entry key="Mire Bomb" text="늪 폭탄" sourceHash="bc3a60f36f40d20a" />
+		<entry key="Mire Fat" text="늪 기름" sourceHash="0b2a66fbc7efcd55" />
+		<entry key="Mixed Herbs" text="조합 허브" sourceHash="f44d828972e2c814" />
+		<entry key="Monster" text="괴물" sourceHash="3ac88ea2efcb0d51" />
+		<entry key="Move" text="기술" sourceHash="379c18aec5654894" />
+		<entry key="Mushroom" text="버섯" sourceHash="83dccf77353fa617" />
+		<entry key="Next day (Enter)" text="다음 날 (Enter)" sourceHash="7aa8dc32ae4a024f" />
+		<entry key="No one wins" text="비겼습니다" sourceHash="acbcc8dd9be68815" />
+		<entry key="Nobody reads the gate ledger. What do you want?"
+		       text="문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
+		       sourceHash="1d30e52156d6ecc9" />
+		<entry key="Notched Blade" text="이 빠진 칼" sourceHash="0bda544f4c061f1a" />
+		<entry key="Nova Gem" text="파동 보석" sourceHash="09b13f24a1a1da64" />
+		<entry key="Nudge" text="툭 치기" sourceHash="2fb30900ca892138" />
+		<entry key="Oak Log" text="참나무 원목" sourceHash="45d46239776979dc" />
+		<entry key="Oath Sigil" text="맹세의 인장" sourceHash="79b653ca362a27f9" />
+		<entry key="Oats" text="귀리" sourceHash="b3a944c0b5f74ff8" />
+		<entry key="Objection sustained. One lock gives way."
+		       text="이의를 인정합니다. 자물쇠 하나가 풀립니다."
+		       sourceHash="b865eb1d81001932" />
+		<entry key="Objection!" text="이의 있소!" sourceHash="f04d8a6bf404a70f" />
+		<entry key="Objection! This receipt says otherwise."
+		       text="이의 있음! 이 영수증은 다른 말을 합니다."
+		       sourceHash="458fe1bd5cf00bf5" />
+		<entry key="Oil" text="오일" sourceHash="3029d319bf980a3b" />
+		<entry key="Oil receipt" text="기름 영수증" sourceHash="ba7bff0ced03470f" />
+		<entry key="Oiled hands" text="기름 묻은 손" sourceHash="4b52d353dd351fa0" />
+		<entry key="One frame shows a long coat on the tower stairs at eleven."
+		       text="한 장면에 열한 시의 종탑 계단을 오르는 긴 외투가 찍혔다."
+		       sourceHash="50c91efd8b4964af" />
+		<entry key="Only the defendant had a reason to be there."
+		       text="거기 갈 이유가 있는 사람은 피고인뿐이었어요."
+		       sourceHash="332ebdc77bfa1b29" />
+		<entry key="Padded Vest" text="누비 조끼" sourceHash="6bcb2011655d30b7" />
+		<entry key="Pelt" text="모피" sourceHash="0a667619d8916266" />
+		<entry key="People left" text="남은 인원" sourceHash="6f27a40f6f8161a7" />
+		<entry key="Pistol" text="권총" sourceHash="9fbfefa835da8476" />
+		<entry key="Place" text="순위" sourceHash="13b3f5afa0862d1c" />
+		<entry key="Planks" text="판자" sourceHash="d5b6136dab82bcb8" />
+		<entry key="Points" text="순위 점수" sourceHash="cabf78417c4e5d86" />
+		<entry key="Points to win" text="우승 점수" sourceHash="49459ddfc4bf5a79" />
+		<entry key="Population" text="인구" sourceHash="6144a4a2c984c772" />
+		<entry key="Population cap" text="인구 한도" sourceHash="3fbe2133d5b90dae" />
+		<entry key="Porter" text="문지기" sourceHash="47f4d18eb523a5f1" />
+		<entry key="Praise his watch." text="그의 야경을 칭찬한다." sourceHash="895530c572527a7c" />
+		<entry key="Press J as the bar fills to block"
+		       text="막대가 찰 때 J 를 눌러 막으세요"
+		       sourceHash="f853a419a5e2297a" />
+		<entry key="Press J as the bar fills to strike twice"
+		       text="막대가 찰 때 J 를 눌러 두 번 치세요"
+		       sourceHash="4829d8edc34ab273" />
+		<entry key="Press [action=Farm.Use] to work the soil with your tool"
+		       text="[action=Farm.Use] 을(를) 눌러 도구로 흙을 일구세요"
+		       sourceHash="42a1af95d883d019" />
+		<entry key="Pressure Sensor" text="압력 감지기" sourceHash="08a3572aff5ce550" />
+		<entry key="Price" text="가격" sourceHash="eed76e8afe9f604a" />
+		<entry key="Print on the rope" text="밧줄의 지문" sourceHash="8cc324f0c574b0a6" />
+		<entry key="Profit" text="이익" sourceHash="a02dacfa52831687" />
+		<entry key="Prosecutor" text="검사" sourceHash="e719bd9d245d9f29" />
+		<entry key="Pump Shotgun" text="펌프 산탄총" sourceHash="91f761c37c27a1e1" />
+		<entry key="Quilted Aketon" text="누비 갑옷" sourceHash="cd3629e0605b6d5d" />
+		<entry key="Quota left" text="남은 할당량" sourceHash="913455f852906b9c" />
+		<entry key="Quota met" text="할당량을 채웠습니다" sourceHash="566d23b8c27de155" />
+		<entry key="Quota missed" text="할당량을 채우지 못했습니다" sourceHash="0ea5365921488764" />
+		<entry key="Rail" text="선로" sourceHash="984b002bd363c899" />
+		<entry key="Rail Cart" text="광차" sourceHash="bf65a1722f26fc3d" />
+		<entry key="Raw Meat" text="생고기" sourceHash="99f47bf35ad2f820" />
+		<entry key="Ready, Your Honor." text="준비됐습니다, 재판장님." sourceHash="f9c01975eb8921c7" />
+		<entry key="Red Key" text="빨간 열쇠" sourceHash="96e92d7131e4ed93" />
+		<entry key="Red Shell" text="빨간 껍데기" sourceHash="2c091a712a9a2ee6" />
+		<entry key="Reputation" text="평판" sourceHash="a33d061d2ade20aa" />
+		<entry key="Rest at the camp (E)" text="야영지에서 쉬기 (E)" sourceHash="21be64b41ec275ea" />
+		<entry key="Rest at the inn (E)   Change class (F)"
+		       text="여관에서 쉬기 (E)   전직 (F)"
+		       sourceHash="9517be2c638c4cff" />
+		<entry key="Revealing Heels" text="노출 구두" sourceHash="e57b67c5bde0384f" />
+		<entry key="Reward" text="보상" sourceHash="f04b30586054b5da" />
+		<entry key="Rifle Ammo" text="소총 탄약" sourceHash="ed6ae1c9694f9861" />
+		<entry key="Rifle Scope" text="소총 조준경" sourceHash="e1469355fa5aa919" />
+		<entry key="Ripplet" text="물결이" sourceHash="f309afbd4e7031f9" />
+		<entry key="Riveted Hauberk" text="리벳 사슬 갑옷" sourceHash="9a499a8954ea7e26" />
+		<entry key="Root Grip" text="뿌리 잡기" sourceHash="8b4d68f973cc9f2f" />
+		<entry key="Round" text="라운드" sourceHash="43f1ffa8263b3f7b" />
+		<entry key="Round Shield" text="둥근 방패" sourceHash="b63752b781a90fd4" />
+		<entry key="Round Shield (Merged)" text="둥근 방패(병합)" sourceHash="42c4611c12baf19f" />
+		<entry key="Round score" text="라운드 점수" sourceHash="2165bf46a71a4229" />
+		<entry key="Runed Blade" text="룬 검" sourceHash="0f90846f3134eafd" />
+		<entry key="Rusted Helm" text="녹슨 투구" sourceHash="e74fbfb19151f99e" />
+		<entry key="Sacrificed" text="희생되었습니다" sourceHash="5f73767320dd1e56" />
+		<entry key="Sage Warden Helm" text="현자 감시자 투구" sourceHash="ce7db8b5ad8fd122" />
+		<entry key="Sail Cloth" text="돛천" sourceHash="36f3a3ae128acfd8" />
+		<entry key="Salvage Blade" text="고철 칼날" sourceHash="0131e1208f35bb48" />
+		<entry key="Salvage Bow" text="고철 활" sourceHash="c29a6b40cec12aa2" />
+		<entry key="Salvage Spear" text="고철 창" sourceHash="65d57ffb249d7253" />
+		<entry key="Sand" text="모래" sourceHash="34135024c10c9e43" />
+		<entry key="Sardine" text="정어리" sourceHash="a7ec7423074f2403" />
+		<entry key="Score" text="점수" sourceHash="7d684b6257284e55" />
+		<entry key="Scrap Metal" text="고철" sourceHash="17ef7b350fae7e05" />
+		<entry key="Scrap on the ship" text="실은 고철" sourceHash="6126227dde317226" />
+		<entry key="Scrap value in this weather (%)" text="이 날씨의 고철 값(%)" sourceHash="3b1cc3396f9f0858" />
+		<entry key="Search the marsh for clues" text="늪지에서 단서를 찾으세요" sourceHash="8a4c000f101c09a4" />
+		<entry key="Seated" text="착석" sourceHash="2a87a5f144f4ecc9" />
+		<entry key="Seconds to start" text="출발까지(초)" sourceHash="ed5e407701501a9b" />
+		<entry key="Served" text="계산" sourceHash="5afcb4918bbba2b0" />
+		<entry key="Sexton" text="종지기" sourceHash="c9e810c1b01e9bb4" />
+		<entry key="Shield" text="방패" sourceHash="516fa640d794ded0" />
+		<entry key="Ship monitor - crew member" text="우주선 화면 - 승무원" sourceHash="9a74dee28f7ddbdf" />
+		<entry key="Shop lantern" text="가게 랜턴" sourceHash="821baaa0da12d67d" />
+		<entry key="Shop.GiftMailTitle" text="선물이 도착했습니다" sourceHash="cd33df5eafdbd90e" />
+		<entry key="Shotgun Shells" text="산탄" sourceHash="c27d7c643a7aea30" />
+		<entry key="Sign power" text="표식 위력" sourceHash="63f388e6f5a1f1b5" />
+		<entry key="Signal Wire" text="신호선" sourceHash="e1d8f3d3772908be" />
+		<entry key="Simmered Dish" text="조림 요리" sourceHash="1417ae7fcbe07e5f" />
+		<entry key="Sites held" text="내 거점" sourceHash="a17607d12fde5a3e" />
+		<entry key="Skill check - press Use" text="스킬 체크 - 쓰기를 누르세요" sourceHash="4873706293d39b49" />
+		<entry key="Skill points" text="스킬 점수" sourceHash="590ccacba93db705" />
+		<entry key="Slick Back" text="올백 머리" sourceHash="f072e749cc152c3a" />
+		<entry key="Small Ale" text="약한 맥주" sourceHash="bddbab6926c1f364" />
+		<entry key="Small brass key" text="작은 놋쇠 열쇠" sourceHash="078fdf4642c8a152" />
+		<entry key="Smith's Breastplate" text="대장장이의 흉갑" sourceHash="1dba25afebd7679d" />
+		<entry key="Smoke Grenade" text="연막탄" sourceHash="da3398ac98a10358" />
+		<entry key="Snow" text="눈" sourceHash="8300b224ee074d12" />
+		<entry key="Something fights back" text="무언가가 맞서 싸웁니다" sourceHash="ca94dba40c0a4455" />
+		<entry key="Something is here (E)" text="무언가 있습니다 (E)" sourceHash="ce2a8e597ad1fca3" />
+		<entry key="Something is not real" text="무언가가 진짜가 아닙니다" sourceHash="10fd5a11938f8978" />
+		<entry key="Song clear!" text="곡을 깼다!" sourceHash="0373ea58721a6970" />
+		<entry key="Song failed" text="곡을 깨지 못했다" sourceHash="1810b9f0512f2f11" />
+		<entry key="Spark" text="불씨" sourceHash="02f9e3f12431edaa" />
+		<entry key="Speed (km/h)" text="속도(km/h)" sourceHash="79ceb8ade5d6db5e" />
+		<entry key="Splash Jab" text="물보라 찌르기" sourceHash="3e3d6e1bc6b99c8b" />
+		<entry key="Spotted" text="발견한 적" sourceHash="0d306096ce5f4e4a" />
+		<entry key="Spring" text="스프링" sourceHash="f3b64c24b260f5ec" />
+		<entry key="Squad" text="부대" sourceHash="ec07a2f760550a91" />
+		<entry key="Stained cloth" text="얼룩진 천" sourceHash="61dc69e1cbf19957" />
+		<entry key="Stamina" text="기력" sourceHash="5f951de778479e56" />
+		<entry key="Step through the film" text="필름 프레임 분석" sourceHash="362623a24f4da6f1" />
+		<entry key="Stetson" text="스테트슨 모자" sourceHash="0979ba3651b26539" />
+		<entry key="Stick" text="막대기" sourceHash="f2c1e413de735f47" />
+		<entry key="Sticky Piston" text="끈끈이 피스톤" sourceHash="4ec36ca393b2bf67" />
+		<entry key="Stock" text="재고" sourceHash="04e13613e8f15f55" />
+		<entry key="Stone" text="돌" sourceHash="04f23c13e8ffdcba" />
+		<entry key="Stone Mortar" text="돌절구" sourceHash="a7f656b6a34150ff" />
+		<entry key="Stone Pickaxe" text="돌 곡괭이" sourceHash="2b668390fe874089" />
+		<entry key="Stubborn Blade" text="고집 센 칼날" sourceHash="4ce141b9aa5eec54" />
+		<entry key="Sturdy Herb" text="튼튼한 약초" sourceHash="6c42281ece538639" />
+		<entry key="Sturdy Stew" text="든든한 스튜" sourceHash="3dc673d1c24c51dd" />
+		<entry key="Subtitle.CurseLine"
+		       text="조심해요, 저 젠장맞을 등불이 깨졌어요!"
+		       sourceHash="22bc6a3bfbb79137" />
+		<entry key="Subtitle.Guide" text="안내인" sourceHash="7bf3b283b3f22c4b" />
+		<entry key="Subtitle.GuideLine" text="등불 길을 따라 옛 다리로 가세요." sourceHash="330029ad4a1d3f28" />
+		<entry key="Subtitle.LongLine"
+		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요."
+		       sourceHash="7c1819fcaa99eaf9" />
+		<entry key="Subtitle.Scout" text="정찰병" sourceHash="7d573c625719c1a5" />
+		<entry key="Subtitle.ScoutLine" text="능선에 움직임이 있다. 몸을 낮춰." sourceHash="f5effb26f2446842" />
+		<entry key="Support wait" text="지원 대기" sourceHash="8ffdab6cc24c1449" />
+		<entry key="Suppressor" text="소음기" sourceHash="64663ab43ba67c8b" />
+		<entry key="Take the offer (J)   Ask for more (K)"
+		       text="제안 받기 (J)   더 부르기 (K)"
+		       sourceHash="22b913e96a5e5501" />
+		<entry key="Taming Rope" text="길들이기 밧줄" sourceHash="ba2380b78a1c41d5" />
+		<entry key="Target" text="대상" sourceHash="ff5bb7742c2896c8" />
+		<entry key="Targeting Core" text="조준 핵" sourceHash="5eeca346b4fedfef" />
+		<entry key="Tattered Cape" text="해진 망토" sourceHash="add8e4bee185648f" />
+		<entry key="Tell a joke." text="농담을 건넨다." sourceHash="8789e38e64dc9a56" />
+		<entry key="Test the stain with reagent" text="얼룩에 시약 반응" sourceHash="32ac8dfa15b5cf7f" />
+		<entry key="That means nothing to me." text="그건 내겐 아무 뜻도 없소." sourceHash="08cf65f1563d5a84" />
+		<entry key="The beast fears the right oil"
+		       text="괴물은 맞는 오일을 두려워합니다"
+		       sourceHash="e060f9bf57b89ed9" />
+		<entry key="The books do not balance" text="장부가 맞지 않습니다" sourceHash="eaeaae6541e5363a" />
+		<entry key="The charge does not stand. Court is adjourned."
+		       text="혐의는 성립하지 않습니다. 폐정합니다."
+		       sourceHash="6b78e655f3b0e227" />
+		<entry key="The collection is complete" text="수집을 마쳤습니다" sourceHash="dd09684b4a27f797" />
+		<entry key="The court has heard enough. Guilty."
+		       text="더 들을 것은 없습니다. 유죄."
+		       sourceHash="04b8096b65865645" />
+		<entry key="The court is now in session."
+		       text="지금부터 재판을 시작합니다."
+		       sourceHash="5fc0cb310e5db5de" />
+		<entry key="The day is done" text="하루가 끝났습니다" sourceHash="924f78aa245811a2" />
+		<entry key="The defendant took the shop lantern at midnight."
+		       text="피고인은 자정에 가게 랜턴을 가져갔습니다."
+		       sourceHash="21663dd789adafb0" />
+		<entry key="The doors were shut. Everyone knows it."
+		       text="문은 잠겨 있었소. 누구나 아는 일이오."
+		       sourceHash="901f8287628be706" />
+		<entry key="The drawer holds a small brass key."
+		       text="서랍에 작은 놋쇠 열쇠가 들어 있다."
+		       sourceHash="bc61a544d1afa0b9" />
+		<entry key="The ghosts won" text="유령에게 졌습니다" sourceHash="ea74586e5481b4f0" />
+		<entry key="The harbor loves this place"
+		       text="항구가 이 식당을 사랑합니다"
+		       sourceHash="15d0145c4bb5130e" />
+		<entry key="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" sourceHash="62c1d7f650d90858" />
+		<entry key="The land is yours!" text="모든 거점을 얻었다!" sourceHash="8a38e00889460fce" />
+		<entry key="The last lock opens. Take a breath, counsel."
+		       text="마지막 자물쇠가 열립니다. 변호인, 숨을 돌리시오."
+		       sourceHash="e76bcd1bdcaed711" />
+		<entry key="The man who pulled the rope had clock oil on his hands."
+		       text="밧줄을 당긴 사람의 손에는 시계 기름이 묻어 있었다."
+		       sourceHash="ca033a7bb357a663" />
+		<entry key="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" sourceHash="36acea8545555fc5" />
+		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
+		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다."
+		       sourceHash="10e23986edc54765" />
+		<entry key="The party has fainted" text="파티가 모두 쓰러졌습니다" sourceHash="6f1d260f83a6a84b" />
+		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
+		<entry key="The print on the rope is the clockmaker's right thumb."
+		       text="밧줄의 지문은 시계공의 오른손 엄지다."
+		       sourceHash="1b514b118b0f33a4" />
+		<entry key="The reagent stays dark: the mark is red clock oil, not blood."
+		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다."
+		       sourceHash="5b73f7961dfcee52" />
+		<entry key="The rope is cut clean, and a print is left on the hemp."
+		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다."
+		       sourceHash="1205d71954a2a5ef" />
+		<entry key="The shop window was still lit when I passed at eleven."
+		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다."
+		       sourceHash="4e82c7f93fbcd75d" />
+		<entry key="The silver hand bell is gone. It was in the belfry at noon."
+		       text="은 손종이 사라졌소. 정오에는 종루에 있었는데."
+		       sourceHash="006aa133d9f0bd4d" />
+		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
+		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
+		<entry key="The witness gives nothing away."
+		       text="증인은 아무 빈틈도 보이지 않는다."
+		       sourceHash="b499c6b93b7e9744" />
+		<entry key="There!" text="거기!" sourceHash="ce3b0b69104c0014" />
+		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
+		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
+		<entry key="Threat warning - areas away" text="위협 경고 - 남은 칸" sourceHash="f0d9a3500ec0fa86" />
+		<entry key="Threaten him." text="을러댄다." sourceHash="1c874ca7c260c1c2" />
+		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
+		<entry key="Torch" text="횃불" sourceHash="2333d7e3e52b61c1" />
+		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
+		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
+		<entry key="Traps set" text="설치한 함정" sourceHash="711bfbf66735f6af" />
+		<entry key="Travel Backpack" text="여행 배낭" sourceHash="be8d6d0084195375" />
+		<entry key="Travel Cape" text="여행 망토" sourceHash="9b537522d0556b6c" />
+		<entry key="Trout" text="송어" sourceHash="f554010d683976b5" />
+		<entry key="Turn" text="턴" sourceHash="b1288bfb6b36f2da" />
+		<entry key="Twin" text="쌍둥이" sourceHash="9f8e1bfb612a2393" />
+		<entry key="Under the chimes a man counts aloud: ten, eleven."
+		       text="종소리 밑에서 한 남자가 소리 내어 센다. 열, 열하나."
+		       sourceHash="4ebc78e5e0a00ab9" />
+		<entry key="Under the stairs" text="계단 밑" sourceHash="d8751f0851ccf028" />
+		<entry key="Use - jump off the plane" text="쓰기 - 비행기에서 뛰어내리기" sourceHash="ce3ab2b99b177051" />
+		<entry key="Use move (J)   Ball (K)   Switch (L)   Run (R)"
+		       text="기술 (J)   볼 (K)   교체 (L)   도망 (R)"
+		       sourceHash="318701a944661fe0" />
+		<entry key="Use: pick up, load, sell - Lever: land or take off"
+		       text="쓰기: 줍기 · 싣기 · 팔기 - 레버: 착륙 · 이륙"
+		       sourceHash="c5294d467edea709" />
+		<entry key="Use: repair, open, rescue, heal - hold to struggle"
+		       text="쓰기: 수리 · 문 열기 · 구출 · 치료 - 누르고 있으면 몸부림"
+		       sourceHash="237f9cd52a7dde50" />
+		<entry key="Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
+		       text="쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기"
+		       sourceHash="6c154f992f08428d" />
+		<entry key="Very well. The witness left by the side gate at eleven."
+		       text="좋소. 증인은 열한 시에 옆문으로 나갔소."
+		       sourceHash="efe12ba27c0dd584" />
+		<entry key="Walk the glade to meet wild monsters"
+		       text="풀밭을 걸어 야생 몬스터를 만나세요"
+		       sourceHash="a70f2a9658f6b001" />
+		<entry key="Ward Gem" text="수호 보석" sourceHash="5207c8aab5fcdd30" />
+		<entry key="Warden Boots" text="파수꾼 장화" sourceHash="e0e367123aba10cd" />
+		<entry key="Warden Helm" text="파수꾼 투구" sourceHash="a50a769077ba3c78" />
+		<entry key="Water Bucket" text="물 양동이" sourceHash="d0e4e63b9573e16e" />
+		<entry key="Wave" text="물결" sourceHash="88b9c7022d4ea394" />
+		<entry key="Wax cylinder" text="밀랍 원통" sourceHash="2fe700dda00a4cff" />
+		<entry key="Wayfarer's Cordial" text="나그네의 과일 시럽" sourceHash="62b996e294eb9a52" />
+		<entry key="Wayward Compass" text="제멋대로 나침반" sourceHash="901a237290545236" />
+		<entry key="We need more time." text="시간이 더 필요합니다." sourceHash="8361909a2d37257d" />
+		<entry key="Wear gear (Q)" text="장비 끼기 (Q)" sourceHash="6d605b639de7aa0f" />
+		<entry key="Wedding Ring" text="결혼반지" sourceHash="a47963be175a323b" />
+		<entry key="Welcome to Dry Gulch."
+		       text="드라이 걸치에 온 것을 환영하네."
+		       sourceHash="06afd11cd91933e0" />
+		<entry key="Welcome to Pixel Town, traveller."
+		       text="픽셀 마을에 온 것을 환영하네, 여행자여."
+		       sourceHash="a6a13f44ce9c7093" />
+		<entry key="Why would I have such a thing?"
+		       text="내가 왜 그런 걸 갖고 있겠소?"
+		       sourceHash="867e0e715cccd806" />
+		<entry key="Wick Mage" text="심지술사" sourceHash="e463ec8fd5641a0f" />
+		<entry key="Wick Robe" text="심지 옷" sourceHash="287c63537afbe5e7" />
+		<entry key="Wild" text="야생" sourceHash="cd41040253e7fcd5" />
+		<entry key="Wild Herb" text="들풀" sourceHash="27860e9704b41dbc" />
+		<entry key="Window ledge" text="창턱" sourceHash="b35397e14b5c6ca8" />
+		<entry key="Witness" text="증인" sourceHash="283ff9947c21602c" />
+		<entry key="Wood" text="나무" sourceHash="9b0c180237f7fb88" />
+		<entry key="Wood Log" text="통나무" sourceHash="9412ff7c0bf7220a" />
+		<entry key="Wood Plank" text="나무 판자" sourceHash="7d7a667c0bc61440" />
+		<entry key="Wooden Pickaxe" text="나무 곡괭이" sourceHash="715e455fa11a7bc0" />
+		<entry key="Wound" text="상처" sourceHash="3a61c1c4fda2ca18" />
+		<entry key="Wrong way!" text="역주행!" sourceHash="623106a22d3ea698" />
+		<entry key="You are down - wait for your squad"
+		       text="기절했습니다 - 동료를 기다리세요"
+		       sourceHash="995b14b904f5e596" />
+		<entry key="You are welcome to look at my hands."
+		       text="내 손을 얼마든지 보시오."
+		       sourceHash="5d06184ba451e3d1" />
+		<entry key="You died" text="죽었습니다" sourceHash="52251b2b9e12b2da" />
+		<entry key="You died - watching crew member" text="사망 - 관전 중인 승무원" sourceHash="5b2f7ed62c88810b" />
+		<entry key="You fell - your geo lies where you died"
+		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다"
+		       sourceHash="fe7253fea05f4d7f" />
+		<entry key="You got out" text="빠져나왔습니다" sourceHash="857fee2454ef5eba" />
+		<entry key="You notice the witness avoiding your eyes."
+		       text="증인이 눈을 피하는 것이 보인다."
+		       sourceHash="678e1dd0f4929672" />
+		<entry key="You were defeated" text="쓰러졌다" sourceHash="f5c64297b464777d" />
+		<entry key="You win the battle!" text="전투에서 이겼다!" sourceHash="f2e59839f909bdf4" />
+		<entry key="You win the party!" text="우승했다!" sourceHash="7eae36bd9a6c9f20" />
+		<entry key="Your block" text="내 방어" sourceHash="9221517fcf7ae61b" />
+		<entry key="Your health" text="내 체력" sourceHash="8ea172c6c43fca5c" />
+		<entry key="Your home is lost" text="본진을 잃었다" sourceHash="72e7c7228a2ce48b" />
+		<entry key="Your squad is out" text="분대가 탈락했습니다" sourceHash="d6fb3828410be124" />
+		<entry key="Zone" text="구역" sourceHash="1667f96d19635ec7" />
+		<entry key="destroy the enemy Command Center" text="적 사령부를 파괴하라" sourceHash="d178dfd766a1eaa4" />
+		<entry key="mail.parcel" text="소포" sourceHash="3c8bc4ebc0fa0410" />
+		<entry key="mail.parcel.lost" text="소포를 잃었습니다" sourceHash="c968f15fae1ea376" />
+		<entry key="mail.reward" text="보상" sourceHash="f04b30586054b5da" />
+		<entry key="reinforcements have arrived" text="지원군이 도착했다" sourceHash="8b892c4aaeab3a2e" />
+		<entry key="the enemy Command Center is gone" text="적 사령부가 사라졌다" sourceHash="543dc56b1ee08a6d" />
+		<entry key="그건 좀 심했어." text="그건 좀 심했어." sourceHash="8b19b1d5f49ccc39" />
+		<entry key="껍질 병사" text="껍질 병사" sourceHash="3bf5ee54724c4049" />
+		<entry key="내가 붙잡을게!" text="내가 붙잡을게!" sourceHash="979b3e7ddeb34c8f" />
+		<entry key="누가 당했어." text="누가 당했어." sourceHash="60071864160adb0a" />
+		<entry key="동행" text="동행" sourceHash="a108f10a02c130b8" />
+		<entry key="마을 씨앗" text="마을 씨앗" sourceHash="125a57cdbcef9116" />
+		<entry key="반짝이는 걸 찾았네." text="반짝이는 걸 찾았네." sourceHash="c55e5b49dbb467c9" />
+		<entry key="병동 기록" text="병동 기록" sourceHash="e43c862439d38190" />
+		<entry key="살살 해." text="살살 해." sourceHash="aed21dbb49eee0cb" />
+		<entry key="언덕 씨앗" text="언덕 씨앗" sourceHash="cf602f9bfea5514c" />
+		<entry key="열렸어!" text="열렸어!" sourceHash="1e69a43b8560884c" />
+		<entry key="우물가 씨앗" text="우물가 씨앗" sourceHash="73de424ec83f6f68" />
+		<entry key="울타리 밑 씨앗" text="울타리 밑 씨앗" sourceHash="bd6f0e07490d72a4" />
+		<entry key="이쪽이다!" text="이쪽이다!" sourceHash="b7458d30fc0ec61d" />
+		<entry key="잘 받았어." text="잘 받았어." sourceHash="d3454c3e03eb8f06" />
+		<entry key="저기 있다!" text="저기 있다!" sourceHash="31ebfa1556029968" />
+	</entries>
+</TranslationTable>

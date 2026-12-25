@@ -322,13 +322,13 @@ namespace sw
                 return flush;
             }
 
-            /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 시한을 넘었으면 닫는다(`closeIfExpiredLocked`). */
+            /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 공통 점검(`StreamConnectionState::sweepLocked`)이 시한을 넘은 연결을 닫는다. */
             void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
             {
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                closeIfExpiredLocked( now, idleTimeout, [this]( StreamCloseReason reason )
+                StreamConnectionState::sweepLocked( now, idleTimeout, [this]( StreamCloseReason reason )
                 { closeFdLocked( reason, true ); } );
             }
 
@@ -644,7 +644,7 @@ namespace sw
                     return; // EAGAIN 이면 다음 에지를 기다린다
                 }
                 _bAcceptLimitWarned.store( false, std::memory_order_relaxed );
-                if ( _stop.isStopRequested() || _table.getOpenCount() >= _settings->_maxConnections )
+                if ( _stop.isStopRequested() )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) );
                     continue;
@@ -655,7 +655,7 @@ namespace sw
                 EpollConnection*       pConnection = openFdConnection( fd, address, StreamConnectionPhase::Open, handle );
                 if ( pConnection == nullptr )
                 {
-                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 슬롯 표가 가득 찼다
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 연결 상한 · 주소당 상한을 넘었다(슬롯 표가 판정하고 센다)
                     continue;
                 }
                 _table.getCounters().add( StreamTransportStat::AcceptedCount );

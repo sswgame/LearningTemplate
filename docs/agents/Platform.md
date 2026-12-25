@@ -18,14 +18,15 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 - pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::getTargetTransform` 하나가 정한다. 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIWidgetPath::hitTestTouch`).
 - 교차 빌드 쿠킹은 호스트 개발 빌드(`SW_HOST_BUILD_DIR`, 기본 `build/Ninja-Release`)의 App 이 `<교차 빌드>/Bin/Packs` 에 굽는다.
 - 셰이더 쿠커는 Tint 를 라이브러리로 링크하지 않고 `dawn[tint-tools]` 실행 파일만 쓴다(`sw_copy_tint_tool`). SDK 판은 `SearchPaths.defaults.json` · `vcpkg.json` 이 정본이다(`platform_sdk.py web` · `android`).
-- APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/automation/testbed/no_idle_wait.scenario.xml"`.
+- APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/game/automation/testbed/no_idle_wait.scenario.xml"`.
 
 ## Linux ARM64 전용 서버
 
 - ARM64 Linux 는 전용 서버만 짓는다(GPU · 화면 없음). 그 밖의 타깃은 configure 가 멈춘다. Windows ARM 은 대상이 아니다.
 - 서버가 쓰지 않는 그래픽 · 셰이더 · 텍스처 포트는 `vcpkg.json` 의 `platform` 식(`linux & x64`)으로 arm64-linux 에서 뺀다. 새 포트가 x64 만 지어지면 같은 식을 쓴다.
 - 받는 도구(LLVM · Ninja)는 `SearchPaths.defaults.json` 의 `linux-arm64` 줄이다. 판을 올리면 `linux` 와 함께 바꾼다.
-- 빌드 · 검증은 장비에서 `python3 Scripts linux-verify server`. 배포 패키지는 장비에서 `python3 Scripts build-package --target Server`(호스트 빌드 `Ninja-Release-Server` 가 먼저 있어야 한다), 컨테이너는 `server-image --image` 다. 플랫폼은 바이너리에서 읽는다. 바탕은 기본 `debian:trixie-slim`(glibc 2.41)이고, 더 새 배포판에서 지었으면 `--base-image` 에 그 배포판을 준다.
+- Linux 장비(x64 · ARM64)의 서버 프리셋은 `Linux-Release-Server`(개발) · `Linux-Shipping-Server`(배포)다. Windows 의 `Ninja-*-Server` 는 clang-cl · 유니티 빌드를 물려받아 프리셋의 호스트 조건이 Linux 를 막는다(Linux 는 유니티 없이 짓는 구성만 검증했다). 이 호스트의 서버 프리셋은 `project_constants.py` 의 `HOST_*_SERVER_PRESET`(CMake 는 `SW_HOST_*`)을 읽는다.
+- 빌드 · 검증은 장비에서 `python3 Scripts linux-verify server`. 배포 패키지는 장비에서 `python3 Scripts build-package --target Server`(호스트 빌드 `Linux-Release-Server` 가 먼저 있어야 한다), 컨테이너는 `server-image --image` 다. 플랫폼은 바이너리에서 읽는다. 바탕은 기본 `debian:trixie-slim`(glibc 2.41)이고, 더 새 배포판에서 지었으면 `--base-image` 에 그 배포판을 준다.
 
 ## 요구 판
 

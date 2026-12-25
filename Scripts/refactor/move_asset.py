@@ -7,7 +7,7 @@
 
 모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
 
-경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다, 개발 전용 뿌리 `Content_Dev/` 는 `dev/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
+경로는 에셋 id(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 로 적어도 된다. 개발 전용은 `dev/<도메인>/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
   1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
      원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
@@ -16,7 +16,7 @@
      코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
      칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
   3. 시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디(`game.<팩>.`)는 새 묶음 폴더
-     (`dev/automation/<팩>/`)이고, 그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+     (`dev/<도메인>/automation/<팩>/`)이고, 그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
      그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
      콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
      어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.script_command import Command, ScriptContext
+from common.content_roots import DEVELOPMENT
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, run_git
@@ -45,7 +46,7 @@ from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
 from common.script_read_keys import GoldenMetaKey
-from assets.asset_guid import (CONTENT_FOLDERS, CONTENT_ROOTS, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
+from assets.asset_guid import (CONTENT_FOLDER, LAYOUT, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
 from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
@@ -53,7 +54,7 @@ from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
-AUTOMATION_PREFIX = "dev/automation/"   # 시나리오 묶음 폴더의 부모
+AUTOMATION_FOLDER = "automation"   # 개발 전용 도메인 폴더 아래 시나리오 묶음 폴더들의 부모
 LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".py", ".cmake", ".js")
 # 시나리오 이름을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다). `Tools/` 의 우리 확장(launch-args)은 자바스크립트다.
 SCENARIO_NAME_SUFFIX = (".cpp", ".h", ".inl", ".py", ".cmake", ".json", ".xml", ".sh", ".js")
@@ -77,8 +78,15 @@ class ScenarioRename:
     old_id: str   # 옮기기 전 시나리오 에셋 id — 골든 메타의 `scenario` 칸이 이것인 골든이 이 시나리오의 것이다
 
 
+def _find_scenario_group(asset_id: str) -> str:
+    """시나리오 묶음 이름(`dev/<도메인>/automation/<묶음>/…`). 그 자리가 아니면 빈 글."""
+    parts = LAYOUT.split_asset_id(asset_id)
+    list_part = parts.relative.split("/") if parts is not None and parts.kind == DEVELOPMENT else []
+    return list_part[1] if len(list_part) > 2 and list_part[0] == AUTOMATION_FOLDER else ""
+
+
 def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename | None:
-    """두 id 가 모두 시나리오 파일이고 이름의 끝 마디가 파일 이름이면 새 이름을 짓는다. 팩 마디(`game.<팩>.`)는 새 묶음 폴더(`dev/automation/<팩>/`)를 따르고 그 밖의 앞 마디(`editor.` · `engine.`)는 그대로다."""
+    """두 id 가 모두 시나리오 파일이고 이름의 끝 마디가 파일 이름이면 새 이름을 짓는다. 팩 마디(`game.<팩>.`)는 새 묶음 폴더(`dev/<도메인>/automation/<팩>/`)를 따르고 그 밖의 앞 마디(`editor.` · `engine.`)는 그대로다."""
     if not old_id.endswith(SCENARIO_SUFFIX) or not new_id.endswith(SCENARIO_SUFFIX):
         return None
     old_name = read_scenario_name_text(text)
@@ -88,7 +96,7 @@ def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename |
     if old_name is None or not old_name.endswith("." + old_stem):
         return None
     list_part = old_name[:-len(old_stem) - 1].split(".")
-    old_group, new_group = (path.removeprefix(AUTOMATION_PREFIX).split("/")[0] if path.startswith(AUTOMATION_PREFIX) else "" for path in (old_id, new_id))
+    old_group, new_group = _find_scenario_group(old_id), _find_scenario_group(new_id)
     if len(list_part) > 1 and new_group and list_part[:2] == ["game", old_group]:
         list_part[1] = new_group
     new_name = ".".join([*list_part, new_stem])
@@ -145,11 +153,11 @@ def _is_scenario_name_file(relative_path: str) -> bool:
 
 
 def to_asset_id(argument: str) -> str:
-    """인자를 에셋 id 로 바꾼다(`Content/` · `Content_Raw/` 를 붙여도 된다 — 뒤쪽은 원본 도메인 `raw/…`). 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 콘텐츠 뿌리 밖을 옮길 수 있으므로 ValueError."""
+    """인자를 에셋 id 로 바꾼다(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 도 받는다). 콘텐츠 도메인이 아니거나 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 콘텐츠 뿌리 밖을 옮길 수 있으므로 ValueError."""
     normalized = argument.replace("\\", "/").strip("/")
     normalized = find_asset_id(normalized) or normalized
-    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() in {content_root.domain for content_root in CONTENT_ROOTS}:
-        raise ValueError(f"'{argument}' 는 콘텐츠 뿌리({' · '.join(CONTENT_FOLDERS)}) 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
+    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or LAYOUT.split_asset_id(normalized) is None:
+        raise ValueError(f"'{argument}' 는 콘텐츠 도메인({' · '.join(LAYOUT.reference_domains)}, 원본은 앞에 {LAYOUT.source_domain}/)의 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
     return normalized
 
 
@@ -223,7 +231,7 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
         body = match.group("body")
         if body is None:
             return match.group(0)
-        asset_id = find_asset_id(body)   # `Content/…` · `Content_Raw/…` 는 디스크 경로 꼴로 되돌려 쓴다
+        asset_id = find_asset_id(body)   # `Content/…` 는 디스크 경로 꼴로 되돌려 쓴다
         rewritten = rewrite_asset_path(body if asset_id is None else asset_id, list_rule)
         if rewritten is None:
             return match.group(0)
@@ -331,8 +339,9 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
     if not resume and (tree.exists(new_path) or tree.exists(new_path + META_EXTENSION)):
         raise ValueError(f"'{new_path}'(또는 그 .meta)가 이미 있습니다")
     is_folder = tree.is_folder(moved_path)
-    if "/" not in old_id or "/" not in new_id:
-        raise ValueError(f"'{old_id if '/' not in old_id else new_id}' 는 도메인 뿌리다 — 도메인은 팩 하나이고 코드가 이름을 알아 옮기지 않는다")
+    domain_root = next((asset_id for asset_id in (old_id, new_id) if (parts := LAYOUT.split_asset_id(asset_id)) is None or not parts.relative), None)
+    if domain_root is not None:
+        raise ValueError(f"'{domain_root}' 는 도메인 뿌리다 — 도메인은 팩 하나이고 코드가 이름을 알아 옮기지 않는다")
 
     _add_rules(plan, _make_rules(old_id, new_id, is_folder, config))
     scenario = None
@@ -386,7 +395,7 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     duplicate = next((new_id for new_id, count in Counter(list_new).items() if count > 1), None)
     if duplicate is not None:
         raise ValueError(f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다")
-    plan = MovePlan(VirtualTree(_list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [])
+    plan = MovePlan(VirtualTree(_list_tree_files(root, (CONTENT_FOLDER, GOLDEN_ROOT))), [], [], [])
     for old_id, new_id in list_pair:
         _plan_pair(root, config, plan, old_id, new_id, resume)
     return plan
@@ -434,7 +443,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
     """옮긴 뒤 디스크의 glTF 원본마다 곁 파일 `uri` 를 고친다 — 원본이 그대로여도 텍스처가 옮겨 가면 어긋난다."""
     map_moved = dict(list_move)
     map_origin = {new_path: old_path for old_path, new_path in list_move}
-    for path in _list_tree_files(root, CONTENT_FOLDERS):
+    for path in _list_tree_files(root, (CONTENT_FOLDER,)):
         if not path.endswith(GLTF_SUFFIXES):
             continue
         data = (root / path).read_bytes()
@@ -446,7 +455,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
 
 def find_gltf_problems(root: Path) -> list[str]:
     """곁 파일이 없는 glTF 원본."""
-    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, CONTENT_FOLDERS)) if path.endswith(GLTF_SUFFIXES)
+    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
             for target in find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
 
 

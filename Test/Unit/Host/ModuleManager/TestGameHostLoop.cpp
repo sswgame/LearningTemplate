@@ -17,8 +17,9 @@
 #include "Engine/System/Module/IHostModule.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/GameHostLoop.h"
+
+#include "Framework/TestCaseRegistration.h"
 #include "Unit/Host/ModuleManager/ScopedHostLoopState.h"
 
 SW_TEST_FILE_BEGIN( TestGameHostLoop )
@@ -121,7 +122,6 @@ namespace
         }
         [[nodiscard]] bool registerModuleTypes( string_view /*moduleName*/ ) override { return true; }
         void               unregisterModuleTypes( string_view /*moduleName*/ ) override {}
-        void               markReloadGraphBroken( const utf8* /*pReason*/ ) override {}
         IModuleCompiler*   findModuleCompiler() const override { return nullptr; }
         void               onBeforeShutdown() override { ++_counts._beforeShutdownCount; }
         void               onAfterShutdown() override { ++_counts._afterShutdownCount; }
@@ -143,25 +143,25 @@ namespace
         {
             return true;
         }
-        [[nodiscard]] unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override { return make_unique<FakeGameModuleLoader>( _loaderCalls ); }
-        [[nodiscard]] unique_ptr<IHostModule>       createEditorHostModule( IHostLoop& /*loop*/ ) override { return nullptr; }
-        [[nodiscard]] Subscription                  subscribeBeforeReloadBatch( BeforeReloadBatchDelegate /*onBeforeBatch*/ ) override { return Subscription{}; }
-        void                                        requestReload( const utf8* /*pModuleName*/ ) override {}
-        void                                        updateModuleReload() override {}
-        [[nodiscard]] bool                          runEditorModuleCommandlets( const CommandLine& /*commandLine*/ ) override { return true; }
-        void                                        attachFrameHooks( Engine& /*engine*/ ) override {}
-        void                                        addConsoleHostService( SubsystemCollection& /*hostSubsystems*/, const utf8* /*pGameServiceName*/ ) override {}
-        [[nodiscard]] unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& /*tickCount*/ ) override { return nullptr; }
-        [[nodiscard]] bool                            startAutomation( const CommandLine& /*commandLine*/ ) override { return true; }
-        [[nodiscard]] bool                            isAutomationBusy() const override { return false; }
+        [[nodiscard]] unique_ptr<IGameModuleLoader>        createGameModuleLoader( IHostLoop& /*loop*/ ) override { return make_unique<FakeGameModuleLoader>( _loaderCalls ); }
+        [[nodiscard]] unique_ptr<IHostModule>              createEditorHostModule( IHostLoop& /*loop*/ ) override { return nullptr; }
+        [[nodiscard]] Subscription                         subscribeBeforeReloadBatch( BeforeReloadBatchDelegate /*onBeforeBatch*/ ) override { return Subscription{}; }
+        void                                               requestReload( const utf8* /*pModuleName*/ ) override {}
+        void                                               updateModuleReload() override {}
+        [[nodiscard]] bool                                 runEditorModuleCommandlets( const CommandLine& /*commandLine*/ ) override { return true; }
+        void                                               attachFrameHooks( Engine& /*engine*/ ) override {}
+        void                                               addConsoleHostService( SubsystemCollection& /*hostSubsystems*/, const utf8* /*pGameServiceName*/ ) override {}
+        [[nodiscard]] unique_ptr<IServerDebugControl>      createServerDebugControl( const ServerTickCountDelegate& /*tickCount*/ ) override { return nullptr; }
+        [[nodiscard]] bool                                 startAutomation( const CommandLine& /*commandLine*/ ) override { return true; }
+        [[nodiscard]] bool                                 isAutomationBusy() const override { return false; }
         [[nodiscard]] unique_ptr<IAutomationShutdownWatch> watchAutomationShutdown() override { return nullptr; }
-        [[nodiscard]] HostTaskResult runAfterHostSubsystems( const CommandLine& /*commandLine*/ ) override { return HostTaskResult::NotRequested; }
-        void                         markStartupPhase( const utf8* /*pPhaseName*/ ) override {}
-        void                         logStartupPhases() override {}
-        void                         onMainLoopEntered() override {}
-        void                         onFrameEnded() override {}
-        void                         onMainWindowShown() override {}
-        void                         detach() override {}
+        [[nodiscard]] HostTaskResult                       runAfterHostSubsystems( const CommandLine& /*commandLine*/ ) override { return HostTaskResult::NotRequested; }
+        void                                               markStartupPhase( const utf8* /*pPhaseName*/ ) override {}
+        void                                               logStartupPhases() override {}
+        void                                               onMainLoopEntered() override {}
+        void                                               onFrameEnded() override {}
+        void                                               onMainWindowShown() override {}
+        void                                               detach() override {}
     };
 
     /** @brief 하네스의 엔진 상태(`test::ScopedHostLoopState`)와 게임 표 대역을 함께 처음 값으로 되돌립니다. 루프보다 먼저 선언한다. */
@@ -226,7 +226,7 @@ SW_TEST_CASE( GameHostLoopTest, FailedStateCaptureKeepsTheGame )
     const HarnessStateRestore restore;
     FakeDevToolsModule        devTools;
     GameHostLoop              loop{ devTools };
-    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) );
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() );
 
     FakeGameModule::s_bSerializeSucceeds = false;
     SW_EXPECT_FALSE( loop.suspendGameForReload() );
@@ -246,7 +246,7 @@ SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
         SW_TEST_SKIP( "this host scope has no IModuleStateTable - the state hand-over cannot be exercised" );
     FakeDevToolsModule devTools;
     GameHostLoop       loop{ devTools };
-    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) );
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() );
 
     FakeGameModule::s_stateByteCount = FakeGameModule::kStateByteCount;
     SW_REQUIRE_TRUE( loop.suspendGameForReload() ); // 상태를 맡기고 게임을 내린다
@@ -255,7 +255,7 @@ SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
 
     SW_EXPECT_LOG( "GameHostLoop.FailedRestoreGameState" );
     FakeGameModule::s_bDeserializeSucceeds = false;
-    SW_EXPECT_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) ); // 인스턴스는 선다 — 복원만 실패했다
+    SW_EXPECT_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() ); // 인스턴스는 선다 — 복원만 실패했다
     // 정적 링크 구성은 다시 올 리로드가 없어 내리기가 저장을 막지 않는다(`destroyGameInstance`).
     const bool bSaveStillBlocked = build::kStaticModules || restore._host.getScenes() == nullptr || restore._host.getScenes()->isSaveBlocked();
     SW_EXPECT_TRUE( bSaveStillBlocked );
@@ -275,7 +275,7 @@ SW_TEST_CASE( GameHostLoopTest, GameLostInsideAFixedStepSkipsTheRest )
     const HarnessStateRestore restore;
     FakeDevToolsModule        devTools;
     GameHostLoop              loop{ devTools };
-    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) );
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() );
 
     SW_EXPECT_LOG( "GameHostLoop.GameModuleFaultedAfter" );
     FakeGameModule::s_pLoopToFault = &loop;
@@ -310,7 +310,7 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
 
     FakeDevToolsModule devTools;
     GameHostLoop       loop{ devTools };
-    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) );
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() );
     pStateStore->store( GameHostLoop::kGameStateKey, vector<uint8>{ 3, 1, 4 } );
     pScenes->setSaveBlockReason( "a failed restore left the scene without its components" );
 

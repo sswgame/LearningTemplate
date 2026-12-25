@@ -72,29 +72,29 @@ namespace
                 listNeededIndex.push_back( appendCString( strings, needed ) );
             }
 
-            const size_t entryCount   = 2 + ( soname.empty() ? 0 : 1 ) + listNeeded.size() + 1; // STRTAB · STRSZ · SONAME · NEEDED… · NULL
-            const size_t dynamicSize  = entryCount * kDynamicEntrySize;
-            const size_t stringOffset = kDynamicOffset + dynamicSize;
+            const size_t  entryCount   = 2 + ( soname.empty() ? 0 : 1 ) + listNeeded.size() + 1; // STRTAB · STRSZ · SONAME · NEEDED… · NULL
+            const size_t  dynamicSize  = entryCount * kDynamicEntrySize;
+            const size_t  stringOffset = kDynamicOffset + dynamicSize;
             vector<uint8> bytes( stringOffset, uint8( 0 ) );
             bytes[0] = 0x7F;
             bytes[1] = 'E';
             bytes[2] = 'L';
             bytes[3] = 'F';
-            bytes[4] = 2; // ELFCLASS64
-            bytes[5] = 1; // ELFDATA2LSB
+            bytes[4] = 2;                                                      // ELFCLASS64
+            bytes[5] = 1;                                                      // ELFDATA2LSB
             writeAt( bytes, 0x20, static_cast<uint64>( kHeaderSize ) );        // e_phoff
             writeAt( bytes, 0x36, static_cast<uint16>( kProgramHeaderSize ) ); // e_phentsize
             writeAt( bytes, 0x38, static_cast<uint16>( 2 ) );                  // e_phnum
 
             const size_t loadHeader = kHeaderSize;
-            writeAt( bytes, loadHeader, static_cast<uint32>( 1 ) );                                    // PT_LOAD
-            writeAt( bytes, loadHeader + 8, static_cast<uint64>( 0 ) );                                // p_offset
-            writeAt( bytes, loadHeader + 16, kLoadAddress );                                           // p_vaddr
-            writeAt( bytes, loadHeader + 32, static_cast<uint64>( stringOffset + strings.size() ) );   // p_filesz
+            writeAt( bytes, loadHeader, static_cast<uint32>( 1 ) );                                  // PT_LOAD
+            writeAt( bytes, loadHeader + 8, static_cast<uint64>( 0 ) );                              // p_offset
+            writeAt( bytes, loadHeader + 16, kLoadAddress );                                         // p_vaddr
+            writeAt( bytes, loadHeader + 32, static_cast<uint64>( stringOffset + strings.size() ) ); // p_filesz
             const size_t dynamicHeader = kHeaderSize + kProgramHeaderSize;
-            writeAt( bytes, dynamicHeader, static_cast<uint32>( 2 ) );                    // PT_DYNAMIC
-            writeAt( bytes, dynamicHeader + 8, static_cast<uint64>( kDynamicOffset ) );   // p_offset
-            writeAt( bytes, dynamicHeader + 32, static_cast<uint64>( dynamicSize ) );     // p_filesz
+            writeAt( bytes, dynamicHeader, static_cast<uint32>( 2 ) );                  // PT_DYNAMIC
+            writeAt( bytes, dynamicHeader + 8, static_cast<uint64>( kDynamicOffset ) ); // p_offset
+            writeAt( bytes, dynamicHeader + 32, static_cast<uint64>( dynamicSize ) );   // p_filesz
 
             size_t entry = kDynamicOffset;
             writeEntry( bytes, entry, kTagStringTable, kLoadAddress + stringOffset );
@@ -126,18 +126,18 @@ namespace
      */
     struct PeImage
     {
-        static constexpr uint32 kPeOffset            = 0x40;
-        static constexpr uint32 kOptionalHeader      = kPeOffset + 24;  ///< 서명 4 + COFF 머리 20 뒤
-        static constexpr uint16 kOptionalHeaderSize  = 240;             ///< PE32+ 머리 112 + 디렉터리 16 × 8
-        static constexpr uint32 kDataTableBegin      = kOptionalHeader + 112; ///< DataDirectory[0]
-        static constexpr uint32 kSectionTable        = kOptionalHeader + kOptionalHeaderSize;
-        static constexpr uint32 kRawOffset           = 0x200;
-        static constexpr uint32 kSectionRva          = 0x1000;
-        static constexpr uint32 kImportDescriptor    = 20; ///< IMAGE_IMPORT_DESCRIPTOR
-        static constexpr uint32 kDelayDescriptor     = 32; ///< IMAGE_DELAYLOAD_DESCRIPTOR
-        static constexpr uint32 kImportTableIndex    = 1;  ///< IMAGE_DIRECTORY_ENTRY_IMPORT
-        static constexpr uint32 kDelayTableIndex     = 13; ///< IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT
-        static constexpr uint32 kFirstThunkRva       = 0x2000; ///< 0 이 아니기만 하면 된다(읽지 않는다)
+        static constexpr uint32 kPeOffset           = 0x40;
+        static constexpr uint32 kOptionalHeader     = kPeOffset + 24;        ///< 서명 4 + COFF 머리 20 뒤
+        static constexpr uint16 kOptionalHeaderSize = 240;                   ///< PE32+ 머리 112 + 디렉터리 16 × 8
+        static constexpr uint32 kDataTableBegin     = kOptionalHeader + 112; ///< DataDirectory[0]
+        static constexpr uint32 kSectionTable       = kOptionalHeader + kOptionalHeaderSize;
+        static constexpr uint32 kRawOffset          = 0x200;
+        static constexpr uint32 kSectionRva         = 0x1000;
+        static constexpr uint32 kImportDescriptor   = 20;     ///< IMAGE_IMPORT_DESCRIPTOR
+        static constexpr uint32 kDelayDescriptor    = 32;     ///< IMAGE_DELAYLOAD_DESCRIPTOR
+        static constexpr uint32 kImportTableIndex   = 1;      ///< IMAGE_DIRECTORY_ENTRY_IMPORT
+        static constexpr uint32 kDelayTableIndex    = 13;     ///< IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT
+        static constexpr uint32 kFirstThunkRva      = 0x2000; ///< 0 이 아니기만 하면 된다(읽지 않는다)
 
         /** @brief 일반 import 이름 @p listLoadName 과 지연 import 이름 @p listDelayName 을 가진 라이브러리 바이트입니다. 빈 목록의 표는 두지 않는다(디렉터리 RVA 0). */
         static vector<uint8> make( const vector<string_view>& listLoadName, const vector<string_view>& listDelayName )
@@ -233,15 +233,15 @@ SW_TEST_CASE( ModuleLibraryPatchTest, ElfOfAnotherShapeIsRejected )
 /** @brief [ModuleLibraryPatchTest] 어느 길이로 잘린 ELF 든 읽기는 실패하고 바꾸기는 0 이며 바이트가 그대로다 */
 SW_TEST_CASE( ModuleLibraryPatchTest, EveryTruncatedElfLengthIsRejected )
 {
-    const vector<uint8> whole = ElfImage::make( "libSWGame.so", { "libEngine.so" } );
+    const vector<uint8> whole        = ElfImage::make( "libSWGame.so", { "libEngine.so" } );
     uint32              failedLength = 0;
     for ( size_t length = 0; length < whole.size(); ++length )
     {
         vector<uint8>       cut    = cutTo( whole, length );
         const vector<uint8> before = cut;
         string              soname;
-        const bool          bRead    = ModuleLibraryPatch::readSoname( cut, soname );
-        const uint32        replaced = ModuleLibraryPatch::replaceDynamicString( cut, ModuleLibraryPatch::kTagNeeded, "libEngine.so", "libEn0003.so" );
+        const bool          bRead     = ModuleLibraryPatch::readSoname( cut, soname );
+        const uint32        replaced  = ModuleLibraryPatch::replaceDynamicString( cut, ModuleLibraryPatch::kTagNeeded, "libEngine.so", "libEn0003.so" );
         const bool          bRejected = bRead == false && replaced == 0 && cut == before;
         if ( bRejected == false )
             ++failedLength;
@@ -257,9 +257,9 @@ SW_TEST_CASE( ModuleLibraryPatchTest, GenerationNameKeepsLengthAndPrefix )
     SW_EXPECT_EQUAL( string( "Game_Mai0011.DLL" ), ModuleLibraryPatch::makeGenerationName( "Game_Mailbox.DLL", 37 ) ); // 확장자는 대소문자를 가리지 않는다
     SW_EXPECT_EQUAL( string( "libA000z.so" ), ModuleLibraryPatch::makeGenerationName( "libAbcde.so", 35 ) );
     SW_EXPECT_EQUAL( string( "libGameFrame000a.so.1" ), ModuleLibraryPatch::makeGenerationName( "libGameFramework.so.1", 10 ) ); // 판 번호가 붙은 SONAME
-    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "libAbcd.so", 3 ).empty() ); // lib 뒤가 다섯 글자보다 짧다
-    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "Game.dll", 3 ).empty() );   // 네 글자를 바꾸면 원래 이름이 남지 않는다
-    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "GameFramework", 3 ).empty() ); // 확장자가 없다
+    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "libAbcd.so", 3 ).empty() );                                         // lib 뒤가 다섯 글자보다 짧다
+    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "Game.dll", 3 ).empty() );                                           // 네 글자를 바꾸면 원래 이름이 남지 않는다
+    SW_EXPECT_TRUE( ModuleLibraryPatch::makeGenerationName( "GameFramework", 3 ).empty() );                                      // 확장자가 없다
 }
 
 /** @brief [ModuleLibraryPatchTest] 일반 · 지연 import 표의 DLL 이름을 따로 읽고, 바꾸기는 일반 표에서만 대소문자를 가리지 않고 한다 */
@@ -330,16 +330,16 @@ SW_TEST_CASE( ModuleLibraryPatchTest, PeImportTableWithoutEndStopsAtTheLimit )
 /** @brief [ModuleLibraryPatchTest] 어느 길이로 잘린 PE 든 그 표의 읽기는 실패하고 바꾸기는 0 이며 바이트가 그대로다 */
 SW_TEST_CASE( ModuleLibraryPatchTest, EveryTruncatedPeLengthIsRejected )
 {
-    const vector<uint8> loadOnly  = PeImage::make( { "Engine.dll", "GameFramework.dll" }, {} );
-    const vector<uint8> delayOnly = PeImage::make( {}, { "Delayed.dll", "GameFramework.dll" } );
+    const vector<uint8> loadOnly     = PeImage::make( { "Engine.dll", "GameFramework.dll" }, {} );
+    const vector<uint8> delayOnly    = PeImage::make( {}, { "Delayed.dll", "GameFramework.dll" } );
     uint32              failedLength = 0;
     for ( size_t length = 0; length < loadOnly.size(); ++length )
     {
         vector<uint8>       cut    = cutTo( loadOnly, length );
         const vector<uint8> before = cut;
         vector<string>      listName;
-        const bool          bRead    = ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Load, listName );
-        const uint32        replaced = ModuleLibraryPatch::replaceImportDLLName( cut, "Engine.dll", "Engi0003.dll" );
+        const bool          bRead     = ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Load, listName );
+        const uint32        replaced  = ModuleLibraryPatch::replaceImportDLLName( cut, "Engine.dll", "Engi0003.dll" );
         const bool          bRejected = bRead == false && replaced == 0 && cut == before;
         if ( bRejected == false )
             ++failedLength;

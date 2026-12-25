@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
@@ -93,6 +94,8 @@ namespace sw
         void submitEnter( const PendingEnter& pending, vector<AccountID> listMember );
         bool isQualified( AccountID accountID, const ChannelDef& def ) const;
         void updateChannels( UnixMilliseconds now );
+        /** @brief 앉은 계정의 입장 금지를 한 묶음 다시 읽습니다. 앞 묶음의 답을 기다리는 동안은 맡기지 않습니다. */
+        void submitRecheck( UnixMilliseconds now );
         /** @brief 쌓인 이동을 대화방과 클라이언트에 알립니다. */
         void applyMoves();
 
@@ -103,7 +106,8 @@ namespace sw
         vector<ChannelMove>                 _listMoveScratch;
         uint64                              _nextTag;
         UnixMilliseconds                    _now;
-        UnixMilliseconds                    _nextRecheck;
+        vector<string>                      _listMaintenanceScope; ///< 채널마다의 점검 범위 이름(`channel-<번호>`)이다. 설정의 채널과 같은 순서
+        uint8                               _bRecheckPending;      ///< 제재 다시 읽기 한 묶음이 저장소에 있다
 
         ServerDirectoryLogic* _pService;
     };

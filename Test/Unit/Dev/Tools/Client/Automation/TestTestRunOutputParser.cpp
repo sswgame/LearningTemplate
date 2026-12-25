@@ -13,11 +13,11 @@ using namespace sw;
 
 SW_TEST_CASE( TestRunOutputParserTest, EditorScenariosTurnTheEditorOn )
 {
-    const vector<string> listEditor = TestRunOutputParser::makeScenarioArguments( "dev/automation/engine/editor/x.scenario.xml", "dx12" );
+    const vector<string> listEditor = TestRunOutputParser::makeScenarioArguments( "dev/editor/automation/engine/editor/x.scenario.xml", "dx12" );
     SW_EXPECT_TRUE( listEditor[0] == "-dx12" );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listEditor.size() ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( TestRunOutputParser::makeScenarioArguments( "dev/automation/hub/desktop/editor/x.scenario.xml", {} ).size() ) );
-    const vector<string> listGame = TestRunOutputParser::makeScenarioArguments( "dev/automation/a/x.scenario.xml", {} );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( TestRunOutputParser::makeScenarioArguments( "dev/game/automation/hub/desktop/editor/x.scenario.xml", {} ).size() ) );
+    const vector<string> listGame = TestRunOutputParser::makeScenarioArguments( "dev/game/automation/a/x.scenario.xml", {} );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listGame.size() ) );
 }
 

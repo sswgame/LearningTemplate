@@ -796,8 +796,26 @@ namespace sw
         MinigameDef           definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
-        const bool bReading = pSceneManager->preloadScene( definition._map.get() );
-        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), bReading ? "reading its map files ahead" : "its map has no preload list (not cooked) - it is read on entry" );
+        const utf8* pResultText = "";
+        switch ( pSceneManager->preloadScene( definition._map.get() ) )
+        {
+            case ScenePreloadResult::Reading:
+            {
+                pResultText = "reading its map files ahead";
+                break;
+            }
+            case ScenePreloadResult::NoList:
+            {
+                pResultText = "its map has no preload list (not cooked) - it is read on entry";
+                break;
+            }
+            case ScenePreloadResult::NoSlot:
+            {
+                pResultText = "other scenes hold every preload slot - it is read on entry";
+                break;
+            }
+        }
+        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), pResultText );
         return true;
     }
 

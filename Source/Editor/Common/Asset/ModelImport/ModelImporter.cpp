@@ -484,8 +484,9 @@ namespace sw::editor
                 vector<uint8>          listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_set<string>  uniqueUsedStem;
                 AnimationCodecSettings animationCodecSettings{};
-                animationCodecSettings._precision     = rule._animationPrecision;
-                animationCodecSettings._shellDistance = rule._animationShellDistance;
+                animationCodecSettings._precision              = rule._animationPrecision;
+                animationCodecSettings._shellDistance          = rule._animationShellDistance;
+                animationCodecSettings._keyFrameStripThreshold = rule._animationKeyFrameStripThreshold;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
@@ -530,8 +531,11 @@ namespace sw::editor
                                           ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
                     if ( task._bChannelsRead == false )
                         return;
-                    for ( const AnimationClipCurve& curve : listMorphCurve )
+                    for ( AnimationClipCurve& curve : listMorphCurve )
                     {
+                        // 구운 곡선은 키가 원본 키마다 · 표본마다 있다 — 규칙이 허용 오차를 주면 선형 보간으로 되살아나는 키를 뺀다(손으로 적은 곁 데이터의 곡선은 그대로 둔다).
+                        if ( rule._animationCurveTolerance > 0.0f )
+                            curve.reduceKeys( rule._animationCurveTolerance );
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );
@@ -914,7 +918,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueFootprint 에 모읍니다(원본 트리의 같은 자리 `Content_Raw/<x>/models/<y>/` 의 모델 파일).
+             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueFootprint 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
              * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다(D4-09).
              */
             [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueFootprint )
@@ -973,7 +977,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 스켈레톤을 결과 도메인의 공유 저장소(`Content/<x>/rigs/imported/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
+             * @brief 스켈레톤을 결과 도메인의 공유 저장소(`Content/<x>/resource/rigs/imported/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
              * @details 언리얼이 임포트 때 기존 USkeleton 을 고르는 일을 내용 대조로 저절로 한다. 저장소는 옆 폴더 밖이라 다시 임포트해도 지워지지 않는다.
              *          이름은 `<루트 본>_<본 수>bones_<지문 16 진>` 이다. 읽을 부분을 스켈레톤 내용에서만 따오므로 임포트 순서가 이름을 정하지 않는다(모델 이름을 쓰면 컴퓨터마다 경로가 갈린다).
              *          원본이 사라져 아무도 가리키지 않는 파일은 저장소 정리가 지운다(`ImportedAssetStore::removeUnreferenced`). 도메인 폴더는 원본 자리에서 정한다(`ImportedAssetStore::findDomainFolder`).

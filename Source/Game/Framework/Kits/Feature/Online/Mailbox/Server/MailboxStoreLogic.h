@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -95,8 +96,7 @@ namespace sw
         int32                       _discardedCount{ 0 };
         int32                       _returnedCount{ 0 };
         int32                       _removedCount{ 0 }; ///< 발행 재원, 받은 뒤 보관 기간이 지난 우편, 없는 우편이며 지우기만 한 수이다
-        int32                       _failedCount{ 0 };  ///< 다음 정리가 다시 한다. 서버 둘이 같은 우편을 처리하면 진 쪽이 여기에 포함된다
-        uint8                       _bMore{ SW_FALSE }; ///< 상한까지 채웠으므로 곧 다시 정리한다
+        ServiceTTLDuePass           _pass{};            ///< 다음 묶음에 넘길 바퀴다. 남긴 줄은 다음 바퀴가 다시 한다(서버 둘이 같은 우편을 처리하면 진 쪽이 센다)
     };
 
     /** @brief 우편함 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
@@ -126,8 +126,8 @@ namespace sw
                                                 MailboxParcelReply& outReply );
         /** @brief 도착한 소포를 받지 않고 보낸 계정에 돌려보냅니다. @param outListChange 잔액이 바뀐 보낸 계정입니다. */
         static MailboxServiceResult returnParcel( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );
-        /** @brief 만료 인덱스를 시각 순서로 @p maxCount 개까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
-        static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats );
+        /** @brief 바퀴 @p pass 의 다음 묶음입니다. 만료 인덱스를 시각 순서로 @p maxCount 줄까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
+        static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, const ServiceTTLDuePass& pass, MailboxSweepStats& outStats );
         /**
          * @brief 탈퇴한 계정 @p accountID 의 우편 레코드를 모두 지웁니다(`IAccountDeletionHook` — 키트 조립이 훅으로 내놓는다).
          * @details 받은 우편(`mail_item`)과 그 만료 색인 · 알림, 보낸 기록(`mail_sent`), 캠페인 수령(`mail_campaign_claim`)이다. 받지 않은 맡긴 첨부는 소각한다

@@ -77,6 +77,18 @@ namespace sw
         [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override;
     };
 
+    /**
+     * @brief 기한 색인을 묶음으로 나눠 도는 한 바퀴입니다(`ServiceTTLRule::visitDue`). 부른 쪽이 묶음 사이에 들고 있다가 다음 묶음에 넘깁니다.
+     * @details 남긴 줄이 앞에 쌓여도 커서가 그 뒤에서 이으므로 뒤의 줄을 막지 않고, 한 바퀴에 줄마다 한 번만 시도한다.
+     */
+    struct ServiceTTLDuePass
+    {
+        string _cursor{};         ///< 다음 묶음이 이 키 뒤에서 잇는다. 비면 바퀴가 끝났거나 시작하지 않았다
+        int32  _failedCount{ 0 }; ///< 이 바퀴에서 처리하지 못해 색인에 남긴 줄 수. 새 바퀴가 0 부터 센다
+
+        [[nodiscard]] bool hasMore() const { return _cursor.empty() == false; }
+    };
+
     /** @brief 테이블 하나의 TTL 규칙입니다. */
     struct SW_GAME_API ServiceTTLRule
     {
@@ -114,6 +126,24 @@ namespace sw
         static string makeTTLIndexKey( UnixMilliseconds time, string_view target );
         /** @brief TTL 색인 키를 기준 시각과 대상으로 나눕니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget );
+        /**
+         * @brief 시각 순 색인 @p indexTable 에서 기한이 된(`시각 <= now`) 줄을 한 묶음(@p maxCount 줄)만큼 @p visitor 에 넘깁니다. 레코드를 지우기만 하는 규칙으로 못 푸는 만료(맡김 반환)가 씁니다.
+         * @details @p visitor 는 `bool( const ServiceRecord& index, string_view target )` 이고 색인 줄까지 자기 트랜잭션으로 지운다. false 면 줄이 남은 것으로 세고 다음 줄로 간다.
+         *          성공이든 실패든 묶음 하나의 시도는 @p maxCount 를 넘지 않는다. 키 형식이 틀린 줄은 가리키는 것이 없으므로 여기서 지운다(`sweep` 과 같다).
+         */
+        template <typename TVisitor>
+        static void visitDue( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass, TVisitor&& visitor )
+        {
+            vector<ServiceRecord> listDue;
+            readDuePage( connection, indexTable, now, maxCount, inoutPass, listDue );
+            for ( const ServiceRecord& index : listDue )
+            {
+                UnixMilliseconds time{};
+                string_view      target;
+                if ( parseTTLIndexKey( index._key, time, target ) == false || visitor( index, target ) == false )
+                    ++inoutPass._failedCount;
+            }
+        }
         /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
         static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
 
@@ -125,6 +155,9 @@ namespace sw
         }
 
     private:
+        /** @brief `visitDue` 의 묶음 하나를 읽습니다. 기한이 된 줄만 @p outListDue 에 붙이고 @p inoutPass 의 커서를 옮깁니다. 읽지 못하면 바퀴를 끝내고 남긴 것으로 셉니다. */
+        static void readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
+                                 vector<ServiceRecord>& outListDue );
         /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(`ServiceBackfillRecord`). 이번 회차에 @p maxScanCount 개까지 훑고, 한 회차에 바퀴 하나를 넘지 않는다. */
         [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                                   ServiceTTLSweepReport& inoutReport );

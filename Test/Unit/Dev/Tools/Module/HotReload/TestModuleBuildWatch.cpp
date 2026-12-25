@@ -6,10 +6,10 @@
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 
+#include "sw/config/ConfigConstants.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/FileWatch/FakeFileWatcher.h"
-
-#include "sw/config/ConfigConstants.h"
 
 SW_TEST_FILE_BEGIN( TestModuleBuildWatch )
 
@@ -70,23 +70,23 @@ SW_TEST_CASE( ModuleBuildWatchTest, StampContentChangeIsOneOutsideBuild )
 {
     BuildWatchFixture fixture{ "Modules" };
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( fixture._moduleFolder ).has_value() );
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-1" ) );
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
     SW_REQUIRE_TRUE( fixture._buildWatch.isWatching() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
-    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bOutsideBuildReady );
+    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady );
     SW_EXPECT_TRUE( fixture._buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() );
 
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-2" ) );
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-2" ) );
     fixture.notifyFolderChanged();
-    SW_EXPECT_TRUE( fixture._buildWatch.poll()._bOutsideBuildReady );
-    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bOutsideBuildReady ); // 한 번만 넘긴다
+    SW_EXPECT_TRUE( fixture._buildWatch.poll()._bRebuiltModulesReady );
+    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady ); // 한 번만 넘긴다
     SW_EXPECT_TRUE( fixture._buildWatch.takeBuildFinishedTime() != MonotonicNanoseconds::min() );
     SW_EXPECT_TRUE( fixture._buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() ); // 꺼내면 빈다
 
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-2" ) ); // 같은 내용 — 폴더의 다른 파일이 바뀌어도 이 길이다
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-2" ) ); // 같은 내용 — 폴더의 다른 파일이 바뀌어도 이 길이다
     fixture.notifyFolderChanged();
-    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bOutsideBuildReady );
+    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady );
 
     fixture._buildWatch.stopWatching();
     SW_EXPECT_FALSE( fixture._buildWatch.isWatching() );
@@ -97,17 +97,17 @@ SW_TEST_CASE( ModuleBuildWatchTest, OutsideBuildWaitsForTheBuildInProgress )
 {
     BuildWatchFixture fixture{ "ModulesBusy" };
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( fixture._moduleFolder ).has_value() );
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-1" ) );
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
 
     fixture._buildWatch.notifyBuildStarted();
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-2" ) );
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-2" ) );
     fixture.notifyFolderChanged();
     const ModuleBuildPoll busy = fixture._buildWatch.poll();
     SW_EXPECT_TRUE( busy._bInProgress );
     SW_EXPECT_FALSE( busy._bFinished );
-    SW_EXPECT_FALSE( busy._bOutsideBuildReady );
+    SW_EXPECT_FALSE( busy._bRebuiltModulesReady );
 
     fixture._buildWatch.notifyBuildFinished( true, "SWGame" );
     const ModuleBuildPoll finished = fixture._buildWatch.poll();
@@ -115,11 +115,11 @@ SW_TEST_CASE( ModuleBuildWatchTest, OutsideBuildWaitsForTheBuildInProgress )
     SW_EXPECT_TRUE( finished._bFinished );
     SW_EXPECT_TRUE( finished._bSucceeded );
     SW_EXPECT_EQUAL( string( "SWGame" ), finished._finishedModuleName );
-    SW_EXPECT_TRUE( finished._bOutsideBuildReady );
+    SW_EXPECT_TRUE( finished._bRebuiltModulesReady );
 
     const ModuleBuildPoll idle = fixture._buildWatch.poll();
     SW_EXPECT_FALSE( idle._bFinished );
-    SW_EXPECT_FALSE( idle._bOutsideBuildReady );
+    SW_EXPECT_FALSE( idle._bRebuiltModulesReady );
     SW_EXPECT_TRUE( idle._finishedModuleName.empty() );
 }
 
@@ -133,6 +133,7 @@ SW_TEST_CASE( ModuleBuildWatchTest, FailedBuildLeavesNoFinishedTime )
     SW_EXPECT_TRUE( failed._bFinished );
     SW_EXPECT_FALSE( failed._bSucceeded );
     SW_EXPECT_TRUE( failed._finishedModuleName.empty() );
+    SW_EXPECT_FALSE( failed._bRebuiltModulesReady );
     SW_EXPECT_TRUE( fixture._buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() );
 }
 
@@ -144,11 +145,11 @@ SW_TEST_CASE( ModuleBuildWatchTest, FirstStampAfterAMissingOneIsABuild )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( fixture._moduleFolder ).has_value() );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
-    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bOutsideBuildReady );
+    SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady );
 
-    SW_REQUIRE_TRUE( fixture.writeBuildMarker("build-1" ) );
+    SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );
     fixture.notifyFolderChanged();
-    SW_EXPECT_TRUE( fixture._buildWatch.poll()._bOutsideBuildReady );
+    SW_EXPECT_TRUE( fixture._buildWatch.poll()._bRebuiltModulesReady );
 }
 
 SW_TEST_FILE_END()

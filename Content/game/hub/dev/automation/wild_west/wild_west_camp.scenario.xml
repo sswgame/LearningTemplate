@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야영지 운영 — 육포 8 개를 주워 창고에 넣으면 물자 8(사기 좋음), 하루마다 2 씩 줄어 사기가 낮아지고 바닥난다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_camp.scenario.xml -unattended
+-->
+<Scenario name="game.wild_west.wild_west_camp" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<DevCommand line="teleport Player -30 0.05 30"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="jerky" equals="8" timeoutFrames="30"/>
+	<DevCommand line="teleport Player -30 0.05 36"/>
+	<WaitUntil watch="Camp.Supply" target="CampStore" equals="8" timeoutFrames="30"/>
+	<Expect watch="Camp.Morale" target="CampStore" equals="2"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="jerky" equals="0"/>
+	<AdvanceGameTime hours="48"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Camp.Supply" target="CampStore" equals="4"/>
+	<Expect watch="Camp.Morale" target="CampStore" equals="1"/>
+	<AdvanceGameTime hours="48"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Camp.Morale" target="CampStore" equals="0"/>
+	<Pass/>
+</Scenario>

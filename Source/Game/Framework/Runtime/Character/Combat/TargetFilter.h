@@ -26,5 +26,10 @@ namespace sw
         static TagID getDeadTag();
         /** @brief 대상으로 고를 수 있으면 true 입니다. 병렬 틱에서도 부릅니다. */
         [[nodiscard]] static bool isSelectable( const GameObject& object );
+        /**
+         * @brief @p seeker 가 @p target 을 대상으로 고를 수 있으면 true 입니다: `isSelectable` 이고 둘이 같은 세계(`SceneLinkSubsystem::areInSameWorld`)에 있습니다.
+         * @details 영역 선포의 새 세계는 같은 공간에 떨어져 놓일 뿐이라 사거리가 길면 거리로 갈리지 않는다. 스텝마다 다시 고르는 쪽은 이것으로 잡은 대상도 놓는다.
+         */
+        [[nodiscard]] static bool isSelectableBy( const GameObject& seeker, const GameObject& target );
     };
 } // namespace sw

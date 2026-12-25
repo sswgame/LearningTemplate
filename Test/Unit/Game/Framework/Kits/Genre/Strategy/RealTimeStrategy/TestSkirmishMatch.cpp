@@ -369,9 +369,15 @@ SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
     run( played, 60 );
     SW_REQUIRE_TRUE( played.canReplay() );
 
+    // 새 판을 열지 못해 되돌린 기록으로도 같은 리플레이가 된다.
+    played.restoreReplayLog( played.takeReplayLog() );
+    SW_EXPECT_FALSE( played.isReplaying() );
+    SW_REQUIRE_TRUE( played.canReplay() );
+
     SkirmishMatch replayed;
     SW_REQUIRE_TRUE( map.open( replayed, catalog, kBothHuman, makeSettings() ) );
     replayed.playReplay( played.takeReplayLog() );
+    SW_EXPECT_EQUAL( 1, replayed.countPendingReplay() );
     SW_EXPECT_EQUAL( 0, replayed.applyCommand( 0, command ) );
     run( replayed, 100 );
     SW_EXPECT_EQUAL( 0, replayed.countPendingReplay() );

@@ -263,4 +263,23 @@ namespace sw
     {
         return _listEntry.empty() || _listEntry.back()._frameIndex < frameIndex;
     }
+
+    bool VirtualInputScript::hasHeldControlAtEnd() const
+    {
+        // 컨트롤마다 마지막 이벤트가 끝 상태다 — 뒤에 같은 컨트롤의 이벤트가 없는 "쥠" 이 하나라도 있으면 쥔 채 끝난다.
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        {
+            const RawInputEvent& event = _listEntry[index]._event;
+            if ( event.isControlHeldAfter() == false )
+                continue;
+            bool bFollowed = false;
+            for ( size_t laterIndex = index + 1; laterIndex < _listEntry.size() && bFollowed == false; ++laterIndex )
+            {
+                bFollowed = _listEntry[laterIndex]._event.isSameControl( event );
+            }
+            if ( bFollowed == false )
+                return true;
+        }
+        return false;
+    }
 } // namespace sw

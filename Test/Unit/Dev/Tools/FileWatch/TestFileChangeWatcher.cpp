@@ -234,7 +234,7 @@ SW_TEST_CASE( FileChangeWatcherTest, RootsAreSharedAndReleased )
     ServiceFixture fixture;
     Receiver       receiver;
     Subscription   tree   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
-    Subscription   nested = fixture._service.watch( makeFolder( "Content/common/data" ), ScanDepth::Recursive, { ".xml" }, receiver.makeDelegate() );
+    Subscription   nested = fixture._service.watch( makeFolder( "Content/common/resource/data" ), ScanDepth::Recursive, { ".xml" }, receiver.makeDelegate() );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
     Subscription other = fixture._service.watch( makeFolder( "Config" ), ScanDepth::Recursive, { ".json" }, receiver.makeDelegate() );
     SW_EXPECT_EQUAL( size_t( 2 ), fixture._service.getRootCount() );
@@ -255,7 +255,7 @@ SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches 
     Receiver           data;
     Receiver           rootOnly;
     const Subscription treeWatch   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, FileChangeDelegate{} );
-    const Subscription dataWatch   = fixture._service.watch( makeFolder( "Content/common/data" ), ScanDepth::Recursive, { ".xml" }, data.makeDelegate() );
+    const Subscription dataWatch   = fixture._service.watch( makeFolder( "Content/common/resource/data" ), ScanDepth::Recursive, { ".xml" }, data.makeDelegate() );
     const Subscription folderWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::TopOnly, {}, rootOnly.makeDelegate() );
     // 모든 사건이 맞는 감시를 맨 뒤에 둔다 — 앞 감시들이 사건을 옮겨 가면(마지막 감시가 아닌데) 이 묶음의 이름이 빈다.
     Receiver           lateTree;

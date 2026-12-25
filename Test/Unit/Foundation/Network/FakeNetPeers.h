@@ -64,7 +64,7 @@ namespace sw::test
         /** @brief 상대 @p connectionID 가 보낸 메시지가 왔습니다. 다음 `pollInbound` 가 꺼냅니다. */
         void receive( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
         {
-            _inbound._listMessage.push_back( NetInboundMessage{ connectionID, static_cast<int32>( _inbound._bytes.size() ), size, channel } );
+            _inbound._listMessage.push_back( NetInboundMessage{ _inbound._bytes.size(), connectionID, size, channel } );
             _inbound._bytes.append( pData, static_cast<size_t>( size ) );
         }
         /** @brief 쌓인 메시지를 모두 꺼냅니다 — 상대가 받아 확인했다. */

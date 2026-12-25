@@ -73,7 +73,10 @@ namespace
             {
                 for ( uint32 index = 0; index < entryCount; ++index )
                 {
-                    logger.logSphere( index + 1, category, AbsolutePosition{ float3{ static_cast<float32>( index ), 0.0f, 0.0f } }, 1.0f, color, "bench note" );
+                    logger.logSphere( index + 1, category, AbsolutePosition{
+                                                               float3{ static_cast<float32>( index ), 0.0f, 0.0f }
+                    },
+                                      1.0f, color, "bench note" );
                 }
                 logger.endFrame();
             }

@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -90,6 +91,9 @@ namespace sw
         /** @brief 롤백 한 번이 고를 수 있는 가장 긴 기간(일)입니다. */
         PROPERTY( Required, Min = 1, Max = 3650 )
         int32 _rollbackMaxDays{ 0 };
+        /** @brief 신고된 사용자 제작 콘텐츠를 내릴 수 있는 가장 낮은 등급입니다. Support 아래면 기동이 실패합니다. */
+        PROPERTY( Required )
+        AdminRole _contentTakeDownRole{ AdminRole::None };
     };
 
     namespace
@@ -115,7 +119,8 @@ namespace sw
         // 원장 정책은 필수다. GM 지급이 계정 상한을 보는 기준이라 경제 키트 없이 서면 카탈로그 상한을 넘겨 지급한다.
         class AdminOnlineServerKit final
             : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>,
-                                     OnlineKitOptional<IAccountDirectory, IAccountSessionControl, IBalanceChangedListener, IServerDirectoryControl, const IAccountNameIndex, ILiveEventControl>>
+                                     OnlineKitOptional<IAccountDirectory, IAccountSessionControl, IBalanceChangedListener, IServerDirectoryControl, const IAccountNameIndex, ILiveEventControl,
+                                                       const IUserContentModeration>>
         {
         public:
             AdminOnlineServerKit()
@@ -157,6 +162,7 @@ namespace sw
                 _roleLimit._superMaxEquipmentGrant         = kitConfig._superMaxEquipmentGrant;
                 _roleLimit._rollbackRole                   = kitConfig._rollbackRole;
                 _roleLimit._rollbackMaxSpan                = Duration::fromDays( kitConfig._rollbackMaxDays );
+                _roleLimit._contentTakeDownRole            = kitConfig._contentTakeDownRole;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
@@ -174,6 +180,7 @@ namespace sw
                 settings._pDirectoryControl    = interfaces.find<IServerDirectoryControl>();
                 settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 접속하지 않은 계정도 이름으로 찾는다
                 settings._pLiveEventControl    = interfaces.find<ILiveEventControl>();
+                settings._pContentModeration   = interfaces.find<const IUserContentModeration>(); // 신고된 콘텐츠 내리기
                 settings._roleLimit            = _roleLimit;
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role limits" } );
@@ -201,7 +208,7 @@ namespace sw
             AdminStaffDirectory                                                                               _staffDirectory;
             AdminService                                                                                      _service;
             vector<AdminSeedEntry>                                                                            _listSeed;
-            AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이
+            AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 상한
             AccountDeletionHookFunction<&AdminStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace

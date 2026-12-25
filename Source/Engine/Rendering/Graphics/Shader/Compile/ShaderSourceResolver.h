@@ -107,7 +107,7 @@ namespace sw
 
     /**
      * @struct ShaderIncludeRootDomain
-     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
+     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/resource/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
      */
     struct ShaderIncludeRootDomain
     {

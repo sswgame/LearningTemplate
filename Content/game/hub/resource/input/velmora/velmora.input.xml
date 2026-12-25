@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 어드벤처 미니게임(minigames/velmora)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다. 걷기는 공통 `Move` 축이다.
+  레이어 Velmora 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다 — 허브 · 다른 미니게임의 같은 키(E · J · Shift)와 겹치지 않는다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Velmora" enabled="0" blockLower="0"/>
+	</layers>
+	<!-- 지역 전투: 공격 · 대시 -->
+	<action name="Velmora.Attack" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Velmora.Dash" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<!-- 주목: 누르고 있는 동안 가까운 적을 쥐고(대상을 보고 서고 옆걸음은 대상을 돈다), 주목 중 대시 + 옆 · 뒤 입력은 회피다 -->
+	<action name="Velmora.Target" layer="Velmora" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<!-- 곁의 봉화를 켜거나 야영지에서 쉰다 -->
+	<action name="Velmora.Use" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<!-- 야영지에서 가방의 재료로 요리해 바로 먹는다 -->
+	<action name="Velmora.Cook" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<!-- 바라보는 앞 칸의 풀에 횃불을 댄다(풀밭은 불이 옮겨 붙어 타고 사라진다) -->
+	<action name="Velmora.Torch" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<!-- 유물 능력: 고른 능력을 넘기고 쓴다 -->
+	<action name="Velmora.PowerNext" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="Velmora.PowerUse" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<!-- 금속 장비를 집어넣거나 꺼낸다(폭풍의 벼락을 피한다. 넣은 동안 검은 때리지 못한다) -->
+	<action name="Velmora.Stow" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="X"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
+	<!-- 누르고 있는 동안 질주한다(지구력을 쓴다). 대시와 같은 키 — 대시는 전투 중에만, 질주는 전투 밖에서만 듣는다 -->
+	<action name="Velmora.Sprint" layer="Velmora" trigger="Down">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<!-- 야영지에서 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다. 처형과 같은 패드 버튼이다. 처형은 전투 중에만, 바꾸기는 전투 밖에서만 듣는다 -->
+	<action name="Velmora.OrbReward" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="U"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<!-- 영웅(VelmoraHeroViewComponent): 던지기 · 회수, 분노, 처형, 동행 부르기, 장치 갈아 끼우기 · 쓰기, 만들기 · 개조, 듣기 -->
+	<action name="Velmora.Throw" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="Velmora.Rage" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+	<action name="Velmora.Finish" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="Velmora.Assist" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="Velmora.GadgetSwap" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+	<action name="Velmora.Gadget" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+	</action>
+	<action name="Velmora.GadgetHold" layer="Velmora" trigger="Down">
+		<bind source="Key" code="Space"/>
+	</action>
+	<action name="Velmora.Craft" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Velmora.Listen" layer="Velmora" trigger="Down">
+		<bind source="Key" code="L"/>
+	</action>
+</InputMap>

@@ -1809,14 +1809,14 @@ namespace sw
             for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
             {
                 // 메시지를 아레나 뒤에 바로 덧붙인다(중간 버퍼를 거치지 않는다).
-                int32 offset = static_cast<int32>( outInbound._bytes.size() );
+                size_t offset = outInbound._bytes.size();
                 while ( slot._connection->receiveMessageAppend( channelKind, outInbound._bytes ) )
                 {
-                    const int32       end = static_cast<int32>( outInbound._bytes.size() );
+                    const size_t      end = outInbound._bytes.size();
                     NetInboundMessage message;
                     message._connectionID = index;
                     message._offset       = offset;
-                    message._size         = end - offset;
+                    message._size         = static_cast<int32>( end - offset );
                     message._channel      = channelKind;
                     outInbound._listMessage.push_back( message );
                     offset = end;

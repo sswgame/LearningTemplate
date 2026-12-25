@@ -224,7 +224,10 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(체력 · 실드 · 출혈 체력은 설정의 상한 이하). 체력을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /**
+         * @brief 읽기 검사입니다(체력 · 실드 · 출혈 체력은 설정의 상한 이하). 체력을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다.
+         * @details 설정을 받은 적 없는 개체(상태의 목록을 읽으며 새로 만든 원소)는 상한을 모르므로 통과시킨다. 주인은 읽은 뒤 `replaceSettings` 로 설정을 걸고, 상한은 거기서 본다.
+         */
         void validateRead( ValidationContext& context ) const;
 
     private:
@@ -274,5 +277,7 @@ namespace sw
         uint8 _bReviving{ SW_FALSE };
         PROPERTY( Transient )
         uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
+        PROPERTY( Transient )
+        uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면(목록을 읽으며 새로 만든 원소) 상한을 몰라 읽기 검사를 `replaceSettings` 로 미룬다
     };
 } // namespace sw

@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
@@ -107,10 +108,12 @@ namespace sw
     ChannelLogic::ChannelLogic()
         : _policy{}
         , _listChannel{}
-        , _listWaiting{}
         , _listMove{}
+        , _listRecheck{}
         , _mapAccountToChannel{}
+        , _waitingLines{}
         , _mapAccountToKick{}
+        , _nextRecheck{}
     {
     }
 
@@ -138,6 +141,7 @@ namespace sw
         }
         _policy = policy;
         _listChannel.assign( policy._listChannel.size(), Channel{} );
+        _waitingLines.reset( policy._listChannel.size() );
         return {};
     }
 
@@ -181,35 +185,23 @@ namespace sw
         {
             bAllSeated = bAllSeated && getChannelOf( accountID ) == number;
         }
-        int32 ordinal = 0;
-        for ( const Waiting& waiting : _listWaiting )
+        const size_t lineIndex = static_cast<size_t>( index );
+        if ( bAllSeated == false && getQueuedChannel( listMember.front() ) == number )
         {
-            if ( waiting._number != number )
-                continue;
-            ++ordinal;
-            if ( bAllSeated == false && waiting._listMember == listMember )
+            if ( const optional<size_t> groupIndex = VectorUtil::findIndexBy<&Waiting::_listMember>( _waitingLines.getGroups( lineIndex ), listMember ) )
             {
-                outQueuePosition = ordinal;
+                outQueuePosition = static_cast<int32>( *groupIndex ) + 1;
                 return ChannelResult::Queued;
             }
         }
         for ( const AccountID accountID : listMember )
         {
-            dropWaiting( accountID );
+            _waitingLines.remove( accountID );
         }
         if ( bAllSeated )
             return ChannelResult::Ok;
-        int32 waitingCount = 0;
-        int32 groupCount   = 0;
-        for ( const Waiting& waiting : _listWaiting )
-        {
-            if ( waiting._number != number )
-                continue;
-            waitingCount += static_cast<int32>( waiting._listMember.size() );
-            ++groupCount;
-        }
         // 먼저 선 사람이 있으면 빈 자리가 있어도 뒤에 선다
-        if ( groupCount == 0 && hasRoom( index, listMember, number ) )
+        if ( _waitingLines.getGroups( lineIndex ).empty() && hasRoom( index, listMember, number ) )
         {
             for ( const AccountID accountID : listMember )
             {
@@ -218,10 +210,10 @@ namespace sw
             return ChannelResult::Ok;
         }
         const int32 joining = static_cast<int32>( listMember.size() );
-        if ( waitingCount + joining > _policy._queueCapacity || joining > _policy._listChannel[index]._capacity )
+        if ( _waitingLines.getMemberCount( lineIndex ) + joining > _policy._queueCapacity || joining > _policy._listChannel[index]._capacity )
             return ChannelResult::Full;
-        _listWaiting.push_back( Waiting{ listMember, now, number } );
-        outQueuePosition = groupCount + 1;
+        _waitingLines.push( lineIndex, listMember, now );
+        outQueuePosition = static_cast<int32>( _waitingLines.getGroups( lineIndex ).size() );
         return ChannelResult::Queued;
     }
 
@@ -246,19 +238,73 @@ namespace sw
         _listMove.push_back( ChannelMove{ accountID, from, to } );
     }
 
-    void ChannelLogic::dropWaiting( AccountID accountID )
+    ChannelLogic::WaitingLineTable::WaitingLineTable()
+        : _listLine{}
+        , _mapAccountToLine{}
     {
-        for ( Waiting& waiting : _listWaiting )
+    }
+
+    void ChannelLogic::WaitingLineTable::reset( size_t lineCount )
+    {
+        _listLine.assign( lineCount, Line{} );
+        _mapAccountToLine.clear();
+    }
+
+    void ChannelLogic::WaitingLineTable::push( size_t lineIndex, const vector<AccountID>& listMember, UnixMilliseconds since )
+    {
+        for ( const AccountID accountID : listMember )
         {
-            VectorUtil::removeValue( waiting._listMember, accountID );
+            remove( accountID );
+            _mapAccountToLine[accountID] = lineIndex;
         }
-        VectorUtil::removeIf( _listWaiting, []( const Waiting& waiting )
-        { return waiting._listMember.empty(); } );
+        Line& line = _listLine[lineIndex];
+        line._listGroup.push_back( Waiting{ listMember, since } );
+        line._memberCount += static_cast<int32>( listMember.size() );
+    }
+
+    void ChannelLogic::WaitingLineTable::remove( AccountID accountID )
+    {
+        const auto lineIt = _mapAccountToLine.find( accountID );
+        if ( lineIt == _mapAccountToLine.end() )
+            return;
+        Line& line = _listLine[lineIt->second];
+        _mapAccountToLine.erase( lineIt );
+        for ( size_t groupIndex = 0; groupIndex < line._listGroup.size(); ++groupIndex )
+        {
+            vector<AccountID>& listMember = line._listGroup[groupIndex]._listMember;
+            if ( VectorUtil::removeSingle( listMember, accountID ) == 0 )
+                continue;
+            --line._memberCount;
+            if ( listMember.empty() )
+                VectorUtil::removeAt( line._listGroup, groupIndex );
+            return;
+        }
+    }
+
+    void ChannelLogic::WaitingLineTable::removeFront( size_t lineIndex, size_t groupCount )
+    {
+        Line& line = _listLine[lineIndex];
+        for ( size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex )
+        {
+            const vector<AccountID>& listMember = line._listGroup[groupIndex]._listMember;
+            for ( const AccountID accountID : listMember )
+            {
+                _mapAccountToLine.erase( accountID );
+            }
+            line._memberCount -= static_cast<int32>( listMember.size() );
+        }
+        line._listGroup.erase( line._listGroup.begin(), line._listGroup.begin() + static_cast<ptrdiff_t>( groupCount ) );
+    }
+
+    optional<size_t> ChannelLogic::WaitingLineTable::findLine( AccountID accountID ) const
+    {
+        const auto lineIt = _mapAccountToLine.find( accountID );
+        return lineIt == _mapAccountToLine.end() ? nullopt : optional<size_t>{ lineIt->second };
     }
 
     void ChannelLogic::leave( AccountID accountID )
     {
-        dropWaiting( accountID );
+        _waitingLines.remove( accountID );
         move( accountID, 0 );
     }
 
@@ -278,8 +324,7 @@ namespace sw
         _listChannel[index]._bClosed = bClosed ? SW_TRUE : SW_FALSE;
         if ( bClosed == false )
             return;
-        VectorUtil::removeIf( _listWaiting, [number]( const Waiting& waiting )
-        { return waiting._number == number; } );
+        _waitingLines.removeFront( static_cast<size_t>( index ), _waitingLines.getGroups( static_cast<size_t>( index ) ).size() );
         vector<AccountID> listSeated;
         for ( const auto& [accountID, channel] : _mapAccountToChannel )
         {
@@ -319,25 +364,26 @@ namespace sw
             else
                 ++kickIt;
         }
-        VectorUtil::removeIf( _listWaiting, [this, now]( const Waiting& waiting )
-        { return waiting._since + _policy._queueTimeout <= now; } );
-        vector<uint32> listBlocked; // 앞 묶음이 못 앉은 채널은 뒤 묶음도 기다린다
-        for ( size_t position = 0; position < _listWaiting.size(); )
+        for ( size_t index = 0; index < _listChannel.size(); ++index )
         {
-            const Waiting seated  = _listWaiting[position];
-            const int32   index   = findIndex( seated._number );
-            const bool    bBefore = VectorUtil::contains( listBlocked, seated._number );
-            if ( bBefore || hasRoom( index, seated._listMember, seated._number ) == false )
+            const uint32 number    = _policy._listChannel[index]._number;
+            size_t       doneCount = 0; // 시한이 지났거나 앉은 앞 묶음 수다. 선 순서라 시한도 앞부터 지난다
+            for ( const Waiting& waiting : _waitingLines.getGroups( index ) )
             {
-                listBlocked.push_back( seated._number );
-                ++position;
-                continue;
+                const bool bTimedOut = waiting._since + _policy._queueTimeout <= now;
+                if ( bTimedOut == false )
+                {
+                    if ( hasRoom( static_cast<int32>( index ), waiting._listMember, number ) == false )
+                        break; // 앞 묶음이 못 앉으면 뒤 묶음도 기다린다
+                    for ( const AccountID accountID : waiting._listMember )
+                    {
+                        move( accountID, number );
+                    }
+                }
+                ++doneCount;
             }
-            _listWaiting.erase( _listWaiting.begin() + static_cast<ptrdiff_t>( position ) );
-            for ( const AccountID accountID : seated._listMember )
-            {
-                move( accountID, seated._number );
-            }
+            if ( doneCount > 0 )
+                _waitingLines.removeFront( index, doneCount );
         }
     }
 
@@ -361,12 +407,8 @@ namespace sw
 
     uint32 ChannelLogic::getQueuedChannel( AccountID accountID ) const
     {
-        for ( const Waiting& waiting : _listWaiting )
-        {
-            if ( VectorUtil::contains( waiting._listMember, accountID ) )
-                return waiting._number;
-        }
-        return 0;
+        const optional<size_t> lineIndex = _waitingLines.findLine( accountID );
+        return lineIndex.has_value() ? _policy._listChannel[*lineIndex]._number : 0u;
     }
 
     bool ChannelLogic::isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const
@@ -400,12 +442,31 @@ namespace sw
         return pDef != nullptr && pDef->_bPlayerKill && getChannelOf( victimID ) == number;
     }
 
-    void ChannelLogic::getSeatedAccounts( vector<AccountID>& outListAccount ) const
+    void ChannelLogic::takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outListSeat )
     {
-        for ( const auto& [accountID, channel] : _mapAccountToChannel )
+        outListSeat.clear();
+        if ( _listRecheck.empty() && ServicePeriodicJob::isPeriodDue( now, _nextRecheck, _policy._sanctionRecheck ) )
         {
-            outListAccount.push_back( accountID );
+            _nextRecheck = now + _policy._sanctionRecheck;
+            _listRecheck.reserve( _mapAccountToChannel.size() );
+            for ( const auto& [accountID, channel] : _mapAccountToChannel )
+            {
+                _listRecheck.push_back( accountID );
+            }
         }
+        while ( _listRecheck.empty() == false && outListSeat.size() < maxCount )
+        {
+            const ChannelSeat seat{ _listRecheck.back(), getChannelOf( _listRecheck.back() ) };
+            _listRecheck.pop_back();
+            if ( seat._number != 0 ) // 줄 선 뒤에 떠난 계정은 건너뛴다
+                outListSeat.push_back( seat );
+        }
+    }
+
+    void ChannelLogic::leaveSeat( const ChannelSeat& seat )
+    {
+        if ( seat._number != 0 && getChannelOf( seat._accountID ) == seat._number )
+            leave( seat._accountID );
     }
 
     void ChannelLogic::makeEntries( vector<ChannelEntry>& outListEntry ) const

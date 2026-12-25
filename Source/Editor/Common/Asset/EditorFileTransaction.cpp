@@ -529,7 +529,7 @@ namespace sw::editor
         vector<string> listStuck = EditorFileTransactionInternal::undoSteps( _listStep );
         for ( const WrittenFile& written : _listWritten )
         {
-            written._pWriter->capture( written._path );
+            written._pWriter->captureWritten( written._path );
         }
         if ( listStuck.empty() && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {

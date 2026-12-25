@@ -28,11 +28,11 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
 {
     CharacterMoveHistorySubsystem history; // 엔진 것과 따로 선 기록 — 다른 케이스가 적은 것과 섞이지 않는다
     GameObjectManager             manager;
-    GameObject* const             pFirst = manager.createGameObject( hashed_string( "Moving" ) );
-    GameObject* const             pSecond  = manager.createGameObject( hashed_string( "Standing" ) );
+    GameObject* const             pFirst  = manager.createGameObject( hashed_string( "Moving" ) );
+    GameObject* const             pSecond = manager.createGameObject( hashed_string( "Standing" ) );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr );
-    CharacterControllerComponent* const pFirstCharacter = pFirst->addComponent<CharacterControllerComponent>();
-    CharacterControllerComponent* const pSecondCharacter  = pSecond->addComponent<CharacterControllerComponent>();
+    CharacterControllerComponent* const pFirstCharacter  = pFirst->addComponent<CharacterControllerComponent>();
+    CharacterControllerComponent* const pSecondCharacter = pSecond->addComponent<CharacterControllerComponent>();
     SW_REQUIRE_TRUE( pFirstCharacter != nullptr && pSecondCharacter != nullptr );
 
     vector<CharacterMoveHistorySubsystem::MoveRecord> listRecord;

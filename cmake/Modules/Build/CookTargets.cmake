@@ -58,7 +58,7 @@ function(sw_cook_command_prefix_internal COOKER_DIR OUT_VAR)
 	endforeach()
 	set(${OUT_VAR} "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-if-inputs-changed
 		--stamp "${SW_COOK_DIR}/CookAssets.inputs"
-		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Content_Dev" --input "${CMAKE_SOURCE_DIR}/Config"
+		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Config"
 		${list_binary_argument}
 		--output "${SW_COOK_DIR}/Cooked" --output "${pack_output_dir}"
 		-- PARENT_SCOPE)
@@ -90,7 +90,7 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	endif()
 	set(import_steps "")
 	if(CMAKE_CROSSCOMPILING)
-		# 원본(`Content_Raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
+		# 원본(`Content/<도메인>/raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
 		set(import_steps "${host_cooker}" --import-textures --then "${host_cooker}" --cook-texture-variants --then)
 	endif()
 	sw_cook_command_prefix_internal("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)

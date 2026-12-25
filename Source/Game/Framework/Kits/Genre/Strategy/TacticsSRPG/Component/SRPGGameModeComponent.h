@@ -7,7 +7,7 @@
  *          판은 캠페인(`SRPGCampaign` — 작전 지도 · 명단)이다. 작전마다 전장을 열고, 이기면 명단을 되돌려 다음 작전의 전장을 연다.
  *          승패는 작전 전장의 작전 규칙(`SRPGMissionRule`: 전멸 · 지휘관 격파 · 지점 도달 · 턴 버티기 · 턴 제한)이 정한다(기본은 적 전멸 승리, 아군 전멸 패배).
  *          전장 크기 · 지형(기본 + 칠하는 사각형) · 적 배치(지휘관 표시 포함) · 시작 명단은 씬 데이터, 수치는 카탈로그다.
- *          장르 완결 루프 시나리오: `dev/automation/testbed/kit_demo_tactics.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/testbed/kit_demo_tactics.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Constants.h"

@@ -60,6 +60,11 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertEqual("0", first_lines[1])              # 남은 세이브가 지워졌다
         self.assertNotEqual(first_lines[0], second_lines[0])
 
+    def test_a_scenario_never_shares_a_user_settings_file(self) -> None:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            with self.assertRaises(ValueError):
+                group.start_scenario("host", Path(sys.executable), "a.scenario.xml", {"gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
+
     def test_wait_send_and_quit(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", _ECHO_CHILD])

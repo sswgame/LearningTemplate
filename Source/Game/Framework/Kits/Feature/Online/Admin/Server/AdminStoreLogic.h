@@ -23,6 +23,7 @@ namespace sw
 {
     class IAccountNameIndex;
     class ILedgerPolicy;
+    class IUserContentModeration;
     template <typename TRecord>
     class ServiceRecordTable;
 
@@ -57,11 +58,14 @@ namespace sw
         AdminSanctionRoleTable _sanctionRole{};
         /** @brief 범위 제재 종류별 최소 등급입니다. */
         AdminScopedRoleTable _scopedRole{};
-        AdminRole            _rollbackRole{ AdminRole::None }; ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
-        Duration             _rollbackMaxSpan{};               ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+        AdminRole            _rollbackRole{ AdminRole::None };        ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
+        Duration             _rollbackMaxSpan{};                      ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+        AdminRole            _contentTakeDownRole{ AdminRole::None }; ///< 사용자 제작 콘텐츠 내리기의 가장 낮은 등급(Support 이상)
 
         /** @brief 롤백에 필요한 등급입니다. 설정이 Operator 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
         [[nodiscard]] AdminRole getRollbackRole() const { return _rollbackRole >= AdminRole::Operator ? _rollbackRole : AdminRole::Count; }
+        /** @brief 콘텐츠 내리기에 필요한 등급입니다. 설정이 Support 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
+        [[nodiscard]] AdminRole getContentTakeDownRole() const { return _contentTakeDownRole >= AdminRole::Support ? _contentTakeDownRole : AdminRole::Count; }
 
         /** @brief 상한이 모두 있으면 true 입니다. */
         [[nodiscard]] bool isSet() const
@@ -80,7 +84,9 @@ namespace sw
             }
             const bool bRollbackSet = getRollbackRole() < AdminRole::Count && _rollbackMaxSpan > Duration::zero();
             const bool bGrantSet    = _operatorMaxGrant > 0 && _superMaxGrant > 0 && _operatorMaxEquipmentGrant > 0 && _superMaxEquipmentGrant > 0;
-            return bLengthSet && bRollbackSet && bGrantSet;
+            const bool bTakeDownSet = getContentTakeDownRole() < AdminRole::Count;
+            const bool bRoleSet     = bRollbackSet && bTakeDownSet;
+            return bLengthSet && bRoleSet && bGrantSet;
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const
@@ -123,16 +129,17 @@ namespace sw
      */
     struct AdminCommand
     {
-        const ILedgerPolicy&     _policy;
-        AdminRoleLimit           _roleLimit{};
-        AdminRequest             _request{};
-        const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 찾기(접속하지 않은 계정 포함)이다. 계정 키트가 없으면 null 이고 이름 찾기는 UnknownAccount 이다
-        AccountID                _adminID{ kInvalidAccountID };
-        uint64                   _keyHigh{ 0 }; ///< 멱등 키이다. 상태를 바꾸는 명령에는 필수이다
-        uint64                   _keyLow{ 0 };
-        uint64                   _issueSeed{ 0 }; ///< 지급이 발행하는 장비 개체의 서버 보안 난수. 명령 지문에는 들지 않는다(재전송은 멱등 기록이 답한다)
-        UnixMilliseconds         _now{ 0 };
-        uint16                   _method{ 0 };
+        const ILedgerPolicy&          _policy;
+        AdminRoleLimit                _roleLimit{};
+        AdminRequest                  _request{};
+        const IAccountNameIndex*      _pNameIndex{ nullptr };         ///< 이름으로 찾기(접속하지 않은 계정 포함)이다. 계정 키트가 없으면 null 이고 이름 찾기는 UnknownAccount 이다
+        const IUserContentModeration* _pContentModeration{ nullptr }; ///< 콘텐츠 내리기이다. UserContent 키트가 없으면 null 이고 그 명령은 Unavailable 이다
+        AccountID                     _adminID{ kInvalidAccountID };
+        uint64                        _keyHigh{ 0 }; ///< 멱등 키이다. 상태를 바꾸는 명령에는 필수이다
+        uint64                        _keyLow{ 0 };
+        uint64                        _issueSeed{ 0 }; ///< 지급이 발행하는 장비 개체의 서버 보안 난수. 명령 지문에는 들지 않는다(재전송은 멱등 기록이 답한다)
+        UnixMilliseconds              _now{ 0 };
+        uint16                        _method{ 0 };
     };
 
     /** @brief GM 명령 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */

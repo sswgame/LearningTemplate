@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -23,10 +24,13 @@ namespace sw
     public:
         virtual ~IReloadableModuleClient() = default;
 
-        /** @brief 옛 라이브러리를 언로드하기 직전에 불립니다(옛 라이브러리가 있을 때만). 받은 인스턴스를 놓습니다. */
+        /** @brief 지금 라이브러리에서 떠나기 직전에 불립니다(교체 · 되돌리기 · 언로드). 받은 인스턴스를 놓습니다. 인스턴스가 없을 때도 불린다. */
         virtual void onBeforeReload() = 0;
-        /** @brief 새 라이브러리로 바꾼 직후(또는 기동의 `runAfterReload`)에 `ModuleCallGuard` 안에서 불립니다. API 를 묶고 인스턴스를 세웁니다. */
-        virtual void onAfterReload( DynamicLibraryView library ) = 0;
+        /**
+         * @brief 새 라이브러리로 바꾼 직후(또는 기동의 `runAfterReload`)에 `ModuleCallGuard` 안에서 불립니다. API 를 묶고 인스턴스를 세웁니다.
+         * @return 세우지 못했으면 까닭입니다. 매니저가 연쇄 전체를 옛 라이브러리로 되돌리고 이 함수를 옛 라이브러리로 다시 부른다. 그때 `onBeforeReload` 를 먼저 부르므로 반쯤 선 것은 거기서 놓는다.
+         */
+        [[nodiscard]] virtual expected<void> onAfterReload( DynamicLibraryView library ) = 0;
         /**
          * @brief `onAfterReload` 가 결함(접근 위반 등)을 냈을 때 불립니다. 인자는 예외 코드(Windows) · 시그널 번호(리눅스)입니다.
          * @details 그 모듈에서 받은 것(인스턴스, API 테이블)을 그 모듈을 부르지 않고 버린다 — 반쯤 만든 인스턴스를 파괴하는 코드도 같은 모듈에 있다.
