@@ -1,0 +1,14 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Accepted rating difference by waiting time" text="待ち時間ごとに許す実力差" />
+		<entry source="Add mode" text="モードを追加" />
+		<entry source="Ignores region after" text="地域を問わなくなるまで" />
+		<entry source="Match summary" text="マッチの概要" />
+		<entry source="Open a match mode catalog (*.matchmodes.xml) with Open... to edit its rules."
+		       text="Open... でマッチモードのカタログ(*.matchmodes.xml)を開くとルールを編集できます。" />
+		<entry source="Pick a mode from the list." text="一覧からモードを選んでください。" />
+		<entry source="Players per match" text="1 マッチの人数" />
+		<entry source="Set ratingStat to match by rating; without it every ticket has the same rating."
+		       text="ratingStat を設定すると実力で合わせます。空なら全員同じ実力です。" />
+	</entries>
+</TranslationMemory>

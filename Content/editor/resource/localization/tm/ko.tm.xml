@@ -1193,6 +1193,7 @@
 		       text="맵은 이 이름으로 브러시를 칠합니다. 겹치면 안 됩니다." />
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="마스크" />
+		<entry source="Match Rule Editor" text="매칭 규칙 편집기" />
 		<entry source="Match channels" text="채널 맞추기" />
 		<entry source="Material" text="머티리얼" />
 		<entry source="Material Graph" text="머티리얼 그래프" />

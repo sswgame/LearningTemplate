@@ -10886,6 +10886,12 @@ msgstr "맵 검사"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
+msgctxt "Match Rule Editor"
+msgid "Match Rule Editor"
+msgstr "매칭 규칙 편집기"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
 msgctxt "Material"
 msgid "Material"
 msgstr "머티리얼"

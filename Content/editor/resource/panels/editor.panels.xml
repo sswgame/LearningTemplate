@@ -40,6 +40,7 @@
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
 		<EditorPanelTitles _title="Leaderboard Editor" _label="Leaderboard Editor" _icon="ListChecks" />
 		<EditorPanelTitles _title="Map Check" _label="Map Check" _icon="ListChecks" />
+		<EditorPanelTitles _title="Match Rule Editor" _label="Match Rule Editor" _icon="Users" />
 		<EditorPanelTitles _title="Material" _label="Material" _icon="Material" />
 		<EditorPanelTitles _title="Material Graph" _label="Material Graph" _icon="Material" />
 		<EditorPanelTitles _title="Memory" _label="Memory" _icon="Memory" />
