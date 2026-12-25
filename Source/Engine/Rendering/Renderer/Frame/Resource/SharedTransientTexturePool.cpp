@@ -68,7 +68,7 @@ namespace sw
     bool SharedTransientTexturePool::isSameDesc( const RHITextureDesc& left, const RHITextureDesc& right )
     {
         const bool bSameShape = left._width == right._width && left._height == right._height && left._arraySize == right._arraySize && left._mipLevels == right._mipLevels &&
-                                left._format == right._format && left._dimension == right._dimension;
+                                left._format == right._format && left._dimension == right._dimension && left._sampleCount == right._sampleCount;
         const bool bSameUsage = left._bIsRenderTarget == right._bIsRenderTarget && left._bIsDepthStencil == right._bIsDepthStencil && left._bIsShaderResource == right._bIsShaderResource &&
                                 left._bIsUnorderedAccess == right._bIsUnorderedAccess && left._bIsTransient == right._bIsTransient &&
                                 left._bIsMemoryless == right._bIsMemoryless;

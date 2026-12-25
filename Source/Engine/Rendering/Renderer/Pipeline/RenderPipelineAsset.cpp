@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -411,6 +412,7 @@ namespace sw
             /**
              * @brief 1-1) 프레임 코드가 이름으로 찾는 첨부(`AttachmentNames` 의 장면 깊이 · G버퍼 알베도)는 이름이 역할 이름과 같아야 한다. 둘 중 하나만 바꾸면 깊이 기록 · HZB · 타일 분류가 오류 없이 빠진다.
              * @details 언리얼 FSceneTextures 처럼 엔진이 쥐는 장면 텍스처는 이름이 고정이다. 그 밖의 첨부(그림자 아틀라스 포함)는 역할로 찾으므로 이름이 자유다.
+             *          멀티샘플 첨부는 프레임 코드가 읽을 수 없어 반대로 그 이름을 쓰지 못한다(역할은 같게 적는다 — 그 깊이로 그리는 패스가 장면 패스임은 같다).
              */
             static uint32 validateEngineNamedAttachment( const RenderPassAttachment& attachment, string_view sourcePath )
             {
@@ -421,9 +423,9 @@ namespace sw
                 {
                     const utf8* const pRoleName = getEngineTextureRoleName( role );
                     const bool        bNamed    = attachment._name == hashed_string( pRoleName );
-                    if ( bNamed == ( attachment._resolvedRole == role ) )
+                    if ( bNamed == ( attachment._resolvedRole == role && attachment.isMultisample() == false ) )
                         continue;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentEngineNameRole", "[%#] 첨부 '%#'(역할 '%#'): 프레임이 %# 첨부를 이름으로 찾는다 - 이름 '%#' 과 _role=\"%#\" 을 함께 적는다",
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentEngineNameRole", "[%#] 첨부 '%#'(역할 '%#'): 프레임이 %# 첨부를 이름으로 찾는다 - 이름 '%#' 과 _role=\"%#\" 을 함께 적는다(멀티샘플 첨부는 다른 이름을 쓴다)",
                                      sourcePath, attachment._name, attachment._role, pRoleName, pRoleName, pRoleName );
                     return 1;
                 }
@@ -476,6 +478,16 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only powers of two up to %# are accepted", sourcePath,
                                          attachment._name, attachment._resolutionDivisor, kMaxResolutionDivisor );
+                        ++issueCount;
+                    }
+                    // 기록은 셰이더가 읽는 복사본이고 그림자 맵은 셰이더가 읽는다 — 멀티샘플은 읽을 수 없다.
+                    const bool bKnownCount = attachment._sampleCount == 1 || attachment._sampleCount == kMultisampleCount;
+                    const bool bMustBeRead = attachment.hasHistory() || attachment.isShadowAtlas();
+                    const bool bUnreadable = attachment.isMultisample() && bMustBeRead;
+                    if ( bKnownCount == false || bUnreadable )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentSampleCountInvalid", "[%#] 첨부 '%#': _sampleCount %# - 1 아니면 %# 이고, 기록(_history) 첨부와 그림자 맵은 1 이어야 한다", sourcePath,
+                                         attachment._name, attachment._sampleCount, kMultisampleCount );
                         ++issueCount;
                     }
                 }
@@ -577,12 +589,13 @@ namespace sw
                 }
             }
 
-            /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
+            /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 복사만 하는 패스 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
             static bool canShareRenderPass( const RenderGraphPassDesc& pass )
             {
-                const RenderPassKindInfo& info         = RenderPassKindInfo::find( pass._type );
-                const bool                bComputePass = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
-                if ( info.isViewPass() == false || bComputePass )
+                const RenderPassKindInfo& info          = RenderPassKindInfo::find( pass._type );
+                const bool                bComputePass  = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
+                const bool                bDrawsNothing = bComputePass || pass._type == RenderPassKind::SceneColorCopy;
+                if ( info.isViewPass() == false || bDrawsNothing )
                     return false;
                 return VectorUtil::allOf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return output._historyResource.empty(); } );
@@ -695,9 +708,11 @@ namespace sw
                 {
                     attachment._bRenderPassLocal = SW_FALSE;
                     const hashed_string& name    = attachment._name;
-                    const bool           bKept   = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
-                                                   isEngineExtractedRole( attachment._resolvedRole ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
-                                                   RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
+                    // 엔진은 멀티샘플 첨부를 읽지 않는다(이름도 다르다, 1-1) — 멀티샘플 깊이는 마지막 장면 패스 뒤에 버린다.
+                    const bool bExtracted = attachment.isMultisample() == false && isEngineExtractedRole( attachment._resolvedRole );
+                    const bool bKept      = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
+                                            bExtracted || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
+                                            RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
                     if ( bKept )
                         continue;
                     listOpener.clear();
@@ -1608,7 +1623,7 @@ namespace sw
             }
 
             /**
-             * @brief 3-0 · 3-0b) 한 패스의 출력(컬러 · 깊이)은 크기와 해상도 공간이 같아야 하고, 원본(SourceColor)을 읽는 패스는 원본과 같은 공간에 쓴다.
+             * @brief 3-0 · 3-0b) 한 패스의 출력(컬러 · 깊이)은 크기 · 샘플 수 · 해상도 공간이 같아야 하고, 원본(SourceColor)을 읽는 패스는 원본과 같은 공간에 쓴다.
              * @details 렌더 패스의 타깃은 한 크기다 — 나눗수가 다르면 D3D 는 렌더 패스를 거부하고 Vulkan 은 프레임버퍼를 못 만든다.
              *          해상도 공간(렌더 · 출력 — `RenderPassAttachment::_resolutionSpace`)을 렌더 → 출력으로 넘기는 것은 시간 누적의 기준 패스(`_bTemporalJitter` — TAA)만이다. 지터한 표본을 모아야 출력 픽셀을 채운다
              *          (언리얼 TAAU · TSR 이 1 차 · 2 차 화면 배율의 경계인 것과 같다). 그 밖의 패스가 공간을 넘기면 UV 로 늘린 그림이 TAAU 의 몫을 대신해 조용히 흐려진다. 깊이 · 속도 같은 원본 아닌 입력은 공간이 달라도 된다(UV 로 읽는다).
@@ -1633,6 +1648,12 @@ namespace sw
                                              sourcePath, pass._name, pFirst->_name, pFirst->_resolutionDivisor, attachment._name, attachment._resolutionDivisor );
                             ++issueCount;
                         }
+                        if ( attachment._sampleCount != pFirst->_sampleCount )
+                        {
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsSampleCount", "[%#] 패스 '%#': 여는 첨부 '%#'(샘플 %#)와 '%#'(샘플 %#)의 샘플 수가 다르다 - 한 패스의 색 · 깊이는 샘플 수가 같아야 한다",
+                                             sourcePath, pass._name, pFirst->_name, pFirst->_sampleCount, attachment._name, attachment._sampleCount );
+                            ++issueCount;
+                        }
                         if ( attachment._resolutionSpace != pFirst->_resolutionSpace )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsResolutionSpace", "[%#] pass '%#': outputs '%#' (%#) and '%#' (%#) are in different resolution spaces - all outputs of one pass share one space",
@@ -1655,6 +1676,55 @@ namespace sw
                                          sourcePath, pass._name, getEnumName( pass._type ), pSource->_name, getEnumName( pSource->_resolutionSpace ), pFirst->_name, getEnumName( pFirst->_resolutionSpace ) );
                         ++issueCount;
                     }
+                }
+                return issueCount;
+            }
+
+            /**
+             * @brief 3-0c) 멀티샘플 첨부는 그 첨부를 여는 패스와 푸는 패스(`SceneColorCopy` 의 원본)만 쓴다. 푸는 출력은 단일 샘플이고 원본과 형식이 같다.
+             * @details 셰이더 쪽에 샘플을 읽는 텍스처 형식(Texture2DMS)이 없어 그 밖의 입력은 걸 뷰가 없다. 리졸브 명령은 형식을 바꾸지 못한다(`RHICheckedTextureBlit`). 여기서 막지 않으면
+             *          프레임마다 RHI 거절 로그만 남고 화면이 빈다.
+             */
+            static uint32 validateMultisampleUses( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                for ( const RenderPassAttachment& attachment : desc._listAttachment )
+                {
+                    const bool bUnordered = RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, true ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, false );
+                    if ( attachment.isMultisample() == false || bUnordered == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentMultisampleUnordered", "[%#] 첨부 '%#': 컴퓨트가 RW 로 쓰거나 읽는 첨부는 멀티샘플일 수 없다", sourcePath, attachment._name );
+                    ++issueCount;
+                }
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    const RenderPassAttachment* pResolveSource = nullptr;
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    {
+                        const RenderPassAttachment* pInput       = desc.findAttachment( input._attachment );
+                        const bool                  bMultisample = pInput != nullptr && pInput->isMultisample();
+                        if ( bMultisample == false || pass.usesAttachmentAsTarget( input._attachment ) )
+                            continue;
+                        if ( pass._type == RenderPassKind::SceneColorCopy && input._role == EngineTextureRole::SourceColor )
+                        {
+                            pResolveSource = pInput;
+                            continue;
+                        }
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassReadsMultisample", "[%#] 패스 '%#'(%#): 입력 '%#' 는 멀티샘플 첨부라 셰이더가 읽을 수 없다 - SceneColorCopy 패스로 단일 샘플 첨부에 푼 뒤 그것을 읽는다",
+                                         sourcePath, pass._name, getEnumName( pass._type ), input._attachment );
+                        ++issueCount;
+                    }
+                    if ( pass._type != RenderPassKind::SceneColorCopy )
+                        continue;
+                    forEachOpenedAttachment( desc, pass, [&]( const RenderPassAttachment& output )
+                    {
+                        const bool bFormatDiffers = pResolveSource != nullptr && pResolveSource->_format != output._format;
+                        if ( output.isMultisample() == false && bFormatDiffers == false )
+                            return;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassResolveTarget", "[%#] 패스 '%#': 출력 '%#'(%#, 샘플 %#)에 복사할 수 없다 - 출력은 단일 샘플이고, 멀티샘플을 풀 때는 원본과 형식이 같아야 한다",
+                                         sourcePath, pass._name, output._name, getEnumName( output._format ), output._sampleCount );
+                        ++issueCount;
+                    } );
                 }
                 return issueCount;
             }
@@ -2309,6 +2379,7 @@ namespace sw
         issueCount += Internal::validateModuleShaderList( _desc, sourcePath );
         issueCount += Internal::validateColorOutputLimit( _desc, sourcePath );
         issueCount += Internal::validateOutputShapes( _desc, sourcePath );
+        issueCount += Internal::validateMultisampleUses( _desc, sourcePath );
         issueCount += Internal::validateGeometryColorOutputs( _desc, sourcePath );
         issueCount += Internal::validateVelocityOutputs( _desc, sourcePath );
         issueCount += Internal::validateInputContracts( _desc, sourcePath );

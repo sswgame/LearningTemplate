@@ -204,8 +204,8 @@ namespace sw
     void OpenGLRHIDevice::attachTextureToFramebuffer( uint32 attachment, const OpenGLTextureRecord& record, uint32 slice, uint32 mip )
     {
         // 레벨이 곧 밉이다 — 다운샘플 체인이 밉 하나에 그린다(R-10).
-        if ( record._target == GL_TEXTURE_2D )
-            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, record._texture, static_cast<GLint>( mip ) );
+        if ( record._target == GL_TEXTURE_2D || record._target == GL_TEXTURE_2D_MULTISAMPLE )
+            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, record._target, record._texture, static_cast<GLint>( mip ) );
         else
             glFramebufferTextureLayer( GL_FRAMEBUFFER, attachment, record._texture, static_cast<GLint>( mip ), static_cast<GLint>( slice ) ); // 큐브는 층 = 면
     }

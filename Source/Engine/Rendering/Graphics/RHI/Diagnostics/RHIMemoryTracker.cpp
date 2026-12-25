@@ -131,7 +131,7 @@ namespace sw
                 return kRHIMemoryUnknownBytes; // 블록 표가 없는 형식 · 32 비트를 넘는 밉
             sliceBytes += span._sizeBytes;
         }
-        return sliceBytes * sliceCount;
+        return sliceBytes * sliceCount * desc._sampleCount;
     }
 
     RHIMemoryTracker::RHIMemoryTracker()

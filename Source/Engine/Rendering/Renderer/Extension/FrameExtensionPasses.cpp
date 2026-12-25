@@ -209,7 +209,7 @@ namespace sw
         const bool                          bSameAttachment = _listCheckedAttachment.size() == desc._listAttachment.size() &&
                                                               std::equal( _listCheckedAttachment.begin(), _listCheckedAttachment.end(), desc._listAttachment.begin(),
                                                                           []( const RenderPassAttachment& a, const RenderPassAttachment& b )
-        { return a._name == b._name && a._format == b._format; } );
+        { return a._name == b._name && a._format == b._format && a._sampleCount == b._sampleCount; } );
         const bool                          bSameShader     = _listCheckedShader == desc._listExtensionShader;
         const vector<ExtensionTextureDesc>& listTexture     = _pDeclaration->getTextures();
         const bool                          bSameTexture    = FrameExtensionPassesInternal::isSameTextureNames( _listCheckedTexture, listTexture );
@@ -280,6 +280,20 @@ namespace sw
         if ( params._listWrite.empty() )
         {
             check._pFailure = "pass writes nothing (it needs a color target)";
+            return check;
+        }
+        // 프로그램 PSO 는 단일 샘플이고(`ExtensionProgramDesc::makePSODesc`) 멀티샘플 첨부는 셰이더가 읽지 못한다.
+        const auto isMultisample = [this]( const hashed_string& name )
+        {
+            const RenderPassAttachment* const pAttachment = _pipeline.getDesc().findAttachment( name );
+            return pAttachment != nullptr && pAttachment->isMultisample();
+        };
+        const bool bReadsMultisample  = ContainerUtil::containsIf( params._listRead, [&isMultisample]( const ExtensionPassRead& read )
+        { return isMultisample( read._attachment ); } );
+        const bool bMultisampleTarget = ContainerUtil::containsIf( params._listWrite, isMultisample ) || isMultisample( params._depthAttachment );
+        if ( bReadsMultisample || bMultisampleTarget )
+        {
+            check._pFailure = "모듈 패스는 멀티샘플 첨부를 읽거나 쓸 수 없다(푼 단일 샘플 첨부를 쓴다)";
             return check;
         }
         for ( size_t readIndex = 0; readIndex < params._listRead.size(); ++readIndex )

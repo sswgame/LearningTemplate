@@ -36,7 +36,7 @@ namespace sw
 
     RHIAttachmentOps RenderPassAttachment::getOps() const
     {
-        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp };
+        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp, static_cast<uint8>( _sampleCount ) };
     }
 
     RenderGraphPassDesc::RenderGraphPassDesc()

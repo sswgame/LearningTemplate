@@ -14,6 +14,8 @@ namespace sw
      *          RGBA8 ↔ BGRA8 UNORM 쌍이다(Vulkan 스왑체인은 BGRA 가 흔하고 캡처는 계약 형식 RGBA8 이다). 복사는 밉 0 · 면 0 이다.
      *          채널 순서 바꾸기는 형식 변환을 하는 길만 한다(Vulkan `vkCmdBlitImage` — 두 형식의 BLIT_SRC · BLIT_DST 기능이 있을 때, GL `glBlitFramebuffer`). 복사 API 가 같은
      *          형식군만 받는 백엔드(D3D `CopyResource` 류 · WebGPU `copyTextureToTexture`)는 능력이 거짓이라 캡처가 백버퍼 형식으로 만들어진다(`findCopyableFormat`).
+     *          원본이 멀티샘플이면 리졸브다(`isResolve`). 샘플을 평균 내 단일 샘플 대상에 쓴다. 리졸브 API 가 형식 변환을 하지 않으므로(D3D · Vulkan · WebGPU 모두 두 형식이 같아야 한다)
+     *          형식이 정확히 같아야 하고, 멀티샘플 대상으로는 옮기지 않는다.
      *          크기가 같아 필터가 결과를 바꾸지 않으므로 필터를 쓰는 백엔드(Vulkan `vkCmdBlitImage` · GL `glBlitFramebuffer`)는 NEAREST 를 쓴다. 정수 형식은 LINEAR 를
      *          받지 않는다(GL `GL_INVALID_OPERATION` · Vulkan VUID-vkCmdBlitImage-filter-02001, 정수 형식에는 선형 필터 기능이 없다).
      *          원본이 렌더 타깃이어야 하는 것은 GL 이 원본을 FBO 로 읽기 때문이다. 언리얼 `RHICopyTexture` · Godot `texture_copy` 도 같은 형식만 받는다.
@@ -45,7 +47,9 @@ namespace sw
 
         bool isEmpty() const { return _source == nullptr; }
         /** @brief 원본과 대상의 채널 순서가 다르다(RGBA8 ↔ BGRA8) — 백엔드는 형식 변환을 하는 길로 옮긴다. */
-        bool             isChannelSwizzle() const { return _bChannelSwizzle != SW_FALSE; }
+        bool isChannelSwizzle() const { return _bChannelSwizzle != SW_FALSE; }
+        /** @brief 원본이 멀티샘플이라 샘플을 평균 내 대상에 푼다 — 백엔드는 리졸브 명령으로 옮긴다(GL 은 같은 `glBlitFramebuffer` 가 푼다). */
+        bool             isResolve() const { return _bResolve != SW_FALSE; }
         RHITextureHandle getSource() const { return _source; }
         RHITextureHandle getDestination() const { return _destination; }
         RHIFormat        getFormat() const { return _format; }
@@ -62,5 +66,6 @@ namespace sw
         uint32           _width{ 0 };
         uint32           _height{ 0 };
         uint8            _bChannelSwizzle{ SW_FALSE };
+        uint8            _bResolve{ SW_FALSE };
     };
 } // namespace sw

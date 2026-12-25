@@ -275,6 +275,7 @@ namespace sw
 
         // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
         // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다. 창을 읽어 보던 GPU 테스트(옛 RenderPassGPUTest.PresentedBackBufferMatchesTheCapture)는 3f70e665f3 에서 지워져 지금은 없다.
+        // 원본이 멀티샘플이면 같은 호출이 샘플을 평균 낸다(리졸브 — 두 사각형의 크기가 같아야 한다, https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBlitFramebuffer.xhtml).
         // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
         const GLint                width  = static_cast<GLint>( blit.getWidth() );
         const GLint                height = static_cast<GLint>( blit.getHeight() );

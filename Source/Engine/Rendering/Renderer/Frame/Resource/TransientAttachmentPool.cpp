@@ -40,12 +40,13 @@ namespace sw
         desc._format             = format;
         desc._bIsRenderTarget    = bDepth ? SW_FALSE : SW_TRUE;
         desc._bIsDepthStencil    = bDepth ? SW_TRUE : SW_FALSE;
-        desc._bIsShaderResource  = SW_TRUE;
+        desc._bIsShaderResource  = ops._sampleCount == 1 ? SW_TRUE : SW_FALSE; // 멀티샘플은 단일 샘플 첨부에 푼 뒤 읽는다
         desc._bIsUnorderedAccess = bUnorderedAccess ? SW_TRUE : SW_FALSE;
         desc._bIsTransient       = SW_TRUE;
         desc._clearDepth         = ops._clearDepth;
         desc._clearStencil       = ops._clearStencil;
         desc._clearColor         = ops._clearColor;
+        desc._sampleCount        = ops._sampleCount;
         return desc;
     }
 
@@ -136,7 +137,7 @@ namespace sw
             return nullptr;
         }
         pDevice->setTextureDebugName( handle, name.c_str() ); // 캡처 · DRED 가 파이프라인 XML 의 첨부 이름으로 보인다
-        const RHITextureSRVIndex      srv = pDevice->registerBindlessTexture( handle );
+        const RHITextureSRVIndex      srv = desc._bIsShaderResource != SW_FALSE ? pDevice->registerBindlessTexture( handle ) : kInvalidDescriptorIndex;
         const RHIUnorderedAccessIndex uav = bUnorderedAccess ? pDevice->registerBindlessTextureUAV( handle ) : kInvalidDescriptorIndex;
         SW_PROFILE_COUNT( "RT.Frame.transientAllocations", 1 ); // 새 첨부를 만들었다 — 풀이 재사용하지 못한 횟수
         return &_mapAttachment.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } ).first->second;
@@ -169,7 +170,7 @@ namespace sw
         _mapAttachment.emplace( name, attachment );
         // 메모리 없는 첨부가 아낀 바이트(같은 서술의 보통 텍스처 크기) — 타일 GPU 의 대역폭 · 메모리 절감 지표다
         RHITextureDesc committed     = desc;
-        committed._bIsShaderResource = SW_TRUE;
+        committed._bIsShaderResource = ops._sampleCount == 1 ? SW_TRUE : SW_FALSE;
         committed._bIsMemoryless     = SW_FALSE;
         SW_PROFILE_COUNT( "RT.Frame.memorylessBytes", device.getTextureAllocationInfo( committed )._sizeBytes );
         return true;

@@ -86,6 +86,29 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, UnsupportedShapeIsRejected )
 }
 
 /**
+ * @brief [RHICheckedTextureBlitTest] 멀티샘플 원본은 형식이 정확히 같은 단일 샘플 대상에만 풀고(리졸브), 멀티샘플 대상은 거절한다
+ * @details 변이: 대상 샘플 수 검사를 지우면 멀티샘플 대상이, 리졸브에서 채널 바꾸기를 막지 않으면 마지막 단언이 진다(GL 만 되고 Vulkan 은 vkCmdResolveImage 규칙을 어긴다).
+ */
+SW_TEST_CASE( RHICheckedTextureBlitTest, MultisampleSourceResolvesIntoASingleSampleTarget )
+{
+    SW_EXPECT_LOG( "RHI.BlitNotAllowed" );
+    const RHITextureInfo target      = makeTarget( RHIFormat::R8G8B8A8_UNORM, 64, 32 );
+    RHITextureInfo       multisample = target;
+    multisample._sampleCount         = kMultisampleCount;
+    multisample._bShaderResource     = SW_FALSE;
+
+    const RHICheckedTextureBlit resolveBlit = RHICheckedTextureBlit::check( kSource, &multisample, kTarget, &target, false, "test" );
+    SW_REQUIRE_FALSE( resolveBlit.isEmpty() );
+    SW_EXPECT_TRUE( resolveBlit.isResolve() );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &target, kRHIBackBufferTexture, &target, false, "test" ).isResolve() );
+
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &target, kTarget, &multisample, false, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &multisample, kTarget, &multisample, false, "test" ).isEmpty() );
+    const RHITextureInfo otherOrder = makeTarget( RHIFormat::B8G8R8A8_UNORM, 64, 32 );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &multisample, kTarget, &otherOrder, true, "test" ).isEmpty() );
+}
+
+/**
  * @brief [RHICheckedTextureBlitTest] 공용 입구(`IRHICommandContext::blitTexture`)는 백버퍼와 모양이 다른 텍스처의 블릿을 백엔드에 넘기지 않는다
  * @details 가짜 팩토리의 텍스처는 64x64 RGBA8 이다. 변이: 입구가 검사를 건너뛰면 백엔드 블릿 수가 2 가 된다.
  */

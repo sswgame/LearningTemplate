@@ -305,7 +305,7 @@ namespace sw
             uint32              _mipLevels{ 1 };
             RHIFormat           _format = RHIFormat::R8G8B8A8_UNORM;
             uint32              _internalFormat{ 0 }; ///< GL 내부 포맷. glBindImageTexture 가 쓴다.
-            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
+            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_MULTISAMPLE, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
             uint32              _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
             RHITextureDimension _dimension{ RHITextureDimension::Texture2D };
             RHITextureInfo      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다

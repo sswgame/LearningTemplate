@@ -401,8 +401,9 @@ namespace sw
                     .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective, Role::FogVolume } ) )
                     .blend( RenderPassBlend::Premultiplied )
                     .flags(Flag::kDrawsDeclaredColor ),
+                // 멀티샘플을 푸는 패스와 굴절이 읽을 사본을 뜨는 패스가 한 파이프라인에 함께 있을 수 있다. PSO · 종류 상태가 없어 서술만으로 돈다.
                 Row( RenderPassKind::SceneColorCopy )
-                    .scope( Scope::View )
+                    .scope( Scope::RepeatableView )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags(Flag::kDrawsDeclaredColor | Flag::kCullWhenUnconsumed ),
                 // 꺼지는 조건이 없다 — 반투명이 읽는 입력이라 늘 돈다.

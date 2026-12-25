@@ -307,9 +307,24 @@ namespace sw
                 SW_LOG_ERROR_ID( "FramePSOManager.PassNoRenderTarget", "Pass %# has no render target format (no fixed format, and no color output declaration with a known format) - no PSO is created", passType );
                 return false;
             }
+            desc._sampleCount = pRTVFormatOverride != nullptr ? 1u : findTargetSampleCount( pTargetDesc );
             // 픽셀 스테이지는 스테이지 목록이 컬러 RT 수로 정했다 — 여기서 센 RT 수와 같은 답이어야 이 desc 를 물려받는 머티리얼 변형(createMaterialPSOVariant)도 쿠커가 구운 조합이다.
             SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._numRenderTargets == 0 && info.writesPixelDepth() == false ) );
             return true;
+        }
+
+        /** @brief 패스가 여는 첨부의 샘플 수입니다. 한 패스의 첨부는 모두 같으므로(로드 검증) 처음 찾은 선언이 답한다. 선언한 첨부가 없으면(스왑체인 · 고정 포맷) 1 입니다. */
+        uint32 findTargetSampleCount( const RenderGraphPassDesc* pPassDesc ) const
+        {
+            if ( pPassDesc == nullptr )
+                return 1;
+            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( pPassDesc->_depthAttachment );
+            for ( const hashed_string& output : pPassDesc->_listOutput )
+            {
+                if ( pAttachment == nullptr )
+                    pAttachment = _pipeline.getDesc().findAttachment( output );
+            }
+            return pAttachment != nullptr ? pAttachment->_sampleCount : 1u;
         }
 
         bool fillPassRenderTargetFormats( RHIPipelineStateDesc& desc, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormats,

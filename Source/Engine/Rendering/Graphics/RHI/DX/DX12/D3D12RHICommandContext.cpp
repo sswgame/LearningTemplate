@@ -545,7 +545,7 @@ namespace sw
         flushBarrierScratch();
     }
 
-    // 길이 유지(긴 함수 정리 기준): 같은 포맷 복사와 셰이더 블릿의 상태 전이 순서가 곧 의미라 나누지 않는다.
+    // 길이 유지(긴 함수 정리 기준): 같은 포맷 복사 · 리졸브의 상태 전이 순서가 곧 의미라 나누지 않는다.
     void D3D12RHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
         const RHITextureHandle source           = blit.getSource();
@@ -559,21 +559,31 @@ namespace sw
 
         // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10).
         _pDevice->reportBarrierDuringRecording( "blitTexture" );
-        const D3D12_RESOURCE_STATES backStateBefore = _pDevice->_swapChain.getState();
+        const D3D12_RESOURCE_STATES backStateBefore  = _pDevice->_swapChain.getState();
+        const D3D12_RESOURCE_STATES sourceState      = blit.isResolve() ? D3D12_RESOURCE_STATE_RESOLVE_SOURCE : D3D12_RESOURCE_STATE_COPY_SOURCE;
+        const D3D12_RESOURCE_STATES destinationState = blit.isResolve() ? D3D12_RESOURCE_STATE_RESOLVE_DEST : D3D12_RESOURCE_STATE_COPY_DEST;
         if ( bSourceBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_SOURCE );
+            _pDevice->_swapChain.transitionTo( commandListForRecord(), sourceState );
         else
-            transitionTexture( source, D3D12_RESOURCE_STATE_COPY_SOURCE );
+            transitionTexture( source, sourceState );
         if ( bDestinationBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_DEST );
+            _pDevice->_swapChain.transitionTo( commandListForRecord(), destinationState );
         else
-            transitionTexture( destination, D3D12_RESOURCE_STATE_COPY_DEST );
+            transitionTexture( destination, destinationState );
 
-        // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
-        // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
-        const D3D12_TEXTURE_COPY_LOCATION sourceLocation      = D3D12RHIResourcePreset::makeSubresourceLocation( pSourceResource, 0 );
-        const D3D12_TEXTURE_COPY_LOCATION destinationLocation = D3D12RHIResourcePreset::makeSubresourceLocation( pDestination, 0 );
-        commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &sourceLocation, nullptr );
+        if ( blit.isResolve() )
+        {
+            // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resolvesubresource
+            commandListForRecord()->ResolveSubresource( pDestination, 0, pSourceResource, 0, DXGIFormatRow::toNative( blit.getFormat() ) );
+        }
+        else
+        {
+            // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
+            // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
+            const D3D12_TEXTURE_COPY_LOCATION sourceLocation      = D3D12RHIResourcePreset::makeSubresourceLocation( pSourceResource, 0 );
+            const D3D12_TEXTURE_COPY_LOCATION destinationLocation = D3D12RHIResourcePreset::makeSubresourceLocation( pDestination, 0 );
+            commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &sourceLocation, nullptr );
+        }
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
         if ( bSourceBack )

@@ -124,6 +124,7 @@ namespace sw
          * @brief 장면 색 사본입니다. 원본 색(`SourceColor`)을 선언한 컬러 출력(`SceneColorCopy` 역할)으로 그대로 복사합니다 — 셰이더 · PSO 가 없습니다(`FrameRecorder::executeSceneColorCopyPass`).
          *        반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다. 반투명 패스가 이 출력을 같은 역할의 입력으로 선언하면 물의 굴절이 읽습니다(`g_SceneColorCopyIndex`).
          *        하늘 뒤 · 반투명 앞에 둡니다(언리얼의 Scene Color 사본 · 유니티 URP 의 Opaque Texture 와 같은 자리).
+         *        원본이 멀티샘플 첨부(`RenderPassAttachment::_sampleCount`)면 같은 복사가 샘플을 평균 내 단일 샘플 출력에 풉니다(리졸브). 멀티샘플을 읽는 길은 이 패스뿐이라 한 파이프라인에 여럿 둘 수 있습니다.
          */
         SceneColorCopy,
         /**
@@ -609,6 +610,14 @@ namespace sw
         uint32 _height{ 0 };
 
         /**
+         * @brief 텍셀 하나의 샘플 수입니다(기본 1). `kMultisampleCount`(4)를 적으면 멀티샘플 첨부(MSAA)다. 한 패스가 여는 첨부는 샘플 수가 모두 같아야 하고 PSO 도 이 값을 따른다.
+         * @details 셰이더는 멀티샘플 첨부를 읽지 못한다. `RenderPassKind::SceneColorCopy` 패스로 단일 샘플 첨부에 푼 뒤 읽는다. 기록 · 그림자 맵 · RW 로 쓰는 첨부에는 적을 수 없다(검증).
+         *          언리얼 포워드 셰이딩의 `r.MSAACount` · 유니티 URP 의 Anti Aliasing(MSAA) 자리다.
+         */
+        PROPERTY()
+        uint32 _sampleCount{ 1 };
+
+        /**
          * @brief 프레임을 넘어 지난 프레임 내용의 복사본(기록)을 뷰마다 두고, 패스가 그 기록을 섞는 방식을 고른다(언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리). None(기본)이면 기록이 없다.
          *        시간 누적 패스(TAA · VolumetricClouds)의 출력은 None 이 아니어야 한다(검증).
          * @details 기록은 출력과 같은 크기 · 형식의 텍스처 하나를 더 잡는다. 메모리 예산에 든다는 것을 데이터가 말한다. 이 첨부를 쓰는 패스는 하나이고(검증) 그 패스가 끝에 출력을 기록으로 복사한다.
@@ -651,6 +660,8 @@ namespace sw
         [[nodiscard]] bool hasHistory() const { return _history != RenderHistoryBlend::None; }
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
+        /** @brief 멀티샘플 첨부(`_sampleCount` 가 1 보다 큼)면 true 입니다. 셰이더 읽기 · 기록 · 나눠 쓰기를 받지 않는다. */
+        [[nodiscard]] bool isMultisample() const { return _sampleCount > 1; }
         /** @brief 그림자 아틀라스(방향광 · 점광 스폿 — 깊이와 모멘트 맵)면 true 입니다. 크기는 화면이 아니라 그림자 맵 해상도 설정이 정한다. */
         [[nodiscard]] bool isShadowAtlas() const { return _resolvedRole == EngineTextureRole::ShadowMap || _resolvedRole == EngineTextureRole::LocalShadowMap; }
         /**

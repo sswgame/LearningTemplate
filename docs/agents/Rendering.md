@@ -15,7 +15,7 @@
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다.
-- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
+- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 장면 색 사본 · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
 - 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`(패스가 `FrameRecorder::declarePassHistoryWeight` 로 비율을 적고 정착 조건 `RenderHistoryConvergence` 가 기다린다), 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 첨부는 모두 `_role`(필수, `EngineTextureRole` 이름)을 적는다. 가공 중간 색은 `SourceColor`, 그림자는 `ShadowMap` · `LocalShadowMap` 이고, 엔진은 역할을 이름 · 포맷으로 짐작하지 않는다. 프레임이 이름으로 찾는 장면 깊이 · G버퍼 알베도만 이름이 역할 이름과 같아야 한다(로드 검사).
 - 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
@@ -45,6 +45,12 @@
 
 - 켜는 것은 파생 파이프라인(`forward_order_independent_pipeline.xml` · `deferred_pipeline_order_independent.xml`)이고, 들어가는 것은 `_alwaysDefines` 에 `MATERIAL_ORDER_INDEPENDENT` 를 적은 반투명 머티리얼이다. 다른 파이프라인에서는 정렬 반투명으로 그린다.
 - `WeightedTransparent` 패스를 두면 `Transparent` 에 `_excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT"` 를 적는다(로드 검증). 합성 `Fullscreen` 패스는 바로 뒤, 정렬 반투명 앞이다. 굴절 · 왜곡 · 블렌드를 덮는 머티리얼 · 입자는 정렬 반투명에 둔다.
+
+### 멀티샘플(MSAA)
+
+- 켜는 것은 파생 파이프라인 `forward_multisample_pipeline.xml`(포워드, 4x)이다. TAA · 모션 블러 · 2 단계 가림의 뒤 단계가 없다. 디퍼드에는 두지 않는다(G버퍼를 샘플마다 조명해야 한다).
+- 첨부에 `_sampleCount="4"`(1 아니면 4)를 적는다. 한 패스의 색 · 깊이는 샘플 수가 같다. 셰이더는 멀티샘플을 읽지 못하니 `SceneColorCopy` 패스로 형식이 같은 단일 샘플 첨부에 푼 뒤 읽는다(로드 검증).
+- 멀티샘플 깊이의 이름은 `SceneDepth` 가 아니다(역할은 같다). 깊이 프리패스는 단일 샘플 `SceneDepth` 를 써서 AO · 데칼 · 접촉 그림자 · 반투명이 읽게 한다.
 
 ### 그림자 필터
 

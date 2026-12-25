@@ -293,13 +293,19 @@ namespace sw
 
         /**
          * @brief 타깃 @p texture 를 컬러(@p bDepth 면 깊이)로 걸 수 없는 까닭입니다. 걸 수 있으면 nullptr 입니다.
+         * @param inoutSampleCount 앞서 본 타깃의 샘플 수입니다(0 이면 아직 없다). 이 타깃의 샘플 수로 바뀐다.
          * @details 서술이 없는 핸들(백버퍼 · 놓은 핸들)은 여기서 판정하지 않고 백엔드 답(NoBackBuffer · Failed)에 맡긴다.
          */
-        const utf8* findTargetProblem( const IRHIDevice& device, RHITextureHandle texture, bool bDepth )
+        const utf8* findTargetProblem( const IRHIDevice& device, RHITextureHandle texture, bool bDepth, uint32& inoutSampleCount )
         {
             RHITextureInfo info{};
             if ( device.describeTexture( texture, info ) == false )
                 return nullptr;
+            // 한 패스의 첨부는 샘플 수가 모두 같아야 한다(다섯 백엔드 공통). GL 은 어긋나면 FBO 가 불완전해지고 D3D11 은 타깃을 걸지 않은 채 그린다.
+            const uint32 passSampleCount = inoutSampleCount;
+            inoutSampleCount             = info._sampleCount;
+            if ( passSampleCount != 0 && passSampleCount != info._sampleCount )
+                return "has a different sample count than the other targets";
             if ( bDepth && info._bDepthStencil == SW_FALSE )
                 return "was not created as a depth-stencil target";
             if ( bDepth == false && info._bRenderTarget == SW_FALSE )
@@ -315,18 +321,19 @@ namespace sw
          */
         const utf8* findUnusableTarget( const IRHIDevice& device, const RHIRenderPassInfo& beginInfo, RHITextureHandle& outTexture )
         {
+            uint32 sampleCount = 0;
             for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
             {
                 outTexture                = beginInfo._arrColorTarget[colorIndex];
                 const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
-                                                                                                      : findTargetProblem( device, outTexture, false );
+                                                                                                      : findTargetProblem( device, outTexture, false, sampleCount );
                 if ( pReason != nullptr )
                     return pReason;
             }
             if ( beginInfo._depthTarget == nullptr )
                 return nullptr;
             outTexture = beginInfo._depthTarget;
-            return findTargetProblem( device, beginInfo._depthTarget, true );
+            return findTargetProblem( device, beginInfo._depthTarget, true, sampleCount );
         }
     } // namespace
 

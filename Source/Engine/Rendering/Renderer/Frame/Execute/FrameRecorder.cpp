@@ -150,6 +150,19 @@ namespace sw
                 return &listDeclaredColor[orderIndex]._attachment;
             }
 
+            /** @brief 어느 패스가 멀티샘플 첨부를 @p name 에 풀면(리졸브) true 입니다. */
+            static bool isResolveTarget( const RenderPipelineDesc& desc, const hashed_string& name )
+            {
+                return ContainerUtil::containsIf( desc._listPass, [&desc, &name]( const RenderGraphPassDesc& pass )
+                {
+                    if ( pass._type != RenderPassKind::SceneColorCopy || VectorUtil::contains( pass._listOutput, name ) == false )
+                        return false;
+                    const RenderGraphPassDesc::ResolvedAttachment* const pInput  = pass.findInputByRole( EngineTextureRole::SourceColor );
+                    const RenderPassAttachment* const                    pSource = pInput != nullptr ? desc.findAttachment( pInput->_attachment ) : nullptr;
+                    return pSource != nullptr && pSource->isMultisample();
+                } );
+            }
+
             /** @brief 아틀라스의 정사각 칸 하나를 덮는 뷰포트다(그림자 타일 · 쿠키 칸). */
             static RHIViewport makeCellViewport( uint32 x, uint32 y, uint32 size )
             {
@@ -918,7 +931,7 @@ namespace sw
         const TransientAttachmentPool::Attachment* pTarget = nullptr;
         if ( tryGetVisualizedTarget( attachment, name, pTarget ) == false )
             return;
-        if ( pTarget->_texture != nullptr && pTarget->_bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
+        if ( pTarget->_texture != nullptr && pTarget->isShaderReadable() ) // 메모리 없는 첨부 · 멀티샘플 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
             cmd.transitionTextureToShaderRead( pTarget->_texture );
     }
 
@@ -952,6 +965,11 @@ namespace sw
         {
             // 언리얼 VisualizeTexture 도 메모리 없는 텍스처는 보여 주지 못한다 — 타일 메모리에만 있다.
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
+            return;
+        }
+        if ( target.isShaderReadable() == false )
+        {
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMultisample", "gpu.show: 첨부 '%#' 는 멀티샘플이라 셰이더가 읽을 수 없다 - 보통 출력을 보인다(푼 첨부를 고른다)", attachment.c_str() );
             return;
         }
         registerPassTexture( context, EngineTextureRole::SourceColor, name );
@@ -1129,10 +1147,11 @@ namespace sw
         {
             const RenderPassAttachment& attachment = listAttachment[attachmentIndex];
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다), 그림자 아틀라스(모멘트 맵은 색 형식이다), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
-            // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
+            // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다. 멀티샘플 첨부는 SRV 가 없어 셰이더가 읽는 짝과 나눌 수 없다.
             const bool bDepth       = RHIFormatInfo::isDepth( attachment._format );
             const bool bMemoryless  = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
-            const bool bOwnsTexture = bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent();
+            const bool bTargetOnly  = bMemoryless || attachment.isMultisample();
+            const bool bOwnsTexture = bDepth || bTargetOnly || attachment.getOps().usesPreviousFrameContent();
             const bool bOwnSize     = attachment.isFixedSize() || attachment.isShadowAtlas();
             if ( bOwnsTexture || bOwnSize )
                 continue; // 크기를 따로 정한 첨부는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
@@ -1156,8 +1175,11 @@ namespace sw
                                           .add( attachment.getOps()._clearColor )
                                           .finish();
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
-            const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && bUnordered == false ? 1 : 0;
-            mapCandidateIndex[name] = listCandidate.size();
+            // 멀티샘플을 푼 첨부도 뺀다. 첫 쓰기가 리졸브인데, D3D12 가 놓인 렌더 타깃의 초기화로 받는 것은 지우기 · 버리기 · 복사뿐이다
+            // (https://learn.microsoft.com/windows/win32/api/d3d12/nf-d3d12-id3d12device-createplacedresource).
+            const bool  bFirstWriteClears = attachment._loadOp == RHIRenderPassLoadOp::Clear && FrameRecorderInternal::isResolveTarget( _pipelineResource.getDesc(), name ) == false;
+            const uint8 bPlaceable        = bFirstWriteClears && bUnordered == false ? 1 : 0;
+            mapCandidateIndex[name]       = listCandidate.size();
             listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
         }
 
@@ -3784,11 +3806,16 @@ namespace sw
         if ( beginDeclaredColorPass( input ) == false )
             return;
         // 2 단계 가림의 뒤 단계가 더한 인스턴스는 프리패스에 없었다 — 깊이를 쓰지 않으면 뒤에 그리는 하늘 · 겹친 면이 덮는다.
-        const bool                   bPrepassCoversAll = _bHasExecutedDepthPrepass.load() != 0 && ( _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false );
-        const RHIPipelineStateHandle psoNoDepthWrite   = input._passType == RenderPassKind::ForwardOpaque && bPrepassCoversAll
-                                                           ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
-                                                           : nullptr;
-        const RHIPipelineStateHandle psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
+        // 멀티샘플 깊이에 그리는 파이프라인의 프리패스는 단일 샘플 깊이(가림 · AO · 데칼이 읽는다)만 썼다 — 이 패스가 자기 깊이를 쓴다.
+        const RenderGraphPassDesc* const pPrepass          = _pipelineResource.findUniquePass<RenderPassKind::DepthPrepass>();
+        const bool                       bSameDepth        = pPrepass != nullptr && pPrepass->_depthAttachment == input._passDepth;
+        const bool                       bNoLateInstances  = _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false;
+        const bool                       bPrepassRan       = _bHasExecutedDepthPrepass.load() != 0 && bSameDepth;
+        const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
+        const RHIPipelineStateHandle     psoNoDepthWrite   = input._passType == RenderPassKind::ForwardOpaque && bPrepassCoversAll
+                                                               ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+                                                               : nullptr;
+        const RHIPipelineStateHandle     psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
         const bool bOpaquePass = input._passType == RenderPassKind::ForwardOpaque || input._passType == RenderPassKind::ForwardOnlyOpaque;
         if ( bOpaquePass && _pActiveView == _pMainView )
@@ -3860,7 +3887,8 @@ namespace sw
         // 장면 깊이 사본(SceneDepthCopy 패스 출력)도 같다 — 물의 화면 공간 두께가 읽는다. 반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 그 깊이를 샘플할 수 없다.
         registerDeclaredInputs( context, input._passDesc );
 
-        if ( beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+        // 깊이는 보통 앞 패스가 썼다(Load). 불투명을 멀티샘플 깊이에 그리는 파이프라인의 와이어프레임 보기는 프리패스가 빠져 아무도 쓰지 않았다 — 그때는 지운다.
+        if ( beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, getColorLoadFor( input._passDepth ) ) == false )
             return;
         // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
         SW_ASSERT( input._bTransparentBatch );
@@ -3881,7 +3909,7 @@ namespace sw
     void FrameRecorder::executeSceneColorCopyPass( const PassExecuteInput& input )
     {
         // 원본 색(SourceColor 역할 입력)을 선언한 컬러 출력으로 그대로 복사한다 — 셰이더도 PSO 도 없다. 반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다(물의 굴절).
-        // 둘은 같은 크기 · 형식이어야 한다(파이프라인이 같은 형식으로 선언한다). 계약(`RenderPassKindInfo`)이 SourceColor 를 필수로 검사했다.
+        // 둘은 같은 크기 · 형식이어야 한다(파이프라인이 같은 형식으로 선언한다). 계약(`RenderPassKindInfo`)이 SourceColor 를 필수로 검사했다. 원본이 멀티샘플이면 `blitTexture` 가 샘플을 평균 내 푼다.
         // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`kCullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다(풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
         const hashed_string& copyTarget = input._declaredColor[0]._attachment;
         if ( getActivePool().isForwarded( copyTarget ) )

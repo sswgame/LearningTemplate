@@ -4389,8 +4389,8 @@ namespace sw
         if ( record._views._imageView.isValid() == false || record._bRenderTarget == SW_FALSE )
             return false;
 
-        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)일 때만 재사용한다. 다른 포맷은 전용 RP 를 만든다.
-        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat();
+        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)의 단일 샘플일 때만 재사용한다. 다른 것은 전용 RP 를 만든다.
+        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat() && record._info._sampleCount == 1;
         if ( bUseSharedPass )
         {
             if ( ensureOffscreenRenderPass() == false )
@@ -4401,6 +4401,7 @@ namespace sw
         {
             // 포맷별 전용 RP. beginRenderPass 가 전이를 먼저 걸어 두므로 COLOR_ATTACHMENT_OPTIMAL 에서 시작한다.
             VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+            passKey._sampleCount = record._info._sampleCount;
             passKey.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
             const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
             if ( renderPass == VK_NULL_HANDLE )
@@ -4442,7 +4443,8 @@ namespace sw
     {
         SW_ASSERT( colorCount <= kMaxColorAttachments );
         VulkanRHIRenderPassCache::PipelineKey key{};
-        key._colorCount = colorCount;
+        key._colorCount  = colorCount;
+        key._sampleCount = desc._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             VkFormat colorFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
@@ -4463,6 +4465,7 @@ namespace sw
 
         // PSO 호환용. 파이프라인은 이 RP 와 "호환되는" RP 어디에서든 쓰인다(포맷 · 개수 · 샘플 수만 같으면 된다).
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+        passKey._sampleCount = key._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             passKey.addColor( key._arrColorFormat[colorIndex], VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
@@ -4500,6 +4503,7 @@ namespace sw
             if ( bInvalidColorAttachment )
                 return false;
             arrFbAttachment[colorIndex] = colorView;
+            passKey._sampleCount        = pTextureRecord->_info._sampleCount; // 첨부끼리 같다(공용 입구 `findUnusableTarget`)
             if ( extent.addColor( MathUtil::getMipExtent( pTextureRecord->_width, mip ), MathUtil::getMipExtent( pTextureRecord->_height, mip ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeColorSizeMismatch", "Composite framebuffer color attachment %# differs in size from the first (%#x%#)", colorIndex, extent._width,
@@ -4520,6 +4524,7 @@ namespace sw
             if ( bInvalidDepthAttachment )
                 return false;
             arrFbAttachment[attachCount] = depthView;
+            passKey._sampleCount         = pTextureRecord->_info._sampleCount;
             ++attachCount;
             if ( extent.addDepth( MathUtil::getMipExtent( pTextureRecord->_width, key._depthMip ), MathUtil::getMipExtent( pTextureRecord->_height, key._depthMip ) ) == false )
             {

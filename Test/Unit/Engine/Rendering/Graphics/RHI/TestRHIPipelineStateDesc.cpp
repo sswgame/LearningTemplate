@@ -39,6 +39,10 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     otherState._renderState._bEnableDepthWrite = otherState._renderState._bEnableDepthWrite == SW_TRUE ? SW_FALSE : SW_TRUE;
     SW_EXPECT_NOT_EQUAL( base.computeHash(), otherState.computeHash() );
 
+    RHIPipelineStateDesc multisample = base;
+    multisample._sampleCount         = 4;
+    SW_EXPECT_NOT_EQUAL( base.computeHash(), multisample.computeHash() );
+
     // 쓰지 않는 타깃 칸(`_numRenderTargets` 밖)은 PSO 를 가르지 않는다.
     RHIPipelineStateDesc unusedSlot = base;
     unusedSlot._arrRTVFormat[1]     = RHIFormat::R16G16B16A16_FLOAT;
