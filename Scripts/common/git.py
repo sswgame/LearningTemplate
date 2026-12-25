@@ -97,9 +97,12 @@ def checkout_pin_commit(repository: Path, commit: str, *, shallow: bool) -> None
     """
     @p repository(`origin` 이 있는 git 트리)를 @p commit 으로 detach 한다. 그 커밋이 없으면 origin 에서 그 커밋만 받는다(@p shallow 면 깊이 1).
     끝에 `rev-parse HEAD` 가 @p commit 이 아니면 RuntimeError. 태그는 옮겨질 수 있어 커밋으로만 고정한다.
+    바뀐 파일이 모두 줄 끝만 다르면 되돌린 뒤 옮긴다 — 전역 `core.autocrlf` 로 받은 트리는 상류가 뒤에 `-text` 를 붙이면 손대지 않아도 그렇게 된다. 내용이 바뀐 파일은 git 이 거절한다.
     """
     folder = str(repository)
     if run_git(["-C", folder, "rev-parse", "HEAD"]).stdout.strip() != commit:
+        if run_git_or_raise(["-C", folder, "diff", "--name-only"]).strip() and not run_git_or_raise(["-C", folder, "diff", "--ignore-space-at-eol", "--numstat"]).strip():
+            run_git_or_raise(["-C", folder, "checkout", "-q", "--", "."])
         if run_git(["-C", folder, "checkout", "-q", "--detach", commit]).return_code != 0:
             run_git_or_raise(["-C", folder, "fetch", "-q", *(["--depth", "1"] if shallow else []), "origin", commit])
             run_git_or_raise(["-C", folder, "checkout", "-q", "--detach", commit])

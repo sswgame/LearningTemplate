@@ -44,6 +44,19 @@ class GitPinTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 checkout_pin_commit(clone, "0" * 40, shallow=True)   # 원본에 없는 커밋
 
+            run_git_or_raise(["-C", str(clone), "config", "core.autocrlf", "false"])
+            (clone / "a.txt").write_bytes(b"line\n")
+            run_git_or_raise(["-C", str(clone), "add", "a.txt"])
+            run_fixture_git(clone, "commit", "-q", "--no-verify", "-m", "line")
+            (clone / "a.txt").write_bytes(b"line\r\n")
+            checkout_pin_commit(clone, list_commit[0], shallow=True)   # 줄 끝만 다른 파일은 옮기기를 막지 않는다
+            self.assertEqual((clone / "a.txt").read_text(encoding="utf-8"), "0")
+            run_git_or_raise(["-C", str(clone), "fetch", "-q", "origin", list_commit[1]])
+            (clone / "a.txt").write_bytes(b"edited")
+            with self.assertRaises(RuntimeError):
+                checkout_pin_commit(clone, list_commit[1], shallow=True)   # 내용이 바뀐 파일은 덮어쓰지 않는다
+            self.assertEqual((clone / "a.txt").read_text(encoding="utf-8"), "edited")
+
 
 if __name__ == "__main__":
     unittest.main()
