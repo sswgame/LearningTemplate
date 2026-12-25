@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,4,-5"
@@ -20,8 +20,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -40,8 +40,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -59,8 +59,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="NearSphere">
+		</node>
+		<node id="4" name="NearSphere">
 			<GameObject _schemaVersion="0" _name="NearSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -78,8 +78,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="FocusSphere">
+		</node>
+		<node id="5" name="FocusSphere">
 			<GameObject _schemaVersion="0" _name="FocusSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -97,8 +97,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="FarSphere">
+		</node>
+		<node id="6" name="FarSphere">
 			<GameObject _schemaVersion="0" _name="FarSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -116,8 +116,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="TiltShiftVolume">
+		</node>
+		<node id="7" name="TiltShiftVolume">
 			<GameObject _schemaVersion="0" _name="TiltShiftVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -138,6 +138,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

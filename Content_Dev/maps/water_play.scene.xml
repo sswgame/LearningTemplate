@@ -3,8 +3,8 @@
 	     지형에 충돌(TerrainColliderComponent)을 더하고, 강 경로를 스플라인이 몰게 하고(SplineRiverPathComponent), 호수 위 상자는 폰툰으로 뜨고(BuoyancyComponent — 파도 있는 물),
 	     공중의 물통(흐름이 있는 호수 WaterBodyComponent)에 떨어진 상자는 폰툰으로 떠서 흐름을 따라 밀리고, 지형에 떨어진 상자는 풀을 눕히며(FoliageInfluencerComponent) 지형 위에 멈추고,
 	     간판은 경첩(JointComponent)으로 고리에 매달려 흔들린다. 언리얼 Water 플러그인의 폰툰 · 유니티 부력 스크립트 · Physics Constraint 의 자리. -->
-	<entities>
-		<entity id="4" name="Terrain">
+	<gameObjects>
+		<node id="4" name="Terrain">
 			<GameObject _schemaVersion="0" _name="Terrain" _bActive="true">
 				<_listComponent>
 					<TerrainComponent _localID="1728601763249011038" _componentName="TerrainComponent"
@@ -35,8 +35,8 @@
 					<TerrainColliderComponent _localID="13188084309070950590" _componentName="TerrainColliderComponent" _bActive="true" _layer="Default" _material="" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="River">
+		</node>
+		<node id="6" name="River">
 			<GameObject _schemaVersion="0" _name="River" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
@@ -83,8 +83,8 @@
 					<SplineRiverPathComponent _localID="8342539082839150571" _sampleSpacing="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Floater">
+		</node>
+		<node id="20" name="Floater">
 			<GameObject _schemaVersion="0" _name="Floater" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="40,12,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
@@ -106,8 +106,8 @@
 					</BuoyancyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="WaterTank">
+		</node>
+		<node id="21" name="WaterTank">
 			<GameObject _schemaVersion="0" _name="WaterTank" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="8700096275853675763" _componentName="WaterBodyComponent" _bActive="true" _localPosition="-60,52,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
@@ -115,8 +115,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-2.1,0" _localRotation="0,0,0" _localScale="6,4,6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _boundsRadius="5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Bobber">
+		</node>
+		<node id="22" name="Bobber">
 			<GameObject _schemaVersion="0" _name="Bobber" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,55,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
@@ -138,8 +138,8 @@
 					</BuoyancyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="Roller">
+		</node>
+		<node id="23" name="Roller">
 			<GameObject _schemaVersion="0" _name="Roller" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,45,-40" _localRotation="0.3,0.2,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
@@ -154,15 +154,15 @@
 					<FoliageInfluencerComponent _localID="8452882449997777425" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _radius="1.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="SignHook">
+		</node>
+		<node id="24" name="SignHook">
 			<GameObject _schemaVersion="0" _name="SignHook" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-40,49,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="Sign">
+		</node>
+		<node id="25" name="Sign">
 			<GameObject _schemaVersion="0" _name="Sign" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-40,48,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
@@ -177,6 +177,6 @@
 					<JointComponent _localID="17555290165949469737" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="1,0,0" _normalAxis="0,1,0" _minLimit="0" _maxLimit="0" _swingLimitNormal="0" _swingLimitPlane="0" _motorMode="Off" _motorTarget="0" _motorMaxForce="0" _bLimitsEnabled="false" _bCollideConnectedBodies="false" _bConnectToWorld="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

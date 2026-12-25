@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -23,8 +23,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -47,8 +47,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Wind">
+		</node>
+		<node id="3" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
 				<_listComponent>
 					<WindComponent _localID="486898894148715097" _componentName="WindComponent" _bActive="true" _direction="34.37747">
@@ -56,8 +56,8 @@
 					</WindComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Terrain">
+		</node>
+		<node id="4" name="Terrain">
 			<GameObject _schemaVersion="0" _name="Terrain" _bActive="true">
 				<_listComponent>
 					<TerrainComponent _localID="1728601763249011038" _componentName="TerrainComponent"
@@ -87,8 +87,8 @@
 					</TerrainComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Lake">
+		</node>
+		<node id="5" name="Lake">
 			<GameObject _schemaVersion="0" _name="Lake" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
@@ -122,8 +122,8 @@
 					</WaterBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="River">
+		</node>
+		<node id="6" name="River">
 			<GameObject _schemaVersion="0" _name="River" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
@@ -161,8 +161,8 @@
 					</WaterBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Foliage">
+		</node>
+		<node id="7" name="Foliage">
 			<GameObject _schemaVersion="0" _name="Foliage" _bActive="true">
 				<_listComponent>
 					<FoliageComponent _localID="17998239760615883236" _componentName="FoliageComponent"
@@ -373,6 +373,6 @@
 					</FoliageComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

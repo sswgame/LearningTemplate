@@ -2,15 +2,15 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="3,20,-20" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="GameChain">
+		</node>
+		<node id="2" name="GameChain">
 			<GameObject _schemaVersion="0" _name="GameChain" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -18,8 +18,8 @@
 					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="0" _roundCount="2" _intermission="0.2"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_decoyTags><_listTag><item>HideSeek.Decoy</item></_listTag></_decoyTags></HideSeekComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="ChainA">
+		</node>
+		<node id="3" name="ChainA">
 			<GameObject _schemaVersion="0" _name="ChainA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -27,8 +27,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="ChainB">
+		</node>
+		<node id="4" name="ChainB">
 			<GameObject _schemaVersion="0" _name="ChainB" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -36,8 +36,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="ChainC">
+		</node>
+		<node id="5" name="ChainC">
 			<GameObject _schemaVersion="0" _name="ChainC" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -45,8 +45,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="GamePenalty">
+		</node>
+		<node id="6" name="GamePenalty">
 			<GameObject _schemaVersion="0" _name="GamePenalty" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="105,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -54,8 +54,8 @@
 					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="5" _roundCount="1" _intermission="0.2"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_decoyTags><_listTag><item>HideSeek.Decoy</item></_listTag></_decoyTags></HideSeekComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="PenaltySeeker">
+		</node>
+		<node id="7" name="PenaltySeeker">
 			<GameObject _schemaVersion="0" _name="PenaltySeeker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="100,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -63,8 +63,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="PenaltyDecoy">
+		</node>
+		<node id="8" name="PenaltyDecoy">
 			<GameObject _schemaVersion="0" _name="PenaltyDecoy" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="101,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -72,8 +72,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Decoy</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="PenaltyHider">
+		</node>
+		<node id="9" name="PenaltyHider">
 			<GameObject _schemaVersion="0" _name="PenaltyHider" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="110,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -81,8 +81,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="GamePaint">
+		</node>
+		<node id="10" name="GamePaint">
 			<GameObject _schemaVersion="0" _name="GamePaint" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -90,8 +90,8 @@
 					<HideSeekNetSessionComponent _localID="5011000000000000003" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="PaintGround">
+		</node>
+		<node id="11" name="PaintGround">
 			<GameObject _schemaVersion="0" _name="PaintGround" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -105,8 +105,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="PaintSeeker">
+		</node>
+		<node id="12" name="PaintSeeker">
 			<GameObject _schemaVersion="0" _name="PaintSeeker" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -116,8 +116,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="PaintHider">
+		</node>
+		<node id="13" name="PaintHider">
 			<GameObject _schemaVersion="0" _name="PaintHider" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="1.8,0.05,100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -129,8 +129,8 @@
 					<HideSeekViewComponent _localID="5011000000000000002"><_listPoseScale><item>1.6,0.4,1.6</item></_listPoseScale></HideSeekViewComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="RedWall">
+		</node>
+		<node id="14" name="RedWall">
 			<GameObject _schemaVersion="0" _name="RedWall" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2.8,1,101" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -139,16 +139,16 @@
 					<PaintColorComponent _localID="5011000000000000001" _color="0.8,0.2,0.2" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="GameClone">
+		</node>
+		<node id="15" name="GameClone">
 			<GameObject _schemaVersion="0" _name="GameClone" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="6" _seekTime="30" _wrongPenalty="0" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_surfaceTags><_listTag><item>HideSeek.Surface</item></_listTag></_surfaceTags></HideSeekComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="CloneGround">
+		</node>
+		<node id="16" name="CloneGround">
 			<GameObject _schemaVersion="0" _name="CloneGround" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,-100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -162,8 +162,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="CloneSeeker">
+		</node>
+		<node id="17" name="CloneSeeker">
 			<GameObject _schemaVersion="0" _name="CloneSeeker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -171,8 +171,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="CloneHider">
+		</node>
+		<node id="18" name="CloneHider">
 			<GameObject _schemaVersion="0" _name="CloneHider" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="1.8,0.05,-100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -184,8 +184,8 @@
 					<HideSeekViewComponent _localID="5011000000000000002" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="BlueWall">
+		</node>
+		<node id="19" name="BlueWall">
 			<GameObject _schemaVersion="0" _name="BlueWall" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,1,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
@@ -194,6 +194,6 @@
 					<PaintColorComponent _localID="5011000000000000001" _color="0.2,0.3,0.9" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

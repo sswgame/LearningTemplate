@@ -5,8 +5,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-6" _localRotation="0.26,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
@@ -15,15 +15,15 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -37,8 +37,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="120,1,120" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="90" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="GateA">
+		</node>
+		<node id="4" name="GateA">
 			<GameObject _schemaVersion="0" _name="GateA" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
@@ -54,8 +54,8 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="GateB">
+		</node>
+		<node id="5" name="GateB">
 			<GameObject _schemaVersion="0" _name="GateB" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
@@ -71,15 +71,15 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="PlayerController">
+		</node>
+		<node id="6" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Player">
+		</node>
+		<node id="7" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -104,8 +104,8 @@
 					</TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="GateDrop">
+		</node>
+		<node id="8" name="GateDrop">
 			<GameObject _schemaVersion="0" _name="GateDrop" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
@@ -120,15 +120,15 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="DropExit">
+		</node>
+		<node id="9" name="DropExit">
 			<GameObject _schemaVersion="0" _name="DropExit" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931002" _localPosition="-10,3,8" _localRotation="0,1.5707964,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="LinkBox">
+		</node>
+		<node id="10" name="LinkBox">
 			<GameObject _schemaVersion="0" _name="LinkBox" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="10">
@@ -142,9 +142,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 2D: 떨어지는 상자 · 캐릭터가 Z 축으로 90도 도는 상자 링크를 지나 옆으로 난다. 2D 물리에는 바닥이 없다. -->
-		<entity id="11" name="Gate2DBox">
+		<node id="11" name="Gate2DBox">
 			<GameObject _schemaVersion="0" _name="Gate2DBox" _bActive="true">
 				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
@@ -158,15 +158,15 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Exit2DBox">
+		</node>
+		<node id="12" name="Exit2DBox">
 			<GameObject _schemaVersion="0" _name="Exit2DBox" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931002" _localPosition="-30,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Crate2D">
+		</node>
+		<node id="13" name="Crate2D">
 			<GameObject _schemaVersion="0" _name="Crate2D" _bActive="true">
 				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-30,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="0">
@@ -178,8 +178,8 @@
 					</RigidBody2DComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Gate2DWalker">
+		</node>
+		<node id="14" name="Gate2DWalker">
 			<GameObject _schemaVersion="0" _name="Gate2DWalker" _bActive="true">
 				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-50,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
@@ -193,20 +193,20 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Exit2DWalker">
+		</node>
+		<node id="15" name="Exit2DWalker">
 			<GameObject _schemaVersion="0" _name="Exit2DWalker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931002" _localPosition="-50,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Walker2D">
+		</node>
+		<node id="16" name="Walker2D">
 			<GameObject _schemaVersion="0" _name="Walker2D" _bActive="true">
 				<_listComponent>
 					<CharacterController2DComponent _localID="17067313868497496670" _localPosition="-50,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.4" _maxSlopeAngle="45" _gravityScale="1" _layer="Character" _bInnerBody="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

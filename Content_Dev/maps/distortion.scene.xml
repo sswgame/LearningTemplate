@@ -4,8 +4,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-6"
@@ -22,8 +22,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
@@ -39,9 +39,9 @@
 					                           _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 카메라를 보는 무늬 벽 — 바닥 판을 세웠다(x 축으로 -90 도). -->
-		<entity id="3" name="Wall">
+		<node id="3" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,3"
@@ -54,9 +54,9 @@
 					               _boundsRadius="9" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 왜곡 렌즈 — 화면 가운데의 구. 표면은 보이지 않고(알파 0) 뒤의 벽을 노멀 방향으로 비껴 보인다. -->
-		<entity id="4" name="Lens">
+		<node id="4" name="Lens">
 			<GameObject _schemaVersion="0" _name="Lens" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,-2"
@@ -69,6 +69,6 @@
 					               _boundsRadius="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

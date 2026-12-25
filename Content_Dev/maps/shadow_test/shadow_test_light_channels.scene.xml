@@ -2,8 +2,8 @@
 	<!-- 시나리오 automation/light_channels 의 무대. shadowtest 를 물려받아 점광을 조명 채널 1 에만 두고(_lightingChannels 2),
 	     상자만 조명 채널 0 · 1 에 둔다(_renderFlags _lightingChannels 3). 점광은 상자만 비추고 바닥 · 기둥(채널 0)은 해만 받는다. 기둥은 점광 그림자도 드리우지 않는다.
 	     씬 상속은 `<GameObject>` 를 통째로 바꾼다. -->
-	<entities>
-		<entity id="3" name="Lamp">
+	<gameObjects>
+		<node id="3" name="Lamp">
 			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="2.5,2.2,2"
@@ -20,8 +20,8 @@
 					</PointLightComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Crate">
+		</node>
+		<node id="6" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.2,0.5,2.6"
@@ -36,6 +36,6 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

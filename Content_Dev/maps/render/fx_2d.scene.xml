@@ -19,51 +19,51 @@
 			<SceneDataLayerDef _name="SightCone" _bInitiallyActive="false" />
 		</_listDataLayer>
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera2D">
+	<gameObjects>
+		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Wall">
+		</node>
+		<node id="2" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,0,2" _localRotation="0,0,0" _localScale="20,12,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _sortingLayer="Background" _orderInLayer="-10" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="SharpSprite" layers="BlurOff">
+		</node>
+		<node id="3" name="SharpSprite" layers="BlurOff">
 			<GameObject _schemaVersion="0" _name="SharpSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _tint="0.4,1,0.4,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="BlurSprite" layers="BlurOn">
+		</node>
+		<node id="4" name="BlurSprite" layers="BlurOn">
 			<GameObject _schemaVersion="0" _name="BlurSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:434c9bfdc09103b7ac26212b9879e04e" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _tint="0.4,1,0.4,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="PlainSprite" layers="FlashOff">
+		</node>
+		<node id="5" name="PlainSprite" layers="FlashOff">
 			<GameObject _schemaVersion="0" _name="PlainSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="4,0,0" _localRotation="0,0,0" _localScale="3,3,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _tint="0.8,0.1,0.1,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="FlashSprite" layers="FlashOn">
+		</node>
+		<node id="6" name="FlashSprite" layers="FlashOn">
 			<GameObject _schemaVersion="0" _name="FlashSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="4,0,0" _localRotation="0,0,0" _localScale="3,3,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _tint="0.8,0.1,0.1,1" />
 					<SpriteFlashComponent _localID="7137138597366102499" _color="1,1,1" _duration="0" _bFlashOnBeginPlay="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="CrtVolume" layers="Crt">
+		</node>
+		<node id="10" name="CrtVolume" layers="Crt">
 			<GameObject _schemaVersion="0" _name="CrtVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -77,8 +77,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="VhsVolume" layers="Vhs">
+		</node>
+		<node id="11" name="VhsVolume" layers="Vhs">
 			<GameObject _schemaVersion="0" _name="VhsVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -92,8 +92,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="LowResVolume" layers="LowRes">
+		</node>
+		<node id="12" name="LowResVolume" layers="LowRes">
 			<GameObject _schemaVersion="0" _name="LowResVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -107,8 +107,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="DitherVolume" layers="Dither">
+		</node>
+		<node id="13" name="DitherVolume" layers="Dither">
 			<GameObject _schemaVersion="0" _name="DitherVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -122,8 +122,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="LensBloodVolume" layers="LensBlood">
+		</node>
+		<node id="14" name="LensBloodVolume" layers="LensBlood">
 			<GameObject _schemaVersion="0" _name="LensBloodVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -137,8 +137,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="LensWaterVolume" layers="LensWater">
+		</node>
+		<node id="15" name="LensWaterVolume" layers="LensWater">
 			<GameObject _schemaVersion="0" _name="LensWaterVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -152,8 +152,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="LensLeakVolume" layers="LensLeak">
+		</node>
+		<node id="16" name="LensLeakVolume" layers="LensLeak">
 			<GameObject _schemaVersion="0" _name="LensLeakVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -167,8 +167,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="SightCircleVolume" layers="SightCircle">
+		</node>
+		<node id="17" name="SightCircleVolume" layers="SightCircle">
 			<GameObject _schemaVersion="0" _name="SightCircleVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -182,8 +182,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="SightConeVolume" layers="SightCone">
+		</node>
+		<node id="18" name="SightConeVolume" layers="SightCone">
 			<GameObject _schemaVersion="0" _name="SightConeVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -197,6 +197,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

@@ -7,8 +7,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-6" _localRotation="0.26,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
@@ -17,16 +17,16 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
 					<SubLevelEnvironmentComponent _localID="51927904365891274" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -40,8 +40,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="60,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="45" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Door">
+		</node>
+		<node id="4" name="Door">
 			<GameObject _schemaVersion="0" _name="Door" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
@@ -57,30 +57,30 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Straddler">
+		</node>
+		<node id="12" name="Straddler">
 			<GameObject _schemaVersion="0" _name="Straddler" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903320" _localPosition="0.75,0.3,5" _localRotation="0,0,0" _localScale="0.3,0.3,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.6" />
 					<SceneLinkStraddleComponent _localID="163493842152903321" _halfDepth="0.3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="BoxExit">
+		</node>
+		<node id="13" name="BoxExit">
 			<GameObject _schemaVersion="0" _name="BoxExit" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931030" _localPosition="0,1,3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="PocketBox">
+		</node>
+		<node id="14" name="PocketBox">
 			<GameObject _schemaVersion="0" _name="PocketBox" _bActive="true">
 				<_listComponent>
 					<SceneLinkComponent _localID="6301528874120931031" _localPosition="-4,1,0" _boundary="Box" _halfExtents="0.5,0.5,0.5" _destination="13" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="BoxScreen">
+		</node>
+		<node id="15" name="BoxScreen">
 			<GameObject _schemaVersion="0" _name="BoxScreen" _bActive="false">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903330" _localPosition="-4,1,-0.5" _localScale="1,1,1" _meshID="Sprite" _materialPath="guid:7c2e5a91d3f44b6e8a0c1d5b9e6f2a47" _boundsRadius="0.8">
@@ -88,8 +88,8 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="BoxCamera">
+		</node>
+		<node id="16" name="BoxCamera">
 			<GameObject _schemaVersion="0" _name="BoxCamera" _bActive="false">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340728010" _localPosition="-4,1,-3" _fovY="43.6" _nearZ="0.1" _farZ="100" _priority="0" _role="Capture">
@@ -98,8 +98,8 @@
 					<SceneLinkViewComponent _localID="6301528874120931032" _linkObject="14" _screenObject="15" _face="Back" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="DoorScreen">
+		</node>
+		<node id="9" name="DoorScreen">
 			<GameObject _schemaVersion="0" _name="DoorScreen" _bActive="false">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903305" _localPosition="0,1,5" _localRotation="0,0,0" _localScale="2,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:9db339191e5046bb90b69e1440046254" _boundsRadius="0.866">
@@ -107,8 +107,8 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="DoorCamera">
+		</node>
+		<node id="10" name="DoorCamera">
 			<GameObject _schemaVersion="0" _name="DoorCamera" _bActive="false">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727999" _localPosition="0,1,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="43.6" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Capture" _bOrthographic="false">
@@ -117,8 +117,8 @@
 					<SceneLinkViewComponent _localID="6301528874120931010" _linkObject="4" _screenObject="9" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="LoadDoor">
+		</node>
+		<node id="8" name="LoadDoor">
 			<GameObject _schemaVersion="0" _name="LoadDoor" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
@@ -134,30 +134,30 @@
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Guard">
+		</node>
+		<node id="11" name="Guard">
 			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931011" _localPosition="0.9,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<StealthObserverComponent _localID="6301528874120931012" _team="1" _moveSpeed="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Home">
+		</node>
+		<node id="5" name="Home">
 			<GameObject _schemaVersion="0" _name="Home" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6301528874120931002" _localPosition="0,1,3" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="PlayerController">
+		</node>
+		<node id="6" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Player">
+		</node>
+		<node id="7" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -183,6 +183,6 @@
 					<SignificanceSourceComponent _localID="5249839963692551014" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

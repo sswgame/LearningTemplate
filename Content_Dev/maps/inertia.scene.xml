@@ -6,22 +6,22 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="2,16,-44" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="40" _shadowDistance="80" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -35,8 +35,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="400,1,400" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="HillRamp">
+		</node>
+		<node id="4" name="HillRamp">
 			<GameObject _schemaVersion="0" _name="HillRamp" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,5.5,0" _localRotation="0.2,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -50,8 +50,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="31" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="SnowRamp">
+		</node>
+		<node id="5" name="SnowRamp">
 			<GameObject _schemaVersion="0" _name="SnowRamp" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6,5.5,0" _localRotation="0.2,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Snow" _mass="0">
@@ -65,8 +65,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="31" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="IceRamp">
+		</node>
+		<node id="6" name="IceRamp">
 			<GameObject _schemaVersion="0" _name="IceRamp" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,5.5,0" _localRotation="0.2,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Ice" _mass="0">
@@ -80,8 +80,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="31" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="SledSnow">
+		</node>
+		<node id="7" name="SledSnow">
 			<GameObject _schemaVersion="0" _name="SledSnow" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,11.15,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -90,8 +90,8 @@
 					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.6,0" _exitOffset="-1.5,0,0" _enterDistance="4" _bDriverSeat="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="SledIce">
+		</node>
+		<node id="8" name="SledIce">
 			<GameObject _schemaVersion="0" _name="SledIce" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,11.15,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -99,8 +99,8 @@
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:c637ee71c2b9a0d0e9cff5028522df4e" _bUsePhysicsGround="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="SledRider">
+		</node>
+		<node id="9" name="SledRider">
 			<GameObject _schemaVersion="0" _name="SledRider" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-5,11.2,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -111,8 +111,8 @@
 					</PawnComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="KartFlat">
+		</node>
+		<node id="10" name="KartFlat">
 			<GameObject _schemaVersion="0" _name="KartFlat" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -128,8 +128,8 @@
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="KartHill">
+		</node>
+		<node id="11" name="KartHill">
 			<GameObject _schemaVersion="0" _name="KartHill" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-12,0.97,25" _localRotation="0,3.14159265,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -145,8 +145,8 @@
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="LeanKart">
+		</node>
+		<node id="12" name="LeanKart">
 			<GameObject _schemaVersion="0" _name="LeanKart" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="16,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -163,8 +163,8 @@
 					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.6,0" _exitOffset="-1.5,0,0" _enterDistance="4" _bDriverSeat="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Rider">
+		</node>
+		<node id="13" name="Rider">
 			<GameObject _schemaVersion="0" _name="Rider" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="17,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -179,8 +179,8 @@
 					</PawnComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Rail">
+		</node>
+		<node id="14" name="Rail">
 			<GameObject _schemaVersion="0" _name="Rail" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-20,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -193,8 +193,8 @@
 					</SplineComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Minecart">
+		</node>
+		<node id="15" name="Minecart">
 			<GameObject _schemaVersion="0" _name="Minecart" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-20,8,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -202,6 +202,6 @@
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:71075126319c7fc8300317e5e3ccf233" _rail="14" _bUsePhysicsGround="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

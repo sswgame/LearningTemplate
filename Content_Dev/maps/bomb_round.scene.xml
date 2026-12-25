@@ -2,15 +2,15 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="15,28,-28" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="SiteBlown">
+		</node>
+		<node id="2" name="SiteBlown">
 			<GameObject _schemaVersion="0" _name="SiteBlown" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -19,8 +19,8 @@
 					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="BlownAttacker">
+		</node>
+		<node id="3" name="BlownAttacker">
 			<GameObject _schemaVersion="0" _name="BlownAttacker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -30,8 +30,8 @@
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="SiteDefused">
+		</node>
+		<node id="4" name="SiteDefused">
 			<GameObject _schemaVersion="0" _name="SiteDefused" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -40,8 +40,8 @@
 					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5" _roundsToWin="2" _swapAfter="1" _intermission="0.2"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="DefusedAttacker">
+		</node>
+		<node id="5" name="DefusedAttacker">
 			<GameObject _schemaVersion="0" _name="DefusedAttacker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -51,8 +51,8 @@
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="DefusedDefender">
+		</node>
+		<node id="6" name="DefusedDefender">
 			<GameObject _schemaVersion="0" _name="DefusedDefender" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="16,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -62,8 +62,8 @@
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="SiteEmpty">
+		</node>
+		<node id="7" name="SiteEmpty">
 			<GameObject _schemaVersion="0" _name="SiteEmpty" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -72,8 +72,8 @@
 					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="EmptyAttacker">
+		</node>
+		<node id="8" name="EmptyAttacker">
 			<GameObject _schemaVersion="0" _name="EmptyAttacker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -83,6 +83,6 @@
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>
