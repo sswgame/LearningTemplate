@@ -13,6 +13,8 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="120"/>
 	<Variable name="gv_timeScale" value="0"/>
+	<!-- 그리지 않은 프레임의 GPU 단계는 그리는 프레임이 나눠 따라잡고, 꺼진 떼는 따라잡지 않는다. 셋이 다 켜진 채 한 장 찍어 캡처 준비가 셋 모두를 기다리게 한다. -->
+	<Screenshot file="vfxflock_all.ppm"/>
 
 	<DevCommand line="object.active Twin 0"/>
 	<DevCommand line="object.active Still 0"/>
