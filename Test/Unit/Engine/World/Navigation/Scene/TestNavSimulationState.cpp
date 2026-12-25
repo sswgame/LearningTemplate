@@ -896,4 +896,83 @@ SW_TEST_CASE( NavSimulationStateTest, CrowdGrowsToDataLimitAndKeepsSlots )
     SW_EXPECT_TRUE( lastState._bOnNavMesh );
 }
 
+/**
+ * @brief [NavSimulationStateTest] 결함: 쓰는 중인 에이전트 수를 물을 때마다 칸(약 3 KB)을 모두 훑었다(갱신마다 게임 스레드가 군중을 띄울지 정하며 묻는다)
+ *        — 넣고 뺄 때 센 수가 칸을 훑은 수와 같다: 거절된 넣기 · 없는 번호 빼기는 세지 않고, 뺀 칸에 다시 넣으면 다시 센다
+ */
+SW_TEST_CASE( NavSimulationStateTest, ActiveAgentCountFollowsAddAndRemove )
+{
+    NavRestoreWorld world;
+    world._maxCrowdAgentCount = 2;
+    SW_REQUIRE_TRUE( world.prepare() );
+    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pCrowd );
+    SW_EXPECT_EQUAL( 0u, pCrowd->getActiveAgentCount() );
+
+    const NavCrowdAgentID first  = pCrowd->addAgent( float3{ -6.0f, 0.5f, -4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    const NavCrowdAgentID second = pCrowd->addAgent( float3{ -6.0f, 0.5f, 4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+    SW_REQUIRE_TRUE( first != NavCrowdAgentID{} );
+    SW_REQUIRE_TRUE( second != NavCrowdAgentID{} );
+    SW_EXPECT_EQUAL( 2u, pCrowd->getActiveAgentCount() );
+    SW_EXPECT_TRUE( pCrowd->addAgent( float3{ 6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} ) == NavCrowdAgentID{} ); // 상한을 넘었다
+    SW_EXPECT_TRUE( pCrowd->addAgent( float3{ 6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, second ) == NavCrowdAgentID{} );            // 찬 칸이다
+    SW_EXPECT_EQUAL( 2u, pCrowd->getActiveAgentCount() );
+
+    pCrowd->removeAgent( first );
+    pCrowd->removeAgent( first ); // 이미 뺀 번호
+    SW_EXPECT_EQUAL( 1u, pCrowd->getActiveAgentCount() );
+    SW_EXPECT_TRUE( pCrowd->addAgent( float3{ 6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, first ) == first );
+    SW_EXPECT_EQUAL( 2u, pCrowd->getActiveAgentCount() );
+    pCrowd->update( NavRestoreWorld::kDeltaTime ); // 갱신은 수를 바꾸지 않는다
+    SW_EXPECT_EQUAL( 2u, pCrowd->getActiveAgentCount() );
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 경로 줄의 예산 탐색이 군중 일 첫머리에서 직렬로 돌아 게임 스레드의 합류(`GT.Navigation.waitCrowd`)가 그만큼 길었다
+ *        — 회피 청크와 함께 내도 예산은 갱신마다 한 번 그대로 든다: 넉넉한 예산이면 먼 탐색이 몇 갱신 안에 끝나고, 반복 1 이면 같은 갱신 수에 남는다
+ * @details 청크가 하나인 군중(2 명 — 줄을 먼저 돌린다)과 여럿인 군중(70 명 — 줄이 회피 청크와 함께 돈다) 두 길을 모두 지난다.
+ *          2 명은 첫 갱신의 예산이 두 탐색을 끝낸다(반복 1 이면 둘째 탐색은 시작도 못 한다). 줄은 32 칸이고 받은 칸은 다음 갱신의 수확이 비우므로 70 명은
+ *          다섯 갱신에 걸쳐 줄에 선다 — 넉넉히 열 갱신을 돈다(다시 계획하는 1 초보다 짧다). 같은 입력의 결과가 실행마다 같은지는 `ParallelCrowdUpdateIsRepeatable` 이 본다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, PathQueueBudgetAdvancesBesideAvoidanceChunks )
+{
+    constexpr uint32 kFullBudgetIterations = 1000000; // 줄 32 칸이 저마다 노드 풀(4096)을 다 써도 한 갱신에 끝난다
+    const auto       countPending        = []( uint32 agentCount, uint32 tickCount, uint32 pathSearchIterations, uint32& outPendingCount )
+    {
+        constexpr uint32 kColumnCount = 8;
+        NavRestoreWorld  world;
+        if ( world.prepare( NavRestoreFloor::PillarField, pathSearchIterations ) == false )
+            return false;
+        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        if ( pCrowd == nullptr )
+            return false;
+        for ( uint32 index = 0; index < agentCount; ++index )
+        {
+            // 기둥 사이(짝수 자리)에 서서 맞은편 구석으로 간다 — 탐색이 Detour 가 갱신마다 더 도는 반복 100 을 넘는다.
+            const float3          start{ -14.0f + 2.0f * static_cast<float32>( index % kColumnCount ), 0.5f, -14.0f + 2.0f * static_cast<float32>( index / kColumnCount ) };
+            const NavCrowdAgentID id = pCrowd->addAgent( start, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+            if ( id == NavCrowdAgentID{} || pCrowd->requestMoveTarget( id, float3{ 14.0f, 0.5f, 14.0f } ) == false )
+                return false;
+        }
+        for ( uint32 tick = 0; tick < tickCount; ++tick )
+        {
+            pCrowd->update( NavRestoreWorld::kDeltaTime );
+        }
+        outPendingCount = pCrowd->getPendingPathSearchCount();
+        return true;
+    };
+
+    const uint32 arrAgentCount[2] = { 2, 70 };
+    const uint32 arrTickCount[2]  = { 1, 10 };
+    for ( size_t caseIndex = 0; caseIndex < 2; ++caseIndex )
+    {
+        uint32 fullBudgetPending = 0;
+        uint32 starvedPending  = 0;
+        SW_REQUIRE_TRUE( countPending( arrAgentCount[caseIndex], arrTickCount[caseIndex], kFullBudgetIterations, fullBudgetPending ) );
+        SW_REQUIRE_TRUE( countPending( arrAgentCount[caseIndex], arrTickCount[caseIndex], 1, starvedPending ) );
+        SW_EXPECT_EQUAL( 0u, fullBudgetPending );
+        SW_EXPECT_TRUE( starvedPending > 0 );
+    }
+}
+
 SW_TEST_FILE_END()
