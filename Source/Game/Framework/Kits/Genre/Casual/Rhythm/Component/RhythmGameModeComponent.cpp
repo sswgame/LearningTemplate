@@ -41,7 +41,9 @@ namespace sw
         RhythmPlaySession session;
         if ( initializeSession( session ) == false )
             return false;
-        _session = std::move( session );
+        _session        = std::move( session );
+        _lastGrade      = hashed_string{};
+        _holdBreakCount = 0;
         return true;
     }
 
@@ -92,6 +94,11 @@ namespace sw
             if ( event._kind == RhythmEvent::Kind::Judged )
             {
                 getSoundQueue().queueEvent( event._grade.empty() ? _missedSound : _judgedSound );
+                _lastGrade = event._grade.empty() ? hashed_string( "Miss" ) : event._grade;
+            }
+            else if ( event._kind == RhythmEvent::Kind::HoldBroken )
+            {
+                ++_holdBreakCount;
             }
             else if ( event._kind == RhythmEvent::Kind::EmptyPress )
             {
@@ -104,7 +111,7 @@ namespace sw
             }
             else if ( event._kind == RhythmEvent::Kind::Failed )
             {
-                SW_LOG_INFO_ID( "Rhythm.Failed", "[Rhythm] failed after %# of %# judgments", _session.getJudgedCount(), _pChart->getJudgmentCount() );
+                SW_LOG_INFO_ID( "Rhythm.Failed", "[Rhythm] failed after %# of %# judgments, rank '%#'", _session.getJudgedCount(), _pChart->getJudgmentCount(), _session.computeRank().c_str() );
             }
         }
     }
