@@ -57,12 +57,17 @@
 	<Expect watch="MonsterHunt.PlayerX" near="-0.78" tolerance="0.1"/>
 	<ActionAxis name="Move" x="1" holdTime="0.2"/>
 	<AdvanceSimulation frames="20"/> <!-- 시작 자리로 돌아온다(시간이 내용) -->
-	<!-- 단서 셋 — 자리에 서서 조사한다 -->
+	<!-- 단서 셋 — 자리에 서서 조사한다. 감각(3 m) 안에 든 단서만 뷰가 표시한다 -->
+	<Expect watch="MonsterHunt.HighlightedClues" equals="0"/>
+	<AdvanceSimulation frames="1"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>
 	<WaitUntil watch="MonsterHunt.PlayerX" near="4" tolerance="0.25" timeoutFrames="90"/>
 	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Expect watch="MonsterHunt.HighlightedClues" equals="1"/>
+	<AdvanceSimulation frames="1"/>
 	<Action name="MonsterHunt.Investigate"/>
 	<WaitUntil watch="MonsterHunt.FoundClues" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterHunt.HighlightedClues" equals="0" timeoutFrames="10"/> <!-- 찾은 것은 꺼지고 다음 단서는 멀다 -->
 	<Expect watch="MonsterHunt.ClueFound" key="torn_net" equals="1"/>
 	<Expect watch="MonsterHunt.ClueFound" key="claw_mark" equals="0"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>

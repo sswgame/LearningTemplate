@@ -129,6 +129,8 @@ namespace sw
         unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
         vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
+        PROPERTY( Transient, ReadOnly, Watch = "MonsterHunt.HighlightedClues", Tooltip = "Clue markers the view shows now" )
+        int32 _highlightedClueCount{ 0 };
     };
 
     MonsterHuntViewComponent::MonsterHuntViewComponent( GameObject& owner )
@@ -217,6 +219,7 @@ namespace sw
 
     void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager )
     {
+        _highlightedClueCount = static_cast<int32>( listClue.size() );
         for ( const MonsterHuntClueDef* pClue : listClue )
         {
             _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, kClueSize, _clueColor );

@@ -264,6 +264,12 @@ namespace sw
         int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
         FUNCTION( Watch = "JRPG.LeaderBoostPoint", Tooltip = "Boost points of the first party member in the current or last battle" )
         optional<int32> findLeaderBoostPoint() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderBoostPoint ); }
+        FUNCTION( Watch = "JRPG.ComboPoints", Tooltip = "Combo points gathered in the current or last battle" )
+        optional<int32> findComboPoints() const
+        {
+            return _run.transformWith( *this, []( const JRPGGameModeComponent& mode )
+            { return mode.getBattle().getComboPoints(); } );
+        }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
         /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */

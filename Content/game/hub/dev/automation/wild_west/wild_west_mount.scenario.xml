@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  서부극 탑승 시나리오 — 기수가 곁의 말(Bessie)에 올라타고(Mount), W + Shift 로 2 초 질주하고, 멈춘 뒤 탄 채로 H 로 먹이를 주고 내린다(Dismount).
+  서부극 탑승 시나리오 — 기수가 곁의 말(Bessie)에 올라타고(Mount), W + Shift 로 2 초 질주하고, 멈춘 뒤 탄 채로 H 로 먹이를 주고 내린다(Dismount). 끝으로 다시 타 총소리에 놀란 말에서 떨어진다.
   탑승 단계와 감시 값 Pawn.Seat · Pawn.Controller 를 실제 게임에서 돌리고, 말 AI 가 탈 때 빙의를 넘기고 내리면 되찾는지 본다.
   사진 둘(안장에 앉은 기수 · 질주하는 말과 기수)은 백엔드별 골든과 견준다. 질주 사진의 렌더 정착은 게임 시간을 멈추므로 질주한 자리에서 찍힌다.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_mount.scenario.xml -unattended
@@ -50,5 +50,21 @@
 	<WaitUntil watch="Object.Y" target="Player" near="0" tolerance="0.3" timeoutFrames="60"/>
 	<ExpectImage file="wildwest/mount_seated.ppm" golden="mount_seated"/>
 	<ExpectImage file="wildwest/mount_gallop.ppm" golden="mount_gallop"/>
+	<!-- 낙마: 다시 타고 곁의 총소리(한 발에 0.6 × (1 - 용기 0.6) = 0.24)를 다섯 번 준다. 겁이 1 을 넘으면 Bessie(seed 7)의 첫 난수가 0 에 가까워 늘 떨어뜨린다 -->
+	<Mount rider="Player" vehicle="Bessie"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Bessie" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/> <!-- 말 틱이 탄 사람을 아는 시간(시간이 내용) -->
+	<DevCommand line="western.frighten Bessie 0.6"/>
+	<DevCommand line="western.frighten Bessie 0.6"/>
+	<DevCommand line="western.frighten Bessie 0.6"/>
+	<DevCommand line="western.frighten Bessie 0.6"/>
+	<Expect watch="Western.HorseFear" target="Bessie" atLeast="0.85"/>
+	<Expect watch="Pawn.Seat" target="Player" is="Bessie"/>
+	<DevCommand line="western.frighten Bessie 0.6"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
+	<ExpectLog id="WesternHorse.ThrewRider" count="1"/>
+	<Expect watch="Western.HorseFear" target="Bessie" near="0" tolerance="0.001"/>
+	<Expect watch="Pawn.Controller" target="Player" is="PlayerController"/>
+	<Expect watch="Pawn.Controller" target="Bessie" is="BessieAI"/>
 	<Pass/>
 </Scenario>
