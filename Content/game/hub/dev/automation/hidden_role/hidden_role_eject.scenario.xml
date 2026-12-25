@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(hiddenrole)의 추방: 시민으로 시작해 긴급 회의를 열고 임포스터에게 투표한다. 봇은 범인을 알 때만 그 사람에게 던지므로 개발 명령(hiddenrole.suspect Impostor)으로 알게 해 둔다.
+  맵의 씨앗(_seed 23)에서 시민을 고르면 임포스터는 5 번 자리다 — 투표 칸은 0 이 건너뛰기, 그 뒤가 자리 번호다. 표가 모이면 추방되고 임포스터가 없어 시민 편이 이긴다.
+  감시 값: HiddenRole.LastEvent(HiddenRoleEvent 이름) · .Winner(HiddenRoleWinner 이름) · .Voting. 실행: App -scenario=dev/game/automation/hidden_role/hidden_role_eject.scenario.xml -unattended
+-->
+<Scenario name="game.hidden_role.hidden_role_eject" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
+	<!-- 역할 자리: 0 임의 · 1 시민 · 2 보안관 · 3 임포스터 · 4 독수리. 누름마다 한 칸이라 사이에 뗀 구간을 둔다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<Expect watch="HiddenRole.Winner" is="None"/>
+	<DevCommand line="hiddenrole.suspect Director Impostor"/>
+	<!-- 긴급 버튼은 시작 자리 곁이다 -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.LastEvent" is="EmergencyCalled"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeoutFrames="300"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="3" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="4" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="5" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.LastEvent" is="Ejected" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Alive" equals="5"/>
+	<Expect watch="HiddenRole.Winner" is="Crew"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>
