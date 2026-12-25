@@ -6,8 +6,12 @@
  *          바뀐 타일만 텍스처로 보낸다(`collectDirtyRects` · `writeTexels`) — 자국이 없는 칸은 일하지 않는다.
  *          칸마다 젖음(0..1)도 든다 — 물에서 나온 발이 마른 땅에 남기는 젖은 발자국(`applyWetPrint`)이고, 칸마다의 마르는 속도로 0 을 향해 마른다.
  *          높이와 같은 창 · 같은 텍스처의 다른 채널이라 창을 옮기거나 칸을 보낼 때 함께 간다(언리얼 RVT 의 채널 하나 · 유니티 CustomRenderTexture 채널 자리).
- *          텍스처 인코딩(RGBA8): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위, B = 1 - 젖음, A = 1. 흰색이 평평 · 마름이라, 텍스처가 아직 없거나 흰색으로 읽히는 자리가 땅을 옮기지 않는다
- *          (`surface_deform_layer.hlsli` 가 높이 = (R - G) × 범위, 젖음 = 1 - B 로 푼다). 엔진 · 셰이더 밖에 기대는 것이 없어 테스트가 바로 쓴다.
+ *          텍스처 인코딩(RGBA8): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위, B = 1 - 젖음, A = 0.5 + 0.5 × v (v = 물결 / 범위의 부호 있는 제곱근). RGB 는 흰색이 평평 · 마름이라,
+ *          텍스처가 아직 없거나 흰색으로 읽히는 자리가 땅을 옮기지 않는다(`surface_deform_layer.hlsli` 가 높이 = (R - G) × 범위, 젖음 = 1 - B, 물결 = v × |v| × 범위 로 푼다).
+ *          물결 채널(`RippleField`)은 수면에 낸 자국(`SurfaceRippleDef` — 발 · 탄 · 강체)이 고리로 퍼지다 잦아드는 파동 방정식 격자다. 물 머티리얼(`water.hlsl`)이 기울기만 읽어 노멀을
+ *          흔든다. 고리는 높이가 몇 mm 라 8 비트를 고르게 나누면 단이 보인다 — 제곱근 눈금이 0 둘레를 촘촘히 나눈다(1 mm 에서 0.2 mm 간격, 범위 0.15 m). 셰이더는 이웃 칸의 차만 쓰므로
+ *          잔잔한 수면의 값(반올림한 0.5)이 정확히 0 이 아니어도 그림이 같다. 물결은 창 밖으로 나가면 보관하지 않고 버린다(몇 초면 잦아든다).
+ *          엔진 · 셰이더 밖에 기대는 것이 없어 테스트가 바로 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -20,6 +24,7 @@
 namespace sw
 {
     struct GridTopology;
+    struct SurfaceRippleDef;
     struct SurfaceStampDef;
 
     /**
@@ -81,6 +86,25 @@ namespace sw
         void applyWetPrint( float32 centerX, float32 centerZ, float32 yaw, const float2& size, float32 wetness, float32 drySpeed );
         /** @brief 칸마다 0 을 향해 (메워지는 속도 × @p deltaTime) 만큼 메우고, 젖음은 (마르는 속도 × @p deltaTime) 만큼 말립니다. 자국이 남은 칸만 훑고, 행을 작업 풀이 나눠 돈다(결과는 나누는 방법과 무관). */
         void fill( float32 deltaTime );
+
+        /**
+         * @brief 물결이 퍼지는 속도 @p speed(m/s)와 잦아드는 빠르기 @p damping(1/s — 고리의 높이가 2 / @p damping 초마다 1/e 로 준다)을 정합니다. `reset` 뒤에 부른다(칸 크기로 걸음을 정한다).
+         * @details 속도 0 은 물결을 끈다. 풀 수 없는 속도(`isRippleMediumStable` 이 거짓)는 `Surface.RippleMediumUnstable` 오류를 남기고 물결을 끈다(속도를 줄여 대신 돌리지 않는다).
+         */
+        void setRippleMedium( float32 speed, float32 damping );
+        /**
+         * @brief 칸 크기 @p texelSize(m)의 격자가 속도 @p speed(m/s)의 물결을 프레임마다 정해진 걸음 수 안에서 발산 없이 풀 수 있는지입니다. 속도 0(물결 끔)은 참입니다.
+         * @details 표가 읽을 때 본다(`SurfaceKindCatalog::postLoad`) — 풀 수 없는 조합은 읽기 오류다.
+         */
+        [[nodiscard]] static bool isRippleMediumStable( float32 texelSize, float32 speed );
+        /** @brief 물결 @p def 를 월드 (@p centerX, @p centerZ) 수면에 냅니다 — 가운데가 깊이만큼 눌리고 그 자국이 고리로 퍼진다. 창 밖 칸은 버린다. 누른 칸이 있으면 true 입니다. */
+        [[nodiscard]] bool applyRipple( const SurfaceRippleDef& def, float32 centerX, float32 centerZ );
+        /** @brief 물결을 @p deltaTime 만큼 퍼뜨리고 잦아들게 합니다. 물결이 남은 둘레만 걷고, 바뀐 칸은 다시 보낼 칸이 된다. */
+        void advanceRipple( float32 deltaTime );
+        /** @brief 월드 (@p x, @p z) 가 든 칸의 물결 높이(m, 음수 = 눌림)입니다. 창 밖은 0 이다. */
+        float32 getRippleHeightAt( float32 x, float32 z ) const;
+        /** @brief 아직 잦아들지 않은 물결 칸 수입니다. */
+        uint32 countRippleTexels() const { return _ripple.countActiveCells(); }
 
         /** @brief 월드 (@p x, @p z) 가 든 칸의 높이(m, 음수 = 꺼짐)입니다. 창 밖은 0 이다. */
         float32 getHeightAt( float32 x, float32 z ) const;
@@ -146,6 +170,58 @@ namespace sw
             int32               _tileZ{ 0 };
         };
 
+        /**
+         * @brief 물결 채널입니다 — 칸마다 잔잔한 수면 기준 높이(m, 음수 = 눌림)를 두 벌(이번 걸음 · 지난 걸음) 들고 2D 파동 방정식을 풉니다. 창 · 칸 자리 · 텍스처는 바깥 격자의 것이다.
+         * @details 한 걸음은 이웃 넷의 유한 차분이다(점성을 둔 파동 방정식의 양해법 — Lengyel, Mathematics for 3D Game Programming and Computer Graphics 3 판 15.1 절):
+         *          다음 = (4 − 8e) / (μt + 2) × 이번 + (μt − 2) / (μt + 2) × 지난 + 2e / (μt + 2) × 이웃 넷의 합, e = (c t / d)² (c 속도 · t 걸음 · d 칸 크기 · μ 잦아듦).
+         *          e 가 1/2 를 넘으면 발산하므로 프레임 시간을 고정 시간으로 끊고 그 안을 조건이 맞는 걸음 수로 나눈다(`computeStepCount`). 프레임 시간이 달라도 같은 걸음으로 푼다.
+         *          누르는 모양은 가운데가 꺼지고 둘레가 그만큼 솟아 부피가 0 이다 — 한쪽으로만 누르면 남는 부피가 파도가 아니라 확산으로 퍼져 수면이 오래 꺼진 채 남는다.
+         *          걷는 곳은 0 이 아닌 칸을 품는 사각형 하나다(행 묶음을 작업 풀이 나눠 돈다). 가장 높은 칸이 보이지 않을 만큼 낮은 걸음이 이어지면 통째로 0 으로 돌린다 —
+         *          물결이 없는 수면은 일하지 않고, 누른 적이 없는 씬은 칸도 잡지 않는다. 창 가장자리 몇 칸은 물결을 줄여 되튀는 고리를 약하게 한다(물 셰이더도 창 가장자리에서 층을 0 으로 줄인다).
+         */
+        class RippleField
+        {
+        public:
+            /** @brief 한 변 @p resolution 칸의 잔잔한 수면으로 비웁니다. 속도 · 잦아듦도 지운다(물결이 꺼진다 — `setMedium` 을 다시 부른다). */
+            void reset( uint32 resolution );
+            /** @brief 칸 크기 @p texelSize(m)에서 속도 @p speed · 잦아듦 @p damping 으로 걷게 합니다. 속도 0 은 끈다. 풀 수 없는 속도는 오류를 남기고 끈다. */
+            void setMedium( float32 texelSize, float32 speed, float32 damping );
+            /** @brief 속도 @p speed 의 물결을 칸 크기 @p texelSize 에서 발산 없이 풀려면 고정 시간 하나를 나눌 걸음 수입니다. 속도가 0 이하면 0(끔)이고, 상한을 넘는 수는 상한 + 1 로 붙는다. */
+            static uint32 computeStepCount( float32 texelSize, float32 speed );
+            /**
+             * @brief 칸 단위 자리 (@p cellX, @p cellZ)(칸 i 의 가운데는 i + 0.5) 둘레 반지름 @p radiusCells 안을 누릅니다 — 가운데가 @p depth(m)만큼 꺼지고 바깥 절반이 솟는다.
+             * @return 누른 칸의 사각형입니다(꺼져 있거나 닿는 안쪽 칸이 없으면 빈 사각형).
+             */
+            TexelRect press( float32 cellX, float32 cellZ, float32 radiusCells, float32 depth );
+            /** @brief @p deltaTime 만큼 걷습니다. 값이 바뀌었을 수 있는 칸의 사각형을 돌려줍니다(잔잔하면 빈 사각형). */
+            TexelRect advance( float32 deltaTime );
+            /** @brief 창이 옮겨 가 옛 칸 (x, z) 가 새 칸 (x − @p shiftX, z − @p shiftZ) 가 되게 내용을 밉니다. 벗어나는 물결은 버린다. */
+            void shift( int32 shiftX, int32 shiftZ );
+            /** @brief 칸 번호 @p index(행은 z)의 높이(m)입니다. */
+            float32 getHeight( uint32 index ) const { return _listHeight.empty() ? 0.0f : _listHeight[index]; }
+            /** @brief 아직 잦아들지 않은 칸 수입니다. */
+            uint32 countActiveCells() const;
+
+        private:
+            /** @brief 걸음 한 번의 작업입니다(정의는 .cpp). */
+            struct StepJob;
+
+            /** @brief 한 걸음 걷고 걸은 칸의 사각형을 돌려줍니다. */
+            TexelRect step();
+
+        private:
+            vector<float32> _listHeight{};   ///< 이번 걸음의 높이(m). 처음 누를 때 잡는다
+            vector<float32> _listPrevious{}; ///< 지난 걸음의 높이(m) — 걸음마다 두 벌이 자리를 바꾼다
+            TexelRect       _activeRect{};   ///< 높이 두 벌 가운데 하나라도 0 이 아닌 칸을 모두 품는 사각형
+            uint32          _resolution{ 0 };
+            uint32          _stepsPerTick{ 0 };     ///< 고정 시간 하나를 나누는 걸음 수(0 = 물결 끔)
+            uint32          _calmStepCount{ 0 };    ///< 가장 높은 칸이 보이지 않을 만큼 낮았던 걸음이 이어진 수
+            float32         _keepScale{ 0.0f };     ///< 이번 높이에 곱하는 값
+            float32         _previousScale{ 0.0f }; ///< 지난 높이에 곱하는 값
+            float32         _neighborScale{ 0.0f }; ///< 이웃 넷의 합에 곱하는 값
+            float32         _timeRemainder{ 0.0f }; ///< 고정 시간으로 끊고 남은 시간(s)
+        };
+
         static StoredTexel encodeTexel( uint16 cell, const Texel& texel );
         static Texel       decodeTexel( const StoredTexel& stored );
         /** @brief 창을 벗어난 칸(월드 칸 @p cellX · @p cellZ)을 보관합니다. @p inoutLastTile 은 직전 타일 번호라 같은 타일이 이어지면 찾지 않는다. */
@@ -186,5 +262,6 @@ namespace sw
         int32              _storeShiftZ;
         uint32             _storedTexelCount;
         uint32             _storeByteBudget;
+        RippleField        _ripple; ///< 물결 채널(텍스처의 A) — 창을 옮기거나 칸을 보낼 때 높이 · 젖음과 함께 간다
     };
 } // namespace sw

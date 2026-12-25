@@ -11,6 +11,7 @@
 
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -336,6 +337,7 @@ namespace sw
         if ( pSound != nullptr && reaction._sound.empty() == false )
             (void)pSound->postEvent( PostEventDesc{ reaction._sound, point } );
         spawnDecal( reaction, point, normal );
+        _manager.getSubsystem<SurfaceDeformSubsystem>().applyRipple( reaction._ripple, point ); // 수면에 맞은 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
     }
 
     void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )

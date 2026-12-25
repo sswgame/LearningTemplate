@@ -52,6 +52,9 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
     SW_EXPECT_TRUE( pWaterStep->_effect.isSet() );
     SW_EXPECT_TRUE( pWaterStep->_feetWetness > 0.0f );
     SW_EXPECT_TRUE( pTable->_wetFeetSteps > 0 );
+    // 물을 디딘 발은 수면에 물결도 낸다 — 표의 속도는 변형 층의 칸 크기가 풀 수 있는 값이다(풀 수 없으면 읽기가 거절한다).
+    SW_EXPECT_TRUE( pWaterStep->_ripple.isSet() );
+    SW_EXPECT_TRUE( pTable->_rippleSpeed > 0.0f );
 }
 
 /**
@@ -189,12 +192,18 @@ namespace
          "Surface.ReactionFootOnlyField"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        },
         {R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="step" _chance="0.5"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)",
          "Surface.ReactionProjectileOnlyField"},
+        {R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="step"><_ripple _depth="0.03"/></SurfaceReactionDef></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)",
+         "Surface.RippleHalf"},
+        {R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="roll" _event="Roll"><_ripple _depth="0.03" _radius="0.2"/></SurfaceReactionDef></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)",
+         "Surface.ReactionRippleField"},
+        {R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="2048" _deformExtent="1" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4" _rippleSpeed="4"><_listKind><SurfaceKindDef _name="Water"/></_listKind></SurfaceKindCatalog>)",
+         "Surface.RippleSpeedUnstable"},
     };
 } // namespace
 
 /**
  * @brief [SurfaceKindTest] 틀린 표는 로드 시점에 오류다 — 빈 표, 겹친 이름(대소문자 무시), 표에 없는 물 종류, 메워지지 않는 · 크기 없는 · 테두리 반쪽 발자국 도장(마른 · 젖은 반응 모두),
- *        범위 밖 이동 계수, 크기 없는 젖은 자국.
+ *        범위 밖 이동 계수, 크기 없는 젖은 자국, 반쪽 물결 · 끌림 · 구름 줄의 물결 · 칸 크기가 풀 수 없는 물결 속도.
  *        실패하면 표가 비어 코드 폴백이 없다
  */
 SW_TEST_CASE_EACH( SurfaceKindTest, BrokenTableIsRejectedAtLoad, kArrBrokenSurfaceKindTable )

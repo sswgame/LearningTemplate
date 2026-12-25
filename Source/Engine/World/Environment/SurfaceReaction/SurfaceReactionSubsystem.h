@@ -127,7 +127,7 @@ namespace sw
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼을 @p point(밖 법선 @p normal)에 한 번 냅니다. 접촉 · 탄 맞음이 함께 쓴다. @p effectPoolSize 는 표의 `_stepEffectPoolSize` 입니다. */
+        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결을 @p point(밖 법선 @p normal)에 한 번 냅니다. 접촉 · 탄 맞음이 함께 쓴다. @p effectPoolSize 는 표의 `_stepEffectPoolSize` 입니다. */
         void play( const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint32 effectPoolSize );
         /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다(아래 `spawnDecal`). 줄에 데칼이 없으면 아무것도 하지 않는다. */
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );

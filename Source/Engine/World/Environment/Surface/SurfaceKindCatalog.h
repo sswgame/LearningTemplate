@@ -33,6 +33,7 @@
  *          발자국은 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 눈 전용 오브젝트가 없고, 어느 종류든 반응에 `_footprint` 를 적으면 자국이 남는다.
  *          물에서 나온 발(`_feetWetness`)은 그 뒤 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남기고(같은 층의 젖음 채널), 자국은 `_wetPrintDrySpeed` 로 마른다.
  *          변형 층의 격자 크기 · 창 너비 · 깊이 범위도 이 표가 정한다(지면 머티리얼이 읽는 텍스처 하나).
+ *          물을 누른 반응(발걸음 · 탄 맞음 · 강체 충돌 줄의 `_ripple`)은 같은 층의 물결 채널에서 고리로 퍼진다 — 퍼지는 속도 · 잦아듦은 표의 `_rippleSpeed` · `_rippleDamping` 이다.
  *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Hub: layers/shooter_3d/surface_reactions).
  */
 #pragma once
@@ -134,6 +135,8 @@ namespace sw
         SurfaceStampDef _footprint;
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How wet the feet come out (water 1, wet mud 0.4); later steps on dry ground leave wet prints" )
         float32 _feetWetness{ 0.0f };
+        PROPERTY( Tooltip = "Ripple the foot, projectile or body raises on the water surface at the point - Footstep, ProjectileHit and Impact rows only (no depth: none)" )
+        SurfaceRippleDef _ripple;
         PROPERTY( Tooltip = "What the projectile does (ProjectileHit rows only); Default keeps the projectile's own bounce and pierce counts" )
         SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance the row applies; a failed roll falls through to the next row (ProjectileHit rows only)" )
@@ -215,6 +218,10 @@ namespace sw
         float32 _deformDepthRange{ 0.0f };
         PROPERTY( Min = 0, Max = 67108864, Tooltip = "Memory budget in bytes for trenches that left the deform window; they come back when the window returns (0: drop them)" )
         uint32 _deformStoreByteCount{ 1u << 21 };
+        PROPERTY( Min = 0.0, Max = 8.0, Units = "m/s", Tooltip = "Speed the ripples on water spread at (0: no ripples). The texel size limits it: a combination the layer cannot solve is a load error" )
+        float32 _rippleSpeed{ 0.8f };
+        PROPERTY( Min = 0.0, Max = 16.0, Tooltip = "How fast ripples die down, per second: a ring loses 63 % of its height every 2 / value seconds" )
+        float32 _rippleDamping{ 1.2f };
         PROPERTY( Required, Tooltip = "Material parameter collection whose value says how wet the open ground is (the one ground materials bind for rain)" )
         DataPath _wetnessCollection;
         PROPERTY( Required, Tooltip = "Parameter of _wetnessCollection whose x is the ground wetness (0..1)" )

@@ -1,8 +1,9 @@
-// 표면 변형 층 — 도장 모양(SurfaceStampDef), 높이 격자(SurfaceDeformGrid: 찍기 · 겹침 · 메우기 · 창 옮기기 · 텍스처 인코딩 · 젖은 자국), 씬 서브시스템(SurfaceDeformSubsystem: 붙잡기 · 놓기 · 띠),
-// 발걸음 반응(SurfaceFootprintSubsystem: 발자국 · 젖은 발)(nogpu).
+// 표면 변형 층 — 도장 모양(SurfaceStampDef), 높이 격자(SurfaceDeformGrid: 찍기 · 겹침 · 메우기 · 창 옮기기 · 텍스처 인코딩 · 젖은 자국 · 수면 물결), 씬 서브시스템(SurfaceDeformSubsystem: 붙잡기 · 놓기 · 띠),
+// 발걸음 반응(SurfaceFootprintSubsystem: 발자국 · 젖은 발 · 물결)(nogpu).
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
@@ -291,7 +292,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, TexelsEncodeSinkInRedAndFlatAsWhite )
     grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[1] ) );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[3] ) );
+    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( listByte[3] ) ); // 물결 채널은 0.5 가 잔잔한 수면이다
 }
 
 /**
@@ -523,6 +524,135 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
         grid.fill( kStepTime );
     }
     SW_EXPECT_EQUAL( 0u, grid.countWetTexels() );
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 수면을 누르면 가운데가 꺼지고 둘레가 솟으며, 그 자국이 물결 속도로 고리가 되어 퍼지고(고리가 닿지 않은 먼 칸은 0 그대로), 잦아들면 남는 칸이 없다
+ * @details 변이: 잔값 문턱이 커 고리 앞머리가 오르기 전에 0 으로 붙으면 고리가 누른 자리에 서서 1 m 둘레가 0 으로 남는다.
+ *          누르는 모양의 부피가 0 이 아니면 남는 부피가 확산으로 퍼져 10 초 뒤에도 수면이 꺼져 있다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, RipplePressSpreadsAsARingAndDiesDown )
+{
+    constexpr float32 kFrameTime = constant::time::kDefaultFixedStepSeconds; // 물결이 풀이를 끊는 고정 시간 — 프레임 하나에 한 번 걷는다
+    SurfaceDeformGrid grid;
+    grid.reset( 128, 16.0f, 0.0f, 0.0f ); // 텍셀 0.125 m, 창 [-8, 8)
+    grid.setRippleMedium( 1.0f, 2.0f );   // 1 m/s, 고리 높이가 1 초마다 1/e
+    grid.clearDirtyRect();
+    SurfaceRippleDef ripple;
+    ripple._depth  = 0.05f;
+    ripple._radius = 0.5f;
+    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_REQUIRE_TRUE( grid.applyRipple( ripple, 0.0f, 0.0f ) );
+    SW_EXPECT_TRUE( grid.hasDirtyRect() );
+    SW_EXPECT_TRUE( grid.getRippleHeightAt( 0.0f, 0.0f ) < -0.03f );       // 가운데는 꺼진다
+    SW_EXPECT_TRUE( grid.getRippleHeightAt( 0.4f, 0.0f ) > 0.0f );         // 바깥 절반은 솟는다(부피 0)
+    SW_EXPECT_NEAR( 0.0f, grid.getRippleHeightAt( 1.0f, 0.0f ), 1.0e-6f ); // 반지름 밖은 그대로다
+    SW_EXPECT_TRUE( grid.countRippleTexels() > 0 );
+
+    // 1 초 뒤: 고리가 1 m 둘레에 와 있고 가운데는 거의 돌아왔다. 6 m 자리에는 아직 닿지 않았다.
+    for ( uint32 frame = 0; frame < 60; ++frame )
+    {
+        grid.advanceRipple( kFrameTime );
+    }
+    float32 ringHeight = 0.0f;
+    for ( const float32 distance : { 0.75f, 1.0f, 1.25f } )
+    {
+        ringHeight = MathUtil::max( ringHeight, MathUtil::abs( grid.getRippleHeightAt( distance, 0.0f ) ) );
+    }
+    SW_EXPECT_TRUE( ringHeight > 5.0e-4f );
+    SW_EXPECT_TRUE( MathUtil::abs( grid.getRippleHeightAt( 0.0f, 0.0f ) ) < 0.01f );
+    SW_EXPECT_NEAR( 0.0f, grid.getRippleHeightAt( 6.0f, 0.0f ), 1.0e-6f );
+
+    // 잦아듦: 10 초면 보이는 물결이 없어 수면이 통째로 잔잔하다.
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        grid.advanceRipple( kFrameTime );
+    }
+    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_NEAR( 0.0f, grid.getRippleHeightAt( 0.0f, 0.0f ), 1.0e-9f );
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 물결은 텍스처의 A 채널에 실리고(0.5 가 잔잔한 수면, 범위만큼 눌리면 0), 창을 옮겨도 같은 월드 자리에 남으며, 창 밖으로 나가면 버려진다
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, RippleEncodesInAlphaAndMovesWithTheWindow )
+{
+    SurfaceDeformGrid grid;
+    grid.reset( 64, 8.0f, 0.0f, 0.0f ); // 텍셀 0.125 m, 창 [-4, 4)
+    grid.setRippleMedium( 1.0f, 2.0f );
+    SurfaceRippleDef ripple;
+    ripple._depth  = 0.1f;
+    ripple._radius = 0.5f;
+    SW_REQUIRE_TRUE( grid.applyRipple( ripple, 1.0625f, 1.0625f ) ); // 칸 (40, 40) 의 가운데
+    const float32 pressed = grid.getRippleHeightAt( 1.0625f, 1.0625f );
+    SW_EXPECT_NEAR( -0.1f, pressed, 1.0e-6f );
+    vector<uint8> listByte;
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 40, 40, 41, 41 }, 0.1f, listByte );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listByte.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listByte[3] ) );   // 범위만큼 눌린 칸
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) ); // 물결은 지면 높이 채널을 건드리지 않는다
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
+    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( listByte[3] ) );
+
+    SW_EXPECT_TRUE( grid.recenter( 2.0f, 0.0f ) ); // 창 [-2, 6)
+    SW_EXPECT_NEAR( pressed, grid.getRippleHeightAt( 1.0625f, 1.0625f ), 1.0e-6f );
+    SW_EXPECT_TRUE( grid.recenter( 100.0f, 0.0f ) );
+    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 칸 크기가 풀 수 없는 물결 속도는 받지 않는다 — 오류를 남기고 물결을 끄며, 줄인 속도로 대신 돌리지 않는다. 속도 0 은 끄는 값이라 받는다
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, RippleSpeedBeyondTheTexelSizeIsRejected )
+{
+    SW_EXPECT_TRUE( SurfaceDeformGrid::isRippleMediumStable( 20.0f / 640.0f, 0.8f ) ); // 엔진 표의 값
+    SW_EXPECT_TRUE( SurfaceDeformGrid::isRippleMediumStable( 20.0f / 640.0f, 0.0f ) );
+    SW_EXPECT_FALSE( SurfaceDeformGrid::isRippleMediumStable( 1.0f / 2048.0f, 0.8f ) );
+
+    SurfaceRippleDef ripple;
+    ripple._depth  = 0.001f;
+    ripple._radius = 0.005f;
+    SurfaceDeformGrid grid;
+    grid.reset( 64, 0.032f, 0.0f, 0.0f ); // 텍셀 0.5 mm
+    // 속도를 정하기 전에는 물결이 꺼져 있다.
+    SW_EXPECT_FALSE( grid.applyRipple( ripple, 0.0f, 0.0f ) );
+    SW_EXPECT_LOG( "Surface.RippleMediumUnstable" );
+    grid.setRippleMedium( 4.0f, 1.0f );
+    SW_EXPECT_FALSE( grid.applyRipple( ripple, 0.0f, 0.0f ) );
+    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+}
+
+/**
+ * @brief [SurfaceDeformSystemTest] 물을 디딘 발은 수면에 물결을 내고(표의 물 종류 발걸음 줄의 `_ripple`) 돌을 디딘 발은 내지 않는다 — 물결은 프레임이 지나면 잦아든다
+ */
+SW_TEST_CASE( SurfaceDeformSystemTest, WaterFootstepRaisesARippleThatDiesDown )
+{
+    GameObjectManager                        manager;
+    SurfaceDeformSubsystem&                  deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
+    SurfaceFootprintSubsystem&               footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
+    SW_REQUIRE_NOT_NULL( pStone );
+    const SurfaceKindDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
+    const SurfaceKindDef silentWater = SurfaceDeformTestUtil::makeSilent( pTable->getWaterKind() );
+    footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, 0 );
+    SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+    footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, 0 );
+    if constexpr ( build::kWithClientCode == false )
+    {
+        // 물결도 보이는 것뿐이다 — 전용 서버는 층을 두지 않는다.
+        SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+        return;
+    }
+    SW_EXPECT_EQUAL( 1u, deform.getRippleCount() );
+    SW_EXPECT_TRUE( deform.getGrid().getRippleHeightAt( 0.0f, 0.0f ) < 0.0f );
+    SW_EXPECT_TRUE( deform.getGrid().countRippleTexels() > 0 );
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_EQUAL( 0u, deform.getGrid().countRippleTexels() );
 }
 
 /** @brief [SurfaceDeformGridTest] 월드 원점을 옮기면 자국이 같은 절대 자리에 남는다 — 칸의 내용은 그대로 두고 칸의 자리만 옮긴다 */
