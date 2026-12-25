@@ -103,7 +103,7 @@ namespace sw
         void stopEncounter();
         /**
          * @brief 이번 걸음에 공격이 나가면 무기 슬롯으로 한 번 쳐서 내구도를 닳리고, 그 피해를 @p input 에 싣습니다.
-         * @details 무기가 부서져 가방에 없으면(맨손) 피해 0 을 싣고, 룸의 방어 공식이 최소 피해를 보장한다.
+         * @details 서버에서 산 무기가 있으면 그것부터 쓴다. 무기가 부서져 가방에 없으면(맨손) 피해 0 을 싣고, 룸의 방어 공식이 최소 피해를 보장한다.
          */
         void applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input );
         /**

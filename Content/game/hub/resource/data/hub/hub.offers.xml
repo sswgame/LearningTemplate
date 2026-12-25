@@ -33,15 +33,25 @@
     <Price asset="cur.gold" amount="40"/>
     <Grant asset="item.cape_rogue" amount="1"/>
   </Offer>
-  <!-- 장비 개체 상품 — 서버가 개체 id · 부옵션을 정해 발행한다(환불 · 선물 불가). automation/testbed/net_pair/people_first -->
+  <!-- 장비 개체 상품 — 서버가 개체 id · 부옵션을 정해 발행한다. 환불은 손대지 않은 것만 된다. automation/testbed/net_pair/people_first -->
   <Offer id="targeting_core" category="Gear">
     <Price asset="cur.gold" amount="25"/>
     <Grant asset="item.squad_targeting_core" amount="1"/>
+  </Offer>
+  <!-- 환불 · 선물이 되는 장비. 벨모라의 무기라 사서 휘두르면 내구도가 서버에서 닳는다. automation/testbed/cash_shop · velmora_server_weapon -->
+  <Offer id="sword_iron" category="Gear" refundDays="7" giftable="true">
+    <Price asset="cur.gold" amount="20"/>
+    <Grant asset="item.sword_iron" amount="1"/>
   </Offer>
   <!-- 결제 상품(개발 다리 "dev" — 실제 결제 없음). payAmount(원)가 월 결제 한도에 든다 -->
   <Offer id="gem_pack" payAmount="1200">
     <Product store="dev" id="gem_pack"/>
     <Grant asset="cur.gem_paid" amount="100"/>
+  </Offer>
+  <!-- 결제로 산 장비는 귀속이다(남에게 넘긴 뒤 결제를 되돌리면 거둘 것이 없다). 화면 진열은 category 로 뺀다 -->
+  <Offer id="sword_pack" category="Gear" payAmount="1200">
+    <Product store="dev" id="sword_pack"/>
+    <Grant asset="item.sword_iron" amount="1"/>
   </Offer>
   <Offer id="gem_whale" payAmount="99000">
     <Product store="dev" id="gem_whale"/>

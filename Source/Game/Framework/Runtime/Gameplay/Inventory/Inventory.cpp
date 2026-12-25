@@ -31,6 +31,7 @@ namespace sw
     Inventory::Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight )
         : _listSlot{}
         , _listOverflow{}
+        , _listServerWear{}
         , _pCatalog{ &catalog }
         , _maxWeight{ maxWeight }
         , _overloadRatio{ 1.0f }
@@ -476,15 +477,32 @@ namespace sw
         if ( bDamaging == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
             return false;
         InventorySlot& stack   = _listSlot[static_cast<size_t>( slot )];
-        const bool     bUsable = stack.isEmpty() == false && stack.isServerItem() == false && stack._durability > 0.0f; // 서버 개체의 내구도는 원장이 원본이다
+        const bool     bUsable = stack.isEmpty() == false && stack._durability > 0.0f;
         if ( bUsable == false )
             return false;
-        const bool bDepleted = DepletionUtil::take( stack._durability, amount )._bDepleted == SW_TRUE;
+        const DepletionResult<float32> taken = DepletionUtil::take( stack._durability, amount );
         ++_revision;
-        if ( bDepleted == false )
+        if ( stack.isServerItem() )
+        {
+            // 원장이 원본이다. 칸의 값은 보고가 돌아올 때까지의 표시이고, 칸을 비우면 다음 지갑 반영이 되살린다
+            InventoryServerWear* const pWear = VectorUtil::findBy<&InventoryServerWear::_instanceID>( _listServerWear, stack._instanceID );
+            if ( pWear != nullptr )
+                pWear->_wear += taken._taken;
+            else
+                _listServerWear.push_back( InventoryServerWear{ stack._instanceID, taken._taken } );
+            return false;
+        }
+        if ( taken._bDepleted == SW_FALSE )
             return false;
         stack = InventorySlot{};
         return true;
+    }
+
+    vector<InventoryServerWear> Inventory::takeServerWear()
+    {
+        vector<InventoryServerWear> listWear;
+        listWear.swap( _listServerWear );
+        return listWear;
     }
 
     bool Inventory::restoreSlotDurability( int32 slot, float32 amount )

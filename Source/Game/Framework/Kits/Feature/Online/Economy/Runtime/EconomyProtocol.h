@@ -89,6 +89,7 @@ namespace sw
         WorkshopClosed,    ///< 이 서버는 작업장을 열지 않았다(설정 `_workshop`)
         ItemNotOwned,      ///< 이 계정이 가진 장비 개체가 아니다. 없는 id 와 남의 것을 가르지 않는다
         ActionNotAllowed,  ///< 그 장비에 할 수 없는 일이다(마지막 강화 단계 · 조건이 안 맞는 진화 · 되돌릴 형태 없음 · 닳지 않는 장비 · 이미 온전함)
+        ItemUsed,          ///< 환불할 장비를 이미 썼거나(강화 · 마모 · 진화 · 양도) 지금 가방에 없다
         Count
     };
 
@@ -319,6 +320,8 @@ namespace sw
         vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        PROPERTY( Min = 0.0 )
+        float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */

@@ -406,6 +406,39 @@ namespace sw
             }
 
             /**
+             * @brief 진화로 생긴 개체 @p formID 를 처음 개체에 잇습니다. 처음 개체의 레코드에 지금 개체를 적고 @p inoutRecord 에 처음 개체를 적습니다.
+             * @details 사슬이 아니라 처음 개체 하나에 지금 개체를 덮어써서, 진화와 되돌리기를 몇 번 해도 레코드 하나로 찾는다.
+             */
+            [[nodiscard]] static LedgerResult stageFormOrigin( IServiceStoreConnection& connection, const LedgerTransferRequest& request, const LedgerAssetID& formID, LedgerItemRecord& inoutRecord,
+                                                               ServiceTransaction& inoutTransaction )
+            {
+                const bool bBurned = ContainerUtil::containsIf( request._listPosting, [&request]( const LedgerPosting& posting )
+                { return posting._assetID == request._previousFormID && posting._to._kind == LedgerHolderKind::Sink; } );
+                if ( bBurned == false || request._listMintItem.size() != 1 )
+                    return LedgerResult::Invalid; // 앞 형태가 남으면 하나를 사서 둘을 가진다
+                LedgerItemRecord         origin;
+                uint64                   version  = ServiceRecord::kAbsentVersion;
+                LedgerAssetID            originID = request._previousFormID;
+                const ServiceStoreResult read     = LedgerStore::getItemTable().read( connection, originID.getText(), origin, &version );
+                if ( read != ServiceStoreResult::Ok )
+                    return read == ServiceStoreResult::NotFound ? LedgerResult::Invalid : LedgerResult::Unavailable;
+                if ( origin._originID.isEmpty() == false )
+                {
+                    originID                           = LedgerAssetID{ origin._originID };
+                    origin                             = LedgerItemRecord{};
+                    const ServiceStoreResult firstRead = LedgerStore::getItemTable().read( connection, originID.getText(), origin, &version );
+                    if ( firstRead != ServiceStoreResult::Ok )
+                        return LedgerResult::Unavailable; // 레코드는 지우지 않으므로 처음 개체는 늘 있다
+                }
+                origin._currentID      = formID;
+                origin._bModified      = SW_TRUE;
+                inoutRecord._originID  = originID;
+                inoutRecord._bModified = SW_TRUE;
+                inoutTransaction.put( LedgerStore::getItemTable(), originID.getText(), origin, version );
+                return LedgerResult::Ok;
+            }
+
+            /**
              * @brief 인스턴스 아이템 다리의 개체 레코드를 보고 고칩니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
              * @details 발행은 상태(`_listMintItem`)를 새 레코드로 붙인다(이미 있는 id 는 복제라 거절). 계정에서 소각이 아닌 곳으로 나가려면 귀속이 아니고 남은 이전 횟수가 있어야
              *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다. 개체가 늘어난 계정은 상한을 본다(`CapExceeded`).
@@ -445,8 +478,16 @@ namespace sw
                         const bool        bState = pItem != nullptr && pItem->_state.isValid();
                         if ( read == ServiceStoreResult::Ok || bState == false )
                             return LedgerResult::Invalid;
-                        const uint64 ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
-                        inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), LedgerItemRecord{ pItem->_state, ownerID, {} }, ServiceRecord::kAbsentVersion );
+                        record          = LedgerItemRecord{};
+                        record._state   = pItem->_state;
+                        record._ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
+                        if ( request._previousFormID.isEmpty() == false )
+                        {
+                            const LedgerResult linked = stageFormOrigin( connection, request, posting._assetID, record, inoutTransaction );
+                            if ( linked != LedgerResult::Ok )
+                                return linked;
+                        }
+                        inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, ServiceRecord::kAbsentVersion );
                         ++issuedCount;
                         continue;
                     }
@@ -462,7 +503,8 @@ namespace sw
                         return LedgerResult::Invalid;
                     if ( record._state._transferLeft > 0 )
                         --record._state._transferLeft;
-                    record._ownerID = static_cast<uint64>( posting._to._accountID );
+                    record._bModified = record._ownerID != 0 ? SW_TRUE : record._bModified; // 맡김으로 발행한 개체의 첫 주인은 넘겨받은 것이 아니다
+                    record._ownerID   = static_cast<uint64>( posting._to._accountID );
                     inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, version );
                 }
                 if ( issuedCount != request._listMintItem.size() )
@@ -682,6 +724,17 @@ namespace sw
         return read;
     }
 
+    ServiceStoreResult LedgerStore::readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemTrace& outTrace )
+    {
+        LedgerItemRecord         record;
+        const ServiceStoreResult read = getItemTable().read( connection, assetID.getText(), record );
+        if ( read != ServiceStoreResult::Ok )
+            return read;
+        outTrace._currentID = record._currentID.isEmpty() ? assetID : std::move( record._currentID );
+        outTrace._bModified = record._bModified;
+        return read;
+    }
+
     ServiceStoreResult LedgerStore::stageItemState( IServiceStoreConnection& connection, const uint64 accountID, const LedgerAssetID& assetID, const LedgerItemState& state,
                                                     ServiceTransaction& inoutTransaction )
     {
@@ -697,6 +750,7 @@ namespace sw
         record._state               = state;
         record._state._transferLeft = transferLeft;
         record._state._bBound       = bBound;
+        record._bModified           = SW_TRUE;
         inoutTransaction.put( getItemTable(), assetID.getText(), record, version );
         return ServiceStoreResult::Ok;
     }

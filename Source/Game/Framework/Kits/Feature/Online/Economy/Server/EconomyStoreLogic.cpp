@@ -141,6 +141,107 @@ namespace sw
                 return true;
             }
 
+            /** @brief 지급 분개의 개체 @p assetID 가 손대지 않은 채 @p account 에 있는지 읽습니다. 환불 · 청약철회가 봅니다. 읽지 못하면 false 입니다. */
+            [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& outbUnused )
+            {
+                LedgerItemTrace trace;
+                LedgerBalance   balance;
+                if ( LedgerStore::readItemTrace( connection, assetID, trace ) != ServiceStoreResult::Ok || LedgerStore::readBalance( connection, account, assetID, balance ) != ServiceStoreResult::Ok )
+                    return false;
+                outbUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
+                return true;
+            }
+
+            /**
+             * @brief 거둘 다리 @p inoutListPosting 에서 개체로 지급한 장비를 빼내 돌려줍니다(정의 id 와 거둘 수).
+             * @details 영수증 줄은 정의로 적지만 계정에는 개체가 있다. 정의로 거두면 없는 수량 잔액이 빚(음수)이 된다. 장비였는지는 카탈로그가 아니라 지급 분개로 안다(카탈로그는 그 뒤 바뀐다).
+             */
+            static vector<LedgerPosting> takeEquipmentLegs( const LedgerJournalEntry& redeem, vector<LedgerPosting>& inoutListPosting )
+            {
+                vector<LedgerPosting> listEquipment;
+                vector<LedgerPosting> listStack;
+                for ( LedgerPosting& posting : inoutListPosting )
+                {
+                    const bool bIssued = ContainerUtil::containsIf( redeem._listPosting, [&posting]( const LedgerPosting& granted )
+                    { return isInstanceOf( granted._assetID, posting._assetID ); } );
+                    ( bIssued ? listEquipment : listStack ).push_back( std::move( posting ) );
+                }
+                inoutListPosting = std::move( listStack );
+                return listEquipment;
+            }
+
+            [[nodiscard]] static bool isInstanceOf( const LedgerAssetID& assetID, const LedgerAssetID& definitionID )
+            {
+                return assetID.getKind() == LedgerAssetKind::ItemInstance && assetID.getDefinitionID() == definitionID;
+            }
+
+            /**
+             * @brief 지급 분개의 개체를 @p listEquipment 의 수만큼 찾아 소각하는 다리를 붙입니다. 진화한 개체는 지금 형태를, 창고에 넣은 것은 창고에서 거둡니다. 읽지 못하면 false 입니다.
+             * @param outMissingCount 부서져 없거나 남에게 넘어가 거두지 못한 수입니다. 개체는 빚으로 둘 수 없다
+             */
+            [[nodiscard]] static bool appendItemRevokeLegs( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerJournalEntry& redeem, const vector<LedgerPosting>& listEquipment,
+                                                            LedgerTransferRequest& inoutRequest, int64& outMissingCount )
+            {
+                outMissingCount                = 0;
+                const LedgerHolder arrHolder[] = { account, EconomyStoreLogic::makeStashHolder( account._accountID ) };
+                for ( const LedgerPosting& equipment : listEquipment )
+                {
+                    int64 remaining = equipment._amount;
+                    for ( const LedgerPosting& granted : redeem._listPosting )
+                    {
+                        if ( remaining <= 0 )
+                            break;
+                        if ( isInstanceOf( granted._assetID, equipment._assetID ) == false )
+                            continue;
+                        LedgerItemTrace trace;
+                        if ( LedgerStore::readItemTrace( connection, granted._assetID, trace ) != ServiceStoreResult::Ok )
+                            return false;
+                        for ( const LedgerHolder& holder : arrHolder )
+                        {
+                            LedgerBalance balance;
+                            if ( LedgerStore::readBalance( connection, holder, trace._currentID, balance ) != ServiceStoreResult::Ok )
+                                return false;
+                            if ( balance._amount != 1 )
+                                continue;
+                            inoutRequest.addPosting( holder, LedgerHolder::makeSink(), trace._currentID, 1 );
+                            --remaining;
+                            break;
+                        }
+                    }
+                    outMissingCount += remaining;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 지급 다리의 장비를 개체 다리로 바꿉니다. 이미 지급한 영수증은 레코드의 난수로 같은 개체를 다시 짜 재전송이 같은 분개가 되게 합니다.
+             * @details 현금으로 산 개체는 귀속으로 발행한다 — 남에게 넘긴 뒤 스토어에서 환불받으면 거둘 것이 없다.
+             */
+            [[nodiscard]] static EconomyServiceResult issueReceiptItems( const ILedgerPolicy& issuer, const EconomyRedeemInput& input, const EconomyReceiptRecord& stored, LedgerTransferRequest& inoutRequest,
+                                                                         EconomyReceiptRecord& inoutRedeemed )
+            {
+                const bool bEquipment = ContainerUtil::containsIf( inoutRequest._listPosting, [&issuer]( const LedgerPosting& posting )
+                { return issuer.needsInstance( posting._assetID.getText() ); } );
+                if ( bEquipment == false )
+                    return EconomyResult::Ok;
+                const bool   bGranted = stored._state == ReceiptState::Redeemed;
+                const uint64 drawn    = input._bRandomReady == SW_TRUE ? input._randomRoll : 0;
+                const uint64 seed     = bGranted ? stored._issueSeed : drawn;
+                if ( seed == 0 )
+                    return bGranted ? EconomyServiceResult{ EconomyResult::AlreadyRedeemed } : EconomyServiceResult::fail( OnlineError::kUnavailable ); // 앞은 지급한 뒤 수량 아이템이 장비로 바뀐 카탈로그다
+                if ( inoutRequest.issueInstances( issuer, seed ) == false )
+                {
+                    SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "%# 주문 '%#' 의 장비를 한 분개로 발행할 수 없습니다 - 아무것도 지급하지 않습니다, 주문을 환불하거나 상품을 고치십시오", input._receipt._storeName, input._receipt._transactionID );
+                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+                }
+                for ( LedgerItem& item : inoutRequest._listMintItem )
+                {
+                    item._state._bBound = SW_TRUE;
+                }
+                inoutRedeemed._issueSeed = seed;
+                return EconomyResult::Ok;
+            }
+
             /** @brief 지급의 원장 결과를 업무 결과로 바꿉니다. 분개 키를 다른 내용(다른 계정)으로 쓰려 했으면 이미 받은 거래다. */
             static EconomyServiceResult toRedeemResult( LedgerResult result )
             {
@@ -312,9 +413,11 @@ namespace sw
              *          분개가 남은 다시 보내기는 같은 결과(`_bReplayed`)이고 알림 레코드도 다시 쓴다(스토어가 아직 확인 전이라고 답했다) — 그 쓰기도 상태 버전을 건다.
              *          분개가 보존 정리로 지워진 뒤의 다시 보내기는 AlreadyRedeemed 다(감사 P0-7).
              */
-            [[nodiscard]] static EconomyServiceResult grantReceipt( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest,
-                                                                    const ReceiptValidationResult& receipt, const LedgerHolder& account, LedgerTransferResult& outServiceResult )
+            [[nodiscard]] static EconomyServiceResult grantReceipt( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest, const ILedgerPolicy& issuer,
+                                                                    const EconomyRedeemInput& input, LedgerTransferResult& outServiceResult )
             {
+                const ReceiptValidationResult&                  receipt      = input._receipt;
+                const LedgerHolder                              account      = LedgerHolder::makeAccount( input._accountID );
                 const ServiceRecordTable<EconomyReceiptRecord>& receiptTable = EconomyStoreLogic::getReceiptTable();
                 ReceiptDeliveryTask                             task;
                 const bool                                      bDelivery      = EconomyStoreLogic::tryMakeDeliveryTask( receipt, task );
@@ -332,8 +435,15 @@ namespace sw
                     const EconomyServiceResult built = prepareRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
                     if ( built != EconomyResult::Ok )
                         return built;
+                    const EconomyServiceResult issued = issueReceiptItems( issuer, input, mark._value, request, redeemed );
+                    if ( issued != EconomyResult::Ok )
+                        return issued;
+                    // 같은 영수증의 동시 재전송은 난수가 달라 내용도 다르다 — 다시 읽으면 먼저 커밋한 쪽이 남긴 난수로 짜 재생이 된다
+                    const bool         bFreshSeed = request._listMintItem.empty() == false && mark._value._state != ReceiptState::Redeemed;
                     ServiceTransaction transaction;
                     const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, outServiceResult );
+                    if ( staged == LedgerResult::JournalKeyReused && bFreshSeed )
+                        return nullopt;
                     if ( staged != LedgerResult::Ok )
                         return toRedeemResult( staged );
                     const bool bReplayed = outServiceResult._bReplayed == SW_TRUE;
@@ -354,7 +464,8 @@ namespace sw
                     if ( bReplayed ) // 이동은 이미 들어갔다 — 알림 레코드만 다시 쓴다. 충돌이면 상태가 바뀐 것이라 다시 읽어 환불이면 거절한다
                         return attempt.commitAnswer( transaction, EconomyServiceResult{ EconomyResult::Ok } );
                     const LedgerResult committed = LedgerStore::commitTransfer( attempt, transaction, request, outServiceResult );
-                    if ( committed == LedgerResult::Conflict )
+                    const bool         bSeedRace = committed == LedgerResult::JournalKeyReused && bFreshSeed;
+                    if ( committed == LedgerResult::Conflict || bSeedRace )
                         return nullopt; // 상태(환불) · 잔액이 그사이 바뀌었으므로 다시 읽는다
                     return toRedeemResult( committed );
                 } );
@@ -790,18 +901,26 @@ namespace sw
         int64              granted = 0; ///< 첫 지급 자산을 받은 양 — 산 수를 되돌린다
         for ( const LedgerPosting& posting : purchased._listPosting )
         {
-            if ( posting._to == account && posting._assetID == pOffer->_listGrant[0]._assetID )
+            if ( posting._to == account && posting._assetID.getDefinitionID() == pOffer->_listGrant[0]._assetID )
                 granted += posting._amount;
         }
         const int64 boughtCount = granted / pOffer->_listGrant[0]._amount;
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Refund", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
+            // 동시에 온 같은 환불이 먼저 끝났으면 개체가 이미 없다 — 쓴 장비로 보기 전에 재생을 확인한다
+            if ( const optional<EconomyServiceResult> replayed = findReplay( attempt, probe, input._accountID, outReply ) )
+                return replayed;
             LedgerTransferRequest request = probe;
             request._time                 = input._now;
             request._instigatorID         = input._accountID;
             request._instigatorKind       = LedgerInstigatorKind::Player;
             for ( const LedgerPosting& posting : purchased._listPosting )
             {
+                bool bUnused = true;
+                if ( posting._assetID.getKind() == LedgerAssetKind::ItemInstance && Internal::readIsUnused( attempt, account, posting._assetID, bUnused ) == false )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                if ( bUnused == false )
+                    return EconomyServiceResult{ EconomyResult::ItemUsed };
                 request.addPosting( Internal::toRefundHolder( posting._to ), Internal::toRefundHolder( posting._from ), posting._assetID, posting._amount );
             }
             ServiceTransaction   transaction;
@@ -1061,7 +1180,8 @@ namespace sw
         if ( buyer != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, buyer );
 
-        LedgerTransferRequest request{ currencies.getLedgerPolicy() };
+        const EconomyLedgerPolicy issuer{ currencies.getLedgerPolicy(), input._pItemCatalog };
+        LedgerTransferRequest     request{ issuer };
         if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
         request._reason         = "iap.redeem";
@@ -1069,7 +1189,7 @@ namespace sw
         request._instigatorID   = input._accountID;
         request._instigatorKind = LedgerInstigatorKind::Player;
         LedgerTransferResult       serviceResult;
-        const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, receipt, LedgerHolder::makeAccount( input._accountID ), serviceResult );
+        const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, issuer, input, serviceResult );
         if ( result != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, result );
         collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
@@ -1275,6 +1395,10 @@ namespace sw
             vector<LedgerPosting> listRevoke;
             if ( Internal::appendRevokeLegs( next, listDelta, account, listRevoke ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            const vector<LedgerPosting> listEquipment = Internal::takeEquipmentLegs( redeem, listRevoke );
+            int64                       missingCount  = 0;
+            if ( Internal::appendItemRevokeLegs( attempt, account, redeem, listEquipment, request, missingCount ) == false )
+                return EconomyServiceResult::fail( OnlineError::kUnavailable );
             for ( LedgerPosting& posting : listRevoke )
             {
                 if ( recovery == EconomyRefundRecoveryMode::Unspent )
@@ -1305,7 +1429,11 @@ namespace sw
             }
             const optional<EconomyServiceResult> answer = attempt.commitAnswer( transaction, EconomyServiceResult{ EconomyResult::Ok } );
             if ( answer.has_value() && *answer == EconomyResult::Ok )
+            {
                 serviceResult.appendAccountChanges( outListChange );
+                if ( missingCount > 0 )
+                    SW_LOG_WARNING_ID( "EconomyStoreLogic.EquipmentNotRecovered", "환불된 영수증 '%#' 의 장비 %# 개는 이미 없어 거두지 못했습니다 - 운영이 따로 처리하십시오", redeemKey, missingCount );
+            }
             return answer;
         } );
     }
@@ -1361,6 +1489,25 @@ namespace sw
             vector<LedgerPosting> listRemainingLeg;
             if ( Internal::appendRevokeLegs( mark._value, listRemaining, account, listRemainingLeg ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+            for ( const LedgerPosting& equipment : Internal::takeEquipmentLegs( redeem, listRemainingLeg ) )
+            {
+                int64 remaining = equipment._amount;
+                for ( const LedgerPosting& granted : redeem._listPosting )
+                {
+                    if ( remaining <= 0 )
+                        break;
+                    if ( Internal::isInstanceOf( granted._assetID, equipment._assetID ) == false )
+                        continue;
+                    bool bUnused = false;
+                    if ( Internal::readIsUnused( attempt, account, granted._assetID, bUnused ) == false )
+                        return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+                    if ( bUnused == false )
+                        continue;
+                    request.addPosting( account, LedgerHolder::makeSink(), granted._assetID, 1 );
+                    outReply._listWithdrawn.push_back( LedgerBalance{ granted._assetID, 1 } );
+                    --remaining;
+                }
+            }
             for ( const LedgerPosting& remainingLeg : listRemainingLeg )
             {
                 LedgerBalance balance;
