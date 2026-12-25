@@ -33,6 +33,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="A letter from the traveler you fed: the debt is paid."
+		       source="A letter from the traveler you fed: the debt is paid."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="A reel of the fair, shot from the square."
 		       source="A reel of the fair, shot from the square."
 		       context="Dialogue evidence description">
@@ -482,6 +489,18 @@
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Dispatch" source="Dispatch" context="PhoneContact._name">
+			<origins>
+				<item>game/maps/survival_horde/survival_horde.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dispatch: stay inside until the power is back."
+		       source="Dispatch: stay inside until the power is back."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/survival_horde/survival_horde.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Do the horns suit me?" source="Do the horns suit me?" context="Dialogue line">
 			<origins>
 				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
@@ -889,6 +908,13 @@
 		<entry key="Guard" source="Guard" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Guard: The stag is down. The moths will not wait."
+		       source="Guard: The stag is down. The moths will not wait."
+		       context="JRPGChatLineDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="HP" source="HP" context="TextWidget._text">
@@ -1433,6 +1459,13 @@
 		<entry key="Keep pressing" source="Keep pressing" context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Keeper: Take these coins, the lantern oil is paid for."
+		       source="Keeper: Take these coins, the lantern oil is paid for."
+		       context="JRPGFieldNPCDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Keys" source="Keys" context="TextWidget._text">
@@ -2084,6 +2117,13 @@
 				<item>game/ui/rhythm/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Scout the place and hire help first."
+		       source="Scout the place and hire help first."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Scrap Metal" source="Scrap Metal" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2112,6 +2152,13 @@
 		<entry key="Seconds to start" source="Seconds to start" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sentry: Well fought. The road is yours."
+		       source="Sentry: Well fought. The road is yours."
+		       context="JRPGFieldNPCDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Served" source="Served" context="TextWidget._text">
@@ -2544,6 +2591,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The quiet way worked." source="The quiet way worked." context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="The reagent stays dark: the mark is red clock oil, not blood."
 		       source="The reagent stays dark: the mark is red clock oil, not blood."
 		       context="Dialogue evidence description">
@@ -2810,6 +2862,13 @@
 		<entry key="Wick Robe" source="Wick Robe" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wick: Keep the lantern lit, and I will keep the fire."
+		       source="Wick: Keep the lantern lit, and I will keep the fire."
+		       context="JRPGChatLineDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wild" source="Wild" context="TextWidget._text">
