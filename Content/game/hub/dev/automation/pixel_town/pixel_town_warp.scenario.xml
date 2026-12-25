@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  오버월드 선택지 · 워프 · 야생 조우(maps/pixel_town/warp_town → warp_cave).
+  오버월드 선택지 · 워프 · 야생 조우(maps/gameplay/warp_town → warp_cave).
   ① 선택지: 안내인이 물으면 선택 화면이 열리고, 고를 때까지 걷지 못한다. 고른 줄의 대사가 이어지고 대화가 끝난다.
   ② 같은 맵 워프 둘: 대상이 빈 글인 것(칸 3,2 → 6,2)과 자기 맵의 GUID 인 것(8,2 → 1,4).
   ③ 다른 맵 워프(3,4): 동굴 씬이 열리고 주인공이 스폰(0,0)이 아니라 도착 칸 (2,1)에 선다.
   ④ 조우 칸 (3,1): 조우율 1 이라 한 걸음에 전투 미니게임(classicjrpg)으로 들어간다.
-  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/pixel_town_warp.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/pixel_town/pixel_town_warp.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
-<Scenario name="game.testbed.pixel_town_warp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/pixel_town/warp_town.scene.xml"/>
+<Scenario name="game.pixel_town.pixel_town_warp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/warp_town.scene.xml"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Overworld.HeroTileX" equals="1" timeoutFrames="30"/>
@@ -25,7 +25,10 @@
 	<AdvanceSimulation frames="19"/> <!-- 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Overworld.HeroTileX" equals="1"/>
 	<Expect watch="Dialogue.State" target="Guide" is="WaitingForChoice"/>
-	<DevCommand line="exec Guide pickChoice 1"/>
+	<Tap slot="Key.Down" hold="1"/> <!-- 첫 줄에 포커스 -->
+	<WaitUntil watch="UI.FocusedWidget" is="(unnamed)" timeoutFrames="30"/>
+	<Tap slot="Key.Down" hold="1"/> <!-- 둘째 줄 -->
+	<Tap slot="Key.Enter" hold="1"/>
 	<WaitUntil watch="Dialogue.Node" target="Guide" equals="4" timeoutFrames="10"/> <!-- 둘째 줄의 대사 -->
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Expect watch="Dialogue.Choices" target="Guide" equals="1"/>

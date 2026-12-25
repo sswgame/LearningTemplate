@@ -1,4 +1,4 @@
-<!-- 오버월드 워프 · 선택지 테스트(automation/testbed/pixel_town_warp). 안내인은 칸 (1,1), 주인공은 (1,2)에서 시작한다. -->
+<!-- 오버월드 워프 · 선택지 테스트(automation/pixel_town/pixel_town_warp). 안내인은 칸 (1,1), 주인공은 (1,2)에서 시작한다. -->
 <Scene formatVersion="0" name="WarpTown">
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

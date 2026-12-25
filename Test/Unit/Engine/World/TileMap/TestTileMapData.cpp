@@ -10,6 +10,7 @@
 #include "Engine/World/TileMap/TileMapData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestTileMapData )
 
@@ -116,6 +117,31 @@ SW_TEST_CASE( TileMapXMLTest, RoundTripKeepsEveryField )
     sw::TileMapData loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     expectSameMap( source, loaded );
+}
+
+/**
+ * @brief [TileMapXMLTest] 워프 도착 맵은 GUID 참조로 적고 경로로 읽는다. 빈 글(같은 맵)은 빈 글 그대로이고, 색인에 없는 GUID 는 읽기 오류다
+ */
+SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
+{
+    const sw::test::ScopedAssetIndex scope{ sw::AssetIndex{} };
+    sw::AssetIndex::record( *sw::AssetGUID::tryParse( "0000000000000000000000000000ca7e" ), "game/maps/test/cave.tilemap.xml" );
+
+    sw::TileMapData source         = makeSampleMap();
+    source._listWarp[0]._targetMap = "game/maps/test/cave.tilemap.xml";
+    source._listWarp.push_back( source._listWarp[0] );
+    source._listWarp[1]._tileX = 0;
+    source._listWarp[1]._targetMap.clear();
+    const sw::string xml = source.toXML();
+    SW_EXPECT_TRUE( xml.find( "guid:0000000000000000000000000000ca7e" ) != sw::string::npos );
+
+    sw::TileMapData loaded;
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
+    expectSameMap( source, loaded );
+
+    SW_EXPECT_LOG( "TileMap.UnknownWarpMap" );
+    source._listWarp[0]._targetMap = "guid:0000000000000000000000000000dead";
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( source.toXML() ) );
 }
 
 /**
