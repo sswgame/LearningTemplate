@@ -81,6 +81,13 @@
         "enablement": "launchArgs.isActive"
       },
       {
+        "command": "launchArgs.pickValue",
+        "title": "Pick a Value From Workspace Files…",
+        "category": "Launch Args",
+        "icon": "$(folder-opened)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
         "command": "launchArgs.disableAll",
         "title": "Turn Off Every Argument",
         "category": "Launch Args",
@@ -115,6 +122,11 @@
           "command": "launchArgs.refresh",
           "when": "view == launchArgsView",
           "group": "navigation@4"
+        },
+        {
+          "command": "launchArgs.pickValue",
+          "when": "view == launchArgsView",
+          "group": "pick@1"
         },
         {
           "command": "launchArgs.disableAll",

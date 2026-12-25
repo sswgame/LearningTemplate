@@ -245,6 +245,20 @@ class LaunchArgumentController {
         };
     }
 
+    /**
+     * @brief 묻는 명령(`LaunchArgumentPicker`)이 목록을 만들 때 읽는 지금 상태입니다. 받은 쪽은 읽기만 하고, 고치는 것은 `handleMessage` 로 합니다.
+     * @return `{ catalog, selection, profile, options, workspaceRoot }`
+     */
+    getPickContext() {
+        return {
+            catalog: this._catalog,
+            selection: this._selection,
+            profile: this._profile,
+            options: this._makeOptions(),
+            workspaceRoot: this._workspaceFolder.uri.fsPath,
+        };
+    }
+
     /** @brief 상태 표시줄이 쓰는 요약입니다: 인자 수 · 환경 변수 수 · 뺀 항목 수 · 셸 한 줄. */
     makeCommandLineSummary() {
         const composed = this._composeCommandLine();
@@ -337,6 +351,9 @@ class LaunchArgumentController {
                 listStatusText: this._makeStatusTextList(context),
                 mapModuleLabel: this._profile.module.mapLabel,
                 commandLine: this._profile.commandLine,
+                // 값을 파일에서 고르는 항목 이름 — 웹뷰가 그 행에 "고르기" 단추를 단다.
+                listValueSourceGlobalVariable: this._profile.listValueSource.flatMap((valueSource) => valueSource.listGlobalVariable),
+                listValueSourceArgument: this._profile.listValueSource.flatMap((valueSource) => valueSource.listArgument),
             },
             commandLine: {
                 listArgument: composed.listArgument,

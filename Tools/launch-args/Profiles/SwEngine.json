@@ -43,6 +43,24 @@
         ]
     },
     "command_line": { "prefix": "-", "separator": "=" },
+    "value_sources": [
+        {
+            "label": "시나리오",
+            "arguments": [ "Scenario" ],
+            "separator": ",",
+            "files": [
+                { "glob": "Content_Dev/automation/**/*.scenario.xml", "strip_prefix": "Content_Dev/", "prefix": "dev/" }
+            ]
+        },
+        {
+            "label": "씬",
+            "global_variables": [ "gv_firstScene", "gv_editorStartupScene", "gv_stressTestSceneLoadPath" ],
+            "files": [
+                { "glob": "Content/**/*.scene.xml", "strip_prefix": "Content/" },
+                { "glob": "Content_Dev/**/*.scene.xml", "strip_prefix": "Content_Dev/", "prefix": "dev/" }
+            ]
+        }
+    ],
     "module": {
         "root": "Source",
         "labels": { "Core": "Core", "Engine": "엔진", "App": "앱", "Editor": "에디터", "GameFramework": "게임프레임워크" }

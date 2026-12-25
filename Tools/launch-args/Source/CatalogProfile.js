@@ -169,6 +169,22 @@ function normalizeProfile(raw) {
             listStatus.push({ cacheVariable: item.cache_variable, label: readStringInternal(item.label, ''), whenTrue: readStringInternal(item.when_true, ''), whenFalse: readStringInternal(item.when_false, '') });
     }
 
+    const listValueSource = [];
+    for (const item of Array.isArray(json.value_sources) ? json.value_sources : []) {
+        const listFile = [];
+        for (const fileItem of isPlainObjectInternal(item) && Array.isArray(item.files) ? item.files : []) {
+            if (isPlainObjectInternal(fileItem) && typeof fileItem.glob === 'string' && fileItem.glob !== '')
+                listFile.push({ glob: fileItem.glob, stripPrefix: readStringInternal(fileItem.strip_prefix, ''), prefix: readStringInternal(fileItem.prefix, '') });
+        }
+        const listGlobalVariable = isPlainObjectInternal(item) ? readStringListInternal(item.global_variables) : [];
+        const listArgument = isPlainObjectInternal(item) ? readStringListInternal(item.arguments) : [];
+        if (listFile.length === 0 || (listGlobalVariable.length === 0 && listArgument.length === 0)) {
+            listProblem.push('value_sources: each source needs "files" ([{ glob }]) and "global_variables" or "arguments"');
+            continue;
+        }
+        listValueSource.push({ label: readStringInternal(item.label, ''), listGlobalVariable, listArgument, separator: readStringInternal(item.separator, ''), listFile });
+    }
+
     return {
         name: readStringInternal(json.name, ''),
         globalVariable: {
@@ -208,6 +224,8 @@ function normalizeProfile(raw) {
         },
         listRule,
         listStatus,
+        // 값을 파일에서 고르는 항목: `[{ label, listGlobalVariable, listArgument, separator, listFile: [{ glob, stripPrefix, prefix }] }]`(`ValueSource`).
+        listValueSource,
         listProblem,
     };
 }
@@ -268,54 +286,6 @@ function collectCacheVariableNames(profile) {
     return Array.from(uniqueName).sort();
 }
 
-/** @brief 정규식 특수 글자를 이스케이프합니다. */
-function escapeRegExpInternal(text) {
-    return text.replace(/[.+^$()|[\]\\]/g, '\\$&');
-}
-
-/**
- * @brief glob(`**` · `*` · `?` · `{a,b}`)을 저장소 기준 `/` 경로에 맞추는 정규식으로 바꿉니다.
- */
-function makeGlobRegExp(glob) {
-    let pattern = '';
-    let braceDepth = 0;
-    for (let index = 0; index < glob.length; index += 1) {
-        const character = glob[index];
-        if (character === '*' && glob[index + 1] === '*') {
-            const bFollowedBySlash = glob[index + 2] === '/';
-            pattern += bFollowedBySlash ? '(?:.*/)?' : '.*';
-            index += bFollowedBySlash ? 2 : 1;
-        } else if (character === '*') {
-            pattern += '[^/]*';
-        } else if (character === '?') {
-            pattern += '[^/]';
-        } else if (character === '{') {
-            braceDepth += 1;
-            pattern += '(?:';
-        } else if (character === '}' && 0 < braceDepth) {
-            braceDepth -= 1;
-            pattern += ')';
-        } else if (character === ',' && 0 < braceDepth) {
-            pattern += '|';
-        } else {
-            pattern += escapeRegExpInternal(character);
-        }
-    }
-    return new RegExp(`^${pattern}$`);
-}
-
-/** @brief glob 의 와일드카드 앞 고정 폴더입니다(`Source/**\/*.cpp` → `Source`). 그 아래만 걷습니다. */
-function getGlobBaseFolder(glob) {
-    const listSegment = glob.split('/');
-    const listBase = [];
-    for (const segment of listSegment.slice(0, -1)) {
-        if (/[*?{]/.test(segment))
-            break;
-        listBase.push(segment);
-    }
-    return listBase.join('/');
-}
-
 module.exports = {
     makeEmptyProfile,
     normalizeProfile,
@@ -323,6 +293,4 @@ module.exports = {
     findValueKind,
     hasCatalogSource,
     collectCacheVariableNames,
-    makeGlobRegExp,
-    getGlobBaseFolder,
 };

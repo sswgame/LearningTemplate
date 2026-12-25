@@ -13,6 +13,13 @@
 
 const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
 
+/** @brief 카탈로그 항목의 종류입니다. 웹뷰 행 · 명령 인자 · 최근 값 키가 이 글을 씁니다. */
+const EntryKind = Object.freeze({
+    GlobalVariable: 'globalVariable',
+    Argument: 'argument',
+    ExclusiveGroup: 'group',
+});
+
 /** @brief 항목 옆에 붙는 알림의 무게입니다. */
 const NoteLevel = Object.freeze({
     Info: 'info',
@@ -562,6 +569,7 @@ module.exports = {
     kLaunchInjectKey,
     getDebuggerEnvironmentStyle,
     applyLaunchArguments,
+    EntryKind,
     NoteLevel,
     kDefaultCommandLine,
     makeEmptySelection,

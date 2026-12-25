@@ -17,6 +17,7 @@ const path = require('path');
 
 const CatalogProfile = require('./CatalogProfile');
 const CppTextUtil = require('./CppTextUtil');
+const FileGlob = require('./FileGlob');
 
 /** @brief 값 편집기의 종류입니다. 전역 변수 · 인자가 같이 씁니다. */
 const ValueKind = Object.freeze({
@@ -57,41 +58,6 @@ function readArgumentDefaultInternal(text, listStringType) {
 }
 
 const kEnumDefinitionRe = /\benum\s+(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z_][\w:\s]*?)?\s*\{/g;
-/**
- * @brief 함께 여는 파일 · 폴더 수입니다.
- * @details 하나씩 기다리면 호출마다 스레드 풀을 한 번 오가는 시간이 쌓입니다 — 이 저장소(폴더 961 · 파일 6680)에서 폴더를 하나씩 걸으면 7 ~ 8 초,
- *          32 개씩 걸으면 0.1 ~ 1.7 초였습니다(같은 기계, 다른 작업이 도는 중).
- */
-const kFileConcurrency = 32;
-/** @brief 걷지 않는 폴더 이름입니다(빌드 산출물 · 내려받은 것). */
-const kSkippedFolderNameSet = new Set(['.git', 'node_modules', 'build', 'out', '.vs', '.vscode']);
-
-/**
- * @brief 일감 목록을 @p concurrency 개씩 함께 처리합니다. 처리 함수가 목록 끝에 일감을 더해도 됩니다(폴더 걷기).
- * @param processWork `(일감) → Promise` 입니다. 거절하면 이 함수도 거절합니다.
- */
-function runPooledInternal(listWork, concurrency, processWork) {
-    let nextIndex = 0;
-    let activeCount = 0;
-    return new Promise((resolve, reject) => {
-        const startNext = () => {
-            if (listWork.length <= nextIndex && activeCount === 0) {
-                resolve();
-                return;
-            }
-            while (activeCount < concurrency && nextIndex < listWork.length) {
-                const work = listWork[nextIndex];
-                nextIndex += 1;
-                activeCount += 1;
-                processWork(work).then(() => {
-                    activeCount -= 1;
-                    startNext();
-                }, reject);
-            }
-        };
-        startNext();
-    });
-}
 
 /** @brief 정규식 특수 글자를 이스케이프합니다. */
 function escapeRegExpInternal(text) {
@@ -321,10 +287,10 @@ class CatalogScanner {
         this._profile = profile;
         /** @brief 파일 읽기입니다. */
         this._fileSystem = fileSystem;
-        /** @brief 전역 변수 소스 glob 의 정규식입니다. */
-        this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(CatalogProfile.makeGlobRegExp);
+        /** @brief 전역 변수 소스 glob 의 정규식입니다(바뀐 파일이 스캔 대상인지 가른다). */
+        this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(FileGlob.makeGlobRegExp);
         /** @brief 인자 파일 glob 의 정규식입니다. */
-        this._listArgumentFileRe = profile.argument.listFileGlob.map(CatalogProfile.makeGlobRegExp);
+        this._listArgumentFileRe = profile.argument.listFileGlob.map(FileGlob.makeGlobRegExp);
         /** @brief 프로필이 읽는 JSON 파일(저장소 기준 경로)입니다. 바뀌면 인자 · 기본값을 다시 읽습니다. */
         this._uniqueJsonFile = new Set();
         for (const group of profile.argument.listExclusiveGroup) {
@@ -363,10 +329,10 @@ class CatalogScanner {
             else
                 scanCache.reset(signature);
         }
-        const listFile = await this._collectFiles(this._profile.globalVariable.listFileGlob, this._listGlobalFileRe);
+        const listFile = await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.globalVariable.listFileGlob, this._fileSystem);
         const listFileResult = new Array(listFile.length).fill(null);
         let cachedCount = 0;
-        await runPooledInternal(listFile.map((relativePath, fileIndex) => fileIndex), kFileConcurrency, async (fileIndex) => {
+        await FileGlob.runPooled(listFile.map((relativePath, fileIndex) => fileIndex), FileGlob.kFileConcurrency, async (fileIndex) => {
             const scanned = await this._scanSourceFile(listFile[fileIndex], scanCache);
             listFileResult[fileIndex] = scanned.fileResult;
             if (scanned.bCached)
@@ -463,33 +429,6 @@ class CatalogScanner {
         };
     }
 
-    /** @brief glob 목록에 맞는 파일(저장소 기준 경로)을 경로 순으로 모읍니다. glob 의 고정 폴더 아래만, 폴더 여럿을 함께 걷습니다. */
-    async _collectFiles(listGlob, listFileRe) {
-        const uniqueBase = new Set(listGlob.map(CatalogProfile.getGlobBaseFolder));
-        const uniqueFile = new Set();
-        const listDirectory = Array.from(uniqueBase, (baseFolder) => path.join(this._workspaceRoot, ...baseFolder.split('/').filter((part) => part !== '')));
-        await runPooledInternal(listDirectory, kFileConcurrency, async (directoryPath) => {
-            let listDirent;
-            try {
-                listDirent = await this._fileSystem.readdir(directoryPath, { withFileTypes: true });
-            } catch (error) {
-                return;
-            }
-            for (const dirent of listDirent) {
-                const entryPath = path.join(directoryPath, dirent.name);
-                if (dirent.isDirectory()) {
-                    if (kSkippedFolderNameSet.has(dirent.name) === false)
-                        listDirectory.push(entryPath);
-                    continue;
-                }
-                const relativePath = makeRelativePathInternal(this._workspaceRoot, entryPath);
-                if (dirent.isFile() && listFileRe.some((fileRe) => fileRe.test(relativePath)))
-                    uniqueFile.add(relativePath);
-            }
-        });
-        return Array.from(uniqueFile).sort();
-    }
-
     /**
      * @brief `scanAll` 의 파일 하나입니다. 캐시가 있고 고친 시각 · 크기가 같으면 읽지 않습니다.
      * @return `{ fileResult, bCached }` — `fileResult` 는 담긴 것이 없거나 읽지 못하면 null 입니다.
@@ -555,7 +494,7 @@ class CatalogScanner {
             }
         }
         const listArgument = [];
-        for (const relativePath of await this._collectFiles(this._profile.argument.listFileGlob, this._listArgumentFileRe)) {
+        for (const relativePath of await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.argument.listFileGlob, this._fileSystem)) {
             let text;
             try {
                 text = await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');

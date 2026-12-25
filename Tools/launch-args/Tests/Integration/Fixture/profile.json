@@ -12,5 +12,9 @@
         "argument_index": { "name": 0, "default_value": 2, "spelling_start": 1 },
         "exclusive_groups": [ { "id": "gpu", "label": "GPU", "arguments": [ "USE_GL", "USE_VK" ] } ]
     },
-    "command_line": { "prefix": "--", "separator": "=" }
+    "command_line": { "prefix": "--", "separator": "=" },
+    "value_sources": [
+        { "label": "Map", "global_variables": [ "fog_map" ], "files": [ { "glob": "maps/*.map", "strip_prefix": "maps/" } ] },
+        { "label": "Level", "arguments": [ "LEVELS" ], "separator": ";", "files": [ { "glob": "levels/*.lvl", "strip_prefix": "levels/", "prefix": "lv/" } ] }
+    ]
 }

@@ -9,6 +9,8 @@
  *          - 값을 바꾸면 `.vscode/settings.json` 의 `cmake.debugConfig.args` 에 쓰이고 **주석과 다른 키가 남는가**.
  *          - 설정을 밖에서 고치면 선택으로 읽어 들이는가(모르는 글은 사용자 인자로).
  *          - 모두 끄면 `cmake.debugConfig` 키가 사라지는가.
+ *          - package.json 의 명령이 모두 걸리는가, 웹뷰 단추가 이 확장의 명령만 부르는가.
+ *          - 묻는 명령(값 고르기)이 대본대로 답하는 가짜 창으로 끝까지 도는가, 진짜 QuickPick 창이 뜨고 답을 돌려주는가.
  *          실패하면 던져서 VS Code 가 0 이 아닌 코드로 끝나게 합니다.
  */
 
@@ -17,7 +19,51 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 
+const { LaunchArgumentPicker } = require('../../Source/LaunchArgumentPicker');
+const { QuickPickPrompt } = require('../../Source/QuickPickPrompt');
+
 const kExtensionId = 'sw-engine.launch-args';
+
+/**
+ * @brief 대본대로 답하는 가짜 묻는 창입니다(`QuickPickPrompt` 자리). 답은 `(받은 목록, params) → 고른 것` 함수를 차례로 넣습니다.
+ */
+class ScriptedPrompt {
+    constructor() {
+        /** @brief 남은 답입니다. */
+        this._listAnswer = [];
+        /** @brief 지금까지 뜬 창입니다: `[{ kind, title, listLabel }]`. */
+        this.listAsked = [];
+        /** @brief 지금까지 뜬 알림입니다. */
+        this.listInformation = [];
+    }
+
+    queue(answer) {
+        this._listAnswer.push(answer);
+    }
+
+    async _answer(kind, listItem, params) {
+        const listResolved = await listItem;
+        this.listAsked.push({ kind, title: params.title, listLabel: listResolved.map((item) => item.label) });
+        assert.ok(this._listAnswer.length > 0, `unexpected ${kind} prompt: ${params.title}`);
+        return this._listAnswer.shift()(listResolved, params);
+    }
+
+    pickOne(listItem, params) {
+        return this._answer('pickOne', listItem, params);
+    }
+
+    pickMany(listItem, params) {
+        return this._answer('pickMany', listItem, params);
+    }
+
+    inputText(params) {
+        return this._answer('inputText', [], params);
+    }
+
+    showInformation(text) {
+        this.listInformation.push(text);
+    }
+}
 
 /** @brief 조건이 참이 될 때까지 기다립니다. 시한을 넘기면 던집니다. */
 async function waitUntil(predicate, description, timeoutMs = 10000) {
@@ -52,8 +98,9 @@ async function runChecks() {
 
     // 1) 카탈로그 — 엔진과 무관한 프로필(Fixture/profile.json)
     let state = controller.makeViewState(true);
-    assert.deepEqual(state.catalog.listGlobalVariable.map((variable) => variable.name), ['fog_density', 'fog_mode']);
-    assert.deepEqual(state.catalog.listArgument.map((argument) => argument.name), ['USE_GL', 'USE_VK', 'WIDTH']);
+    assert.deepEqual(state.catalog.listGlobalVariable.map((variable) => variable.name), ['fog_density', 'fog_map', 'fog_mode']);
+    assert.deepEqual(state.catalog.listArgument.map((argument) => argument.name), ['USE_GL', 'USE_VK', 'WIDTH', 'LEVELS']);
+    assert.deepEqual([state.profile.listValueSourceGlobalVariable, state.profile.listValueSourceArgument], [['fog_map'], ['LEVELS']], 'the view learns which rows get a pick button');
     assert.deepEqual(state.listBanner.filter((banner) => banner.level !== 'info'), [], 'no banner expected on a clean fixture');
 
     // 2) 값을 바꾸면 cmake.debugConfig 에 쓰이고, 주석 · 다른 키는 남는다
@@ -129,6 +176,59 @@ async function runChecks() {
     const fromCmakeTools = await originalResolve(undefined, { type: 'lldb', name: 'Debug app', args: ['--x'], environment: [{ name: 'FOG_LOG', value: '2' }] });
     assert.deepEqual(fromCmakeTools.env, { FOG_LOG: '2' }, 'a CMake Tools environment array becomes CodeLLDB env');
     assert.deepEqual(fromCmakeTools.args, ['--x']);
+
+    // 8) 값을 파일에서 고르기 — 묻는 창만 대본이고 흐름 · 컨트롤러 · 파일 걷기는 진짜다
+    const prompt = new ScriptedPrompt();
+    const picker = new LaunchArgumentPicker(controller, prompt);
+    const readSelection = () => controller.makeViewState(false).selection;
+    prompt.queue((listItem) => listItem.find((item) => item.label === 'field.map'));
+    await picker.pickValue('globalVariable', 'fog_map');
+    assert.deepEqual(prompt.listAsked[0].listLabel, ['cave.map', 'field.map'], 'candidates are the files of the value source, mapped to values');
+    assert.deepEqual(readSelection().globalVariable.fog_map, { bEnabled: true, value: 'field.map' });
+
+    prompt.queue((listItem) => listItem.filter((item) => item.label === 'lv/one.lvl' || item.label === 'lv/two.lvl'));
+    await picker.pickValue('argument', 'LEVELS');
+    assert.deepEqual(readSelection().argument.LEVELS, { bEnabled: true, value: 'lv/one.lvl;lv/two.lvl', spelling: 'levels' }, 'several picks are joined by the separator');
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.filter((item) => item.bPicked).map((item) => item.label), ['lv/one.lvl', 'lv/two.lvl'], 'what is on is shown picked');
+        return [];
+    });
+    await picker.pickValue('argument', 'LEVELS');
+    assert.deepEqual(readSelection().argument.LEVELS, { bEnabled: false, value: 'lv/one.lvl;lv/two.lvl', spelling: 'levels' }, 'picking nothing takes it off the command line');
+
+    prompt.queue((listItem, params) => {
+        assert.equal(params.validateTypedValue('typed.map'), '');
+        return { label: 'typed.map', bTyped: true };
+    });
+    await picker.pickValue('globalVariable', 'fog_map');
+    assert.equal(readSelection().globalVariable.fog_map.value, 'typed.map', 'a typed value that is not a file is taken too');
+
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.map((item) => [item.label, item.description]), [['--fog_map', 'Map'], ['--levels', 'Level']], 'without arguments the command asks which entry');
+        return listItem[0];
+    });
+    prompt.queue(() => undefined);
+    await picker.pickValue();
+    assert.equal(readSelection().globalVariable.fog_map.value, 'typed.map', 'cancelling changes nothing');
+    await controller.flush();
+    assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--fog_map=typed.map', '--fog_mode=B']);
+
+    // 9) 진짜 묻는 창(QuickPickPrompt): 뜨고, 받아들이면 그 원소를 돌려주고, 닫으면 undefined 다
+    const realPrompt = new QuickPickPrompt();
+    const acceptAfterShown = async (command) => {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await vscode.commands.executeCommand(command);
+    };
+    const pendingOne = realPrompt.pickOne(Promise.resolve([{ label: 'first', payload: 1 }, { label: 'second', payload: 2 }]), { title: 'pick one', placeholder: '' });
+    await acceptAfterShown('workbench.action.acceptSelectedQuickOpenItem');
+    assert.equal((await pendingOne).payload, 1, 'the picked element comes back as it was given');
+    const pendingMany = realPrompt.pickMany([{ label: 'a', bPicked: true }, { label: 'b' }], { title: 'pick many', placeholder: '' });
+    await acceptAfterShown('workbench.action.acceptSelectedQuickOpenItem');
+    assert.deepEqual((await pendingMany).map((item) => item.label), ['a'], 'elements marked picked start selected');
+    const pendingClosed = realPrompt.pickOne([{ label: 'first' }], { title: 'closed', placeholder: '' });
+    await acceptAfterShown('workbench.action.closeQuickOpen');
+    assert.equal(await pendingClosed, undefined);
+    await assert.rejects(realPrompt.pickOne(Promise.reject(new Error('walk failed')), { title: 'failed', placeholder: '' }), /walk failed/);
 }
 
 /** @brief 결과(PASS, 또는 FAIL 과 오류)를 작업 폴더의 integration-result.txt 에 남깁니다 — 확장 호스트의 오류는 부른 쪽 콘솔에 나오지 않아 도구가 이 파일을 출력한다. */

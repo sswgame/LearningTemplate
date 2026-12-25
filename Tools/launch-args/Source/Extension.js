@@ -15,7 +15,9 @@ const vscode = require('vscode');
 
 const { DebugConfigurationInjector } = require('./DebugConfigurationInjector');
 const { LaunchArgumentController } = require('./LaunchArgumentController');
+const { LaunchArgumentPicker } = require('./LaunchArgumentPicker');
 const { LaunchArgumentViewProvider } = require('./LaunchArgumentViewProvider');
+const { QuickPickPrompt } = require('./QuickPickPrompt');
 const { ScanCache } = require('./ScanCache');
 const { StatusBarIndicator } = require('./StatusBarIndicator');
 
@@ -46,23 +48,25 @@ function findViewIdInternal(packageJson) {
 }
 
 /**
- * @brief package.json 의 명령마다 컨트롤러의 같은 이름 메서드를 겁니다(`launchArgs.run` → `controller.run()`).
- * @details 명령을 더하는 곳은 package.json `contributes.commands` 한 줄과 그 메서드입니다. 메서드가 없으면 켜질 때 던집니다.
+ * @brief package.json 의 명령마다 같은 이름 메서드를 겁니다(`launchArgs.run` → `controller.run()`, `launchArgs.pickValue` → `picker.pickValue()`).
+ * @details 명령을 더하는 곳은 package.json `contributes.commands` 한 줄과 그 메서드입니다. 메서드는 컨트롤러(상태를 바꾸는 명령)나
+ *          고르기(`LaunchArgumentPicker`, 사용자에게 묻는 명령)에 두고, 어디에도 없으면 켜질 때 던집니다.
  *          명령은 첫 스캔이 끝난 뒤에 돌고(`whenInitialized`), 실패는 출력 창과 알림에 남깁니다 — 팔레트 · 단축키 · 웹뷰 단추가 같은 길을 탑니다.
  * @return 명령 id 목록입니다(웹뷰가 부를 수 있는 명령).
  */
-function registerCommandInternal(context, controller, logger) {
+function registerCommandInternal(context, controller, picker, logger) {
     const listCommandId = [];
     for (const contribution of context.extension.packageJSON.contributes.commands) {
         const commandId = contribution.command;
         const methodName = commandId.slice(commandId.indexOf('.') + 1);
-        if (typeof controller[methodName] !== 'function')
-            throw new Error(`package.json 의 명령 ${commandId} 를 처리할 LaunchArgumentController.${methodName}() 가 없습니다`);
+        const owner = [controller, picker].find((candidate) => typeof candidate[methodName] === 'function');
+        if (owner === undefined)
+            throw new Error(`package.json 의 명령 ${commandId} 를 처리할 메서드 ${methodName}() 가 LaunchArgumentController · LaunchArgumentPicker 에 없습니다`);
         listCommandId.push(commandId);
         context.subscriptions.push(vscode.commands.registerCommand(commandId, async (...listArgument) => {
             try {
                 await controller.whenInitialized();
-                return await controller[methodName](...listArgument);
+                return await owner[methodName](...listArgument);
             } catch (error) {
                 logger.error(`${commandId} failed: ${error.stack || error.message}`);
                 void vscode.window.showErrorMessage(`Launch Args: ${contribution.title} 실패 — ${error.message}`);
@@ -90,7 +94,7 @@ async function activate(context) {
     const scanCache = context.storageUri === undefined ? null
         : new ScanCache(path.join(context.storageUri.fsPath, kScanCacheFileName), packageJson.version);
     const controller = new LaunchArgumentController(workspaceFolder, logger, scanCache);
-    const listCommandId = registerCommandInternal(context, controller, logger);
+    const listCommandId = registerCommandInternal(context, controller, new LaunchArgumentPicker(controller, new QuickPickPrompt()), logger);
     const provider = new LaunchArgumentViewProvider(context.extensionUri, controller, listCommandId);
     context.subscriptions.push(
         logger,

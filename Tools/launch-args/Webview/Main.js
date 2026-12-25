@@ -314,6 +314,14 @@
             return listPart.length > 1 ? `${moduleLabel} · ${listPart[1]}` : moduleLabel;
         }
 
+        /** @brief 그 항목의 값을 파일에서 고를 수 있는지(프로필 `value_sources`) 묻습니다. */
+        _hasValueSource(kind, name) {
+            if (this._state === null || this._state.profile === undefined)
+                return false;
+            const listName = kind === 'globalVariable' ? this._state.profile.listValueSourceGlobalVariable : this._state.profile.listValueSourceArgument;
+            return listName.includes(name);
+        }
+
         /** @brief 프로필 명령줄 모양의 플래그 글입니다. */
         _makeFlagText(key) {
             const commandLine = this._state !== null && this._state.profile !== undefined ? this._state.profile.commandLine : { prefix: '-', separator: '=' };
@@ -370,6 +378,12 @@
                 });
                 record.editor.addEventListener('change', sendValue);
                 editorRow.appendChild(record.editor);
+                if (bUnknown === false && this._hasValueSource(kind, entry.name)) {
+                    const pickButton = createElement('button', 'icon-button', '고르기…');
+                    pickButton.title = '값을 작업 폴더의 파일에서 고릅니다(프로필 value_sources)';
+                    pickButton.addEventListener('click', () => postCommand('launchArgs.pickValue', [kind, entry.name]));
+                    editorRow.appendChild(pickButton);
+                }
                 if (bUnknown === false) {
                     record.resetButton = createElement('button', 'icon-button', '↺');
                     record.resetButton.title = '기본값으로';

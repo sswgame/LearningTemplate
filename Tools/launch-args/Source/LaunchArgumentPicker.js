@@ -1,0 +1,123 @@
+'use strict';
+
+/**
+ * @file LaunchArgumentPicker.js
+ * @brief 사용자에게 물어서 하는 명령의 흐름입니다 — 값을 파일에서 고르기(`launchArgs.pickValue`).
+ * @details 묻는 창은 `prompt`(`QuickPickPrompt`, 테스트에서는 대본대로 답하는 가짜)가 띄우고, 목록과 의도는 `PickModel` 이 만들고,
+ *          고른 것은 웹뷰와 같은 의도로 컨트롤러에 들어갑니다(`handleMessage`). 이 클래스의 공개 메서드 이름이 곧 명령 이름입니다
+ *          (`Extension.js` 가 package.json 의 명령을 같은 이름 메서드에 건다). vscode 를 모릅니다.
+ */
+
+const { kGeneralGroup } = require('./CatalogScanner');
+const LaunchArgumentUtil = require('./LaunchArgumentUtil');
+const PickModel = require('./PickModel');
+const ValueSource = require('./ValueSource');
+
+const { EntryKind } = LaunchArgumentUtil;
+
+/** @brief 카탈로그에서 항목을 찾습니다. 없으면 null 입니다. */
+function findEntryInternal(pickContext, entryKind, name) {
+    if (entryKind === EntryKind.GlobalVariable)
+        return LaunchArgumentUtil.findGlobalVariable(pickContext.catalog, name, pickContext.options.mapCacheValue);
+    const argument = pickContext.catalog.listArgument.find((item) => item.name === name && item.group === kGeneralGroup);
+    return argument === undefined ? null : argument;
+}
+
+/** @brief 항목의 명령줄 글(`-gv_x` · `-scenario`)입니다. */
+function makeEntryFlagTextInternal(pickContext, entryKind, entry) {
+    const key = entryKind === EntryKind.GlobalVariable ? entry.name : entry.listSpelling[0];
+    return LaunchArgumentUtil.makeFlagText(key, pickContext.options.commandLine);
+}
+
+/**
+ * @brief 묻는 명령들입니다. 확장 하나에 하나입니다.
+ */
+class LaunchArgumentPicker {
+    /**
+     * @param controller `LaunchArgumentController` 입니다(`getPickContext` · `handleMessage`).
+     * @param prompt 묻는 창입니다(`pickOne` · `pickMany` · `inputText` · `showInformation`).
+     */
+    constructor(controller, prompt) {
+        /** @brief 컨트롤러입니다. */
+        this._controller = controller;
+        /** @brief 묻는 창입니다. */
+        this._prompt = prompt;
+    }
+
+    /**
+     * @brief 항목의 값을 고릅니다 — 값 출처(프로필 `value_sources`)가 있으면 그 파일들에서, 없으면 열거자 · 기본값에서.
+     * @details 인자 없이 부르면(명령 팔레트) 값 출처가 있는 항목 가운데 무엇을 고를지 먼저 묻습니다.
+     * @param entryKind `EntryKind` 입니다(웹뷰 행의 "고르기" 단추가 준다).
+     * @param name 카탈로그 항목 이름입니다.
+     */
+    async pickValue(entryKind, name) {
+        const pickContext = this._controller.getPickContext();
+        const target = typeof entryKind === 'string' && typeof name === 'string' ? { entryKind, name } : await this._askValueSourceTarget(pickContext);
+        if (target === undefined)
+            return;
+        const entry = findEntryInternal(pickContext, target.entryKind, target.name);
+        if (entry === null) {
+            this._prompt.showInformation(`Launch Args: ${target.name} 는 카탈로그에 없습니다.`);
+            return;
+        }
+        await this._pickValueOf(pickContext, target.entryKind, entry);
+    }
+
+    /** @brief 값 출처가 있는 항목 가운데 하나를 묻습니다. 하나뿐이면 묻지 않습니다. @return `{ entryKind, name }`, 없거나 취소하면 undefined 입니다. */
+    async _askValueSourceTarget(pickContext) {
+        const listTarget = [];
+        for (const valueSource of pickContext.profile.listValueSource) {
+            const listNamed = valueSource.listArgument.map((name) => ({ entryKind: EntryKind.Argument, name }))
+                .concat(valueSource.listGlobalVariable.map((name) => ({ entryKind: EntryKind.GlobalVariable, name })));
+            for (const named of listNamed) {
+                const entry = findEntryInternal(pickContext, named.entryKind, named.name);
+                if (entry !== null)
+                    listTarget.push({ ...named, label: makeEntryFlagTextInternal(pickContext, named.entryKind, entry), description: valueSource.label, detail: entry.description });
+            }
+        }
+        if (listTarget.length === 0) {
+            this._prompt.showInformation('Launch Args: 프로필(launchArgs.catalog)에 값을 파일에서 고르는 항목(value_sources)이 없습니다.');
+            return undefined;
+        }
+        if (listTarget.length === 1)
+            return listTarget[0];
+        return this._prompt.pickOne(listTarget, { title: 'Launch Args — 값을 고를 항목', placeholder: '값을 파일에서 고를 인자 · 전역 변수' });
+    }
+
+    /** @brief 항목 하나의 값을 묻고 선택에 넣습니다. */
+    async _pickValueOf(pickContext, entryKind, entry) {
+        const valueSource = ValueSource.findValueSource(pickContext.profile, entryKind, entry.name);
+        const selectionMap = entryKind === EntryKind.GlobalVariable ? pickContext.selection.mapGlobalVariable : pickContext.selection.mapArgument;
+        const state = selectionMap.get(entry.name);
+        const flagText = makeEntryFlagTextInternal(pickContext, entryKind, entry);
+        const candidates = valueSource === null ? Promise.resolve([]) : ValueSource.collectValueCandidates(pickContext.workspaceRoot, valueSource);
+        const sourceText = valueSource === null || valueSource.label === '' ? '' : `${valueSource.label} — `;
+
+        let pick;
+        if (valueSource !== null && valueSource.separator !== '') {
+            const listCurrentValue = state === undefined ? [] : ValueSource.splitValueText(valueSource, state.value);
+            const listPicked = await this._prompt.pickMany(candidates.then((listCandidate) => PickModel.makeMultiValuePickList(listCandidate, listCurrentValue)), {
+                title: `${flagText} 값 고르기`,
+                placeholder: `${sourceText}여럿을 고르면 "${valueSource.separator}" 로 이어 넘깁니다. 하나도 고르지 않으면 명령줄에서 뺍니다`,
+            });
+            if (listPicked === undefined)
+                return;
+            pick = listPicked.length === 0 ? { action: PickModel.PickAction.Disable, value: '' }
+                : { action: PickModel.PickAction.Set, value: ValueSource.joinValueList(valueSource, listPicked.map((item) => item.value)) };
+        } else {
+            const picked = await this._prompt.pickOne(candidates.then((listCandidate) => PickModel.makeValuePickList(entry, state, listCandidate)), {
+                title: `${flagText} 값 고르기`,
+                placeholder: `${sourceText}${PickModel.canTypeValue(entry) ? '고르거나, 목록에 없는 값을 적고 Enter' : '고르기'}`,
+                validateTypedValue: PickModel.canTypeValue(entry) ? (text) => PickModel.validateTypedValue(entry, text) : undefined,
+            });
+            if (picked === undefined)
+                return;
+            pick = picked.bTyped === true ? { action: PickModel.PickAction.Set, value: picked.label } : picked;
+        }
+        await this._controller.handleMessage(PickModel.makeEntryEdit(entryKind, entry.name, pick));
+    }
+}
+
+module.exports = {
+    LaunchArgumentPicker,
+};

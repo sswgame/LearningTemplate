@@ -114,6 +114,34 @@
                 "separator": { "type": "string", "default": "=" }
             }
         },
+        "value_sources": {
+            "type": "array",
+            "description": "Entries whose value is picked from workspace files (command 'Pick a Value From Workspace Files…', the row's pick button).",
+            "items": {
+                "type": "object",
+                "required": [ "files" ],
+                "additionalProperties": false,
+                "properties": {
+                    "label": { "type": "string", "description": "What the files are (shown in the picker)." },
+                    "global_variables": { "type": "array", "items": { "type": "string" }, "description": "Global variable names that take such a value." },
+                    "arguments": { "type": "array", "items": { "type": "string" }, "description": "Argument names (the macro's name argument, not the spelling) that take such a value." },
+                    "separator": { "type": "string", "description": "When set, several files can be picked and are passed as one value joined by this text." },
+                    "files": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [ "glob" ],
+                            "additionalProperties": false,
+                            "properties": {
+                                "glob": { "type": "string", "description": "Workspace-relative glob of the candidate files." },
+                                "strip_prefix": { "type": "string", "description": "Removed from the start of the file path." },
+                                "prefix": { "type": "string", "description": "Put in front of what is left: the value is prefix + (path - strip_prefix)." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "module": {
             "type": "object",
             "additionalProperties": false,

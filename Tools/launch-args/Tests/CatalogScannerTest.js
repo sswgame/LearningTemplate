@@ -17,6 +17,8 @@ const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
 const { CatalogScanner, parseSourceText, parseArgumentText, ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const { EntryKind } = require('../Source/LaunchArgumentUtil');
+const ValueSource = require('../Source/ValueSource');
 
 const kRepositoryRoot = path.resolve(__dirname, '..', '..', '..');
 const kSwProfilePath = path.resolve(__dirname, '..', 'Profiles', 'SwEngine.json');
@@ -118,16 +120,6 @@ test('a broken profile field is reported instead of silently ignored', () => {
     assert.equal(profile.listProblem.length, 2);
 });
 
-test('makeGlobRegExp handles **, * and braces', () => {
-    const globRe = CatalogProfile.makeGlobRegExp('Source/**/*.{cpp,h}');
-    assert.equal(globRe.test('Source/a.cpp'), true);
-    assert.equal(globRe.test('Source/x/y/a.h'), true);
-    assert.equal(globRe.test('Source/x/a.inl'), false);
-    assert.equal(globRe.test('Other/a.cpp'), false);
-    assert.equal(CatalogProfile.getGlobBaseFolder('Source/**/*.cpp'), 'Source');
-    assert.equal(CatalogProfile.getGlobBaseFolder('Config/Build/CookContract.json'), 'Config/Build');
-});
-
 test('the SW profile on this repository: every macro call under Source is in the catalog', async () => {
     const loaded = CatalogProfile.loadProfile(kSwProfilePath, kRepositoryRoot);
     assert.equal(loaded.problem, '');
@@ -195,6 +187,23 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.deepEqual(width.listSpelling, ['W']);
     assert.equal(width.group, kGeneralGroup);
     assert.deepEqual(catalog.listArgument.filter((argument) => argument.group === 'rhi').map((argument) => argument.listSpelling[0]), ['dx11', 'dx12', 'vk', 'gl', 'wgpu']);
+
+    // 값 출처(시나리오 · 씬): 가리키는 항목이 카탈로그의 글 항목이고, 후보 값이 실제 파일을 가리킨다.
+    for (const valueSource of loaded.profile.listValueSource) {
+        for (const name of valueSource.listGlobalVariable)
+            assert.equal(findVariable(name) === undefined ? 'missing' : findVariable(name).valueKind, ValueKind.String, `value source variable ${name}`);
+        for (const name of valueSource.listArgument)
+            assert.ok(catalog.listArgument.some((argument) => argument.name === name && argument.valueKind === ValueKind.String), `value source argument ${name}`);
+    }
+    const scenarioSource = ValueSource.findValueSource(loaded.profile, EntryKind.Argument, 'Scenario');
+    const listScenario = await ValueSource.collectValueCandidates(kRepositoryRoot, scenarioSource);
+    assert.ok(listScenario.length > 100, `${listScenario.length} scenarios`);
+    assert.ok(listScenario.every((value) => value.startsWith('dev/automation/') && value.endsWith('.scenario.xml')), 'a scenario value is its asset path');
+    assert.ok(fs.existsSync(path.join(kRepositoryRoot, 'Content_Dev', listScenario[0].slice('dev/'.length))));
+    assert.equal(scenarioSource.separator, ',', '-scenario takes several paths joined by a comma');
+    const listScene = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryKind.GlobalVariable, 'gv_firstScene'));
+    assert.ok(listScene.includes('dev/maps/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
+    assert.ok(listScene.some((value) => value.startsWith('game/maps/')), 'a content scene has no root folder in its asset path');
 });
 
 test('an enum defined after the variable was first read is resolved on the next catalog', async () => {
