@@ -366,7 +366,7 @@ namespace sw
         if ( isBoarding() )
             stepBoarding( orders, deltaTime );
         else if ( isDiving() == false )
-            walkPlayer( orders._move, *player._pDef, deltaTime );
+            walk( _player, orders._move, deltaTime );
 
         const bool bGunsFree = bBothAfloat && isBoarding() == false && isCaptured() == false;
         if ( bGunsFree )
@@ -482,11 +482,14 @@ namespace sw
         return pDef != nullptr && _engageTime >= pDef->_closeInDelay.toSecondsFloat32() && isCaptured() == false;
     }
 
-    void SeaVoyageSimulation::walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime )
+    void SeaVoyageSimulation::walk( SeaFighter& fighter, const float2& move, float32 deltaTime ) const
     {
-        const float2 next{ MathUtil::clamp( _player._deck._x + move._x * kWalkSpeed * deltaTime, -deck._deckHalfWidth, deck._deckHalfWidth ),
-                           MathUtil::clamp( _player._deck._y + move._y * kWalkSpeed * deltaTime, -deck._deckHalfLength, deck._deckHalfLength ) };
-        SeaVoyageSimulationInternal::moveTo( _player, next, deltaTime );
+        const SeaShipDef* const pDeck = _arrShip[getPlayerDeck()]._pDef;
+        if ( pDeck == nullptr )
+            return;
+        const float2 next{ MathUtil::clamp( fighter._deck._x + move._x * kWalkSpeed * deltaTime, -pDeck->_deckHalfWidth, pDeck->_deckHalfWidth ),
+                           MathUtil::clamp( fighter._deck._y + move._y * kWalkSpeed * deltaTime, -pDeck->_deckHalfLength, pDeck->_deckHalfLength ) };
+        SeaVoyageSimulationInternal::moveTo( fighter, next, deltaTime );
     }
 
     void SeaVoyageSimulation::stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime )
@@ -494,7 +497,7 @@ namespace sw
         using Internal  = SeaVoyageSimulationInternal;
         SeaShip& player = _arrShip[kPlayerShip];
         SeaShip& enemy  = _arrShip[kEnemyShip];
-        walkPlayer( orders._move, isRaided() ? *player._pDef : *enemy._pDef, deltaTime );
+        walk( _player, orders._move, deltaTime );
         // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
         vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
         vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;

@@ -5,7 +5,7 @@
  *          - 레이드의 판(`BossRaidSnapshot`)은 연결마다 그 연결이 맡은 공격대원 번호와 함께 보낸다. 조작이 어느 공격대원의 것인지는 보낸 연결이 정한다(메시지의 값을 믿지 않는다).
  *          - 배틀로얄 자기장은 복제 스키마(`BattleRoyaleZone::writeState`)로 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 읽는다.
  *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
- *          - 항해 상태(`SeaVoyageSnapshot`)는 클라이언트가 자기 판에 덮는다(`SeaVoyageSimulation::applySnapshot`).
+ *          - 항해 상태(`SeaVoyageSnapshot`)는 연결마다 그 선원의 조작을 어디까지 치렀는지와 함께 보내고, 클라이언트가 자기 판에 덮는다(`SeaVoyageSimulation::applySnapshot`).
  *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 영역 자리는 `HubNetMessageRange` 가 정한다.
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */
@@ -71,6 +71,14 @@ namespace sw
         int32               _member{ 0 };
     };
 
+    /** @brief 서버가 받은 항해 선원의 조작 하나이거나, 그 선원이 떠났다는 알림입니다. */
+    struct HubSeaCrewInput
+    {
+        SeaCrewInput _input{};
+        int32        _connection{ 0 };
+        uint8        _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
+    };
+
     /**
      * @class HubMatchNetSession
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
@@ -110,13 +118,16 @@ namespace sw
         void sendZone( const BattleRoyaleZone& zone, bool bFinal );
         void sendMech( const MechArenaSnapshot& snapshot, bool bFinal );
         void sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal );
-        void sendSea( const SeaVoyageSnapshot& snapshot, bool bFinal );
+        /** @brief 항해의 상태는 받는 선원마다 다른 칸(`_inputAck` · `_bOtherWalking`)이 있어 연결 하나(@p connectionID)에 보냅니다. 받을 연결은 `collectInWorld` 가 준다. */
+        void sendSea( int32 connectionID, const SeaVoyageSnapshot& snapshot, bool bFinal );
+        /** @brief 서버: 월드에 든 연결을 @p outListConnection 에 모읍니다. 보낼 수 없으면 비웁니다. */
+        void collectInWorld( vector<int32>& outListConnection ) const;
         /** @brief 서버가 아닌 쪽(붙은 클라이언트)이면 true 입니다. */
         bool isClient() const;
         /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
         [[nodiscard]] bool sendSeaInput( const SeaCrewInput& input );
-        /** @brief 서버: 지난 번 뒤에 받은 선원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeSeaInputs( vector<SeaCrewInput>& outListInput );
+        /** @brief 서버: 지난 번 뒤에 받은 선원의 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
+        void takeSeaInputs( vector<HubSeaCrewInput>& outListInput );
 
         /**
          * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터 @p memberCount 앞까지, 0 은 호스트)을 온 차례대로 맡기고 그 번호를 함께 싣습니다.
@@ -166,7 +177,7 @@ namespace sw
         optional<AsymmetricHorrorSnapshot> _remoteHorror;
         optional<SeaVoyageSnapshot>        _remoteSea;
         optional<BossRaidSnapshot>         _remoteRaid;
-        vector<SeaCrewInput>               _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
+        vector<HubSeaCrewInput>            _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
         vector<HubRaidMemberInput>         _listRaidInput; ///< 서버가 아직 꺼내지 않은 공격대원 조작
         vector<RaidSeat>                   _listRaidSeat;  ///< 서버: 원격 연결이 맡은 공격대원
         float32                            _sinceSend;

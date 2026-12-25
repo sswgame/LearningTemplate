@@ -85,6 +85,13 @@ namespace sw
 
         /** @brief 예측 · 보정 · 틱을 비웁니다(새 판). */
         void reset() { *this = NetSelfPose{}; }
+        /** @brief 자리의 기준이 바뀌어(다른 갑판으로 건너갔다) 앞의 예측과 남은 보정을 버립니다. 틱은 이어 셉니다. 다음 `update` 가 새 자리에서 다시 시작합니다. */
+        void clearPrediction()
+        {
+            _prediction = ClientPrediction<float2, float2>{};
+            _smoother   = PredictionSmoother{};
+            _bPredicted = SW_FALSE;
+        }
 
         /** @brief 지금 예측 틱입니다. 입력에 실으면 그 입력은 다음 틱부터 쓰인다. 예측하지 않는 동안에도 흐릅니다. */
         uint32 getTick() const { return _tick; }

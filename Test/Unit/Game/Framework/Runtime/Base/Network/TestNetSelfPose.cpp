@@ -220,4 +220,20 @@ SW_TEST_CASE( NetSelfPoseTest, TurningPredictionOffBlendsBackToTheTrack )
     SW_EXPECT_NEAR( 0.0f, self.computeShown( track )._x, 1.0e-3f );
 }
 
+/**
+ * @brief [NetSelfPoseTest] 자리의 기준이 바뀌면(다른 갑판) 앞 자리와의 차이를 녹이지 않고 새 자리에서 시작하며, 틱은 이어 센다
+ */
+SW_TEST_CASE( NetSelfPoseTest, ClearedPredictionStartsAtTheNewPlace )
+{
+    NetSelfPose  self;
+    const float2 first{ 0.0f, 0.0f };
+    const float2 second{ 4.0f, 0.0f };
+    self.update( SelfPoseLink::kFrame, true, first, first, float2{ 1.0f, 0.0f }, &walk );
+    const uint32 tick = self.getTick();
+    self.clearPrediction();
+    SW_EXPECT_EQUAL( tick, self.getTick() );
+    self.update( SelfPoseLink::kFrame, true, second, second, float2{ 0.0f, 0.0f }, &walk );
+    SW_EXPECT_NEAR( 0.0f, float2::getDistance( second, self.computeShown( second ) ), 1.0e-4f );
+}
+
 SW_TEST_FILE_END()

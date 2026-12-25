@@ -130,4 +130,24 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     session.shutdown();
 }
 
+/** @brief [HubMatchNetSessionTest] 항해 선원의 조작은 보낸 연결과 함께 나오고, 떠난 선원은 꺼내지 않은 조작 대신 떠났다는 알림만 남긴다(남은 선원의 조작은 그대로) */
+SW_TEST_CASE( HubMatchNetSessionTest, SeaInputKeepsItsConnection )
+{
+    HubMatchNetSession link;
+    NetMessageContext  context;
+    SeaCrewInput       input;
+    input._walkX = 1.0f;
+    for ( const int32 connectionID : { 0, 1 } )
+    {
+        context._connectionID = connectionID;
+        SW_EXPECT_TRUE( link.receive( HubMatchNetMessage::SeaInput{}, context, input ) == NetHandleResult::Handled );
+    }
+    link.onPeerLeftWorld( 0 );
+    vector<HubSeaCrewInput> listInput;
+    link.takeSeaInputs( listInput );
+    SW_REQUIRE_EQUAL( 2u, listInput.size() );
+    SW_EXPECT_TRUE( listInput[0]._connection == 1 && listInput[0]._bLeft == SW_FALSE && listInput[0]._input._walkX == 1.0f );
+    SW_EXPECT_TRUE( listInput[1]._connection == 0 && listInput[1]._bLeft == SW_TRUE );
+}
+
 SW_TEST_FILE_END()

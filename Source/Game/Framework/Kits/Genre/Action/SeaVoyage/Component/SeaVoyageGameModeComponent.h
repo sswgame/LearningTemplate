@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -15,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
+#include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -36,6 +38,15 @@ namespace sw
 
         /** @brief 갑판 로컬 (@p deck.x 우현, @p height 위, @p deck.y 선수)의 월드 자리입니다. */
         float3 toWorld( const float2& deck, float32 height ) const { return _origin + _right * deck._x + _up * height + _forward * deck._y; }
+    };
+
+    /** @brief 호스트가 보는 원격 선원 하나입니다. 갑판의 사람과 키는 하나라, 축을 잡은 선원 가운데 먼저 온 사람의 것을 쓴다. */
+    struct SeaCrewSeat
+    {
+        int32       _crewID{ 0 }; ///< 부른 쪽이 정한 번호(허브는 연결 번호)
+        float2      _walk{};      ///< 다음 조작까지 유지. 아래 조타도 같다
+        float2      _helm{};
+        NetInputAck _ack{};
     };
 
     /**
@@ -68,8 +79,12 @@ namespace sw
         void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
-        /** @brief 원격 선원의 조작을 얹습니다(호스트). 축은 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
-        void applyCrewInput( const SeaCrewInput& input );
+        /** @brief 원격 선원 @p crewID 의 조작을 얹습니다(호스트). 축은 그 선원의 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
+        void applyCrewInput( int32 crewID, const SeaCrewInput& input );
+        /** @brief 떠난 원격 선원의 축을 놓습니다(호스트). */
+        void releaseCrew( int32 crewID );
+        /** @brief 선원 @p crewID 에게 보낼 상태에 그 선원의 조작을 어디까지 치렀는지와 남이 걷는 중인지를 적습니다(호스트). */
+        void writeCrewReply( int32 crewID, SeaVoyageSnapshot& inoutSnapshot ) const;
         /** @brief 지금까지 모인 이쪽 조작입니다(클라이언트가 호스트에 올릴 때). 한 번짜리 요청은 남아 있으므로 보낸 뒤 `clearCrewRequests` 로 비웁니다. */
         SeaCrewInput makeCrewInput() const;
         /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
@@ -82,7 +97,7 @@ namespace sw
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
 
-        // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
+        // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값이고 플레이어는 내 걷기를 예측한 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
         SeaFighter makeShownPlayer() const;
         SeaFighter makeShownCrew( int32 ship, size_t index ) const;
         SeaFighter makeShownBoarder( size_t index ) const;
@@ -139,8 +154,16 @@ namespace sw
          * @return 칸 수가 이 판과 맞지 않으면 false 입니다.
          */
         [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval );
+        /** @brief 클라이언트: 호스트에 마지막으로 보낸 조작 @p sent 의 걷기를 플레이어의 그리는 자리에 바로 적용합니다. 보낸 뒤 프레임마다 부릅니다. 규칙 상태는 받은 그대로입니다. */
+        void predictPlayer( GameSeconds frameTime, const SeaCrewInput& sent );
 
     private:
+        /** @brief 걷기를 잡은 첫 원격 선원입니다. 없으면 nullptr 입니다. */
+        const SeaCrewSeat* findWalkingCrew() const;
+        /** @brief 조타를 잡은 첫 원격 선원의 조타입니다. 없으면 0 입니다. */
+        float2 computeCrewHelm() const;
+        /** @brief 받은 표본 사이를 이은 플레이어입니다(예측 앞). */
+        SeaFighter makeTrackedPlayer() const;
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
         [[nodiscard]] bool readShips( const GameObjectManager& manager );
         /** @brief 규칙의 조타 · 침수를 물리 배에 돌려줍니다. */
@@ -178,9 +201,13 @@ namespace sw
         PROPERTY( Transient )
         SeaVoyageCommand _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
         PROPERTY( Transient )
-        float2 _crewWalk{}; ///< 원격 선원의 걷기. 다음 입력까지 유지
+        vector<SeaCrewSeat> _listCrewSeat{}; ///< 호스트: 조작을 보낸 원격 선원(온 차례)
         PROPERTY( Transient )
-        float2 _crewHelm{}; ///< 원격 선원의 조타. 다음 입력까지 유지
+        NetSelfPose _selfPose{}; ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
+        PROPERTY( Transient )
+        SeaFighter _predictedPlayer{}; ///< 클라이언트: 예측하는 동안의 속도 · 방향. 자리는 `_selfPose` 가 든다
+        PROPERTY( Transient )
+        int32 _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
         PROPERTY( Transient )
         float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
@@ -191,5 +218,9 @@ namespace sw
         uint8 _bAnchorToggled : 1;
         PROPERTY( RuntimeState )
         uint8 _bAnchored : 1; ///< 닻을 내렸다. 걸음마다 규칙에 넘기므로 싣는다
+        PROPERTY( Transient )
+        uint8 _bInputServed : 1; ///< 클라이언트: 호스트가 내 조작을 받았다(마지막 표본)
+        PROPERTY( Transient )
+        uint8 _bOtherWalking : 1; ///< 클라이언트: 남의 걷기가 플레이어를 움직인다(마지막 표본). 예측할 수 없어 표본을 따른다
     };
 } // namespace sw
