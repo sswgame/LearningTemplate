@@ -420,6 +420,10 @@ namespace sw
         // ("Make sure to always use the minimum set of resource usage flags" — https://developer.nvidia.com/blog/vulkan-dos-donts/).
         if ( desc._bIsDepthStencil )
             usage = ( usage & ~VkImageUsageFlags{ VK_IMAGE_USAGE_TRANSFER_DST_BIT } ) | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+        // 멀티샘플 깊이는 셰이더가 읽지 않는다. 샘플 용도를 주면 스텐실의 샘플 읽기 상한(sampledImageStencilSampleCounts, 1 만 보장)이 걸려 4x 를 받지 않는 장치가 있다
+        // (https://docs.vulkan.org/spec/latest/chapters/limits.html · VkImageFormatProperties::sampleCounts).
+        if ( desc._bIsDepthStencil && desc._sampleCount > 1 )
+            usage &= ~VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT };
         if ( desc._bIsUnorderedAccess )
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 
@@ -447,7 +451,7 @@ namespace sw
         outInfo.tiling        = VK_IMAGE_TILING_OPTIMAL;
         outInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         outInfo.usage         = usage;
-        outInfo.samples       = VK_SAMPLE_COUNT_1_BIT;
+        outInfo.samples       = static_cast<VkSampleCountFlagBits>( desc._sampleCount ); // 비트 값이 샘플 수와 같다(VK_SAMPLE_COUNT_4_BIT = 4)
         outInfo.sharingMode   = VK_SHARING_MODE_EXCLUSIVE;
         return true;
     }
@@ -1259,7 +1263,7 @@ namespace sw
         VkPipelineMultisampleStateCreateInfo multisampling{};
         multisampling.sType                = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
         multisampling.sampleShadingEnable  = VK_FALSE;
-        multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        multisampling.rasterizationSamples = static_cast<VkSampleCountFlagBits>( desc._sampleCount );
 
         const uint32 numRT      = stages._numRenderTargets;
         const uint32 blendCount = ( numRT > kMaxColorAttachments ) ? kMaxColorAttachments : numRT;

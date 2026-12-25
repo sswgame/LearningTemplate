@@ -839,7 +839,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
     for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml", "engine/pipeline/forward/forward_pipeline_staged.xml",
                                 "engine/pipeline/forward/forward_toon_pipeline.xml", "engine/pipeline/forward/forward_2d_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml",
                                 "engine/pipeline/forward/forward_mobile_prepass_pipeline.xml", "engine/pipeline/deferred_pipeline.xml", "engine/pipeline/deferred_pipeline_gi.xml",
-                                "dev/engine/pipeline/tessellation_stage_pipeline.xml", "dev/engine/pipeline/compute_pass_pipeline.xml",
+                                "engine/pipeline/forward/forward_order_independent_pipeline.xml", "engine/pipeline/deferred_pipeline_order_independent.xml",
+                                "engine/pipeline/forward/forward_multisample_pipeline.xml", "dev/engine/pipeline/tessellation_stage_pipeline.xml", "dev/engine/pipeline/compute_pass_pipeline.xml",
                                 "dev/engine/pipeline/fullscreen_pass_pipeline.xml", "dev/engine/pipeline/geometry_stage_pipeline.xml",
                                 "dev/engine/pipeline/extension_pass_pipeline.xml" } )
     {
@@ -883,6 +884,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
     SW_REQUIRE_TRUE( pOpaque != nullptr );
     SW_EXPECT_TRUE( ContainerUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
+    // 실행은 여는 첨부가 아닌 선언 입력을 모두 건다(FrameRecorder::registerDeclaredInputs) — AO 는 걸리고 그리는 색 · 깊이는 걸리지 않는다.
+    SW_EXPECT_FALSE( pOpaque->usesAttachmentAsTarget( hashed_string{ "AOColor" } ) );
+    SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneColor" } ) );
+    SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneDepth" } ) );
+    SW_EXPECT_FALSE( pOpaque->usesAttachmentAsTarget( hashed_string{} ) );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassAONormalSource" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
@@ -1850,6 +1856,225 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
     }
 }
 
+namespace
+{
+    struct OrderIndependentTestUtil
+    {
+        /** @brief 가중 누적 패스와 정렬 반투명 패스가 있는 파이프라인 XML 입니다. @p outputs 는 누적 패스의 출력, @p transparentAttributes 는 정렬 반투명 패스에 더할 칸입니다. */
+        static string makeXML( string_view outputs, string_view transparentAttributes )
+        {
+            static constexpr const utf8*              kState = "_depthAttachment=\"SceneDepth\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\"";
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"OrderIndependent\"><_listAttachment>"
+                        "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Accumulation\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Weight\" _role=\"SourceColor\" _format=\"R16G16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                        "</_listAttachment><_listPass>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Accumulate\" _type=\"WeightedTransparent\" %# _blendPreset=\"Additive\"><_listInput><item>SceneDepth</item></_listInput>"
+                              "<_listOutput>%#</_listOutput></RenderGraphPassDesc>",
+                              kState, outputs );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Transparent\" _type=\"Transparent\" %# _blendPreset=\"Transparent\" %#><_listInput><item>SceneColor</item><item>SceneDepth</item></_listInput>"
+                              "<_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>",
+                              kState, transparentAttributes );
+            xml.append( "</_listPass></RenderPipelineDesc>" );
+            return string( xml.view() );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RenderPipelineAssetTest] 순서 무관 반투명 파이프라인은 그 머티리얼을 누적 패스 하나만 그리고, 누적 → 합성 → 정렬 반투명 차례다. 기본 파이프라인은 정렬 반투명이 그린다
+ * @details 변이: 파생 파이프라인의 Transparent 에서 `_excludedMaterialDefine` 을 지우면 읽기가 오류로 진다. 두 타깃의 블렌드를 가산만으로 바꾸면(알파 InvSourceAlpha 아님) 투과율 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, OrderIndependentPipelinesDrawTheMaterialOnce )
+{
+    const vector<string> listOrderIndependent{ string( kMaterialTranslucentDefine ), string( kMaterialOrderIndependentDefine ) };
+    const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
+    for ( const utf8* pPath : { "engine/pipeline/forward/forward_order_independent_pipeline.xml", "engine/pipeline/deferred_pipeline_order_independent.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
+        const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
+        const RenderGraphPassDesc*         pAccumulate  = asset.findUniquePass<RenderPassKind::WeightedTransparent>();
+        const RenderGraphPassDesc*         pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc*         pResolve     = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
+        { return pass._name == hashed_string( "TransparentResolve" ); } );
+        SW_REQUIRE_TRUE_MSG( pAccumulate != nullptr && pTransparent != nullptr && pResolve != nullptr, pPath );
+        SW_EXPECT_TRUE_MSG( pAccumulate < pResolve && pResolve < pTransparent, pPath );
+        SW_EXPECT_TRUE( pAccumulate->_resolvedMaterialFilter.shouldDraw( &listOrderIndependent ) );
+        SW_EXPECT_FALSE( pTransparent->_resolvedMaterialFilter.shouldDraw( &listOrderIndependent ) );
+        SW_EXPECT_FALSE( pAccumulate->_resolvedMaterialFilter.shouldDraw( &listGlass ) );
+        SW_EXPECT_TRUE( pTransparent->_resolvedMaterialFilter.shouldDraw( &listGlass ) );
+        SW_EXPECT_TRUE( asset.findMissingMaterialPass( listOrderIndependent ) == nullptr );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pAccumulate->_listResolvedColorOutput.size() );
+        for ( uint32 targetIndex = 0; targetIndex < 2u; ++targetIndex )
+        {
+            const BlendTargetState& target = pAccumulate->_resolvedRenderState._arrBlendTarget[targetIndex];
+            SW_EXPECT_TRUE( target._sourceColor == BlendFactor::One && target._destinationColor == BlendFactor::One );              // 색 · 무게는 더한다
+            SW_EXPECT_TRUE( target._sourceAlpha == BlendFactor::Zero && target._destinationAlpha == BlendFactor::InvSourceAlpha ); // 투과율은 곱한다
+        }
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pResolve->_listResolvedColorOutput.size() );
+        SW_EXPECT_TRUE( pResolve->_listResolvedColorOutput[0]._attachment == pTransparent->_listResolvedColorOutput[0]._attachment );
+    }
+
+    // 패스가 없는 파이프라인에서도 사라지지 않는다 — 정렬 반투명이 그린다.
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.load( AssetID{ "engine/pipeline/forward/forward_pipeline.xml" }, SerializeFormat::XML ) );
+    SW_EXPECT_TRUE( forward.findMissingMaterialPass( listOrderIndependent ) == nullptr );
+}
+
+/** @brief [RenderPipelineAssetTest] 가중 누적 패스가 있는데 정렬 반투명이 그 머티리얼을 빼지 않거나, 누적의 출력이 둘이 아니면 읽기 오류다 */
+SW_TEST_CASE( RenderPipelineAssetTest, WeightedTransparentNeedsExclusionAndTwoOutputs )
+{
+    using Util                             = OrderIndependentTestUtil;
+    static constexpr const utf8* kOutputs  = "<item>Accumulation</item><item>Weight</item>";
+    static constexpr const utf8* kExcludes = "_excludedMaterialDefine=\"MATERIAL_ORDER_INDEPENDENT\"";
+    RenderPipelineAsset          accepted;
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( accepted, Util::makeXML( kOutputs, kExcludes ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassOrderIndependentDrawnTwice" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassColorOutputsG" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset rejected;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( kOutputs, "" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<item>Accumulation</item>", kExcludes ) ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 후처리 시작 자리(모듈 확장 패스의 PrePostProcess)는 장면을 그리는 패스가 모두 끝난 뒤, 톤맵 앞이다
+ * @details 변이: `findPostProcessStart` 가 장면 메시 패스를 보지 않으면 깊이 프리패스 포워드 · 디퍼드에서 조명 앞의 접촉 그림자 · SSAO 를 골라 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PostProcessStartsAfterTheSceneIsDrawn )
+{
+    for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml",
+                                "engine/pipeline/forward/forward_multisample_pipeline.xml", "engine/pipeline/deferred_pipeline.xml", "dev/engine/pipeline/extension_pass_pipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
+        const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
+        const size_t                       startIndex   = asset.findPostProcessStart();
+        const RenderGraphPassDesc* const   pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc* const   pTonemap     = asset.findTonemapPass();
+        SW_REQUIRE_TRUE_MSG( startIndex < listPass.size() && pTransparent != nullptr && pTonemap != nullptr, pPath );
+        SW_EXPECT_TRUE_MSG( &listPass[startIndex] > pTransparent && &listPass[startIndex] <= pTonemap, pPath );
+    }
+}
+
+namespace
+{
+    struct MultisampleTestUtil
+    {
+        /**
+         * @brief 멀티샘플 색 · 깊이에 그리고 단일 샘플 색에 푸는 파이프라인 XML 입니다.
+         * @param depthSampleCount 깊이 첨부의 샘플 수입니다(색은 4).
+         * @param resolvedFormat 푸는 대상의 형식입니다.
+         * @param readInput 뒤의 전체 화면 패스가 읽는 첨부입니다.
+         */
+        static string makeXML( uint32 depthSampleCount, string_view resolvedFormat, string_view readInput )
+        {
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"Multisample\"><_listAttachment>"
+                        "<RenderPassAttachment _name=\"ColorMultisample\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _sampleCount=\"4\"/>" );
+            xml.appendFormat( "<RenderPassAttachment _name=\"DepthMultisample\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\" _sampleCount=\"%#\"/>"
+                              "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"%#\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>",
+                              depthSampleCount, resolvedFormat );
+            xml.append( "<RenderPassAttachment _name=\"Output\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "</_listAttachment><_listPass>"
+                        "<RenderGraphPassDesc _name=\"Opaque\" _type=\"ForwardOpaque\" _depthAttachment=\"DepthMultisample\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\""
+                        " _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\"><_listInput />"
+                        "<_listOutput><item>ColorMultisample</item><item>DepthMultisample</item></_listOutput></RenderGraphPassDesc>"
+                        "<RenderGraphPassDesc _name=\"Resolve\" _type=\"SceneColorCopy\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
+                        "<_listInput><item>ColorMultisample</item></_listInput><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Read\" _type=\"Fullscreen\" _inputBinding=\"Name\" _shaderPath=\"dev/engine/shaders/fullscreen_trail.hlsl\" %#><_listInput><item>%#</item></_listInput><_listOutput><item>Output</item></_listOutput></RenderGraphPassDesc>"
+                              "</_listPass></RenderPipelineDesc>",
+                              ComputePassTestUtil::kNoState, readInput );
+            return string( xml.view() );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RenderPipelineAssetTest] 멀티샘플 파이프라인은 불투명 · 하늘을 멀티샘플에 그리고, 풀고 나서 반투명을 단일 샘플에 그린다. 깊이 프리패스는 단일 샘플 장면 깊이를 쓴다
+ * @details 변이: 리졸브 패스를 지우면 SceneColor 를 아무도 채우지 않은 채 반투명이 그린다 — 차례 단언이 진다. 프리패스를 멀티샘플 깊이로 바꾸면 AO · 데칼이 읽지 못해 로드가 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineResolvesBeforeTransparent )
+{
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( asset.load( AssetID{ "engine/pipeline/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
+    const RenderPipelineDesc&  desc         = asset.getDesc();
+    const RenderGraphPassDesc* pPrepass     = asset.findUniquePass<RenderPassKind::DepthPrepass>();
+    const RenderGraphPassDesc* pOpaque      = asset.findUniquePass<RenderPassKind::ForwardOpaque>();
+    const RenderGraphPassDesc* pSky         = asset.findUniquePass<RenderPassKind::Sky>();
+    const RenderGraphPassDesc* pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+    const RenderGraphPassDesc* pResolve     = VectorUtil::findIf( desc._listPass, []( const RenderGraphPassDesc& pass )
+    { return pass._name == hashed_string( "SceneColorResolve" ); } );
+    SW_REQUIRE_TRUE( pPrepass != nullptr && pOpaque != nullptr );
+    SW_REQUIRE_TRUE( pSky != nullptr && pTransparent != nullptr && pResolve != nullptr );
+    SW_EXPECT_TRUE( pPrepass < pOpaque && pOpaque < pSky );
+    SW_EXPECT_TRUE( pSky < pResolve && pResolve < pTransparent );
+
+    for ( const RenderGraphPassDesc* pPass : { pOpaque, pSky } )
+    {
+        const RenderPassAttachment* pDepth = desc.findAttachment( pPass->_depthAttachment );
+        const RenderPassAttachment* pColor = desc.findAttachment( pPass->_listResolvedColorOutput[0]._attachment );
+        SW_REQUIRE_TRUE( pDepth != nullptr && pColor != nullptr );
+        SW_EXPECT_TRUE( pDepth->isMultisample() && pColor->isMultisample() );
+    }
+    for ( const RenderGraphPassDesc* pPass : { pPrepass, pTransparent } )
+    {
+        const RenderPassAttachment* pDepth = desc.findAttachment( pPass->_depthAttachment );
+        SW_REQUIRE_TRUE( pDepth != nullptr );
+        SW_EXPECT_FALSE( pDepth->isMultisample() );
+    }
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 멀티샘플 파이프라인은 외곽선 껍질의 깊이를 단일 샘플 장면 깊이에도 쓴다 — 깊이를 읽는 뒤 패스보다 먼저다
+ * @details 변이: 외곽선 깊이 패스를 지우면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 읽는다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineKeepsOutlineDepth )
+{
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( asset.load( AssetID{ "engine/pipeline/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
+    const RenderGraphPassDesc* pOutline      = asset.findUniquePass<RenderPassKind::MeshOutline>();
+    const RenderGraphPassDesc* pOutlineDepth = asset.findUniquePass<RenderPassKind::MeshOutlineDepth>();
+    SW_REQUIRE_TRUE( pOutline != nullptr && pOutlineDepth != nullptr );
+    SW_EXPECT_TRUE( pOutlineDepth->_depthAttachment == hashed_string( "SceneDepth" ) );
+    SW_EXPECT_TRUE( pOutline < pOutlineDepth );
+    for ( const utf8* pReader : { "Transparent", "Fog", "DepthOfField", "PostMaterialBeforeTonemap" } )
+    {
+        const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getDesc()._listPass, [pReader]( const RenderGraphPassDesc& pass )
+        { return pass._name == hashed_string( pReader ); } );
+        SW_REQUIRE_TRUE_MSG( pPass != nullptr, pReader );
+        SW_EXPECT_TRUE_MSG( pOutlineDepth < pPass, pReader );
+    }
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 샘플 수가 2 이거나, 색 · 깊이의 샘플 수가 다르거나, 푸는 대상의 형식이 다르거나, 셰이더가 멀티샘플을 읽으면 읽기 오류다
+ * @details 변이: 검증 하나를 지우면 그 묶음이 읽혀 진다(지우기 전에는 프레임마다 RHI 거절 로그만 남고 화면이 빈다).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MultisampleAttachmentsFollowTheRules )
+{
+    using Util                                = MultisampleTestUtil;
+    static constexpr const utf8* kColorFormat = "R16G16B16A16_FLOAT";
+    RenderPipelineAsset          accepted;
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( accepted, Util::makeXML( 4, kColorFormat, "SceneColor" ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentSampleCountInvalid" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassOutputsSampleCount" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassResolveTarget" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassReadsMultisample" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset rejected;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( 2, kColorFormat, "SceneColor" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( 4, "R10G10B10A2_UNORM", "SceneColor" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( 4, kColorFormat, "ColorMultisample" ) ) );
+}
+
 /** @brief [RenderPipelineAssetTest] 왜곡 적용이 왜곡 입력을 적지 않으면 읽기 오류다(입력 계약) */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionApplyNeedsItsInputs )
 {
@@ -1988,6 +2213,39 @@ SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
         SW_EXPECT_TRUE_MSG( pTonemap < pReplacing, id.c_str() );
         SW_EXPECT_TRUE_MSG( pReplacing->_listOutput == pTonemap->_listOutput, id.c_str() );
     }
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 그림자 모멘트를 읽는 패스는 깊이 그림자 맵을 먼저, 모멘트 맵을 뒤에 적는다 — 같은 역할이라 나중 것이 걸린다. 모바일 · 2D 에는 패스가 없다
+ * @details 변이: 두 줄의 차례를 바꾸면 지수 · 분산 필터가 돌아도 셰이더가 깊이를 읽어 PCF 그림이 된다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
+{
+    uint32 readerCount{ 0 };
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        uint32 momentPassCount{ 0 };
+        for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
+        {
+            momentPassCount += pass._type == RenderPassKind::ShadowMoment ? 1u : 0u;
+            uint32 momentIndex = constant::invalid_index::kUint32;
+            uint32 depthIndex  = constant::invalid_index::kUint32;
+            for ( uint32 inputIndex = 0; inputIndex < static_cast<uint32>( pass._listInput.size() ); ++inputIndex )
+            {
+                momentIndex = pass._listInput[inputIndex] == hashed_string( "ShadowMoment" ) ? inputIndex : momentIndex;
+                depthIndex  = pass._listInput[inputIndex] == hashed_string( "ShadowMap" ) ? inputIndex : depthIndex;
+            }
+            if ( momentIndex == constant::invalid_index::kUint32 )
+                continue;
+            ++readerCount;
+            SW_EXPECT_TRUE_MSG( depthIndex < momentIndex, id.c_str() );
+        }
+        const bool bNoMoment = id.find( "mobile" ) != string::npos || id.find( "2d" ) != string::npos;
+        SW_EXPECT_TRUE_MSG( bNoMoment == false || momentPassCount == 0, id.c_str() );
+    }
+    SW_EXPECT_TRUE( readerCount >= 4u ); // 포워드 · 프리패스 포워드 · 디퍼드의 조명과 포워드 전용
 }
 
 /** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */

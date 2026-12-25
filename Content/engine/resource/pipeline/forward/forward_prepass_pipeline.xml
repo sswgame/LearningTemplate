@@ -98,6 +98,7 @@
 		<RenderGraphPassDesc _name="ForwardOpaque">
 			<_listInput>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
 				<item>ContactShadowMask</item>
 				<item>AOColor</item>

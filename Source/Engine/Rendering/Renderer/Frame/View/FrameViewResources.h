@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Renderer/Frame/Resource/SharedTransientTexturePool.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 namespace sw
@@ -41,15 +42,16 @@ namespace sw
         /** @brief 패스 고르기가 보는 이번 프레임의 씬 상태입니다(뷰마다 같다. 고르기 앞에서 `FrameRenderer::prepareViewPassSceneState` 가 한 번 정한다. 값 묶음이라 Context 가 아니라 State 다, 언리얼 FViewInfo · …State). */
         struct ViewPassSceneState
         {
-            uint8 _bObjectMotion{ SW_FALSE };      ///< 기록이 있는 물체가 움직였다(`GPUScene::hasObjectMotion` — 스냅샷을 적용할 때 정한 이번 프레임 값)
-            uint8 _bContactShadows{ SW_FALSE };    ///< 접촉 그림자를 받는 빛이 있고 그중 하나가 이 뷰에 닿는다(`FrameShadowData::hasContactShadowsIn`) — 없으면 접촉 그림자 패스가 빠진다
-            uint8 _bLocalShadows{ SW_FALSE };      ///< 그림자 칸을 받은 점광 · 스폿이 있다(`FrameShadowData::_listLocalTile` 이 비지 않았다) — 없으면 점광 · 스폿 아틀라스 패스가 빠진다
-            uint8 _bRefractionBatches{ SW_FALSE }; ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치가 있다(`GPUScene::hasRefractionBatches`). 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다(언리얼 MaterialUsesSceneColorCopy)
-            uint8 _bDistortionBatches{ SW_FALSE }; ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
-            uint8 _bVolumetricClouds{ SW_FALSE };  ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
-            uint8 _bDecals{ SW_FALSE };            ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`GPUDecal::overlaps`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
-            uint8 _bSkyAtmosphere{ SW_FALSE };     ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
-            uint8 _bVolumetricFog{ SW_FALSE };     ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
+            uint8 _bObjectMotion{ SW_FALSE };            ///< 기록이 있는 물체가 움직였다(`GPUScene::hasObjectMotion` — 스냅샷을 적용할 때 정한 이번 프레임 값)
+            uint8 _bContactShadows{ SW_FALSE };          ///< 접촉 그림자를 받는 빛이 있고 그중 하나가 이 뷰에 닿는다(`FrameShadowData::hasContactShadowsIn`) — 없으면 접촉 그림자 패스가 빠진다
+            uint8 _bLocalShadows{ SW_FALSE };            ///< 그림자 칸을 받은 점광 · 스폿이 있다(`FrameShadowData::_listLocalTile` 이 비지 않았다) — 없으면 점광 · 스폿 아틀라스 패스가 빠진다
+            uint8 _bRefractionBatches{ SW_FALSE };       ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치가 있다(`GPUScene::hasRefractionBatches`). 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다(언리얼 MaterialUsesSceneColorCopy)
+            uint8 _bDistortionBatches{ SW_FALSE };       ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
+            uint8 _bOrderIndependentBatches{ SW_FALSE }; ///< 순서 무관 반투명 배치가 있다(`GPUScene::hasOrderIndependentBatches`) — 없으면 가중 누적이 비활성이고 그 출력이 없다
+            uint8 _bVolumetricClouds{ SW_FALSE };        ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
+            uint8 _bDecals{ SW_FALSE };                  ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`GPUDecal::overlaps`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            uint8 _bSkyAtmosphere{ SW_FALSE };           ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
+            uint8 _bVolumetricFog{ SW_FALSE };           ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
             /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
             ///        종류가 표의 칸(`RenderPassKindInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
             uint8 _hiddenBatchMask{ 0 };
@@ -77,6 +79,7 @@ namespace sw
         /**
          * @brief 뷰 하나의 트랜지언트를 이 크기(출력 공간 — 렌더 공간은 시간 업스케일 배율로 줄인다)로 맞춥니다. 크기 · 그림자 품질이 같으면 그대로 두고, 다시 만들었으면 true 입니다.
          * @param bMainView 주 시점이면 true 입니다 — 첨부를 다른 뷰와 나누지 않는다(스크린샷 · 렌더 타깃 목록이 그 텍스처를 본다). 추가 뷰는 서로 나눈다(`SharedTransientTexturePool`).
+         *        찍는 뷰(`FrameViewState::_captureSerial`)는 추가 뷰여도 나누지 않는다 — 다음 프레임에 되읽는다.
          * @details 크기만 정한다 — 첨부와 그 크기를 따르는 자원(TAA · 깊이 히스토리, 가림 타일)은 도는 패스가 처음 쓰는 프레임에 `applyViewPassSelection` 이 만든다.
          *          새것이라 시간 누적 기록은 첫 프레임에 버린다(`_bHasHistory` 를 내린다).
          */
@@ -91,6 +94,9 @@ namespace sw
          * @details 바뀌면 다음 `updateViewTransients` 가 뷰 풀을 다시 만든다(그림자 맵 크기가 바뀐 때와 같다). 낮은 해상도는 구름 기록 · 스카이 패스의 쌍선형이 되살린다.
          */
         void setSkyCloudResolutionDivisor( uint32 divisor ) { _skyCloudResolutionDivisor = divisor; }
+        /** @brief 찍는 뷰의 되읽기입니다(`RenderViewRequest::_captureSerial`). */
+        FrameViewCapture&       getViewCapture() { return _viewCapture; }
+        const FrameViewCapture& getViewCapture() const { return _viewCapture; }
         /** @brief 뷰 하나의 트랜지언트 · 히스토리 · 가림 타일 · 후처리 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransients( FrameViewTarget& view );
         /**
@@ -141,6 +147,7 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
+        FrameViewCapture           _viewCapture;                    ///< 찍는 뷰의 첨부를 되읽는다 — 그 뷰의 첨부를 놓을 때 함께 버린다
         SharedTransientTexturePool _sharedTransientPool;            ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
         vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
         vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)

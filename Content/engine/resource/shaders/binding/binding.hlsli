@@ -82,6 +82,11 @@
 #include "shared/instance/instance_data.hlsli"
 #include "shared/light_grid_common.hlsli"
 
+// 외곽선 깊이 패스는 외곽선 패스의 깊이 판이다 — 머티리얼 셰이더는 SW_PASS_MESH_OUTLINE 하나만 본다.
+#if defined( SW_PASS_MESH_OUTLINE_DEPTH ) && !defined( SW_PASS_MESH_OUTLINE )
+    #define SW_PASS_MESH_OUTLINE 1
+#endif
+
 // ------------------------------------------------------------------------------
 // 0-0) InstanceData 의 칸 풀기(선언은 shared/instance/instance_data.hlsli). PackUtil 을 쓰므로 C++ 가 함께 읽는 선언 파일에 두지 않는다.
 // ------------------------------------------------------------------------------
@@ -412,7 +417,8 @@ SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
     float4 g_ShadowCascade1;
     float4 g_ShadowCascade2;
     float4 g_ShadowCascade3;
-    // 그림자 필터(C++ ShadowFilter::makeShaderParams) — x 품질(0 PCF 3x3 · 1 PCSS), y 방향광 반그림자 배율(기준 볼륨 텍셀 / NDC 깊이 1), z · w 커널 반지름 상한 · 하한(텍셀)
+    // 그림자 필터(C++ ShadowFilter::makeShaderParams) — x 품질(SW_SHADOW_FILTER_*). PCF · PCSS: y 방향광 반그림자 배율(기준 볼륨 텍셀 / NDC 깊이 1), z · w 커널 반지름 상한 · 하한(텍셀).
+    // 지수: y 깊이 구간(m), z 지수(1/m). 분산: y 깊이 구간(m), z 분산 하한(m²), w 빛 번짐 줄이기(0 ~ 1)
     float4 g_ShadowFilter;
     // 접촉 그림자 채널 넷의 빛 원소 번호(C++ FrameShadowData::_contactShadowLights, -1 = 빈 채널) — 접촉 그림자 패스(contact_shadow.hlsl)만 읽는다
     float4 g_ContactShadowLights;

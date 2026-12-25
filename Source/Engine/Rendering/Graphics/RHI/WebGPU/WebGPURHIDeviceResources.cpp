@@ -408,7 +408,7 @@ namespace sw
         pipelineDesc.primitive.unclippedDepth = state._bEnableDepthClip == SW_FALSE && _bDepthClipControl != SW_FALSE;
         if ( state._bEnableDepthClip == SW_FALSE && _bDepthClipControl == SW_FALSE )
             SW_LOG_WARNING_ONCE_ID( "WebGPU.DepthClipControlMissing", "WebGPU: depth-clip-control is missing - PSOs that disable depth clip draw clipped" );
-        pipelineDesc.multisample.count = 1;
+        pipelineDesc.multisample.count = desc._sampleCount;
         pipelineDesc.multisample.mask  = MathUtil::kMaxUInt32;
 
         WGPUDepthStencilState depthStencil{};
@@ -671,7 +671,7 @@ namespace sw
         textureDesc.size          = WGPUExtent3D{ desc._width, desc._height, layers };
         textureDesc.format        = format;
         textureDesc.mipLevelCount = mipLevels;
-        textureDesc.sampleCount   = 1;
+        textureDesc.sampleCount   = desc._sampleCount;
         WebGPUTextureRecord record{};
         record._texture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
         if ( record._texture == nullptr )

@@ -36,7 +36,7 @@ namespace sw
 
     RHIAttachmentOps RenderPassAttachment::getOps() const
     {
-        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp };
+        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp, static_cast<uint8>( _sampleCount ) };
     }
 
     RenderGraphPassDesc::RenderGraphPassDesc()
@@ -51,6 +51,11 @@ namespace sw
     bool RenderGraphPassDesc::canDiscardAttachment( const hashed_string& name ) const
     {
         return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
+    }
+
+    bool RenderGraphPassDesc::usesAttachmentAsTarget( const hashed_string& name ) const
+    {
+        return name.empty() == false && ( VectorUtil::contains( _listOutput, name ) || _depthAttachment == name );
     }
 
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const

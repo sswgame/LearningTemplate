@@ -20,6 +20,9 @@
 		<RenderPassAttachment _name="LitColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
 		<!-- r = 가림(1 = 없음), gba = 굽은 노멀 0.5 + 0.5 × n(0.5 = 0 벡터, 굽은 노멀 없음 — binding_texture.hlsli PassTexture::sampleAmbientOcclusion) -->
 		<RenderPassAttachment _name="AOColor" _role="AmbientOcclusion" _format="R8G8B8A8_UNORM" _clearColor="1,0.5,0.5,0.5" _loadOp="Clear" />
+		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — ShadowMap 과 같은 역할 · 같은 한 변이다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
+		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMap" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMap" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 접촉 그림자 마스크 — 채널 넷이 접촉 그림자를 켠 빛 넷이다(1 빛 받음 · 0 가림). 켠 빛이 없으면 패스가 돌지 않아 만들지도 않는다. -->
 		<RenderPassAttachment _name="ContactShadowMask" _role="ContactShadow" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
 		<!-- DBuffer 데칼 셋(decal.hlsl 머리말 — 언리얼 DBufferA · B · C 와 같은 RGBA8) — rgb 덮인 값의 합, a 남은 비율. 클리어 (0, 0, 0, 1)이 "덮지 않음" 이다.
@@ -81,6 +84,38 @@
 			<_listInput />
 			<_listOutput>
 				<item>LocalShadowMap</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
+		     읽는 패스는 ShadowMap 뒤에 ShadowMoment 를 적는다. 같은 역할이라 돌면 뒤에 적은 것이 걸리고, 돌지 않으면 깊이가 남는다. -->
+		<RenderGraphPassDesc _name="ShadowMomentHorizontal"
+		                     _type="ShadowMoment"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>ShadowMap</item>
+			</_listInput>
+			<_listOutput>
+				<item>ShadowMomentHorizontal</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="ShadowMomentVertical"
+		                     _type="ShadowMoment"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>ShadowMomentHorizontal</item>
+			</_listInput>
+			<_listOutput>
+				<item>ShadowMoment</item>
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
@@ -281,6 +316,7 @@
 				<item>GBufferCustomData</item>
 				<item>SceneDepth</item>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
 				<item>ContactShadowMask</item>
 				<item>AOColor</item>
@@ -305,6 +341,7 @@
 				<item>LitColor</item>
 				<item>SceneDepth</item>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
 			</_listInput>
 			<_listOutput>

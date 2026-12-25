@@ -96,6 +96,7 @@ namespace sw
         _bInstanceOrderUploadPending = SW_TRUE;
         _bDistortionBatches          = SW_FALSE;
         _bRefractionBatches          = SW_FALSE;
+        _bOrderIndependentBatches    = SW_FALSE;
         _listScreenEffectBatch.clear();
         _meshletCulling.clear();
         _bMeshletPending = SW_FALSE;
@@ -488,8 +489,9 @@ namespace sw
 
     void GPUScene::refreshScreenEffectBatches()
     {
-        _bDistortionBatches = SW_FALSE;
-        _bRefractionBatches = SW_FALSE;
+        _bDistortionBatches       = SW_FALSE;
+        _bRefractionBatches       = SW_FALSE;
+        _bOrderIndependentBatches = SW_FALSE;
         _listScreenEffectBatch.clear();
         const vector<GPUMeshBatch>& listBatch = _snapshot.getAllBatches();
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
@@ -504,6 +506,8 @@ namespace sw
             {
                 bDistortion = bDistortion || define == kMaterialDistortionDefine;
                 bRefraction = bRefraction || define == kMaterialRefractionDefine;
+                if ( define == kMaterialOrderIndependentDefine )
+                    _bOrderIndependentBatches = SW_TRUE;
             }
             if ( bDistortion == false && bRefraction == false )
                 continue;

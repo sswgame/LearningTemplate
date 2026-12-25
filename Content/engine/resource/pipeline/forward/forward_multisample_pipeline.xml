@@ -1,0 +1,136 @@
+<!--
+	멀티샘플(MSAA 4x) 포워드 파이프라인. 나머지는 `forward_prepass_pipeline.xml` 과 같고, 기본 파이프라인은 그대로다(이 파일을 고르면 켜진다).
+
+	불투명 · 외곽선 · 하늘을 샘플 넷짜리 색 · 깊이(SceneColorMultisample · SceneDepthMultisample)에 그리고, SceneColorResolve 가 평균 내 SceneColor 에 푼다. 반투명부터는 단일 샘플이다.
+	깊이 프리패스와 외곽선 깊이(MeshOutlineDepth)는 단일 샘플 SceneDepth 를 쓴다. 가림 · AO · 접촉 그림자 · 데칼 · 구름 · 반투명 · 안개 · 피사계 심도가 그것을 읽는다(멀티샘플 깊이는 셰이더가 읽지 못한다).
+	화면 속도를 멀티샘플로 쓰지 않아 TAA · 모션 블러가 없다. 언리얼 포워드 셰이딩도 MSAA 와 TAA 가운데 하나를 고른다. graphics.antiAliasing 이 taa 면 톤맵의 FXAA 가 돈다.
+	2 단계 가림의 뒤 단계도 없다. 뒤 단계가 더한 물체는 단일 샘플 깊이에 없어 반투명이 뚫고 보인다.
+
+	한계: 불투명과 외곽선을 두 번 래스터한다. 컷오프 머티리얼의 구멍 가장자리는 부드러워지지 않는다(알파 투 커버리지 없음). 톤맵 앞의 선형 평균이라 아주 밝은 가장자리에는 계단이 남는다.
+	고르는 법: `-gv_renderPipeline=engine/pipeline/forward/forward_multisample_pipeline.xml`. 시나리오: dev/game/automation/testbed/forward_multisample.
+-->
+<RenderPipelineDesc _base="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _name="ForwardMultisamplePipeline">
+	<_listUnsupportedFeature>
+		<item>TAA</item>
+		<item>MotionBlur</item>
+	</_listUnsupportedFeature>
+	<_listAttachment>
+		<!-- 푸는 대상(SceneColor)과 형식이 같아야 한다(리졸브는 형식을 바꾸지 못한다). 지우는 색도 같다. -->
+		<RenderPassAttachment _name="SceneColorMultisample" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _sampleCount="4" />
+		<RenderPassAttachment _name="SceneDepthMultisample" _role="SceneDepth" _format="D24_UNORM_S8_UINT" _clearDepth="1" _loadOp="Clear" _sampleCount="4" />
+		<RenderPassAttachment _name="TAAColor" _op="Remove" />
+		<!-- 렌더 → 출력 공간을 넘기는 TAA 가 없어 뒤 후처리도 모두 렌더 공간이다(화면 크기로 키우는 것은 Present). -->
+		<RenderPassAttachment _name="DepthOfFieldColor" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomBright" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomMip2" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomMip3" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomMip4" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomMip5" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="BloomMip6" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="PostMaterialHDRColor" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
+	</_listAttachment>
+	<_listPass>
+		<RenderGraphPassDesc _name="LateOcclusion" _op="Remove" />
+		<RenderGraphPassDesc _name="ForwardOpaque" _depthAttachment="SceneDepthMultisample">
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="MeshOutline" _depthAttachment="SceneDepthMultisample">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<!-- 외곽선 껍질을 단일 샘플 깊이에도 쓴다. 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 읽는다. -->
+		<RenderGraphPassDesc _name="MeshOutlineDepth" _after="MeshOutline" _type="MeshOutlineDepth" _depthAttachment="SceneDepth" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="Front" _bEnableDepthTest="true" _bEnableDepthWrite="true">
+			<_listInput>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneDepth</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="HighlightOutline" _depthAttachment="SceneDepthMultisample">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="HighlightOccludedMask" _depthAttachment="SceneDepthMultisample">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="HighlightOccluded" _depthAttachment="SceneDepthMultisample">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="Sky" _depthAttachment="SceneDepthMultisample">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+				<item>SceneDepthMultisample</item>
+				<item>SkyCloudColor</item>
+				<item>SkyTransmittanceLUT</item>
+				<item>SkyViewLUT</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorMultisample</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
+		<!-- 샘플 넷을 평균 내 SceneColor 에 푼다. 셰이더 없는 복사 패스이고 원본이 멀티샘플이라 백엔드가 리졸브로 옮긴다. -->
+		<RenderGraphPassDesc _name="SceneColorResolve" _after="Sky" _type="SceneColorCopy" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SceneColorMultisample</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="TAA" _op="Remove" />
+		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
+		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />
+		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
+		<RenderGraphPassDesc _name="DepthOfField">
+			<_listInput>
+				<item>SceneColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
+			<_listInput>
+				<item>DepthOfFieldColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+		</RenderGraphPassDesc>
+		<!-- 화면 속도를 쓰는 패스가 없어 보기 모드 Velocity 입력을 뺀다. -->
+		<RenderGraphPassDesc _name="Tonemap">
+			<_listInput>
+				<item>PostMaterialHDRColor</item>
+				<item>SceneDepth</item>
+				<item>BloomBright</item>
+			</_listInput>
+		</RenderGraphPassDesc>
+	</_listPass>
+</RenderPipelineDesc>

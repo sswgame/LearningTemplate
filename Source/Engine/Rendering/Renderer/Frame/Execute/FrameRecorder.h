@@ -427,6 +427,8 @@ namespace sw
         bool copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination );
         /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
         void executeMeshOutlinePass( const PassExecuteInput& input );
+        /** @brief 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다(외곽선을 멀티샘플에 그리는 파이프라인). 빠지는 보기 모드는 외곽선과 같습니다. */
+        void executeMeshOutlineDepthPass( const PassExecuteInput& input );
         /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식이 있는 배치만 그리고, 그 안에서 그 방식의 인스턴스만 정점이 남습니다. */
         void executeHighlightPass( const PassExecuteInput& input );
         /** @brief 하늘입니다. 씬에 하늘이 없거나 뎁스 · 컬러 출력이 없으면 그리지 않습니다. */
@@ -439,6 +441,10 @@ namespace sw
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );
+        /** @brief 순서 무관 반투명 누적 — `MATERIAL_ORDER_INDEPENDENT` 배치를 선언한 두 컬러 출력에 더한다. */
+        void executeWeightedTransparentPass( const PassExecuteInput& input );
+        /** @brief 패스가 선언한 컬러 출력을 모두 선언 차례의 타깃으로 묶어 깊이와 함께 렌더 패스를 엽니다. 이미 쓴 첨부는 불러옵니다. */
+        [[nodiscard]] bool beginDeclaredColorPass( const PassExecuteInput& input );
         /**
          * @brief 출력 위에 그리는 패스(TAA · 화면 왜곡 적용)입니다. 이 뷰에서 빠진 패스(출력이 원본에 이어졌다 — 후처리를 끈 뷰의 TAA, 왜곡 없는 뷰)는 기록하지 않고,
          *        아니면 패스 PSO 로 `executeFullscreenOverOutput` 를 탄다.
@@ -478,13 +484,12 @@ namespace sw
          */
         void copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
         /**
-         * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 풀스크린 패스가 공통으로 씁니다.
+         * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 역할로 거는 뷰 패스가 모두 이 함수를 쓴다.
          * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
-         *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다. 쇼 플래그로 끈 역할은 건너뛴다.
+         *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다(패스마다 역할 목록을 따로 적으면 계약에 더한 역할이 빠진다 — 포워드 불투명의 AO 가 그랬다).
+         *          쇼 플래그로 끈 역할과 이 패스가 여는 첨부(차례 선언)는 건너뛴다. 빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 선언한 입력 가운데 역할이 @p listRole 에 든 것만 역할 이름으로 겁니다(빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다). */
-        void registerInputRoles( FramePassContext& context, const RenderGraphPassDesc& passDesc, std::initializer_list<EngineTextureRole> listRole );
         /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**
@@ -562,10 +567,12 @@ namespace sw
         void applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const;
         /** @brief 이 패스가 그리는 해상도 공간을 패스 플래그(`shaderslot::kPassFlagOutputSpace`)에 싣습니다 — 셰이더의 `PassTexture::getPassRectSize` 가 그 공간 크기를 고른다. */
         void applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const;
+        /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::kPassFlag*`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
+        static void setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled );
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
         RenderResolutionSpace findPassResolutionSpace( RenderPassKind type ) const;
         /**
-         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭).
+         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀 · 그림자 모멘트 비트)도 맞춘다.
          */
         void registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName );
         /** @brief 에뮬 백엔드(DX11 · GL · WebGPU)의 엔진 텍스처 칸(t32..)에 이 패스가 이름으로 건 텍스처를 겁니다. 네이티브 bindless 는 셰이더가 번호로 읽어 할 일이 없습니다. PSO 를 건 뒤 `bindForDraw` 가 부릅니다. */

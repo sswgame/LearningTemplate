@@ -61,7 +61,7 @@
  *   SW_MATERIAL_NONE             머티리얼이 없는 사용자(gbuffer · shadow_depth — 머티리얼 없는 배치의 패스 셰이더). 머티리얼 구조체 · 읽기 · 위치 오프셋 훅이 없고,
  *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
  *
- * 깊이 패스(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)에서 알파 컷오프가 아니면 정점 → 픽셀 칸은 위치(와 등장 디더)뿐이다 — 그림자 맵은 패스마다 모든 메시를 그리므로
+ * 깊이 패스(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS · SW_PASS_MESH_OUTLINE_DEPTH)에서 알파 컷오프가 아니면 정점 → 픽셀 칸은 위치(와 등장 디더)뿐이다 — 그림자 맵은 패스마다 모든 메시를 그리므로
  * 쓰이지 않는 색 · 노멀 · 사용자 칸을 정점 단계가 내보내지 않는다.
  *
  * 훅 안에서 이른 반환(중간 `return`)을 쓰지 않는다. 뼈대는 출구가 하나이고 훅이 인라인되어도 그래야 한다 — VFX V5 에서 드라이버가 이른 반환 모양을 틀리게
@@ -83,7 +83,7 @@
 // ------------------------------------------------------------------------------
 // 1) 패스 종류와 훅 선택 검사
 // ------------------------------------------------------------------------------
-#if defined( SW_PASS_SHADOW ) || defined( SW_PASS_DEPTH_PREPASS )
+#if defined( SW_PASS_SHADOW ) || defined( SW_PASS_DEPTH_PREPASS ) || defined( SW_PASS_MESH_OUTLINE_DEPTH )
     #define SW_MATERIAL_DEPTH_PASS 1
 #endif
 
@@ -98,8 +98,8 @@
 // 위치 스트림만 읽는 변형(언리얼의 위치 전용 정점 스트림) — 깊이만 쓰고 정점 변형 훅도 없으면 위치 말고 읽을 속성이 없다. DX 는 선언한 정점 입력을 모두
 // 입력 레이아웃에 넣으므로 `VertexInput` 을 받으면 쓰지 않아도 속성 스트림(슬롯 2)을 읽는다 — 그래서 입력 구조를 바꾼다. 정점 변형 훅(지형 지오모프 ·
 // 바람 · 파도)은 깊이 패스에서도 색 · UV · 탄젠트를 읽으므로 전체 입력을 받는다(그림자가 본 패스와 같은 자리여야 한다).
-// 변위(MATERIAL_DISPLACEMENT)는 깊이 패스에서도 노멀 · UV 로 표면을 옮기므로 전체 입력을 받는다.
-#if defined( SW_MATERIAL_DEPTH_ONLY ) && !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT )
+// 변위(MATERIAL_DISPLACEMENT)와 외곽선 껍질은 깊이 패스에서도 노멀 · UV 로 표면을 옮기므로 전체 입력을 받는다.
+#if defined( SW_MATERIAL_DEPTH_ONLY ) && !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT ) && !defined( SW_PASS_MESH_OUTLINE )
     #define SW_MATERIAL_POSITION_ONLY 1
 #endif
 
@@ -397,7 +397,8 @@ struct PixelContext
     uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LODDEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
-    void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
+    void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목 · 뷰 깊이)을 출력에 실을 셰이딩 값에 옮긴다
+    void                fillViewDepth( inout SurfaceShading inoutShading );   // 가중 누적 패스만 뷰 깊이를 채운다
     static float3       faceNormal( float3 normal, bool bFrontFace );         // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
     void                copyTangent( MaterialInterpolants input );
     void                readMaterial( MaterialInterpolants input );                                   // 픽셀에서 읽는 셰이더만 읽는다

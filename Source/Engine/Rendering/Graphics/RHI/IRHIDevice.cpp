@@ -1387,8 +1387,8 @@ namespace sw
     {
         if ( desc.isShapeValid() == false )
         {
-            SW_LOG_ERROR_ID( "RHI.TextureShapeInvalid", "%#: dimension %# with %# slices and %# mips (%#x%#) is not a valid texture shape", pCaller, static_cast<uint32>( desc._dimension ), desc._arraySize,
-                             desc._mipLevels, desc._width, desc._height );
+            SW_LOG_ERROR_ID( "RHI.TextureShapeInvalid", "%#: dimension %# with %# slices, %# mips and %# samples (%#x%#) is not a valid texture shape", pCaller, static_cast<uint32>( desc._dimension ), desc._arraySize,
+                             desc._mipLevels, static_cast<uint32>( desc._sampleCount ), desc._width, desc._height );
             return false;
         }
         const RHIDeviceLimits& limits     = getDeviceLimits();

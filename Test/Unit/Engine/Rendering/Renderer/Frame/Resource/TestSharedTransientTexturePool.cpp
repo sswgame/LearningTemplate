@@ -10,6 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
 SW_TEST_FILE_BEGIN( TestSharedTransientTexturePool )
 
@@ -76,6 +77,37 @@ SW_TEST_CASE( TransientTextureLeasesTest, LoadAttachmentsAreNotSharedBetweenView
 
     viewA.release( &device );
     viewB.release( &device );
+}
+
+/**
+ * @brief [TransientTextureLeasesTest] 멀티샘플 첨부는 SRV 없이 서고, 단일 샘플 첨부와 텍스처를 나누지 않는다
+ * @details 변이: 나눠 쓰기 비교(`isSameDesc`)가 샘플 수를 보지 않으면 다른 뷰의 단일 샘플 첨부가 멀티샘플 텍스처를 받아 첫 단언이, SRV 를 걸면 등록 거절 로그가 나 진다.
+ */
+SW_TEST_CASE( TransientTextureLeasesTest, MultisampleAttachmentHasNoShaderViewAndIsNotShared )
+{
+    test::FakeRHIDevice device;
+    device._nextTexture = 1;
+    SharedTransientTexturePool sharedPool;
+    RHITextureDesc             single = RHITextureDesc::makeColorTarget( 64, 32, RHIFormat::R16G16B16A16_FLOAT );
+    single._bIsShaderResource         = SW_FALSE;
+    RHITextureDesc multisample        = single;
+    multisample._sampleCount          = kMultisampleCount;
+    const uint32 viewA{ 0 };
+    const uint32 viewB{ 0 };
+    const uint32 singleIndex = sharedPool.allocate( device, single, &viewA, "Single" );
+    SW_EXPECT_TRUE( singleIndex != sharedPool.allocate( device, multisample, &viewB, "Multisample" ) );
+
+    TransientAttachmentPool pool;
+    pool.setSize( 64, 32, 64, 32 );
+    RHIAttachmentOps ops{};
+    ops._sampleCount = kMultisampleCount;
+    const hashed_string color( "SceneColorMultisample" );
+    SW_REQUIRE_TRUE( pool.allocate( &device, color, RHIFormat::R16G16B16A16_FLOAT, false, ops, RenderResolutionSpace::Render, 1, false, false ) );
+    const TransientAttachmentPool::Attachment attachment = pool.find( color );
+    SW_EXPECT_TRUE( attachment._texture != nullptr );
+    SW_EXPECT_TRUE( attachment._srv == kInvalidDescriptorIndex );
+    SW_EXPECT_FALSE( attachment.isShaderReadable() );
+    pool.release( &device );
 }
 
 /**

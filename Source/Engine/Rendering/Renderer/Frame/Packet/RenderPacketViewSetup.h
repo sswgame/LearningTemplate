@@ -17,10 +17,12 @@ namespace sw
 {
     struct FrameViewports;
     struct RenderFramePacket;
+    struct RenderViewRequest;
 
     class CameraComponent;
     class FrameRenderer;
     class DynamicResolutionController;
+    class RealtimeReflectionCapture;
     class RenderViewScheduler;
     class Scene;
 
@@ -100,6 +102,8 @@ namespace sw
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
         /** @brief 마지막 `collectExtraViews` 에서 갱신 주기 · 예산(`gv_renderViewBudget` · `gv_renderViewMegapixelBudget`)까지 지나 그린 추가 뷰 수입니다(감시 값 `RenderView.DrawnCount` — 게임 스레드). */
         uint32 getLastDrawnViewCount() const { return _lastDrawnViewCount; }
+        /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
+        uint32 getRealtimeReflectionUpdateCount() const;
 
         /**
          * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
@@ -108,6 +112,11 @@ namespace sw
          *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
          */
         static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
+        /**
+         * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
+         * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
+         */
+        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
 
     private:
         /**
@@ -119,6 +128,8 @@ namespace sw
         float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
+        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
+        bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
@@ -127,6 +138,8 @@ namespace sw
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
         unique_ptr<RenderViewScheduler> _renderViewScheduler;
+        /** @brief 실시간 반사 프로브를 찍는 뷰입니다. 갱신 주기 · 예산은 보지 않습니다(늘 한 면이다). */
+        unique_ptr<RealtimeReflectionCapture> _reflectionCapture;
         /** @brief 스케줄러의 시각(초)입니다. 실제 경과(`collectExtraViews` 의 renderDeltaTime)의 누적입니다. */
         float64 _renderViewClock;
         /** @brief 마지막 수집에서 보임 판정으로 쉰 추가 뷰 수입니다(`getLastHiddenViewCount`). */

@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Rendering/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
@@ -150,6 +151,12 @@ namespace sw
         const Microsoft::WRL::ComPtr<ID3D11Texture2D> destinationTexture = resolve( blit.getDestination() );
         if ( sourceTexture == nullptr || destinationTexture == nullptr )
             return;
+        if ( blit.isResolve() )
+        {
+            // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-resolvesubresource
+            _pContext->ResolveSubresource( destinationTexture.Get(), 0, sourceTexture.Get(), 0, DXGIFormatRow::toNative( blit.getFormat() ) );
+            return;
+        }
         // 밉 0 · 면 0 만 옮긴다. CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-copysubresourceregion
         _pContext->CopySubresourceRegion( destinationTexture.Get(), 0, 0, 0, 0, sourceTexture.Get(), 0, nullptr );

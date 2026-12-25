@@ -240,6 +240,12 @@ namespace sw
          */
         const RenderGraphPassDesc* findTemporalJitterPass() const;
         /**
+         * @brief 후처리가 시작하는 뷰 패스의 번호입니다 — 씬 메시를 그리는 마지막 패스 뒤에서 처음 나오는 끌 수 있는 효과 또는 출력 패스다. 없으면 패스 수입니다.
+         * @details 모듈 확장 패스의 `ExtensionInjectionPoint::PrePostProcess` 자리다. 끌 수 있는 효과만 보면 조명 앞의 SSAO · 접촉 그림자(깊이 프리패스 포워드 · 디퍼드)가 먼저 걸려,
+         *          모듈이 장면 색에 그린 것을 뒤의 조명 · 불투명 패스가 덮는다.
+         */
+        [[nodiscard]] size_t findPostProcessStart() const;
+        /**
          * @brief 프레임 패스 @p pass 의 접근 목록입니다(`RenderGraph::addPass` 의 접근 판). 규칙: 입력 = 읽기(SRV), 출력 = 버퍼면 UAV · 텍스처(`_viewable`)면 렌더 타깃,
          *        `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination` = 간접 인자 · 복사 원본 · 복사 대상. 한 이름이 두 번 오지 않음은 로드 검증이 보증한다.
          */

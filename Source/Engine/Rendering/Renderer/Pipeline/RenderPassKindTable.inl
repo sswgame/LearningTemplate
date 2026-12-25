@@ -258,6 +258,15 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
+                // 누적식이 곧 블렌드라 머티리얼이 블렌드 · 깊이 쓰기를 덮지 못한다(kMaterialFixedState · kMaterialBlend 없음). 정렬 반투명이 빼는 배치라 보기 모드를 받는다(값 보기에서도 이 패스가 그린다).
+                Row( RenderPassKind::WeightedTransparent )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderForwardLit )
+                    .passDefine( kPassWeightedTransparentDefine )
+                    .requiredMaterialDefine( kMaterialOrderIndependentDefine )
+                    .colorTargets( 2 )
+                    .blend( RenderPassBlend::Straight )
+                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | kSceneColorPassFlags ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(kOmittedWhenOff).
                 // G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다).
                 Row( RenderPassKind::SSAO )
@@ -334,6 +343,14 @@ namespace sw
                     .passDefine( kPassMeshOutlineDefine )
                     .requiredMaterialDefine( kMaterialOutlineDefine )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kCullFront | Flag::kDrawsDeclaredColor ),
+                // 외곽선을 멀티샘플에 그리는 파이프라인만 선언한다(kRequiresPassDesc — 나머지는 PSO 도 쿠킹 요청도 없다).
+                Row( RenderPassKind::MeshOutlineDepth )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderToon )
+                    .passDefine( kPassMeshOutlineDepthDefine )
+                    .requiredMaterialDefine( kMaterialOutlineDefine )
+                    .colorTargets( 0 )
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kCullFront | Flag::kRequiresPassDesc ),
                 // 하늘 값은 엔진 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
                 // 볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
                 Row( RenderPassKind::Sky )
@@ -393,8 +410,9 @@ namespace sw
                     .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective, Role::FogVolume } ) )
                     .blend( RenderPassBlend::Premultiplied )
                     .flags(Flag::kDrawsDeclaredColor ),
+                // 멀티샘플을 푸는 패스와 굴절이 읽을 사본을 뜨는 패스가 한 파이프라인에 함께 있을 수 있다. PSO · 종류 상태가 없어 서술만으로 돈다.
                 Row( RenderPassKind::SceneColorCopy )
-                    .scope( Scope::View )
+                    .scope( Scope::RepeatableView )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags(Flag::kDrawsDeclaredColor | Flag::kCullWhenUnconsumed ),
                 // 꺼지는 조건이 없다 — 반투명이 읽는 입력이라 늘 돈다.
@@ -528,6 +546,12 @@ namespace sw
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
+                // 가로 · 세로 두 번 둔다. 단계는 걸린 것이 깊이인지 모멘트인지로 셰이더가 안다(SW_PASS_FLAG_SHADOW_MOMENT).
+                Row( RenderPassKind::ShadowMoment )
+                    .scope( Scope::RepeatableView )
+                    .shader( &EngineDefaultAssets::_shaderShadowMoment )
+                    .contract( makeContract( { Role::ShadowMap }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
                 // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`).
                 // TAA · 볼륨 구름과 같은 기록 칸

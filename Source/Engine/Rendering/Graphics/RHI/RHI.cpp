@@ -51,6 +51,7 @@ namespace sw
         , _listShaderDefine{}
         , _topology{ RHIPrimitiveTopology::TriangleList }
         , _numRenderTargets{ 1 }
+        , _sampleCount{ 1 }
         , _arrRTVFormat{}
         , _depthStencilFormat{ RHIFormat::D24_UNORM_S8_UINT }
         , _renderState{}
@@ -95,7 +96,7 @@ namespace sw
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( define, TextCase::Exact ) );
         }
-        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
+        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _numRenderTargets, _sampleCount, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _arrRTVFormat[targetIndex] ) );
@@ -148,7 +149,7 @@ namespace sw
         , _bIsMemoryless{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _dimension{ RHITextureDimension::Texture2D }
-        , _arrReserved{ 0 }
+        , _sampleCount{ 1 }
         , _placement{}
     {
     }
@@ -174,6 +175,7 @@ namespace sw
         info._mipLevels        = desc._mipLevels;
         info._arraySize        = desc._arraySize;
         info._dimension        = desc._dimension;
+        info._sampleCount      = desc._sampleCount;
         info._bRenderTarget    = desc._bIsRenderTarget != SW_FALSE && bDepth == false ? SW_TRUE : SW_FALSE;
         info._bDepthStencil    = desc._bIsDepthStencil;
         info._bShaderResource  = desc._bIsShaderResource;
@@ -184,7 +186,7 @@ namespace sw
     static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
     bool RHITextureDesc::operator==( const RHITextureDesc& other ) const noexcept
     {
-        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
+        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _sampleCount == other._sampleCount && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
     }
 
     RHITextureUploadDesc::RHITextureUploadDesc() noexcept

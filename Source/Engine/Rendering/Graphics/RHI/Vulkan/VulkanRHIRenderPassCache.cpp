@@ -99,7 +99,7 @@ namespace sw
         for ( uint32 colorIndex = 0; colorIndex < passKey._colorCount; ++colorIndex )
         {
             arrAttachment[colorIndex].format         = static_cast<VkFormat>( passKey._arrColorFormat[colorIndex] );
-            arrAttachment[colorIndex].samples        = VK_SAMPLE_COUNT_1_BIT;
+            arrAttachment[colorIndex].samples        = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
             arrAttachment[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( passKey._arrColorLoadOp[colorIndex] );
             arrAttachment[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( passKey._arrColorStoreOp[colorIndex] );
             arrAttachment[colorIndex].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
@@ -115,7 +115,7 @@ namespace sw
         if ( bHasDepth )
         {
             arrAttachment[attachCount].format  = static_cast<VkFormat>( passKey._depthFormat );
-            arrAttachment[attachCount].samples = VK_SAMPLE_COUNT_1_BIT;
+            arrAttachment[attachCount].samples = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
             arrAttachment[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
             arrAttachment[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
             // 스텐실은 깊이와 함께 다룬다 — 앞 패스가 쓴 스텐실 마스크를 뒤 패스가 읽는다. 스텐실이 없는 형식에서는 무시된다.

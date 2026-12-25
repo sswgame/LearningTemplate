@@ -28,6 +28,7 @@
 		<RenderGraphPassDesc _name="ForwardOpaque">
 			<_listInput>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
 			</_listInput>
 		</RenderGraphPassDesc>

@@ -243,7 +243,7 @@ namespace sw
         ShadowCascade1,
         ShadowCascade2,
         ShadowCascade3,
-        ShadowFilter,        ///< 그림자 필터: x 품질(0 PCF 3x3, 1 PCSS), y 방향광 반그림자 배율, z · w 커널 반지름 상한 · 하한(텍셀). `ShadowFilter::makeShaderParams`
+        ShadowFilter,        ///< 그림자 필터: x 품질(`ShadowFilterMode`), yzw 는 품질마다 다르다(`ShadowFilter::makeShaderParams`)
         ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
         BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessSettings`, post_bloom.hlsli
         CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessSettings`, post_grade.hlsli
@@ -547,8 +547,9 @@ namespace sw
         inline constexpr uint32 kPassFlagSkipPost       = SW_PASS_FLAG_SKIP_POST;
         inline constexpr uint32 kPassFlagSkipTonemap    = SW_PASS_FLAG_SKIP_TONEMAP;
         inline constexpr uint32 kPassFlagPointUpscale   = SW_PASS_FLAG_POINT_UPSCALE;
-        inline constexpr uint32 kPassFlagOutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE; ///< 패스가 출력 해상도 공간에 그린다(`FrameRecorder::beginColorPassMrt` 가 타깃마다 정한다)
-        inline constexpr uint32 kPassFlagFXAA           = SW_PASS_FLAG_FXAA;         ///< 뷰가 FXAA 를 건다(`RenderFrameSettings::resolveAntiAliasing`)
+        inline constexpr uint32 kPassFlagOutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE;  ///< 패스가 출력 해상도 공간에 그린다(`FrameRecorder::beginColorPassMrt` 가 타깃마다 정한다)
+        inline constexpr uint32 kPassFlagFXAA           = SW_PASS_FLAG_FXAA;          ///< 뷰가 FXAA 를 건다(`RenderFrameSettings::resolveAntiAliasing`)
+        inline constexpr uint32 kPassFlagShadowMoment   = SW_PASS_FLAG_SHADOW_MOMENT; ///< ShadowMap 칸에 모멘트 맵이 걸렸다(`FrameRecorder::registerPassTexture` 가 첨부의 형식으로 정한다)
         /// @brief 2D 그림자 가림막 토막 원소의 종류입니다. 빛 종류가 아니라서(레지스트리 슬롯이 없다) `kLightTypeCount` 밖에 있습니다.
         inline constexpr uint32 kLightTypeShadow2D = SW_LIGHT_TYPE_SHADOW2D;
         /// @brief 라이트 프로브 볼륨 원소의 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖이고, 라이트 그리드는 경계 구로 클러스터에 넣습니다.

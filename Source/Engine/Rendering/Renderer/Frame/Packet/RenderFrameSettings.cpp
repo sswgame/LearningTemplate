@@ -76,7 +76,7 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_upscaler, kDefaultSettings._upscaler, "업스케일 필터 0 선형 1 FSR 1 — 렌더 배율 뷰를 Present 가 키울 때 (사용자 설정 graphics.upscaler)" );
         SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowMapResolution, static_cast<int32>( kDefaultSettings._shadowMapResolution ), "그림자 맵 한 변 텍셀 수 (사용자 설정 graphics.shadowQuality 의 targetValue)", 1,
                                   RenderFrameSettingsInternal::kMaxShadowMapResolution );
-        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)", 0,
+        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS(원천 크기로 반그림자 폭을 바꾼다) 2 지수 3 분산 — 2 · 3 은 방향광만이고 ShadowMoment 패스가 있는 파이프라인에서 켜진다 (사용자 설정 graphics.shadowFilter 는 0 · 1)", 0,
                                   static_cast<int32>( ShadowFilterMode::Count ) - 1 );
         SW_GLOBAL_VARIABLE( int32, gv_postQuality, kDefaultSettings._postQuality, "후처리 품질 0~3 — 패스의 _minPostQuality 보다 낮으면 건너뛴다 (사용자 설정 graphics.postQuality)" );
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );

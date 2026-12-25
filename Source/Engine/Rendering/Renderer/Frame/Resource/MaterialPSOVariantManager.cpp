@@ -233,8 +233,10 @@ namespace sw
                 desc._topology         = RHIPrimitiveTopology::PatchList3;
                 bChanged               = true;
             }
-            // 등장 디더 변형은 패스 셰이더의 깊이 패스에도 픽셀 스테이지가 있어야 한다 — 기본 패스와 같은 픽셀을 버린다(쿠커와 같은 판정).
-            if ( passInfo.needsFadeDitherPixelStage( &pPermutation->_listDefine ) && desc._pixelShaderPath.empty() )
+            // 깊이 패스의 PSO 에는 픽셀 스테이지가 없다. 픽셀을 버리는 변형(등장 디더 · 컷오프)은 기본 패스와 같은 픽셀을 버리도록 붙인다(쿠커와 같은 판정).
+            // 머티리얼의 셰이더가 패스의 셰이더와 같은 파일이면(외곽선 깊이) 위의 경로 교체가 붙여 주지 않는다.
+            const bool bNeedsDepthPixelStage = passInfo.hasMaterialDepthPixelStage( &pPermutation->_listDefine ) || passInfo.needsFadeDitherPixelStage( &pPermutation->_listDefine );
+            if ( bNeedsDepthPixelStage && desc._pixelShaderPath.empty() )
             {
                 desc._pixelShaderPath = desc._vertexShaderPath;
                 if ( desc._pixelEntryPoint.empty() )

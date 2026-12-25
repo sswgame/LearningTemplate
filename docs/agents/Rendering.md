@@ -15,7 +15,7 @@
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다.
-- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
+- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 장면 색 사본 · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
 - 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`(패스가 `FrameRecorder::declarePassHistoryWeight` 로 비율을 적고 정착 조건 `RenderHistoryConvergence` 가 기다린다), 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 첨부는 모두 `_role`(필수, `EngineTextureRole` 이름)을 적는다. 가공 중간 색은 `SourceColor`, 그림자는 `ShadowMap` · `LocalShadowMap` 이고, 엔진은 역할을 이름 · 포맷으로 짐작하지 않는다. 프레임이 이름으로 찾는 장면 깊이 · G버퍼 알베도만 이름이 역할 이름과 같아야 한다(로드 검사).
 - 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
@@ -28,7 +28,7 @@
 - 머티리얼은 **적은 칸만** 패스 위에 덮는다. 차례는 패스 → 머티리얼 → 보기 모드 → 컬 반전(`RenderStateOverride::applyTo`), 덮을 범위는 `getMaterialStateScope` 표가 정한다: GBuffer 는 블렌드를, Shadow · DepthPrepass 는 깊이 · 스텐실 · 블렌드를 받지 않는다. 깊이 테스트는 언제나 패스의 값.
 - 셰이더 머티리얼 구조체의 칸은 `.material` 에 모두 적는다(채움 칸 `SW_MATERIAL_PADDING( n )` 만 뺀다). 텍스처 칸은 스칼라 uint 이고, 어느 칸이 텍스처인지는 `type="Texture2D"` 같은 선언이 정한다(이름 · 형식으로 짐작하지 않는다, `Material::matchPropertiesToSchema`). 프로퍼티를 적지 않은 머티리얼을 리플렉션으로 채우지 않는다. 머티리얼 버퍼가 없는 배치는 그리지 않는다.
 - `surfaceModel` 은 필수(`_base` 로 물려받는다). `MATERIAL_ALPHA_CUTOFF` · `MATERIAL_FORWARD_ONLY` · `MATERIAL_TWO_SIDED` 는 직접 적지 않는다(`alphaMode` · `surfaceModel` · `twoSidedLighting` 칸이 낸다).
-- 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
+- 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 순서 무관 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
 - 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawOrder` 가 정한다).
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
@@ -40,6 +40,28 @@
 
 - 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/distortion.material`).
+
+### 순서 무관 반투명
+
+- 켜는 것은 파생 파이프라인(`forward_order_independent_pipeline.xml` · `deferred_pipeline_order_independent.xml`)이고, 들어가는 것은 `_alwaysDefines` 에 `MATERIAL_ORDER_INDEPENDENT` 를 적은 반투명 머티리얼이다. 다른 파이프라인에서는 정렬 반투명으로 그린다.
+- `WeightedTransparent` 패스를 두면 `Transparent` 에 `_excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT"` 를 적는다(로드 검증). 합성 `Fullscreen` 패스는 바로 뒤, 정렬 반투명 앞이다. 굴절 · 왜곡 · 블렌드를 덮는 머티리얼 · 입자는 정렬 반투명에 둔다.
+
+### 멀티샘플(MSAA)
+
+- 켜는 것은 파생 파이프라인 `forward_multisample_pipeline.xml`(포워드, 4x)이다. TAA · 모션 블러 · 2 단계 가림의 뒤 단계가 없다. 디퍼드에는 두지 않는다(G버퍼를 샘플마다 조명해야 한다).
+- 첨부에 `_sampleCount="4"`(1 아니면 4)를 적는다. 한 패스의 색 · 깊이는 샘플 수가 같다. 셰이더는 멀티샘플을 읽지 못하니 `SceneColorCopy` 패스로 형식이 같은 단일 샘플 첨부에 푼 뒤 읽는다(로드 검증).
+- 멀티샘플 깊이의 이름은 `SceneDepth` 가 아니다(역할은 같다). 깊이 프리패스는 단일 샘플 `SceneDepth` 를 써서 AO · 데칼 · 접촉 그림자 · 반투명이 읽게 한다. 외곽선은 프리패스에 없으니 `MeshOutline` 뒤에 `MeshOutlineDepth` 패스를 둔다(없으면 안개 · 피사계 심도가 외곽선에서 배경의 깊이를 읽는다).
+
+### 그림자 필터
+
+- `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
+- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 다음 `ShadowMoment` 를 적는다. 역할이 같아 나중 것이 걸리고, 셰이더는 `SW_PASS_FLAG_SHADOW_MOMENT` 로 가린다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
+
+### 실시간 반사
+
+- `ReflectionProbeComponent::_bRealtime`(기본 끔)을 켠 프로브는 도는 동안 둘레를 다시 찍는다(`RealtimeReflectionCapture`). 찍는 뷰는 하나이고 한 번에 한 면이라, 켠 프로브가 늘면 비용이 아니라 한 바퀴가 길어진다. 구운 데이터는 첫 바퀴 전과 끈 뒤에 쓴다.
+- 접기 · 거르기는 에디터 베이크와 같은 함수(`ReflectionProbeFaceSet::makeProbeData`)를 워커가 돈다. 두 길의 식을 따로 두지 않는다.
+- 뷰의 HDR 그림을 게임 스레드로 되읽을 일은 `RenderViewRequest::_captureSerial` 과 `FrameViewCapture` 로 한다(번호마다 한 번 그리고 기다리지 않는다). 원본은 톤맵하는 패스의 `SourceColor` 이고 RGBA16F 여야 한다(2D 파이프라인은 오류를 남기고 갱신하지 않는다).
 
 ### 컴퓨트 패스
 

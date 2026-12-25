@@ -618,6 +618,27 @@ namespace sw
         const WGPUTexture destinationTexture = resolve( blit.getDestination() );
         if ( sourceTexture == nullptr || destinationTexture == nullptr )
             return;
+        if ( blit.isResolve() )
+        {
+            // 리졸브 명령이 따로 없다 — 원본을 첨부로 열고 닫는 패스가 resolveTarget 에 푼다. 두 텍스처의 크기 · 형식은 공용 입구가 맞췄고, 멀티샘플인 백버퍼는 없다.
+            // https://www.w3.org/TR/webgpu/#dom-gpurenderpasscolorattachment-resolvetarget
+            const WebGPUTextureRecord* const pSource = _pDevice->findTexture( blit.getSource() );
+            const WebGPUTextureRecord* const pTarget = _pDevice->findTexture( blit.getDestination() );
+            if ( pSource == nullptr || pTarget == nullptr )
+                return;
+            WGPURenderPassColorAttachment color{};
+            color.view          = pSource->findAttachmentView( 0, 0 );
+            color.resolveTarget = pTarget->findAttachmentView( 0, 0 );
+            color.depthSlice    = WGPU_DEPTH_SLICE_UNDEFINED;
+            color.loadOp        = WGPULoadOp_Load;
+            color.storeOp       = WGPUStoreOp_Store;
+            WGPURenderPassDescriptor passDesc{};
+            passDesc.label                = WebGPURHIUtil::toStringView( "SW Resolve" );
+            passDesc.colorAttachmentCount = 1;
+            passDesc.colorAttachments     = &color;
+            const WebGPUOwned<WGPURenderPassEncoder> pass{ wgpuCommandEncoderBeginRenderPass( encoder, &passDesc ) }; // 소유자가 끝(End)내고 놓는다
+            return;
+        }
         // 형식 · 크기가 같은 밉 0 · 면 0 전체다(공용 입구가 맞췄다). 겹치는 부분만 자르지 않는다.
         // https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
         WGPUTexelCopyTextureInfo source{};

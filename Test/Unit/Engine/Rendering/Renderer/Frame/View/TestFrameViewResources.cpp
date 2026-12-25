@@ -12,11 +12,13 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -193,6 +195,144 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_FALSE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "LocalShadowMap" ) );
     SW_EXPECT_TRUE( fixture.has( "GBufferAlbedo" ) );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 그림자 모멘트 맵은 지수 · 분산 필터일 때만 있고, 크기는 화면이 아니라 그림자 맵의 한 변이다
+ * @details 변이: `isPassEnabledInView` 가 ShadowMoment 를 늘 켜면 기본 필터(PCF)에서도 RG32F 2048 정사각 둘이 생긴다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, ShadowMomentsExistOnlyForMomentFilters )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_FALSE( fixture.has( "ShadowMoment" ) );
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Pcss );
+    SW_EXPECT_FALSE( fixture.select( sceneState ) );
+
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Variance );
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_TRUE( fixture.has( "ShadowMap" ) && fixture.has( "ShadowMomentHorizontal" ) );
+    const TransientAttachmentPool::Attachment moment = fixture._view._transientPool.find( hashed_string( "ShadowMoment" ) );
+    SW_EXPECT_EQUAL( moment._width, fixture._settings._shadowMapResolution );
+    SW_EXPECT_EQUAL( moment._height, fixture._settings._shadowMapResolution );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 그린 그림을 다음 갱신에 되읽어 번호와 함께 올린다. 읽는 동안과 올린 번호는 다시 그리지 않고, 스테이징이 찼으면 그림을 둔 채 다시 내고, 되읽기가 실패하면 다시 그린다
+ * @details 변이: 실패에서 `setDrawnSerial( 0 )` 을 빼면 게임이 그 번호를 끝없이 기다린다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, DrawnImageIsReadBackAndPublishedOnce )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
+    test::FakeRHIDevice& device  = fixture._device;
+    FrameViewCapture&    capture = fixture._viewResources.getViewCapture();
+    device._textureInfo._format  = RHIFormat::R16G16B16A16_FLOAT;
+    device._transferState        = AsyncLoadState::Pending;
+
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 0u ); // 그린 것이 없다
+    capture.markDrawn( 1u );
+    device._textureReadbackResult = RHISubmitResult::Busy;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 2u );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) ); // 읽는 중이다
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 2u );
+
+    FrameViewCaptureResult result;
+    SW_EXPECT_FALSE( capture.getMailbox()->take( 1u, result ) );
+    device._transferState = AsyncLoadState::Ready;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) ); // 올린 번호는 다시 그리지 않는다
+    SW_REQUIRE_TRUE( capture.getMailbox()->take( 1u, result ) );
+    SW_EXPECT_EQUAL( result._width, 64u );
+    SW_EXPECT_EQUAL( result._height, 64u );
+    SW_EXPECT_TRUE( result._rowBytes >= 64u * 8u );
+
+    SW_EXPECT_TRUE( capture.update( fixture._view, 2u ) );
+    capture.markDrawn( 2u );
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 2 } );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 2u ) );
+    device._transferState = AsyncLoadState::Failed;
+    SW_EXPECT_TRUE( capture.update( fixture._view, 2u ) );
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 되읽기가 이어서 실패하면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면 다시 본다
+ * @details 변이: 실패 수를 세지 않으면 고장 난 장치에서 같은 면을 끝없이 다시 그린다 — 반복 뒤의 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, RepeatedReadbackFailureStopsUntilRelease )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Failed;
+    uint32 drawCount{ 0 };
+    for ( uint32 frameIndex = 0; frameIndex < 100; ++frameIndex )
+    {
+        if ( capture.update( fixture._view, 1u ) == false )
+            continue;
+        capture.markDrawn( 1u );
+        ++drawCount;
+    }
+    SW_EXPECT_TRUE( 1u < drawCount && drawCount < 10u );
+    capture.release();
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 덜 그려져 버린 그림은 되읽지 않고 같은 번호를 다시 그린다. 이미 되읽는 중인 그림은 버리지 않는다
+ * @details 변이: 버리기가 그린 번호를 지우지 않으면 물체가 빠진 면이 반사에 들어간다 — 되읽기 수 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, DiscardedImageIsDrawnAgain )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Pending;
+    capture.markDrawn( 1u );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 0u );
+
+    capture.markDrawn( 1u );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 1 } );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 1u );
+}
+
+/** @brief [FrameViewCaptureTest] 되읽을 수 없는 원본이면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면(파이프라인 교체) 다시 본다 */
+SW_TEST_CASE( FrameViewCaptureTest, UnreadableSourceStopsUntilRelease )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.SourceUnreadable" );
+    fixture._device._textureInfo._format = RHIFormat::R16G16B16A16_FLOAT;
+    FrameViewCapture& capture            = fixture._viewResources.getViewCapture();
+    capture.markDrawn( 1u ); // 가짜 디바이스는 되읽기를 거절한다
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( fixture._device._textureReadbackCount, 1u );
+    capture.release();
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
 }
 
 /** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameRecorder::canDrawTonemapToOutput`). */

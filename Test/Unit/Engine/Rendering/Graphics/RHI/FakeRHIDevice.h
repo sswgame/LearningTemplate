@@ -283,6 +283,8 @@ namespace sw::test
         uint32                   _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
         uint32                   _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
         RHISubmitResult          _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
+        RHISubmitResult          _textureReadbackResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 되읽기가 돌려줄 결과 */
+        AsyncLoadState           _transferState{ AsyncLoadState::Failed };          /**< `pollTransfer` 가 답할 상태. `Ready` 면 되읽은 바이트도 가져갈 수 있다 */
 
         FakeRHIDevice()
             : IRHIDevice{ 1 } // 레지스트리를 거치지 않는 가짜의 세대
@@ -461,8 +463,8 @@ namespace sw::test
         }
 
         // 기반에서 공개인 전송 훅
-        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
-        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+        AsyncLoadState pollTransfer( RHITransferTicket ) override { return _transferState; }
+        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return _transferState == AsyncLoadState::Ready; }
         void           discardTextureReadback( RHITransferTicket ) override {}
 
     protected: // 나머지 백엔드 훅은 기반처럼 보호 구역이다 — 테스트가 직접 부를 때는 `RHIDeviceTestAccess` 를 쓴다.
@@ -541,7 +543,9 @@ namespace sw::test
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override
         {
             ++_textureReadbackCount;
-            return RHITransferSubmit::makeRejected();
+            if ( _textureReadbackResult == RHISubmitResult::Accepted )
+                return RHITransferSubmit::makeAccepted( _textureReadbackCount, 1 );
+            return RHITransferSubmit::fromUnaccepted( _textureReadbackResult );
         }
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override
