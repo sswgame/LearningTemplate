@@ -760,17 +760,6 @@ namespace sw::editor
         return hasher.finish();
     }
 
-    uint64 EditorAssetIndex::computeShaderSourceDigest() const
-    {
-        uint64 digest = 0;
-        for ( const auto& [assetID, entry] : _data._mapEntry )
-        {
-            if ( ShaderSourceAsset::isRawSource( assetID ) )
-                digest += EditorAssetIndexInternal::computeEntryDigest( assetID, entry._fileStat ); // 표의 순회 차례는 정해져 있지 않다 — 더하기는 차례와 무관하다
-        }
-        return digest;
-    }
-
     void EditorAssetIndex::collectDisplayPaths( vector<string>& outListPath ) const
     {
         outListPath.clear();

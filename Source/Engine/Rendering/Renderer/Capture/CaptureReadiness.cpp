@@ -71,7 +71,7 @@ namespace sw
     bool CaptureReadiness::isCompilingShaders( SceneKey sceneKey )
     {
         const optional<RenderThread::SceneReadiness> readiness = CaptureReadinessInternal::findSceneReadiness( sceneKey );
-        return readiness.has_value() && readiness->_pendingCount > 0;
+        return readiness.has_value() && readiness->_buildingCount > 0;
     }
 
     bool CaptureReadiness::isFrameComplete( const FrameRenderer& renderer )

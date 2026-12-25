@@ -96,7 +96,7 @@ SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 }
 
 /**
- * @brief [EditorAssetIndexTest] 의존 다이제스트는 자신과 사슬로 적은 대상이 바뀌거나 생길 때만 바뀌고 순환에서도 끝난다. 셰이더 원본은 따로 센다.
+ * @brief [EditorAssetIndexTest] 의존 다이제스트는 자신과 사슬로 적은 대상이 바뀌거나 생길 때만 바뀌고 순환에서도 끝난다.
  */
 SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
 {
@@ -112,13 +112,6 @@ SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
     SW_EXPECT_NOT_EQUAL( initial, withTexture );
     index.applyText( "game/a/skin.png", {}, FileStat{ 1, 2 } );
     SW_EXPECT_NOT_EQUAL( withTexture, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
-
-    const uint64 withoutShader = index.computeShaderSourceDigest();
-    index.applyText( "engine/shaders/probe.hlsl", {}, FileStat{ 1, 1 } );
-    const uint64 withShader = index.computeShaderSourceDigest();
-    SW_EXPECT_NOT_EQUAL( withoutShader, withShader );
-    index.applyText( "game/a/other.xml", "<Data/>", FileStat{ 1, 2 } );
-    SW_EXPECT_EQUAL( withShader, index.computeShaderSourceDigest() );
 }
 
 /**

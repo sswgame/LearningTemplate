@@ -27,7 +27,7 @@ namespace sw::editor
      *          타깃 넘겨받기(`EditorPreviewViewport::takeRenderTarget`). 그림을 CPU 로 읽어 다시 올리지 않는다.
      *          그리는 중에 카드가 화면에서 사라지면 그만두고 예약으로 되돌린다. 할 일이 없으면 씬과 그 렌더러를 놓는다.
      *          그림은 세션 동안만 남는다(유니티 `AssetPreview` 와 같다). 읽지 못했거나 그릴 메시가 없거나 셰이더 · PSO 가 실패해 대상이 빠진 에셋은 실패로 남겨 그 에셋이 바뀔 때까지 다시 해 보지 않는다.
-     *          다시 그리는 때는 그 에셋이나 그것이 적은 대상의 파일이 바뀐 때(`EditorAssetIndex::computeDependencyDigest`), 셰이더 원본이 바뀐 때(전부), 모듈이 다시 오른 때(프리팹)다.
+     *          다시 그리는 때는 그 에셋이나 그것이 적은 대상의 파일이 바뀐 때(`EditorAssetIndex::computeDependencyDigest`), 셰이더를 다시 컴파일한 때(Ctrl+F8, 전부), 모듈이 다시 오른 때(프리팹)다.
      *          카드 하나가 `CaptureReadiness::kReadyWait` 동안 다 그려지지 않으면 비키고 다음 카드를 시작한다. 아직 그려 본 적이 없는 카드가 늘 먼저다.
      *          모든 호출은 UI 스레드에서 합니다.
      */
@@ -94,7 +94,7 @@ namespace sw::editor
             string                 _assetID; ///< 받은 그대로의 경로. 키는 소문자로 접혀 내장 도형 이름(철자를 가린다)을 찾지 못한다
             uint64                 _lastUsedFrame{ 0 };
             uint64                 _revision{ 0 };     ///< `_drawnDigest` 가 맞다고 확인한 콘텐츠 변경 번호
-            uint64                 _drawnDigest{ 0 };  ///< `Ready` · `Failed` 를 정한 원본의 다이제스트(`computeSourceDigest`)
+            uint64                 _drawnDigest{ 0 };  ///< `Ready` · `Failed` 를 정한 원본의 다이제스트(`EditorAssetIndex::computeDependencyDigest`)
             uint64                 _attemptOrder{ 0 }; ///< 마지막으로 그리기 시작한 차례(0 이면 해 본 적이 없다)
             uint32                 _targetID{ 0 };     ///< 그림이 든 미리보기 타깃(0 이면 그림이 없다)
             EditorThumbnailSubject _subject{};
@@ -116,8 +116,6 @@ namespace sw::editor
 
         /** @brief 보이는 그림 가운데 원본이 바뀐 것을 다시 예약합니다. 콘텐츠 변경 번호가 오른 항목만 다이제스트를 다시 잽니다. */
         void refreshChangedEntries( const EditorAssetIndex& index );
-        /** @brief @p assetID 를 그리는 데 쓰는 파일의 다이제스트입니다 — 그 에셋과 적은 대상, 셰이더 원본 전체. */
-        uint64 computeSourceDigest( const EditorAssetIndex& index, string_view assetID ) const;
         /** @brief 보이는 예약 가운데 가장 오래전에 해 본 것(해 본 적이 없으면 맨 먼저, 같으면 먼저 보인 것)을 시작합니다. 대상을 놓지 못한 것은 실패로 남깁니다. */
         void startNextJob( const EditorAssetIndex& index, MonotonicNanoseconds now );
         /** @brief 그리던 것을 한 걸음 진행합니다. */
@@ -130,6 +128,8 @@ namespace sw::editor
         void finishJob( EntryState state );
         /** @brief 그림의 렌더 타깃을 놓습니다. */
         static void releaseTarget( Entry& entry );
+        /** @brief 종류가 @p subject 인 그림(없으면 모두)을 다시 예약합니다. 그리던 것은 옛 코드 · 셰이더로 그렸으므로 씬째 놓는다. */
+        void restartEntries( optional<EditorThumbnailSubject> subject );
         /** @brief 모듈이 오르내리는 알림을 구독합니다(메인 스레드가 부른다). 이미 구독했으면 아무것도 하지 않습니다. */
         void subscribeModulePhases();
         /** @brief 모듈이 내려가기 전에 씬을 놓습니다 — 엔진이 그 모듈의 컴포넌트를 거두면 그리던 프리팹이 컴포넌트가 빠진 채 남는다. */
@@ -142,9 +142,8 @@ namespace sw::editor
         EditorThumbnailMap<Entry> _mapEntry;
         optional<Job>             _job;
         uint64                    _sourceRevision;
-        uint64                    _shaderRevision; ///< `_shaderDigest` 를 잰 콘텐츠 변경 번호
-        uint64                    _shaderDigest;   ///< `EditorAssetIndex::computeShaderSourceDigest`
-        uint64                    _attemptCount;   ///< 그리기 시작한 수(`Entry::_attemptOrder`)
+        uint32                    _shaderPassCount; ///< 마지막으로 본 셰이더 재컴파일 묶음 수(`ShaderRecompiler::getCompletedPassCount`)
+        uint64                    _attemptCount;    ///< 그리기 시작한 수(`Entry::_attemptOrder`)
         Subscription              _moduleUnloadingSubscription;
         Subscription              _moduleTypesRegisteredSubscription;
     };

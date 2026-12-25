@@ -242,6 +242,8 @@ namespace sw
 
         /** @brief 마지막 프레임에서 머티리얼 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
+        /** @brief 마지막 프레임에서 머티리얼 PSO 를 아직 만드는 중이던 배치 묶음 수입니다(`FrameRecorder::getBuildingPSOBatchCount` — 직전 변형으로 대신 그린 것도 센다). */
+        uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
         /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameRecorder::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
         uint32 getLastFailedBatchCount() const { return _lastFailedBatchCount; }
         /** @brief 마지막 프레임의 볼륨 안개 상태(켜졌거나 왜 꺼졌는지)입니다. 렌더 스레드가 주 렌더러의 값을 올린다(`FrameFog::publishMainVolumeState`). */
@@ -613,10 +615,11 @@ namespace sw
         FrameViewResources    _viewResources;
         RenderPipelineRequest _pipeline; ///< 마지막으로 받은 파이프라인 — 화면 밖 렌더러가 이어받는다
 
-        uint32           _lastPendingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastPendingPSOBatchCount).
-        uint32           _lastFailedBatchCount;     ///< 마지막 프레임의 값입니다(getLastFailedBatchCount).
-        uint8            _bOffscreenRenderer;       ///< 화면이 없는 미리보기 렌더러다(`initializeOffscreen`) — 화면 출력(HDR 의 두 RT)을 짓지 않는다
-        vector<float4x4> _listScratchGridViewProj;  ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
+        uint32           _lastPendingPSOBatchCount;  ///< 마지막 프레임의 값입니다(getLastPendingPSOBatchCount).
+        uint32           _lastBuildingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastBuildingPSOBatchCount).
+        uint32           _lastFailedBatchCount;      ///< 마지막 프레임의 값입니다(getLastFailedBatchCount).
+        uint8            _bOffscreenRenderer;        ///< 화면이 없는 미리보기 렌더러다(`initializeOffscreen`) — 화면 출력(HDR 의 두 RT)을 짓지 않는다
+        vector<float4x4> _listScratchGridViewProj;   ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
         /// @brief GPU 방출기의 파티클 라이트 슬롯 범위입니다. 라이트 버퍼의 GPU 구간 크기를 정하는 데만 쓴다(범위는 시뮬레이션이 같은 함수로 다시 얻는다).
         vector<VFXGPULightRange> _listScratchGPULightRange;
         /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).

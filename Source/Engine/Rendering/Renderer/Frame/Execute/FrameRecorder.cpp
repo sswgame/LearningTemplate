@@ -1747,7 +1747,7 @@ namespace sw
                                          .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const RHIPipelineStateHandle                         pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                                         viewCull = context._cullViewIndex;
-            const uint32                                         pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+            const uint32                                         pending  = getBuildingPSOBatchCount();
             const vector<ShadowTileDraw>&                        listTile = _state._frameShadow._listLocalTile;
             vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listCachedTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
             listCachedTile.reserve( listTile.size() );
@@ -1764,7 +1764,7 @@ namespace sw
             context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
-            if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+            if ( getBuildingPSOBatchCount() != pending )
                 cache.markIncomplete();
             // 층은 이 패스가 깊이 쓰기로 선언했고 다시 그리는 프레임에만 등록했다(`registerViewResources`) — 복원이 읽도록 셰이더 읽기로 옮긴다.
             // 다시 그리지 않는 프레임은 지난번 다시 그린 뒤의 셰이더 읽기 그대로다(전이 없음).
@@ -2091,7 +2091,7 @@ namespace sw
         registerSurfaceDeformLayer( context );
         context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
 
-        const uint32          pending = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+        const uint32          pending = getBuildingPSOBatchCount();
         const RHITextureSlot& pool    = pages.getPool();
         _pCmd->transitionTextureToRenderTarget( pool._texture );
         // 풀은 캐시다 — 지우지 않고 열고, 새 페이지의 칸만 1 로 지운 뒤 그린다.
@@ -2109,7 +2109,7 @@ namespace sw
         _pCmd->transitionTextureToShaderRead( pool._texture );
         pages.markDrawn();
         // 머티리얼 PSO 를 만드는 중이라 빠진 배치가 있으면 다음 프레임에 다시 그린다.
-        if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+        if ( getBuildingPSOBatchCount() != pending )
             pages.markIncomplete();
     }
 

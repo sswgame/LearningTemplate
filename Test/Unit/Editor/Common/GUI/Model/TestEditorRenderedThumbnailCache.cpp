@@ -1,5 +1,6 @@
 // EditorRenderedThumbnailCacheTest: 렌더 썸네일 캐시의 예약 · 차례 · 시한과 미리보기 씬 수명, 모듈 리로드, 원본 다이제스트(GPU 없이 — 그린 그림은 시나리오 content_thumbnails 가 본다).
 #include "pch.h"
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
 
@@ -19,7 +20,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestEditorRenderedThumbnailCache )

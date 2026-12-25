@@ -41,7 +41,7 @@ namespace sw
         [[nodiscard]] static uint32 countPendingRenderJobs( SceneKey sceneKey );
         /** @brief (게임 스레드) 씬 키 @p sceneKey 를 그린 렌더러가 지난 프레임에 그리지 못하고 버린 배치 수입니다. 0 이 아니면 기다려도 대상이 빠진 그림이다. 지난 프레임에 그리지 않았으면 0 이다. */
         [[nodiscard]] static uint32 countFailedBatches( SceneKey sceneKey );
-        /** @brief (게임 스레드) 씬 키 @p sceneKey 를 지난 프레임에 그렸고 머티리얼 PSO 를 만드는 중이라 빠뜨린 배치가 있으면 true 입니다 — 셰이더를 컴파일하는 중이라 `kReadyWait` 를 다시 센다. */
+        /** @brief (게임 스레드) 씬 키 @p sceneKey 를 지난 프레임에 그렸고 머티리얼 PSO 를 만드는 중인 배치가 있으면 true 입니다(직전 변형으로 대신 그린 것도 센다 — 굳히면 옛 모습이다). 셰이더를 컴파일하는 중이라 `kReadyWait` 를 다시 센다. */
         [[nodiscard]] static bool isCompilingShaders( SceneKey sceneKey );
         /** @brief (게임 스레드) 씬 @p pManager 를 @p sceneKey 로 찍는 캡처의 남은 일 수입니다 — 씬 쪽과 렌더 쪽의 합입니다(감시 값 `Assets.Pending` 은 주 화면). */
         [[nodiscard]] static uint32 countPendingJobs( const GameObjectManager* pManager, SceneKey sceneKey = SceneKey::makeActive() )

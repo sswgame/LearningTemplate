@@ -3,9 +3,11 @@
 #include "Editor/Common/GUI/Model/EditorRenderedThumbnailCache.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
+
+#include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
+#include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
@@ -41,6 +43,14 @@ namespace sw::editor
                 environment._bFloor = false;
                 return environment;
             }
+
+            /** @brief 끝난 셰이더 재컴파일 묶음 수입니다. 셰이더 파일을 저장해도 이 묶음(Ctrl+F8)이 돌기 전까지는 옛 셰이더로 그린다. 재컴파일기가 없는 실행은 0 이다. */
+            static uint32 getShaderPassCount()
+            {
+                const ShaderHotReloadSubsystem* const pShaderHotReload = editor::findSubsystem<ShaderHotReloadSubsystem>();
+                const ShaderRecompiler* const         pRecompiler      = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
+                return pRecompiler != nullptr ? pRecompiler->getCompletedPassCount() : 0;
+            }
         };
     } // namespace
 
@@ -52,8 +62,7 @@ namespace sw::editor
         , _mapEntry{}
         , _job{}
         , _sourceRevision{ 0 }
-        , _shaderRevision{ 0 }
-        , _shaderDigest{ 0 }
+        , _shaderPassCount{ 0 }
         , _attemptCount{ 0 }
         , _moduleUnloadingSubscription{}
         , _moduleTypesRegisteredSubscription{}
@@ -107,11 +116,16 @@ namespace sw::editor
 
     void EditorRenderedThumbnailCache::onModuleTypesRegistered( string_view /*moduleName*/ )
     {
-        releaseScene(); // 내려간 사이에 시작한 그림도 컴포넌트가 빠져 있다
+        restartEntries( EditorThumbnailSubject::Prefab ); // 내려간 사이에 시작한 그림도 컴포넌트가 빠져 있다
+    }
+
+    void EditorRenderedThumbnailCache::restartEntries( optional<EditorThumbnailSubject> subject )
+    {
+        releaseScene();
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
             Entry& entry = _mapEntry.valueAt( it );
-            if ( entry._subject == EditorThumbnailSubject::Prefab )
+            if ( subject.has_value() == false || entry._subject == *subject )
                 entry._state = EntryState::Pending;
         }
     }
@@ -158,7 +172,13 @@ namespace sw::editor
     {
         subscribeModulePhases();
         _mapEntry.beginFrame();
-        _sourceRevision = sourceRevision;
+        _sourceRevision              = sourceRevision;
+        const uint32 shaderPassCount = EditorRenderedThumbnailCacheInternal::getShaderPassCount();
+        if ( _shaderPassCount != shaderPassCount )
+        {
+            _shaderPassCount = shaderPassCount;
+            restartEntries( nullopt );
+        }
         if ( _job.has_value() )
         {
             const Entry* pEntry = _mapEntry.find( _job->_key );
@@ -180,18 +200,8 @@ namespace sw::editor
         _mapEntry.evictOverCapacity( &EditorRenderedThumbnailCache::releaseTarget );
     }
 
-    uint64 EditorRenderedThumbnailCache::computeSourceDigest( const EditorAssetIndex& index, string_view assetID ) const
-    {
-        return Hasher{}.add( _shaderDigest ).add( index.computeDependencyDigest( assetID ) ).finish();
-    }
-
     void EditorRenderedThumbnailCache::refreshChangedEntries( const EditorAssetIndex& index )
     {
-        if ( _shaderRevision != _sourceRevision )
-        {
-            _shaderRevision = _sourceRevision;
-            _shaderDigest   = index.computeShaderSourceDigest();
-        }
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
             Entry&     entry      = _mapEntry.valueAt( it );
@@ -199,7 +209,7 @@ namespace sw::editor
             if ( bUnchecked == false )
                 continue;
             entry._revision = _sourceRevision;
-            if ( entry._drawnDigest != computeSourceDigest( index, entry._assetID ) )
+            if ( entry._drawnDigest != index.computeDependencyDigest( entry._assetID ) )
                 entry._state = EntryState::Pending; // 다시 그리는 동안 옛 그림을 보인다
         }
     }
@@ -222,7 +232,7 @@ namespace sw::editor
             return;
         pNext->_attemptOrder = ++_attemptCount;
         job._revision        = _sourceRevision;
-        job._drawnDigest     = computeSourceDigest( index, pNext->_assetID );
+        job._drawnDigest     = index.computeDependencyDigest( pNext->_assetID );
         job._deadline        = now + CaptureReadiness::kReadyWait;
         job._subject         = spawnSubject( pNext->_assetID, pNext->_subject );
         _job                 = std::move( job );
@@ -299,7 +309,7 @@ namespace sw::editor
         }
 
         // 타깃은 청한 다음 프레임에 생긴다 — 그 전에는 낸 뷰가 없다.
-        const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady();
+        const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady() && CaptureReadiness::isCompilingShaders( *_viewport.getSceneKey() ) == false;
         if ( _job->_drawnFrames.record( bImageDrawn, CaptureReadiness::countFailedBatches( *_viewport.getSceneKey() ) != 0 ) )
         {
             finishJob( _job->_drawnFrames._bFailed ? EntryState::Failed : EntryState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
