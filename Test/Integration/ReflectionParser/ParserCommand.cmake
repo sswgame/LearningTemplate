@@ -25,7 +25,7 @@ function(sw_run_reflection_parser OUT_EXIT_CODE OUT_TEXT)
 			--config "${ARG_CONFIG}"
 			--include "${GENERATED_DIR}"
 			--include "${GENERATED_DIR}/sw/pchentry/engine"
-			--include "${SOURCE_ROOT}/Content/engine/shaders"
+			--include "${SOURCE_ROOT}/Content/engine/resource/shaders"
 			--include "${SOURCE_ROOT}/Source"
 			${list_target_argument}
 			${ARG_OPTIONS}

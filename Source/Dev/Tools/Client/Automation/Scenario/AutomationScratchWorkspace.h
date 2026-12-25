@@ -25,7 +25,7 @@ namespace sw
     /**
      * @struct AutomationWriteGuard
      * @brief 자동화 쓰기 문이 지키는 폴더입니다 — 글과, 문을 세울 때 한 번 푼 실제 자리(`ResolvedFolder`).
-     * @details 쓰기마다 지킬 폴더 여섯(`docs` · `Config` · 시나리오 픽스처 · 콘텐츠 뿌리와 이웃 둘)을 다시 풀면 쓰기 하나에 폴더 열기 · 실제 자리 읽기가 여섯 번 더 든다.
+     * @details 쓰기마다 지킬 폴더 넷(`docs` · `Config` · 시나리오 픽스처 · 콘텐츠 뿌리)을 다시 풀면 쓰기 하나에 폴더 열기 · 실제 자리 읽기가 그만큼 더 든다.
      *          지킬 폴더는 실행 동안 그대로라 문을 세울 때 한 번 푼다. 대상 쪽 실제 자리는 전처럼 쓰기마다 연 핸들에서 읽는다(`FileWriteTarget`).
      */
     struct AutomationWriteGuard
@@ -41,7 +41,7 @@ namespace sw
         vector<ResolvedFolder> _listAllowedFolder{};      ///< 추적 폴더 안에서 여는 폴더(`Config/Editor`)
         ResolvedFolder         _fixtureRoot{};            ///< 시나리오 픽스처 뿌리
         ResolvedFolder         _goldenFolder{};           ///< 그 안의 골든 폴더(골든 기록 실행만 쓴다)
-        vector<ResolvedFolder> _listContentRoot{};        ///< 콘텐츠 뿌리와 이웃 뿌리(원본 · 개발 전용)
+        ResolvedFolder         _contentRoot{};            ///< 콘텐츠 뿌리 — 그 아래(배포 · 원본 · 개발 전용)는 모두 추적한다
         bool                   _bHasContentRoot{ false }; ///< 지킬 원본(`Content`)이 있다 — 없는 구성(패키지 - 팩만)에는 막을 것이 없다
 
         /** @brief 프로젝트 뿌리 @p projectRoot · 콘텐츠 뿌리 @p contentRoot 의 지킬 폴더를 지금 한 번 풉니다. */

@@ -5,7 +5,7 @@
  *          옮길 곳은 고르지 않는다: 출발 자리(`kWasteSource` 가 웨이스트, 1.. 이 열)만 정하면 파운데이션을 먼저 보고 그다음 열 위를 찾는다(모바일 솔리테어의 탭 옮기기).
  *          남은 것이 올리기뿐이면(`KlondikeGame::canAutoComplete`) 저절로 마저 올린다. 자동 플레이(`isAutoPlayOn`)는 올리기 → 뒤집기 → 웨이스트 놓기 → 뽑기 차례로 한 수씩 두고,
  *          스톡을 한 바퀴 돌도록 달라진 것이 없으면 진 것으로 끝낸다. 다 올리면 `win`(상금), 자동 플레이가 막히면 `lose` 로 미니게임을 끝낸다.
- *          시나리오: `dev/automation/card_game/klondike.scenario.xml`.
+ *          시나리오: `dev/game/automation/card_game/klondike.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

@@ -48,38 +48,6 @@ namespace sw
             static constexpr string_view kCMakeArgumentBoundary = " \t\r\n\"(";
             static constexpr string_view kCMakeValueEnd         = " \t\r\n\")";
 
-            /**
-             * @brief 엔진 설정의 `_listAssetSearchPriority` 가 모두 @p listDomain 안에 있으면 true 입니다. 아니거나 읽지 못하면 오류를 남기고 false 입니다.
-             * @details 우선순위는 도메인 목록의 부분집합이라 따로 적는다(순서가 정보다). 어긋나면 검색은 찾는데 참조 검사는 경로로 보지 않는 도메인이 생긴다.
-             */
-            static bool isSearchPriorityInDomains( const AbsolutePath& projectRoot, const vector<string>& listDomain )
-            {
-                const AbsolutePath path = projectRoot.join( AssetReferenceFields::kEngineConfigFile );
-                JSONDocument       document;
-                if ( document.loadFromFile( path ) == false )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.EngineConfigUnreadable", "Engine config %# could not be read", path.str() );
-                    return false;
-                }
-                const JSONValue priority = document.getRoot().get( "_listAssetSearchPriority" );
-                if ( priority.isArray() == false )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.NoSearchPriority", "Engine config %# needs _listAssetSearchPriority", path.str() );
-                    return false;
-                }
-                bool bValid = true;
-                for ( size_t index = 0; index < priority.size(); ++index )
-                {
-                    const optional<string> domain = priority.at( index ).read<string>();
-                    if ( domain.has_value() && VectorUtil::contains( listDomain, *domain ) )
-                        continue;
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.PriorityNotDomain", "Engine config %#: _listAssetSearchPriority entry %# is not in _listDomain of %#", path.str(),
-                                     static_cast<uint32>( index ), AssetReferenceFields::kConfigFile );
-                    bValid = false;
-                }
-                return bValid;
-            }
-
             static vector<size_t> makeLineStarts( string_view text )
             {
                 vector<size_t> listLineStart{ 0 };
@@ -256,7 +224,6 @@ namespace sw
             { return text.empty(); } ) )
                 context.addError( "AssetReferenceFields.ElementNotText", "'%#' has an empty entry", pKey );
         };
-        validateTexts( _listDomain, "_listDomain" );
         validateTexts( _listUncheckedDomain, "_listUncheckedDomain" );
         validateTexts( _listTextExtension, "_listTextExtension" );
         validateTexts( _listCMakeFile, "_listCMakeFile" );
@@ -268,17 +235,11 @@ namespace sw
             if ( entry._filePattern.empty() || entry._keyPath.empty() )
                 context.addError( "AssetReferenceFields.ConfigPatternIncomplete", "'_listConfigPattern' has an entry without _filePattern or _keyPath" );
         }
-        // 공용 팩은 쿠커가 읽는 컴파일 상수다. 도메인 목록에서 빠지면 참조 검사가 그 팩의 경로를 경로로 보지 않는다.
-        for ( const utf8* pShared : constant::path::kArrSharedPack )
-        {
-            if ( VectorUtil::contains( _listDomain, string( pShared ) ) == false )
-                context.addError( "AssetReferenceFields.SharedPackNotDomain", "'_listDomain' has no '%#' (constant::path::kArrSharedPack)", pShared );
-        }
     }
 
     bool AssetReferenceFields::load( const AbsolutePath& projectRoot )
     {
-        // 새 값에 다 읽은 뒤에만 옮긴다 — 생성 표 · 엔진 설정에서 멈추면 앞 칸(정체성 규칙 · 도메인)만 바뀐 규칙이 남는다.
+        // 새 값에 다 읽은 뒤에만 옮긴다 — 생성 표에서 멈추면 앞 칸(정체성 규칙 · 도메인)만 바뀐 규칙이 남는다.
         return StagedRead::into( *this, [&projectRoot]( AssetReferenceFields& staged )
         { return staged.loadFresh( projectRoot ); } );
     }
@@ -293,9 +254,7 @@ namespace sw
         const bool bValid = _identityRules.load( projectRoot ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
-        if ( AssetReferenceFieldsInternal::isSearchPriorityInDomains( projectRoot, config._listDomain ) == false )
-            return false;
-        _listDomain          = std::move( config._listDomain );
+        _listDomain          = AssetPaths::collectReferenceDomains();
         _listUncheckedDomain = std::move( config._listUncheckedDomain );
         // 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(파이썬 `asset_reference_scan.load_config` 와 같다).
         const string scratchDomain{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
@@ -537,11 +496,13 @@ namespace sw
             if ( std::any_of( value.begin(), value.end(), []( utf8 character )
             { return CharUtil::isJSONSpace( character ); } ) )
                 return;
-            // 원본 뿌리의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+            // 임포트 원본의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+            // 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized  = PathText::normalizePath( value ).str();
             const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) == ContentRootKind::Source;
-            const bool        bPathShape  = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( normalized, _listDomain ) || bRootPath;
+            const bool        bDomainPath = AssetPaths::startsWithDomain( normalized, _listDomain ) && AssetPaths::isSearchDomain( normalized ) == false;
+            const bool        bPathShape  = value.find( '*' ) != string_view::npos || bDomainPath || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
             const bool        bUndeclared = bPathShape && isField( field ) == false && std::binary_search( listDeclared.begin(), listDeclared.end(), keyPath ) == false;

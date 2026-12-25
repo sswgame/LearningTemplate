@@ -39,10 +39,10 @@ def _make_repository(root: Path) -> None:
     """옮길 애니 그래프 하나와 그것을 GUID 로 가리키는 씬 · 프리팹, 그리고 커밋."""
     run_fixture_git(root, "init", "-q")
     write_fixture_file(root / RULES_PATH, (get_project_root() / RULES_PATH).read_text(encoding="utf-8"))
-    _write_asset(root, "Content/common/data/anim/hero.animgraph.xml", "<AnimGraph/>\n", MOVED_GUID)
-    _write_asset(root, "Content/common/prefabs/hero.prefab.xml", f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID)
+    _write_asset(root, "Content/common/resource/data/anim/hero.animgraph.xml", "<AnimGraph/>\n", MOVED_GUID)
+    _write_asset(root, "Content/common/resource/prefabs/hero.prefab.xml", f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID)
     for index in range(3):
-        _write_asset(root, f"Content/game/p/maps/m{index}.scene.xml", f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a")
+        _write_asset(root, f"Content/game/hub/resource/p/maps/m{index}.scene.xml", f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a")
     run_fixture_git(root, "add", "-A")
     run_fixture_git(root, "commit", "-q", "-m", "t")
 
@@ -82,7 +82,7 @@ class AssetIdentityReadsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _make_repository(root)
-            old, new = "Content/common/data/anim/hero.animgraph.xml", "Content/common/animation/hero.animgraph.xml"
+            old, new = "Content/common/resource/data/anim/hero.animgraph.xml", "Content/common/resource/animation/hero.animgraph.xml"
             (root / new).parent.mkdir(parents=True)
             shutil.move(root / old, root / new)
             shutil.move(root / f"{old}.meta", root / f"{new}.meta")
@@ -95,13 +95,13 @@ class AssetIdentityReadsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _make_repository(root)
-            copy = "Content/common/animation/hero_copy.animgraph.xml"
-            write_fixture_file(root / copy, (root / "Content/common/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
-            write_fixture_file(root / f"{copy}.meta", (root / "Content/common/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
+            copy = "Content/common/resource/animation/hero_copy.animgraph.xml"
+            write_fixture_file(root / copy, (root / "Content/common/resource/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
+            write_fixture_file(root / f"{copy}.meta", (root / "Content/common/resource/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
             run_fixture_git(root, "add", "-A")
             list_problem, _ = _count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
             self.assertEqual(len(list_problem or []), 1, list_problem)
-            self.assertIn("common/data/anim/hero.animgraph.xml", list_problem[0])
+            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", list_problem[0])
 
 
 if __name__ == "__main__":

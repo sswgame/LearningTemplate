@@ -772,7 +772,7 @@ namespace sw::editor
         {
             if ( texture._bytes.empty() )
                 return true;
-            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content_Raw/<x>/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
+            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content/<x>/raw/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
             const string importedID = texture._sourcePath.empty() ? string{} : TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, texture._sourcePath ) );
             if ( importedID.empty() == false )
             {
@@ -943,7 +943,7 @@ namespace sw::editor
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
-        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content_Raw/<x>/models/<y>.glb` → `Content_Raw/<x>/textures/<y>`).
+        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content/<x>/raw/models/<y>.glb` → `Content/<x>/raw/textures/<y>`).
         const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
         const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )

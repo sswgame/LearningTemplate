@@ -71,7 +71,7 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view paramsText )
     {
-        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/extracted/<묶음>/<키>.png`)의 파일 이름이고,
+        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content/<x>/raw/textures/extracted/<묶음>/<키>.png`)의 파일 이름이고,
         // 그 `.meta` GUID 도 이 경로에서 나온다(`writeSourceIfAbsent`). 식을 바꾸면 같은 이미지가 새 이름 · 새 GUID 로 다시 뽑혀 커밋한 파일이 고아가 된다.
         // 설정 글은 길이를 앞에 두고 잇는다(바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 갈린다).
         Hasher hasher;
@@ -88,7 +88,7 @@ namespace sw::editor
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath )
     {
-        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 콘텐츠 경로의 도메인 폴더(`Content/<x>`)다. 저장소는 결과 쪽에 있다.
+        // 원본(`Content/<x>/raw/models/<y>`)과 같은 콘텐츠 경로의 도메인 폴더(`Content/<x>/resource`)다. 저장소는 결과 쪽에 있다.
         const optional<AssetImportPipeline::AssetSourcePath> site = AssetImportPipeline::findSourcePath( contentRoot, sourcePath, ModelImporter::kImportFolder );
         return site.has_value() ? site->makeOutputDomainFolder() : AbsolutePath{};
     }
@@ -220,7 +220,7 @@ namespace sw::editor
         uint32 removedCount = 0;
         for ( const AbsolutePath& domainFolder : listDomainFolder )
         {
-            // 같은 도메인의 글(`Content/<x>/**` — 임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
+            // 같은 도메인의 글(임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
             vector<AbsolutePath> listStore;

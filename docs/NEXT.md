@@ -6,7 +6,8 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 에디터를 글자 위주에서 직관적인 화면으로 바꾼다(사용자 지시 2026-12-25): 아이콘 · 섬네일 · 미리 보기와 그에 쓸 무료 상용 리소스.
+- 에디터 3D 렌더 썸네일(머티리얼 · 메시 · 프리팹)과 HDRI · 미리 보기 모델: 렌더한 그림을 썸네일 텍스처로 올리는 길을 만든다(아이콘 · 2D 썸네일은 w-editorux).
+- 글꼴 · 아이콘 들이기(`LT-wt/asset-staging/textures2d`, 라이선스 글 동봉): 한글 본문 Pretendard · Noto Sans KR, 픽셀 Galmuri · Neo둥근모, 선 아이콘 IconPark(브랜드 로고 제외). 화면에서 쓰는 것만 넣는다(w-content 병합 뒤).
 - `Tools/` 의 VS Code 확장(`clangd-assist` · `comment-fold` · `launch-args`)을 개편 · 성능 최적화하고 ReSharper C++ · Visual Assist 를 참고해 기능을 더한다(사용자 지시 2026-12-25).
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
 - 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 기능 ↔ 시나리오 대조의 빈 곳 채우기 · 부하 테스트 개편 → 측정 → 성능 · 결함 수정 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞. 이 폴더별 code-simplifier 는 갈래가 닿은 폴더만이 아니라 `Source` 전체 폴더를 돌며 전체 리팩토링(과설계 · 과분할 · 중복 · 공통화)을 함께 한다(사용자 지시 2026-12-25). 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 이 기계에 장비가 없는 확인을 빼고 모두 이번에 한다(사용자 지시 2026-12-25).
@@ -15,7 +16,7 @@
 - 저장소의 데이터 읽기에서 손 읽기를 0 으로 한다(사용자 지시 2026-12-25). XML · JSON 유틸은 데이터를 가공하는 쪽이 쓰도록 남기고, 저장소의 로더는 모두 리플렉션으로만 읽는다. 남은 몫(2026-12-25, 갈래 w-nohandread): `HandRead` 칸 18(동적 키 맵 · 종류 키로 형식을 고르는 목록 · UserSettingsSchema 글 문법 · 머티리얼), 노드 직접 읽기 161 곳 가운데 로더 몫, 예외 표 없는 린트 문, 옮긴 형식의 왕복 테스트. 린트에 예외 표를 두지 않는다. 리플렉션에 빠진 것(동적 키 맵 · 글 매개변수의 형식 · 적었는지 여부 · 곡선)은 리플렉션에 더한다.
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
-- 콘텐츠 안쪽 정리(2026-12-25 조사, 뿌리를 옮긴 뒤 `move-asset`): 미니게임 폴더 이름 = 콘텐츠 묶음 이름, dev 맵 · 미니게임 시나리오는 주제 폴더 하나, 형식 폴더에는 파일과 하위 폴더를 섞지 않고 하위 폴더 이름이 형식 폴더 이름과 겹치지 않는다, 배포 도메인의 테스트 자료는 dev 로, 원본 팩은 `<배포처>/<팩>` 두 단, 셰이더는 기능 폴더(`#include` 함께), 파일 이름은 snake_case, 낱개를 세는 형식 폴더는 복수형. `data/` 폴더는 이름이 모호해 `definitions/` 로 바꾼다(사용자 지적 2026-12-25. 안의 것은 코드의 `*Def` 가 읽는 정의 파일이다). 재발은 린트로 막는다.
+- 콘텐츠 안쪽 정리(2026-12-25 조사, 뿌리를 옮긴 뒤 `move-asset`): 미니게임 폴더 이름 = 콘텐츠 묶음 이름, dev 맵 · 미니게임 시나리오는 주제 폴더 하나, 형식 폴더에는 파일과 하위 폴더를 섞지 않고 하위 폴더 이름이 형식 폴더 이름과 겹치지 않는다, 배포 도메인의 테스트 자료는 dev 로, 원본 팩은 `<배포처>/<팩>` 두 단, 셰이더는 기능 폴더(`#include` 함께), 파일 이름은 snake_case, 낱개를 세는 형식 폴더는 복수형. `data/` 폴더는 이름이 모호해 `definitions/` 로 바꾼다(사용자 지적 2026-12-25. 안의 것은 코드의 `*Def` 가 읽는 정의 파일이다). 팩 매니페스트의 `<Data>` 줄은 owner · kind 순으로 정렬하고 린트가 지킨다(사용자 지적 2026-12-25). 재발은 린트로 막는다.
 - 정적 접근자 예외(`_staticAccessors`) 38 곳을 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지).
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
 - 말 안장을 말 뼈 소켓에 붙인다(지금은 말 뿌리에 붙어 달릴 때 밑이 최대 0.15 m 뜬다).
@@ -46,7 +47,7 @@
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
 - 캐릭터 8000 의 개수 상한을 푼다(래그돌 바디 약 4096 명 · 내비 1024 · 자기 칸 스킨 약 2000 명). 이어서 "이번 프레임에 할 일이 있는 유닛 목록"으로 서브시스템의 전원 순회를 없앤다(중요도 + 차례 온 유닛만, 래그돌 히트 존은 가까운 유닛만, 보이고 바뀐 유닛만 스키닝 · 팔레트). 애니메이션 마무리 순회는 갈래 w-perfanim 에서 끝났다.
 - 장비 개체 거래 나머지: 게임이 내구도 마모를 저절로 서버에 보고하는 자리가 없다. 선물 · 환불 · 현금 상품의 장비 지급은 거절된다. 지급 경로를 잇는다.
-- 렌더 · 사냥 추가분: meshlet, 가상 그림자 맵, 가닥 머리카락, 먼 구름 굽기.
+- 먼 구름 굽기 기본값(`gv_cloudFarBake`)을 통합 측정으로 정한다. 항해 키트의 CPU 항적(`SeaVoyageSimulation::_listWake`)을 `WaterWakeComponent` 로 옮긴다(w-rendercompute 병합 뒤).
 - 히어로 슈터 나머지: 병동 무대의 체간 일격 · 부활을 히어로 슈터에 연결, 3D 갈고리 이동, 모래 비탈 미끄럼의 콘텐츠 연결, 전투 강도에 따르는 겹 음악의 음악 데이터 · 시나리오.
 - 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
 - DLC 팩 쿠킹: 마운트의 소유권 확인만 있고 쿠커가 DLC 식별자를 적는 곳 · DLC 팩을 따로 굽는 길 · 소유권 확인기를 거는 곳이 없다. 팩 매니페스트에 식별자를 두고 DLC 도메인을 굽고 확인기를 잇고 시나리오로 확인한다.
@@ -121,7 +122,7 @@
 
 ## 사용자에게 받을 것
 
-- 에셋(받으면 쓰는 파일만 `Content_Raw/common/<종류>/<출처>/<묶음>/` 에 넣고 `credits.md` 에 올린다. 목록은 `Content/common/asset_sources.md`): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
+- 에셋(받으면 쓰는 파일만 `Content/common/raw/<종류>/<출처>/<묶음>/` 에 넣고 `credits.md` 에 올린다. 목록은 `Content/common/resource/asset_sources.md`): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너, 온라인 서버 호스팅.
 - 확률 상품의 연령 검사: 연령 기록이 기기에만 있어 클라이언트에서만 한다. 서버가 거절하려면 연령 정보를 서버에 모아야 한다(개인정보) — 모을지 정해 주면 구현한다.
 - 캐시 상점의 실제 결제 연동: 구현 전에 사용자에게 묻는다(지금은 개발 다리 "dev").

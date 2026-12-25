@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  도트 마을의 깃발 — 2D 골격 메시(PlanarSkinComponent)의 본 끝이 좌우로 흔들리고, 화면의 깃발 모양도 함께 바뀐다(셰이더가 스킨 결과를 읽지 않으면 두 사진이 같다).
+  실행: App -scenario=dev/game/automation/pixel_town/pixel_town_banner.scenario.xml -unattended
+-->
+<Scenario name="game.pixel_town.pixel_town_banner" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="pixeltown"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Banner" atLeast="0.2" timeoutFrames="360"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="town_banner_right.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Banner" atMost="-0.2" timeoutFrames="360"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="town_banner_left.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<!-- 깃발 칸(14.4~15.6, -6~-3.5)만 본다. 같은 두 사진의 정지한 구석은 같아야 한다(대조). -->
+	<ExpectImagesDiffer first="town_banner_right.ppm" second="town_banner_left.ppm" region="0.69,0.2,0.81,0.5" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="town_banner_right.ppm" second="town_banner_left.ppm" region="0,0,0.15,0.15" minDiffering="0" maxDiffering="0.002"/>
+	<Pass/>
+</Scenario>

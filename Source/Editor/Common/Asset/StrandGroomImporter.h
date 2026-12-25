@@ -1,6 +1,6 @@
 /**
  * @file StrandGroomImporter.h
- * @brief DCC 가 내보낸 머리카락 곡선(`Content_Raw/<x>/grooms/` 의 Alembic `.abc`)을 `Content/<x>/grooms/<이름>.groom` 으로 임포트합니다(`App --import-models`).
+ * @brief DCC 가 내보낸 머리카락 곡선(`Content/<x>/raw/grooms/` 의 Alembic `.abc`)을 `Content/<x>/resource/grooms/<이름>.groom` 으로 임포트합니다(`App --import-models`).
  * @details 첫 샘플의 곡선만 읽고 부모 변환을 곱한다. 단위는 m, 원점은 머리 구의 중심(`StrandHairComponent` 의 로컬 원점)이다. Alembic 은 오른손 +Y 위라 glTF 와 같이 X 를 뒤집는다(`ModelImportUtil::convertToEngineSpace`).
  *          가닥 점 수는 파일에서 가장 긴 곡선의 정점 수를 `StrandHairShape` 의 범위로 자른 값이고, 정점 수가 다른 곡선은 호 길이로 다시 나눈다.
  *          shortcut: 3 차 곡선의 제어점도 꺾은선으로 읽는다. 제어점이 성긴 베지어 그룸을 쓰게 되면 기저대로 샘플링한다.

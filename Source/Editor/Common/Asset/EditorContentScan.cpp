@@ -9,7 +9,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
@@ -119,20 +118,5 @@ namespace sw::editor
     bool EditorContentScan::collectListedFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
     {
         return EditorContentScanInternal::collectFolderFiles( folder, depth, outListFile, stopToken );
-    }
-
-    bool EditorContentScan::collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
-    {
-        bool bListed = collectTreeFiles( contentRoot, scratchFolder, outListFile, stopToken );
-        if ( contentRoot.empty() )
-            return bListed;
-        vector<AbsolutePath> listRoot;
-        AssetPaths::collectSiblingRoots( contentRoot, listRoot );
-        for ( const AbsolutePath& root : listRoot )
-        {
-            if ( FileUtil::isFolder( root ) ) // 원본 트리를 빼고 받은 체크아웃에는 없다
-                bListed = EditorContentScanInternal::collectFolderFiles( root, ScanDepth::Recursive, outListFile, stopToken ) && bListed;
-        }
-        return bListed;
     }
 } // namespace sw::editor

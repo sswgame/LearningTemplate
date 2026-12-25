@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -12,19 +11,21 @@ SW_TEST_FILE_BEGIN( TestCollectContentFiles )
 
 using namespace sw;
 
-SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
+/** @brief [CollectContentFilesTest] 콘텐츠 훑기는 배포 · 개발 전용 폴더만 본다 — 임포트 원본(`raw`) · 작업 도메인 · 종류 폴더 밖의 파일은 들지 않는다 */
+SW_TEST_CASE( CollectContentFilesTest, ListsOnlyAuthoredAndDevelopmentFolders )
 {
     const AbsolutePath root          = test::makeScratchPath( "Content" );
     const string_view  scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/maps/hub" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( scratchDomain ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/maps/hub/a.scene.xml" ), "<Scene/>" ).has_value() );
+    for ( const string_view path : { "game/hub/resource/maps/hub/a.scene.xml", "game/hub/dlc/winter/resource/maps/b.scene.xml", "engine/dev/maps/c.scene.xml",
+                                     "engine/raw/maps/source.scene.xml", "engine/maps/kindless.scene.xml" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( path ), "<Scene/>" ).has_value() );
+    }
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( scratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
-    vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFile.size() );
-    SW_EXPECT_TRUE( StringUtil::endsWith( PathText::normalizeSeparators( listFile[0].str() ), "game/maps/hub/a.scene.xml" ) );
+    vector<string> listID;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", listID ) );
+    SW_EXPECT_TRUE( ( listID == vector<string>{ "game/maps/hub/a.scene.xml", "dev/engine/maps/c.scene.xml", "dlc/winter/maps/b.scene.xml" } ) );
 }
 
 SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
@@ -45,37 +46,58 @@ SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
 
 SW_TEST_CASE( CollectContentFilesTest, ProjectDomainsAreTheOnesWithAFolder )
 {
-    // 게임 도메인은 팩 하나다. 폴더가 없는 도메인은 나열에 없다(실패가 아니다).
+    // 공용 팩(engine · common · editor) 밖의 도메인만이고, 폴더가 없는 도메인은 나열에 없다(실패가 아니다).
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/maps/alpha" ) ).has_value() );
-    const vector<string> listDomain = AssetPaths::collectProjectDomains( root );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDomain.size() );
-    SW_EXPECT_EQUAL( string( "game" ), listDomain[0] );
-    SW_EXPECT_TRUE( AssetPaths::collectProjectDomains( root.join( "game/maps" ) ).empty() );
+    for ( const string_view folder : { "game/hub/resource/maps/alpha", "game/hub/dlc/winter/dev/maps", "engine/resource/maps", "engine/dev/maps", "game/other/resource/maps" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( folder ) ).has_value() );
+    }
+    SW_EXPECT_TRUE( ( AssetPaths::collectProjectDomains( root ) == vector<string>{ "game", "dev/engine", "dev/dlc/winter" } ) ); // 고르지 않은 게임(other)은 없다
+    SW_EXPECT_TRUE( AssetPaths::collectProjectDomains( root.join( "game/hub" ) ).empty() );
 }
 
-// 개발 전용 뿌리(`Content_Dev`)는 콘텐츠 뿌리의 이웃이고 id 는 `dev/…` 다 — 콘텐츠 전체를 훑는 쪽이 이 뿌리를 빠뜨리면 자동화 콘텐츠가 쿠킹 · 검사에서 사라진다.
-SW_TEST_CASE( CollectContentFilesTest, DevelopmentRootIsPartOfTheContent )
+/** @brief [CollectContentFilesTest] 에셋 id 와 디스크 자리는 종류 · 도메인마다 서로 되돌아오고, 도메인이 빠졌거나 종류 폴더 밖이면 짝이 없다 */
+SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
 {
+    struct Place
+    {
+        const utf8* _pAssetID;
+        const utf8* _pRelative; ///< 콘텐츠 뿌리 기준
+    };
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
-    const AbsolutePath devFile = AssetPaths::joinContentPath( root, "dev/maps/a.scene.xml" );
-    SW_EXPECT_TRUE( devFile == test::makeScratchPath( "Content_Dev/maps/a.scene.xml" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( devFile.getParent() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( devFile, "<Scene/>" ).has_value() );
-
-    vector<string> listID;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", listID ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
-    SW_EXPECT_EQUAL( string( "dev/maps/a.scene.xml" ), listID[0] );
+    const Place        arrPlace[]{
+        {        "engine/maps/a.xml",              "engine/resource/maps/a.xml"},
+        {    "dev/engine/maps/a.xml",                   "engine/dev/maps/a.xml"},
+        {    "raw/common/maps/a.xml",                   "common/raw/maps/a.xml"},
+        {"raw/dev/editor/maps/a.xml",               "editor/raw/dev/maps/a.xml"},
+        {          "game/maps/a.xml",            "game/hub/resource/maps/a.xml"},
+        {      "raw/game/maps/a.xml",                 "game/hub/raw/maps/a.xml"},
+        {    "dlc/winter/maps/a.xml", "game/hub/dlc/winter/resource/maps/a.xml"},
+        {"dev/dlc/winter/maps/a.xml",      "game/hub/dlc/winter/dev/maps/a.xml"},
+    };
+    for ( const Place& place : arrPlace )
+    {
+        const AbsolutePath diskPath = AssetPaths::joinContentPath( root, place._pAssetID );
+        SW_EXPECT_TRUE_MSG( diskPath == root.join( place._pRelative ), place._pAssetID );
+        SW_EXPECT_EQUAL( string( place._pAssetID ), AssetPaths::toContentAssetID( root, diskPath.str() ) );
+        const optional<AbsolutePath> found = AssetPaths::findContentRoot( diskPath, place._pAssetID );
+        SW_EXPECT_TRUE_MSG( found.has_value() && *found == root, place._pAssetID );
+    }
+    for ( const string_view assetID : { "maps/a.xml", "dev/maps/a.xml", "raw/maps/a.xml", "dev", "raw", "dlc" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::joinContentPath( root, assetID ).empty() );
+    }
+    for ( const string_view relative : { "engine/maps/a.xml", "game/other/resource/maps/a.xml", "game/hub/maps/a.xml", "game/hub/dlc/winter/maps/a.xml" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::toContentAssetID( root, root.join( relative ).str() ).empty() );
+    }
 }
 
 SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
 {
     // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/materials/hub" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/materials/hub/a.matgraph" ), "{}" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/materials/hub/a.matgraph" ), "{}" ).has_value() );
     vector<string> listID;
     SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".matgraph", listID ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );

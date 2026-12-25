@@ -1,4 +1,4 @@
-"""HDRI 하늘 프리팹을 짓는다 — Content_Raw/engine/textures/sky/*.hdr 를 SH9 로 투영해 SkyComponent 프리팹(Content/engine/prefabs/sky/<이름>.prefab.xml)에 적고,
+"""HDRI 하늘 프리팹을 짓는다 — Content/engine/raw/textures/sky/*.hdr 를 SH9 로 투영해 SkyComponent 프리팹(Content/engine/resource/prefabs/sky/<이름>.prefab.xml)에 적고,
 옥타헤드럴로 접은 원본(<이름>.radiancemap — C++ OctahedralRadianceMap)을 곁에 쓴다.
 
 런타임은 그림(BC6H)을 CPU 로 읽지 않는다. 간접 조명(프로브 베이크 · 실시간 프로브)이 쓰는 저주파 빛은 SH9 계수이고, 스카이 라이트의 반사는 .radiancemap 을
@@ -29,8 +29,8 @@ if TYPE_CHECKING:
     import numpy as np   # 굽는 함수만 numpy 를 import 한다. 프리팹 글 테스트는 numpy 없이 돈다
 
 _ROOT = get_project_root()
-_SOURCE = _ROOT / "Content_Raw/engine/textures/sky"
-_OUTPUT = _ROOT / "Content/engine/prefabs/sky"
+_SOURCE = _ROOT / "Content/engine/raw/textures/sky"
+_OUTPUT = _ROOT / "Content/engine/resource/prefabs/sky"
 # .radiancemap 한 변 텍셀 수 — 2K 등장방형의 해 원반이 텍셀 몇 개에 남고 파일이 약 200 KB 다. 스카이 라이트는 이것을 밉 사슬로 줄여 거른다.
 _RADIANCE_RESOLUTION = 128
 # OctahedralRadianceMap 파일 머리말(매직 SWRM · 버전 · 한 변) — C++ kMagic(ByteOrderCodec::makeFourCC 는 첫 글자가 낮은 바이트) · kVersion 과 같다.

@@ -12,7 +12,7 @@
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
-판정: 값은 클라이언트 시나리오(`dev/automation/testbed/net_pair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
+판정: 값은 클라이언트 시나리오(`dev/game/automation/testbed/net_pair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
 여기는 종료 코드, 서버 사건의 수(로그 id), 서버 로그에 Error · Warning 이 없는지(종료 코드 0 이어도 경고는 실패)를 본다. 클라이언트 로그는 시나리오가 판정한다.
 """
 

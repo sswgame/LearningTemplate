@@ -1,6 +1,6 @@
 /**
  * @file PackCooker.h
- * @brief 도메인 폴더(`engine` · `common` · `game` · `dev`)마다 팩 하나(`engine.pack` · `common.pack` · `game.pack` · `dev.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
+ * @brief 도메인(`engine` · `common` · `game` · `dlc/<이름>` · `dev/<도메인>`)마다 팩 하나(`engine.pack` · `game.pack` · `dev_engine.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
  * @details 무엇을 담을지(이 파일)와 어떤 바이트가 되는지(`PackStreamWriter`)를 나눈다.
  *          - 담는 것(쓰는 것만): 도메인 폴더의 파일 중 `PackConfig` 의 제외(전역 · 규칙별 폴더 · 패턴), 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는
  *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackDependencySet`, 뿌리 규칙은
@@ -49,7 +49,7 @@ namespace sw
         Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
     };
 
-    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 하나다. */
+    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
     struct PackCookParams
     {
         AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
@@ -59,6 +59,7 @@ namespace sw
         string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
         BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다
         vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
+        vector<string> _listSearchPriority;               ///< 도메인의 검색 차례(`EngineConfig._listAssetSearchPriority`) — 팩의 마운트 우선순위가 된다(`AssetSearchOrder`)
         bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /**
          * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.

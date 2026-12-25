@@ -104,20 +104,19 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     const string_view fixtureDomain = AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture );
     const bool        bWasMounted   = paths.isMountedDiskDomainID( fixtureDomain );
     SW_REQUIRE_TRUE( AutomationGoldenUtil::mountFixtureDomain() );
-    SW_EXPECT_TRUE( Util::validateFolder( "dev/automation/engine", listTag ) );
-    (void)Util::validateFolder( "dev/automation/engine/editor", listTag );
-    (void)Util::validateFolder( "dev/automation/engine/rhi_swap", listTag );
-    (void)Util::validateFolder( "dev/automation/engine/render", listTag );
-    bool bGameScenario = false; // 묶음마다 시나리오가 있지는 않지만 게임 전체로는 하나 이상 있어야 한다
-    for ( const string& gameFolder : test::listGameAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), {} ) )
+    for ( const string_view domain : { "engine", "editor", "game" } )
     {
-        bGameScenario = Util::validateFolder( gameFolder, listTag ) || bGameScenario;
-        for ( const string_view subFolder : { "desktop", "sequence", "showcase" } )
+        bool bAnyScenario = false; // 묶음마다 시나리오가 있지는 않지만 도메인 전체로는 하나 이상 있어야 한다
+        for ( const string& groupFolder : test::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
-            bGameScenario = Util::validateFolder( PathText::joinPath( gameFolder, subFolder ), listTag ) || bGameScenario;
+            bAnyScenario = Util::validateFolder( groupFolder, listTag ) || bAnyScenario;
+            for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )
+            {
+                bAnyScenario = Util::validateFolder( PathText::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
+            }
         }
+        SW_EXPECT_TRUE( bAnyScenario );
     }
-    SW_EXPECT_TRUE( bGameScenario );
     if ( bWasMounted == false )
         SW_EXPECT_TRUE( paths.unmountDiskDomain( fixtureDomain ) );
 }

@@ -237,7 +237,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeKindIsPickedByExtension )
     const optional<uint32> subgraph = EditorNodeGraphRules::findAssetNodeKind( listRule, "engine/materials/layer.matgraph.xml" );
     SW_REQUIRE_TRUE( subgraph.has_value() );
     SW_EXPECT_EQUAL( 9u, *subgraph );
-    SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "dev/automation/engine/editor/asset_move/pack/probe.material" ).has_value() );
+    SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "dev/editor/automation/engine/editor/asset_move/pack/probe.material" ).has_value() );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "" ).has_value() );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( vector<EditorGraphAssetNodeRule>{}, "a.png" ).has_value() );
 }

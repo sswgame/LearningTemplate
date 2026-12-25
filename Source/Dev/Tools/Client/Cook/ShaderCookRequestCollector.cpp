@@ -223,11 +223,14 @@ namespace sw
 
             /**
              * @brief @p rootDir 아래 콘텐츠 파일(확장자 @p extension)을 모읍니다. 폴더가 없으면 요청이 없어 빈 목록으로 true 이고, 도중에 멈춘 목록은 요청을 빠뜨린 채 쿠킹하므로 false 입니다.
-             *        경로는 `collectContentFiles` 가 알린다(작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
+             *        콘텐츠 뿌리면 배포 · 개발 전용 도메인 전부를, 도메인 안 폴더면 그 폴더만 훑는다(엔진만 모으는 테스트).
              */
             [[nodiscard]] static bool collectContentFilesInFolder( const AbsolutePath& rootDir, string_view extension, vector<AbsolutePath>& outListFile )
             {
-                return FileUtil::isFolder( rootDir ) == false || AssetPaths::collectContentFiles( rootDir, extension, outListFile );
+                if ( FileUtil::isFolder( rootDir ) == false )
+                    return true;
+                const bool bInsideDomain = AssetPaths::toContentAssetID( engine::getSubsystem<AssetPaths>().getRootFolderPath(), rootDir.str() ).empty() == false;
+                return bInsideDomain ? FileUtil::collectFiles( rootDir, extension, outListFile, ScanDepth::Recursive ) : AssetPaths::collectContentFiles( rootDir, extension, outListFile );
             }
 
             /** @brief 패스 종류 @p passType 의 메시 패스입니다. 빈 진입점은 스테이지 기본값이다(`ShaderStageInfo::resolveEntryPoint`). */

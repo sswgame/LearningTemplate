@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 탈락 경주(KartRaceViewComponent 의 Kart.Knockout = O) — 카운트다운 동안 켜면 AI 둘째 바퀴 전에 서 있는 사람 차가 꼴찌로 떨어진다.
+  감시 값: KartRacing.EliminatedCount · .PlayerFinishPlace.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_knockout.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_knockout" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="KartRacing.Phase" is="Warmup" timeoutFrames="600"/>
+	<Tap slot="Key.O" hold="2"/>
+	<WaitUntil watch="KartRacing.EliminatedCount" atLeast="1" timeoutFrames="5400"/>
+	<Expect watch="KartRacing.PlayerFinishPlace" equals="4"/>
+	<ExpectLog id="KartRacing.Knockout" count="1"/>
+	<Pass/>
+</Scenario>
