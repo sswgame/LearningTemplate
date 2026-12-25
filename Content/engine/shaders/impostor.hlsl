@@ -8,6 +8,9 @@
  * 머티리얼은 정점에서만 읽는다(GL 은 두 단계가 구조버퍼를 읽으면 링크를 거절한다) — 텍스처 번호 · 컷오프는 보간 칸으로 넘긴다.
  * 그림자도 드리운다. 판이 바라보는 눈은 지금 패스의 뷰-투영에서 구해(`Impostor::computeViewEye`) 그림자 패스에서는 판이 빛을 보고 프레임도 빛 방향으로 고른다
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
+ * 판은 구운 깊이(노멀 아틀라스 a)로 자기 깊이를 낸다(픽셀 깊이 오프셋 — material_shader.hlsli 의 SW_MATERIAL_PIXEL_DEPTH_OFFSET). 판의 깊이를 그대로 쓰면 그림자 맵에는 빛을 보는 판이,
+ * 조명에는 카메라를 보는 판이 들어가 두 판이 엇갈린 선을 따라 수관이 반으로 갈려 그늘진다. 두 패스가 같은 수관 표면을 내야 빛 쪽 면이 밝고 반대쪽이 그늘진다.
+ * 그리는 판은 눈 쪽 구 끝에 서고 깊이는 뒤로만 민다 — 보수적 깊이라 앞 나무에 가려진 판의 픽셀은 셰이딩 전에 걸러진다.
  */
 #include "foliage_common.hlsli"
 #include "lighting.hlsli"
@@ -30,6 +33,7 @@ SW_MATERIAL_END
 
 #define SW_MATERIAL_READ_IN_VERTEX
 #define SW_MATERIAL_DEFAULT_LIGHTING
+#define SW_MATERIAL_PIXEL_DEPTH_OFFSET
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
@@ -39,7 +43,7 @@ struct MaterialVaryings
     nointerpolation float4 _tintCutoff : TEXCOORD11; // rgb 머티리얼 색 × 인스턴스 밝기, a 알파 컷오프
     nointerpolation float4 _axisX      : TEXCOORD12; // xyz 메시 공간 축의 월드 방향(정규화) — 아틀라스 노멀(메시 공간)을 월드로 옮긴다. w 구 중심 y / 그늘 높이
     nointerpolation float4 _axisY      : TEXCOORD13; // w 구 반지름 / 그늘 높이(뿌리 그늘 — `computeRootShade`)
-    nointerpolation float3 _axisZ      : TEXCOORD14;
+    nointerpolation float4 _axisZ      : TEXCOORD14; // w 판의 월드 반지름(거리 페이드로 줄인 것) — 구운 깊이를 월드 높이로 푼다
 };
 #include "material/material_shader.hlsli"
 
@@ -114,10 +118,11 @@ struct ImpostorCard
 {
     float3 _center;
     float  _radius;
-    float3 _vertex;
-    float3 _toEye; // 구 중심에서 지금 패스의 눈(카메라 · 빛) 쪽 단위 방향
-    float3 _eye;   // 이 꼭짓점으로 오는 시선의 출발점(직교 빛은 꼭짓점에서 빛 쪽으로 한 걸음)
-    float3 _axisX; // 메시 공간 축의 월드 방향(정규화)
+    float3 _vertex;      // 구 중심을 지나는 판 위의 꼭짓점 — 프레임 UV 를 재는 시선이 지나는 점
+    float3 _frontVertex; // 그 꼭짓점을 제 시선을 따라 눈 쪽 구 끝의 판으로 당긴 자리 — 그리는 위치
+    float3 _toEye;       // 구 중심에서 지금 패스의 눈(카메라 · 빛) 쪽 단위 방향
+    float3 _eye;         // 이 꼭짓점으로 오는 시선의 출발점(직교 빛은 꼭짓점에서 빛 쪽으로 한 걸음)
+    float3 _axisX;       // 메시 공간 축의 월드 방향(정규화)
     float3 _axisY;
     float3 _axisZ;
 
@@ -156,12 +161,17 @@ static ImpostorCard ImpostorCard::make( VertexContext context )
     const float2 corner = sign( context._localPosition.xy - material._impostorSphere.xy );
     card._vertex        = card._center + ( right * corner.x + up * corner.y ) * card._radius;
     card._eye           = viewEye.w > 0.0f ? viewEye.xyz : card._vertex + card._toEye;
+    // 그리는 판은 구 중심이 아니라 눈 쪽 구 끝에 세운다. 표면이 늘 그 뒤라 픽셀 깊이 오프셋이 멀어지는 쪽으로만 밀고(SW_MATERIAL_PIXEL_DEPTH_OFFSET 의 계약),
+    // 가려진 판은 이른 깊이 시험이 거른다(언리얼 임포스터도 판을 카메라 쪽으로 당기고 Pixel Depth Offset 으로 민다). 꼭짓점을 제 시선을 따라 당기므로 화면 자리와 프레임 UV 는 그대로다.
+    // 원근은 눈까지의 ( 반지름 / 중심 거리 ) 만큼, 직교는 반지름만큼이다. 눈이 구 가까이 오면(임포스터로 그리지 않는 거리) 절반까지만 당긴다.
+    const float eyeDistance = viewEye.w > 0.0f ? max( length( viewEye.xyz - card._center ), max( card._radius * 2.0f, 1.0e-6f ) ) : 1.0f;
+    card._frontVertex       = card._vertex + ( card._eye - card._vertex ) * ( card._radius / eyeDistance );
     return card;
 }
 
 float3 computeWorldPositionOffset( VertexContext context )
 {
-    return ImpostorCard::make( context )._vertex - context._worldPosition;
+    return ImpostorCard::make( context )._frontVertex - context._worldPosition;
 }
 
 MaterialVaryings computeMaterialVaryings( VertexContext context )
@@ -203,22 +213,22 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float shadeHeight = max( material._fadeParams.z, 1.0e-3f );
     varyings._axisX         = float4( card._axisX, material._impostorSphere.y / shadeHeight );
     varyings._axisY         = float4( card._axisY, material._impostorSphere.w / shadeHeight );
-    varyings._axisZ         = card._axisZ;
+    varyings._axisZ         = float4( card._axisZ, card._radius );
     return varyings;
 }
 
 /**
  * @brief 뿌리 그늘입니다. foliage.hlsl 과 같은 `computeFoliageRootShade`( 메시 공간 높이 / 그늘 높이 ) 라 메시 LOD 와 밝기가 맞는다.
- * @details 높이는 프레임 그림 면 위 점의 메시 공간 y 를 세 프레임 무게로 섞은 값이다. 프레임 위 축의 y 는 프레임 방향의 수평 길이고(`makeFrameBasis`),
+ * @param surfaceOffsetY 프레임 그림 면에서 표면까지의 오프셋(반지름 단위, 메시 공간)의 y 다 — 구운 깊이에서 온다.
+ * @details 높이는 프레임 그림 면 위 점의 메시 공간 y 를 세 프레임 무게로 섞고 표면까지의 오프셋을 더한 값이다. 프레임 위 축의 y 는 프레임 방향의 수평 길이고(`makeFrameBasis`),
  *          위 성분 / 반지름 = 1 - 2v 다(`projectToFrame` 의 UV 규약).
  */
-float computeRootShade( MaterialVaryings user, uint2 arrFrame[3], float2 arrUV[3], float3 weight, float framesPerAxis )
+float computeRootShade( MaterialVaryings user, float3 arrFrameDirection[3], float2 arrUV[3], float3 weight, float surfaceOffsetY )
 {
-    float heightOverRadius = 0.0f;
+    float heightOverRadius = surfaceOffsetY;
     SW_UNROLL for ( uint slot = 0u; slot < 3u; ++slot )
     {
-        const float3 localDir = Impostor::decodeHemisphereOctahedral( float2( arrFrame[slot] ) / ( framesPerAxis - 1.0f ) );
-        heightOverRadius += weight[slot] * length( localDir.xz ) * ( 1.0f - 2.0f * arrUV[slot].y );
+        heightOverRadius += weight[slot] * length( arrFrameDirection[slot].xz ) * ( 1.0f - 2.0f * arrUV[slot].y );
     }
     return computeFoliageRootShade( user._axisX.w + user._axisY.w * heightOverRadius );
 }
@@ -245,19 +255,31 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
                           MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
-    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshInternal::downsample). 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
-    const float3 localNormal0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 ).rgb * 2.0f - 1.0f;
-    const float3 localNormal1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 ).rgb * 2.0f - 1.0f;
-    const float3 localNormal2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 ).rgb * 2.0f - 1.0f;
+    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshInternal::downsample). a 는 구운 깊이다(`ImpostorMath::encodeDepth`).
+    const float4 normalDepth0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 );
+    const float4 normalDepth1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 );
+    const float4 normalDepth2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 );
+    const float3 localNormal0 = normalDepth0.rgb * 2.0f - 1.0f;
+    const float3 localNormal1 = normalDepth1.rgb * 2.0f - 1.0f;
+    const float3 localNormal2 = normalDepth2.rgb * 2.0f - 1.0f;
     const float3 localNormal  = localNormal0 * weight.x + localNormal1 * weight.y + localNormal2 * weight.z;
-    const float3 worldNormal  = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * user._axisZ );
+    const float3 worldNormal  = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * user._axisZ.xyz );
     // 평균 노멀의 길이로 확산을 줄인다. 클램프 없는 램버트에서 잎마다의 N·L 평균은 평균 노멀 · L 이라(Toksvig 2004, LEAN mapping 2010 의 확산 필터링),
     // 정규화한 노멀은 길이의 역수만큼 밝다. 길이는 프레임마다 재서 섞는다(다른 프레임의 노멀을 섞어 짧아진 것은 잎의 갈림이 아니다).
     // shortcut: G버퍼가 정규화한 노멀만 실어 길이를 알베도에 곱한다(앰비언트도 같이 준다). 확산 배율 칸이 G버퍼에 생기면 직접광에만 곱한다.
     const float  normalLength = saturate( length( localNormal0 ) * weight.x + length( localNormal1 ) * weight.y + length( localNormal2 ) * weight.z );
-    const uint2  arrFrame[3]  = { frame0, frame1, frame2 };
     const float2 arrUV[3]     = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
-    const float  rootShade    = computeRootShade( user, arrFrame, arrUV, weight, framesPerAxis );
+    // 구운 깊이는 프레임 그림 면에서 그 프레임 방향(카메라 쪽)으로 잰 표면 높이다. 세 프레임의 높이를 제 방향으로 섞은 것이 판 위 점에서 표면까지의 오프셋이다(메시 공간, 반지름 단위).
+    // 프레임은 지금 패스의 눈으로 골랐으므로 그림자 패스에서는 오프셋이 빛 쪽을 향한다. 빈 텍셀의 깊이는 높이 0 이라 판 위에 남는다.
+    const float  lastFrame            = framesPerAxis - 1.0f;
+    const float3 arrFrameDirection[3] = { Impostor::decodeHemisphereOctahedral( float2( frame0 ) / lastFrame ), Impostor::decodeHemisphereOctahedral( float2( frame1 ) / lastFrame ),
+                                          Impostor::decodeHemisphereOctahedral( float2( frame2 ) / lastFrame ) };
+    const float3 localOffset          = arrFrameDirection[0] * ( weight.x * ImpostorMath::decodeDepth( normalDepth0.a ) ) + arrFrameDirection[1] * ( weight.y * ImpostorMath::decodeDepth( normalDepth1.a ) ) +
+                                        arrFrameDirection[2] * ( weight.z * ImpostorMath::decodeDepth( normalDepth2.a ) );
+    const float  rootShade            = computeRootShade( user, arrFrameDirection, arrUV, weight, localOffset.y );
+    // 그리는 판은 눈 쪽 구 끝에 있다(`ImpostorCard::_frontVertex`) — 시선을 따라 반지름만큼 물러난 자리가 프레임 그림 면이다. 시선은 세 프레임의 격자 자리를 무게로 섞은
+    // 팔면체 좌표다(`ImpostorMath::selectFrames` 의 역, MeshImpostorTest 가 확인한다). 원근에서 판 가장자리의 시선은 이 방향과 반지름 / 거리만큼 다르고, 그만큼 옆으로 어긋난다.
+    const float3 localView = Impostor::decodeHemisphereOctahedral( ( float2( frame0 ) * weight.x + float2( frame1 ) * weight.y + float2( frame2 ) * weight.z ) / lastFrame );
 
     MaterialSurface surface;
     // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
@@ -266,6 +288,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     surface._roughness = kRoughDielectricRoughness;
     surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( user._tintCutoff.a );
+    const float3 localSurface = localOffset - localView; // 그리는 판 위 점에서 표면까지(반지름 단위) — 높이가 반지름을 넘지 않아 눈에서 멀어지는 쪽이다
+    surface.setPixelDepthOffset( ( localSurface.x * user._axisX.xyz + localSurface.y * user._axisY.xyz + localSurface.z * user._axisZ.xyz ) * user._axisZ.w );
     return surface;
 }
 

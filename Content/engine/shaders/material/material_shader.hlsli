@@ -53,6 +53,11 @@
  *                                (언리얼 Ambient Occlusion 핀 · 유니티 Occlusion 맵 · Godot AO 와 같은 자리). 없으면 가림 1
  *   SW_MATERIAL_OWN_WEATHER      뼈대의 날씨 단계(`MaterialSurface::applyWeather` — 젖음 · 눈)를 받지 않는다. 표면 훅이 날씨를 직접 얹거나(지형 · 환경 표면 · 물 ·
  *                                캐릭터 젖음 채널) 날씨가 뜻이 없는 셰이더(2D 스프라이트)만 쓴다. 머티리얼 하나만 끄려면 데이터의 `_alwaysDefines` 에 MATERIAL_WEATHER_OFF 를 적는다
+ *   SW_MATERIAL_PIXEL_DEPTH_OFFSET  표면 훅이 픽셀의 표면이 지오메트리에서 떨어진 월드 오프셋을 `MaterialSurface::setPixelDepthOffset` 으로 싣는다(임포스터 판의 구운 깊이).
+ *                                뼈대가 그 자리의 깊이를 쓰고 조명 · 날씨도 그 자리에서 한다(`PixelContext::applyPixelDepthOffset`) — 그림자 맵과 받는 쪽이 같은 표면을 봐
+ *                                판의 자기 그림자가 맞는다. 언리얼 Pixel Depth Offset 자리다(거기는 시선 쪽 스칼라, 여기는 그림자 패스의 방향도 훅이 정하게 벡터).
+ *                                오프셋은 눈에서 멀어지는 쪽이어야 한다 — 가까워지는 몫은 지오메트리 깊이로 잘린다(지오메트리를 표면 앞에 둔다). 그래서 보수적 깊이로 낼 수 있고,
+ *                                그 형식에서는 가려진 픽셀을 이른 깊이 시험이 거른다(WGSL 은 그냥 깊이 — 1 절 SW_MATERIAL_PIXEL_DEPTH_SEMANTIC). 받지 않는 조합은 1 절의 `#error` 가 멈춘다
  *   SW_MATERIAL_NONE             머티리얼이 없는 사용자(gbuffer · shadow_depth — 머티리얼 없는 배치의 패스 셰이더). 머티리얼 구조체 · 읽기 · 위치 오프셋 훅이 없고,
  *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 그림자 패스에서는 그림자를 끈 머티리얼(MATERIAL_SHADOW_CAST_OFF)의 배치를
  *                                뼈대가 빼 준다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
@@ -114,6 +119,33 @@
 #endif
 #if defined( MATERIAL_DISPLACEMENT ) && defined( SW_PASS_MESH_OUTLINE )
     #error "MATERIAL_DISPLACEMENT has no outline offset in the domain stage - do not enable MATERIAL_OUTLINE on a displaced material"
+#endif
+
+// 픽셀 깊이 오프셋(SW_MATERIAL_PIXEL_DEPTH_OFFSET)이 받지 않는 조합 — 셋 다 깊이가 오류 없이 어긋나는 자리라 컴파일을 멈춘다.
+//   머티리얼 없는 셰이더: 오프셋을 실을 표면 훅이 없다.
+//   변위: 보간 칸을 도메인 스테이지가 만들어(material_displacement.hlsli) 그림자 패스의 뷰-투영 열(2 절 MaterialInterpolants)을 싣지 않는다.
+//   알파 컷오프가 없는 깊이 패스: C++ 가 깊이 패스에 픽셀 단계를 붙이지 않아(RenderPassKindInfo::hasMaterialDepthPixelStage) 그림자 맵만 지오메트리 깊이로 남는다.
+#if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+    #if defined( SW_MATERIAL_NONE )
+        #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET needs a surface hook: SW_MATERIAL_NONE is invalid"
+    #endif
+    #if defined( MATERIAL_DISPLACEMENT )
+        #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET is not carried through the hull and domain stages - do not enable MATERIAL_DISPLACEMENT on a pixel depth offset material"
+    #endif
+    #if defined( SW_MATERIAL_DEPTH_PASS ) && !defined( MATERIAL_ALPHA_CUTOFF )
+        #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET needs the depth pass pixel stage: the material must be alphaMode Mask (RenderPassKindInfo::hasMaterialDepthPixelStage)"
+    #endif
+
+    // 픽셀 깊이를 내는 시맨틱. 보수적 깊이(래스터 깊이 이상 — 깊이 규약은 가까울수록 작다)면 가려진 픽셀을 이른 깊이 시험이 거른다(언리얼 Pixel Depth Offset 과 같다).
+    // WGSL 은 보수적 깊이가 없어(tint: "ExecutionMode DepthGreater is not supported in WGSL") 그 형식은 그냥 깊이로 낸다 — 값은 같고 이른 깊이 시험만 꺼진다.
+    // shortcut: 형식을 저장 버퍼 한도 표지로 가른다(지금은 웹만 가진다). 셰이더가 받는 형식별 define 이 바인딩 한도뿐이라서다. 표지가 어긋나면 보수적 깊이를 못 쓰는 형식은
+    // 쿠킹이 컴파일 오류로 멈추고, 쓸 수 있는 형식은 이른 깊이 시험만 잃는다(그림은 같다). 형식 능력 define 이 CookContract 에 생기면 그것으로 바꾼다.
+    #if defined( SW_STAGE_STORAGE_BUFFER_LIMIT_8 )
+        #define SW_MATERIAL_PIXEL_DEPTH_SEMANTIC SV_Depth
+    #else
+        #define SW_MATERIAL_PIXEL_DEPTH_SEMANTIC              SV_DepthGreaterEqual
+        #define SW_MATERIAL_PIXEL_DEPTH_SEMANTIC_CONSERVATIVE 1
+    #endif
 #endif
 
 #if defined( SW_MATERIAL_NONE )
@@ -234,7 +266,12 @@ struct OutlineOffset
 /** @brief 정점 → 픽셀 보간 칸. 모든 패스가 같은 칸을 쓴다(훅이 패스마다 다른 문맥을 받지 않게). 위치는 뼈대 한 곳이 만든다. */
 struct MaterialInterpolants
 {
+#if defined( SW_MATERIAL_PIXEL_DEPTH_SEMANTIC_CONSERVATIVE )
+    // 보수적 깊이를 내는 픽셀 단계는 위치 입력이 centroid 여야 한다(D3D 의 바이트코드 검사가 거절한다 — FXC X8000 · DXC validation).
+    linear noperspective centroid float4 _position : SV_POSITION;
+#else
     float4 _position : SV_POSITION;
+#endif
 #if !defined( SW_MATERIAL_DEPTH_ONLY )
     float4 _color         : COLOR;
     float2 _uv            : TEXCOORD0;
@@ -251,6 +288,12 @@ struct MaterialInterpolants
     float4 _velocityClip     : TEXCOORD5; // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
     float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PrevViewProj)
     #endif
+    #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET ) && defined( SW_PASS_SHADOW )
+    // 그림자 패스의 뷰-투영은 인스턴스마다 타일이 달라(VertexContext::_viewProj) 픽셀 단계가 상수로 읽지 못한다 — 클립 z · w 를 구할 두 열만 넘긴다.
+    // 다른 패스는 g_ViewProj 를 읽는다(computeClipDepth). 본 패스는 칸이 모자라 넘기지 않는다(모바일 하한 16 칸).
+    nointerpolation float4 _depthClipZ : DEPTHCLIPZ;
+    nointerpolation float4 _depthClipW : DEPTHCLIPW;
+    #endif
 #endif
     SW_APPEARANCE_VARYING   // 등장 디더 변형만 등장 비율을 넘긴다(binding.hlsli 8-1)
         SW_LODDEBUG_VARYING // 보기 모드 LODLevel · LODFade 만 가시 항목을 넘긴다(binding.hlsli 보기 모드 절)
@@ -262,15 +305,18 @@ struct MaterialInterpolants
     void          storeMaterialIndex( VertexContext context );
     void          storeUserVaryings( VertexContext context, float4 vertexClipPosition );
     void          storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
+    void          storePixelDepthColumns( VertexContext context );                                      // 그림자 패스의 픽셀 깊이 오프셋 셰이더만 뷰-투영의 z · w 열을 넘긴다(아니면 아무것도 하지 않는다)
     float2        computeSurfaceVelocity();                                                             // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
-    SurfaceOutput shadePixel( bool bFrontFace );                                                        // 본 패스 · G버퍼
-    void          shadeDepthPixel( bool bFrontFace );                                                   // 깊이 패스
+    float2        computeClipDepth( float4 worldVector );                                               // 픽셀 단계 — 월드 벡터의 클립 z · w(픽셀 깊이 오프셋 셰이더에만 정의가 있다)
+    SurfaceOutput shadePixel( bool bFrontFace, out float outPixelDepth );                               // 본 패스 · G버퍼. 픽셀 깊이는 픽셀 깊이 오프셋 셰이더의 진입점만 낸다
+    void          shadeDepthPixel( bool bFrontFace, out float outPixelDepth );                          // 깊이 패스
 };
 
 /**
  * @brief 표면 훅의 결과 — 알베도 · 노멀 · 거칠기 · 금속도(보기 모드 Roughness · Metallic 과 G버퍼 머티리얼 칸이 읽는다).
  * @details 알파 컷오프 머티리얼(MATERIAL_ALPHA_CUTOFF)은 `alphaCutoff` 도 채운다 — 깊이 패스와 본 패스가 같은 값으로 오린다(뼈대가 clip 한다).
  *          가림 셰이더(SW_MATERIAL_OCCLUSION)는 `occlusion` 도 채운다 — 포워드는 SurfaceBRDF::_occlusion, G버퍼는 머티리얼 칸 a 로 간다.
+ *          픽셀 깊이 오프셋 셰이더(SW_MATERIAL_PIXEL_DEPTH_OFFSET)는 `pixelDepthOffset` 도 채운다 — 뼈대가 깊이와 조명 자리를 옮긴다(PixelContext::applyPixelDepthOffset).
  */
 struct MaterialSurface
 {
@@ -284,9 +330,13 @@ struct MaterialSurface
 #if defined( SW_MATERIAL_OCCLUSION )
     float _occlusion;
 #endif
+#if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+    float3 _pixelDepthOffset; // 지오메트리(보간한 월드 위치)에서 표면까지의 월드 오프셋(눈에서 멀어지는 쪽)
+#endif
 
     void  setAlphaCutoff( float cutoff );       // 알파 컷오프 머티리얼만 컷오프를 싣는다(아니면 아무것도 하지 않는다)
     void  applyAlphaCutoff();                   // 알파 컷오프 머티리얼만 오린다(아니면 아무것도 하지 않는다)
+    void  setPixelDepthOffset( float3 offset ); // 픽셀 깊이 오프셋 셰이더만 싣는다(아니면 아무것도 하지 않는다)
     void  setOcclusion( float occlusion );      // 가림 셰이더만 싣는다(아니면 아무것도 하지 않는다)
     float getOcclusion();                       // 가림 셰이더가 실은 값, 아니면 1
     void  applyDBuffer( float2 pixelPosition ); // DBuffer 데칼을 받는 패스(G버퍼 · 포워드 불투명)만 섞는다(아니면 아무것도 하지 않는다 — material_shader_main.hlsli)
@@ -325,6 +375,18 @@ void MaterialSurface::setAlphaCutoff( float cutoff )
 }
 #endif
 
+#if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+/** @brief 픽셀 깊이 오프셋 셰이더 — 표면 훅이 지오메트리에서 표면까지의 월드 오프셋을 싣는다. */
+void MaterialSurface::setPixelDepthOffset( float3 offset )
+{
+    _pixelDepthOffset = offset;
+}
+#else
+void MaterialSurface::setPixelDepthOffset( float3 offset )
+{
+}
+#endif
+
 /** @brief 픽셀 문맥 — 보간된 값과 머티리얼. 양면 머티리얼(MATERIAL_TWO_SIDED)의 뒷면은 `normal` 이 이미 뒤집혀 있다. */
 struct PixelContext
 {
@@ -348,13 +410,14 @@ struct PixelContext
     void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
     static float3       faceNormal( float3 normal, bool bFrontFace );         // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
     void                copyTangent( MaterialInterpolants input );
-    void                readMaterial( MaterialInterpolants input );                          // 픽셀에서 읽는 셰이더만 읽는다
-    void                addEmissive( inout float3 inoutLit );                                // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
-    static uint         getShadingModel();                                                   // G버퍼에 적을 셰이딩 모델 번호
-    SurfaceShading      makeShading( MaterialSurface surface );                              // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
-    float4              computeSelectedLighting( MaterialSurface surface );                  // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
-    SurfaceOutput       storeSurface( MaterialSurface surface );                             // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
-    float3              computeMappedNormal( uint normalMap, float normalScale, float2 uv ); // 노멀 맵을 얹은 노멀(정점 탄젠트가 없는 변형은 노멀 그대로)
+    void                readMaterial( MaterialInterpolants input );                                   // 픽셀에서 읽는 셰이더만 읽는다
+    float               applyPixelDepthOffset( MaterialSurface surface, MaterialInterpolants input ); // 표면이 실은 오프셋만큼 _worldPosition 을 옮기고 그 자리의 깊이를 낸다(픽셀 깊이 오프셋 셰이더가 아니면 옮기지 않고 래스터 깊이)
+    void                addEmissive( inout float3 inoutLit );                                         // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
+    static uint         getShadingModel();                                                            // G버퍼에 적을 셰이딩 모델 번호
+    SurfaceShading      makeShading( MaterialSurface surface );                                       // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
+    float4              computeSelectedLighting( MaterialSurface surface );                           // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
+    SurfaceOutput       storeSurface( MaterialSurface surface );                                      // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
+    float3              computeMappedNormal( uint normalMap, float normalScale, float2 uv );          // 노멀 맵을 얹은 노멀(정점 탄젠트가 없는 변형은 노멀 그대로)
 };
 
 // 노멀 맵은 정점 탄젠트가 있는 변형(SW_MATERIAL_USES_TANGENT)만 읽는다. 깊이 · 그림자 패스처럼 탄젠트를 넘기지 않는 변형은 맵을 읽지 않는다.
