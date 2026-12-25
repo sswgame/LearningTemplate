@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"

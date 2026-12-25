@@ -445,7 +445,7 @@ namespace sw
             map.defaultConstructValue( valueBytes.data() );
             StringBuilder<constant::buffer::kMax256> valueName;
             valueName.appendFormat( "%#.%#", fieldName, key );
-            const bool bKeyRead = parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
+            const bool bKeyRead = SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
             if ( bKeyRead == false )
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: the key cannot be read as %#", valueName.view(), keyTypeName.c_str() );
             // 키가 틀려도 값의 오류를 함께 알린다.

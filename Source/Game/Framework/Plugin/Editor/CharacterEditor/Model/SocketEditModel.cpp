@@ -296,8 +296,8 @@ namespace sw::editor
         mirrored._parent   = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, source._parent );
         if ( isParentAllowed( mirrored._parent ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
-        mirrored._translation = mirrorTranslation( source._translation, _mirrorAxis );
-        mirrored._rotation    = mirrorRotation( source._rotation, _mirrorAxis );
+        mirrored._translation = MirrorPoseUtil::mirrorTranslation( source._translation, _mirrorAxis );
+        mirrored._rotation    = MirrorPoseUtil::mirrorRotation( source._rotation, _mirrorAxis );
         for ( hashed_string& fallback : mirrored._listFallback )
         {
             fallback = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, fallback );

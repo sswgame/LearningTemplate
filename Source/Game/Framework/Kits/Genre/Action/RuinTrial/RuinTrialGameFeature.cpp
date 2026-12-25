@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( RuinTrial, &activateCatalogFeature<RuinTrialCatalog> );
+    SW_GAME_FEATURE( RuinTrial, &GameFeatureScope::activateCatalogFeature<RuinTrialCatalog> );
 } // namespace sw

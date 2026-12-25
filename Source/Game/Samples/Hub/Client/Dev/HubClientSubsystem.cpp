@@ -78,7 +78,7 @@ namespace sw
         /** @brief 무대 씬이 활성이고 플레이를 시작했으면 벤치를 세웁니다. 아직이면 false 입니다. */
         [[nodiscard]] bool spawnOnStage()
         {
-            const Scene* const pScene = game::findActiveScene();
+            const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
             if ( pScene == nullptr || PathText::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
                 return false;
             const GameObjectManager* const pObjects = pScene->getObjectManager();

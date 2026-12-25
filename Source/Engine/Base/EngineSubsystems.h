@@ -62,25 +62,9 @@ namespace sw
          */
         SW_API void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
 
-        /** @brief 묶인 범위(모듈이 매단 자식 · 상위 범위까지)의 초기화된 서브시스템을 낮은 범위(먼저 서는 쪽)부터 채웁니다. 엔진이 묶이지 않았으면 비운다. */
-        SW_API void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem );
-
         // ------------------------------------------------------------------------------
         // 2) 서브시스템 창구
         // ------------------------------------------------------------------------------
-        /**
-         * @brief 칸 @p slot 을 읽었음을 초기화 중 의존 검사(`SubsystemCollection::recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
-         * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
-         *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(`_pOwner` 없음)는 볼 것이 없다.
-         */
-        SW_INLINE void recordSubsystemSlotLookup( [[maybe_unused]] const SubsystemSlot& slot )
-        {
-#if defined( SW_DO_CHECKS )
-            if ( slot._pOwner != nullptr )
-                SubsystemCollection::recordInitializeLookup( *slot._pOwner );
-#endif
-        }
-
         /**
          * @brief 엔진 서브시스템 @p T 입니다. 바인딩 뒤에는 늘 있다 — 비었으면 부른 쪽의 잘못이라 멈춥니다.
          * @details 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required, … )`)만 됩니다. 비어 있을 수 있는 칸(`Optional`)과 칸이 없는 타입은 컴파일 오류이고 `findSubsystem<T>()` 를 씁니다.
@@ -96,8 +80,8 @@ namespace sw
                 static_assert( Slot::kRequirement == Requirement::Required, "engine::getSubsystem<T>: this slot may be empty (Optional) - use engine::findSubsystem<T>()" );
                 const SubsystemSlot& slot     = Slot::getSlot();
                 void* const          pService = slot._pBound;
-                recordSubsystemSlotLookup( slot );
-                return ::sw::internal::requireNonNull( static_cast<typename Slot::Access*>( pService ), Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
+                SubsystemCollection::recordSlotLookup( slot._pOwner );
+                return ::sw::internal::LowLevelReportUtil::requireNonNull( static_cast<typename Slot::Access*>( pService ), Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
             }
         }
 
@@ -113,7 +97,7 @@ namespace sw
             if constexpr ( Slot::kRegistered )
             {
                 const SubsystemSlot& slot = Slot::getSlot();
-                recordSubsystemSlotLookup( slot );
+                SubsystemCollection::recordSlotLookup( slot._pOwner );
                 return static_cast<typename Slot::Access*>( slot._pBound );
             }
             else

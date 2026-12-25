@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"

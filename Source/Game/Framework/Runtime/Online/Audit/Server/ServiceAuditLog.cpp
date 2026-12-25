@@ -193,7 +193,7 @@ namespace sw
 
     uint16 ServiceAuditedWrite::toErrorCode( ServiceAuditedWriteResult result )
     {
-        static constexpr auto kArrErrorCode = makeKeyedEnumTable<ServiceAuditedWriteResult, uint16>( {
+        static constexpr auto kArrErrorCode = EnumArray<ServiceAuditedWriteResult, uint16>::makeKeyed( {
             {         ServiceAuditedWriteResult::Ok,          OnlineError::kOk},
             {   ServiceAuditedWriteResult::NotFound,    OnlineError::kNotFound},
             {  ServiceAuditedWriteResult::Forbidden,   OnlineError::kForbidden},

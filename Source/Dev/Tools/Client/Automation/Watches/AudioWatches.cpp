@@ -142,5 +142,5 @@ namespace sw
     SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &AudioWatchesInternal::tryGetRetireOverflows, Simulation );
     // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
     SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &AudioWatchesInternal::tryGetClipCacheBytes,
-                              &readValueAsActivity<&AudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
+                              &AutomationWatchUtil::readValueAsActivity<&AudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
 } // namespace sw

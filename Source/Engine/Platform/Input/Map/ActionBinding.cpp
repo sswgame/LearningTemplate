@@ -35,9 +35,9 @@ namespace sw
         constexpr uint32          kNoRebind  = constant::invalid_index::kUint32; // 표 칸의 없음 — 밖으로는 `BindingKinds::findRebindSlotIndex` 가 optional 로 낸다
         constexpr InputDeviceKind kAnyDevice = InputDeviceKind::Count;
 
-        // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
+        // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
         // 키보드 · 마우스 전용 칸은 파일 형식(`<chord>` · `<vector2d>` · `<virtualJoystick>`)이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다.
-        constexpr auto kArrBindingKindInfo = makeKeyedEnumTable<BindingKind, BindingKindInfo>( {
+        constexpr auto kArrBindingKindInfo = EnumArray<BindingKind, BindingKindInfo>::makeKeyed( {
             {       BindingKind::SingleSlot,                                { "bind", 1, 0, false, kAnyDevice }},
             {  BindingKind::Axis1DComposite,                      { "axis1d", 2, kNoRebind, false, kAnyDevice }},
             {BindingKind::Vector2DComposite,     { "vector2d", 4, kNoRebind, false, InputDeviceKind::Keyboard }},

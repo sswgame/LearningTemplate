@@ -29,7 +29,7 @@ namespace
             Unused,
             Count
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             { Input, { "g_Input", ComputeShaderParameterKind::Buffer } },
             { Extra, { "g_Extra", ComputeShaderParameterKind::Buffer } },
             { Output, { "g_OutputRW",    ComputeShaderParameterKind::UAV } },

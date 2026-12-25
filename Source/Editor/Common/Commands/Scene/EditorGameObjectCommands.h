@@ -11,11 +11,6 @@
 
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 
-namespace sw::editor
-{
-    struct EditorCommandTarget;
-} // namespace sw::editor
-
 namespace sw
 {
     class Component;
@@ -24,6 +19,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorCommandTarget;
+
     /**
      * @struct EditorGameObjectCommands
      * @brief 씬 오브젝트 명령의 대상을 메인 씬의 오브젝트로 바꿉니다.

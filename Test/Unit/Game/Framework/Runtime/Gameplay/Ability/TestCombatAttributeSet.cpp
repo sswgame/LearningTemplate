@@ -465,7 +465,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
     } );
-    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( getGameEventChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( GameEventUtil::getChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
 
     uint32 fatalCountInTick  = 99;
     uint32 damageCountInTick = 99;

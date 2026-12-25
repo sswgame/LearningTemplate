@@ -26,7 +26,7 @@ namespace sw::editor
      */
     struct ImGuiCursorShape
     {
-        static constexpr auto kArrImGuiCursor = makeKeyedEnumTable<CursorShape, ImGuiMouseCursor>( {
+        static constexpr auto kArrImGuiCursor = EnumArray<CursorShape, ImGuiMouseCursor>::makeKeyed( {
             {           CursorShape::Arrow,      ImGuiMouseCursor_Arrow},
             {            CursorShape::Hand,       ImGuiMouseCursor_Hand},
             {        CursorShape::TextBeam,  ImGuiMouseCursor_TextInput},

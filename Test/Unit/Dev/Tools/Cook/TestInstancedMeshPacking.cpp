@@ -42,7 +42,7 @@ namespace
         {
             test::SceneSettingsFixture settings{};
             settings._extraAttributes = pPacking;
-            return test::makeGameObjectsXML( pName, listGameObject, settings );
+            return test::SceneXMLTestUtil::makeGameObjectsXML( pName, listGameObject, settings );
         }
 
         /** @brief 묶는 내부 씬 — 정적 Rock1 · Rock2(묶인다), 움직이는 Lamp, 정적이지만 Lid 가 붙은 Base(가리켜진다)와 Lid(부모가 앵커가 아니다). */

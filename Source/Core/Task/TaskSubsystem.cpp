@@ -3,9 +3,9 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Hash/RandomMix.h"
@@ -64,7 +64,7 @@ namespace sw
         ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
-        /// @brief 대기 함수(waitStage/waitAll/parallelFor)가 잠들기 전에 도는 `cpuPause` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
+        /// @brief 대기 함수(waitStage/waitAll/parallelFor)가 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
         constexpr uint32 kIdleSpinCount = 64;
         /**
          * @brief 워커가 잠들기 전에 작업을 기다리며 스핀하는 시간(마이크로초)입니다. 짧게 둡니다(측정해 본 결과입니다).
@@ -1138,7 +1138,7 @@ namespace sw
 
         if ( inoutState._spinCount < kIdleSpinCount )
         {
-            sw::cpuPause();
+            ThreadUtil::pauseCPU();
             ++inoutState._spinCount;
             return true;
         }
@@ -1684,7 +1684,7 @@ namespace sw
                 // 시계는 32번에 한 번만 확인한다. 매번 보면 그것 자체가 스핀 비용이다.
                 for ( uint32 spin = 0; spin < 32; ++spin )
                 {
-                    sw::cpuPause();
+                    ThreadUtil::pauseCPU();
                 }
                 const int64 spentMicro = spinStopwatch.getElapsed().toMicroseconds();
                 if ( spentMicro >= kWorkerIdleSpinMicro )

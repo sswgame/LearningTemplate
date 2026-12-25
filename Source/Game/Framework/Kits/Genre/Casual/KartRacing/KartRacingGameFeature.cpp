@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( KartRacing, &activateCatalogFeature<KartTrackCatalog> );
+    SW_GAME_FEATURE( KartRacing, &GameFeatureScope::activateCatalogFeature<KartTrackCatalog> );
 } // namespace sw

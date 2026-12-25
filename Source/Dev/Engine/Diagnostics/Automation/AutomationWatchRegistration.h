@@ -6,8 +6,8 @@
  *          배포는 EngineDev 를 짓지 않으므로 배포 TU 는 이 헤더를 쓸 수 없다(`SW_DEV_ENGINE_API` 가 없어 선언에서 멈춘다).
  */
 #pragma once
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
@@ -62,18 +62,7 @@ namespace sw
      */
     using AutomationBoundWatchFunction = bool ( * )( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
 
-    /**
-     * @brief 값 그 자체가 활동 수인 벽시계 감시 값(남은 일 수 · 캐시 바이트 · 그린 프레임 수)의 활동 수 함수입니다. 값을 못 내면 0 입니다.
-     * @details 활동 수를 따로 셈하는 함수를 두면 감시 값과 같은 읽기를 두 번 적는다 — 등록 줄이 `&readValueAsActivity<&감시 값 함수>` 를 넘긴다.
-     */
-    template <bool ( *kRead )( const GameObjectManager*, float64& )>
-    [[nodiscard]] uint64 readValueAsActivity( const GameObjectManager* pManager )
-    {
-        float64 value = 0.0;
-        return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
-    }
-
-    /** @brief 감시 값 getter 의 주인 형식입니다(`tryGetSceneSubsystemValue` 가 그 서브시스템을 찾는다). */
+    /** @brief 감시 값 getter 의 주인 형식입니다(`AutomationWatchUtil::tryGetSceneSubsystemValue` 가 그 서브시스템을 찾는다). */
     template <typename TGetter>
     struct AutomationGetterOwner;
     template <typename TOwner, typename TValue>
@@ -87,29 +76,44 @@ namespace sw
         using Type = TOwner;
     };
 
-    /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
-    template <typename TValue>
-    [[nodiscard]] float64 toWatchNumber( const TValue& value )
+    /** @brief 감시 값 등록 줄이 넘기는 공용 읽기 함수입니다. */
+    struct AutomationWatchUtil
     {
-        if constexpr ( std::is_same_v<TValue, bool> )
-            return value ? 1.0 : 0.0;
-        else if constexpr ( std::is_arithmetic_v<TValue> )
-            return static_cast<float64>( value );
-        else
-            return static_cast<float64>( value.get() );
-    }
+        /**
+         * @brief 값 그 자체가 활동 수인 벽시계 감시 값(남은 일 수 · 캐시 바이트 · 그린 프레임 수)의 활동 수 함수입니다. 값을 못 내면 0 입니다.
+         * @details 활동 수를 따로 셈하는 함수를 두면 감시 값과 같은 읽기를 두 번 적는다 — 등록 줄이 `&readValueAsActivity<&감시 값 함수>` 를 넘긴다.
+         */
+        template <bool ( *kRead )( const GameObjectManager*, float64& )>
+        [[nodiscard]] static uint64 readValueAsActivity( const GameObjectManager* pManager )
+        {
+            float64 value = 0.0;
+            return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
+        }
 
-    /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
-    template <auto kGetter, typename TManager = GameObjectManager>
-    [[nodiscard]] bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
-    {
-        using TSubsystem                   = typename AutomationGetterOwner<decltype( kGetter )>::Type;
-        const TSubsystem* const pSubsystem = findSceneSubsystem<TSubsystem>( pManager );
-        if ( pSubsystem == nullptr )
-            return false;
-        outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
-        return true;
-    }
+        /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
+        template <typename TValue>
+        [[nodiscard]] static float64 toWatchNumber( const TValue& value )
+        {
+            if constexpr ( std::is_same_v<TValue, bool> )
+                return value ? 1.0 : 0.0;
+            else if constexpr ( std::is_arithmetic_v<TValue> )
+                return static_cast<float64>( value );
+            else
+                return static_cast<float64>( value.get() );
+        }
+
+        /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
+        template <auto kGetter, typename TManager = GameObjectManager>
+        [[nodiscard]] static bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
+        {
+            using TSubsystem                   = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+            const TSubsystem* const pSubsystem = findSceneSubsystem<TSubsystem>( pManager );
+            if ( pSubsystem == nullptr )
+                return false;
+            outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
+            return true;
+        }
+    };
 
     /** @brief 감시 값이 오브젝트 하나를 기준 오브젝트(시나리오가 고른 오브젝트 · 선택)와 견준 결과입니다. 감시 값은 이 이름을 낸다(`Editor.HoveredObject` 등). */
     ENUM()

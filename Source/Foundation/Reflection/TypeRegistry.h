@@ -4,7 +4,7 @@
  * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -95,7 +95,7 @@ namespace sw
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를
          *        다시 찾을지 이 값으로 정합니다.
          * @details 타입 · 열거형의 등록, 별칭, 모듈 해제, 레지스트리 파괴 모두에서 오른다. 0 은 "아직 아무것도 등록되지 않음"이다.
-         *          레지스트리는 엔진에 하나뿐이라 정적 함수다(서비스 조회 없이 읽는다). 인라인 경로는 `getTypeTableGeneration` 이 같은 값을 읽는다.
+         *          레지스트리는 엔진에 하나뿐이라 정적 함수다(서비스 조회 없이 읽는다). 인라인 경로는 `TypeTableGeneration::getCurrent` 가 같은 값을 읽는다.
          *          `findType` 이 반환한 포인터는 이 레지스트리가 살아 있는 동안 유효하다(묘비, 다시 등록되면 물러난 판). 살아 있는지는
          *          `TypeInfo::isAlive()` 가 알려 준다. 레지스트리보다 오래 사는 캐시는 세대를 담은 칸(`TypeCacheSlot`)에 둔다.
          */
@@ -134,7 +134,7 @@ namespace sw
             return findEnumByTypeFqn( typeFqn<E>() );
         }
 
-        /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
+        /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::ModuleRegistrationUtil::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
         uint64 getInheritedCacheInvalidations() const { return _inheritedCacheInvalidations.load( std::memory_order_relaxed ); }
 
         /** @brief 등록된 모든 고유 TypeInfo를 순회합니다. */

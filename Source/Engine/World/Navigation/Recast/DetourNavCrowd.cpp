@@ -3,7 +3,7 @@
 #include "Engine/World/Navigation/Recast/DetourNavCrowd.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 

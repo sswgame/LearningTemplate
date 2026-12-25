@@ -2,8 +2,8 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"

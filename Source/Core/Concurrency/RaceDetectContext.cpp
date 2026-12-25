@@ -4,10 +4,6 @@
 
 #include "Core/Concurrency/thread.h"
 
-#if defined( SW_DO_CHECKS )
-    #include <cstdio>
-#endif
-
 namespace sw
 {
     namespace
@@ -132,10 +128,10 @@ namespace sw
         const DataRaceReportFunction pReport = s_reportFunctionSlot.get();
         // 보고 스택은 지금(늦게 들어온) 스레드 것뿐이다 — 먼저 들어와 있던 스레드(쓰기 · 읽기 주인)를 id 로 함께 적어 상대를 찾을 수 있게 한다.
         // id 는 GL 컨텍스트 로그 · 교착 보고와 같은 `ThreadUtil::getThreadNumber` 값이라 렌더 스레드 등과 맞춰 볼 수 있다.
-        char arrMessage[256]{};
-        (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
-                             static_cast<unsigned long long>( getCurrentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
-                             static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
+        utf8 arrMessage[internal::kLowLevelMessageCapacity];
+        internal::LowLevelReportUtil::formatLowLevelMessage( arrMessage, internal::kLowLevelMessageCapacity, "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
+                                                             static_cast<unsigned long long>( getCurrentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
+                                                             static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
         // 보고 함수의 로그는 비동기 큐라 아래 멈춤에서 잃을 수 있다. 다른 멈춤 자리(`reportIndexOutOfRange` · `printAssertFailure`)처럼 stderr 에 먼저 동기로 남긴다.
         SW_LOW_LEVEL_ERROR( "%s", arrMessage );
         if ( pReport != nullptr )

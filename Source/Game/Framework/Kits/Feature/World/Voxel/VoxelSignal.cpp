@@ -236,7 +236,7 @@ namespace sw
             outList.clear();
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
-                const optional<size_t> other = VoxelSignalInternal::findOrderedCell( _listCell, _listStepOrder, _listCell[index] + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) );
+                const optional<size_t> other = VoxelSignalInternal::findOrderedCell( _listCell, _listStepOrder, _listCell[index] + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) ) );
                 if ( other.has_value() )
                     outList.push_back( *other );
             }

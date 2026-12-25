@@ -75,7 +75,7 @@ namespace
 
         ~MailboxFixture() { _service.shutdown(); }
 
-        void update( UnixMilliseconds now = kNow ) { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
+        void update( UnixMilliseconds now = kNow ) { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
 
         template <typename TMethod>
         OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )

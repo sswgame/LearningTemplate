@@ -139,7 +139,7 @@ namespace sw::editor
         if ( _pRecorder->isRecording() == false )
             return DevCommandFailure::make( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
         ScenarioRecordParams params;
-        params._name                        = getAutomationScenarioStem( _outputPath );
+        params._name                        = AutomationScenario::getScenarioStem( _outputPath );
         const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
         const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->findWindow() : nullptr;
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;

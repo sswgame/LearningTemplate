@@ -279,9 +279,10 @@ class FunctionDeclaration(NamedTuple):
 
 STATEMENT_PREFIX = re.compile(r"(?:(?:public|private|protected)\s*:(?!:)|\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?!\s*[:*&<])\s*(?:\((?:[^()]|\([^()]*\))*\))?|(?:static|virtual|inline|constexpr|explicit)\b)\s*")
 FUNCTION_SIGNATURE = re.compile(r"(?P<result>[A-Za-z_][\w:\s*&]*?[\s*&])(?P<name>[a-z_]\w*)\s*\(")
+ANY_CASE_SIGNATURE = re.compile(FUNCTION_SIGNATURE.pattern.replace("[a-z_]", "[A-Za-z_]"))   # 자유 함수는 이름 규칙을 어긴 대문자 이름도 본다
 
 
-def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaration | None:
+def _parse_function(statement: str, owner: str, line: int, signature: re.Pattern[str] = FUNCTION_SIGNATURE) -> FunctionDeclaration | None:
     """문장 하나가 함수 선언(정의면 본문 앞 머리)이면 그 선언. 생성자 · 연산자 · friend · 바깥 정의(`형식::함수` — 선언은 클래스 안에 있다)는 None."""
     text = _strip_template_head(re.sub(r"\s+", " ", statement).strip())
     is_static = False
@@ -289,8 +290,8 @@ def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaratio
         is_static = is_static or match.group(0).startswith("static")
         text = _strip_template_head(text[match.end():])
     flat = _remove_angle_groups(text)
-    match = FUNCTION_SIGNATURE.match(flat)
-    if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace)\b", flat) or match.group("result").rstrip().endswith("::"):
+    match = signature.match(flat)
+    if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace|class|struct|union|enum)\b", flat) or match.group("result").rstrip().endswith("::"):
         return None
     close = find_param_list_end(flat, match.end())
     list_parameter: list[str] = []
@@ -306,10 +307,15 @@ def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaratio
     return FunctionDeclaration(match.group("name"), owner, is_static, match.group("result").strip(), list_parameter, flat[close + 1:].strip(), line)
 
 
+def collect_free_functions(code: str) -> list[FunctionDeclaration]:
+    """@p code 의 이름공간 범위 자유 함수 선언."""
+    list_found = [_parse_function(statement, "", line, ANY_CASE_SIGNATURE) for line, statement in _collect_members(code)[1]]
+    return [function for function in list_found if function is not None]
+
+
 def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
-    classes, list_statement = _collect_members(code)
+    classes, _ = _collect_members(code)
     list_found = [_parse_function(statement, info.name, line) for info in classes
                   for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
-    list_found += [_parse_function(statement, "", line) for line, statement in list_statement]
-    return [function for function in list_found if function is not None]
+    return [function for function in list_found if function is not None] + collect_free_functions(code)

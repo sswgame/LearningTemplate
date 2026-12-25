@@ -87,13 +87,13 @@ namespace sw
         Inventory& requireInventory()
         {
             if ( _inventory.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_inventory;
         }
         const Inventory& requireInventory() const
         {
             if ( _inventory.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_inventory;
         }
         /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). 열리기 전이면 0 입니다. */

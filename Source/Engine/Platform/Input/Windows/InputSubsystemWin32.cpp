@@ -2,7 +2,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
@@ -31,7 +31,7 @@ namespace sw
          * @brief 커서 모양의 Win32 표준 커서 자원 번호(`IDC_*`)입니다.
          * @details `IDC_*` 는 `MAKEINTRESOURCE` 포인터라 constexpr 표에 못 담아 WinUser.h 의 번호를 적고 쓰는 곳에서 `MAKEINTRESOURCEW` 로 바꾼다.
          */
-        constexpr auto kArrWin32CursorID = makeKeyedEnumTable<CursorShape, WORD>( {
+        constexpr auto kArrWin32CursorID = EnumArray<CursorShape, WORD>::makeKeyed( {
             {           CursorShape::Arrow, 32512}, // IDC_ARROW
             {            CursorShape::Hand, 32649}, // IDC_HAND
             {        CursorShape::TextBeam, 32513}, // IDC_IBEAM

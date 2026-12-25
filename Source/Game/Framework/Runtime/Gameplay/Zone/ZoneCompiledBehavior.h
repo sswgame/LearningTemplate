@@ -68,13 +68,13 @@ namespace sw
         const utf8*   _pName{ nullptr };
         ZoneParamKind _kind{ ZoneParamKind::Number };
         const utf8*   _pDefault{ nullptr };
-        const EnumInfo* ( *_pFindEnum )(){ nullptr }; ///< Enum — 그 열거형의 `findEnumInfo<E>`
+        const EnumInfo* ( *_pFindEnum )(){ nullptr }; ///< Enum — 그 열거형의 `EnumNameCache::findEnumInfo<E>`
 
         /** @brief 열거형 @p E 의 칸입니다. 기본값도 열거자라 철자가 코드와 어긋나지 않는다(언리얼 `UPROPERTY` 열거 칸 · Godot `PROPERTY_HINT_ENUM` 자리). */
         template <typename E>
         static ZoneParamInfo makeEnum( const utf8* pName, E defaultValue )
         {
-            return ZoneParamInfo{ pName, ZoneParamKind::Enum, getEnumName( defaultValue ), &findEnumInfo<E> };
+            return ZoneParamInfo{ pName, ZoneParamKind::Enum, getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
         }
     };
 
@@ -145,7 +145,7 @@ namespace sw
         E getEnum( uint32 slot ) const
         {
             const ZoneCompiledParam& param = getParam( slot );
-            SW_ASSERT( param._kind == ZoneParamKind::Enum && param._pEnum == findEnumInfo<E>() );
+            SW_ASSERT( param._kind == ZoneParamKind::Enum && param._pEnum == EnumNameCache::findEnumInfo<E>() );
             return static_cast<E>( param._enumValue );
         }
         /** @brief 벡터 칸 @p slot 입니다. */

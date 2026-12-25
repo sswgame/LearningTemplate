@@ -291,7 +291,7 @@ namespace sw
             _selectedUnit = constant::invalid_index::kInt32;
             bChanged      = true;
         }
-        else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
+        else if ( bBothUnits && TeamAttitudeInfo::isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
             bChanged = attackTarget( *cellUnit );
             if ( bChanged == false )

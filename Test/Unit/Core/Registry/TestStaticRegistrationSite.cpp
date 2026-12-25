@@ -70,12 +70,12 @@ SW_TEST_CASE( StaticRegistrationTest, NestedRegistrationKeepsTheOuterSite )
 SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateRegistrarChild )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_TRUE( collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
+    SW_EXPECT_TRUE( RegistrationListBase::collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
     const DuplicateProbe                         first{ "probe" };
     const DuplicateProbe                         second{ "probe" };
     const StaticRegistrar<const DuplicateProbe*> firstRegistrar{ &first, &DuplicateProbeRegistry::subscribe, SourceLocation{ "first_site.cpp", 10 } };
     const StaticRegistrar<const DuplicateProbe*> secondRegistrar{ &second, &DuplicateProbeRegistry::subscribe, SourceLocation{ "second_site.cpp", 20 } };
-    const vector<string> listRejected = collectRejectedStaticRegistrations();
+    const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRejected.size() ) );
     SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
     StringBuilder<constant::buffer::kMax512> output;
@@ -99,7 +99,7 @@ SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWit
 
 /**
  * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ScopedModuleLibraryLoad`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
- * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::registerModuleTypes`).
+ * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::ModuleRegistrationUtil::registerModuleTypes`).
  */
 SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
 {
@@ -160,13 +160,13 @@ SW_TEST_CASE( StaticRegistrationTest, DefinedRegistrarRecordsTheLineThatBuiltIt 
 SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    const size_t         before = collectRejectedStaticRegistrations().size();
+    const size_t         before = RegistrationListBase::collectRejectedStaticRegistrations().size();
     const DuplicateProbe first{ "runtime" };
     const DuplicateProbe second{ "runtime" };
     const Subscription   firstBinding = DuplicateProbeRegistry::subscribe( &first );
     SW_EXPECT_TRUE( firstBinding.isActive() );
     SW_EXPECT_FALSE( DuplicateProbeRegistry::subscribe( &second ).isActive() );
-    SW_EXPECT_EQUAL( before, collectRejectedStaticRegistrations().size() );
+    SW_EXPECT_EQUAL( before, RegistrationListBase::collectRejectedStaticRegistrations().size() );
 }
 
 SW_TEST_FILE_END()

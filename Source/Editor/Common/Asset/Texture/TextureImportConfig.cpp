@@ -85,7 +85,7 @@ namespace sw::editor
         [[nodiscard]] string makeKindListInternal()
         {
             string                text;
-            const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+            const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
             if ( pKindInfo == nullptr )
                 return text;
             StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
@@ -142,7 +142,7 @@ namespace sw::editor
         const auto [file, bRead] = JSONFields::readText<TextureImportConfigFile>( text, "TextureImportConfig" );
         if ( bRead == false )
             return false;
-        const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+        const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
         SW_ASSERT( pKindInfo != nullptr ); // `kinds` 의 키를 이 열거로 읽었다
         // 빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다.
         const size_t kindCount = pKindInfo->_listEnumerator.size();

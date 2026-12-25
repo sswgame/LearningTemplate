@@ -14,9 +14,9 @@
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -41,36 +41,40 @@ namespace sw::editor
         /** @brief 낸 잡의 스테이지입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToTaskGroup`). */
         TaskGroupHandle&       getStage() { return _stage; }
         const TaskGroupHandle& getStage() const { return _stage; }
-        /** @brief 중단 신호입니다. `requestEditorBackgroundStop` 이 올린다(내리지 않는다). */
+        /** @brief 중단 신호입니다. `EditorBackgroundJobSubsystem::requestStop` 이 올린다(내리지 않는다). */
         StopSource&       getStopSource() { return _stop; }
         const StopSource& getStopSource() const { return _stop; }
+
+        /**
+         * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
+         *        같은 파일에 쓰는 잡처럼 낸 차례대로 끝나야 하는 잡을 잇는다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌리고 빈 핸들을 돌려준다.
+         * @details 작업 시스템은 부르는 스레드(에디터 서비스 범위를 등록한 스레드)에서 찾는다 — 워커 본문은 범위를 찾지 않는다(`findEditorScope`).
+         */
+        [[nodiscard]] static TaskHandle submitAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after );
+
+        /** @brief 잡을 바로 내되 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `EditorBackgroundJobSubsystem::wait` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
+        static void submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage );
+
+        /**
+         * @brief 잡 객체 하나가 낸 잡이 모두 끝날 때까지 기다립니다(기다리는 동안 다른 태스크를 돕는다). 작업 시스템이 없으면(테스트 — 제출 자리에서 이미 돌았다) 바로 돌아갑니다.
+         * @details 결과를 주기적으로 묻고 잠드는 대기(`take` + 잠자기)를 대신한다 — 끝나는 순간 돌아온다.
+         */
+        static void wait( const TaskGroupHandle& jobStage, string_view owner );
+
+        /**
+         * @brief 에디터가 낸 모든 잡에게 "종료가 시작됐다"는 협조 신호를 올립니다. 잡 본문(긴 스캔 · 파싱)이 `getStopSignal` 로 받은 신호를 읽고 일찍 끝낸다.
+         * @details 종료 경로는 에디터 모듈을 내리기 앞에서 엔진 전체 태스크를 기다린다(`GameHostLoop::flushRenderWorkers`). 신호가 없으면 에디터 잡(자산 참조 색인 스캔 등)이
+         *          끝까지 돌아 다른 GPU · 빌드 작업과 겹칠 때 그 대기 시한을 넘겼다(`Task fencing timeout`). 에디터 범위가 없으면(테스트) 아무것도 하지 않는다.
+         */
+        static void requestStop();
+
+        /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
+        [[nodiscard]] static StopToken acquireStopSignal();
 
     private:
         TaskGroupHandle _stage{};
         StopSource      _stop{};
     };
-
-    /**
-     * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
-     *        같은 파일에 쓰는 잡처럼 낸 차례대로 끝나야 하는 잡을 잇는다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌리고 빈 핸들을 돌려준다.
-     * @details 작업 시스템은 부르는 스레드(에디터 서비스 범위를 등록한 스레드)에서 찾는다 — 워커 본문은 범위를 찾지 않는다(`findEditorScope`).
-     */
-    [[nodiscard]] TaskHandle submitEditorBackgroundJobAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after );
-    /** @brief 잡을 바로 내되 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `waitEditorBackgroundJob` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
-    void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage );
-    /**
-     * @brief 잡 객체 하나가 낸 잡이 모두 끝날 때까지 기다립니다(기다리는 동안 다른 태스크를 돕는다). 작업 시스템이 없으면(테스트 — 제출 자리에서 이미 돌았다) 바로 돌아갑니다.
-     * @details 결과를 주기적으로 묻고 잠드는 대기(`take` + 잠자기)를 대신한다 — 끝나는 순간 돌아온다.
-     */
-    void waitEditorBackgroundJob( const TaskGroupHandle& jobStage, string_view owner );
-    /**
-     * @brief 에디터가 낸 모든 잡에게 "종료가 시작됐다"는 협조 신호를 올립니다. 잡 본문(긴 스캔 · 파싱)이 `getStopSignal` 로 받은 신호를 읽고 일찍 끝낸다.
-     * @details 종료 경로는 에디터 모듈을 내리기 앞에서 엔진 전체 태스크를 기다린다(`GameHostLoop::flushRenderWorkers`). 신호가 없으면 에디터 잡(자산 참조 색인 스캔 등)이
-     *          끝까지 돌아 다른 GPU · 빌드 작업과 겹칠 때 그 대기 시한을 넘겼다(`Task fencing timeout`). 에디터 범위가 없으면(테스트) 아무것도 하지 않는다.
-     */
-    void requestEditorBackgroundStop();
-    /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
-    [[nodiscard]] StopToken acquireEditorBackgroundStopSignal();
 
     /** @brief `EditorBackgroundJob::take` 가 한 번에 돌려주는 잡 상태입니다. */
     enum class EditorJobPoll : uint8
@@ -114,7 +118,7 @@ namespace sw::editor
         void start( string_view name, TInput input )
         {
             const uint32 generation = beginRequest( std::move( input ) );
-            submitEditorBackgroundJob( name, SW_DELEGATE_FUNCTION( TaskArgsDelegate, &runJob<Job> ), MakeTaskArgs( _pState, generation ), _jobStage );
+            EditorBackgroundJobSubsystem::submit( name, SW_DELEGATE_FUNCTION( TaskArgsDelegate, &runJob<Job> ), TaskArgs::make( _pState, generation ), _jobStage );
         }
 
         /**
@@ -147,7 +151,7 @@ namespace sw::editor
          */
         EditorJobPoll waitAndTake( TResult& outResult )
         {
-            waitEditorBackgroundJob( _jobStage, "EditorBackgroundJob::waitAndTake" );
+            EditorBackgroundJobSubsystem::wait( _jobStage, "EditorBackgroundJob::waitAndTake" );
             return take( outResult );
         }
 
@@ -187,7 +191,7 @@ namespace sw::editor
             TInput _input          SW_GUARDED_BY( _mutex ){};
             TResult _result        SW_GUARDED_BY( _mutex ){};
             uint32 _generation     SW_GUARDED_BY( _mutex ){ 0 };
-            StopToken _stopToken   SW_GUARDED_BY( _mutex ){}; ///< 종료가 시작되면 올라가는 신호(`requestEditorBackgroundStop`). 묶이지 않았으면 멈출 일이 없다
+            StopToken _stopToken   SW_GUARDED_BY( _mutex ){}; ///< 종료가 시작되면 올라가는 신호(`EditorBackgroundJobSubsystem::requestStop`). 묶이지 않았으면 멈출 일이 없다
             uint8                  _bPending : 1 SW_GUARDED_BY( _mutex );
             uint8                  _bReady   : 1 SW_GUARDED_BY( _mutex );
             [[maybe_unused]] uint8 _reserved : 6;
@@ -210,7 +214,7 @@ namespace sw::editor
          */
         uint32 beginRequest( TInput input )
         {
-            StopToken         stopToken = acquireEditorBackgroundStopSignal();
+            StopToken         stopToken = EditorBackgroundJobSubsystem::acquireStopSignal();
             ScopedLock<mutex> lock{ _pState->_mutex };
             ++_pState->_generation;
             _pState->_input     = std::move( input );

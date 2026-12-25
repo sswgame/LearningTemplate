@@ -50,7 +50,7 @@ namespace sw
             VkFormat _vkFormat;
         };
 
-        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
+        static constexpr auto kArrTextureFormatRow = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( {
             {       RHIFormat::R8G8B8A8_UNORM,            { VK_FORMAT_R8G8B8A8_UNORM }},
             {       RHIFormat::B8G8R8A8_UNORM,            { VK_FORMAT_B8G8R8A8_UNORM }},
             {   RHIFormat::R16G16B16A16_FLOAT,       { VK_FORMAT_R16G16B16A16_SFLOAT }},
@@ -92,7 +92,7 @@ namespace sw
             return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
-        static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
+        static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, VkBlendFactor>::makeKeyed( {
             {               BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
             {                BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
             {           BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
@@ -105,14 +105,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
             {   BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
         } );
-        static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, VkBlendOp>( {
+        static constexpr auto kArrBlendOp     = EnumArray<BlendOp, VkBlendOp>::makeKeyed( {
             {            BlendOp::Add,              VK_BLEND_OP_ADD},
             {       BlendOp::Subtract,         VK_BLEND_OP_SUBTRACT},
             {BlendOp::ReverseSubtract, VK_BLEND_OP_REVERSE_SUBTRACT},
             {            BlendOp::Min,              VK_BLEND_OP_MIN},
             {            BlendOp::Max,              VK_BLEND_OP_MAX},
         } );
-        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareOp, VkCompareOp>( {
+        static constexpr auto kArrCompareOp   = EnumArray<CompareOp, VkCompareOp>::makeKeyed( {
             {       CompareOp::Never,            VK_COMPARE_OP_NEVER},
             {        CompareOp::Less,             VK_COMPARE_OP_LESS},
             {       CompareOp::Equal,            VK_COMPARE_OP_EQUAL},
@@ -122,7 +122,7 @@ namespace sw
             {CompareOp::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
             {      CompareOp::Always,           VK_COMPARE_OP_ALWAYS},
         } );
-        static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, VkStencilOp>( {
+        static constexpr auto kArrStencilOp   = EnumArray<StencilOp, VkStencilOp>::makeKeyed( {
             {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
             {          StencilOp::Zero,                VK_STENCIL_OP_ZERO},
             {       StencilOp::Replace,             VK_STENCIL_OP_REPLACE},
@@ -132,12 +132,12 @@ namespace sw
             { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
             { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
         } );
-        static constexpr auto kArrLoadOp      = makeKeyedEnumTable<RHIRenderPassLoadOp, VkAttachmentLoadOp>( {
+        static constexpr auto kArrLoadOp      = EnumArray<RHIRenderPassLoadOp, VkAttachmentLoadOp>::makeKeyed( {
             {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
             {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
             {RHIRenderPassLoadOp::DontCare, VK_ATTACHMENT_LOAD_OP_DONT_CARE},
         } );
-        static constexpr auto kArrStoreOp     = makeKeyedEnumTable<RHIRenderPassStoreOp, VkAttachmentStoreOp>( {
+        static constexpr auto kArrStoreOp     = EnumArray<RHIRenderPassStoreOp, VkAttachmentStoreOp>::makeKeyed( {
             {   RHIRenderPassStoreOp::Store,     VK_ATTACHMENT_STORE_OP_STORE},
             {RHIRenderPassStoreOp::DontCare, VK_ATTACHMENT_STORE_OP_DONT_CARE},
         } );

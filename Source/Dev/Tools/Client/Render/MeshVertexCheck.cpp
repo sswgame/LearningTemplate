@@ -95,7 +95,7 @@ namespace sw
                 const bool bAttribute = byteOffset >= attributeStart;
                 Difference first{};
                 first._byteOffset  = byteOffset;
-                first._vertexIndex = bAttribute ? ( byteOffset - attributeStart ) / constant::render::getMeshAttributeStride( format ) : byteOffset / constant::render::kMeshPositionStride;
+                first._vertexIndex = bAttribute ? ( byteOffset - attributeStart ) / constant::render::MeshVertexTable::getMeshAttributeStride( format ) : byteOffset / constant::render::kMeshPositionStride;
                 first._bAttribute  = bAttribute ? SW_TRUE : SW_FALSE;
                 result             = first;
             }
@@ -165,7 +165,7 @@ namespace sw
         {
             const GPUMeshBatchBinding& binding         = scene.getBatchBindings()[checked._batchIndex];
             const RHIBufferHandle      proxy           = checked._proxyBuffer;
-            const uint32               attributeStride = constant::render::getMeshAttributeStride( checked._format );
+            const uint32               attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( checked._format );
             const uint64               positionBytes   = static_cast<uint64>( checked._vertexCount ) * constant::render::kMeshPositionStride;
             const uint64               attributeBytes  = static_cast<uint64>( checked._vertexCount ) * attributeStride;
             const uint64               proxyCopy       = static_cast<uint64>( checked._expectedOffset ) * 2u;

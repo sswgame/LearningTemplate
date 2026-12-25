@@ -22,7 +22,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 패널이 열려 있으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetWatchedPanelOpen( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanel* pPanel = findWatchedPanel();
+            const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->isOpen() ? 1.0 : 0.0;
@@ -32,7 +32,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 패널 문서에 저장하지 않은 편집이 있으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetWatchedPanelDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanel* pPanel = findWatchedPanel();
+            const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->hasUnsavedDocument() ? 1.0 : 0.0;
@@ -42,7 +42,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 패널이 큰 아이콘을 곁들인 빈 상태 안내를 이번 프레임이나 지난 프레임에 그렸으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetWatchedEmptyStateIconShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanel* pPanel = findWatchedPanel();
+            const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
             if ( pPanel == nullptr )
                 return false;
             outValue = EditorWidgets::wasEmptyStateIconDrawnRecently( pPanel->getWindowID() ) ? 1.0 : 0.0;
@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 문서 패널이 마지막 편집 알림에서 문서 글을 만든 시간(us)입니다. 문서 패널이 아니면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetWatchedDocumentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanel*             pPanel    = findWatchedPanel();
+            const EditorPanel*             pPanel    = EditorWatchUtil::findWatchedPanel();
             const EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
             if ( pDocument == nullptr )
                 return false;

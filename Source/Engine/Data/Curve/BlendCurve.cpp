@@ -294,7 +294,7 @@ namespace sw
         }
         const bool bReturning = _loopMode == LoopMode::PingPong && ( passIndex % 2 ) == 1;
         result._progress      = bReturning ? 1.0f - time : time;
-        // 곡선의 길이(1초)는 `Spring` 만 읽는다 — UI 곡선(`evaluateUICurve`)과 같게 둔다.
+        // 곡선의 길이(1초)는 `Spring` 만 읽는다 — UI 곡선(`UIAnimatedProperty::evaluateCurve`)과 같게 둔다.
         BlendCurveDef curveDef{};
         curveDef._curve    = _curve;
         curveDef._duration = Duration::fromSeconds( 1 );

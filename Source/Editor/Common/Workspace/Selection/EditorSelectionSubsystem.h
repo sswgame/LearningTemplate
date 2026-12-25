@@ -35,9 +35,9 @@ namespace sw::editor
      *          입력은 `GameObject*` 로 받고, 반환하는 것도 찾은 포인터다. 이번 호출 안에서만 써야 한다. 되돌리기와 플레이 세션 복원은
      *          같은 id 로 오브젝트를 복원하므로 그 뒤에도 선택이 이어진다.
      *
-     *          범위: 에디터 범위가 가진 하나(메인 선택)는 편집 중인 씬(`editor::findGameObject`)과 전역 Undo 스택을 쓴다. 미리보기 창
+     *          범위: 에디터 범위가 가진 하나(메인 선택)는 편집 중인 씬(`editor::EditorSceneUtil::findGameObject`)과 전역 Undo 스택을 쓴다. 미리보기 창
      *          (`EditorPreviewPanel`)은 자기 인스턴스를 자기 씬과 자기 스택에 묶는다(`linkPreviewScope`).
-     *          인스펙터와 기즈모처럼 "지금 대상인 선택" 을 쓰는 곳은 `editor::getFocusedSelection` 하나로 묻는다. 가장 최근에 바뀌었거나 포커스를 얻은
+     *          인스펙터와 기즈모처럼 "지금 대상인 선택" 을 쓰는 곳은 `editor::EditorFocusUtil::getFocusedSelection` 하나로 묻는다. 가장 최근에 바뀌었거나 포커스를 얻은
      *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
      *          `EditorSubsystems.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
      */
@@ -47,13 +47,13 @@ namespace sw::editor
         EditorSelectionSubsystem()                                             = default;
         EditorSelectionSubsystem( const EditorSelectionSubsystem& )            = delete;
         EditorSelectionSubsystem& operator=( const EditorSelectionSubsystem& ) = delete;
-        /** @brief 미리보기 씬에 묶인 채 사라지면 바인딩을 해제합니다(`unlinkPreviewScope`). 그래야 목록(`editor::getPreviewSelections`)에 빈 포인터가 남지 않습니다. */
+        /** @brief 미리보기 씬에 묶인 채 사라지면 바인딩을 해제합니다(`unlinkPreviewScope`). 그래야 목록(`editor::EditorFocusUtil::getPreviewSelections`)에 빈 포인터가 남지 않습니다. */
         ~EditorSelectionSubsystem() override;
 
         // EditorSubsystem. 에디터 범위가 의존 순서로 초기화하고 역순으로 종료하고 소멸한다.
         /** @brief 서브시스템 이름입니다. 다른 선언의 의존 필드가 이 상수를 가리킵니다. */
         SW_SUBSYSTEM_NAME( "EditorSelectionSubsystem" );
-        /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::getMainSceneSelection`, `getFocusedSelection`, `findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */
+        /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::EditorFocusUtil::getMainSceneSelection`, `EditorFocusUtil::getFocusedSelection`, `EditorFocusUtil::findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */
         static constexpr bool kAccessorOnly = true;
         void                  resetToFreshEditor() override { clearAll(); }
 
@@ -179,7 +179,7 @@ namespace sw::editor
          * @details 창이 씬을 만든 직후 부르고, 창이 닫힐 때 `unlinkPreviewScope` 로 해제한다. 묶인 동안 씬과 스택은 이 선택보다 오래 살아야 한다.
          */
         void linkPreviewScope( Scene& scene, CommandStack& stack );
-        /** @brief 바인딩을 해제하고 선택을 비웁니다. 이 선택이 대상 선택이었으면 메인 선택으로 되돌립니다(`editor::setFocusedSelection`). */
+        /** @brief 바인딩을 해제하고 선택을 비웁니다. 이 선택이 대상 선택이었으면 메인 선택으로 되돌립니다(`editor::EditorFocusUtil::setFocusedSelection`). */
         void unlinkPreviewScope();
         /** @brief 미리보기 씬에 묶인 선택이면 true 입니다. */
         bool isPreviewScope() const { return _pPreviewScene != nullptr; }
@@ -224,7 +224,7 @@ namespace sw::editor
         uint64                           _excludedTransformWrites{ 0 }; ///< `excludeTransformWrites` 로 알린 쓰기의 합(트랜스폼 세대에서 뺀다)
         Scene*                           _pPreviewScene{ nullptr };     ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
         CommandStack*                    _pPreviewStack{ nullptr };     ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                     _previewRegistration;          ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        Subscription                     _previewRegistration;          ///< 미리보기 목록 등록(`editor::EditorFocusUtil::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
         mutable AnswerKey                _parentedKey;                  ///< `_bHasParented` 를 낸 때
         mutable uint8                    _bHasParented{ SW_FALSE };
         mutable AnswerKey                _topLevelKey;    ///< `_listTopLevel` 을 거른 때

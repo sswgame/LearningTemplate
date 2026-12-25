@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Container/set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -532,7 +532,7 @@ namespace sw
                     for ( const DiskPath& filePath : listFile )
                     {
                         // 테스트 소스는 배포 문구가 아니다(배포 빌드도 짓지 않는다). 테스트가 쓰는 키가 엔진 표에 오르지 않게 한다.
-                        if ( isTestSourcePath( filePath.str().c_str() ) )
+                        if ( SourcePathUtil::isTestSourcePath( filePath.str().c_str() ) )
                             continue;
                         string relative;
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )

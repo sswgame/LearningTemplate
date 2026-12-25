@@ -21,14 +21,14 @@ namespace sw
 
     SubsystemInitResult ReflectionSubsystem::initializeSubsystem()
     {
-        if ( engine::registerHostLibraryTypes() == false )
+        if ( engine::ModuleRegistrationUtil::registerHostLibraryTypes() == false )
             return SubsystemInitResult::Failed;
         return registerEnumNames();
     }
 
     void ReflectionSubsystem::shutdownSubsystem()
     {
-        engine::unregisterGlobalVariableEnumNames();
+        engine::ModuleRegistrationUtil::unregisterGlobalVariableEnumNames();
     }
 
     span<const utf8* const> ReflectionSubsystem::getSubsystemDependents() const
@@ -40,9 +40,9 @@ namespace sw
 
     SubsystemInitResult ReflectionSubsystem::registerEnumNames()
     {
-        if ( engine::registerGlobalVariableEnumNames() )
+        if ( engine::ModuleRegistrationUtil::registerGlobalVariableEnumNames() )
             return SubsystemInitResult::Succeeded;
-        engine::unregisterGlobalVariableEnumNames();
+        engine::ModuleRegistrationUtil::unregisterGlobalVariableEnumNames();
         return SubsystemInitResult::Failed;
     }
 

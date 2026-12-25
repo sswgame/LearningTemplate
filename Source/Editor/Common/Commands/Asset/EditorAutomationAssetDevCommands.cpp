@@ -70,7 +70,7 @@ namespace sw::editor
             [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathText::hasParentComponent( key.view() ) == false; }
 
             /**
-             * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
+             * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`AutomationScenario::makeOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
              *        아니면 까닭을 담은 실패입니다.
              * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다). 실제 자리는 연 폴더 핸들에서 읽은 값이고,
              *          옛 파일 지우기는 이 값을 `FileUtil::removeFile` 에 넘겨 같은 핸들 기준으로 한다 — 판정 뒤 링크를 바꿔도 밖을 지우지 않는다.
@@ -84,7 +84,7 @@ namespace sw::editor
                 if ( target.has_value() == false )
                     return DevCommandFailure::makeFormat( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
                 // 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다 — 실제 자리로도 가둔다.
-                if ( target->isUnder( makeAutomationOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
+                if ( target->isUnder( AutomationScenario::makeOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
                     return DevCommandFailure::makeFormat( "temp assets must be under Automation/: '%#'", absolutePath->str() );
                 // 막는 판정도 실제 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
                 const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
@@ -206,7 +206,7 @@ namespace sw::editor
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
                     return DevCommandFailure::makeFormat( "'%#' is not an asset file", assetID );
-                EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 selection.clearObjectSelection();
                 selection.selectAsset( assetID );
                 return DevCommandReply::okFormat( "selected %#", assetID );
@@ -410,7 +410,7 @@ namespace sw::editor
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
             {
                 // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
-                const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+                const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 if ( pSelection == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
@@ -448,7 +448,7 @@ namespace sw::editor
              */
             static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 string path = listArgument[0];

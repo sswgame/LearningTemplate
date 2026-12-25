@@ -1,6 +1,6 @@
 /**
  * @file RenderPassKindTable.inl
- * @brief 패스 종류 표의 줄입니다. RenderPassKindInfo.h 끝에서만 포함한다.
+ * @brief 패스 종류 표의 줄과 표를 읽는 `RenderPassKindInfo::find` 의 몸통입니다. RenderPassKindInfo.h 끝에서만 포함한다.
  * @details 표가 헤더에 있어 종류 분류(`RenderPassKindInfo::isViewPass` · `RenderPassKindInfo::isRepeatableViewPass`)와 표 조회가 컴파일 때 답한다 — `findUniquePass<kType>` 의 static_assert 가 그것을 본다.
  *          줄은 빌더 식 하나씩이다(`Row`). 종류마다 한 줄인지(`hasEveryKindOnce`)와 줄 사이 규칙(`isTableConsistent`)은 RenderPassKindInfo.cpp 의 static_assert 가 한 번 본다.
  */
@@ -869,4 +869,12 @@ namespace sw
 
     /** @brief 패스 종류 표입니다(항목 번호 = `RenderPassKind` 값). `RenderPassKindInfo::find` 로 읽는다. */
     inline constexpr RenderPassKindTable::InfoTable kRenderPassKindTable = RenderPassKindTable::makeTable();
+
+    constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
+    {
+        const uint32 index = static_cast<uint32>( type );
+        if ( index >= kRenderPassKindCount )
+            RenderPassKindInfo::reportOutOfRange( index );
+        return kRenderPassKindTable._arrRow[index];
+    }
 } // namespace sw

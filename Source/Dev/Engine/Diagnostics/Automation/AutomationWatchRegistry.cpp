@@ -176,7 +176,7 @@ namespace sw
 
     expected<GameObject*> AutomationTarget::findInActiveScene( string_view target )
     {
-        return find( engine::findActiveObjectManager(), target );
+        return find( engine::ActiveSceneUtil::findActiveObjectManager(), target );
     }
 
     AutomationTargetLookup AutomationTarget::classifyLookupError( const Error& error )

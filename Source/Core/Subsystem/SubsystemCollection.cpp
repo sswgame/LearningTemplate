@@ -103,7 +103,7 @@ namespace sw
           { return owned._pSubsystem == &subsystem; } ); };
         const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
         if ( &dependent == &dependency || bBothOwned == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         _listAddedDependency.push_back( AddedDependency{ &dependent, &dependency } );
         _bSorted = SW_FALSE;
     }

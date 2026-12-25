@@ -89,7 +89,7 @@ namespace sw
         /**
          * @brief 지금 상자 · 칸 크기에 맞는 복셀 격자 캐시와 그것을 만들 때의 프리미티브 집합 세대 · 메시 변경 세대를 돌려줍니다. 없거나 상자 · 칸 크기가 바뀌었으면 nullptr 입니다.
          * @details 세대가 지금과 다르면 부르는 쪽이 그 사이 드나들거나 움직인 메시 칸만 다시 모으거나(`SceneVoxelizer::updateScene`) 다시 만들어 `setRealtimeVoxelScene` 로 넣는다.
-         *          수집 경로(`collectSceneLights`, 게임 스레드)에서만 부른다 — 캐시는 const 수집 길에서 채우므로 mutable 이다.
+         *          수집 경로(`GPULightBuffer::collectSceneLights`, 게임 스레드)에서만 부른다 — 캐시는 const 수집 길에서 채우므로 mutable 이다.
          */
         shared_ptr<const SceneVoxelizeInput> findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const;
         /** @brief `findRealtimeVoxelScene` 의 캐시를 채웁니다. 세대 둘은 만들 때의 프리미티브 집합 세대 · 메시 변경 세대(`PrimitiveRegistry::getMeshChangeGeneration`)입니다. */

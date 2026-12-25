@@ -112,7 +112,7 @@ namespace sw::editor
         return false;
     }
 
-    float3 mirrorTranslation( const float3& translation, CoordinateAxis axis )
+    float3 MirrorPoseUtil::mirrorTranslation( const float3& translation, CoordinateAxis axis )
     {
         float3 mirrored = translation;
         switch ( axis )
@@ -136,7 +136,7 @@ namespace sw::editor
         return mirrored;
     }
 
-    quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
+    quaternion MirrorPoseUtil::mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
     {
         switch ( axis )
         {

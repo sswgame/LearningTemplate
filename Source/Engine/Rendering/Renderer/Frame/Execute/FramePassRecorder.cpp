@@ -1416,7 +1416,7 @@ namespace sw
         // 칸 1 은 뒤 단계 간접 디스패치 인자다. 그래프는 이름마다 상태가 하나라 등록 접근을 목록과 같게 둔다(패스가 간접 인자로 옮겼다가 UAV 로 되돌린다).
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
-        table.registerAttachment( getAttachmentNames()._sceneDepth, view.findSceneDepth()._texture );
+        table.registerAttachment( AttachmentNames::getBuiltin()._sceneDepth, view.findSceneDepth()._texture );
     }
 
     bool FramePassRecorder::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
@@ -1450,7 +1450,7 @@ namespace sw
         if ( graphContext.isRegistered( ViewGraphResource::getOccludedOrders() ) == false || graphContext.getCommandList() == nullptr )
             return;
         IRHIPassCommandList&        cmd = *graphContext.getCommandList();
-        const RenderGraphDepthWrite sceneDepth{ getAttachmentNames()._sceneDepth };
+        const RenderGraphDepthWrite sceneDepth{ AttachmentNames::getBuiltin()._sceneDepth };
 
         // 1) 이번 프레임 깊이(앞 단계가 그린 것)로 HZB 를 다시 짓는다. 못 지으면 판정 없이(발자국 0) 돌아 적힌 차례를 모두 그린다 — 빠뜨리는 것보다 더 그리는 쪽이다.
         //    장면 깊이는 이 패스가 깊이 쓰기로 선언했다 — 복사 동안만 셰이더 읽기로 옮기고 끝나면 되돌려 그래프가 아는 상태(깊이 쓰기)와 맞춘다. 뒤 단계가 돌지 않는 프레임에는 전이가 없다.

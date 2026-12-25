@@ -146,7 +146,7 @@ namespace sw
         void removeStartValue( string_view name, string_view value );
         /**
          * @brief 지금 단계의 실행기가 끝났을 때 부릅니다 — 그 판정 값(`AutomationRunner::getRunResult`)을 체인 · 끝 줄 · 상태에 싣는다. 통과했고 다음 단계가 있으면 그것을 시작하고
-         *        `kEngineFrameRunning`, 아니면 체인의 종료 코드(`getAutomationExitCode`)입니다.
+         *        `kEngineFrameRunning`, 아니면 체인의 종료 코드(`AutomationExitCodeUtil::getExitCode`)입니다.
          */
         [[nodiscard]] EngineFrameExit onStageEnded( uint32 completedScreenshotCount );
         /** @brief 녹화를 시작할 프레임인지 보고(활성 씬이 플레이 중이고 시작 차단이 없다) 시작합니다. */

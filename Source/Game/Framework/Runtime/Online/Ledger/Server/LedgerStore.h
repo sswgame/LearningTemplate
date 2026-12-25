@@ -271,7 +271,7 @@ namespace sw
         {
             using ServiceResult = OnlineServiceResult<TResult>;
             // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-            static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, ServiceResult>( {
+            static constexpr auto kArrResult = EnumArray<LedgerResult, ServiceResult>::makeKeyed( {
                 {               LedgerResult::Ok,                                            TResult::Ok},
                 // Ok
                 {LedgerResult::InsufficientFunds, ServiceResult::fail( OnlineError::kInsufficientFunds )},

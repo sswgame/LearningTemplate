@@ -30,7 +30,7 @@ namespace sw
         [[nodiscard]] static AssetReadOrigin makePackEntry( const DiskPath& packFilePath, string_view entryPath )
         {
             if ( packFilePath.empty() || entryPath.empty() )
-                internal::reportContractViolation( "AssetReadOrigin::makePackEntry needs a pack file and an entry path" );
+                internal::LowLevelReportUtil::reportContractViolation( "AssetReadOrigin::makePackEntry needs a pack file and an entry path" );
             return AssetReadOrigin{ packFilePath, string( entryPath ) };
         }
 

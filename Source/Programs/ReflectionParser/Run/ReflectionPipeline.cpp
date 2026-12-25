@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -31,7 +31,6 @@
 #include "sw/config/ConfigConstants.h"
 
 #include <clang-c/Index.h>
-#include <cstdio>
 
 namespace sw
 {
@@ -512,8 +511,7 @@ namespace sw
                         out.appendFormat( "  %# = %#\n", enumerator._name, enumerator._value );
                     }
                 }
-                (void)std::fwrite( out.c_str(), 1, out.size(), stdout );
-                (void)std::fflush( stdout );
+                (void)Process::writeStandardOutput( out.view() ); // 진단용 덤프 — 산출물이 아니다
             }
         };
     } // namespace
@@ -902,7 +900,7 @@ namespace sw
                 if ( prop._bAssetPath == SW_FALSE )
                     continue;
                 // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다. 그 이름과 별칭도 낸다.
-                const string        attribute = prop._externalKey.empty() ? constant::reflection::makePropertyAttributeName( prop._name ) : prop._name;
+                const string        attribute = prop._externalKey.empty() ? ReflectionNameUtil::makePropertyAttributeName( prop._name ) : prop._name;
                 vector<string_view> listFieldName{ prop._name };
                 if ( attribute != prop._name )
                     listFieldName.push_back( attribute );

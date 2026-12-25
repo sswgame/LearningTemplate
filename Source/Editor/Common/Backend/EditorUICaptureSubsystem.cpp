@@ -209,8 +209,8 @@ namespace sw::editor
                 write._pStartupCapture = EditorUICaptureSubsystemInternal::findStartupCaptureSubsystem( "cannot report its end" );
             // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
             TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
-            lastWrite             = submitEditorBackgroundJobAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
-                                                                    MakeTaskArgs( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ), lastWrite );
+            lastWrite             = EditorBackgroundJobSubsystem::submitAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
+                                                                               TaskArgs::make( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ), lastWrite );
         }
     }
 

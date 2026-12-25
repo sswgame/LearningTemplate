@@ -34,7 +34,7 @@ namespace sw
             /** @brief 디렉터 전장 유닛의 지금 레벨 · 경험치와 최근 성장 기록을 씁니다. 디렉터가 없으면 그 줄 하나입니다. */
             static void writeGrowth( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const   pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const   pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const SRPGCursorComponent* const pCursor  = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<SRPGCursorComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 if ( pCursor == nullptr )
                 {

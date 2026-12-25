@@ -255,7 +255,7 @@ namespace sw::editor
             const GameObject* pInstance = PrefabCache::spawnInScene( *pManager, assetID, SpawnLifetime::Persistent );
             return pInstance != nullptr ? pInstance->getHandle() : GameObjectHandle{};
         }
-        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        GameObject*    pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return GameObjectHandle{};
@@ -268,7 +268,7 @@ namespace sw::editor
 
     void EditorRenderedThumbnailCache::stepJob()
     {
-        const GameObject* pSubject = findObjectInScene( _viewport.getScene(), _job->_subject );
+        const GameObject* pSubject = EditorSceneUtil::findObjectInScene( _viewport.getScene(), _job->_subject );
         if ( pSubject == nullptr )
         {
             finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌다
@@ -350,7 +350,7 @@ namespace sw::editor
             pEntry->_drawnDigest = _job->_drawnDigest;
         }
         GameObjectManager* pManager = Scene::findObjectManager( _viewport.getScene() );
-        GameObject*        pSubject = findObjectInScene( _viewport.getScene(), _job->_subject );
+        GameObject*        pSubject = EditorSceneUtil::findObjectInScene( _viewport.getScene(), _job->_subject );
         if ( pManager != nullptr && pSubject != nullptr )
             EditorObjectRemoval::remove( *pManager, pSubject );
         _job = nullopt;

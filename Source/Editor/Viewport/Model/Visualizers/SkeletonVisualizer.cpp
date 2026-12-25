@@ -102,7 +102,7 @@ namespace sw::editor
             /** @brief "선택만" 일 때의 모으기 — 고른 오브젝트만 푼다. 씬 전체를 돌며 선택인지 묻지 않는다(기본값이 "선택만" 이라 오브젝트 수만큼 프레임마다 훑었다). */
             static void gatherSelected( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
             {
-                for ( const GameObjectHandle handle : editor::getMainSceneSelection().getSelectedHandles() )
+                for ( const GameObjectHandle handle : editor::EditorFocusUtil::getMainSceneSelection().getSelectedHandles() )
                 {
                     const GameObject* pObject = EditorSelectionSubsystem::resolveIn( args._pObjectManager, handle );
                     if ( pObject == nullptr )

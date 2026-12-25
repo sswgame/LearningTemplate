@@ -3,28 +3,37 @@
 #include "Core/Concurrency/SpinLock.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/mutex.h" // `ScopedLeafLockExemption` · `SW_LOW_LEVEL_FATAL`
+#include "Core/Concurrency/mutex.h"  // `ScopedLeafLockExemption`
+#include "Core/Concurrency/thread.h" // `ThreadUtil::pauseCPU`
 
 namespace sw
 {
 #if defined( SW_DO_CHECKS )
     namespace
     {
-        /** @brief `SpinLock` 이 주인 스레드를 적는 값입니다(`internal::getSpinLockOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
+        /** @brief `SpinLock` 이 주인 스레드를 적는 값입니다(`SpinLock::getOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
         thread_local uint8 t_spinLockOwnerToken{ 0 };
     } // namespace
+
+    const void* SpinLock::getOwnerToken() noexcept
+    {
+        return &t_spinLockOwnerToken;
+    }
 #endif
 
     void SpinLock::lockSlow()
     {
 #if defined( SW_DO_CHECKS )
         // 쥔 스레드의 재잠금은 늘 이 경로로 온다(잠겨 있으니 빠른 경로의 교환이 진다).
-        if ( _pOwnerToken.load( std::memory_order_relaxed ) == internal::getSpinLockOwnerToken() )
-            internal::reportSpinLockReentry( this );
+        if ( _pOwnerToken.load( std::memory_order_relaxed ) == getOwnerToken() )
+        {
+            const ScopedLeafLockExemption exemption;
+            SW_LOW_LEVEL_FATAL( "SpinLock %p is locked again by the thread that holds it - SpinLock is not recursive, so this thread would wait for itself forever", static_cast<const void*>( this ) );
+        }
 #endif
         for ( uint32 spin = 0; spin < kSpinLimit; ++spin )
         {
-            sw::cpuPause();
+            ThreadUtil::pauseCPU();
             uint32 expected = kStateFree;
             if ( _state.load( std::memory_order_relaxed ) == kStateFree &&
                  _state.compare_exchange_weak( expected, kStateLocked, std::memory_order_acquire, std::memory_order_relaxed ) )
@@ -48,19 +57,3 @@ namespace sw
         Futex::wakeOne( _state );
     }
 } // namespace sw
-
-namespace sw::internal
-{
-#if defined( SW_DO_CHECKS )
-    const void* getSpinLockOwnerToken() noexcept
-    {
-        return &t_spinLockOwnerToken;
-    }
-
-    void reportSpinLockReentry( const void* pLock ) noexcept
-    {
-        const ScopedLeafLockExemption exemption;
-        SW_LOW_LEVEL_FATAL( "SpinLock %p is locked again by the thread that holds it - SpinLock is not recursive, so this thread would wait for itself forever", pLock );
-    }
-#endif
-} // namespace sw::internal

@@ -18,12 +18,16 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
-#include "Core/Concurrency/atomic.h"
 
 #include <functional>
 #include <thread>
+
+#if defined( SW_X64 ) && defined( SW_PLATFORM_WINDOWS )
+    #include <emmintrin.h> // `ThreadUtil::pauseCPU` 의 _mm_pause
+#endif
 
 namespace sw
 {
@@ -207,6 +211,36 @@ namespace sw
         static void yield() { std::this_thread::yield(); }
         /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다. */
         static thread::id getCurrentThreadID() noexcept { return std::this_thread::get_id(); }
+        /**
+         * @brief 스핀 대기 중에 CPU 에 "기다리는 중" 이라고 알려 줍니다(Pause/Yield).
+         * @details
+         * - x64: `PAUSE`(`_mm_pause`). 스핀 루프가 파이프라인을 헛돌리는 것을 줄여 전력을 아끼고, 루프를 빠져나올 때
+         *   생기는 메모리 순서 위반 페널티를 없앱니다. 같은 코어의 다른 하이퍼스레드에 자원을 양보하는 효과도 있습니다.
+         * - arm64: `yield`. 같은 코어를 나눠 쓰는 다른 스레드에 양보하라는 힌트입니다.
+         * - wasm: 스핀 힌트 명령이 없어 아무 일도 하지 않습니다(브라우저 메인 스레드는 스핀하지 않고, 워커 스핀은 짧다).
+         */
+        static SW_INLINE void pauseCPU() noexcept
+        {
+#if defined( SW_X64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            _mm_pause(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            __builtin_ia32_pause(); // Clang/GCC 내장 함수
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif defined( SW_ARM64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            __yield(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            asm volatile( "yield" ::: "memory" );
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif !defined( SW_WASM32 )
+    #error "Unsupported architecture"
+#endif
+        }
         /**
          * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
          */

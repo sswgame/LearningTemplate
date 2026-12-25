@@ -63,7 +63,7 @@ namespace sw::editor
 
     SkeletalAnimatorComponent* AnimationClipPreviewViewModel::findAnimator( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
     }
 

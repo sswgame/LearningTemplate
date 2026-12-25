@@ -126,7 +126,7 @@ function(sw_get_source_tree_files_internal OUT_FILES DIRECTORY RECURSE)
 endfunction()
 
 # 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부다.
-# 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/DevSourcePath.h 의 `isTestSourcePath` 이고 셋이 같은 자리를 본다.
+# 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/SourcePathUtil.h 의 `SourcePathUtil::isTestSourcePath` 이고 셋이 같은 자리를 본다.
 sw_escape_regex(repository_regex "${CMAKE_SOURCE_DIR}")
 set(SW_TEST_SOURCE_REGEX "^${repository_regex}/Test/")
 unset(repository_regex)

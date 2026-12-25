@@ -40,7 +40,7 @@ namespace sw
             uint32      _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
         };
 
-        constexpr auto kArrRoleRow = makeKeyedEnumTable<AccessibleRole, ATSPIRoleRow>( {
+        constexpr auto kArrRoleRow = EnumArray<AccessibleRole, ATSPIRoleRow>::makeKeyed( {
             {       AccessibleRole::None,                            { 0, "invalid", 0 }}, // ATSPI_ROLE_INVALID
             {      AccessibleRole::Group,                             { 39, "panel", 0 }}, // PANEL
             {       AccessibleRole::Text,                             { 29, "label", 0 }}, // LABEL

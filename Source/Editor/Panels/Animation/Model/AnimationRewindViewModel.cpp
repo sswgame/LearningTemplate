@@ -32,14 +32,14 @@ namespace sw::editor
             /** @brief 활성 씬의 되감기 기록기입니다. 활성 씬이 없으면 nullptr 입니다. 기록기는 애니메이션 시스템의 프레임 관찰자다(개발 구성은 늘 등록한다 — 에디터는 개발 구성에만 있다). */
             [[nodiscard]] static AnimationRewindRecorder* findActiveRewind()
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 return pManager != nullptr ? AnimationRewindRecorder::find( pManager->getSubsystem<AnimationSubsystem>() ) : nullptr;
             }
 
             /** @brief 고른 오브젝트의 스켈레탈 유닛 트랙입니다(없으면 nullptr). */
             static const AnimationRewindTrack* findSelectedTrack( const AnimationRewindRecorder& rewind )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return nullptr;
                 const uint64                 objectID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
@@ -119,7 +119,7 @@ namespace sw::editor
         outState._trackLabel.clear();
         outState._frameState.reset();
 
-        if ( editor::getActiveObjectManager() == nullptr )
+        if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
             return;
         const AnimationRewindRecorder* pRewind = Internal::findActiveRewind();
         SW_ASSERT( pRewind != nullptr ); // 개발 구성은 기록기를 늘 등록한다
@@ -194,7 +194,7 @@ namespace sw::editor
         const float64               viewTime  = Internal::getViewTime( *pRewind );
         const AnimationRewindTrack* pSelected = Internal::findSelectedTrack( *pRewind );
         DebugDrawQueueSubsystem&    queue     = editor::getSubsystem<DebugDrawQueueSubsystem>();
-        const WorldOrigin&          origin    = editor::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
+        const WorldOrigin&          origin    = editor::EditorSceneUtil::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
         for ( const AnimationRewindTrack& track : pRewind->getTracks() )
         {
             const bool bSelected = &track == pSelected;

@@ -75,7 +75,7 @@ namespace sw::editor
 
             static bool canKeepChanges()
             {
-                return isSessionRunning() && editor::getMainSceneSelection().getSelectedObjectCount() > 0;
+                return isSessionRunning() && editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() > 0;
             }
 
             // 씬은 Stop 이 남긴 상태를 적용할 때 바뀐다(`applyKeptStates` 도 거래를 받는다). 이 호출은 상태를 모으라고 보낼 뿐이지만 같은 형식을 따른다.
@@ -161,7 +161,7 @@ namespace sw::editor
 
     bool EditorPlayCommands::launchStandalone()
     {
-        const Scene* pScene         = editor::getActiveScene();
+        const Scene* pScene         = editor::EditorSceneUtil::getActiveScene();
         const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
         if ( bSceneNotSaved )
         {

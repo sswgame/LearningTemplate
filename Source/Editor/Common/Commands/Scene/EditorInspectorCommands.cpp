@@ -58,7 +58,7 @@ namespace sw::editor
             /** @brief 적용한 인스턴스 @p objectID 의 프리팹 판을 @p sourceHash 로 둡니다("Write Prefab" 의 인스턴스 쪽 단계). 그사이 없어졌으면 할 일이 없습니다. */
             static void restorePrefabSourceHash( SceneKey sceneKey, uint64 objectID, uint64 sourceHash )
             {
-                GameObject* const pApplied = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
+                GameObject* const pApplied = editor::EditorSceneUtil::findObjectInScene( editor::EditorSceneUtil::findSceneByKey( sceneKey ), objectID );
                 if ( pApplied != nullptr )
                     EditorWorkspaceSubsystem::setPrefabSourceHash( *pApplied, sourceHash );
             }
@@ -369,7 +369,7 @@ namespace sw::editor
     {
         // 참조 검사에 필요한 것을 얻지 못하면 검사를 건너뛰고 옮기지 않는다 — 거절 사유와 오류 로그로 멈춘다.
         GameObjectManager* pManager = pRoot != nullptr ? pRoot->getMutableManager() : nullptr;
-        const Scene*       pScene   = pManager != nullptr ? editor::findSceneOf( pManager ) : nullptr;
+        const Scene*       pScene   = pManager != nullptr ? editor::EditorSceneUtil::findSceneOf( pManager ) : nullptr;
         if ( pManager == nullptr || pScene == nullptr )
         {
             AttachResult rejected;

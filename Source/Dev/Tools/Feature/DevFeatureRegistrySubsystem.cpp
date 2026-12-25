@@ -61,7 +61,7 @@ namespace sw
         { return registration._pName; };
         const auto hasAttach = []( const DevFeatureRegistration& registration )
         { return registration._pAttach != nullptr; };
-        if ( validateRegistration( pRegistration, "Dev feature", getName, hasAttach ) == false )
+        if ( RegistrationUtil::validate( pRegistration, "Dev feature", getName, hasAttach ) == false )
             return {};
         Subscription subscription;
         {

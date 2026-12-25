@@ -31,7 +31,7 @@ namespace sw::editor
     {
         outState._listRow.clear();
         outState._content   = DataLayersContent::NoActiveScene;
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         const uint64 sceneGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
@@ -70,7 +70,7 @@ namespace sw::editor
 
     void DataLayersViewModel::setLayerShown( const string& name, const bool bShown )
     {
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
@@ -91,7 +91,7 @@ namespace sw::editor
             return; // 이미 감췄다 — 오브젝트를 다시 모을 까닭이 없다
         vector<uint64> listObjectID;
         pScene->collectObjectsOnDataLayer( name, listObjectID );
-        editor::collectObjectsByID( manager, listObjectID, listObject );
+        editor::EditorSceneUtil::collectObjectsByID( manager, listObjectID, listObject );
         hideLayerObjects( name, listObject );
     }
 
@@ -157,7 +157,7 @@ namespace sw::editor
 
     void DataLayersViewModel::setLayerInitiallyActive( const string& name, const bool bInitiallyActive )
     {
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr )
             return;
         SceneSettings sceneSettings = pScene->getSceneSettings();

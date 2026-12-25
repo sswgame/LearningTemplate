@@ -362,7 +362,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::tryParseBindlessIndexField)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 칸은 그 선언의 열거자(역할 · 구조 버퍼)를 든다
+ * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::BindlessIndexField::tryParse)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 칸은 그 선언의 열거자(역할 · 구조 버퍼)를 든다
  * @details 이름이 Index 로 끝나도 선언에 없으면 대상이 아니다(`g_FooIndex` · `g_Index` · `g_WideIndex`). 변이: 접미사로 가르면 그 셋이 키를 받아 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )

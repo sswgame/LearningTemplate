@@ -281,7 +281,7 @@ namespace sw
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                ioRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {

@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 
@@ -99,7 +99,7 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     };
 
     NotifyLatch               latch;
-    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 sw_delete 로 지운다
+    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 Memory::destroy 로 지운다
     test::ScopedAssertCapture assertCapture;
     thread               destroyThread( ThreadTestAccess::getKey(), "TestWorker", [&latch, pResource]()
     {
@@ -107,7 +107,7 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
         {
             ThreadUtil::yield();
         }
-        sw_delete( pResource );
+        Memory::destroy( pResource );
         latch._stage.store( 2 );
     } );
     test::FakeRHIDevice       device;

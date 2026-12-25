@@ -12,6 +12,8 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+struct ImVec2;
+
 namespace sw::editor
 {
     /**
@@ -44,12 +46,7 @@ namespace sw::editor
         Appearing,  ///< 창이 나타날 때마다(`ImGuiCond_Appearing`)
         FirstUse    ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
     };
-} // namespace sw::editor
 
-struct ImVec2;
-
-namespace sw::editor
-{
     /**
      * @class EditorWidth
      * @brief 입력 칸 · 영역(`EditorSize` 의 가로)의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.

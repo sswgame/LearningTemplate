@@ -5,9 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/RetireList.h"
 #include "Core/Container/SlotHandle.h"
@@ -915,9 +915,9 @@ namespace sw
         deviceDesc._bGPUBasedValidation        = rhiConfig._bGPUBasedValidation;
         deviceDesc._bSynchronizationValidation = rhiConfig._bSynchronizationValidation;
         {
-            // 검증 층 · DRED · GPU 브레드크럼은 장치를 만들기 전에만 걸 수 있어 여기서 한 번 정한다(설정 기본값, 시작 인자가 이긴다 — `resolveRHIDiagnosticSwitches`).
+            // 검증 층 · DRED · GPU 브레드크럼은 장치를 만들기 전에만 걸 수 있어 여기서 한 번 정한다(설정 기본값, 시작 인자가 이긴다 — `RHIDiagnosticSwitches::resolve`).
             const CommandLine*                    pCommandLine = engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<CommandLine>() : nullptr;
-            const expected<RHIDiagnosticSwitches> switches     = resolveRHIDiagnosticSwitches( rhiConfig, pCommandLine, kCurrentRHIDiagnosticBuild );
+            const expected<RHIDiagnosticSwitches> switches     = RHIDiagnosticSwitches::resolve( rhiConfig, pCommandLine, kCurrentRHIDiagnosticBuild );
             if ( switches.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "RHI.DiagnosticSwitchNotSet", "%# - add it to Config/Engine/EngineConfig.json", switches.error() );

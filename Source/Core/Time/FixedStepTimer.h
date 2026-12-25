@@ -16,15 +16,6 @@
 
 namespace sw
 {
-    namespace internal
-    {
-        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
-        [[noreturn]] inline void reportInvalidPolicy( float32 step, float32 maxFrameTime ) noexcept
-        {
-            SW_LOW_LEVEL_FATAL( "FixedStepTimer needs a positive step and frame limit (step %f, frame limit %f)", static_cast<float64>( step ), static_cast<float64>( maxFrameTime ) );
-        }
-    } // namespace internal
-
     /**
      * @class FixedStepRange
      * @brief 이번 프레임에 낼 스텝들입니다(`FixedStepTimer::consume`). 범위 `for` 가 스텝마다 길이를 주고, 수만 쓰면 `getCount()` 입니다.
@@ -141,10 +132,16 @@ namespace sw
         }
 
     private:
+        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
+        [[noreturn]] static void reportInvalidPolicy( float32 step, float32 maxFrameTime ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "FixedStepTimer needs a positive step and frame limit (step %f, frame limit %f)", static_cast<float64>( step ), static_cast<float64>( maxFrameTime ) );
+        }
+
         static constexpr void requireValidPolicy( float32 step, float32 maxFrameTime )
         {
             if ( ( step > 0.0f && maxFrameTime > 0.0f ) == false )
-                internal::reportInvalidPolicy( step, maxFrameTime );
+                FixedStepTimer::reportInvalidPolicy( step, maxFrameTime );
         }
 
         constexpr FixedStepRange accumulate( float32 deltaTime, float32 timeScale, int32 maxStepCount )

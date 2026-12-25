@@ -1,11 +1,11 @@
 """
 Scripts/common/namespace_blocks.py
 
-한 파일에 같은 이름(`sw` · `sw::…`)의 최상위 `namespace` 블록이 여럿이면 이어진 두 블록을 하나로 합친다(`docs/agents/CppStyle.md` — 파일마다 `namespace sw` 블록 하나).
-도구 `merge-namespaces` 와 린트 `cpp-style` 이 함께 쓴다 — 린트는 도구가 합칠 수 있는 틈만 센다.
+한 파일에 같은 이름(`sw` · `sw::…`)의 `namespace` 블록이 여럿이면 그 틈을 모두 찾고, 이어진 최상위 블록 둘을 하나로 합친다(`docs/agents/CppStyle.md` — 파일마다 `namespace sw` 블록 하나).
+린트 `cpp-style` 은 틈을 모두 짚고, 도구 `merge-namespaces` 는 그 가운데 순서를 바꾸지 않아도 되는 틈(`Gap.reason` 이 빈 글)만 합친다. 나머지는 사람이 순서를 바꿔 합친다.
 
-합치는 조건은 뜻이 그대로일 때뿐이다. 두 블록 사이(틈)에 주석 · 빈 줄 · include 가 아닌 전처리 줄(안에서 짝이 맞는 `#if … #endif`)만 있어야 한다.
-코드가 있으면 이름공간 안으로 옮기면 뜻이 바뀌고 밖에 두려면 순서를 바꿔야 해서 그대로 둔다.
+도구가 합치는 조건은 뜻이 그대로일 때뿐이다. 두 블록 사이(틈)에 주석 · 빈 줄 · include 가 아닌 전처리 줄(안에서 짝이 맞는 `#if … #endif`)만 있어야 한다.
+코드가 있으면 이름공간 안으로 옮기면 뜻이 바뀌고 밖에 두려면 순서를 바꿔야 해서 도구는 손대지 않는다.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_TOKEN, blank_preprocessor, get_line_of, match_brace, strip_comments_and_strings
 
-NAMESPACE_OPEN = re.compile(r"\bnamespace\s+(sw(?:\s*::\s*\w+)*)\s*\{")
+NAMESPACE_OPEN = re.compile(r"\bnamespace\s+(\w+(?:\s*::\s*\w+)*)\s*\{")
 DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(\w+)", re.M)
 CODE_TOKEN = re.compile(r"\w+|[^\w\s]")
 #: 닫는 줄의 꼬리 가운데 합치면서 지워도 되는 것 — 빈 글과 `// namespace …`.
@@ -29,17 +29,17 @@ class Block:
     start: int   # `namespace` 의 자리
     open: int    # `{`
     close: int   # `}`
-
+    depth: int = 0   # 감싼 이름 블록 수
 
 @dataclass(frozen=True)
 class Gap:
     first: Block
     second: Block
-    reason: str   # 빈 글이면 합칠 수 있다
+    reason: str   # 빈 글이면 도구가 합칠 수 있다
 
 
 def _find_blocks(code: str) -> list[Block] | None:
-    """최상위 `sw` 블록 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글. 전처리 갈래마다 괄호를 따로 열어 짝이 맞지 않으면 None."""
+    """`sw` 블록(안쪽 이름 블록 포함, 이름은 전체 경로) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글. 전처리 갈래마다 괄호를 따로 열어 짝이 맞지 않으면 None."""
     depth = 0
     for char in code:
         depth += 1 if char == "{" else -1 if char == "}" else 0
@@ -48,13 +48,22 @@ def _find_blocks(code: str) -> list[Block] | None:
     if depth != 0:
         return None
     list_block: list[Block] = []
+    list_outer: list[Block] = []   # 이 자리를 감싼 이름 블록
     scanned = 0
     for match in NAMESPACE_OPEN.finditer(code):
         depth += code.count("{", scanned, match.start()) - code.count("}", scanned, match.start())
         scanned = match.start()
-        if depth == 0:
-            open_index = match.end() - 1
-            list_block.append(Block(re.sub(r"\s", "", match.group(1)), match.start(), open_index, match_brace(code, open_index)))
+        while list_outer and list_outer[-1].close < match.start():
+            list_outer.pop()
+        name = re.sub(r"\s", "", match.group(1))
+        # 익명 이름공간 · extern "C" 안은 보지 않는다(.cpp 의 익명 이름공간은 린트 규칙 3 의 몫)
+        if depth != len(list_outer) or not (list_outer or name.split("::")[0] == "sw"):
+            continue
+        open_index = match.end() - 1
+        full_name = f"{list_outer[-1].name}::{name}" if list_outer else name
+        block = Block(full_name, match.start(), open_index, match_brace(code, open_index), depth)
+        list_block.append(block)
+        list_outer.append(block)
     return list_block
 
 
@@ -74,6 +83,8 @@ def _is_balanced_conditional(directives: list[str]) -> bool:
 
 def _describe_gap(text: str, code_with_macros: str, code: str, first: Block, second: Block) -> str:
     """틈을 합칠 수 없는 까닭(합칠 수 있으면 빈 글)."""
+    if first.depth or second.depth:
+        return "안쪽 블록"
     span = slice(first.close + 1, second.start)
     directives = DIRECTIVE.findall(code_with_macros[span])
     if "include" in directives:

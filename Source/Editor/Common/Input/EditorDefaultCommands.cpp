@@ -161,14 +161,14 @@ namespace sw::editor
             /** @brief 전역 명령이 고칠 오브젝트 — 겨누는 창의 선택의 주 오브젝트입니다(언리얼은 포커스된 툴킷의 명령 목록이 받는다). */
             static GameObject* getPrimaryObject()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
             }
 
             /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 워크스페이스의 것이라 메인 씬의 선택에서 찾는다. */
             static Component* findSelectedComponent()
             {
-                GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pObject == nullptr )
                     return nullptr;
                 const uint64 componentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
@@ -316,7 +316,7 @@ namespace sw::editor
             /** @brief 선택한 오브젝트를 스폰한 프리팹의 경로입니다. 프리팹 인스턴스가 아니면 비어 있습니다. 놓인 프리팹 테이블은 메인 씬의 것이라 메인 선택을 본다. */
             static string findSelectedPrefabPath( GameObject*& pOutObject )
             {
-                pOutObject = editor::getMainSceneSelection().getPrimaryObject();
+                pOutObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObject == nullptr )
                     return {};
                 return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
@@ -370,7 +370,7 @@ namespace sw::editor
             /** @brief 전역 명령(정렬 · 분배 · 바닥에 붙이기)의 활성 조건 — 명령이 고칠 겨누는 창의 선택 수입니다. */
             static size_t getSelectedObjectCount()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getSelectedObjectCount() : 0;
             }
 
@@ -387,7 +387,7 @@ namespace sw::editor
             static bool hasPrefabInstanceSelected()
             {
                 // 프레임마다 도는 활성 조건이라 경로를 `string` 으로 복사하지 않는다(`findSelectedPrefabPath` 는 동작 쪽)
-                const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 return editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
             }
         };

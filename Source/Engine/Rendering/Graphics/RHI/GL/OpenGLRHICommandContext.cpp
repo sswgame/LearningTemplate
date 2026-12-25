@@ -37,7 +37,7 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRHICommandContextInternal
         {
-            static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
+            static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, GLenum>::makeKeyed( {
                 {               BlendFactor::Zero,                GL_ZERO},
                 {                BlendFactor::One,                 GL_ONE},
                 {           BlendFactor::SrcColor,           GL_SRC_COLOR},
@@ -50,14 +50,14 @@ namespace sw
                 {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
                 {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
             } );
-            static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
+            static constexpr auto kArrBlendOp     = EnumArray<BlendOp, GLenum>::makeKeyed( {
                 {            BlendOp::Add,              GL_FUNC_ADD},
                 {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
                 {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
                 {            BlendOp::Min,                   GL_MIN},
                 {            BlendOp::Max,                   GL_MAX},
             } );
-            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareOp, GLenum>( {
+            static constexpr auto kArrCompare     = EnumArray<CompareOp, GLenum>::makeKeyed( {
                 {       CompareOp::Never,    GL_NEVER},
                 {        CompareOp::Less,     GL_LESS},
                 {       CompareOp::Equal,    GL_EQUAL},
@@ -67,7 +67,7 @@ namespace sw
                 {CompareOp::GreaterEqual,   GL_GEQUAL},
                 {      CompareOp::Always,   GL_ALWAYS},
             } );
-            static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
+            static constexpr auto kArrStencilOp   = EnumArray<StencilOp, GLenum>::makeKeyed( {
                 {          StencilOp::Keep,      GL_KEEP},
                 {          StencilOp::Zero,      GL_ZERO},
                 {       StencilOp::Replace,   GL_REPLACE},
@@ -163,7 +163,7 @@ namespace sw
         constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
 
         /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
-        constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
+        constexpr auto kArrBufferStateBarrier = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
             {          RHIBufferState::Common,                                                                  0},
             {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
             { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
@@ -184,7 +184,7 @@ namespace sw
             uint8     _bInteger;
         };
 
-        constexpr auto kArrGlVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, GLVertexFormatRow>( {
+        constexpr auto kArrGlVertexFormat = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
@@ -193,7 +193,7 @@ namespace sw
             {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
         } );
 
-        constexpr auto kArrGlPrimitive = makeKeyedEnumTable<RHIPrimitiveTopology, GLenum>( {
+        constexpr auto kArrGlPrimitive = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
             {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
             {    RHIPrimitiveTopology::LineList,     GL_LINES},
             {   RHIPrimitiveTopology::PointList,    GL_POINTS},
@@ -627,12 +627,12 @@ namespace sw
         }
         if ( _pDevice->_meshVao == 0 )
             return false;
-        // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — constant::render::getMeshVertexAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
+        // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — MeshVertexTable::getAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
         // VAO 상태는 드로우 사이에 남으므로 PSO 가 읽지 않는 슬롯의 속성은 꺼 둔다 — 켜 둔 채 버퍼가 없으면 코어 프로파일에서 드로우가 거부된다.
         // 사본(_meshVaoAttribShadow)과 같은 칸은 건너뛴다 — 언리얼 OpenGLDrv 의 속성 사본과 같다(R-16, 예전에는 드로우마다 여섯 칸을 모두 다시 걸었다).
         bindVertexArray( _pDevice->_meshVao );
         OpenGLVertexAttribShadow&       shadow          = _pDevice->_meshVaoAttribShadow;
-        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( input._format );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( input._format );
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             const RHIVertexAttribute& attribute = pAttributeTable[attributeIndex];

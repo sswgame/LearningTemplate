@@ -454,7 +454,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.StateCapture.components" );
         _listCapturedState.clear();
         _capturedBytes.clear();
-        GameObjectManager* pManager = game::findActiveObjectManager();
+        GameObjectManager* pManager = game::ActiveSceneUtil::findActiveObjectManager();
         if ( pManager == nullptr )
             return true;
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
@@ -588,7 +588,7 @@ namespace sw
         if ( bytesScene.empty() == false )
         {
             SW_PROFILE_SCOPE( "GT.StateCapture.scenePart" );
-            if ( ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::findActiveScene(), bytesScenePart ) == false )
+            if ( ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::ActiveSceneUtil::findActiveScene(), bytesScenePart ) == false )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartWriteFailed", "The scene part (file ids, streaming cells, data layers, sub-levels) could not be written - the snapshot is not made" );
                 return false;
@@ -629,7 +629,7 @@ namespace sw
             return rejected;
         }
 
-        GameObjectManager* const pLiveManager = game::findActiveObjectManager();
+        GameObjectManager* const pLiveManager = game::ActiveSceneUtil::findActiveObjectManager();
         if ( bytesScene.empty() == false )
         {
             if ( pLiveManager == nullptr )
@@ -688,7 +688,7 @@ namespace sw
             // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `restoreHeldContent` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
             // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
-            Scene* const pActiveScene = game::findActiveScene();
+            Scene* const pActiveScene = game::ActiveSceneUtil::findActiveScene();
             const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
             if ( bActiveScene )
                 pActiveScene->restoreWorldOrigin( scenePart._worldOrigin );
@@ -782,13 +782,13 @@ namespace sw
 
     string GameStateSnapshot::findActiveSceneID()
     {
-        const Scene* const pScene = game::findActiveScene();
+        const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         return pScene != nullptr ? pScene->getSourcePath() : string{};
     }
 
     GameStateSnapshot::GameObjectWrite GameStateSnapshot::serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
-        GameObjectManager* pObjectManager = game::findActiveObjectManager();
+        GameObjectManager* pObjectManager = game::ActiveSceneUtil::findActiveObjectManager();
         if ( pObjectManager == nullptr )
             return GameObjectWrite::NoScene;
 

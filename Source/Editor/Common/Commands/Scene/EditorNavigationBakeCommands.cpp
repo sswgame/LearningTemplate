@@ -80,7 +80,7 @@ namespace sw::editor
 
             static void runBake()
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 const uint32 bakedCount = bakeAll( *pManager );
@@ -108,7 +108,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetNavMeshCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 outValue                    = pManager != nullptr ? static_cast<float64>( countBakedMeshes( *pManager ) ) : 0.0;
                 return true;
             }

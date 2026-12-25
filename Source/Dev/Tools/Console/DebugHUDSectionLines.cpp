@@ -43,7 +43,7 @@ namespace sw
             return;
         vector<const AutomationWatchRegistration*> listWatch;
         AutomationWatchRegistry::collectSceneWatches( section._pWatchGroup, listWatch );
-        const AutomationWatchQuery query = AutomationWatchQuery::make( engine::findActiveObjectManager(), {}, {} );
+        const AutomationWatchQuery query = AutomationWatchQuery::make( engine::ActiveSceneUtil::findActiveObjectManager(), {}, {} );
         for ( const AutomationWatchRegistration* pWatch : listWatch )
         {
             AutomationWatchValue value;

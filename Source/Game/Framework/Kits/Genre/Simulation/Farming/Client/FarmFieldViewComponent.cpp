@@ -437,7 +437,7 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        static constexpr auto kSoilColorMember = makeKeyedEnumTable<FarmSoilState, SRGBColor FarmFieldViewComponent::*>( {
+        static constexpr auto kSoilColorMember = EnumArray<FarmSoilState, SRGBColor FarmFieldViewComponent::*>::makeKeyed( {
             {  FarmSoilState::Grass,   &FarmFieldViewComponent::_grassSoilColor},
             { FarmSoilState::Tilled,  &FarmFieldViewComponent::_tilledSoilColor},
             {FarmSoilState::Watered, &FarmFieldViewComponent::_wateredSoilColor},

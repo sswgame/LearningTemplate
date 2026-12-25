@@ -1,9 +1,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
@@ -484,15 +484,22 @@ namespace sw
 
     namespace engine
     {
-        /**
-         * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
-         * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
-         *          `SceneSubsystem` 를 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
-         */
-        SW_API GameObjectManager* findActiveObjectManager();
-        /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다. */
-        SW_API Scene* findActiveScene();
-        /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
-        SW_API GameObject* findActiveObject( const hashed_string& name );
+        /** @brief 지금 활성 씬과 그 오브젝트를 찾습니다(씬 서브시스템이 없으면 nullptr). */
+        struct SW_API ActiveSceneUtil
+        {
+            /**
+             * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
+             * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
+             *          `SceneSubsystem` 을 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
+             */
+            static GameObjectManager* findActiveObjectManager();
+
+            /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다. */
+            static Scene* findActiveScene();
+
+            /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
+            static GameObject* findActiveObject( const hashed_string& name );
+        };
+
     } // namespace engine
 } // namespace sw

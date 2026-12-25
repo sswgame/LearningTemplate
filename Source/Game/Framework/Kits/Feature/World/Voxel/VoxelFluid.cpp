@@ -14,7 +14,7 @@ namespace sw
     {
         struct VoxelFluidInternal
         {
-            static VoxelCoord getNeighbor( const VoxelCoord& coord, int32 faceIndex ) { return coord + getVoxelFaceOffset( static_cast<VoxelFace>( faceIndex ) ); }
+            static VoxelCoord getNeighbor( const VoxelCoord& coord, int32 faceIndex ) { return coord + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( faceIndex ) ); }
             /** @brief 옆 면(위 · 아래가 아닌 면)이면 true 입니다. */
             static bool isSideFace( int32 faceIndex ) { return static_cast<VoxelFace>( faceIndex ) != VoxelFace::PositiveY && static_cast<VoxelFace>( faceIndex ) != VoxelFace::NegativeY; }
 
@@ -142,7 +142,7 @@ namespace sw
             if ( bSupported == false )
                 return write( world, coord, kVoxelAirBlock, 0 );
         }
-        const VoxelCoord below = coord + getVoxelFaceOffset( VoxelFace::NegativeY );
+        const VoxelCoord below = coord + VoxelCoord::getFaceOffset( VoxelFace::NegativeY );
         if ( coord._y > 0 && world.getBlock( below ) == kVoxelAirBlock )
             return write( world, below, block, 1 );
         const uint8 reach          = bWater ? kWaterReach : kLavaReach;

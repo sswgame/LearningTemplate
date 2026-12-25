@@ -45,7 +45,7 @@ namespace sw
         if ( slotCount < 0 || maxWeight < 0.0f )
         {
             SW_LOG_ERROR_ID( "Inventory.NegativeLimit", "Inventory: refused %# slots and max weight %# - neither may be negative", slotCount, maxWeight );
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         }
         _listSlot.assign( static_cast<size_t>( slotCount ), InventorySlot{} );
     }

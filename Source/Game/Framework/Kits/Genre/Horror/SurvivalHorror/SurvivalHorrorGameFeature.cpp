@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( SurvivalHorror, &activateCatalogFeature<SurvivalHorrorCatalog> );
+    SW_GAME_FEATURE( SurvivalHorror, &GameFeatureScope::activateCatalogFeature<SurvivalHorrorCatalog> );
 } // namespace sw

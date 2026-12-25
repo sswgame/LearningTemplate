@@ -536,9 +536,6 @@ namespace sw
         [[nodiscard]] SW_GAME_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
     };
 
-    /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
-    SW_GAME_API float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
-
     /**
      * @class CameraPresetCatalog
      * @brief `<CameraPresetCatalog>` XML 의 프리셋과 블렌드 표입니다.
@@ -587,6 +584,9 @@ namespace sw
         hashed_string resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const;
         /** @brief @p id 가 어느 상황의 바꿀 프리셋(`to`)이면 true 입니다. 순환(`CameraDirectorComponent::activateNextPreset`)이 건너뜁니다 — 상황이 켜고 끄는 프리셋이다. */
         bool isContextPreset( const hashed_string& id ) const;
+
+        /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
+        static float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
 
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)

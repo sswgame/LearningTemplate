@@ -87,7 +87,7 @@ namespace sw::editor
             static const vector<EnumeratorInfo>& getNodeKinds()
             {
                 static const vector<EnumeratorInfo> s_listEmpty;
-                const EnumInfo* const               pInfo = findEnumInfo<BehaviorNodeKind>();
+                const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
                 return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
             }
         };

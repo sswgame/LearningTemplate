@@ -420,7 +420,7 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     command._method                         = AdminMethod::SetSanction::kID;
     command._request._sanctionKind          = ServiceSanctionKind::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
-    command._roleLimit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+    command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
         {ServiceSanctionKind::ChatMute,  AdminRole::Support},
         { ServiceSanctionKind::Suspend, AdminRole::Operator},
         {     ServiceSanctionKind::Ban, AdminRole::Operator},

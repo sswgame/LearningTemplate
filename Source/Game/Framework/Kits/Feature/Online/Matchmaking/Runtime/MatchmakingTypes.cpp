@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    bool isValidMatchModeID( string_view modeID )
+    bool MatchmakingLimit::isValidMatchModeID( string_view modeID )
     {
         return StringUtil::isTokenText( modeID, MatchmakingLimit::kMaxIDSize, "_" );
     }

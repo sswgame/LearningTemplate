@@ -401,7 +401,7 @@ namespace sw
         bake._skinMesh = AnimationCrowdInternal::createGeometryCopy( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         if ( bRunNow )
         {
             bake.run();

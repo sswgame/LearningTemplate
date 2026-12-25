@@ -59,7 +59,7 @@ namespace sw::editor
                         return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
-                    GameObjectManager* pManager = editor::getActiveObjectManager();
+                    GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     GameObject*        pObject  = ( pManager != nullptr ) ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
                     if ( context.expect( pObject != nullptr, "the probe object disappeared" ) )
                     {
@@ -120,7 +120,7 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
 
-                    GameObjectManager*     pManager = editor::getActiveObjectManager();
+                    GameObjectManager*     pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     GameObject*            pObject  = pManager != nullptr ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
                     const CameraComponent* pCamera  = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
                     if ( context.expect( pCamera != nullptr, "the probe camera disappeared" ) == false )

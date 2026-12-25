@@ -2,8 +2,8 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedRealtimeSection.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBackend.h"
 

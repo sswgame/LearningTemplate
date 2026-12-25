@@ -309,7 +309,7 @@ namespace sw::editor
 
     void EditorPanelCollectionSubsystem::updateFocusedCommandStack()
     {
-        // 패널 id 만 기억한다 — 닫힌 패널 · 사라진 스택은 읽는 순간의 목록에 없어 손으로 풀 것이 없다(`getFocusedCommandStack`).
+        // 패널 id 만 기억한다 — 닫힌 패널 · 사라진 스택은 읽는 순간의 목록에 없어 손으로 풀 것이 없다(`EditorFocusUtil::getFocusedCommandStack`).
         for ( const EditorPanelEntry& entry : _listPanel )
         {
             EditorPanel* const pPanel       = entry._pInstance.get();
@@ -317,7 +317,7 @@ namespace sw::editor
             if ( bFocusedOpen == false )
                 continue;
             if ( pPanel->shouldKeepFocusedCommandStack() == false )
-                setFocusedPanel( entry._id );
+                EditorFocusUtil::setFocusedPanel( entry._id );
             return;
         }
     }

@@ -7,8 +7,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -312,7 +312,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( Func&& func ) const
         {
-            forEachComponentOfType<TComponent>( findStaticType<TComponent>(), std::forward<Func>( func ) );
+            forEachComponentOfType<TComponent>( TypeCastUtil::findStaticType<TComponent>(), std::forward<Func>( func ) );
         }
 
         /**
@@ -419,7 +419,7 @@ namespace sw
             assertParallelTickRead();
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -435,7 +435,7 @@ namespace sw
         I* findInterfacePortOf() const
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -457,7 +457,7 @@ namespace sw
             if constexpr ( build::kVerboseProfileCounters )
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
-            const TypeInfo* pToType = findStaticType<T>();
+            const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -748,7 +748,7 @@ namespace sw
         T* pComp = sw_placement_new( storage._pMemory ) T( *this, std::forward<Args>( args )... );
         // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
         if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
-            ::sw::internal::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
+            ::sw::internal::LowLevelReportUtil::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
         attachCreatedComponent( pComp, pTypeInfo, storage._pPoolEntry, HasOnTickOverride_v<T>, T::kTickGroup, T::kTickInterval );
         if ( bFreezeLocalID )
             freezeAddedLocalID( pComp );

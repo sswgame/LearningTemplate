@@ -120,8 +120,8 @@ namespace sw
 
         /** @brief 프리셋을 대상에 맞춰 새 상태로 풉니다. 입력, 암, 프레이밍 상태가 없고 시간은 0 입니다. 순수 함수입니다. */
         [[nodiscard]] SW_GAME_API static CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target );
-    };
 
-    /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
-    SW_GAME_API float2 computeLookAngles( const float3& from, const float3& to );
+        /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
+        SW_GAME_API static float2 computeLookAngles( const float3& from, const float3& to );
+    };
 } // namespace sw

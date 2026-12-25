@@ -249,7 +249,7 @@ namespace sw
          * @param pShadowLight          그림자 맵의 방향광(`DirectionalLightComponent::findShadowCasting`). 없으면 주 시점은 그림자 없는 뷰(`makeUnshadowedView`)입니다.
          * @param pMainViewProj         주 시점 카메라의 뷰-투영. 없으면 고정 볼륨입니다.
          * @param renderConfig          렌더 정책(캐스케이드 분할 · 점광 · 스폿 깊이 바이어스 — `EngineConfig::_render`)
-         * @param listShadowLight       `collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
+         * @param listShadowLight       `GPULightBuffer::collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
          * @param inoutLocalAtlas       점광 · 스폿 아틀라스 할당기(부르는 쪽이 프레임 사이에 들고 있다 — 서 있는 빛의 칸을 지킨다)
          * @details 주 시점 그림자(`outFrame._mainView`)는 늘 유효합니다. 그림자 빛이 없을 때 키 라이트로 볼륨을 대신 만들지 않습니다.
          */

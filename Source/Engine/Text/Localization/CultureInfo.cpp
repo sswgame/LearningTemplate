@@ -33,7 +33,7 @@ namespace sw
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
 
-            static constexpr auto kArrCategoryName = makeKeyedEnumTable<PluralCategory, const utf8*>( {
+            static constexpr auto kArrCategoryName = EnumArray<PluralCategory, const utf8*>::makeKeyed( {
                 { PluralCategory::Zero,  "zero"},
                 {  PluralCategory::One,   "one"},
                 {  PluralCategory::Two,   "two"},
@@ -271,7 +271,7 @@ namespace sw
 
     bool CultureInfo::tryParsePluralKeyword( string_view keyword, PluralCategory& outCategory )
     {
-        return tryGetEnumIf( [keyword]( PluralCategory category )
+        return EnumTableUtil::tryGetEnumIf( [keyword]( PluralCategory category )
         { return keyword == CultureInfoInternal::kArrCategoryName[category]; }, outCategory );
     }
 

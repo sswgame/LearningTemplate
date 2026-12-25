@@ -69,7 +69,7 @@ namespace sw
             if ( colorCount >= capacity )
                 break;
             // 스왑체인은 대상마다 형식이 달라 Unknown 으로 둔다. 선언하지 않은 이름 · 깊이 첨부는 컬러 칸이 아니다.
-            const bool                        bSwapchain  = outName == getSwapchainOutputName();
+            const bool                        bSwapchain  = outName == RenderGraphPassDesc::getSwapchainOutputName();
             const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( listAttachment, outName );
             const bool                        bColor      = pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format ) == false;
             if ( bSwapchain == false && bColor == false )

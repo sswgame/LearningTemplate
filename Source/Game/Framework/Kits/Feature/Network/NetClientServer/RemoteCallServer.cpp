@@ -67,7 +67,7 @@ namespace sw
 
     RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrBuildFunctionTable( const TypeInfo& type )
     {
-        const uint32   generation = getTypeTableGeneration(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
+        const uint32   generation = TypeTableGeneration::getCurrent(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
         FunctionTable& table      = _mapFunctionTable[&type];
         if ( table._typeTableGeneration == generation )
             return table;
@@ -146,7 +146,7 @@ namespace sw
                 if ( function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) == false )
                     continue;
                 const FunctionInfo* pValidator      = RemoteCallCodec::findValidator( type, function );
-                const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == getReflectTypeName<bool>();
+                const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<bool>();
                 bool                bSameParameters = pValidator != nullptr && pValidator->_listParameter.size() == function._listParameter.size();
                 for ( size_t index = 0; bSameParameters && index < function._listParameter.size(); ++index )
                 {

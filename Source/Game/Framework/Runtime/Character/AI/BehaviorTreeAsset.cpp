@@ -277,7 +277,7 @@ namespace sw
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;
-        const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
+        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
         StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )

@@ -239,7 +239,7 @@ namespace sw::editor
             /** @brief 지금 씬의 사본 하나를 씁니다. 원본이 없는 새 씬은 `untitled-<세대>` 칸에 쓴다. Play 중 · 저장이 막혔으면 쓰지 않는다. */
             static bool writeSnapshot()
             {
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return false;
                 const string sourceID = pScene->getSourcePath();
@@ -292,7 +292,7 @@ namespace sw::editor
                 const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
                 if ( sceneManager.isTransitioning() || sceneManager.getSceneGeneration() == state._pendingGeneration )
                     return;
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene != nullptr && pScene->getSourcePath() == state._pendingSnapshotID )
                 {
                     pScene->setSourcePath( state._pendingSourceID );
@@ -783,7 +783,7 @@ namespace sw::editor
         }
         // 종료 때 세션 폴더(스냅샷 여러 개)를 한꺼번에 병렬로 지운다
         vector<uint8> listRemoved;
-        const bool    bAllRemoved = engine::removePaths( listOwnedFolder, engine::PathRemovalKind::Folder, listRemoved ) == listOwnedFolder.size();
+        const bool    bAllRemoved = engine::PathRemovalUtil::removePaths( listOwnedFolder, engine::PathRemovalKind::Folder, listRemoved ) == listOwnedFolder.size();
         // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
         if ( bAllRemoved == false )
             return;

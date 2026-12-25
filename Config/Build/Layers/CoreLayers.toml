@@ -6,9 +6,9 @@
 # 새 폴더는 층을 정해 여기에 넣는다(표에 없는 폴더는 구성이 선다).
 # 부분마다 pch 는 `CoreMinimal.h` 의 include 가운데 그 층 이하만 담는다 — `Log` 보다 낮은 층 코드는 `Logger.h` 없이 컴파일된다.
 [layer]
-Base = 0           # 언어 · 플랫폼 바닥(형식 · 매크로 · 정의 · OS 헤더 · enum 플래그 · ASCII · 16진 글자)
+Base = 0           # 언어 · 플랫폼 바닥(형식 · 매크로 · 원자 값 · 정의 · OS 헤더 · enum 플래그 · ASCII · 16진 글자)
 Hash = 0           # 해시 · 씨앗 상수와 비밀 비교(언리얼 Core/Hash) — 컨테이너가 기본 해시로 쓴다
-Concurrency = 1     # 원시 동기화(atomic · mutex · SpinLock · Futex)와 경합 검출 훅
+Concurrency = 1     # 원시 동기화(mutex · SpinLock · Futex)와 경합 검출 훅
 Math = 1
 Memory = 2          # 할당기 · 메모리 태그 · 할당 기록기 인터페이스
 Time = 2            # 단조 · 벽시계 · 타이머 · 고정 스텝 — 로그를 쓰지 않는다(로그로 남기는 ScopedTimer 는 Diagnostics). Subsystem 이 시계를 함수 포인터로 우회하지 않게 그 아래에 선다

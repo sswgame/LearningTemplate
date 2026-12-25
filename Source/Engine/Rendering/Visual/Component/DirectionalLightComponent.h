@@ -95,7 +95,7 @@ namespace sw
         [[nodiscard]] static DirectionalLightComponent* findActive( const GameObjectManager* pObjectManager );
         /**
          * @brief 그림자 맵을 가져가는 방향광입니다 — 켜져 있고 그림자를 드리우는 방향광 가운데 가장 밝은 것(같으면 컴포넌트 번호가 작은 것). 없으면 nullptr 입니다.
-         * @details 그림자 행렬을 만드는 쪽과 그림자 플래그를 싣는 쪽(`collectSceneLights`)이 둘 다 이것을 부릅니다. 주의: 둘이 따로 고르면 주광이 그림자를 끄고
+         * @details 그림자 행렬을 만드는 쪽과 그림자 플래그를 싣는 쪽(`GPULightBuffer::collectSceneLights`)이 둘 다 이것을 부릅니다. 주의: 둘이 따로 고르면 주광이 그림자를 끄고
          *          다른 빛이 켤 때 행렬은 비고 플래그는 뒤의 빛에 붙어, 그림자를 드리우는 빛에 그림자가 지지 않는다. 방향 · 색 · 앰비언트는 그대로 주광에서 옵니다.
          */
         [[nodiscard]] static DirectionalLightComponent* findShadowCasting( const GameObjectManager* pObjectManager );

@@ -43,8 +43,8 @@ namespace sw
     CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
     {
         CameraPose pose = target;
-        pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTime, deltaTime ) );
-        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, computeDampingAlpha( damping._orientationTime, deltaTime ) );
+        pose._position  = float3::lerp( current._position, target._position, CameraPresetCatalog::computeDampingAlpha( damping._positionTime, deltaTime ) );
+        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, CameraPresetCatalog::computeDampingAlpha( damping._orientationTime, deltaTime ) );
         return pose;
     }
 

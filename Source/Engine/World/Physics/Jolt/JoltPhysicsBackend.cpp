@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,7 +19,6 @@
 #include <Jolt/Core/IssueReporting.h>
 #include <Jolt/Core/Memory.h>
 #include <Jolt/RegisterTypes.h>
-#include <atomic>
 
 namespace sw
 {

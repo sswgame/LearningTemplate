@@ -141,7 +141,7 @@ namespace sw::editor
 
     bool HierarchyViewModel::hasActiveScene()
     {
-        return editor::getActiveObjectManager() != nullptr;
+        return editor::EditorSceneUtil::getActiveObjectManager() != nullptr;
     }
 
     HierarchyDropZone HierarchyViewModel::computeDropZone( float32 cursorY, float32 rowMinY, float32 rowMaxY )
@@ -172,7 +172,7 @@ namespace sw::editor
         outState._bFilterActive       = SW_FALSE;
         outState._bEmptyScene         = SW_FALSE;
         outState._bRenameStarted      = SW_FALSE;
-        GameObjectManager* pManager   = editor::getActiveObjectManager();
+        GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
         {
             outState._listEntry.clear();
@@ -204,7 +204,7 @@ namespace sw::editor
             endRename();
 
         // 선택이 크면(8000 개) 매 프레임 복사하지 않는다 — 선택과 구조가 그대로면 지난 목록이다
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         if ( outState._selectionRevision != selection.getRevision() || outState._selectionStructureGeneration != pManager->getStructureGeneration() )
         {
             selection.getSelectedObjectIDs( outState._listSelectedObjectID );
@@ -212,7 +212,7 @@ namespace sw::editor
             outState._selectionStructureGeneration = pManager->getStructureGeneration();
         }
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const Scene*              pScene    = editor::getActiveScene();
+        const Scene*              pScene    = editor::EditorSceneUtil::getActiveScene();
         outState._selectedComponentID       = workspace.getSelectedComponentID();
         outState._visibleRootCount          = _rowModel.getVisibleRootCount();
         outState._bFilterActive             = _rowModel.isFilterActive();
@@ -235,7 +235,7 @@ namespace sw::editor
 
     void HierarchyViewModel::revealExternalSelection()
     {
-        const GameObject* pPrimary             = editor::getMainSceneSelection().getPrimaryObject();
+        const GameObject* pPrimary             = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         const uint64      primaryID            = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
         const bool        bRevealPrimaryObject = primaryID != _lastPrimaryID && _bClickedThisFrame == false && primaryID != 0;
         if ( bRevealPrimaryObject )
@@ -380,19 +380,19 @@ namespace sw::editor
 
     void HierarchyViewModel::focusMainSelection()
     {
-        editor::setFocusedSelection( nullptr );
+        editor::EditorFocusUtil::setFocusedSelection( nullptr );
     }
 
     void HierarchyViewModel::setHiddenInEditor( uint64 objectID, bool bHidden )
     {
-        GameObject* pFound = editor::findActiveObject( objectID );
+        GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound != nullptr )
             EditorSceneCommands::setHiddenInEditor( pFound, bHidden, EditorHiddenScope::WithChildren );
     }
 
     void HierarchyViewModel::toggleIsolateSelection()
     {
-        GameObjectManager* const pManager = editor::getActiveObjectManager();
+        GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         vector<uint64>& listIsolatedID = editor::getSubsystem<HierarchyRequestSubsystem>()._listIsolatedID;
@@ -400,13 +400,13 @@ namespace sw::editor
         {
             for ( const uint64 objectID : listIsolatedID )
             {
-                EditorSceneCommands::setHiddenInEditor( editor::findActiveObject( objectID ), false, EditorHiddenScope::ObjectOnly );
+                EditorSceneCommands::setHiddenInEditor( editor::EditorSceneUtil::findActiveObject( objectID ), false, EditorHiddenScope::ObjectOnly );
             }
             listIsolatedID.clear();
             return;
         }
         vector<uint64> listSelectedID;
-        editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
         if ( listSelectedID.empty() )
             return;
         const GameObject* const pEditorCamera = EditorGameObjectCommands::findEditorCameraObject();
@@ -433,8 +433,8 @@ namespace sw::editor
 
     void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pFound   = editor::findActiveObject( objectID );
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+        GameObject*        pFound   = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
@@ -462,14 +462,14 @@ namespace sw::editor
         const size_t        first = MathUtil::min( *anchorIndex, *clickIndex );
         const size_t        last  = MathUtil::max( *anchorIndex, *clickIndex );
         vector<GameObject*> listRange;
-        editor::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
         // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
         workspace.selectGameObjects( listRange, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
     }
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )
     {
-        GameObject* pFound = editor::findActiveObject( objectID );
+        GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         Component* pComp = pFound->findComponentByID( componentID );
@@ -481,25 +481,25 @@ namespace sw::editor
 
     void HierarchyViewModel::selectAllRows()
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         _rowModel.collectObjectRowIDs( _listRowIDScratch );
         vector<GameObject*> listRow;
-        editor::collectObjectsByID( *pManager, _listRowIDScratch, listRow );
-        editor::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, _listRowIDScratch, listRow );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
     }
 
     void HierarchyViewModel::selectStep( StepDirection direction )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         vector<uint64>& listRow = _listRowIDScratch;
         _rowModel.collectObjectRowIDs( listRow );
         if ( listRow.empty() )
             return;
-        const uint64 primaryID = editor::getMainSceneSelection().getPrimaryObjectID();
+        const uint64 primaryID = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObjectID();
         const size_t current   = primaryID != 0 ? VectorUtil::findIndex( listRow, primaryID ).value_or( listRow.size() ) : listRow.size();
         const size_t next      = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
         GameObject*  pNext     = pManager->findGameObjectByID( listRow[next] );
@@ -515,7 +515,7 @@ namespace sw::editor
     {
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( []( EditorTransaction& transaction )
         {
-            GameObjectManager* pManager = editor::getActiveObjectManager();
+            GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
             if ( pManager != nullptr )
                 (void)EditorSceneCommands::create( transaction, pManager, nullptr ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
         } );
@@ -526,7 +526,7 @@ namespace sw::editor
         // 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
         {
-            GameObject* pFound = editor::findActiveObject( objectID );
+            GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
             if ( pFound != nullptr )
                 (void)EditorSceneCommands::rename( transaction, pFound, pNameText->c_str() ); // 빈 이름은 거절하므로 이름이 그대로 남는다
         } );
@@ -536,9 +536,9 @@ namespace sw::editor
     {
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
         {
-            GameObjectManager* pManager  = editor::getActiveObjectManager();
-            GameObject*        pDragged  = editor::findActiveObject( draggedID );
-            GameObject*        pTarget   = editor::findActiveObject( targetID );
+            GameObjectManager* pManager  = editor::EditorSceneUtil::getActiveObjectManager();
+            GameObject*        pDragged  = editor::EditorSceneUtil::findActiveObject( draggedID );
+            GameObject*        pTarget   = editor::EditorSceneUtil::findActiveObject( targetID );
             const bool         bAllFound = pManager != nullptr && pDragged != nullptr && pTarget != nullptr;
             if ( bAllFound == false )
                 return;
@@ -553,7 +553,7 @@ namespace sw::editor
     {
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID]( EditorTransaction& transaction )
         {
-            GameObject* pDragged = editor::findActiveObject( draggedID );
+            GameObject* pDragged = editor::EditorSceneUtil::findActiveObject( draggedID );
             if ( pDragged != nullptr && pDragged->getParent() != nullptr )
                 (void)EditorSceneCommands::unparent( transaction, pDragged, "Detach GameObject to Root" ); // 편집 잠금이면 아무것도 바꾸지 않는다
         } );
@@ -563,9 +563,9 @@ namespace sw::editor
     {
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
         {
-            GameObjectManager* pManager = editor::getActiveObjectManager();
+            GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
             if ( pManager != nullptr )
-                (void)EditorAssetCommands::spawnPrefab( pManager, pPathText->c_str(), { editor::findActiveObject( parentID ) } ); // 실패는 명령이 알린다
+                (void)EditorAssetCommands::spawnPrefab( pManager, pPathText->c_str(), { editor::EditorSceneUtil::findActiveObject( parentID ) } ); // 실패는 명령이 알린다
         } );
     }
 
@@ -573,7 +573,7 @@ namespace sw::editor
     {
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
         {
-            GameObject* pFound = editor::findActiveObject( objectID );
+            GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
             if ( pFound != nullptr )
                 (void)EditorSceneCommands::addComponent( transaction, pFound, typeName ); // 더했는지는 되돌리기가 기록하고 실패는 명령이 알린다
         } );
@@ -581,7 +581,7 @@ namespace sw::editor
 
     void HierarchyViewModel::selectAllWith( const HierarchySelectSameItem& item )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         vector<GameObject*> listMatch;
@@ -602,7 +602,7 @@ namespace sw::editor
     void HierarchyViewModel::collectTypeFilterNames( vector<string>& outListName ) const
     {
         outListName.clear();
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager != nullptr )
             HierarchyFilter::collectComponentTypeNames( *pManager, outListName );
     }
@@ -611,7 +611,7 @@ namespace sw::editor
     {
         outMenu._listItem.clear();
         outMenu._typeCount       = 0;
-        const GameObject* pFound = editor::findActiveObject( objectID );
+        const GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         for ( const Component* pComponent : pFound->getComponents() )
@@ -631,7 +631,7 @@ namespace sw::editor
 
     optional<uint32> HierarchyViewModel::findObjectRowIndexByName( string_view objectName ) const
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         const string       name{ objectName };
         const GameObject*  pObject = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( name.c_str() ) ) : nullptr;
         if ( pObject == nullptr )
@@ -641,17 +641,17 @@ namespace sw::editor
 
     void HierarchyCommands::createFolder()
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        GameObject* pSelected = editor::getMainSceneSelection().getPrimaryObject();
+        GameObject* pSelected = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         GameObject* pParent   = pSelected != nullptr && EditorSiblingOrder::isFolder( *pSelected ) ? pSelected : nullptr;
         (void)EditorSiblingOrder::createFolder( *pManager, pParent ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
     }
 
     void HierarchyCommands::selectOnlyObject( uint64 objectID )
     {
-        GameObject* pFound = editor::findActiveObject( objectID );
+        GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound != nullptr )
             editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pFound, SelectionMode::Replace );
     }

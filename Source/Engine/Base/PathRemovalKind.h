@@ -24,10 +24,15 @@ namespace sw::engine
         Folder,    ///< `FileUtil::removeFolder`. 안까지 지운다
     };
 
-    /**
-     * @brief @p listPath 를 @p kind 방식으로 모두 지웁니다.
-     * @param outListRemoved @p listPath 와 같은 길이로 채웁니다. 칸이 `SW_TRUE` 면 그 경로를 지웠거나 이미 없었습니다.
-     * @return 지운 경로 수(`outListRemoved` 의 `SW_TRUE` 수)입니다.
-     */
-    SW_API uint32 removePaths( span<const AbsolutePath> listPath, PathRemovalKind kind, vector<uint8>& outListRemoved );
+    /** @brief 파일 · 폴더 여럿을 한 번에 지웁니다. */
+    struct SW_API PathRemovalUtil
+    {
+        /**
+         * @brief @p listPath 를 @p kind 방식으로 모두 지웁니다.
+         * @param outListRemoved @p listPath 와 같은 길이로 채웁니다. 칸이 `SW_TRUE` 면 그 경로를 지웠거나 이미 없었습니다.
+         * @return 지운 경로 수(`outListRemoved` 의 `SW_TRUE` 수)입니다.
+         */
+        static uint32 removePaths( span<const AbsolutePath> listPath, PathRemovalKind kind, vector<uint8>& outListRemoved );
+    };
+
 } // namespace sw::engine

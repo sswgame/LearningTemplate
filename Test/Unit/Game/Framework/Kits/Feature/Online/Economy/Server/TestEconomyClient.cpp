@@ -155,7 +155,7 @@ namespace
             SW_EXPECT_TRUE( _rig._clients.getClient( _clientIndex ).isReady() );
         }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void poll() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
     };
 
     /** @brief 받은 답 하나입니다. 메서드마다 응답 형식이 달라 공통 칸만 옮겨 적는다. */

@@ -2,7 +2,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -52,13 +52,13 @@ namespace sw
             return s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr;
         }
 
-        bool isHostOnlySubsystem( uint64 typeHash )
+        bool EngineScopeUtil::isHostOnlySubsystem( uint64 typeHash )
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
             return pList != nullptr && pList->isHostOnlySubsystem( typeHash );
         }
 
-        void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
+        void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
         {
             outListSubsystem.clear();
             vector<const ISubsystemLocator*> listScope;
@@ -72,7 +72,7 @@ namespace sw
             }
         }
 
-        void notifyGameInstanceBoundary( GameInstanceBoundary boundary )
+        void EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary boundary )
         {
             vector<Subsystem*> listSubsystem;
             collectInitializedSubsystems( listSubsystem );

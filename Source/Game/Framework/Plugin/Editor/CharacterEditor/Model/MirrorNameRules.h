@@ -61,10 +61,14 @@ namespace sw::editor
         vector<MirrorTokenPair> _listPair{};
     };
 
-    // 주인이 열거형(`CoordinateAxis`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(CppStyle Helpers 1).
+    /** @brief 포즈의 위치 · 회전을 평면 기준으로 뒤집습니다. */
+    struct MirrorPoseUtil
+    {
+        /** @brief 위치를 평면 @p axis 법선 성분만 부호를 뒤집어 반환합니다. */
+        [[nodiscard]] static float3 mirrorTranslation( const float3& translation, CoordinateAxis axis );
 
-    /** @brief 위치를 평면 @p axis 법선 성분만 부호를 뒤집어 반환합니다. */
-    [[nodiscard]] float3 mirrorTranslation( const float3& translation, CoordinateAxis axis );
-    /** @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다. */
-    [[nodiscard]] quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis );
+        /** @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다. */
+        [[nodiscard]] static quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis );
+    };
+
 } // namespace sw::editor

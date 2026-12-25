@@ -44,7 +44,7 @@ namespace sw::editor
         outState._fogObjectID = 0;
         outState._fogObjectName.clear();
 
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         GameObject* pFog = nullptr;
@@ -73,8 +73,8 @@ namespace sw::editor
 
     void VolumetricFogViewModel::selectFogObject( uint64 objectID )
     {
-        GameObject* pFog = editor::findActiveObject( objectID );
+        GameObject* pFog = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFog != nullptr )
-            editor::getMainSceneSelection().selectObject( pFog );
+            editor::EditorFocusUtil::getMainSceneSelection().selectObject( pFog );
     }
 } // namespace sw::editor

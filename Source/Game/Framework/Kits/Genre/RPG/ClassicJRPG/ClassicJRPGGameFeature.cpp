@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( ClassicJRPG, &activateCatalogFeature<JRPGCatalog> );
+    SW_GAME_FEATURE( ClassicJRPG, &GameFeatureScope::activateCatalogFeature<JRPGCatalog> );
 } // namespace sw

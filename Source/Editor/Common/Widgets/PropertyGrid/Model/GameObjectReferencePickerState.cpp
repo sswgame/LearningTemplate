@@ -115,7 +115,7 @@ namespace sw::editor
             }
             case GameObjectResolveResult::Resolved:
             {
-                const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
+                const GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
                 formatTruncated( preview, "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }

@@ -31,10 +31,9 @@
         #include <thread>
     #endif
 
-    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-
 namespace sw
 {
+    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     namespace
     {
         /** @brief 파이프 서술자를 `Process` 의 `void*` 칸(`_pStdOutRead` · `_pStdInWrite`)에 담는 값입니다. 서술자 + 1 이라 0(nullptr)은 "없음" 이다. */
@@ -839,16 +838,11 @@ namespace sw
         cursor = text.find_first_not_of( " \t", cursor + kField.size() );
         return cursor != string_view::npos && text[cursor] != '0' && text[cursor] != '\n';
     }
-} // namespace sw
-
     #endif
 
-// ------------------------------------------------------------------------------
-// Process — 환경 변수
-// ------------------------------------------------------------------------------
-
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // Process — 환경 변수
+    // ------------------------------------------------------------------------------
     bool Process::tryReadEnvironment( string_view name, string& outValue )
     {
         outValue.clear();

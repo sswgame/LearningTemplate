@@ -59,7 +59,7 @@ namespace sw
 
 /**
  * @brief 컴포넌트 종류 @p Type 의 베이크 기하 함수 @p function(`NavGeometryContributeFunction`)을 등록합니다(그 기능의 .cpp, 파일 범위, `namespace sw` 안).
- *        @p Type 은 리플렉션 타입이어야 합니다(`findStaticType<Type>()`).
+ *        @p Type 은 리플렉션 타입이어야 합니다(`TypeCastUtil::findStaticType<Type>()`).
  */
 #define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
-    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorRegistrar, Type, #Type, []() { return ::sw::findStaticType<Type>(); }, function );
+    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorRegistrar, Type, #Type, []() { return ::sw::TypeCastUtil::findStaticType<Type>(); }, function );

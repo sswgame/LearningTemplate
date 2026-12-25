@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( Voxel, &activateCatalogFeature<VoxelBlockCatalog> );
+    SW_GAME_FEATURE( Voxel, &GameFeatureScope::activateCatalogFeature<VoxelBlockCatalog> );
 } // namespace sw

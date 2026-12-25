@@ -39,7 +39,7 @@ namespace sw
                     bParsed = bParsed && DevCommandRegistrySubsystem::readFloatArgument( listArgument[5], 0.0f, MathUtil::kMaxFloat, request._falloffRadius );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 pManager->getCameraRegistry().getShakeChannel().broadcast( request );

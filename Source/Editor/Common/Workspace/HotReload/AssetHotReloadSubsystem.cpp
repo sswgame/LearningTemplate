@@ -894,7 +894,7 @@ namespace sw::editor
         const Duration     elapsed = stopwatch.getElapsed();
         if ( result == ReloadResult::Reloaded )
         {
-            GameObjectManager* pObjects = getActiveObjectManager();
+            GameObjectManager* pObjects = EditorSceneUtil::getActiveObjectManager();
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.
@@ -951,7 +951,7 @@ namespace sw::editor
         const AssetCacheReloadFunction pReload = pAssetManager->findReloadFunction( pCache );
         if ( pReload == nullptr )
         {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without getAssetCacheReloadFunction) - %# is not reloaded", route._pCacheKindName, relativePath );
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without AssetCacheRegistrationUtil::getReloadFunction) - %# is not reloaded", route._pCacheKindName, relativePath );
             outReason = "its asset cache has no reload function";
             return ReloadResult::Failed;
         }

@@ -94,7 +94,7 @@ namespace
 
         ~UserContentFixture() { _service.shutdown(); }
 
-        void update() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         template <typename TMethod>
         OnlineResult<typename TMethod::Reply> call( UserContentClient& client, const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{} )

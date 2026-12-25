@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/span.h"
@@ -225,17 +225,13 @@ namespace sw
     TypeRegistry* TypeRegistry::findBound()
     {
         const SubsystemSlot& slot = s_subsystemSlot;
-#if defined( SW_DO_CHECKS )
-        // 엔진 창구(`engine::recordSubsystemSlotLookup`)와 같은 초기화 중 의존 검사다. 리플렉션을 의존으로 적지 않은 서브시스템의 초기화가 여기서 잡힌다.
-        if ( slot._pOwner != nullptr )
-            SubsystemCollection::recordInitializeLookup( *slot._pOwner );
-#endif
+        SubsystemCollection::recordSlotLookup( slot._pOwner ); // 엔진 창구와 같은 초기화 중 의존 검사다. 리플렉션을 의존으로 적지 않은 서브시스템의 초기화가 여기서 잡힌다
         return static_cast<TypeRegistry*>( slot._pBound );
     }
 
     TypeRegistry& TypeRegistry::getBound()
     {
-        return ::sw::internal::requireNonNull( findBound(), kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findBound(), kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
     }
 
     void TypeRegistry::markAllModuleTypesRegistered()
@@ -522,7 +518,7 @@ namespace sw
 
     void TypeRegistry::registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead )
     {
-        // 프로파일 구간은 부르는 쪽(`engine::registerModuleTypes` 의 `Reflection.registerModuleTypes`)이 연다. 프로파일러는 Engine 이라 반사 몸통이 열지 못한다.
+        // 프로파일 구간은 부르는 쪽(`engine::ModuleRegistrationUtil::registerModuleTypes` 의 `Reflection.registerModuleTypes`)이 연다. 프로파일러는 Engine 이라 반사 몸통이 열지 못한다.
         // 감시 값: 배치 하나의 등록 시간과 수(서술자 표에서 리플렉션 정보를 짓는 몫).
         Stopwatch batchTimer;
         uint32    classCount = 0;
@@ -1058,7 +1054,7 @@ namespace sw
         return findTypeLocked( nameOrFqn, false );
     }
 
-    const atomic<uint32>& getTypeTableGenerationCounter()
+    const atomic<uint32>& TypeTableGeneration::getCounter()
     {
         return s_typeTableGeneration;
     }
@@ -1100,7 +1096,7 @@ namespace sw
         if ( pCstr == nullptr || *pCstr == 0 )
             return nullptr;
         const string_view fqnView{ pCstr };
-        const string_view leaf = constant::reflection::getScopeLeaf( fqnView );
+        const string_view leaf = ReflectionNameUtil::getScopeLeaf( fqnView );
         if ( leaf.size() == fqnView.size() )
             return nullptr; // 범위가 없다. 위에서 이미 그 이름으로 찾았다
         const EnumInfo* pLeafInfo = findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );

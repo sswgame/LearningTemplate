@@ -2,7 +2,7 @@
  * @file ReflectValueBinding.h
  * @brief 프로퍼티 값 · 원소 · 키 형식에 묶는 레지스트리 사실(내장형 색인 · `TypeInfo*` · `EnumInfo*`)입니다.
  * @details 직렬화기는 값 하나마다 형식 이름으로 처리기 표 · 열거형 · 구조체를 다시 찾았다(해시 조회 최대 3 번 · 공유 잠금 2 번, 컨테이너 원소마다 반복).
- *          이 묶음은 레지스트리 세대(`getTypeTableGeneration`)마다 한 번 찾아 두고, 같은 세대 동안은 원자 읽기 몇 번으로 답한다 — 재연결 · 등록 · 해제가
+ *          이 묶음은 레지스트리 세대(`TypeTableGeneration::getCurrent`)마다 한 번 찾아 두고, 같은 세대 동안은 원자 읽기 몇 번으로 답한다 — 재연결 · 등록 · 해제가
  *          세대를 올리므로 그 뒤 첫 조회가 다시 묶는다(모듈 해제로 사라진 형식을 들고 있지 않다). 언리얼 `FProperty` 가 링크 때 형식을 풀어 두는 것,
  *          Godot `PropertyInfo.type` 이 `Variant::Type` 인 것과 같은 자리다. 처리기(직렬화 함수)는 문맥마다 달라(`SerializeContext` 의 자기 표 → 빌린 표)
  *          여기 묶지 않고, 문맥이 내장형 색인으로 고른다.

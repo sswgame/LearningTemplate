@@ -75,7 +75,7 @@ namespace sw::editor
 
     void CameraPresetViewModel::populateScene( Scene& scene )
     {
-        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        GameObject*    pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {

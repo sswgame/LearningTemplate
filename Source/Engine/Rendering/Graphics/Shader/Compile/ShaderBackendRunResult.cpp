@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
@@ -299,7 +299,7 @@ namespace sw
                 {
                     const uint32 remaining = _refCount.fetch_sub( 1 ) - 1;
                     if ( remaining == 0 )
-                        sw_delete( this );
+                        Memory::destroy( this );
                     return static_cast<ULONG>( remaining );
                 }
 
@@ -500,7 +500,7 @@ namespace sw
 
             static const DxcTargetRow& getDxcTargetRow( RHIBackend format )
             {
-                static const auto kArrDxcTargetRow = makeKeyedEnumTable<RHIBackend, DxcTargetRow>( {
+                static const auto kArrDxcTargetRow = EnumArray<RHIBackend, DxcTargetRow>::makeKeyed( {
                     {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
                     {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
                     {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSPIRVVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},

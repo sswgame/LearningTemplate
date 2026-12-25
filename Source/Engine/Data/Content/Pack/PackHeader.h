@@ -118,11 +118,6 @@ namespace sw
     /** @brief 블록 크기(압축 전)의 형식 한계입니다. 쓰는 쪽은 이 안의 2 의 거듭제곱만 쓰고(`PackConfig` 의 `_blockSize`) 리더는 밖의 값을 거절합니다. */
     inline constexpr uint32 kPackMinBlockSize = 64 * constant::memory::kBytesPerKilobyte;
     inline constexpr uint32 kPackMaxBlockSize = kPackMinBlockSize * 4;
-    /** @brief 블록 크기가 형식 한도 안의 2 의 거듭제곱이면 true 입니다. 쓰는 쪽(`PackStreamWriter::open`)과 읽는 쪽(`PackReader`)이 같은 판정을 쓴다. */
-    [[nodiscard]] constexpr bool isPackBlockSizeValid( const uint32 blockSize )
-    {
-        return kPackMinBlockSize <= blockSize && blockSize <= kPackMaxBlockSize && ( blockSize & ( blockSize - 1 ) ) == 0;
-    }
 
     /** @brief 색인 · 블록 요약(SHA-256)의 바이트 수입니다. */
     inline constexpr uint32 kPackDigestSize = 32;
@@ -155,6 +150,13 @@ namespace sw
      */
     struct PackHeader
     {
+
+        /** @brief 블록 크기가 형식 한도 안의 2 의 거듭제곱이면 true 입니다. 쓰는 쪽(`PackStreamWriter::open`)과 읽는 쪽(`PackReader`)이 같은 판정을 쓴다. */
+        [[nodiscard]] static constexpr bool isBlockSizeValid( const uint32 blockSize )
+        {
+            return kPackMinBlockSize <= blockSize && blockSize <= kPackMaxBlockSize && ( blockSize & ( blockSize - 1 ) ) == 0;
+        }
+
         uint32 _magic{ 0 };            ///< 'SWPK' 매직 (offset 0)
         uint32 _formatVersion{ 0 };    ///< 포맷 버전 (offset 4)
         uint32 _dlcAppID{ 0 };         ///< DLC 식별자(0: 본편/공용, >0: 유료 DLC AppID) (offset 8)

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildTarget.h"
 #include "Core/Base/CharUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -183,9 +183,9 @@ namespace sw
             { return kArrKindRow[static_cast<size_t>( kind )]; }
 
             static constexpr bool isOrderedByKind()
-            { return SW_COUNT_OF( kArrKindRow ) == kEnumCount<ContentRootKind> && isEnumKeyedTableOrdered( kArrKindRow, &KindRow::_kind ); }
+            { return SW_COUNT_OF( kArrKindRow ) == kEnumCount<ContentRootKind> && EnumTableUtil::isEnumKeyedTableOrdered( kArrKindRow, &KindRow::_kind ); }
             static constexpr bool isOrderedByRole()
-            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
+            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
 
             /** @brief @p rest 의 첫 마디를 떼어 돌려줍니다. 마지막 마디였으면 @p rest 는 빈 글이 됩니다. */
             static string_view popComponent( string_view& rest )

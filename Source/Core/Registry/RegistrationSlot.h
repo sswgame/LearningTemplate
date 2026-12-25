@@ -9,11 +9,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/RegistrationSlotFwd.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -59,7 +58,7 @@ namespace sw
             T* const pItem = get();
 #if !defined( SW_SHIPPING )
             if ( pItem == nullptr )
-                reportDevRegistrationMissing( getListName() );
+                RegistrationListBase::reportDevRegistrationMissing( getListName() );
 #endif
             return pItem;
         }
@@ -85,8 +84,8 @@ namespace sw
 
     private:
         RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)
-        std::atomic<T*>     _pItem;      ///< 걸린 항목의 원자 사본(`get`)
-        std::atomic<uint32> _generation; ///< `getGeneration`
+        atomic<T*>          _pItem;      ///< 걸린 항목의 원자 사본(`get`)
+        atomic<uint32>      _generation; ///< `getGeneration`
     };
 } // namespace sw
 

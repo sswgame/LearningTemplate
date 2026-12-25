@@ -114,7 +114,7 @@ namespace sw
         return bChanged;
     }
 
-    float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime )
+    float32 UIAnimatedProperty::evaluateCurve( BlendCurve curve, float32 normalizedTime )
     {
         BlendCurveDef curveDef{};
         curveDef._curve    = curve;

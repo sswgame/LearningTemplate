@@ -151,7 +151,7 @@ namespace sw
         };
     } // namespace
 
-    AbsolutePath makeAutomationOutputFolderPath()
+    AbsolutePath AutomationScenario::makeOutputFolderPath()
     {
         return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
@@ -251,7 +251,7 @@ namespace sw
         return AutomationResult::Failed;
     }
 
-    string getAutomationScenarioStem( string_view path )
+    string AutomationScenario::getScenarioStem( string_view path )
     {
         const string_view fileName = PathText::getFileNamePart( path );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );

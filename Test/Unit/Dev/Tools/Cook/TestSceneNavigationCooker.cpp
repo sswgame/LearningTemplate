@@ -66,7 +66,7 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
                         "</_listComponent></GameObject></node>"
                         "<node id=\"2\" name=\"Surface\" prefab=\"%#\" /></gameObjects>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
-    const string sceneXML = test::makeMinimalSceneXML( "NavPrefab", scene.view() );
+    const string sceneXML = test::SceneXMLTestUtil::makeMinimal( "NavPrefab", scene.view() );
     SW_REQUIRE_TRUE( sceneXML.find( "NavMeshSurfaceComponent" ) == string::npos ); // 씬 글에는 표면 이름이 없다
     const ScratchContentRoot content;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );

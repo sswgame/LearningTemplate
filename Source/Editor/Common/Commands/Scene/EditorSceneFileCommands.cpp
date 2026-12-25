@@ -191,7 +191,7 @@ namespace sw::editor
             }
             if ( ws.isSceneUnsaved() == false )
                 return true;
-            const Scene* pScene = editor::getActiveScene();
+            const Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr || pScene->getSourcePath().empty() )
             {
                 saveActiveSceneOrPrompt();
@@ -278,7 +278,7 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneSaved();
         editor::getSubsystem<EditorWorkspaceSubsystem>().captureWrittenScene();
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
-        const Scene* pSavedScene = editor::getActiveScene();
+        const Scene* pSavedScene = editor::EditorSceneUtil::getActiveScene();
         if ( pSavedScene != nullptr )
             EditorAutosaveCommands::onSceneSaved( pSavedScene->getSourcePath() );
         return true;
@@ -288,7 +288,7 @@ namespace sw::editor
     {
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return;
-        Scene* pScene = editor::getActiveScene();
+        Scene* pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
         {
             if ( saveActiveScene() )

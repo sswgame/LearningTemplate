@@ -241,7 +241,7 @@ namespace sw
         if ( pWindow == nullptr )
             return;
         ReleaseDC( pWindow->_hWnd, pWindow->_hDC );
-        sw_delete( pWindow );
+        Memory::destroy( pWindow );
     }
 
     bool WGLPlatformContext::makeCurrentOnCreatedSurface( void* pSurface )

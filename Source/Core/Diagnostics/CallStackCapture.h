@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 
 namespace sw
@@ -60,21 +60,6 @@ namespace sw
         uint32                  _frameCount{ 0 };
     };
 
-} // namespace sw
-
-namespace std
-{
-    /** @brief CallStack 을 unordered_map 키로 쓸 때의 해시입니다. stack._hash 를 그대로 씁니다. */
-    template <>
-    struct hash<sw::CallStack>
-    {
-        /** @brief 미리 계산한 스택 해시를 size_t 로 반환합니다. */
-        size_t operator()( const sw::CallStack& stack ) const { return stack._hash; }
-    };
-} // namespace std
-
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1-1) 심볼 변환의 공통 관문 — 플랫폼 구현이 시작하기 전에 함께 거치는 두 곳
     // ------------------------------------------------------------------------------
@@ -83,15 +68,6 @@ namespace sw
      * @details 플랫폼마다 리터럴을 따로 적으면 로그를 grep 하는 쪽이 두 가지 철자를 알아야 합니다.
      */
     inline constexpr const utf8* kEmptyCallStackText = "[Empty CallStack]";
-
-    /**
-     * @brief 심볼을 쓸 수 없을 때 주소만 찍은 스택 문자열을 만듭니다.
-     * @details 심볼 변환은 전역 락을 잡는데, 이 함수는 크래시 경로에서도 불립니다. 다른 스레드가 이미 심볼 변환 중이면,
-     *          기다리다 교착하는 대신 주소만 남기고 빠져나와야 합니다(주소는 맵 파일로 나중에 풀 수 있습니다). 플랫폼마다 본체
-     *          (DbgHelp 와 backtrace_symbols)는 다르지만 이 관문만은 같아야 해서 한 벌을 함께 씁니다.
-     * @note 일부러 평범한 함수로 둡니다. 크래시 경로에 간접 호출(델리게이트 · 함수 포인터)을 끼워 넣지 않기 위해서입니다.
-     */
-    SW_API string formatRawCallStackFrames( void* const* ppFrame, uint32 frameCount );
 
     // ------------------------------------------------------------------------------
     // 2) CallStackCapture — initialize → capture → symbolize → shutdown
@@ -143,6 +119,15 @@ namespace sw
          */
         static string symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress = nullptr );
 
+        /**
+         * @brief 심볼을 쓸 수 없을 때 주소만 찍은 스택 문자열을 만듭니다.
+         * @details 심볼 변환은 전역 락을 잡는데, 이 함수는 크래시 경로에서도 불립니다. 다른 스레드가 이미 심볼 변환 중이면,
+         *          기다리다 교착하는 대신 주소만 남기고 빠져나와야 합니다(주소는 맵 파일로 나중에 풀 수 있습니다). 플랫폼마다 본체
+         *          (DbgHelp 와 backtrace_symbols)는 다르지만 이 관문만은 같아야 해서 한 벌을 함께 씁니다.
+         * @note 일부러 평범한 정적 함수로 둡니다. 크래시 경로에 간접 호출(델리게이트 · 함수 포인터)을 끼워 넣지 않기 위해서입니다.
+         */
+        static string formatRawFrames( void* const* ppFrame, uint32 frameCount );
+
     private:
         /** @brief 첫 `initialize` 가 부르는 플랫폼 준비입니다(Windows 는 DbgHelp 초기화, POSIX 는 `backtrace` 예열). 참조 수는 공용 파일이 센다. */
         static void initializePlatform();
@@ -155,3 +140,14 @@ namespace sw
         static string symbolizeFrames( void* const* ppFrame, uint32 frameCount, atomic<uint32>* pFrameProgress );
     };
 } // namespace sw
+
+namespace std
+{
+    /** @brief CallStack 을 unordered_map 키로 쓸 때의 해시입니다. stack._hash 를 그대로 씁니다. */
+    template <>
+    struct hash<sw::CallStack>
+    {
+        /** @brief 미리 계산한 스택 해시를 size_t 로 반환합니다. */
+        size_t operator()( const sw::CallStack& stack ) const { return stack._hash; }
+    };
+} // namespace std

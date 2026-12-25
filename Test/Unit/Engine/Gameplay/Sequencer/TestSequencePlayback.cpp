@@ -357,14 +357,14 @@ SW_TEST_CASE( SequencePlaybackTest, AnimatorOverrideIsOwnedBySpan )
 /** @brief [SequencePlaybackTest] 결함: 겹친 덮어쓰기를 차례로 덮어 크로스페이드 가운데에서 아래 포즈가 25% 비쳤다 — 가중치 비율로 서로 섞고 합(1 까지)만큼만 아래를 덮는다 */
 SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRatio )
 {
-    const shared_ptr<Skeleton>   skeleton = make_shared<Skeleton>( test::makeChainSkeleton( 2u ) );
+    const shared_ptr<Skeleton>   skeleton = make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) );
     const IAnimationCodec* const pCodec   = AnimationCodecRegistry::findCodecByName( "raw" );
     SW_REQUIRE_NOT_NULL( pCodec );
     AnimationClip arrClip[2]{};
     const float32 arrBoneX[2] = { 2.0f, 4.0f }; // 기준 포즈의 본 1 은 X 0 이다
     for ( uint32 clipIndex = 0; clipIndex < 2; ++clipIndex )
     {
-        AnimationRawClip raw = test::makeChainRawClip( *skeleton, 2u, 30.0f, 0.0f );
+        AnimationRawClip raw = test::PlayableTestUtil::makeChainRawClip( *skeleton, 2u, 30.0f, 0.0f );
         for ( uint32 sampleIndex = 0; sampleIndex < 2; ++sampleIndex )
         {
             raw._listSample[sampleIndex * 2 + 1]._translation._x = arrBoneX[clipIndex];

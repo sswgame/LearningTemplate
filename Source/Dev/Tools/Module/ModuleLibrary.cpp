@@ -83,7 +83,7 @@ namespace sw
     {
         if ( libraryPath.empty() )
             return ModuleLibrary{};
-        const engine::ModuleRegistrarHeads previousHeads = engine::peekGlobalRegistrarHeads();
+        const engine::ModuleRegistrarHeads previousHeads = engine::ModuleRegistrationUtil::peekGlobalRegistrarHeads();
         DynamicLibrary                     library;
         {
             // 이 구간에서 도는 정적 등록자는 사슬에 달려 `registerTypes` 가 붙인다(`ScopedModuleLibraryLoad`).
@@ -93,13 +93,13 @@ namespace sw
         if ( library.isValid() == false )
         {
             // 초기화 도중 실패한 이미지가 단 등록자는 이미지와 함께 사라졌다. 머리를 되돌려 다음 라이브러리가 걷지 않게 한다.
-            engine::setGlobalRegistrarHeads( previousHeads );
+            engine::ModuleRegistrationUtil::setGlobalRegistrarHeads( previousHeads );
             return ModuleLibrary{};
         }
         // 로드하는 순간 이 라이브러리의 정적 등록자가 전역 머리에 매달린다. 떼어 두어야 다음 라이브러리가 제 것만 단다(실패해도 남기지 않는다).
-        const engine::ModuleRegistrarHeads heads = engine::peekGlobalRegistrarHeads();
-        engine::setGlobalRegistrarHeads( engine::ModuleRegistrarHeads{} );
-        const bool bUsable = engine::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && engine::verifyModuleRegistrars( moduleName, heads );
+        const engine::ModuleRegistrarHeads heads = engine::ModuleRegistrationUtil::peekGlobalRegistrarHeads();
+        engine::ModuleRegistrationUtil::setGlobalRegistrarHeads( engine::ModuleRegistrarHeads{} );
+        const bool bUsable = engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && engine::ModuleRegistrationUtil::verifyModuleRegistrars( moduleName, heads );
         if ( bUsable == false )
             return ModuleLibrary{}; // 대조가 이유를 남겼다. 등록하지 않은 라이브러리는 소멸이 내린다
         return ModuleLibrary{ moduleName, std::move( library ), heads };
@@ -112,7 +112,7 @@ namespace sw
         if ( _bTypesRegistered == SW_TRUE )
             return true;
         // 머리는 비우지 않는다. 걷은 뒤 같은 이미지로 다시 올리면 서브시스템 · 등록 줄 · 전역 변수까지 새로 붙어야 한다(타입 머리 캐시는 타입 · 열거형만 든다).
-        if ( engine::registerModuleTypes( _name, _heads ) == false )
+        if ( engine::ModuleRegistrationUtil::registerModuleTypes( _name, _heads ) == false )
             return false;
         _bTypesRegistered = SW_TRUE;
         return true;
@@ -123,7 +123,7 @@ namespace sw
         if ( _bTypesRegistered == SW_FALSE )
             return;
         _bTypesRegistered = SW_FALSE;
-        engine::unregisterModuleTypes( _name );
+        engine::ModuleRegistrationUtil::unregisterModuleTypes( _name );
     }
 
     void ModuleLibrary::unload()

@@ -26,7 +26,7 @@ namespace sw
             /** @brief 열린 판의 디렉터를 찾습니다. */
             [[nodiscard]] static expected<ConquestGameModeComponent*, DevCommandFailure> findDirector()
             {
-                GameObjectManager* const         pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const         pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 ConquestGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<ConquestGameModeComponent>() : nullptr;
                 if ( pGameMode == nullptr || pGameMode->isStarted() == false )
                     return DevCommandFailure::make( "conquest: no open match in the active scene" );

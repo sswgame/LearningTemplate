@@ -2,7 +2,7 @@
 // 상한이 빠지면 기동 오류다. 해시는 진짜 작업 풀(`TaskSubsystem`)에서 돈다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"

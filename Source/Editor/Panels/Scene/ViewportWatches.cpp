@@ -121,7 +121,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSelectedYaw( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             float3 rotation{};
-            if ( tryGetSelectedObjectLocalRotation( rotation ) == false )
+            if ( EditorWatchUtil::tryGetSelectedObjectLocalRotation( rotation ) == false )
                 return false;
             outValue = static_cast<float64>( MathUtil::round( MathUtil::toDegree( rotation._y ) ) );
             return true;
@@ -196,7 +196,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchObject` 이름의 오브젝트에 씬 뷰가 지난 그리기에서 넘긴 빌보드 글리프의 코드 포인트입니다. 쓰레기 문자열이면 0 입니다. */
         [[nodiscard]] bool tryGetBillboardIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const uint64                objectID = findWatchedObjectID();
+            const uint64                objectID = EditorWatchUtil::findWatchedObjectID();
             const EditorViewportClient* pClient  = findSceneViewClient();
             if ( objectID == 0 || pClient == nullptr )
                 return false;
@@ -235,7 +235,7 @@ namespace sw::editor
             if ( hoveredID == 0 )
                 outValue.setEnum( AutomationObjectMatch::None );
             else
-                outValue.setEnum( findWatchedObjectID() == hoveredID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
+                outValue.setEnum( EditorWatchUtil::findWatchedObjectID() == hoveredID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
             return true;
         }
 

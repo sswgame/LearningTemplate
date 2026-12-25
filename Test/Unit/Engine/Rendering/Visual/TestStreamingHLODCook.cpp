@@ -56,7 +56,7 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = mergeAttribute.view();
-            const string scene                     = test::makeGameObjectsXML( "HLODCook",
+            const string scene                     = test::SceneXMLTestUtil::makeGameObjectsXML( "HLODCook",
                                                                                 { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
                                                                                   makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
                                                                                   makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
@@ -280,7 +280,7 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     settings._addToWorldBudgetMicroseconds = 2000;
     settings._cellSize                     = 10;
     settings._loadingRadius                = 10;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::SceneXMLTestUtil::makeMinimal( "HLODInstanced", text.view(), settings ) ).has_value() );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodinstanced.scene.xml" ) );
@@ -325,7 +325,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         settings._cellSize                     = 10;
         settings._loadingRadius                = 10;
         settings._extraAttributes              = mergeAttribute.view();
-        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::SceneXMLTestUtil::makeMinimal( "HLODFlags", text.view(), settings ) ).has_value() );
         SceneDocument doc{};
         SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
         SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodflags.scene.xml" ) );

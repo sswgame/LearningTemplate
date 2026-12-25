@@ -139,13 +139,6 @@ namespace sw::editor
         unique_ptr<EditorPanel> ( *_pCreate )();
     };
 
-    /** @brief 등록 항목이 가리키는 패널 생성 함수입니다. */
-    template <typename TPanel>
-    unique_ptr<EditorPanel> createEditorPanel()
-    {
-        return make_unique<TPanel>();
-    }
-
     /**
      * @class EditorPanelCollectionSubsystem
      * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
@@ -244,6 +237,15 @@ namespace sw::editor
         void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
         void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
+        /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
+        template <typename TPanel>
+        static void runOpenCommand()
+        {
+            EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            if ( pPanels != nullptr )
+                (void)pPanels->setPanelOpen<TPanel>( true );
+        }
+
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */
         static constexpr uint32 kNotSynced = constant::invalid_index::kUint32;
@@ -280,23 +282,14 @@ namespace sw::editor
      */
 #define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
-                        &::sw::editor::createEditorPanel<TPanel> )
-
-    /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
-    template <typename TPanel>
-    void openEditorPanelCommand()
-    {
-        EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-        if ( pPanels != nullptr )
-            (void)pPanels->setPanelOpen<TPanel>( true );
-    }
+                        []() -> ::sw::unique_ptr<::sw::editor::EditorPanel> { return ::sw::make_unique<TPanel>(); } )
 } // namespace sw::editor
 
 /**
  * @brief 창 @p TPanel 을 여는 명령(`window.*`)을 등록합니다. 모델을 바꾸지 않으므로 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둔다.
  * @code SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel ); @endcode
  */
-#define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                  \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                               \
-                        ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::openEditorPanelCommand<TPanel>>(), nullptr, nullptr, \
+#define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                                          \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                                                       \
+                        ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>(), nullptr, nullptr, \
                         ::sw::editor::EditorCommandEdit::NoScene, nullptr )

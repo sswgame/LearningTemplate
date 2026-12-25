@@ -14,10 +14,14 @@
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 struct ImDrawList;
-
-// `sw::Color` 와 ImGui 색 값(`ImVec4` · `ImU32`) 사이의 변환을 한곳에 둡니다. 에디터 코드는 색을 `Color` 로 보관하고, ImGui 에 넘기는 지점에서만 여기를 거칩니다. `toImU32` 는 `IM_COL32` 와 같은 값(`Color::toAbgr`)입니다.
 struct ImVec4;
 
+namespace sw
+{
+    struct float2;
+} // namespace sw
+
+// `sw::Color` 와 ImGui 색 값(`ImVec4` · `ImU32`) 사이의 변환을 한곳에 둡니다. 에디터 코드는 색을 `Color` 로 보관하고, ImGui 에 넘기는 지점에서만 여기를 거칩니다. `toImU32` 는 `IM_COL32` 와 같은 값(`Color::toAbgr`)입니다.
 namespace sw::editor
 {
     struct EditorThemeConfig;
@@ -35,15 +39,7 @@ namespace sw::editor
         /** @brief `ImVec4` 에서 만듭니다(ImGui 스타일 색을 읽을 때). */
         static Color fromImVec4( const ImVec4& value );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct float2;
-} // namespace sw
-
-namespace sw::editor
-{
     class EditorAssetType;
     class ScopedEditorStyle;
 
@@ -143,7 +139,7 @@ namespace sw::editor
         template <typename E>
         static const Color& findEnumColor( E value )
         {
-            return findColor( getEnumeratorEditorMetadata( value )._color );
+            return findColor( EnumNameCache::getEnumeratorEditorMetadata( value )._color );
         }
         /** @brief 지금 테마의 수치 토큰 @p key 입니다(96 DPI 픽셀 · 비율, DPI 배율은 곱하지 않은 값). 없으면 키마다 한 번 오류를 남기고 0 입니다. `SW_THEME_METRIC` 을 쓴다. */
         static float32 findMetric( const hashed_string& key );

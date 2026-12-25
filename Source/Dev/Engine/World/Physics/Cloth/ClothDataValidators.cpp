@@ -35,4 +35,4 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
-                        &::sw::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );
+                        &::sw::TypeCastUtil::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );

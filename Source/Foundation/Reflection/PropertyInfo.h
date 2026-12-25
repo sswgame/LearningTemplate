@@ -137,7 +137,7 @@ namespace sw
         uint32 _bitOffset;
         uint8  _bIsContainer : 1;
         uint8  _bIsBitField  : 1;
-        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`constant::reflection::makePropertyAttributeName`)을 거치지 않는다. */
+        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`ReflectionNameUtil::makePropertyAttributeName`)을 거치지 않는다. */
         uint8                  _bExternalKey  : 1;
         [[maybe_unused]] uint8 _reservedFlags : 5;
 

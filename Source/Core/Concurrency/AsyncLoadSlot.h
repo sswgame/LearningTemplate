@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 namespace sw
 {

@@ -164,7 +164,7 @@ namespace sw
              */
             static AbsolutePath makeOutputFolder( string_view scenarioName )
             {
-                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
+                return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
         };
     } // namespace
@@ -378,7 +378,7 @@ namespace sw
 
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
-        return engine::findActiveObjectManager();
+        return engine::ActiveSceneUtil::findActiveObjectManager();
     }
 
     bool AutomationRunner::bringToForeground()
@@ -734,7 +734,7 @@ namespace sw
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.simulation.advance_simulation` 이 두 길의 변환 해시를 견준다).
         // 마지막 몇 프레임은 뒤 단계가 그린 결과를 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
-        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
+        if ( DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> cannot run under a frame barrier: its frames do not wait for the other processes", {} ) );
             return;
@@ -758,7 +758,7 @@ namespace sw
     {
         FrameSkipSubsystem* const pQueue = engine::findSubsystem<FrameSkipSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         // 맡긴 프레임이 줄에 남아 있으면 더 맡기지 않는다 — 수가 쌓이면 구간 뒤의 그릴 프레임까지 건너뛴다.
-        const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, engine::getRunPolicy().getFixedFrameDelta() ) );
+        const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
         if ( bHanded == false )
             finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
     }
@@ -766,7 +766,7 @@ namespace sw
     bool AutomationRunner::canPackGameSteps( const InputSubsystem& input ) const
     {
         // 프레임 장벽은 걸음마다 남을 기다려 프로세스마다 걸음 수가 갈리고, 부하 시나리오는 그린 프레임의 시간을 재며, 에디터 UI 는 호스트 프레임마다 한 번 돈다.
-        const DeterministicRunPolicy& runPolicy   = engine::getRunPolicy();
+        const DeterministicRunPolicy& runPolicy   = DeterministicRunUtil::getRunPolicy();
         const bool                    bFixedDelta = runPolicy.getFixedFrameDelta() > Duration::zero();
         const bool                    bPlainRun   = runPolicy.getFrameBarrier() == nullptr && _scenario.getTestParams()._load.has_value() == false && _reproduceInput._bEditor == false;
         if ( bFixedDelta == false || bPlainRun == false )
@@ -817,7 +817,7 @@ namespace sw
         if ( _run._holdFrameCount > 0 )
         {
             // 붙잡는 동안 단계 상태에 든 속성이다(`shouldHoldForCondition` 이 첫 프레임에 풀었다).
-            const AutomationWaitUntilParams& params   = readHeldProperties<AutomationWaitUntilParams>( *this, _scenario.getSteps()[_run._nextStepIndex] );
+            const AutomationWaitUntilParams& params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, _scenario.getSteps()[_run._nextStepIndex] );
             bool                             bMatched = false;
             string                           message;
             bHeldConditionReady = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message ) && bMatched;
@@ -1003,7 +1003,7 @@ namespace sw
         settings._excludedBusyAtStart = _run._compileBusyAtStart;
         settings._limit               = _wallLimit;
         settings._grace               = AutomationTimeLimits::kHangGrace;
-        settings._exitCode            = getAutomationExitStatus( AutomationResult::TimedOut );
+        settings._exitCode            = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut );
         settings._pCrashHandler       = &engine::getSubsystem<CrashHandler>();
         _hangWatchdog.start( settings );
     }
@@ -1227,7 +1227,7 @@ namespace sw
     {
         // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
-        const AutomationWaitUntilParams&                params   = readHeldProperties<AutomationWaitUntilParams>( *this, step );
+        const AutomationWaitUntilParams&                params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
         bool                                            bMatched = false;
         string                                          message;
         const bool                                      bHasValue      = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message );
@@ -1309,7 +1309,7 @@ namespace sw
             FrameSkipSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<FrameSkipSubsystem>() : nullptr;
             const bool                bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
             if ( bQueueIdle && bScreenshotInFlight == false )
-                (void)pQueue->request( 1, engine::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
+                (void)pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;
         }
         _run._bSimulationOnlyWait = SW_FALSE;
@@ -1345,9 +1345,9 @@ namespace sw
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
+        const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
         // 프레임 장벽에서 그리지 않는 프레임은 장벽 밖에서 시각을 밀어 상대와 어긋난다.
-        const bool bMustDraw = bWallClockOrLoad || engine::getRunPolicy().getFrameBarrier() != nullptr;
+        const bool bMustDraw = bWallClockOrLoad || DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bReadsState == false || bMustDraw )
             return false;
         return _scenario.needsDrawnFramesFrom( _run._nextStepIndex + 1 ) == false;
@@ -1471,7 +1471,7 @@ namespace sw
         AutomationReportParams report{};
         report._scenarioName         = _scenario.getName();
         report._pResultName          = getEnumName( result );
-        report._exitCode             = getAutomationExitStatus( result );
+        report._exitCode             = AutomationExitCodeUtil::getExitStatus( result );
         report._frameCount           = _run._frameIndex;
         report._pRunResult           = &runResult;
         report._pListFailure         = &_evaluator.getFailures();

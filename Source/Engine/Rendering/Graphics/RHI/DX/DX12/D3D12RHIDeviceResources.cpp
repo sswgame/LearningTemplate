@@ -639,7 +639,7 @@ namespace sw
             pBuffer->Unmap( 0, &noWrite );
             RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
             if ( record._bDepth != SW_FALSE )
-                convertRHIDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
             return true;
         } );
     }

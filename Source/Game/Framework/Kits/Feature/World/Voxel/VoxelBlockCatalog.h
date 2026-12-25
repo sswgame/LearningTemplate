@@ -66,6 +66,9 @@ namespace sw
         int32 _y{ 0 };
         int32 _z{ 0 };
 
+        /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
+        SW_KIT_API static VoxelCoord getFaceOffset( VoxelFace face );
+
         /** @brief 월드 위치 @p position 이 든 블록입니다. */
         static VoxelCoord fromPosition( const float3& position )
         {
@@ -76,9 +79,6 @@ namespace sw
         constexpr bool       operator!=( const VoxelCoord& other ) const { return ( *this == other ) == false; }
         constexpr VoxelCoord operator+( const VoxelCoord& other ) const { return VoxelCoord{ _x + other._x, _y + other._y, _z + other._z }; }
     };
-
-    /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
-    SW_KIT_API VoxelCoord getVoxelFaceOffset( VoxelFace face );
 
     /**
      * @brief 블록 한 종입니다.

@@ -66,6 +66,6 @@ namespace sw::editor
     template <typename T>
     [[nodiscard]] T& getInEditorScope()
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( findEditorScope() ), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( findEditorScope() ), SW_FUNCTION_SIGNATURE );
     }
 } // namespace sw::editor

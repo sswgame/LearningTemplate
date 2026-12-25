@@ -36,12 +36,12 @@ namespace sw
         struct CrashReportSubsystemInternal
         {
             // 열거자 순서의 이름 표 — 항목 수가 열거자 수와 다르면 컴파일이 멈춘다.
-            static constexpr auto kArrConsentName = makeKeyedEnumTable<CrashReportConsent, const utf8*>( {
+            static constexpr auto kArrConsentName = EnumArray<CrashReportConsent, const utf8*>::makeKeyed( {
                 {CrashReportConsent::Local, "local"},
                 {  CrashReportConsent::Ask,   "ask"},
                 { CrashReportConsent::Send,  "send"},
             } );
-            static constexpr auto kArrStateName   = makeKeyedEnumTable<CrashReportState, const utf8*>( {
+            static constexpr auto kArrStateName   = EnumArray<CrashReportState, const utf8*>::makeKeyed( {
                 {           CrashReportState::Local,            "local"},
                 {CrashReportState::AwaitingDecision, "awaitingDecision"},
                 {          CrashReportState::Queued,           "queued"},
@@ -69,7 +69,7 @@ namespace sw
             template <typename E>
             [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
-                return tryGetEnumIf( [&]( E value )
+                return EnumTableUtil::tryGetEnumIf( [&]( E value )
                 { return StringUtil::equals( text, arrName[value] ); }, outValue );
             }
 
@@ -522,7 +522,7 @@ namespace sw
                 listClaimed.push_back( claimed );
         }
         vector<uint8> listRemoved; // 실패는 removeFolder 가 경고로 남긴다
-        (void)engine::removePaths( listClaimed, engine::PathRemovalKind::Folder, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listClaimed, engine::PathRemovalKind::Folder, listRemoved );
     }
 
     void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const

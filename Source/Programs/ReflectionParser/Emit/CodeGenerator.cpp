@@ -681,7 +681,7 @@ namespace sw
         vector<string> listPart;
         {
             StringBuilder<constant::buffer::kMax512> head;
-            head.appendFormat( "makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
+            head.appendFormat( "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
             listPart.push_back( head.toString() );
         }
@@ -799,7 +799,7 @@ namespace sw
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
     {
-        // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `makeDeclaredTickEntry` 줄이고,
+        // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `TickBatchOf::makeDeclaredTickEntry` 줄이고,
         // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
         if ( typeInfo.needsTickRegistration() == false )
             return;
@@ -809,7 +809,7 @@ namespace sw
         if ( typeInfo._tickMode.empty() )
         {
             emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::makeDeclaredTickEntry<%#, kTickBatchScopeName_%#>() };", id, typeInfo._fullyQualifiedName, id );
+            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::makeDeclaredTickEntry() };", id, typeInfo._fullyQualifiedName, id );
             emit.line( "" );
             return;
         }
@@ -1396,7 +1396,7 @@ namespace sw
         };
         if ( typeInfo._listProperty.empty() == false )
         {
-            emit.linef( "static_assert( isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+            emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
             emitTable( "kProperties", typeInfo._listProperty, 0 );
         }
         // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.

@@ -55,7 +55,7 @@ namespace sw
             /** @brief `contacts` — 대상(`debug.target`)이 낀 최근 시작 · 끝, 대상을 정하지 않았으면 전부. */
             static void writeContacts( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -157,7 +157,7 @@ namespace sw
             /** @brief `movement` — 대상의 3D 컨트롤러, 없으면 2D 컨트롤러(같은 의미의 줄). */
             static void writeMovement( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );

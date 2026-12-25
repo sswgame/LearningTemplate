@@ -114,11 +114,8 @@ namespace sw::build
     inline constexpr bool kGraphicsDeviceFaultReport = kShipping == false;
     /** @brief 비싼 프로파일 카운터(`SW_PROFILE_COUNT_VERBOSE`, 항목마다 세는 값)를 세는 구성이면 true 입니다. 언리얼 stat 의 verbose 단계 자리다. */
     inline constexpr bool kVerboseProfileCounters = kDebug;
-} // namespace sw::build
 
 #if defined( SW_BUILD_CONFIG_NAME ) && defined( SW_PLATFORM_NAME ) && defined( SW_TARGET_NAME )
-namespace sw::build
-{
     /** @brief 빌드 구성 이름입니다("Debug" · "Release" · "Shipping"). */
     inline constexpr const utf8* kConfigName = SW_BUILD_CONFIG_NAME;
     /** @brief 플랫폼 이름입니다("Windows" · "Linux" · "Android" · "Web"). */
@@ -131,5 +128,5 @@ namespace sw::build
     inline constexpr bool kWithServerCode = string_view( kTargetName ) != "Client";
     static_assert( string_view( kTargetName ) == "Game" || string_view( kTargetName ) == "Client" || string_view( kTargetName ) == "Server",
                    "SW_TARGET_NAME must be Game, Client or Server (SW_TARGET_TYPE via sw_global_options)" );
-} // namespace sw::build
 #endif
+} // namespace sw::build

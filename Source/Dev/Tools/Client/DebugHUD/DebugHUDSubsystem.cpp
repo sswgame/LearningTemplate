@@ -88,7 +88,7 @@ namespace sw
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
 
-            static constexpr auto kArrCornerName = makeKeyedEnumTable<UICorner, const utf8*>( {
+            static constexpr auto kArrCornerName = EnumArray<UICorner, const utf8*>::makeKeyed( {
                 {    UICorner::TopLeft,     "topLeft"},
                 {   UICorner::TopRight,    "topRight"},
                 { UICorner::BottomLeft,  "bottomLeft"},
@@ -930,7 +930,7 @@ namespace sw
     {
         // HUD 가 꺼져 있어도 지나간다 — `kDrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
         const bool                     bShown         = isShown();
-        Scene* const                   pScene         = engine::findActiveScene();
+        Scene* const                   pScene         = engine::ActiveSceneUtil::findActiveScene();
         DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
         const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
         if ( bNothingToDraw )

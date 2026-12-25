@@ -342,7 +342,7 @@ namespace sw
         const ScopedIteration   iterationScope{ *this };
         for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
         {
-            if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
+            if ( TypeCastUtil::isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
                 continue;
             for ( Component* pComp : pEntry->_listComponent )
             {
@@ -555,7 +555,7 @@ namespace sw
             return;
         }
 
-        sw_delete( pComp );
+        Memory::destroy( pComp );
     }
 
     void GameObjectRegistry::processDeferredDestruction( vector<uint64>& outListDestroyedID )

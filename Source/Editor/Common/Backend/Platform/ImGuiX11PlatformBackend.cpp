@@ -24,7 +24,7 @@ namespace sw::editor
     namespace
     {
         /** @brief ImGui 커서의 X 글꼴 커서 번호입니다(`X11Window::setCursorShape` 의 엔진 모양 표와 같은 꼴). `ImGuiMouseCursor_None` 은 부르는 쪽이 화살표로 접는다. */
-        constexpr auto kArrFontCursorID = makeKeyedEnumTable<ImGuiMouseCursor_, uint32>( {
+        constexpr auto kArrFontCursorID = EnumArray<ImGuiMouseCursor_, uint32>::makeKeyed( {
             {     ImGuiMouseCursor_Arrow,            XC_left_ptr},
             { ImGuiMouseCursor_TextInput,               XC_xterm},
             { ImGuiMouseCursor_ResizeAll,               XC_fleur},

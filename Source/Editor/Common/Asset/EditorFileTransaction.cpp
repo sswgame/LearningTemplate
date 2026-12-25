@@ -100,7 +100,7 @@ namespace sw::editor
                         // 임포트 한 번이 만든 파일이 여럿일 수 있어 한꺼번에 병렬로 지운다
                         const vector<AbsolutePath> listCreated = collectFilled( step );
                         vector<uint8>              listRemoved;
-                        return engine::removePaths( listCreated, engine::PathRemovalKind::File, listRemoved ) == listCreated.size();
+                        return engine::PathRemovalUtil::removePaths( listCreated, engine::PathRemovalKind::File, listRemoved ) == listCreated.size();
                     }
                 }
                 return false;

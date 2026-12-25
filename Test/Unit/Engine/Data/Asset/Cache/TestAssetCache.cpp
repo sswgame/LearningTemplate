@@ -99,7 +99,7 @@ SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
     cache.clear();
     SW_EXPECT_EQUAL( size_t( 0 ), cache.getCachedCount() );
     SW_EXPECT_EQUAL( 7, pFirst->_value ); // 쥔 쪽의 값은 산다
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<FakeBuiltPolicy>>() == nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<FakeBuiltPolicy>>() == nullptr );
 }
 
 /** @brief [AssetCacheTest] 파일 표는 경로로 한 번 읽고, 다시 읽기는 쥔 값을 제자리에서 바꾸며, 쥔 쪽이 없으면 NotTracked · 읽지 못하면 Failed 다 */
@@ -136,7 +136,7 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
     cache.clear();
     SW_EXPECT_FALSE( cache.isCached( "probe.fake" ) );
     SW_EXPECT_TRUE( cache.reload( id ) == ReloadResult::NotTracked ); // 표에서 뗀 값은 다시 읽지 않는다
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<FakeFilePolicy>>() != nullptr || build::kShipping );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<FakeFilePolicy>>() != nullptr || build::kShipping );
 }
 
 /**

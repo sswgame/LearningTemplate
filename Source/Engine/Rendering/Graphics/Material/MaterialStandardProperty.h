@@ -46,7 +46,7 @@ namespace sw
         [[nodiscard]] static hashed_string makeName( MaterialStandardProperty property ) { return hashed_string( getName( property ) ); }
 
     private:
-        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = makeKeyedEnumTable<MaterialStandardProperty, string_view>( {
+        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = EnumArray<MaterialStandardProperty, string_view>::makeKeyed( {
             {            MaterialStandardProperty::Color,             "_color"},
             {        MaterialStandardProperty::BaseColor,         "_baseColor"},
             {        MaterialStandardProperty::AlbedoMap,         "_albedoMap"},

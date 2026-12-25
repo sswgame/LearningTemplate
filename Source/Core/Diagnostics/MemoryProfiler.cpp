@@ -72,8 +72,7 @@ namespace sw
             {
                 utf8 arrBuffer[constant::buffer::kMax1024]{};
                 formatTruncated( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
-                (void)std::fputs( arrBuffer, stderr );
-                (void)std::fputc( '\n', stderr );
+                internal::LowLevelReportUtil::writeStandardError( "%s\n", arrBuffer );
             }
 
             /** @brief @p counter 를 @p value 까지 올립니다(더 크면 그대로). 새 최고치가 아니면 읽기 한 번으로 끝난다. */
@@ -105,7 +104,7 @@ namespace sw
              * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 슬롯을 따로
              *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
              */
-            static uint32 getThreadShardIndex()
+            static uint32 getCurrentShardIndex()
             {
                 if ( t_threadShard == constant::invalid_index::kUint32 )
                     t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kMemoryProfilerShardMask;
@@ -407,7 +406,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 슬롯에만 더한다 — 다른 스레드와 캐시 라인을 다투지 않는다. 최고치는 합을 읽는 쪽이 올린다(`computeTagLive`).
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getThreadShardIndex() )._arrTag[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._liveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_add( 1, std::memory_order_relaxed );
         counter._totalAllocatedBytes.fetch_add( size, std::memory_order_relaxed );
@@ -461,7 +460,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 칸에서 뺀다. 할당한 스레드의 칸과 달라 이 칸은 음수가 될 수 있지만 합은 맞다.
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getThreadShardIndex() )._arrTag[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._totalFreedBytes.fetch_add( size, std::memory_order_relaxed );
         counter._liveBytes.fetch_sub( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_sub( 1, std::memory_order_relaxed );

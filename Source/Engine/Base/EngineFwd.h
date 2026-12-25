@@ -15,7 +15,7 @@ namespace sw
 
     /**
      * @brief @p T 에 `serializeState( StateIO& )` 가 있는지입니다. 물려받은 것도 센다(C++17 이라 `requires` 를 쓰지 않는다).
-     * @details `StateIO` 는 불완전 형식으로 충분하다(참조로만 넘긴다). 상태 코덱 판정(`internal::isStateValue`)과 `TypeDescFlag::kOverridesSerializeState`(`generated::makeTypeDesc`)가 이 하나를 본다.
+     * @details `StateIO` 는 불완전 형식으로 충분하다(참조로만 넘긴다). 상태 코덱 판정(`internal::StateTypeUtil::isStateValue`)과 `TypeDescFlag::kOverridesSerializeState`(`generated::GeneratedTypeUtil::makeTypeDesc`)가 이 하나를 본다.
      */
     template <typename T, typename = void>
     struct HasSerializeState : std::false_type

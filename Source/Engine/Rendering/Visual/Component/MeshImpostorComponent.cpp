@@ -28,7 +28,7 @@ namespace sw
 
     optional<float32> MeshImpostorComponent::findShownCount()
     {
-        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         if ( pManager == nullptr || pManager->getComponentRegistry().getAll<MeshImpostorComponent>().empty() )
             return nullopt;
         uint32 count = 0;

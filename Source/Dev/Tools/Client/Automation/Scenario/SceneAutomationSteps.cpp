@@ -166,10 +166,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationLoadSceneParams>(), AutomationStepDesc{}.withStepReadiness( &SceneAutomationStepsInternal::holdLoadScene ).withDeclaredWait( &readDeclaredFrameWait<AutomationLoadSceneParams> ), Simulation );
+    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationLoadSceneParams>(), AutomationStepDesc{}.withStepReadiness( &SceneAutomationStepsInternal::holdLoadScene ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<AutomationLoadSceneParams> ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &SceneAutomationStepsInternal::tryGetActivePath, false,
                                false, Simulation );
-    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &SceneAutomationStepsInternal::runPlaySequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
-    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &SceneAutomationStepsInternal::runSkipSequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
-    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withStepReadiness( &SceneAutomationStepsInternal::holdWaitSequence ).withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &SceneAutomationStepsInternal::runPlaySequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &AutomationDeclaredWait::readFrameWait<AutomationSequenceStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &SceneAutomationStepsInternal::runSkipSequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &AutomationDeclaredWait::readFrameWait<AutomationSequenceStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withStepReadiness( &SceneAutomationStepsInternal::holdWaitSequence ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<AutomationSequenceStepParams> ), Simulation );
 } // namespace sw

@@ -131,7 +131,7 @@ namespace sw
         _moduleLoader->onBeforeShutdown();
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
-        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`).
+        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `ModuleRegistrationUtil::unregisterModuleTypes`).
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
         _moduleLoader->onAfterShutdown();
     }
@@ -371,8 +371,8 @@ namespace sw
         if ( _hostModule == nullptr || _hostModule->canControlWorldPlay() == false )
             sceneManager.setScenePlaying( false );
         // 게임과 함께 사라져야 하는 엔진 · 모듈 상태를 비운다 — 씬이 내려간 뒤라 컴포넌트가 놓으며 남긴 것까지 비운다.
-        engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
-        engine::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
+        engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
+        engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
         if ( onInstanceEnded.isBound() )
             onInstanceEnded();
         if ( createGameInstance() == false )

@@ -28,7 +28,7 @@ namespace sw
             /** @brief 열린 판의 디렉터를 찾습니다. */
             [[nodiscard]] static expected<SRPGGameModeComponent*, DevCommandFailure> findDirector()
             {
-                GameObjectManager* const     pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const     pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 SRPGGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<SRPGGameModeComponent>() : nullptr;
                 if ( pGameMode == nullptr || pGameMode->isStarted() == false )
                     return DevCommandFailure::make( "srpg: no open battle in the active scene" );

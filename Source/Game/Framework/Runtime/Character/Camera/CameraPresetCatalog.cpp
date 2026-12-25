@@ -233,7 +233,7 @@ namespace sw
                           _sensorSize._y, fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians );
     }
 
-    float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime )
+    float32 CameraPresetCatalog::computeDampingAlpha( Duration timeConstant, float32 deltaTime )
     {
         if ( timeConstant <= Duration::zero() || deltaTime <= 0.0f )
             return timeConstant <= Duration::zero() ? 1.0f : 0.0f;

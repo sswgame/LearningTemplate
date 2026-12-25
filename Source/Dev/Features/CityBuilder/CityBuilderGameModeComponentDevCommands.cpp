@@ -33,7 +33,7 @@ namespace sw
             /** @brief 열린 도시의 디렉터를 찾습니다. */
             [[nodiscard]] static expected<CityBuilderGameModeComponent*, DevCommandFailure> findDirector()
             {
-                GameObjectManager* const            pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const            pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 CityBuilderGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<CityBuilderGameModeComponent>() : nullptr;
                 if ( pGameMode == nullptr || pGameMode->isStarted() == false )
                     return DevCommandFailure::make( "city: no open city in the active scene" );
