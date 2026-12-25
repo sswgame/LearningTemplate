@@ -39,49 +39,33 @@
       <item>game/layers/shooter_3d/surface_reactions</item>
     </_listAssetLayer>
   </Engine>
-  <!-- 장르 키트 시연(maps/kit_demos/)의 입력 — 걷기 축 · 시연 액션(docs/agents/DataInheritance.md "입력 맵 묶음" 절). 다른 씬은 이 액션을 묻지 않는다. -->
+  <!-- 입력 맵 묶음(docs/agents/DataInheritance.md "입력 맵 묶음" 절) — 공통 맵 하나(common/input/common.input.xml) 위에 미니게임 차이를 얹는다. 공통 액션을 덮는 줄이 있어 공통이 맨 앞이다. -->
   <inputMap path="guid:9388b05f69f96a839b1b3c45255de35d"/>
+  <!-- 장르 키트 시연(maps/kit_demos/)의 시연 액션. 다른 씬은 이 액션을 묻지 않는다. 레이어 Gameplay 를 정의하고 서부 평원이 함께 쓴다. -->
   <inputMap path="guid:3de8648c2f5e58acc80ac4165db01947"/>
   <!-- 타일 걸음 마을 미니게임(minigames/pixel_town)의 말 걸기 — 공통 상호작용 액션 Interact 에 Space 를 더한다(Interaction 레이어라 시연 점프 Space 와 겹치지 않는다). -->
-  <inputMap path="guid:e3d45bed337e154204cf24b626a3481b"/>
   <inputMap path="guid:571a8d2965e699bc57a96a8e7be01bd4"/>
-  <!-- 몸 이동(점프 · 달리기) — 서부 평원의 질주와 야외 활동 장소(maps/outdoor/outdoors)의 점프가 함께 쓴다. Traversal 레이어라 시연 점프(Gameplay) · 상호작용(Interaction)의 Space 와 겹치지 않는다. -->
-  <inputMap path="guid:822cfbe204ffa909045f4e7b99be6b7a"/>
-  <!-- 새긴 주문을 쓰는 V(SpellbookComponent, 시나리오 testbed/spell_altar). -->
-  <inputMap path="guid:8a914ff6790f4021aca3a28d2b7427d3"/>
-  <!-- 항공기의 스로틀 · 콜렉티브 · 방향타(maps/simulation/aircraft). -->
-  <inputMap path="guid:d2a6c81f4e7b4a0395cd1f60b8e24973"/>
-  <!-- 야외 활동 장소의 위아래(헤엄 · 사다리) · 이모트. -->
-  <inputMap path="guid:3540b4e29d394c97aa8bd78a7959cc72"/>
   <!-- 서부 평원(maps/prairie · 마을 maps/hub)의 조작 — 휘파람 · 행동 · 들기와 말의 질주(공통 Sprint). -->
   <inputMap path="guid:48766c9ec15ed0d52c1c17547ef58206"/>
-  <!-- 허브 농장 미니게임(minigames/harvest_valley) — 현황(Status)은 공통 메뉴, 농사 키는 꺼진 레이어 Farming(미니게임이 켠다). -->
-  <inputMap path="guid:06c8634f2342d055ce8367ab05a04cf1"/>
+  <!-- 허브 농장 미니게임(minigames/harvest_valley) — 현황(Status)은 공통 액션의 키를 Tab 으로 덮고, 농사 키는 꺼진 레이어 Farming(미니게임이 켠다). -->
   <inputMap path="guid:4bf0eeada78fa960bf149d76f64924c3"/>
   <!-- 초원 마을 미니게임(minigames/meadow_village)의 대화 — 꺼진 레이어 CreatureTown(미니게임이 켠다) -->
   <inputMap path="guid:07503c87cd4e494eaac958a0995da095"/>
   <!-- 복셀 광산 미니게임(minigames/voxel_craft) — 달리기 · 시선은 공통, 부수기 · 놓기 · 핫바는 Voxel 레이어(미니게임이 켠다) -->
-  <inputMap path="guid:1abeeec10d6bebf4200fea820d7eab36"/>
   <inputMap path="guid:bb1d2a4d11a76f92b88d1fc819943a1c"/>
-  <!-- 도시 건설 미니게임(minigames/frontier_town)의 빨리 감기 — 제 레이어(FastForward)라 시연 점프 · 말 걸기의 Space 와 겹치지 않는다. -->
-  <inputMap path="guid:dbf00c6192e2e9a4276a25eb6df84427"/>
-  <!-- RTS 매치 미니게임(minigames/star_skirmish) — 확대 · 이동 · 속도는 공통, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
-  <inputMap path="guid:7c0b760a7298e015942786e642d03eaa"/>
-  <inputMap path="guid:81403123e7b7787d7f8e69b8ec08209c"/>
+  <!-- RTS 매치 미니게임(minigames/star_skirmish) — 확대 · 이동 · 속도는 공통이고, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
   <!-- 항해 미니게임(minigames/sea_voyage) — 조타 · 포격 · 닻 · 잠수는 꺼진 레이어 SeaVoyage(미니게임이 켠다) -->
   <inputMap path="guid:c2b8d15e7a9f4c61b3e40d2a9f65817b"/>
-  <inputMap path="guid:c8fd0b4facf3656e888ac4df13a1c625"/>
   <inputMap path="guid:3edf4481128b17ccbe8e542bbaae84d9"/>
-  <!-- 나일 도시 미니게임(minigames/nile_city)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 위 RTS 매치와 같은 공통 파일. -->
+  <!-- 나일 도시 미니게임(minigames/nile_city)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 공통. -->
   <inputMap path="guid:c3b4f331a76d76f13f2af9360fe458f8"/>
   <!-- 액션 어드벤처 미니게임(minigames/velmora) — 걷기는 공통 Move, 공격 · 대시 · 쓰기는 꺼진 레이어 Velmora(미니게임이 켠다). -->
   <inputMap path="guid:9c01afe3c83ced813d5406130766ff69"/>
-  <!-- 테마파크 미니게임(minigames/theme_park) — 내려다보는 카메라는 공통(위 RTS 매치와 같은 파일), 공원 액션은 ThemePark 레이어(미니게임이 켠다) -->
+  <!-- 테마파크 미니게임(minigames/theme_park) — 내려다보는 카메라는 공통, 공원 액션은 ThemePark 레이어(미니게임이 켠다) -->
   <inputMap path="guid:90459f4d2a06cb7fd14602588d38a6f1"/>
   <!-- 아레나 미니게임(minigames/ability_arena)의 근접 · 화염구 · 회복 · 대시 — 꺼진 레이어 Arena(미니게임이 켠다). -->
   <inputMap path="guid:56d8ba33b0251ecefba47b522bc2ede2"/>
   <!-- 사격장 미니게임(minigames/shooter_3d)의 사격 · 재장전 · 무기 고르기 · 시점 — 꺼진 레이어 Shooter(미니게임이 켠다). 시점 확대 · 궤도는 공통. -->
-  <inputMap path="guid:90222917d5e41d211f7ff9b71a32827f"/>
   <inputMap path="guid:35a96724b302fdec07899de72055b030"/>
   <!-- 메트로배니아 미니게임(minigames/metroidvania)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:4a40a26d405a4aa082ed206870ebc8f2"/>
@@ -127,24 +111,10 @@
   <inputMap path="guid:c21f2c53456fa858465fd54daa39e5e2"/>
   <!-- 항구 식당 미니게임(minigames/restaurant_sim)의 사기 · 가격 · 열기 — 꺼진 레이어 Restaurant(미니게임이 켠다). -->
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
-  <!-- 퀵슬롯 휠 열기 · 쪽 넘기기(maps/gameplay/inventory_rules_demo 의 폰) -->
-  <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
-  <!-- 테이밍(maps/gameplay/taming_demo · taming_growth 의 TamerComponent) -->
-  <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
-  <!-- 분대전(maps/gameplay/squad_battle) — 꺼진 레이어 Squad(폰의 입력 레이어가 켠다) -->
-  <inputMap path="guid:a3f81c6d92b74e0f8d15b6c27e94a5f1"/>
-  <!-- 표식(핑) 휠 · 이동 표식 -->
-  <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
-  <!-- 업적 목록 · 보상 화면(AchievementScreenComponent) -->
-  <inputMap path="guid:e3a1c4b7d5f24c0e9a62b8140d7f3c51"/>
   <!-- 구역 생존 미니게임(minigames/area_survival)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
   <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
-  <!-- 중세 RPG 시연(maps/gameplay/medieval) -->
-  <inputMap path="guid:c4e7a92b1d634a08bf5e3c19d720a6f5"/>
   <!-- 대규모 전장(maps/battlefield)의 분대 지휘 · 검 · 밀기 — 꺼진 레이어 Battlefield(폰의 입력 레이어가 켠다) -->
   <inputMap path="guid:b8d24e07a9c346f1bd52e6a0c19f7d43"/>
-  <!-- 칠하기 숨바꼭질(HideSeekComponent) — 꺼진 레이어 HideSeek(폰의 입력 레이어가 켠다) -->
-  <inputMap path="guid:7f3c2a91e5b84d06a1c94e58b0d3f627"/>
   <!-- 벤치 캐릭터 프리팹(-gv_stressTestCharacterPrefab — 부하 시나리오 load/townsfolk)의 외형은 공용 팩(common)의 외형 데이터다. 외형이 장비 아이템을 참조하므로 아이템도 함께 -->
   <RequiredData kind="items" pack="common"/>
   <RequiredData kind="appearance" pack="common"/>

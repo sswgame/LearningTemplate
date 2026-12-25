@@ -371,7 +371,7 @@ namespace sw::editor
         if ( stopToken.isStopRequested() )
             return nullopt;
         vector<GameDataFileEntry> listEntry;
-        for ( const DiskPath& dataFolder : listDataFolder )
+        for ( const GameDataFolder& dataFolder : listDataFolder )
         {
             // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
             (void)collectGameDataFiles( dataFolder, listEntry );

@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Traversal">
-	<!-- 3D 이동 방식 무대 — 시나리오 automation/motion/traversal 이 쓴다. 플레이어(Player)는 파쿠르 · 낙하산이 켜져 있고 로프 · 당겨 붙기 · 슬라이드 · 장비 버튼(common/input/traversal.input.xml)을 쥔다. 앞(+Z)이 진행 방향이다.
+	<!-- 3D 이동 방식 무대 — 시나리오 automation/motion/traversal 이 쓴다. 플레이어(Player)는 파쿠르 · 낙하산이 켜져 있고 로프 · 당겨 붙기 · 슬라이드 · 장비 버튼(common/input/common.input.xml 의 레이어 TraversalModes)을 쥔다. 앞(+Z)이 진행 방향이다.
 	     x 0 슬라이드 빈 길, x 10 낮은 담(LowWall, 넘기), x 20 4 m 벽(TallWall, 벽 타기 → 난간 → 올라서기), x -10 6 m 발판(Perch)과 높은 들보(Beam, 로프),
 	     x -20 레일(Rail, 높이 0.5), x -30 보드 빈 길, x 40 높은 곳에서 낙하. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

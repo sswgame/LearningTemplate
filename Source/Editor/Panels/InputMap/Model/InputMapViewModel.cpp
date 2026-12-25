@@ -231,7 +231,7 @@ namespace sw::editor
 
     AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
     {
-        // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 다른 게임과 함께 쓰는 공통 파일의 주석과 차례를 지키고, 함께 쓰는 파일을 말없이 바꾸지 않는다.
+        // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 미니게임이 함께 쓰는 공통 맵의 주석과 차례를 지키고, 말없이 바꾸지 않는다.
         vector<AssetID>  listAsset;
         InputMap         onDisk;
         const InputMap&  inputMap = *_pInputMap;

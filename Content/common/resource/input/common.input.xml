@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공통 입력 맵 — 장소 · 미니게임이 함께 쓰는 액션을 모두 담는다. Hub 묶음(*.gamesettings.xml 의 <inputMap> 줄)의 첫 파일이고 미니게임 차이 파일이 뒤에 얹힌다(docs/agents/DataInheritance.md "입력 맵 묶음" 절).
+  기능마다 레이어가 따로라 다른 레이어끼리는 같은 키를 쓴다. 한 장소만 쓰는 레이어는 꺼 두고(enabled="0") 그 폰의 _listInputLayer 가 켠다.
+  코드가 읽는 이름은 Engine/Platform/Input/Map/GameInputView.h 의 CommonInputActions 다. 패드 가상 커서는 여기 켜지 않는다 — Move 의 왼쪽 스틱, Jump · Duck 의 A · B 와 겹쳐 묶음이 거절된다. 쓰는 미니게임의 레이어에 적는다(<layer virtualCursor>).
+-->
+<InputMap>
+	<layers>
+		<layer name="Movement" enabled="1" blockLower="0"/>
+		<layer name="Interaction" enabled="1" blockLower="0"/>
+		<layer name="Traversal" enabled="1" blockLower="0"/>
+		<layer name="TraversalModes" enabled="0" blockLower="0"/>
+		<layer name="Spell" enabled="1" blockLower="0"/>
+		<layer name="Aircraft" enabled="1" blockLower="0"/>
+		<layer name="Outdoors" enabled="0" blockLower="0"/>
+		<layer name="Menu" enabled="1" blockLower="0"/>
+		<layer name="Look" enabled="1" blockLower="0"/>
+		<layer name="FastForward" enabled="1" blockLower="0"/>
+		<layer name="Camera" enabled="1" blockLower="0"/>
+		<layer name="CameraPan" enabled="1" blockLower="0"/>
+		<layer name="Time" enabled="1" blockLower="0"/>
+		<layer name="CameraOrbit" enabled="1" blockLower="0"/>
+		<layer name="QuickSlot" enabled="1" blockLower="0"/>
+		<layer name="Taming" enabled="1" blockLower="0"/>
+		<layer name="Squad" enabled="0" blockLower="0"/>
+		<layer name="Mark" enabled="1" blockLower="0"/>
+		<layer name="Achievements" enabled="1" blockLower="0"/>
+		<layer name="Medieval" enabled="0" blockLower="0"/>
+		<layer name="HideSeek" enabled="0" blockLower="0"/>
+	</layers>
+
+	<!-- 걷기 — 폰의 _moveAction. WASD · 방향키 · 왼쪽 스틱. 가상 커서를 켜는 미니게임 레이어(Skirmish · Nile)에서는 왼쪽 스틱이 커서다. -->
+	<action name="Move" layer="Movement">
+		<vector2d up="W" down="S" left="A" right="D"/>
+		<vector2d up="Up" down="Down" left="Left" right="Right"/>
+		<stick stick="Left"/>
+	</action>
+
+	<!-- 상호작용 — 말 걸기 · 타기 · 내리기처럼 앞의 것에 하는 일. 폰의 _interactButton 과 의도 버튼 이름이 같다. -->
+	<action name="Interact" layer="Interaction" trigger="Pressed">
+		<bind source="Key" code="E"/>
+	</action>
+
+	<!-- 몸 이동 동작 — 점프 · 달리기. 폰의 _jumpButton · _sprintButton 과 의도 버튼 이름이 같다.
+	     로프 · 당겨 붙기 · 슬라이드 · 장비 타기는 꺼진 레이어 TraversalModes 이고, 그 이동 방식을 가진 폰이 입력 레이어 목록(_listInputLayer)에 넣어 켠다. -->
+	<action name="Traversal.Rope" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+	</action>
+	<action name="Traversal.Zip" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="Traversal.Slide" layer="TraversalModes" trigger="Down">
+		<bind source="Key" code="LeftControl"/>
+	</action>
+	<action name="Traversal.Ride" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+	<action name="Traversal.Gear" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="Traversal.Winch" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<!-- 관 들어가기 같은 아래 누름 — 관 볼륨(TeleportTriggerComponent _enterButton)이 읽는다. -->
+	<action name="Duck" layer="Traversal" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="Jump" layer="Traversal" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Sprint" layer="Traversal" trigger="Down">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+
+	<!-- 주문(시나리오 testbed/spell_altar) — 새긴 주문을 쓴다(SpellbookComponent 의 _castAction). -->
+	<action name="CastSpell" layer="Spell" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+	<!-- 배운 외침을 외친다(SpellbookComponent 의 _shoutAction). -->
+	<action name="Shout" layer="Spell" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+
+	<!-- 항공기 조종(maps/simulation/aircraft) — 폰의 _upAction(스로틀 · 콜렉티브)과 아날로그(방향타 · 꼬리 로터). 기수 · 기울임은 공용 Move(W/S · A/D, 왼쪽 스틱)다.
+	     게임패드 스로틀 · 방향타는 붙이지 않았다(어깨 버튼 · 방향 패드는 공용 표식 · 퀵슬롯 · 카메라가 쓴다). -->
+	<action name="Aircraft.Lift" layer="Aircraft">
+		<axis1d negative="LeftControl" positive="Space"/>
+	</action>
+	<action name="Aircraft.Rudder" layer="Aircraft">
+		<axis1d negative="Q" positive="E"/>
+	</action>
+	<!-- 우주선(6DOF)의 기수 · 기울임. 항공기는 읽지 않는다 -->
+	<action name="Aircraft.Pitch" layer="Aircraft">
+		<axis1d negative="Down" positive="Up"/>
+	</action>
+	<action name="Aircraft.Roll" layer="Aircraft">
+		<axis1d negative="Left" positive="Right"/>
+	</action>
+
+	<!-- 야외 활동 장소(maps/outdoor/outdoors) — 걷기 · 점프 · 상호작용은 공용 액션이고, 위아래(헤엄 · 사다리)와 이모트만 여기 있다.
+	     꺼진 레이어 Outdoors 이고 플레이어 폰의 입력 레이어 목록(_listInputLayer — 걷기 · 몸 이동 · 상호작용과 함께)이 쥔 동안 켠다 — 평원(West.*)의 같은 키(F · G · R)와 함께 발화하지 않는다. -->
+	<action name="Outdoors.MoveUp" layer="Outdoors">
+		<axis1d negative="F" positive="R"/>
+	</action>
+	<action name="Outdoors.Cheer" layer="Outdoors" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="Outdoors.Greet" layer="Outdoors" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+
+	<!-- 게임 메뉴 — 현황 창과 일시정지. -->
+	<action name="Status" layer="Menu" trigger="Pressed">
+		<bind source="Key" code="F1"/>
+	</action>
+	<action name="Pause" layer="Menu" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+
+	<!-- 1 · 3인칭 시선 — Look 은 폰의 _lookAction(플레이어 조종자가 조종 회전에 더한다), ToggleMouseLock 은 플레이어 조종자의 _mouseLockAction. -->
+	<!-- 자이로 조준을 켜는 동안(설정 controls.gyroAim = 조준 중): 패드 왼쪽 범퍼, 패드 없는 폰은 첫 손가락. Look 보다 앞이라 같은 프레임에 판정한다. -->
+	<action name="GyroHold" layer="Look" trigger="Down">
+		<bind source="Gamepad" code="LeftShoulder"/>
+		<bind source="Touch" code="0"/>
+	</action>
+	<action name="Look" layer="Look">
+		<mouseDelta scale="1"/>
+		<stick stick="Right" scaleX="700" scaleY="-700" scaleByDelta="true"/>
+		<!-- 자이로 조준. 7.93 = (π/180) / 시선 감도 0.0022 라 패드 · 폰을 돌린 각만큼 시선이 돈다. -->
+		<gyro hold="GyroHold" scale="7.93"/>
+	</action>
+	<action name="ToggleMouseLock" layer="Look" trigger="Pressed">
+		<bind source="Key" code="Escape"/>
+	</action>
+
+	<!-- 누르는 동안 빨리 감기 — 시계를 미는 디렉터가 읽는다. -->
+	<action name="FastForward" layer="FastForward" trigger="Down">
+		<bind source="Key" code="Space"/>
+	</action>
+
+	<!-- 카메라 확대 — 카메라 디렉터의 _zoomAction(프리셋 <Input> 이 받을 때만 읽는다). 휠은 굴린 칸만큼, 패드 D 패드 위 · 아래는 누름 · 반복마다 한 칸. -->
+	<action name="Camera.Zoom" layer="Camera">
+		<mouseWheel scale="1"/>
+		<axis1d source="Gamepad" negative="DPadDown" positive="DPadUp" trigger="Repeat"/>
+	</action>
+
+	<!-- 내려다보는 카메라 — 카메라 디렉터의 _panAction · _rotateAction. 프리셋 <Input> 이 받는 것만 읽는다. 오른쪽 스틱은 패드 RTS 관례다(결정 D4-3.3). -->
+	<action name="Camera.Pan" layer="CameraPan">
+		<vector2d up="W" down="S" left="A" right="D"/>
+		<vector2d up="Up" down="Down" left="Left" right="Right"/>
+		<stick stick="Right"/>
+	</action>
+	<action name="Camera.Rotate" layer="CameraPan" trigger="Pressed">
+		<axis1d negative="Q" positive="E"/>
+	</action>
+
+	<!-- 게임 시간 빠르기를 한 단계씩 — 명령형 게임(RTS · 도시 건설). -->
+	<action name="Slower" layer="Time" trigger="Pressed">
+		<bind source="Key" code="Minus"/>
+	</action>
+	<action name="Faster" layer="Time" trigger="Pressed">
+		<bind source="Key" code="Equal"/>
+	</action>
+
+	<!-- 궤도 카메라 — 카메라 디렉터의 _lookAction · _lookHoldAction. 오른쪽 버튼을 누른 동안 시점. -->
+	<action name="Camera.Look" layer="CameraOrbit">
+		<mouseDelta scale="1"/>
+	</action>
+	<action name="Camera.LookHold" layer="CameraOrbit" trigger="Down">
+		<bind source="Mouse" code="Right"/>
+	</action>
+
+	<!-- 퀵슬롯(maps/gameplay/inventory_rules_demo) — 휠 열기와 쪽 넘기기. 폰의 _listButton · _listAnalog 이름이 같고 RadialWheelComponent 가 읽는다. 휠 안 고르기는 오른쪽 스틱 · 마우스다. -->
+	<action name="QuickSlot.Wheel" layer="QuickSlot" trigger="Pressed">
+		<bind source="Key" code="Tab"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="QuickSlot.Page" layer="QuickSlot">
+		<mouseWheel scale="1"/>
+	</action>
+
+	<!-- 테이밍(maps/gameplay/taming_demo · taming_growth) — 길들이기 · 먹이 · 명령 바꾸기 · 보관 · 소환. 폰의 _listButton 이름이 같고 TamerComponent 가 읽는다. -->
+	<action name="Taming.Tame" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="Y"/>
+	</action>
+	<action name="Taming.Feed" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="Taming.Order" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Taming.Store" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="Taming.Summon" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+	<!-- 길들이기 무대의 타격 버튼(MeleeStrikeDemoComponent). 길든 조종자(tamed_follower.bt)도 같은 이름을 누른다. -->
+	<action name="Attack" layer="Taming" trigger="Down">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+
+	<!-- 분대전(maps/gameplay/squad_battle) — 폰의 _listButton 이름이 같고 SquadBattleDemoComponent 가 읽는다. 폰의 _listInputLayer 가 켠다. -->
+	<action name="Squad.Fire" layer="Squad" trigger="Down">
+		<bind source="Key" code="J"/>
+	</action>
+	<action name="Squad.Switch" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+	<action name="Squad.AimMode" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
+	<action name="Squad.AimNext" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="Squad.Burst" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="Squad.Reload" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<action name="Squad.Mode" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+	<action name="Squad.Start" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Squad.Pick1" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+	<action name="Squad.Pick2" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="Squad.Pick3" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+	<action name="Squad.Touch" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+
+	<!-- 표식(핑) — 핑 휠 열기와 앞에 이동 표식 세우기. 폰의 _listButton 이름이 같고 MarkingComponent 가 읽는다. -->
+	<action name="Mark.Wheel" layer="Mark" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="Mark.Ping" layer="Mark" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+
+	<!-- 업적 화면 열기. 폰의 _listButton 이름이 같고 AchievementScreenComponent 가 읽는다. -->
+	<action name="Menu.Achievements" layer="Achievements" trigger="Pressed">
+		<bind source="Key" code="Y"/>
+	</action>
+
+	<!-- 중세 RPG(maps/gameplay/medieval) 의 폰 버튼. -->
+	<action name="Med.GuardUp" layer="Medieval" trigger="Down"><bind source="Key" code="A"/></action>
+	<action name="Med.GuardLeft" layer="Medieval" trigger="Down"><bind source="Key" code="B"/></action>
+	<action name="Med.GuardRight" layer="Medieval" trigger="Down"><bind source="Key" code="C"/></action>
+	<action name="Med.Parry" layer="Medieval" trigger="Down"><bind source="Key" code="D"/></action>
+	<action name="Med.FoeLeft" layer="Medieval" trigger="Down"><bind source="Key" code="E"/></action>
+	<action name="Med.FoeRight" layer="Medieval" trigger="Down"><bind source="Key" code="F"/></action>
+	<action name="Med.Jab" layer="Medieval" trigger="Down"><bind source="Key" code="G"/></action>
+	<action name="Med.Heavy" layer="Medieval" trigger="Down"><bind source="Key" code="H"/></action>
+	<action name="Med.Dress" layer="Medieval" trigger="Down"><bind source="Key" code="I"/></action>
+	<action name="Med.Mud" layer="Medieval" trigger="Down"><bind source="Key" code="J"/></action>
+	<action name="Med.Wash" layer="Medieval" trigger="Down"><bind source="Key" code="K"/></action>
+	<action name="Med.Approach" layer="Medieval" trigger="Down"><bind source="Key" code="L"/></action>
+	<action name="Med.Persuade" layer="Medieval" trigger="Down"><bind source="Key" code="M"/></action>
+	<action name="Med.Read" layer="Medieval" trigger="Down"><bind source="Key" code="N"/></action>
+	<action name="Med.Study" layer="Medieval" trigger="Down"><bind source="Key" code="O"/></action>
+	<action name="Med.Alchemy" layer="Medieval" trigger="Down"><bind source="Key" code="P"/></action>
+	<action name="Med.Forge" layer="Medieval" trigger="Down"><bind source="Key" code="Q"/></action>
+	<action name="Med.Hone" layer="Medieval" trigger="Down"><bind source="Key" code="R"/></action>
+	<action name="Med.Grind" layer="Medieval" trigger="Down"><bind source="Key" code="S"/></action>
+	<action name="Med.Boil" layer="Medieval" trigger="Down"><bind source="Key" code="T"/></action>
+	<action name="Med.Stir" layer="Medieval" trigger="Down"><bind source="Key" code="U"/></action>
+	<action name="Med.Heat" layer="Medieval" trigger="Down"><bind source="Key" code="V"/></action>
+	<action name="Med.Hammer" layer="Medieval" trigger="Down"><bind source="Key" code="W"/></action>
+	<action name="Med.Stroke" layer="Medieval" trigger="Down"><bind source="Key" code="X"/></action>
+	<action name="Med.Save" layer="Medieval" trigger="Down"><bind source="Key" code="Y"/></action>
+
+	<!-- 숨바꼭질 참가자의 폰 버튼(HideSeekComponent). 폰이 _listInputLayer 에 HideSeek 를 적으면 켜진다. 걷기(WASD · 화살표)와 겹치지 않는다. -->
+	<action name="HS.Pick" layer="HideSeek" trigger="Down"><bind source="Key" code="Q"/></action>
+	<action name="HS.Paint" layer="HideSeek" trigger="Down"><bind source="Key" code="E"/></action>
+	<action name="HS.Pose" layer="HideSeek" trigger="Down"><bind source="Key" code="F"/></action>
+	<action name="HS.Clone" layer="HideSeek" trigger="Down"><bind source="Key" code="C"/></action>
+	<action name="HS.Whistle" layer="HideSeek" trigger="Down"><bind source="Key" code="R"/></action>
+	<action name="HS.Place" layer="HideSeek" trigger="Down"><bind source="Key" code="G"/></action>
+	<action name="HS.SaveMap" layer="HideSeek" trigger="Down"><bind source="Key" code="F5"/></action>
+	<action name="HS.LoadMap" layer="HideSeek" trigger="Down"><bind source="Key" code="F9"/></action>
+	<action name="HS.Brush" layer="HideSeek" trigger="Down"><bind source="Key" code="V"/></action>
+</InputMap>

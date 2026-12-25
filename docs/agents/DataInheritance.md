@@ -97,16 +97,16 @@
 
 ## 입력 맵 묶음(레이어 쌓기 — 상속의 예외)
 
-입력은 기능 여럿을 게임마다 골라 얹어야 해 부모 사슬이 아니라 레이어 쌓기다. 게임은 `*.gamesettings.xml` 의 `<inputMap path="…"/>` 줄로 공통 파일 → 게임 차이를 쌓는다(읽는 차례는 적은 줄 차례. 기본 맵은 없다). 차이 파일은 `<action>`(새 액션) · `<override>`(바인딩을 통째로) · `<remove>` 를 적는다. 키트의 맵도 게임이 줄로 적는다.
+입력은 공통 맵 하나 위에 미니게임 여럿의 차이가 함께 얹혀야 해 부모 사슬이 아니라 레이어 쌓기다. `hub.gamesettings.xml` 의 `<inputMap path="…"/>` 줄이 공통 맵(`common/input/common.input.xml`) → 미니게임 차이(`game/input/<미니게임>/`)를 쌓는다(읽는 차례는 적은 줄 차례. 기본 맵은 없다). 공통 맵은 파일 하나다. 게임이 Hub 하나라 골라 쌓을 일이 없으므로 기능마다 파일을 나누지 않고, 새 공용 액션도 이 파일에 더한다(사용자 지적 2026-12-26). 차이 파일은 `<action>`(새 액션) · `<override>`(바인딩을 통째로) · `<remove>` 를 적는다. 키트 시연의 맵도 같은 줄로 적는다.
 
-- 시간 · 거리 문턱은 엔진 입력 설정의 값이고 맵 파일에 적으면 모르는 속성 오류다(언리얼 Enhanced Input 프로젝트 설정). 맵 전체 기본 레이어도 없다. 바인딩 · 액션 · 감싼 `<layer>` 가운데 하나가 레이어를 적는다. 맵 파일이 적는 맵 전체 값은 `virtualCursor` 하나(`common/input/virtual_cursor.input.xml`, 묶음에 한 번). 미니게임 하나만 쓰는 가상 커서는 그 미니게임의 레이어에 적는다(`<layer virtualCursor>`).
-- 레이어는 한 파일이 정의하고, 공통 파일은 자기 레이어를 하나 갖는다(공통 파일이 게임 키를 막지 않게).
+- 시간 · 거리 문턱은 엔진 입력 설정의 값이고 맵 파일에 적으면 모르는 속성 오류다(언리얼 Enhanced Input 프로젝트 설정). 맵 전체 기본 레이어도 없다. 바인딩 · 액션 · 감싼 `<layer>` 가운데 하나가 레이어를 적는다. 맵 파일이 적는 맵 전체 값은 `virtualCursor` 하나인데 공통 맵에는 적지 않는다(`Move` 의 왼쪽 스틱, `Jump` · `Duck` 의 패드 A · B 와 겹쳐 묶음이 거절된다). 가상 커서는 쓰는 미니게임의 레이어에 적는다(`<layer virtualCursor>`).
+- 레이어는 한 파일이 정의하고, 공통 맵은 기능마다 레이어를 나눈다(다른 기능 · 미니게임과 같은 키를 쓸 수 있게). 한 장소 · 미니게임만 쓰는 레이어는 `enabled="0"` 으로 두고 폰의 `_listInputLayer` 나 미니게임의 `inputContexts` 가 켠다.
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
-- **액션 이름**: 두 게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의 `Content/common/resource/input/`, 코드 `Engine/Platform/Input/Map/GameInputView.h` 의 `CommonInputActions`), 한 게임만 쓰면 게임 접두어(`Farm.Use`, 다른 게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
+- **액션 이름**: 두 미니게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의는 공통 맵, 코드 `Engine/Platform/Input/Map/GameInputView.h` 의 `CommonInputActions`), 한 미니게임만 쓰면 그 접두어(`Farm.Use`, 다른 미니게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
-- 우선순위: 공통 < 키트 < 게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
-- 입력 맵 패널에서 게임만의 변경은 차이 파일에 `<override>` 로 적는다(공통 파일을 고치면 다른 게임도 바뀐다).
+- 우선순위: 공통 < 미니게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
+- 한 미니게임의 키를 바꿀 때는 공통 맵을 고치지 않고(모든 미니게임이 바뀐다) 꺼진 자기 레이어에 액션을 둔다. `<override>` 도 묶음 전체의 액션을 덮으므로 Hub 전체에서 바뀌어도 되는 키에만 쓴다.
 
 ## 합치지 않은 것
 
