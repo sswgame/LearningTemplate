@@ -48,7 +48,8 @@ from common.exit_code import ExitCode
 from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.preflight.history_store import make_ctest_exclude, read_quarantine
-from verify.preflight.preflight_run import BackgroundStage, PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
+from verify.preflight.preflight_run import BackgroundStage, PreflightRun, list_start_names
+from verify.preflight.stage_context import PreflightParams, StageContext, list_tree_changes, make_windows_failure
 from verify.preflight.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
 from verify.preflight.verify_record import VERIFY_FOLDER, VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number

@@ -30,8 +30,9 @@ from common.run_process import CancellationToken, run_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify.preflight import preflight_stages, verify_record  # noqa: E402
-from verify.preflight.preflight_run import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
+from verify.preflight.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
+from verify.preflight.stage_context import (  # noqa: E402
+    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest,
 )
 from verify.preflight.preflight_stages import (  # noqa: E402
     COOKED_PACKS, AppStartup, AssetReferenceLint, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
@@ -188,7 +189,7 @@ class StageTest(PreflightTest):
             shell.use_time_limit(_make_limit(60))
             shell.build(preset)
 
-        with mock.patch("verify.preflight.preflight_run.os.cpu_count", return_value=16), ThreadPoolExecutor(3) as pool:
+        with mock.patch("verify.preflight.stage_context.os.cpu_count", return_value=16), ThreadPoolExecutor(3) as pool:
             list_future = [pool.submit(build, preset) for preset in "ABC"]
             with self.assertRaisesRegex(StageFailedError, "^C build$"):
                 for future in list_future:
@@ -200,7 +201,7 @@ class StageTest(PreflightTest):
 
     def test_configure_is_retried_only_for_denied_log_rewrite(self) -> None:
         shell = self.shell()
-        with mock.patch("verify.preflight.preflight_run.read_lines", return_value=[NINJA_DENIED_TEXT]):
+        with mock.patch("verify.preflight.stage_context.read_lines", return_value=[NINJA_DENIED_TEXT]):
             shell.fails = lambda line: line == "cmake --preset P" and shell.list_call.count(line) == 1
             shell.build("P")
         self.assertEqual(shell.list_call.count("cmake --preset P"), 2)
@@ -412,7 +413,7 @@ class StageTest(PreflightTest):
 
     def test_gpu_release_records_failed_names(self) -> None:
         summary = ["The following tests FAILED:", "\t 12 - Scenario.login (Failed)", "\t 40 - UnitTests.3 (Timeout)", "Errors while running CTest"]
-        with mock.patch("verify.preflight.preflight_run.read_lines", return_value=summary):
+        with mock.patch("verify.preflight.stage_context.read_lines", return_value=summary):
             shell = self.shell("ctest -j")
             with self.assertRaises(StageFailedError):
                 GpuReleaseStage().run(shell)
@@ -757,7 +758,7 @@ class RunTest(PreflightTest):
 
     def test_failed_run_records_skipped_stages(self) -> None:
         """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계는 실행기가 모아 둔다(뒤 단계가 그 단계의 산출물을 직접 짓는다). 진 기록은 이름만 적는다."""
-        with mock.patch("verify.preflight.preflight_run.read_lines", return_value=["The following tests FAILED:", "\t 12 - Scenario.login (Failed)"]):
+        with mock.patch("verify.preflight.stage_context.read_lines", return_value=["The following tests FAILED:", "\t 12 - Scenario.login (Failed)"]):
             shell = self.shell("-LE ^(load|soak)$", skipped=["cpu"], start="gpu-release", no_linux=True)
             self.assertEqual(self.run_all(shell), 1)
         self.assertEqual(shell.skipped_records, ["build", "changed"], "기록이 덮은 cpu 는 옮기고 면제로 적지 않는다(뒤에서 도는 tidy 는 범위 안)")
@@ -959,7 +960,7 @@ class TimeLimitTest(PreflightTest):
     def test_stage_and_its_job_share_the_stage_limit(self) -> None:
         shell = RealChildShell(self.root, start="slow")
         started = time.monotonic()
-        with mock.patch("verify.preflight.preflight_run.read_script_time_limit", return_value=1.0) as read_limit:
+        with mock.patch("verify.preflight.stage_context.read_script_time_limit", return_value=1.0) as read_limit:
             self.assertEqual(PreflightRun(shell, [SlowStage()]).run(), 1)
         read_limit.assert_called_with("_slow")
         self.assertLess(time.monotonic() - started, 300, "시한이 없으면 자식 둘을 600 초 기다린다")

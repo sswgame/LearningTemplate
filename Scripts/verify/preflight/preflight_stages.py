@@ -20,7 +20,8 @@ from verify.preflight.changed_tests import CHANGED_RECORD, CHANGED_STAGE, LOAD_L
 from verify.preflight.gpu_scope import GpuPlan
 from verify.preflight.history_store import make_ctest_name_regex
 from verify.preflight.load_scope import LoadPlan
-from verify.preflight.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
+from verify.preflight.preflight_run import BackgroundStage, Job, Prerequisite, Stage
+from verify.preflight.stage_context import SCRIPTS, StageContext, StageFailedError, list_tree_changes, read_lines
 from verify.preflight.verify_record import VERIFY_FOLDER
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report

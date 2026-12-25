@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 from verify.preflight.changed_tests import CtestItem  # noqa: E402
 from verify.preflight.gpu_scope import ContentReach  # noqa: E402
 from verify.preflight.load_scope import decide_load_plan  # noqa: E402
-from verify.preflight.preflight_run import read_ctest_seconds  # noqa: E402
+from verify.preflight.stage_context import read_ctest_seconds  # noqa: E402
 
 
 def _make_items(*list_stem: str) -> list[CtestItem]:
