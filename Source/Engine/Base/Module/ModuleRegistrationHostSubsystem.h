@@ -51,7 +51,7 @@ namespace sw
     /** @brief `ModuleRegistrationHostSubsystem::publishModulePhase` 를 부를 수 있다는 열쇠입니다. 모듈을 올리고 내리는 길(`ModuleRegistrarHeads.cpp`)만 물려받아 낸다. */
     class ModulePhasePublishKey final : public PassKey
     {
-        friend class KeyIssuer<ModulePhasePublishKey>;
+        friend class PassKeyAccess<ModulePhasePublishKey>;
 
     private:
         explicit ModulePhasePublishKey() = default;

@@ -47,9 +47,9 @@ namespace sw
         }
 
         /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModulePhasePublishKey` 를 여기서만 낸다). */
-        struct ModulePhasePublisher : private KeyIssuer<ModulePhasePublishKey>
+        struct ModulePhasePublisher : private PassKeyAccess<ModulePhasePublishKey>
         {
-            static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( issueKey(), phase, moduleName ); }
+            static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( makeKey(), phase, moduleName ); }
         };
 
         /** @brief 모듈 이미지가 오르거나 내린 뒤 빌드 id 를 다시 적게 합니다. 크래시 처리기는 코어 범위라 바로 부르고, 기동 단계의 받는 쪽은 구독한다. */

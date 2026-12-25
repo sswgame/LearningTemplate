@@ -1,8 +1,8 @@
 /**
  * @file DevToolsThreadAccess.h
  * @brief 개발 도구 층의 스레드 주인이 스레드 열쇠(`ThreadCreationKey`)를 받는 곳입니다.
- * @details Core 의 열쇠는 이 형식을 모르고 `KeyIssuer<ThreadCreationKey>` 만 친구로 받는다. 개발 도구의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
- *          (`EditorThreadKeyIssuer` 와 같은 꼴).
+ * @details Core 의 열쇠는 이 형식을 모르고 `PassKeyAccess<ThreadCreationKey>` 만 친구로 받는다. 개발 도구의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
+ *          (`EditorThreadAccess` 와 같은 꼴).
  */
 #pragma once
 #include "Core/Concurrency/thread.h"
@@ -18,7 +18,7 @@ namespace sw
     struct CrashInjector;
 
     /** @struct DevToolsThreadAccess @brief 아래 개발 도구 주인에게만 스레드 열쇠를 냅니다. */
-    struct DevToolsThreadAccess : private KeyIssuer<ThreadCreationKey>
+    struct DevToolsThreadAccess : private PassKeyAccess<ThreadCreationKey>
     {
     private:
         friend class WindowsFileWatcher;     // ReadDirectoryChangesW 대기
@@ -29,6 +29,6 @@ namespace sw
         friend class OutputCleanupSubsystem; // 오래된 저장 파일 지우기. 디스크 훑기가 기동을 막지 않게 하고, 멈춤 요청을 받는다
         friend struct CrashInjector;         // 새 스레드의 스택 오버플로 주입. `sw::thread` 진입점의 크래시 스택 준비를 태운다
 
-        static ThreadCreationKey getKey() { return issueKey(); }
+        static ThreadCreationKey getKey() { return makeKey(); }
     };
 } // namespace sw

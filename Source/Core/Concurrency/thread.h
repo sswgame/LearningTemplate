@@ -32,7 +32,7 @@ namespace sw
     class AsyncLogBackend;      // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
     class StandardInputReader;  // 표준 입력의 막히는 읽기
     class ScopedProgressReport; // 느린 길(셰이더 컴파일 · 링크)을 막고 기다리는 동안 간격마다 한 줄 — 기다리는 쪽이 워커일 수 있다
-    // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
+    // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `PassKeyAccess<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
     // (`Foundation/Base/FoundationThreadAccess.h` · `Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
@@ -73,7 +73,7 @@ namespace sw
         friend class AsyncLogBackend;
         friend class StandardInputReader;
         friend class ScopedProgressReport;
-        friend class KeyIssuer<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
+        friend class PassKeyAccess<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
         explicit ThreadCreationKey() = default;
     };
 

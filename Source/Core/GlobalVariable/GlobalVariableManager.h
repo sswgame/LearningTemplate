@@ -277,11 +277,11 @@ namespace sw
 
     /**
      * @brief 관리자(.cpp)가 칸에 값을 바로 쓸 때 내는 열쇠입니다. 관리자는 범위(`GlobalVariableInfo::_range`)를 본 뒤에만 쓴다.
-     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `gv_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `KeyIssuer` 한 줄만 낸다.
+     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `gv_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `PassKeyAccess` 한 줄만 낸다.
      */
     class GlobalValueStoreKey final : public PassKey
     {
-        friend class KeyIssuer<GlobalValueStoreKey>;
+        friend class PassKeyAccess<GlobalValueStoreKey>;
 
         explicit GlobalValueStoreKey() = default;
     };

@@ -263,9 +263,9 @@ SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
 /** @brief [RewindComponentTest] 매니저의 파괴 입구(포인터 · 핸들 · 목록)는 모두 파괴를 맡기고, 열쇠를 든 제거와 플레이를 끝낸 뒤의 파괴는 곧바로 지웁니다. */
 SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
 {
-    struct RemovalAccess : private KeyIssuer<ObjectRemovalKey>
+    struct RemovalAccess : private PassKeyAccess<ObjectRemovalKey>
     {
-        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, issueKey() ); }
+        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, makeKey() ); }
     };
 
     GameObjectManager manager;

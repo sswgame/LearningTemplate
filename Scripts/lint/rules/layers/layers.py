@@ -220,7 +220,7 @@ def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mappi
             list_owner = map_definition.get(name, ())
             if list_owner and all(owner.startswith(tuple_denied) and owner not in set_allowed for owner in list_owner):
                 list_problem.append(f"{path}: {target} 가 위 타깃 형식 `{name}`({list_owner[0]}) 를 friend · 전방 선언으로 안다 — 층 가드는 include 만 막는다. "
-                                    "아래 층 열쇠는 `friend class KeyIssuer<열쇠>;` 만 두고, 위 층 접근 형식이 `KeyIssuer<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)")
+                                    "아래 층 열쇠는 `friend class PassKeyAccess<열쇠>;` 만 두고, 위 층 접근 형식이 `PassKeyAccess<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)")
     return list_problem
 
 

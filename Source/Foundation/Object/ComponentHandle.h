@@ -61,7 +61,7 @@ namespace sw
      */
     class ComponentHandleCastKey : public PassKey
     {
-        friend class KeyIssuer<ComponentHandleCastKey>;
+        friend class PassKeyAccess<ComponentHandleCastKey>;
         constexpr explicit ComponentHandleCastKey() noexcept = default;
     };
 

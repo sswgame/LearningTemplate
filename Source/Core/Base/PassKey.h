@@ -1,6 +1,6 @@
 /**
  * @file PassKey.h
- * @brief 잘못된 호출 · 전달을 형식으로 막는 바닥 형식 묶음입니다. 패스키 바탕(`PassKey` · `KeyIssuer`)과 쓰임마다 다른 번호 형식(`TypedID`)을 둔다.
+ * @brief 잘못된 호출 · 전달을 형식으로 막는 바닥 형식 묶음입니다. 패스키 바탕(`PassKey` · `PassKeyAccess`)과 쓰임마다 다른 번호 형식(`TypedID`)을 둔다.
  * @details 패스키(passkey, 친구만 만드는 빈 열쇠 형식)는 물려받기만 하면 복사 · 이동 · 대입이 막힌다. 받은 쪽은 `const Key&` 로만 받고 멤버 · 람다 캡처에 들고 나가지 못하며,
  *          만드는 쪽은 임시(`Key{}`)로만 넘긴다. 새 열쇠가 복사를 다시 열지 못하게 하려고 규칙을 이 형식 하나에 둔다. 빈 바탕이라 크기 · 실행 비용은 없다.
  *          언리얼 · 유니티 · Godot 에는 이 관용구의 공용 바탕이 없다(Chromium `base::PassKey` 는 복사를 연다).
@@ -26,16 +26,16 @@ namespace sw
     };
 
     /**
-     * @class KeyIssuer
-     * @brief 위 층이 아래 층 열쇠 @p TKey 를 내는 바탕입니다. 열쇠는 `friend class KeyIssuer<자기>;` 한 줄로 받고, 위 층의 접근 형식이 이것을 private 로 물려받아
+     * @class PassKeyAccess
+     * @brief 위 층이 아래 층 열쇠 @p TKey 를 내는 바탕입니다. 열쇠는 `friend class PassKeyAccess<자기>;` 한 줄로 받고, 위 층의 접근 형식이 이것을 private 로 물려받아
      *        자기 친구 목록에만 열쇠를 낸다(`EngineThreadAccess` 꼴). 그래서 아래 층 헤더는 위 층 형식 이름을 적지 않는다.
      * @details 물려받는 줄이 허가를 적는 자리다. 테스트는 테스트 파일 안에서 물려받는다. 언리얼 · 유니티 · Godot 은 층 사이 접근을 모듈 공개 API 로만 가르고 이 자리가 없다.
      */
     template <typename TKey>
-    class KeyIssuer
+    class PassKeyAccess
     {
     protected:
-        [[nodiscard]] static TKey issueKey() { return TKey{}; }
+        [[nodiscard]] static TKey makeKey() { return TKey{}; }
     };
 
     /**

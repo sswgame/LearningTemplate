@@ -2057,7 +2057,7 @@
     "SceneWalkKey": "SceneIterationKey — 씬 전체를 도는 일은 언리얼 TActorIterator · TObjectIterator 처럼 iterate 다. walk 는 걷기 동작 · 스택 워크(OS 용어)만",
     "EditorSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자",
     "DevSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자",
-    "getContentPreparationTokenForTest": "ContentPreparationTestAccess::getToken — 테스트 열쇠는 KeyIssuer 를 물려받은 접근 형식이 낸다",
+    "getContentPreparationTokenForTest": "ContentPreparationTestAccess::getToken — 테스트 열쇠는 PassKeyAccess 를 물려받은 접근 형식이 낸다",
     "WalkScope": "ScopedIteration — 순회 중 구조 변경 금지 구간",
     "ReflectedValueWalk": "ReflectLeafRemapVisitor — 리플렉션 값 재귀 방문은 ReflectPropertyVisitor 걷기 한 곳 위의 방문자(언리얼 FPropertyValueIterator)",
     "reflectionFingerprint": "reflectionDigest — 리플렉션 표 다이제스트 매개변수",
@@ -10406,7 +10406,6 @@
     "EditorPanelRegistrySubsystem": "EditorPanelCollectionSubsystem — 언리얼 `FTabManager`, NamingCpp 꼬리 표",
     "notifyEditedText": "updateEditText — 언리얼 `Modify`, notify 는 알림 전용",
     "EditorAssetWriteAccess": "EditorAssetWriteKey — C++ passkey idiom",
-    "EditorThreadAccess": "EditorThreadKeyIssuer — C++ passkey idiom",
     "AssetWriteAccess": "AssetWriteKey — 저장소 PassKey 관례",
     "commandAlign": "runAlign — 언리얼 `FUICommandList` 의 Execute 액션",
     "commandApplyPrefabOverrides": "runApplyPrefabOverrides — 언리얼 `FUICommandList` 의 Execute 액션",
@@ -11599,6 +11598,9 @@
     "EditorViewportCameraViewModelInternal": "EditorViewportCameraInternal — TU 전용 도우미 구조체는 TU 이름을 딴다(CppStyle Internal 규칙) — 파일이 Model/EditorViewportCamera.cpp 로 바뀌었다",
     "findPanelInEditorScope": "findInEditorScope<EditorPanelCollectionSubsystem>() 의 findPanel<T>() — 범위 찾기를 감싼 정적 접근자를 지웠다",
     "findWatchPanelManager": "findInEditorScope<EditorPanelCollectionSubsystem>() — 범위 찾기를 감싼 정적 접근자를 지웠다",
+    "EditorThreadKeyIssuer": "EditorThreadAccess — 열쇠를 만들 수 있는 접근 창구 하나다 — 언리얼 `…Access` 구조체 · 기존 `DevToolsThreadAccess` 와 같은 꼴. Issuer 는 현업에서 쓰지 않는 꼬리다",
+    "PathKeyIssuer": "WritablePathAccess — 쓰기 경로 열쇠를 만들 수 있는 접근 창구 — `PassKeyAccess` 파생은 `…Access`",
+    "KeyIssuer": "PassKeyAccess — 패스키 관용구(passkey idiom · Attorney-Client)의 접근 쪽이다. Issuer 는 현업에서 쓰지 않는 꼬리다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -73,11 +73,11 @@ namespace sw
 
     /**
      * @class WritablePathKey
-     * @brief 읽기 경로(`DiskPath`)를 쓰는 경로로 여는 열쇠입니다(`AbsolutePath::openWritable`). 위 층의 쓰기 문(`AssetWriteKey`)이 `KeyIssuer` 로 낸다.
+     * @brief 읽기 경로(`DiskPath`)를 쓰는 경로로 여는 열쇠입니다(`AbsolutePath::openWritable`). 위 층의 쓰기 문(`AssetWriteKey`)이 `PassKeyAccess` 로 낸다.
      */
     class WritablePathKey : public PassKey
     {
-        friend class KeyIssuer<WritablePathKey>;
+        friend class PassKeyAccess<WritablePathKey>;
         explicit WritablePathKey() = default;
     };
 

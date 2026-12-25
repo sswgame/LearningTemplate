@@ -101,9 +101,9 @@ namespace sw
      */
     class ObjectRemovalKey : public PassKey
     {
-        friend class Scene;                       // 셀 · 하위 레벨 · 씬 내리기
-        friend class RewindComponent;             // 맡아 둔 파괴의 확정 · 되돌림에 열쇠를 빌려 준다
-        friend class KeyIssuer<ObjectRemovalKey>; // 에디터 · 테스트의 접근 형식
+        friend class Scene;                           // 셀 · 하위 레벨 · 씬 내리기
+        friend class RewindComponent;                 // 맡아 둔 파괴의 확정 · 되돌림에 열쇠를 빌려 준다
+        friend class PassKeyAccess<ObjectRemovalKey>; // 에디터 · 테스트의 접근 형식
         explicit ObjectRemovalKey() = default;
     };
 

@@ -47,9 +47,9 @@ namespace sw
     };
 
     /** @brief 겹침 칸을 듣는 열쇠를 여는 테스트 창구입니다. */
-    struct ClockStepOverlapAccess : private KeyIssuer<GameObjectEvents::OverlapListenKey>
+    struct ClockStepOverlapAccess : private PassKeyAccess<GameObjectEvents::OverlapListenKey>
     {
-        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( issueKey(), bBegin ); }
+        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( makeKey(), bBegin ); }
     };
 
     /** @brief 트리거에 붙어 진입 · 이탈 때 `_pWalker` 가 어디였는지 적는 컴포넌트입니다. */

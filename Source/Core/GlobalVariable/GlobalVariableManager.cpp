@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct GlobalVariableManagerInternal : private KeyIssuer<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
+        struct GlobalVariableManagerInternal : private PassKeyAccess<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
         {
             /** @brief 값 칸(`GlobalValueStorage<TBits>`, `getGlobalVariableData` 가 낸 주소)입니다. */
             template <typename TBits>
@@ -34,7 +34,7 @@ namespace sw
             template <typename TBits>
             static void storeBits( void* pData, TBits bits )
             {
-                getStorage<TBits>( pData ).storeBits( issueKey(), bits );
+                getStorage<TBits>( pData ).storeBits( makeKey(), bits );
             }
 
             /**
