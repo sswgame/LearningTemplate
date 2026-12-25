@@ -897,15 +897,17 @@ namespace sw
         {
             _listVehicle.push_back( BattleRoyaleVehicle::makeAt( _pCatalog->getVehicleSettings(), position ) );
         }
-        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
-        _bombingIndex = 0;
-        _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
-        _killer       = constant::invalid_index::kInt32;
-        _deathcam     = Countdown{};
-        _heardHold    = Countdown{};
-        _shotsHeard   = 0;
-        _stepsHeard   = 0;
-        _seasonXP     = 0;
+        _fieldRandom      = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
+        _bombingIndex     = 0;
+        _bFirstPerson     = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
+        _killer           = constant::invalid_index::kInt32;
+        _deathcam         = Countdown{};
+        _heardHold        = Countdown{};
+        _shotsHeard       = 0;
+        _stepsHeard       = 0;
+        _seasonXP         = 0;
+        _seasonTierBefore = 0;
+        _seasonTier       = 0;
     }
 
     float2 BattleRoyaleGameModeComponent::updateStance( float32 deltaTime )
@@ -1318,13 +1320,16 @@ namespace sw
         }
         else
         {
+            // 곁의 무더기 가운데 가장 가까운 것을 찍는다(목록 순서가 아니다. 같은 거리면 앞의 것).
+            NearestTracker<float2, NearestTie::First> nearestItem( Internal::kItemPingRange * Internal::kItemPingRange );
             for ( const BattleRoyaleGroundItem& item : _listGroundItem )
             {
-                if ( float2::getDistance( origin, item._position ) > Internal::kItemPingRange )
-                    continue;
+                nearestItem.offer( float2::getDistanceSquared( origin, item._position ), item._position );
+            }
+            if ( nearestItem.getBest().has_value() )
+            {
                 outKind = PingKind::Item;
-                target  = item._position;
-                break;
+                target  = *nearestItem.getBest();
             }
             for ( const BattleRoyaleHazard& hazard : _listHazard )
             {
@@ -1387,13 +1392,28 @@ namespace sw
         PlayerStatsSubsystem* const pStats  = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr || pStats->isActive() == false )
             return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
-        PlayerStats& stats = pStats->requireStats();
+        PlayerStats&        stats = pStats->requireStats();
+        const hashed_string seasonXPStat( "br_season_xp" );
+        _seasonTierBefore = season.computeTier( stats.getCount( seasonXPStat ) );
         (void)stats.increment( hashed_string( "br_matches" ), 1 );
         (void)stats.increment( hashed_string( "br_wins" ), bWon ? 1 : 0 );
         (void)stats.increment( hashed_string( "br_kills" ), kills );
-        (void)stats.increment( hashed_string( "br_season_xp" ), _seasonXP );
-        SW_LOG_INFO_ID( "BattleRoyale.Season", "[BattleRoyale] 시즌 경험치 +%#, 단계 %#", _seasonXP,
-                        season.computeTier( static_cast<int64>( stats.getValue( hashed_string( "br_season_xp" ) ) ) ) );
+        (void)stats.increment( seasonXPStat, _seasonXP );
+        _seasonTier = season.computeTier( stats.getCount( seasonXPStat ) );
+        (void)stats.submit( hashed_string( "br_season_tier" ), static_cast<float64>( _seasonTier ) ); // 오르지 않았으면 그대로다
+        SW_LOG_INFO_ID( "BattleRoyale.Season", "[BattleRoyale] 시즌 경험치 +%#, 단계 %#", _seasonXP, _seasonTier );
+    }
+
+    void BattleRoyaleGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        if ( _seasonTier <= _seasonTierBefore )
+            return; // 오른 단계가 없다(판이 끝나지 않았거나 통계가 없는 호스트)
+        for ( const BattleRoyaleSeasonRewardDef& reward : _pCatalog->getSeasonSettings()._listReward )
+        {
+            const int64 amount = reward.computeAmount( _seasonTierBefore, _seasonTier );
+            if ( amount > 0 )
+                outListValue.push_back( MinigameResultValue{ reward._value, amount } );
+        }
     }
 
     bool BattleRoyaleGameModeComponent::attachItem( Person& inoutPerson, const hashed_string& itemID ) const

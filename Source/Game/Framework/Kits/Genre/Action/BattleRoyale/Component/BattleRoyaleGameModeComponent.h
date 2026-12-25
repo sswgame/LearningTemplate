@@ -208,6 +208,8 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /** @brief 이번 판으로 오른 시즌 단계의 보상(카탈로그 `<Season><Reward>`)을 결과 값으로 냅니다. */
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
@@ -441,6 +443,11 @@ namespace sw
         int32 _stepsHeard{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
         int32 _seasonXP{ 0 };
+        // 시즌 단계는 계정 통계(`PlayerStatsSubsystem`)에서 온다. 판의 규칙이 읽지 않고 계정마다 달라 상태에 싣지 않는다(실으면 다른 계정의 재생이 갈린다).
+        PROPERTY( Transient )
+        int32 _seasonTierBefore{ 0 }; ///< 이번 판의 경험치를 더하기 전 단계
+        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier after this match" )
+        int32 _seasonTier{ 0 };
         PROPERTY( Transient )
         BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )

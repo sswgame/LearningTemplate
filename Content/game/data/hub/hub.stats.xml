@@ -33,10 +33,12 @@
 	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
 	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>
 	<Stat id="br_season_xp" kind="Counter" name="Season XP"/>
+	<!-- 단계는 디렉터가 셈해 올린다 — 단계당 경험치는 *.battleroyale.xml 의 <Season> 한 곳에만 있다 -->
+	<Stat id="br_season_tier" kind="Max" name="Season Tier"/>
 	<Achievement id="royale_winner" name="Winner Winner">
 		<Condition statID="br_wins" threshold="1"/>
 	</Achievement>
 	<Achievement id="season_tier_ten" name="Season Tier 10">
-		<Condition statID="br_season_xp" threshold="2000"/>
+		<Condition statID="br_season_tier" threshold="10"/>
 	</Achievement>
 </StatCatalog>

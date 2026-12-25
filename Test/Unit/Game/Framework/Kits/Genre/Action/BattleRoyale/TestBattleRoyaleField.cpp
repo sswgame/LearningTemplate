@@ -4,6 +4,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleField.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleVehicle.h"
 
@@ -116,6 +117,31 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonExperienceAndTier )
     SW_EXPECT_EQUAL( int64{ 500 }, season.computeMatchXP( 2, true ) );
     SW_EXPECT_EQUAL( 2, season.computeTier( 400 ) );
     SW_EXPECT_EQUAL( season._maxTier, season.computeTier( 1000000 ) );
+}
+
+/** @brief [BattleRoyaleFieldTest] 단계 보상은 새로 오른 단계 가운데 그 줄의 범위에 든 것만 센다. 결함: 단계만 내고 보상 줄이 없었다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, SeasonRewardCountsOnlyTheTiersJustReached )
+{
+    BattleRoyaleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50">
+  <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
+  <Season xpPerTier="100" maxTier="5">
+    <Reward firstTier="1" lastTier="5" value="money" amount="10"/>
+    <Reward firstTier="3" lastTier="3" value="honor" amount="2"/>
+  </Season>
+</BattleRoyaleCatalog>)",
+                                                   "BattleRoyaleFieldTest" ) );
+    const BattleRoyaleSeasonDef& season = catalog.getSeasonSettings();
+    SW_EXPECT_EQUAL( 100, season._xpPerTier );
+    SW_REQUIRE_EQUAL( size_t( 2 ), season._listReward.size() );
+    const BattleRoyaleSeasonRewardDef& everyTier = season._listReward[0];
+    const BattleRoyaleSeasonRewardDef& singleTier = season._listReward[1];
+    SW_EXPECT_EQUAL( hashed_string( "honor" ), singleTier._value );
+    SW_EXPECT_EQUAL( int64{ 0 }, everyTier.computeAmount( 2, 2 ) );  // 오르지 않았다
+    SW_EXPECT_EQUAL( int64{ 20 }, everyTier.computeAmount( 1, 3 ) ); // 2 · 3 단계
+    SW_EXPECT_EQUAL( int64{ 2 }, singleTier.computeAmount( 1, 3 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, singleTier.computeAmount( 3, 5 ) );  // 앞 판에서 받은 단계
+    SW_EXPECT_EQUAL( int64{ 50 }, everyTier.computeAmount( 0, 9 ) ); // 줄의 범위 밖은 세지 않는다
 }
 
 SW_TEST_FILE_END()
