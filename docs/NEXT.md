@@ -36,8 +36,7 @@
 - 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels(규모 20 = 큐브 8000) `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
 - 깊이 · 그림자 패스의 읽는 정점 바이트와 프레임 시간을 dx12 에서 전 · 후로 잰다(스트림과 텍스처 채널 · 밉 보기는 main 에 있다. 남은 틈은 그림자를 끈 풀 36 → 12 B).
-- bindless 가 없는 백엔드(DX11 · GL · WebGPU)의 텍스처 칸을 고친다(사용자 지적 2026-12-26 — 문제가 되풀이된다): 32 칸은 하드웨어 한도가 아니라 엔진이 정한 폭이라, 칸 번호는 논리 id 그대로 두고 폭을 넓히며 역할 선언을 한 곳(X 매크로)으로 모은다(DX11 은 역할 96, GL 은 48 이상. 넘으면 정적 단언 · 기동 검사가 멈춘다. 셰이더마다 다시 매기는 안은 역할이 48 을 넘을 때 본다). 조용히 꺼지는 기능은 0 이 되어야 한다. 웹은 단계당 16 장 제한이라 변형별 예산으로 켠다. 단계와 끝 조건: `LT-wt/notes/session-20261225b/reports/plan_texture_slots.md` 5 절. `w-rendertech` · `w-wake` 병합 뒤.
-- 렌더러에 없는 기법 넷을 들인다(DirectX11-With-Windows-SDK 대조, w-dxref): 순서 무관 반투명(OIT) · VSM/ESM 그림자 필터 · 동적 큐브맵 반사 · MSAA.
+- bindless 가 없는 백엔드(DX11 · GL · WebGPU)의 텍스처 칸을 고친다(사용자 지적 2026-12-26 — 문제가 되풀이된다): 32 칸은 하드웨어 한도가 아니라 엔진이 정한 폭이라, 칸 번호는 논리 id 그대로 두고 폭을 넓히며 역할 선언을 한 곳(X 매크로)으로 모은다(DX11 은 역할 96, GL 은 48 이상. 넘으면 정적 단언 · 기동 검사가 멈춘다. 셰이더마다 다시 매기는 안은 역할이 48 을 넘을 때 본다). 조용히 꺼지는 기능은 0 이 되어야 한다. 웹은 단계당 16 장 제한이라 변형별 예산으로 켠다. 단계와 끝 조건: `LT-wt/notes/session-20261225b/reports/plan_texture_slots.md` 5 절. `w-texslots` 에서 작업 중.
 - 컴퓨트 셰이더 후보(사용자 질문 2026-12-24, 옮기기 전 · 후를 잰다): 먼 · 군중 캐릭터의 애니메이션 평가를 `instance_animation` 길로(소켓 · 루트 모션 · 히트 판정이 없는 것만), 인스턴스 메시 LOD 고르기를 `gpu_cull` 에 합치기. 새 기능은 처음부터 컴퓨트로: 군집 이웃 탐색, 눈 · 모래 도장(도장 수를 잰 뒤), 바다 파도 · 항적 · 물거품, 가닥 머리카락 · meshlet 컬링 · 가상 그림자 맵, 그림용 대량 입자(경험치 보석 등). 게임 판정(내비 군중 · 캐릭터 이동 · 탄도 · 붙잡는 힘장 · 트래픽)은 리플레이 · 서버 결정성 때문에 CPU 에 둔다.
 
 
@@ -71,7 +70,6 @@
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
 - `imported` · 해시 이름 제거(`w-flatimport`, 머리 d0eb16c7361): 검토 지적 반영, 병합 담당에게 넘김. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
 - 규약위반 정리(`w-cppconv`, 머리 fb060c230a0, 785 파일): 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 합칠 때 `_facilityOwner` 를 `경로|종류` 꼴로 더한다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
-- 렌더 기법 넷(`w-rendertech`, 머리 d8e809bf7fc): 반투명 순서 무관 · VSM/ESM · 실시간 반사 프로브 · MSAA, 기본 끔. 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전이고 main 과 여덟 파일이 충돌한다. 통합에서 셰이더를 다시 굽고 새 골든을 뜬다. 병합 뒤 "기법 넷" 줄을 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
@@ -92,7 +90,7 @@
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
-- 2026-12-26 에 합친 갈래의 확인(병합 때는 컴파일만 했다): 배틀로얄 시나리오 전부와 상태 줄 BREATH 가 HUD 600 px 칸에 드는지, `testbed/water_wake` 를 모든 백엔드로(항적 모양은 옛 그림과 견준다), `harvest_valley_gather` · `sea_voyage/deck`, 대시 시나리오의 거리 문턱, `content_thumbnails` 시간과 썸네일 그림, 글꼴 교체 뒤 골든 재기록. 채우지 못한 시나리오 `s2` 6 개 · `s36` 11 개는 실행 값을 재서 채우고, `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)을 상수로 옮긴다.
+- 2026-12-26 에 합친 갈래의 확인(병합 때는 컴파일만 했다): 배틀로얄 시나리오 전부와 상태 줄 BREATH 가 HUD 600 px 칸에 드는지, `testbed/water_wake` 를 모든 백엔드로(항적 모양은 옛 그림과 견준다), `harvest_valley_gather` · `sea_voyage/deck`, 대시 시나리오의 거리 문턱, `content_thumbnails` 시간과 썸네일 그림, 글꼴 교체 뒤 골든 재기록. 채우지 못한 시나리오 `s2` 6 개 · `s36` 11 개는 실행 값을 재서 채우고, `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)을 상수로 옮긴다. 렌더 기법 넷은 셰이더를 다시 굽고 새 골든을 뜨며, `forward_multisample` 시나리오를 Vulkan 검증 레이어 · D3D12 디버그 레이어로 돌린다.
 - 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든은 `py -3 -m Scripts golden-review` 로 보고 `regen-goldens <체인>` 으로 함께 다시 뜬다. `engine/automation/editor/flowterrain` 의 카메라가 바뀌었는지 본다.
 - 처음 확인할 것: `linux-verify` 의 TestNetTransport(epoll) · 응답 형식 복사 불가(Linux 전용 TU) · 대소문자만 다른 include · dzn 체인 `RHI.PipelineFeatureMissing`. `cmake --build --preset Android-Release` 의 Android 전용 TU. `passvisibility` · `vfxgpumeshslots` 를 `-scenario-backends=dx11 -rhi-validation` 으로 돌려 RAW → BUFFER_STRUCTURED 되읽기 복사. `load/locomotion2d` 가 8 명을 그리는지.
 - 그림을 본다: `camerashake`, 메시 모디파이어 노이즈(`engine/automation/editor/meshmodifiers`), RigIK 방향 -q(`engine/automation/editor/rigdebugpanel` · `kaykitrig`), TAA(`taalinegrid`) · 구름 기록 칸(`skyclouds`), 픽셀 마을 `walk_Down`(`pixeltown_slice`). `-gv_transientAliasing=0` 을 붙여 비교해 TAA 출력의 앨리어싱 제외를 지울지 정한다.
