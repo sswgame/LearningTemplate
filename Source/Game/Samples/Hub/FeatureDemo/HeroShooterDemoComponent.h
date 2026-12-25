@@ -164,8 +164,8 @@ namespace sw
         vector<HeroSeatLife> _listSeatLife{}; ///< 자리마다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _executionCount{ 0 };
-        /// 음악의 전투 강도. shortcut: 세이브에 싣지 않아 불러오면 0 에서 다시 쌓인다(음악만 잠깐 가라앉는다). 강도가 판정에 쓰이면 상태 칸으로 올린다.
-        AIDirectorIntensityModel _combat{};
+        PROPERTY( RuntimeState )
+        AIDirectorIntensityModel _combat{}; ///< 음악의 전투 강도. 정의는 `startGame` 이 상태를 읽기 앞에 묶는다
         PROPERTY( RuntimeState )
         uint8 _bRewardGranted : 1;
 

@@ -47,8 +47,8 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
     }
     history.collect( *pFirstCharacter, listRecord );
     SW_REQUIRE_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), listRecord.size() );
-    SW_EXPECT_NEAR( 3.0f, listRecord.front()._stepVelocity.x, 0.0f ); // 앞의 셋은 밀려났다
-    SW_EXPECT_NEAR( static_cast<float32>( kStepCount - 1 ), listRecord.back()._stepVelocity.x, 0.0f );
+    SW_EXPECT_NEAR( 3.0f, listRecord.front()._stepVelocity._x, 0.0f ); // 앞의 셋은 밀려났다
+    SW_EXPECT_NEAR( static_cast<float32>( kStepCount - 1 ), listRecord.back()._stepVelocity._x, 0.0f );
     SW_EXPECT_NOT_NULL( history.findGameInstanceStateName() );
 
     history.collect( *pSecondCharacter, listRecord ); // 적은 적 없는 캐릭터는 다른 캐릭터의 기록을 받지 않는다
