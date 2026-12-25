@@ -209,7 +209,7 @@ namespace sw
             if ( member._health.isAlive() == false && bEnded == false )
                 continue;
             const float32   lift  = bEnded && index == mvp ? kMvpLift : 0.0f;
-            const SRGBColor color = bColorGimmick ? arrColor[member._color] : ( index == 0 ? _playerColor : _allyColor );
+            const SRGBColor color = bColorGimmick ? arrColor[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
             (void)_partyViews.show( manager, _fighterPrefab, AbsolutePosition{
                                                                  float3{ member._position._x, lift, member._position._y }
             },
@@ -300,7 +300,7 @@ namespace sw
         }
 
         const BossRaidEncounter&  encounter = director.getEncounter();
-        const BossRaidMember&     player    = encounter.getMembers().front();
+        const BossRaidMember&     player    = encounter.getMembers()[static_cast<size_t>( director.getLocalMember() )];
         const BossRaidGateDef&    gate      = *encounter.findGate();
         const BossRaidClassDef&   classDef  = director.findCatalog()->getClasses()[static_cast<size_t>( player._classIndex )];
         const HealthStateMachine& boss      = encounter.getBossHealth();

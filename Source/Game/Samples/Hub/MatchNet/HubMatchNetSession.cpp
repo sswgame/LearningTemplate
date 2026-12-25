@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 
@@ -15,7 +16,8 @@ namespace sw
 {
     namespace
     {
-        constexpr size_t kMaxPendingSeaInput = 64;
+        constexpr size_t kMaxPendingSeaInput  = 64;
+        constexpr size_t kMaxPendingRaidInput = 64;
     } // namespace
 
     HubMatchNetSession::HubMatchNetSession()
@@ -26,7 +28,10 @@ namespace sw
         , _remoteMech{}
         , _remoteHorror{}
         , _remoteSea{}
+        , _remoteRaid{}
         , _listSeaInput{}
+        , _listRaidInput{}
+        , _listRaidSeat{}
         , _sinceSend{ 0.0f }
         , _bZoneReceived{ SW_FALSE }
     {
@@ -59,7 +64,10 @@ namespace sw
         _remoteMech.reset();
         _remoteHorror.reset();
         _remoteSea.reset();
+        _remoteRaid.reset();
         _listSeaInput.clear();
+        _listRaidInput.clear();
+        _listRaidSeat.clear();
     }
 
     bool HubMatchNetSession::isClient() const
@@ -130,6 +138,62 @@ namespace sw
         outListInput.swap( _listSeaInput );
     }
 
+    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, int32 memberCount )
+    {
+        if ( canSend() == false )
+            return;
+        vector<int32> listConnection;
+        _pNetSession->getPeers().collectInWorld( listConnection );
+        for ( const int32 connectionID : listConnection )
+        {
+            const RaidSeat* pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+            // 0 번은 호스트다. 빈 번호 가운데 가장 앞을 준다
+            for ( int32 member = 1; member < memberCount && pSeat == nullptr; ++member )
+            {
+                if ( isRaidMemberSeated( member ) )
+                    continue;
+                _listRaidSeat.push_back( RaidSeat{ connectionID, member } );
+                pSeat = &_listRaidSeat.back();
+                SW_LOG_INFO_ID( "HubMatchNet.RaidSeated", "[HubMatchNet] connection %# takes raid member %#", connectionID, member );
+            }
+            snapshot._localMember = pSeat != nullptr ? pSeat->_member : BossRaidSnapshot::kNoMember;
+            if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Raid>( snapshot ) )
+                (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ); // 다음 판이 앞 것을 대신한다
+        }
+    }
+
+    bool HubMatchNetSession::isRaidMemberSeated( int32 member ) const
+    {
+        return VectorUtil::findBy<&RaidSeat::_member>( _listRaidSeat, member ) != nullptr;
+    }
+
+    void HubMatchNetSession::sendRaidInput( const BossRaidMemberInput& input )
+    {
+        if ( isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::RaidInput>( input ) )
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() );
+    }
+
+    void HubMatchNetSession::takeRaidInputs( vector<HubRaidMemberInput>& outListInput )
+    {
+        outListInput.clear();
+        outListInput.swap( _listRaidInput );
+    }
+
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::RaidInput, const NetMessageContext& context, const BossRaidMemberInput& body )
+    {
+        // 자리 없는 연결(구경 · 아직 판을 받지 못함)의 조작은 버린다. 상한을 넘는 것도 버린다(다음 조작이 지금 값을 다시 싣는다).
+        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, context._connectionID );
+        if ( pSeat != nullptr && _listRaidInput.size() < kMaxPendingRaidInput )
+            _listRaidInput.push_back( HubRaidMemberInput{ body, pSeat->_member } );
+        return NetHandleResult::Handled;
+    }
+
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Raid, const NetMessageContext& /*context*/, const BossRaidSnapshot& body )
+    {
+        _remoteRaid = body;
+        return NetHandleResult::Handled;
+    }
+
     NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::SeaInput, const NetMessageContext& /*context*/, const SeaCrewInput& body )
     {
         // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 입력이 지금 값을 다시 싣는다).
@@ -175,12 +239,16 @@ namespace sw
         _remoteMech.reset();
         _remoteHorror.reset();
         _remoteSea.reset();
+        _remoteRaid.reset();
         _listSeaInput.clear();
+        _listRaidInput.clear();
+        _listRaidSeat.clear();
     }
 
     void HubMatchNetSession::onPeerLeftWorld( int32 connectionID )
     {
         SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID );
+        (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _listRaidSeat, connectionID ); // 떠난 사람의 공격대원은 판이 동료 판단에 돌려준다(`isRaidMemberSeated`)
         // shortcut: 선원을 연결별로 가르지 않아, 한 사람이 떠나면 축을 모두 놓는다(남은 선원의 다음 입력이 다시 싣는다). 선원마다 몸을 세울 때 연결 번호별로 든다.
         _listSeaInput.push_back( SeaCrewInput{} );
     }

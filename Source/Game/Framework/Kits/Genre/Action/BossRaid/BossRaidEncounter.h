@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
@@ -137,6 +138,17 @@ namespace sw
         /** @brief 걸음 하나입니다. @p bAutoPlay 면 플레이어도 동료처럼 스스로 움직입니다. */
         void update( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
 
+        /**
+         * @brief 공격대원 @p memberIndex 를 원격 사람이 맡아 @p command 를 따릅니다(동료 판단을 대신한다). 이동은 다음 명령까지 유지하고 누름은 다음 걸음 하나에만 씁니다.
+         * @details 0 번은 이 기계의 플레이어라 `update` 의 명령이 몬다. 맡은 자리는 판 상태가 아니라 저장하지 않는다(연결에 딸린 것이다).
+         * @return @p memberIndex 가 1 이상 `kPartySize` 미만이 아니면 false 입니다.
+         */
+        [[nodiscard]] bool commandMember( int32 memberIndex, const BossRaidCommand& command );
+        /** @brief 공격대원 @p memberIndex 를 동료 판단에 돌려줍니다(원격 사람이 떠났거나 자동 플레이를 켰다). */
+        void releaseMember( int32 memberIndex );
+        /** @brief 원격 사람이 맡은 공격대원 수입니다. */
+        int32 countRemoteMembers() const;
+
         // ---- 읽기 ----
         BossRaidPhase                 getPhase() const { return _stage; }
         const vector<BossRaidMember>& getMembers() const { return _listMember; }
@@ -181,27 +193,33 @@ namespace sw
     private:
         void            updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
         BossRaidCommand makeBotCommand( int32 index ) const;
-        void            applyCommand( int32 index, const BossRaidCommand& command, float32 deltaTime );
-        void            useSkill( int32 index, int32 slot );
-        void            useItem( int32 index, int32 slot );
-        void            useSummon( int32 index );
-        void            strikeBoss( int32 index, float32 damage, float32 stagger, float32 destruction, float32 partDamage, bool bCounterSkill );
-        float32         clampToGimmickLine( float32 damage ) const;
-        void            updateBoss( float32 deltaTime );
-        void            startPattern();
-        void            hitPattern();
-        void            cancelPattern();
-        void            startGimmick();
-        void            updateGimmick( float32 deltaTime );
-        void            finishGimmick( bool bPassed );
-        void            failRaid();
-        HitZone         findZone( const float2& point ) const;
-        bool            isPartBroken( const hashed_string& partName ) const;
-        float32         computePartyGuard() const;
-        int32           findPillar( const float2& point ) const;
+        /** @brief 원격 사람의 명령을 꺼내고 누름을 비웁니다(이동은 남긴다). */
+        BossRaidCommand takeRemoteCommand( int32 index );
+        /** @brief 읽은 상태의 번호 칸(패턴 · 기믹 · 대상 · 순서 · 색)이 데이터 안을 가리키면 true 입니다. `bind` 가 관문 · 공격대를 본 뒤에 부릅니다. */
+        bool    hasValidIndices() const;
+        void    applyCommand( int32 index, const BossRaidCommand& command, float32 deltaTime );
+        void    useSkill( int32 index, int32 slot );
+        void    useItem( int32 index, int32 slot );
+        void    useSummon( int32 index );
+        void    strikeBoss( int32 index, float32 damage, float32 stagger, float32 destruction, float32 partDamage, bool bCounterSkill );
+        float32 clampToGimmickLine( float32 damage ) const;
+        void    updateBoss( float32 deltaTime );
+        void    startPattern();
+        void    hitPattern();
+        void    cancelPattern();
+        void    startGimmick();
+        void    updateGimmick( float32 deltaTime );
+        void    finishGimmick( bool bPassed );
+        void    failRaid();
+        HitZone findZone( const float2& point ) const;
+        bool    isPartBroken( const hashed_string& partName ) const;
+        float32 computePartyGuard() const;
+        int32   findPillar( const float2& point ) const;
 
     private:
-        const BossRaidCatalog* _pCatalog{ nullptr };
+        const BossRaidCatalog*             _pCatalog{ nullptr };
+        array<BossRaidCommand, kPartySize> _arrRemoteCommand{}; ///< 원격 사람이 맡은 공격대원의 명령(`commandMember`)
+        uint32                             _remoteMask{ 0 };    ///< 비트 = 원격 사람이 맡은 공격대원 번호
 
         PROPERTY( RuntimeState )
         vector<BossRaidMember> _listMember{};

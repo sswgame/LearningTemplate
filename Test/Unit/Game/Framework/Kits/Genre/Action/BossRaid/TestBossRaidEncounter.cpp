@@ -2,12 +2,16 @@
 
 #include "Core/Container/string.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestBossRaidEncounter )
 
@@ -228,6 +232,109 @@ SW_TEST_CASE( BossRaidEncounterTest, EnrageAfterTheTimeLimit )
     raid.run( 1.0f, false, []()
     { return false; } );
     SW_EXPECT_TRUE( raid._encounter.isEnraged() );
+}
+
+/** @brief [BossRaidEncounterTest] 원격 사람이 맡은 공격대원은 동료 판단 대신 그 명령을 따르고(누름은 한 번만), 돌려주면 동료 판단이 다시 몬다. 0 번과 범위 밖은 맡길 수 없다 */
+SW_TEST_CASE( BossRaidEncounterTest, RemotePersonDrivesAPartyMemberUntilReleased )
+{
+    constexpr const utf8* kLongGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+    </Gate>)";
+    constexpr int32 kRemote = 1;
+    Raid            raid;
+    SW_REQUIRE_TRUE( raid.open( kLongGate ) );
+    const auto getMember = [&raid]() -> const BossRaidMember&
+    { return raid._encounter.getMembers()[1]; };
+    const auto getPosition = [&getMember]()
+    { return getMember()._position; };
+
+    BossRaidCommand away;
+    away._move = float2{ 0.0f, -1.0f }; // 보스에게서 멀어지는 쪽이다 — 동료 판단은 보스 곁으로 다가간다
+    SW_EXPECT_FALSE( raid._encounter.commandMember( 0, away ) );
+    SW_EXPECT_FALSE( raid._encounter.commandMember( BossRaidEncounter::kPartySize, away ) );
+    SW_EXPECT_EQUAL( 0, raid._encounter.countRemoteMembers() );
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, away ) );
+    SW_EXPECT_EQUAL( 1, raid._encounter.countRemoteMembers() );
+
+    const float32 startY = getPosition()._y;
+    raid.run( 0.5f, false, []()
+    { return false; } );
+    SW_EXPECT_TRUE( getPosition()._y < startY - 1.0f ); // 이동은 다음 명령까지 유지한다
+
+    BossRaidCommand strike;
+    strike._skillSlot = 0;
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, strike ) );
+    raid._encounter.update( kStep, BossRaidCommand{}, false );
+    const float32 firstHit = getMember()._damage;
+    const float2  idlePosition    = getPosition();
+    SW_REQUIRE_TRUE( firstHit > 0.0f );
+    raid.run( 2.5f, false, []()
+    { return false; } );
+    SW_EXPECT_EQUAL( firstHit, getMember()._damage ); // 재사용 대기가 끝나도 다시 치지 않는다 — 누름은 한 걸음에만 쓴다
+    SW_EXPECT_NEAR( 0.0f, float2::getDistance( idlePosition, getPosition() ), 1.0e-4f ); // 조작이 없는 사람의 자리는 동료 판단이 옮기지 않는다
+
+    raid._encounter.releaseMember( kRemote );
+    SW_EXPECT_EQUAL( 0, raid._encounter.countRemoteMembers() );
+    raid.run( 1.0f, false, []()
+    { return false; } );
+    SW_EXPECT_TRUE( float2::getDistance( idlePosition, getPosition() ) > 1.0f ); // 동료 판단이 보스 곁으로 데려간다
+}
+
+/** @brief [BossRaidEncounterTest] 도는 판의 상태를 빈 판이 읽고 데이터에 다시 걸면 보스 체력 · 단계 · 공격대 자리가 같다(호스트의 판을 클라이언트가 덮는 길). 번호 칸이 데이터 밖을 가리키면 걸지 않는다 */
+SW_TEST_CASE( BossRaidEncounterTest, FreshEncounterReadsARunningRaidAndRefusesIndicesOutsideItsData )
+{
+    SW_EXPECT_LOG( "HealthStateMachine.RestoredStateAboveSettings" ); // 데이터가 다른 관문에 걸 때 한 번
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kShortGate ) );
+    raid.run( 1.0f, true, []()
+    { return false; } );
+    Archive written;
+    {
+        StateIO io( written );
+        io.reflected( raid._encounter );
+    }
+    SW_REQUIRE_TRUE( written.isOk() );
+
+    const auto readFresh = [&written]( BossRaidEncounter& outEncounter )
+    {
+        Archive reading( written.getData(), written.getSize() );
+        StateIO io( reading );
+        io.reflected( outEncounter );
+        return io.isOk();
+    };
+    BossRaidEncounter fresh;
+    SW_REQUIRE_TRUE( readFresh( fresh ) ); // 설정을 받기 전이라 보스 체력 900 을 기본 상한으로 거르지 않는다
+    SW_REQUIRE_TRUE( fresh.bind( raid._catalog ) );
+    SW_EXPECT_EQUAL( raid._encounter.getBossHealth().getHealth(), fresh.getBossHealth().getHealth() );
+    SW_EXPECT_TRUE( raid._encounter.getPhase() == fresh.getPhase() );
+    SW_EXPECT_EQUAL( raid._encounter.getMembers()[1]._position._x, fresh.getMembers()[1]._position._x );
+    SW_EXPECT_EQUAL( raid._encounter.getMembers()[1]._health.getHealth(), fresh.getMembers()[1]._health.getHealth() );
+
+    // 보스 체력이 더 작은 데이터에는 걸리지 않는다
+    constexpr const utf8* kWeakGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="10"/>
+    </Gate>)";
+    Raid weak;
+    SW_REQUIRE_TRUE( weak.open( kWeakGate ) );
+    BossRaidEncounter mismatched;
+    SW_REQUIRE_TRUE( readFresh( mismatched ) );
+    SW_EXPECT_FALSE( mismatched.bind( weak._catalog ) );
+
+    for ( const utf8* pField : { "_gimmickIndex", "_targetIndex", "_orderStep" } )
+    {
+        BossRaidEncounter invalid;
+        SW_REQUIRE_TRUE( readFresh( invalid ) );
+        test::ReflectedFieldRead::write( invalid, pField, int32{ -1 } );
+        SW_EXPECT_FALSE( invalid.bind( raid._catalog ) );
+    }
+    BossRaidEncounter invalidPattern;
+    SW_REQUIRE_TRUE( readFresh( invalidPattern ) );
+    test::ReflectedFieldRead::write( invalidPattern, "_patternIndex", int32{ 99 } );
+    SW_EXPECT_FALSE( invalidPattern.bind( raid._catalog ) );
 }
 
 SW_TEST_FILE_END()
