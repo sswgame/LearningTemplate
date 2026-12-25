@@ -568,7 +568,8 @@ namespace sw
         {
             case EconomyServiceInternal::kWalletIndex:
             {
-                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
+                const float32 maxWear = _settings._workshop.isEnabled() ? _settings._workshop._maxWearPerReport : 0.0f;
+                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
                 {
                     const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, outReply );
                     if ( result != EconomyResult::Ok )
@@ -577,6 +578,7 @@ namespace sw
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    outReply._maxWearPerReport = maxWear;
                     return result;
                 } );
                 return;
@@ -838,6 +840,8 @@ namespace sw
             redeem._accountID                                = receiptCall._accountID;
             redeem._now                                      = _now;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
+            redeem._pItemCatalog                             = _settings._pItemCatalog;
+            redeem._bRandomReady                             = EconomyServiceInternal::fillRoll( _settings._pRandomSource, redeem._randomRoll );
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
             const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
             ReceiptValidationResult              receipt     = redeem._receipt;        // 지급이 커밋되면 완료가 스토어에 알린다

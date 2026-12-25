@@ -45,6 +45,25 @@ namespace sw
                 layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
                 return layout;
             }
+
+            /** @brief 이번에 휘두를 무기 칸입니다. 산(서버) 무기가 먼저이고, 부서진 서버 무기는 다른 것이 없을 때만 씁니다. */
+            static optional<int32> findWeaponSlot( const Inventory& bag, const hashed_string& itemID )
+            {
+                optional<int32> local;
+                optional<int32> broken;
+                for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+                {
+                    const InventorySlot& held = bag.getSlot( slot );
+                    if ( held.isEmpty() || held._itemID != itemID )
+                        continue;
+                    if ( held.isServerItem() && held._durability > 0.0f )
+                        return slot;
+                    optional<int32>& candidate = held.isServerItem() ? broken : local;
+                    if ( candidate.has_value() == false )
+                        candidate = slot;
+                }
+                return local.has_value() ? local : broken;
+            }
         };
     } // namespace
 
@@ -168,7 +187,7 @@ namespace sw
             return;
         }
         Inventory&            bag  = pBag->requireInventory();
-        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        const optional<int32> slot = VelmoraEncounterGameModeComponentInternal::findWeaponSlot( bag, _weaponItem.key() );
         if ( slot.has_value() == false )
         {
             input._attackDamage = 0.0f; // 부서져 가방에 없다 — 맨손

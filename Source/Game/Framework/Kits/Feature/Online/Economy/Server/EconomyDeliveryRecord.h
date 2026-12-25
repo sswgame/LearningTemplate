@@ -74,6 +74,8 @@ namespace sw
         vector<EconomyReceiptLine> _listLine{};
         PROPERTY( MaxCount = kMaxRefundCount )
         vector<EconomyReceiptRefundMark> _listRefund{};
+        PROPERTY()
+        uint64 _issueSeed{ 0 }; ///< 장비 개체를 발행한 난수. 같은 영수증이 다시 오면 이 값으로 같은 분개를 짠다. 장비가 없는 지급은 0 이다
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

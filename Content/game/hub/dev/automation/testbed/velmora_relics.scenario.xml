@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   벨모라 난롯마을의 유물 능력과 작은 퍼즐(AdventureRelicState). 플레이어와 같은 입력 맵 액션(Move · Velmora.PowerNext · Velmora.PowerUse)만 쓴다.
-  능력 순서: Magnet → Stasis → Recall → IcePillar → Bomb → Fuse → Attach → Copy → Song → Mask → Ascend → ShieldSurf.
+  능력 순서: Magnet → Stasis → Recall → IcePillar → Bomb → Fuse → Attach → Copy → Song → Mask → Ascend → ShieldSurf → Mirror(겹세계 거울 — automation/testbed/velmora_shadow).
   자리는 data/velmora/velmora.regions.xml 의 hearth 지역 <Prop> · <Plate> · <Npc> 다. 물(얼음 기둥)은 씬의 _waterMin ~ _waterMax.
   실행: App -scenario=dev/game/automation/testbed/velmora_relics.scenario.xml -unattended
 -->

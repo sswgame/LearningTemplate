@@ -1,4 +1,4 @@
-<!-- 얼굴 리그 창 시나리오(facial_pose_edit · viseme_track_preview)의 견본 — 시험 머리(raw/dev/models/test_head.gltf, 모프 일곱)의 리그다. 시나리오는 실행마다 새 사본(scratch/…)을 열어 고친다.
+<!-- 얼굴 리그 창 시나리오(facial_pose_edit · viseme_track_preview)의 견본 — 시험 머리(raw/dev/editor/models/test_head.gltf, 모프 일곱)의 리그다. 시나리오는 실행마다 새 사본(scratch/…)을 열어 고친다.
      포즈 수(표정 둘 · 비즘 일곱)와 Happy 의 첫 타깃(smile 1.0), AA 의 첫 타깃(jawOpen 1.0), EE 의 첫 타깃(mouthWide 0.8)을 시나리오가 기대한다. -->
 <FacialRig>
 	<_listExpression>

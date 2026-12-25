@@ -155,7 +155,7 @@ namespace sw
         /** @brief 상품을 추가합니다. 규칙을 어기면 false 를 반환합니다. 규칙은 가격과 스토어 상품 중 하나만 있을 것, 지급이 하나 이상일 것, id 에 쓸 수 있는 글자만 쓸 것, 같은 id 가 없을 것입니다. */
         [[nodiscard]] bool addOffer( const OfferDef& def );
         /** @brief 장비 개체(`ItemDef::hasInstanceData`)를 주지 않거나 개체를 발행할 수 있는 꼴의 상품이면 true 입니다. `findUndefinedAsset` 가 기동 · 핫 리로드 검사에서 함께 본다. */
-        [[nodiscard]] static bool isEquipmentShapeValid( const OfferDef& def, const ItemCatalog* pItems );
+        [[nodiscard]] static bool isEquipmentShapeValid( const OfferDef& def, const CurrencyCatalog& currencies, const ItemCatalog* pItems );
 
     private:
         vector<OfferDef> _listOffer{};

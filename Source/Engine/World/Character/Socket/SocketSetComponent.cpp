@@ -70,6 +70,8 @@ namespace sw
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( _socketSet == nullptr || pUnit == nullptr )
             return;
+        if ( pUnit->hasDataSkeleton() == false )
+            return; // 데이터 스켈레톤을 받지 않은 유닛(전용 서버)은 견줄 뼈가 없다 — 암묵 스켈레톤의 뼈 하나와 견주면 모든 소켓이 틀렸다고 나온다
         CharacterBoneArray bones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bones );
         ValidationContext issues;

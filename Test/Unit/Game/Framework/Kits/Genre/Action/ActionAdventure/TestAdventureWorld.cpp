@@ -60,14 +60,15 @@ namespace
 
     struct AdventureWearTestUtil
     {
-        /** @brief 한 번 칠 때 1, 던질 때 2 닳고, 부서지는 한 방은 2 배, 25 % 아래면 경고하는 규칙입니다(코드에는 기본값이 없다). */
+        /** @brief 한 번 칠 때 1, 던질 때 2 닳고, 부서지는 한 방은 2 배, 부서진 서버 장비는 절반, 25 % 아래면 경고하는 규칙입니다(코드에는 기본값이 없다). */
         static sw::AdventureWeaponWearRules makeSettings()
         {
             sw::AdventureWeaponWearRules settings;
-            settings._wearPerHit      = 1.0f;
-            settings._wearPerThrow    = 2.0f;
-            settings._breakMultiplier = 2.0f;
-            settings._warningRatio    = 0.25f;
+            settings._wearPerHit        = 1.0f;
+            settings._wearPerThrow      = 2.0f;
+            settings._breakMultiplier   = 2.0f;
+            settings._brokenDamageRatio = 0.5f;
+            settings._warningRatio      = 0.25f;
             return settings;
         }
     };
@@ -285,6 +286,37 @@ SW_TEST_CASE( AdventureWeaponWearTest, ThrowWearsMoreAndOutOfRangeIsSafe )
     result = wear.strike( inventory, 0, 10.0f ); // 내구도보다 크게 닳아도 부서짐 한 번이다
     SW_EXPECT_TRUE( result._bBroke == SW_TRUE );
     SW_EXPECT_NEAR( 30.0f, result._damage, kWearTolerance );
+}
+
+/**
+ * @brief [AdventureWeaponWearTest] 서버가 가진 무기는 부서지는 한 방의 배율을 한 번만 받고 칸에 남아, 고칠 때까지 정한 비율의 피해만 준다
+ */
+SW_TEST_CASE( AdventureWeaponWearTest, BrokenServerWeaponStaysWithReducedDamage )
+{
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kWearItemXML, "AdventureWeaponWearTest" ) );
+    sw::Inventory     inventory{ items, 1 };
+    sw::InventorySlot serverSword;
+    serverSword._itemID     = kSword;
+    serverSword._count      = 1;
+    serverSword._durability = 1.0f;
+    serverSword._instanceID = uint64( 0xab );
+    SW_REQUIRE_TRUE( inventory.addStack( serverSword ) );
+    sw::AdventureWeaponWear wear;
+    wear.setSettings( AdventureWearTestUtil::makeSettings() );
+
+    sw::AdventureStrikeResult result = wear.strike( inventory, 0, 10.0f ); // 1 → 0
+    SW_EXPECT_TRUE( result._bBroke == SW_TRUE );
+    SW_EXPECT_NEAR( 20.0f, result._damage, kWearTolerance );
+    SW_EXPECT_FALSE( inventory.getSlot( 0 ).isEmpty() );
+
+    result = wear.strike( inventory, 0, 10.0f );
+    SW_EXPECT_TRUE( result._bBroke == SW_FALSE ); // 부서진 것을 다시 부수지 않는다
+    SW_EXPECT_NEAR( 5.0f, result._damage, kWearTolerance );
+
+    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
+    SW_EXPECT_NEAR( 1.0f, listWear[0]._wear, kWearTolerance );
 }
 
 /**
