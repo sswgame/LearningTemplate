@@ -35,7 +35,8 @@ namespace sw
     {
         struct ShooterEnemyComponentInternal
         {
-            static constexpr StateFormatDesc kStateFormat{ "SENM" }; ///< 적 상태 코덱(`serializeState`)
+            static constexpr StateFormatDesc kStateFormat{ "SENM" };             ///< 적 상태 코덱(`serializeState`)
+            static constexpr float32         kReplicatedHealthTolerance = 0.05f; ///< 복제 체력 간격(0.1)의 절반 — 이보다 작은 차이는 부동 소수 오차다
 
             /** @brief 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)입니다. 적마다 프레임마다 쓰므로 한 번만 intern 한다. */
             static const hashed_string& getAttackButtonName()
@@ -166,7 +167,7 @@ namespace sw
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
     {
-        (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
+        (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 서버의 체력은 `setReplicatedHealth` 가 준다
         linkGameMode( gameMode );
         _position        = position._value;
         _replicaVelocity = float3{ 0.0f, 0.0f, 0.0f };
@@ -267,6 +268,22 @@ namespace sw
             return;
         _bHitPending = phase == ShooterEnemyPhase::Staggered ? SW_TRUE : SW_FALSE;
         enterPhase( phase );
+    }
+
+    void ShooterEnemyComponent::setReplicatedHealth( float32 health, float32 maxHealth )
+    {
+        const bool bNewMax = _healthStateMachine.getSettings()._maxHealth != maxHealth;
+        if ( bNewMax )
+            (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ); // 범위는 복제 칸(`ShooterEnemyNetState::_maxHealth`)이 읽을 때 막았다
+        const float32 change = health - _healthStateMachine.getHealth();
+        if ( bNewMax == false && MathUtil::abs( change ) < ShooterEnemyComponentInternal::kReplicatedHealthTolerance )
+            return;
+        if ( change < 0.0f )
+            (void)_healthStateMachine.applyDamage( -change );
+        else
+            (void)_healthStateMachine.heal( change );
+        _healthStateMachine.discardEvents();
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
     }
 
     void ShooterEnemyComponent::updateReplica( float32 step )

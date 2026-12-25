@@ -10,7 +10,7 @@
 	<Weather id="fog" seasons="rust:1" minDuration="86400" maxDuration="86400">
 		<Values skyLight="0.5" scrapValue="1.2" threat="1"/>
 	</Weather>
-	<Weather id="eclipse" seasons="rust:1" minDuration="86400" maxDuration="86400">
+	<Weather id="eclipse" seasons="rust:1,ember:30" minDuration="86400" maxDuration="86400">
 		<Values skyLight="0" scrapValue="1.5" threat="1.2"/>
 	</Weather>
 </WeatherCatalog>

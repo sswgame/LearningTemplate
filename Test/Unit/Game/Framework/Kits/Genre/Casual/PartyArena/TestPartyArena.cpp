@@ -667,6 +667,27 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
 }
 
 /**
+ * @brief [PartyArenaRulesTest] 준 아이템은 주운 것과 같은 효과 · 알림을 내고, 옮긴 몸은 멈춘 공중의 몸이다. 없는 아이템 · 없는 사람 · 떨어진 사람은 거절한다
+ */
+SW_TEST_CASE_F( PartyArenaRulesTest, GivenItemsAndPlacedPlayers )
+{
+    SW_REQUIRE_TRUE( open() );
+    SW_EXPECT_FALSE( _arena.giveItem( 0, hashed_string( "potion" ) ) );
+    SW_EXPECT_FALSE( _arena.giveItem( 7, hashed_string( "shield" ) ) );
+    SW_EXPECT_TRUE( _arena.giveItem( 0, hashed_string( "shield" ) ) );
+    SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::ItemPicked, 0 ) );
+
+    step( 5 );
+    SW_EXPECT_TRUE( _arena.placePlayer( 0, float3{ 5.0f, 1.0f, 0.0f } ) );
+    SW_EXPECT_NEAR( 0.0f, body( 0 )._velocity._y, kPartyTolerance );
+    SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield ); // 효과는 그대로다
+    SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Falling ) );
+    SW_EXPECT_FALSE( _arena.placePlayer( 0, float3{} ) );
+    SW_EXPECT_FALSE( _arena.giveItem( 0, hashed_string( "shield" ) ) );
+}
+
+/**
  * @brief [PartyArenaRulesTest] 수치가 빠졌거나 범위 밖인 Heavy 와 모르는 효과는 오류로 알리고 효과를 내지 않는다. 결함: 시간 0 이하면 배율이 부활까지 남았고, 모르는 효과는 말없이 사라졌다
  */
 SW_TEST_CASE_F( PartyArenaRulesTest, BrokenItemsAreReported )

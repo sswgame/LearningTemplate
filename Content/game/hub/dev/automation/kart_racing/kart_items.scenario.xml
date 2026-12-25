@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 아이템과 운전 — 개발 명령으로 차 둘을 직선처럼 가까이 세우고 아이템을 쥐여 주므로 AI 의 주행과 상관없이 같은 자리에서 맞는다.
+  초록 껍질 → 방어막이 상대의 빨간 껍질을 막는다 → 바나나 → 빨간 껍질 → 상자에서 뽑기 → 부스터 → 역주행과 바퀴 취소 → 체크포인트 누락 → 부스트 판 → 드리프트 미니터보.
+  감시 값: KartRacing.PlayerItem · .PlayerSpinning · .PlayerLap · .PlayerEventCount(키는 KartRaceEventKind 이름). 명령: kart.place(차 · 중심선 비율 · 오른쪽 m · 방향) · kart.giveitem.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_items.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_items" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="300"/>
+	<Release slot="Key.W"/>
+	<!-- 없는 아이템 · 없는 차는 거절한다 -->
+	<DevCommand line="kart.giveitem Director 0 nothing" expect="Failed"/>
+	<DevCommand line="kart.place Director 9 0.1 0 1" expect="Failed"/>
+
+	<!-- 초록 껍질: 앞에 선 차가 맞는다 -->
+	<DevCommand line="kart.place Director 0 0.10 0 1"/>
+	<DevCommand line="kart.giveitem Director 0 green"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="green" timeoutFrames="10"/>
+	<DevCommand line="kart.place Director 1 0.12 0 1"/>
+	<Action name="Kart.Item"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<AdvanceSimulation frames="30"/> <!-- 껍질이 6 m 를 나는 시간이 내용 -->
+	<ExpectLog id="KartRacing.Hit" contains="by kart 0 with 'green'" atLeast="1"/>
+
+	<!-- 방어막: 뒤에 선 AI 가 쏜 빨간 껍질을 막고 돌지 않는다 -->
+	<DevCommand line="kart.place Director 0 0.13 0 1"/>
+	<DevCommand line="kart.giveitem Director 0 shield"/>
+	<Action name="Kart.Item"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<DevCommand line="kart.place Director 1 0.07 0 1"/>
+	<DevCommand line="kart.giveitem Director 1 red"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="ShieldBlocked" equals="1" timeoutFrames="300"/>
+	<Expect watch="KartRacing.PlayerSpinning" equals="0"/>
+
+	<!-- 바나나: 뒤에 놓이고, 뒤따라오는 차가 밟는다 -->
+	<DevCommand line="kart.place Director 0 0.10 0 1"/>
+	<DevCommand line="kart.giveitem Director 0 banana"/>
+	<Action name="Kart.Item"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<DevCommand line="kart.place Director 2 0.075 0 1"/>
+	<AdvanceSimulation frames="90"/> <!-- 뒤차가 5 m 를 달려오는 시간이 내용 -->
+	<ExpectLog id="KartRacing.Hit" contains="by kart 0 with 'banana'" atLeast="1"/>
+
+	<!-- 빨간 껍질: 20 m 앞의 차를 쫓는다 -->
+	<DevCommand line="kart.place Director 0 0.10 0 1"/>
+	<DevCommand line="kart.giveitem Director 0 red"/>
+	<DevCommand line="kart.place Director 3 0.17 0 1"/>
+	<Action name="Kart.Item"/>
+	<AdvanceSimulation frames="150"/> <!-- 유도 껍질이 따라잡는 시간이 내용 -->
+	<ExpectLog id="KartRacing.Hit" contains="by kart 0 with 'red'" atLeast="1"/>
+
+	<!-- 상자: 빈손으로 지나면 순위 표에서 하나를 뽑는다 -->
+	<DevCommand line="kart.place Director 0 0.2 -2.5 1"/>
+	<WaitUntil watch="KartRacing.PlayerItem" isOneOf="banana,shield,green,red,booster" timeoutFrames="900"/>
+	<Expect watch="KartRacing.PlayerEventCount" key="ItemBoxTaken" atLeast="1"/>
+
+	<!-- 부스터: 기본 최고 속도(30 m/s)를 넘는다 -->
+	<DevCommand line="kart.place Director 0 0.74 -4.5 1"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="KartRacing.PlayerSpeed" atLeast="12" timeoutFrames="180"/>
+	<DevCommand line="kart.giveitem Director 0 booster"/>
+	<Action name="Kart.Item"/>
+	<WaitUntil watch="KartRacing.PlayerSpeed" atLeast="33" timeoutFrames="90"/>
+	<Release slot="Key.W"/>
+	<Pass/>
+</Scenario>

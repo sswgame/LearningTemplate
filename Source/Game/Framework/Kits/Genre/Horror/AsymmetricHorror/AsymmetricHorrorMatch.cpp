@@ -654,9 +654,19 @@ namespace sw
             return KillerAttackResult::Missed;
         }
 
-        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( victim )];
-        leaveActivity( victim );
         _killer._attackCooldown.start( def._hitCooldown );
+        return hitSurvivor( victim );
+    }
+
+    KillerAttackResult AsymmetricHorrorMatch::hitSurvivor( int32 survivor )
+    {
+        const bool bCannotHit = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded();
+        if ( bCannotHit )
+            return KillerAttackResult::NotReady;
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
+        if ( target._state != SurvivorState::Healthy && target._state != SurvivorState::Injured )
+            return KillerAttackResult::NotReady;
+        leaveActivity( survivor );
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
         (void)target._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         target._healthStateMachine.discardEvents();
@@ -664,14 +674,35 @@ namespace sw
         if ( target._healthStateMachine.isDowned() )
         {
             target._state = SurvivorState::Dying;
-            releaseHealers( victim, true );
-            pushEvent( AsymmetricHorrorEvent::Kind::Downed, victim, nullopt, 0.0f, target._position );
+            releaseHealers( survivor, true );
+            pushEvent( AsymmetricHorrorEvent::Kind::Downed, survivor, nullopt, 0.0f, target._position );
             return KillerAttackResult::Downed;
         }
         target._state = SurvivorState::Injured;
         target._hasteRemaining.start( _pCatalog->getRules()._hitHasteTime );
-        pushEvent( AsymmetricHorrorEvent::Kind::Hit, victim, nullopt, 0.0f, target._position );
+        pushEvent( AsymmetricHorrorEvent::Kind::Hit, survivor, nullopt, 0.0f, target._position );
         return KillerAttackResult::Hit;
+    }
+
+    void AsymmetricHorrorMatch::placeKiller( const float3& position, const float3& lookAt )
+    {
+        setKillerPosition( position );
+        _killer._forward = ( lookAt - position ).getHorizontal().normalizedOr( _killer._forward, AsymmetricHorrorMatchInternal::kTiny );
+        syncCarriedPosition();
+    }
+
+    bool AsymmetricHorrorMatch::placeSurvivor( int32 survivor, const float3& position )
+    {
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded() )
+            return false;
+        AsymmetricHorrorSurvivor& target  = _listSurvivor[static_cast<size_t>( survivor )];
+        const bool                bOnFeet = target._state == SurvivorState::Healthy || target._state == SurvivorState::Injured;
+        if ( bOnFeet == false && target._state != SurvivorState::Dying )
+            return false;
+        leaveActivity( survivor );
+        target._position = position.getHorizontal();
+        releaseFarHealers( survivor );
+        return true;
     }
 
     bool AsymmetricHorrorMatch::pickUp( int32 survivor )

@@ -2,7 +2,7 @@
  * @file AnimationWatches.cpp
  * @brief 애니메이션 시스템의 자동화 감시 값입니다(`Animation.*`) — 군중 공유(`AnimationCrowd`)가 유닛을 어떻게 나눴는지 시나리오가 단언합니다. 프로파일 카운터
  *        `GT.Animation.crowd*Units` 와 같은 값입니다.
- *        `Animation.BoneX` 는 대상 오브젝트의 본 하나의 월드 X 입니다(포즈 노드 `Mirror` 가 좌우를 뒤집었는지 본다). `Animation.MorphWeight` 는 모프 타깃 하나의 가중치입니다. `Animation.State` 는 대상 애니메이터의 현재 상태입니다.
+ *        `Animation.BoneX` · `BoneY` 는 대상 오브젝트의 본 하나의 월드 X · Y 입니다(포즈 노드 `Mirror` 가 좌우를 뒤집었는지, 풀에서 다시 꺼낸 몸이 서 있는지 본다). `Animation.MorphWeight` 는 모프 타깃 하나의 가중치입니다. `Animation.State` 는 대상 애니메이터의 현재 상태입니다.
  *        개발 명령 `face.expression` · `face.speak` 는 얼굴(`FacialAnimationComponent`)의 표정 · 말하기를 건다(배포 구성은 등록하지 않는다 — `SW_DEV_COMMAND`).
  *        `Rig.Output` 은 대상 오브젝트 리그의 노드 출력(`key` = `<노드>.<출력>`, 예: `Feet.foot_offset_0`)이다. 노드 출력은 `RigNode::getOutputValue` 가 정하고(발 디딤의 `pelvis_offset` · `foot_offset_<번호>` · `ground_hits`),
  *        게임마다 감시 값을 따로 두지 않고 이 하나로 읽는다. 소켓 부품 풀(`SocketPartPoolSubsystem.*`)은 시나리오만 읽는 값이라 풀 TU 대신 여기 둔다.
@@ -101,8 +101,9 @@ namespace sw
                 return true;
             }
 
-            /** @brief 질의 감시 값 `Animation.BoneX` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 X(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
-            [[nodiscard]] static bool tryGetBoneX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            /** @brief 질의 감시 값 `Animation.BoneX` · `BoneY` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 자리 한 축(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
+            template <float32 float3::* kAxis>
+            [[nodiscard]] static bool tryGetBoneAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( outValue );
                 if ( pMesh == nullptr )
@@ -114,7 +115,7 @@ namespace sw
                     return false;
                 }
                 // 행 벡터 규약 — 월드 = 모델 × 유닛 월드.
-                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x );
+                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation().*kAxis );
                 return true;
             }
 
@@ -205,7 +206,8 @@ namespace sw
     SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
                          &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, Render );
-    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneX, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_x>, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneY, "Animation.BoneY", "World Y of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_y>, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );

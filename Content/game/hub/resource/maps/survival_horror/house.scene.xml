@@ -116,6 +116,13 @@
 							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="corridor" _position="14,5.5" _item="bullet" _count="2" />
 							<SurvivalHorrorInteractionPoint _kind="Monster" _area="study" _position="22,5" _id="zombie" />
 							<SurvivalHorrorInteractionPoint _kind="DialLock" _area="study" _position="24.5,4.5" _id="gateDial" _clue="gateCode" />
+							<!-- 곁가지 퍼즐 — 괴물 자리의 번호가 전투 씨앗이라 새 자리는 끝에 더한다 -->
+							<SurvivalHorrorInteractionPoint _kind="SequenceStep" _area="study" _position="19.5,1" _id="bells" _answer="low" />
+							<SurvivalHorrorInteractionPoint _kind="SequenceStep" _area="study" _position="22,1" _id="bells" _answer="middle" />
+							<SurvivalHorrorInteractionPoint _kind="SequenceStep" _area="study" _position="24.5,1" _id="bells" _answer="high" />
+							<SurvivalHorrorInteractionPoint _kind="Document" _area="study" _position="19.5,7" _id="letter" />
+							<SurvivalHorrorInteractionPoint _kind="Deduction" _area="study" _position="22,7.5" _id="culprit" _answer="butler" />
+							<SurvivalHorrorInteractionPoint _kind="Deduction" _area="study" _position="24.5,7.5" _id="culprit" _answer="caretaker" />
 							</_listSpot>
 						</_stage>
 						<_investigator _speed="2"

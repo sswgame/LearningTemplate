@@ -20,4 +20,14 @@
 		<Encounter kind="Battle" enemy="imp"/>
 		<Encounter kind="Boss" enemy="warden"/>
 	</Run>
+	<!-- 갈라지는 지도 — 첫 층은 두 열 이상에서 시작하고 셋째 층은 전투와 제단이 섞인다(시나리오 card_run_branch) -->
+	<Run id="crossroads" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="3" paths="3" rewards="beast,squirrel,guard">
+		<Node kind="Battle"/>
+		<Node kind="Altar"/>
+		<Floor index="0" kind="Battle"/>
+		<Floor index="1" kind="Rest"/>
+		<Floor index="-1" kind="Boss"/>
+		<Encounter kind="Battle" enemy="imp"/>
+		<Encounter kind="Boss" enemy="warden"/>
+	</Run>
 </CardBattleCatalog>

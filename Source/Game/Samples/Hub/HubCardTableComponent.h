@@ -16,6 +16,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -162,6 +163,13 @@ namespace sw
         [[nodiscard]] bool requestLeave();
         /** @brief 서버가 보낸 모습에서 행동을 골라 보냅니다(`HubCardTurnPolicy::chooseAction`). 내 차례가 아니어도 보낸다 — 거절은 서버가 한다. 판이 없으면 false 입니다. */
         [[nodiscard]] bool requestPlay( bool bAlternate );
+        /**
+         * @brief 카드를 내지 않는 행동 하나를 이름으로 골라 보냅니다(맞고 `Go` · `Stop`, 포커 `Fold` · `Check` · `Call` · `Raise` · `AllIn`). 레이즈는 최소 금액이다.
+         * @return 지금 판의 게임에 없는 이름이거나 서버가 보낸 모습(`HubCardSeatView::_choiceMask`)이 허락하지 않은 행동이면 보내지 않고 false 입니다.
+         */
+        [[nodiscard]] bool requestChoice( const hashed_string& choice );
+        /** @brief 이 판이 끝날 때까지 내 차례마다 기본 행동(`requestPlay( false )`)을 보냅니다(시나리오). 탁자를 떠나면 풀린다. 앉지 않았으면 false 입니다. */
+        [[nodiscard]] bool requestAutoPlay();
 
         bool isClient() const { return _role == NetSessionRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
@@ -177,6 +185,12 @@ namespace sw
         int32 getOpponentCardCount() const { return _view._opponentCardCount; }
         FUNCTION( Watch = "Hub.CardsActions", Tooltip = "Actions the server applied at this client's card table" )
         int32 getActionCount() const { return static_cast<int32>( _client.getActions().size() ); }
+        FUNCTION( Watch = "Hub.CardsFinished", Tooltip = "1 once the game at this client's card table is over" )
+        int32 getFinishedValue() const { return _view._winner >= 0 ? 1 : 0; }
+        FUNCTION( Watch = "Hub.CardsWinnerSeat", Tooltip = "Seat that won the card game (2 without a winner, -1 while it is played)" )
+        int32 getWinnerSeat() const { return _view._winner; }
+        FUNCTION( Watch = "Hub.CardsChips", Tooltip = "Poker chips (Matgo score) of this client's seat" )
+        int32 getChipCount() const { return _view._myValue; }
         /** @brief HUD 화면에 걸려 탁자 값이 보이면 1 입니다. */
         FUNCTION( Watch = "Hub.CardsHUDShown", Tooltip = "1 while the HUD shows the hand dealt by the server" )
         int32                  getHUDShownValue() const { return _bHUDShown != SW_FALSE ? 1 : 0; }
@@ -186,6 +200,8 @@ namespace sw
         void startRole( const SceneNetContext& link );
         void stopRole();
         void pollClientEvents();
+        /** @brief 고른 행동을 서버에 보냅니다. 앉은 판이 없으면 false 입니다. */
+        [[nodiscard]] bool submitAction( const CardAction& action );
         /** @brief 탁자에서 일어났습니다 — 마지막 모습을 버리고 다음에는 첫 방부터 빈 자리를 찾습니다. */
         void clearTable();
         /** @brief 받은 모습을 HUD 뷰모델에 넣습니다. 전용 서버 · 헤드리스에는 HUD 창구가 없어 보일 곳이 없다. */
@@ -217,5 +233,9 @@ namespace sw
         uint8 _bStartTried; ///< 걸린 링크로 세워 봤다(실패해도 다시 하지 않는다)
         PROPERTY( Transient )
         uint8 _bHUDShown; ///< HUD 에 뷰모델이 걸렸고 탁자가 보인다
+        PROPERTY( Transient )
+        uint8 _bActionPending; ///< 보낸 행동의 답(새 모습 · 거절)이 아직 오지 않았다
+        PROPERTY( Transient )
+        uint8 _bAutoPlay; ///< 이 판을 끝까지 스스로 둔다(`requestAutoPlay`)
     };
 } // namespace sw

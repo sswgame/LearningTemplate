@@ -14,6 +14,8 @@
 	<Scrap id="bolt" min="10" max="20" weight="5" spawnWeight="3"/>
 	<Scrap id="horn" min="15" max="25" weight="20" spawnWeight="1" twoHanded="true"/>
 	<Moon id="rust" name="Rust" cost="0" scrap="4" scrapMax="4"/>
+	<!-- 터미널에서 크레딧을 내고 가는 위성 — 고철이 많고 거의 늘 일식이라 값이 크지만 위협도 빠르다 -->
+	<Moon id="ember" name="Ember" cost="20" risk="1.5" scrap="6" scrapMax="6"/>
 	<Moon id="company" name="Company" company="true"/>
 	<!-- 소리 · 시야: 무전기 없는 말은 옆 칸까지, 켠 손전등은 두 칸 밖에서도 보인다. -->
 	<Senses voiceRange="1" sightRange="2" stepNoise="1" talkNoise="2" hitNoise="2" noiseTime="4" warnTime="8"/>

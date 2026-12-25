@@ -142,6 +142,8 @@ namespace sw
             status.append( "HP " ).append( director.findPlayerHP().value_or( 0 ) ).append( "  DECK " ).append( director.getRun().getDeckSize() );
             if ( director.findBattle() != nullptr )
                 status.append( "  ENEMY " ).append( director.findEnemyHP().value_or( 0 ) );
+            if ( director.getRun().getFloor() == RunMap::kStart )
+                status.append( "  RUN " ).append( director.getRun().getRunID().c_str() ); // 길에 오르기 전에는 여정을 바꿀 수 있다
         }
         hud.setLines( status.toString(), director.findSlotLabel( _selectedSlot ), string{} );
     }

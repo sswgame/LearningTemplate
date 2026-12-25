@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  레이드 협동(둘째 사람) — raid_coop_first 의 짝. 쏘지 않는다.
+  ① 보스 체력이 첫 사람과 같다(1200 → 200). 아레나 가운데로 걸어가 적을 첫 사람이 도는 곳으로 끌어온다.
+  ② 첫 사람이 쓰러뜨린 졸개와 보스가 이쪽에서도 사라지고, 이 사람의 처치 수는 0 이다.
+-->
+<Scenario name="game.testbed.netpair.raid_coop_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="minigame.enter shooter3d_raid"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_raid" timeoutWall="180"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeoutWall="120"/>
+	<!-- ① 가득 찬 보스 — 두 쪽의 기록을 본 실행기가 서버에서 1000 을 깎는다 -->
+	<WaitUntil watch="Object.Exists" target="Trilobite" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="1200" tolerance="0.2" timeoutWall="30"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="200" tolerance="0.2" timeoutWall="60"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="-0.5" timeoutWall="30"/>
+	<Release slot="Key.W"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<!-- ② -->
+	<WaitUntil watch="Shooter.EnemyCount" equals="2" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.EnemyCount" equals="0" timeoutWall="180"/>
+	<Expect watch="Shooter.ServerKillCount" equals="0"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

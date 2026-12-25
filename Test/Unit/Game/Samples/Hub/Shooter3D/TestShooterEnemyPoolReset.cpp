@@ -174,6 +174,14 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, ReplicaRestoresThePawnAutoPossess )
                            AbsolutePosition{ float3{ 0.0f, 0.0f, 0.0f } }, 0.0f );
     SW_REQUIRE_TRUE( pPawn->getAutoPossess() == PawnAutoPossess::None );
     SW_EXPECT_TRUE( pObject->isTransient() ); // 서버의 적을 비춘 모습은 세이브에 실리지 않는다
+    // 체력은 서버가 보낸 값 그대로다(상한이 처음 오는 때 · 깎인 때 · 서버가 되돌린 때).
+    pEnemy->setReplicatedHealth( 700.0f, 1200.0f );
+    SW_EXPECT_NEAR( 700.0f, pEnemy->getHealthReading()._health, 1.0e-3f );
+    SW_EXPECT_NEAR( 1200.0f, pEnemy->getHealthReading()._maxHealth, 1.0e-3f );
+    pEnemy->setReplicatedHealth( 0.1f, 1200.0f );
+    SW_EXPECT_TRUE( pEnemy->isAlive() );
+    pEnemy->setReplicatedHealth( 900.0f, 1200.0f );
+    SW_EXPECT_NEAR( 900.0f, pEnemy->getHealthReading()._health, 1.0e-3f );
 
     pool.release( manager, pObject->getHandle() );
     SW_EXPECT_TRUE( pPawn->getAutoPossess() == PawnAutoPossess::AI );

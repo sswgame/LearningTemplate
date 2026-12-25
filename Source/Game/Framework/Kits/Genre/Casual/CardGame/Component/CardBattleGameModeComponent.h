@@ -40,7 +40,9 @@ namespace sw
 
         // ---- 명령(게임 스레드) ----
         /** @brief 손의 @p handIndex 번째 카드를 냅니다. 명령을 받지 않는 때(`isAwaitingCommand`)이거나 낼 수 없는 카드(없는 자리 · 에너지 부족)면 false 입니다. */
-        [[nodiscard]] bool playCard( int32 handIndex );
+        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.play", Tooltip = "Play the card at a hand index (0 = leftmost)" ) bool playCard( int32 handIndex );
+        /** @brief 카탈로그의 카드 한 장을 손에 쥐여 줍니다(`CardBattle::addCardToHand`). 명령을 받지 않는 때면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.givehand", Tooltip = "Put one catalog card into the hand" ) bool giveCard( const hashed_string& cardID );
         /** @brief 내 턴을 마칩니다(상대가 할 일을 하고 다음 턴이 열린다). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool endTurn();
 
@@ -60,6 +62,8 @@ namespace sw
         int32                   getEnemyHP() const { return requireBattle().getEnemy()._hp; }
         int32                   getHandCount() const { return requireBattle().getHand().getCount(); }
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
+        int32                   getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
+        int32                   getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
         optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
@@ -73,6 +77,12 @@ namespace sw
         optional<int32> findHandCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getHandCount ); }
         FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
         optional<int32> findEnergy() const { return _battle.transform( &CardBattle::getEnergy ); }
+        FUNCTION( Watch = "CardBattle.Block", Tooltip = "Player block left this turn" )
+        optional<int32> findPlayerBlock() const { return _battle.transform( &CardBattle::getPlayerBlock ); }
+        FUNCTION( Watch = "CardBattle.DrawPile", Tooltip = "Cards in the draw pile" )
+        optional<int32> findDrawPileCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getDrawPileCount ); }
+        FUNCTION( Watch = "CardBattle.ExhaustPile", Tooltip = "Cards exhausted in this battle" )
+        optional<int32> findExhaustPileCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getExhaustPileCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

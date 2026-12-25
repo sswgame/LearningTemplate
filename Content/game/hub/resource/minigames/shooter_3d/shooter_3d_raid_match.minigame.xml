@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  통합 레이드 — 채널이 다른 두 사람이 함께 줄을 서면 전용 레이드 인스턴스(서버 종류 raid)에 모여 같은 아레나의 무리를 잡는다. 끝나면 처치 수를 모든 채널 · 서버가 함께 쓰는 순위표(raid_kills)에 내고 허브로 돌아온다. 채널 좌석은 남는다.
+  통합 레이드 — 채널이 다른 두 사람이 함께 줄을 서면 전용 레이드 인스턴스(서버 종류 raid)에 모여 보스와 무리를 잡는다(maps/shooter_3d/boss_arena). 끝나면 처치 수를 모든 채널 · 서버가 함께 쓰는 순위표(raid_kills)에 내고 허브로 돌아온다. 채널 좌석은 남는다.
   허브 입구는 없다. `py -3 -m Scripts online-service-session raid` 가 본다(automation/testbed/net_pair/raid_first · raid_second).
 -->
-<Minigame name="shooter3d_raid" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" saveAllowed="false" matchMode="raid_duo" matchBoard="raid_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter,Achievements"/>
+<Minigame name="shooter3d_raid" map="guid:1120c6382a381e15b7a9ad6f2a0df296" entry="SceneSwitch" saveAllowed="false" matchMode="raid_duo" matchBoard="raid_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter,Achievements"/>

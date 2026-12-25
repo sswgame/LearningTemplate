@@ -1064,6 +1064,36 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
 }
 
 /**
+ * @brief [ScavengerExpeditionTest] 같은 칸에 서 있어도 괴물은 저마다 알아챈 사람만 해친다. 보고 있는 괴물은 해치지 않는다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
+{
+    SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
+    sw::ScavengerThreat threat;
+    threat._areaID  = "entrance";
+    threat._bIndoor = SW_TRUE;
+    sw::vector<sw::ScavengerNoise> listNoise;
+    const auto                     canThreatDamage = [&]( const utf8* pKind, uint32 movingMask )
+    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pKind ) ), *_expedition, listNoise, movingMask, 0 ); };
+    SW_EXPECT_TRUE( canThreatDamage( "lurker", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "statue", 0 ) );
+    SW_EXPECT_FALSE( canThreatDamage( "blind", 0 ) );
+    SW_EXPECT_FALSE( canThreatDamage( "seer", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "seer", 1u ) );
+    _expedition->toggleLight( 0 );
+    SW_EXPECT_FALSE( canThreatDamage( "statue", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "seer", 0 ) );
+    sw::ScavengerNoise noise;
+    noise._areaID = "entrance";
+    noise._remaining.start( sw::Duration::fromSeconds( 1 ) );
+    listNoise.push_back( noise );
+    SW_EXPECT_TRUE( canThreatDamage( "blind", 0 ) );
+    threat._areaID = "room1";
+    SW_EXPECT_FALSE( canThreatDamage( "lurker", 0 ) );
+}
+
+/**
  * @brief [ScavengerExpeditionTest] 삽은 죽을 수 있는 괴물만 치고, 체력이 다하면 목록에서 뺀다
  */
 SW_TEST_CASE_F( ScavengerExpeditionTest, ShovelKillsMortalThreats )

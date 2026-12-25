@@ -258,6 +258,12 @@ namespace sw
         return pNode != nullptr ? pNode->_floor : RunMap::kStart;
     }
 
+    int32 CardRun::getColumn() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_column : RunMap::kStart;
+    }
+
     void CardRun::serializeState( StateIO& io )
     {
         io.reflected( *this );

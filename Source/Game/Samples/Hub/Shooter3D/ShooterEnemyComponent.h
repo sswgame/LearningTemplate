@@ -110,12 +110,15 @@ namespace sw
          */
         [[nodiscard]] bool launchRestored( GameObjectHandle gameMode );
         /**
-         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 체력 · 맞음은 서버 몫이고, 자리와 단계를 서버가 보낸 값으로 받아(`setReplicatedPose`) 그리기와 히트박스만 맡는다.
+         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 맞음은 서버 몫이고, 자리 · 단계 · 체력을 서버가 보낸 값으로 받아(`setReplicatedPose` · `setReplicatedHealth`) 그리기와 히트박스만 맡는다.
          * @details 언리얼의 Simulated Proxy 자리다. 폰의 자동 빙의는 끈다(AI 조종자가 서지 않는다).
          */
         void launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw );
         /** @brief 복제 모습의 이번 프레임 자리 · 속도 · 요 · 단계입니다(감독이 화면 시각의 표본으로 부른다). 속도는 두 스냅샷에서 낸 것이다 — 화면 자리 차이로 재지 않는다. */
         void setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase );
+
+        /** @brief 복제 모습의 체력을 서버 값으로 맞춥니다(게임 스레드). 달라졌으면 HP 바에 알립니다. */
+        void setReplicatedHealth( float32 health, float32 maxHealth );
 
         bool isAlive() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive(); }
         bool isDead() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive() == false; }
@@ -143,9 +146,12 @@ namespace sw
         /** @brief 시체를 듭니다(메시를 감춥니다). 게임 스레드, 틱 밖. */
         void pickUpCorpse();
         /** @brief 든 시체를 @p position 에 내려놓습니다(시체 시간은 처음부터). 들고 있지 않으면 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
-        void              dropCorpse( const AbsolutePosition& position );
+        void dropCorpse( const AbsolutePosition& position );
+        FUNCTION( Watch = "Shooter.EnemyPhase", Tooltip = "What the shooter enemy on target is doing (Rising, Chasing, Attacking, Staggered, Dying)" )
         ShooterEnemyPhase getPhase() const { return _phase; }
-        float32           getYaw() const { return _yaw; }
+        FUNCTION( Watch = "Shooter.EnemyHealth", Tooltip = "Health of the shooter enemy on target" )
+        float32 getHealth() const { return _healthStateMachine.getHealth(); }
+        float32 getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
         AbsolutePosition getPosition() const { return AbsolutePosition{ _position }; }
         float32          getRadius() const { return _radius; }

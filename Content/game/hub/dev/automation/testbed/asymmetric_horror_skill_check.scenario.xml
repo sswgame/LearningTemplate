@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  비대칭 공포의 스킬 체크와 치료: 창 안에 누르면 수리가 이어지고, 이르게 누르면 실패해 소음을 살인마가 듣는다. 다친 동료 곁에서 누르면 6 초 뒤 낫는다.
+  씬 estate: 발전기 0 (16,8) · 1 (-16,1.5) · 2 (-16,-11.5), 갈고리 (0,±6), 판자 (-6,4), 창틀 (8,4), 사물함 (10,-10), 문 (±22,0), 해치 (0,12). 개발 명령의 번호: 0 플레이어 · 1 동료 봇 · -1 살인마(플레이어를 본다). 닿는 거리 2 m.
+  첫 체크는 씨앗 7 이 정한다: 발전기 0 은 3.55 초, 발전기 2 는 4.70 초 뒤에 열리고 1 초 뒤가 목표다(창 ±0.25 초). 소음 30 m · 시야 14 m 라 23 m 떨어진 살인마는 듣기만 한다.
+  실행: App -scenario=dev/game/automation/testbed/asymmetric_horror_skill_check.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.asymmetric_horror_skill_check" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="asymmetrichorror"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<DevCommand line="asymhorror.freezebots Match 1"/>
+	<!-- 제때 누른다 -->
+	<DevCommand line="asymhorror.place Match 0 16 7"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="Repairing" timeoutFrames="10"/>
+	<WaitUntil watch="AsymmetricHorror.SkillCheckLeft" atMost="0.08" timeout="6"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<AdvanceSimulation frames="10"/> <!-- 앞 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<ExpectLog id="AsymmetricHorror.SkillCheck" contains="passed" count="1"/>
+	<Expect watch="AsymmetricHorror.PlayerActivity" is="Repairing"/>
+	<WaitUntil watch="AsymmetricHorror.Generators" equals="1" timeout="4"/>
+	<Expect watch="AsymmetricHorror.Score" atLeast="1"/>
+	<!-- 이르게 누른다 — 진행이 깎이고 소음이 난다 -->
+	<DevCommand line="asymhorror.place Match 0 -15 -11.5"/>
+	<DevCommand line="asymhorror.place Match -1 8 -11.5"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="Repairing" timeoutFrames="10"/>
+	<WaitUntil watch="AsymmetricHorror.SkillCheckLeft" atMost="0.95" timeout="7"/>
+	<Expect watch="AsymmetricHorror.KillerTargets" equals="0"/>
+	<DevCommand line="asymhorror.freezekiller Match 0"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.KillerTargets" atLeast="1" timeoutFrames="20"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<ExpectLog id="AsymmetricHorror.SkillCheck" contains="failed" count="1"/>
+	<Expect watch="AsymmetricHorror.Generators" equals="1"/>
+	<!-- 치료 -->
+	<DevCommand line="asymhorror.hit Match 1"/>
+	<Expect watch="AsymmetricHorror.CompanionState" is="Injured"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="Healing" timeoutFrames="20"/>
+	<WaitUntil watch="AsymmetricHorror.CompanionState" is="Healthy" timeout="8"/>
+	<Expect watch="AsymmetricHorror.PlayerActivity" is="None"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Pass/>
+</Scenario>
