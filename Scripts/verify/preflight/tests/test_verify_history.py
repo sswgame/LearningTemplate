@@ -38,15 +38,15 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tTest/Unit/Editor/Panel/TestPanel.cpp\n"
                                          "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
                                          "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\n"
-                                         "A\tContent_Dev/automation/g/new.scenario.xml\nM\tTest/Integration/Scenario/Fixtures/golden/dev/automation/g/game.g.old.view.shot.dx12.ppm\n"
-                                         "M\tContent_Dev/automation/engine/rhi_swap/x.scenario.xml\nA\tContent_Dev/automation/g/sequence/pair.1.scenario.xml\n")
+                                         "A\tContent/game/hub/dev/automation/g/new.scenario.xml\nM\tTest/Integration/Scenario/Fixtures/golden/dev/game/automation/g/game.g.old.view.shot.dx12.ppm\n"
+                                         "M\tContent/game/hub/dev/automation/engine/rhi_swap/x.scenario.xml\nA\tContent/game/hub/dev/automation/g/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
         # 옮기기(R100) · 옮기며 고치기(R087) · 복사(C100)는 새 경로의 바뀐 것이다 — 새것이면 새 시나리오의 결정성 실행에 든다
-        list_moved = parse_name_status("R100\tContent_Dev/automation/old/a.scenario.xml\tContent_Dev/automation/new/a.scenario.xml\n"
-                                       "R087\tContent_Dev/automation/old/b.scenario.xml\tContent_Dev/automation/new/b.scenario.xml\n"
-                                       "C100\tContent_Dev/automation/old/c.scenario.xml\tContent_Dev/automation/new/c.scenario.xml\n")
-        assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content_Dev/automation/new/a.scenario.xml"), ("M", "Content_Dev/automation/new/b.scenario.xml"),
-                                                                             ("M", "Content_Dev/automation/new/c.scenario.xml")], list_moved
+        list_moved = parse_name_status("R100\tContent/game/hub/dev/automation/old/a.scenario.xml\tContent/game/hub/dev/automation/new/a.scenario.xml\n"
+                                       "R087\tContent/game/hub/dev/automation/old/b.scenario.xml\tContent/game/hub/dev/automation/new/b.scenario.xml\n"
+                                       "C100\tContent/game/hub/dev/automation/old/c.scenario.xml\tContent/game/hub/dev/automation/new/c.scenario.xml\n")
+        assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/hub/dev/automation/new/a.scenario.xml"), ("M", "Content/game/hub/dev/automation/new/b.scenario.xml"),
+                                                                             ("M", "Content/game/hub/dev/automation/new/c.scenario.xml")], list_moved
         # 닿음(`affected_unit_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
         map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
@@ -68,15 +68,15 @@ class VerifyHistoryTest(unittest.TestCase):
         assert limited.count_dropped() == 1 and limited.list_run()[-1] == "Source/Engine/Baz/TestBaz.cpp", limited
 
         # 골든의 시나리오는 메타의 `scenario` 칸이다(파일 이름 앞머리 `game.g.old` · `game.g.old.view` 로 짐작하지 않는다)
-        golden = "Test/Integration/Scenario/Fixtures/golden/dev/automation/g/game.g.old.view.shot.dx12.ppm"
+        golden = "Test/Integration/Scenario/Fixtures/golden/dev/game/automation/g/game.g.old.view.shot.dx12.ppm"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             meta = root / make_meta_path(golden)
             meta.parent.mkdir(parents=True)
-            (root / "Content_Dev/automation/g").mkdir(parents=True)
-            (root / "Content_Dev/automation/g/old.view.scenario.xml").write_text('<Scenario name="game.g.old.view"/>', encoding="utf-8")
-            meta.write_text('{\n    "scenario": "dev/automation/g/old.view.scenario.xml",\n    "backend": "dx12"\n}\n', encoding="utf-8")
-            assert find_golden_scenario(root, golden) == "Content_Dev/automation/g/old.view.scenario.xml"
+            (root / "Content/game/hub/dev/automation/g").mkdir(parents=True)
+            (root / "Content/game/hub/dev/automation/g/old.view.scenario.xml").write_text('<Scenario name="game.g.old.view"/>', encoding="utf-8")
+            meta.write_text('{\n    "scenario": "dev/game/automation/g/old.view.scenario.xml",\n    "backend": "dx12"\n}\n', encoding="utf-8")
+            assert find_golden_scenario(root, golden) == "Content/game/hub/dev/automation/g/old.view.scenario.xml"
             map_scenario = select_scenarios(list_changed, lambda path: find_golden_scenario(root, path))
             meta.write_text('{\n    "backend": "dx12"\n}\n', encoding="utf-8")
             with self.assertRaises(GoldenMetaError, msg="시나리오 칸이 없는 메타는 이름으로 대신 고르지 않는다"):
@@ -84,11 +84,11 @@ class VerifyHistoryTest(unittest.TestCase):
             meta.unlink()
             with self.assertRaises(GoldenMetaError, msg="메타가 없는 골든"):
                 find_golden_scenario(root, golden)
-            meta.write_text('{\n    "scenario": "dev/automation/g/gone.scenario.xml"\n}\n', encoding="utf-8")
+            meta.write_text('{\n    "scenario": "dev/game/automation/g/gone.scenario.xml"\n}\n', encoding="utf-8")
             with self.assertRaises(GoldenMetaError, msg="메타가 가리키는 시나리오가 없다(옮겼는데 메타가 따라가지 않았다)"):
                 find_golden_scenario(root, golden)
-        assert sorted(map_scenario) == ["dev/automation/engine/rhi_swap/x.scenario.xml", "dev/automation/g/new.scenario.xml", "dev/automation/g/old.view.scenario.xml",
-                                        "dev/automation/g/sequence/pair.1.scenario.xml"], map_scenario
+        assert sorted(map_scenario) == ["dev/game/automation/engine/rhi_swap/x.scenario.xml", "dev/game/automation/g/new.scenario.xml", "dev/game/automation/g/old.view.scenario.xml",
+                                        "dev/game/automation/g/sequence/pair.1.scenario.xml"], map_scenario
 
         def read_no_text(path: str) -> str:
             return ""
@@ -99,8 +99,8 @@ class VerifyHistoryTest(unittest.TestCase):
                        "Source/Engine/Foo/Hidden.cpp": 'REFLECT( Meta = "Icon=Curve" )\nclass HiddenComponent : public Component\n{\n};\n#include "Hidden.cpp.gen.inl"\n'}
         assert [changed.path for changed in select_editor_files(header_changed, lambda path: header_text[path])] == ["Source/Engine/Foo/Light.h", "Source/Engine/Foo/Hidden.cpp"], \
             "메타만 바뀐 엔진 헤더 · .cpp 안의 리플렉션 형식(.cpp.gen.inl)"
-        editor_changed = [ChangedFile("M", path) for path in ("Source/Game/Framework/Plugin/Editor/X.cpp", "Content_Dev/automation/g/editor/e.scenario.xml",
-                                                              "Content/editor/fonts/i.glyphs.xml", "Test/Integration/Scenario/Fixtures/golden/dev/automation/g/editor/e.dx12.ppm")]
+        editor_changed = [ChangedFile("M", path) for path in ("Source/Game/Framework/Plugin/Editor/X.cpp", "Content/game/hub/dev/automation/g/editor/e.scenario.xml",
+                                                              "Content/editor/resource/fonts/i.glyphs.xml", "Test/Integration/Scenario/Fixtures/golden/dev/game/automation/g/editor/e.dx12.ppm")]
         assert len(select_editor_files(editor_changed, read_no_text)) == 3, "편집기 확장 · 편집기 시나리오 · 에디터 데이터(골든은 아니다)"
         # 에디터 단위 항목은 라벨로 고른다 — 이름이 바뀌어도(EditorUnit) 고르고, 이름만 같은 라벨 없는 항목은 고르지 않는다
         editor_item = CtestItem("EditorUnit", ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin", labels=("nogpu", "unit-editor"))
@@ -120,10 +120,10 @@ class VerifyHistoryTest(unittest.TestCase):
             {"name": "UnitTests.Rpg", "command": ["App.exe", "--test", "--test-source=Source/Game/Framework/Kits/Feature/Inv/,Source/Game/Samples/Rpg/"], "properties": [unit_labels]},
             {"name": "UnitTests.OnlineKits", "command": ["Bot.exe", "-test", "-test-source=Source/Game/Framework/Kits/Online/"], "properties": [unit_labels]},
             {"name": "UnitTests.NotUnit", "command": ["App.exe", "--test"], "properties": [{"name": "LABELS", "value": ["nogpu"]}]},   # 이름만 단위 꼴 — 라벨이 없으면 고르지 않는다
-            {"name": "Scenario.g", "command": ["App.exe", "-scenario=dev/automation/g/first.scenario.xml,dev/automation/g/new.scenario.xml", "-scenario-keep-going",
+            {"name": "Scenario.g", "command": ["App.exe", "-scenario=dev/game/automation/g/first.scenario.xml,dev/game/automation/g/new.scenario.xml", "-scenario-keep-going",
                                                "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended", "-log-file=L/Scenario.g.log"]},
             {"name": "Scenario.g.sequence.pair", "command": ["cmake", "-DAPP=App.exe",
-                                                             "-DSCENARIOS=dev/automation/g/sequence/pair.1.scenario.xml,dev/automation/g/sequence/pair.2.scenario.xml",
+                                                             "-DSCENARIOS=dev/game/automation/g/sequence/pair.1.scenario.xml,dev/game/automation/g/sequence/pair.2.scenario.xml",
                                                              "-P", "Run.cmake"],
              "properties": [{"name": "TIMEOUT", "value": 600}]},
             {"name": "Disabled"}]})
@@ -146,38 +146,38 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [run.item for run in list_whole] == ["UnitTests"] and read_value(list_whole[0].command, "test-source") is None, "명령줄 한도를 넘으면 좁히지 않는다"
 
         list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if "old.view" not in key},
-                                                                     Path("B"), Path("O"), lambda path: "w-x", map_manual={"dev/automation/engine/rhi_swap/x.scenario.xml": "까닭"})
-        _, _, list_lost_row = make_scenario_runs(list_item, {"dev/automation/engine/rhi_swap/x.scenario.xml": map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"]},
+                                                                     Path("B"), Path("O"), lambda path: "w-x", map_manual={"dev/game/automation/engine/rhi_swap/x.scenario.xml": "까닭"})
+        _, _, list_lost_row = make_scenario_runs(list_item, {"dev/game/automation/engine/rhi_swap/x.scenario.xml": map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"]},
                                                  Path("B"), Path("O"), lambda path: "w-x")
         assert [row.kind for row in list_lost_row] == ["NotRun"], "어느 항목도 띄우지 않는 시나리오는 실패다"
         net_item = CtestItem("Net.x", ("py",), "", 30)
-        list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
+        list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
                                                            Path("B"), Path("O"), lambda path: "w-x", map_net={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
         assert [run.item for run in list_net_run] == ["Net.x"] and not list_net_row, "여러 프로세스 항목은 한 번만 돈다"
         # 음성 시나리오: ctest 가 실패 이유 글(PASS_REGULAR_EXPRESSION)로 판정한다. 묶음으로 돌면 보고의 "Failed" 를 실패로 적는다
         negative_shown = json.dumps({"tests": [
-            {"name": "Scenario.n", "command": ["App.exe", "-scenario=dev/automation/engine/negative/n.scenario.xml"],
+            {"name": "Scenario.n", "command": ["App.exe", "-scenario=dev/engine/automation/engine/negative/n.scenario.xml"],
              "properties": [{"name": "PASS_REGULAR_EXPRESSION", "value": ["<CaptureWindow> #[0-9]+: the window is not in front"]}, {"name": "TIMEOUT", "value": 300}]},
-            {"name": "Scenario.w", "command": ["App.exe", "-scenario=dev/automation/engine/negative/w.scenario.xml"], "properties": [{"name": "WILL_FAIL", "value": True}]}]})
+            {"name": "Scenario.w", "command": ["App.exe", "-scenario=dev/engine/automation/engine/negative/w.scenario.xml"], "properties": [{"name": "WILL_FAIL", "value": True}]}]})
         list_negative_item = parse_ctest_items(negative_shown)
         assert [item.evaluated_by_output for item in list_negative_item] == [True, True] and not list_item[0].evaluated_by_output, "출력 판정 · 반대 판정을 읽는다"
         list_negative_run, list_negative_batch, list_negative_row = make_scenario_runs(
-            list_negative_item, {key: map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/automation/engine/negative/n.scenario.xml", "dev/automation/engine/negative/w.scenario.xml")},
+            list_negative_item, {key: map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/engine/automation/engine/negative/n.scenario.xml", "dev/engine/automation/engine/negative/w.scenario.xml")},
             Path("B"), Path("O"), lambda path: "w-x")
         assert not list_negative_batch and not list_negative_row, "출력 판정 항목은 묶지 않는다"
         assert [run.command for run in list_negative_run] == [["ctest", "-R", "^Scenario\\.n$", "--output-on-failure"], ["ctest", "-R", "^Scenario\\.w$", "--output-on-failure"]], list_negative_run
         assert list_negative_run[0].timeout_seconds == 300 and list_negative_run[0].whole_test == "Scenario.n", "시한 · 통째로 돈 항목은 ctest 의 것"
         [new_batch] = list_batch
         command = new_batch.command
-        assert read_value(command, "scenario") == "dev/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
+        assert read_value(command, "scenario") == "dev/game/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
         assert read_value(command, "scenario-backend-split") is None and command.count("-scenario-keep-going") == 1, "모든 백엔드가 묶음 전부를, 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         assert new_batch.timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
-        assert [row.item for row in list_row] == ["dev/automation/engine/rhi_swap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
-        chain_item = next(item for item in list_item if "dev/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
+        assert [row.item for row in list_row] == ["dev/game/automation/engine/rhi_swap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
+        chain_item = next(item for item in list_item if "dev/game/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
         quarantined = {chain_item.name: QuarantineEntry(chain_item.name, "흔들림", datetime.date(2099, 1, 1))}
-        list_scenario_run_q, list_batch_q, list_row_q = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if key == "dev/automation/g/new.scenario.xml"},
+        list_scenario_run_q, list_batch_q, list_row_q = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if key == "dev/game/automation/g/new.scenario.xml"},
                                                                            Path("B"), Path("O"), lambda path: "w-x", quarantined)
         assert not list_scenario_run_q and not list_batch_q and len(list_row_q) == 1 and list_row_q[0].kind == "" and "격리" in list_row_q[0].reason, "격리한 항목은 돌지 않고 표에 사유를 남긴다"
 
@@ -276,9 +276,9 @@ class VerifyHistoryTest(unittest.TestCase):
         [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log", "App.exe -scenario=s")
         assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log, crash_failure.rerun) == ("changed", "dx12", "C:/run/a.dmp", "p.log", "App.exe -scenario=s"), crash_failure
         assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "", "")[0].backend == "전제"
-        assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/dev/automation/g/new.v.dx12.ppm\n?? x\n M Source/a.cpp\n"
-                                   "?? Source/E/Tests/Snapshots/A.b.txt\n?? Content_Dev/automation/g/golden/old.v.dx12.ppm\n") == \
-            ["Source/E/Tests/Snapshots/A.b.txt", "Test/Integration/Scenario/Fixtures/golden/dev/automation/g/new.v.dx12.ppm"]
+        assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/dev/game/automation/g/new.v.dx12.ppm\n?? x\n M Source/a.cpp\n"
+                                   "?? Source/E/Tests/Snapshots/A.b.txt\n?? Content/game/hub/dev/automation/g/golden/old.v.dx12.ppm\n") == \
+            ["Source/E/Tests/Snapshots/A.b.txt", "Test/Integration/Scenario/Fixtures/golden/dev/game/automation/g/new.v.dx12.ppm"]
         assert decide_changed(rows[:1], [], "abc") == "CHANGED_OK=abc"
         assert decide_changed(rows, [], "abc") == "CHANGED_FAILED" and decide_changed(rows[:1], ["x"], "abc") == "CHANGED_FAILED", "실패 · 처음 쓴 기준 파일은 멈춘다"
 
@@ -404,9 +404,9 @@ class VerifyHistoryTest(unittest.TestCase):
         list_renamed = [{"name": name, "result": "Passed", "startedAtUnixMs": 1000 + index, "milliseconds": 10, "backend": "vk"}
                         for index, name in enumerate(["game.empty.s", "game.playground.s", "game.testbed.s"])]
         assert ingest(connection, list_renamed, "abc", "verify") == 3
-        log_text = ("\0aaa\ndiff --git a/Content_Dev/automation/empty/s.scenario.xml b/Content_Dev/automation/playground/s.scenario.xml\n"
+        log_text = ("\0aaa\ndiff --git a/Content/game/hub/dev/automation/empty/s.scenario.xml b/Content/game/hub/dev/automation/playground/s.scenario.xml\n"
                     "@@ -1 +1 @@\n-<Scenario name=\"game.empty.s\">\n+<Scenario name=\"game.playground.s\">\n"
-                    "\0bbb\ndiff --git a/Content_Dev/automation/playground/s.scenario.xml b/Content_Dev/automation/testbed/s.scenario.xml\n"
+                    "\0bbb\ndiff --git a/Content/game/hub/dev/automation/playground/s.scenario.xml b/Content/game/hub/dev/automation/testbed/s.scenario.xml\n"
                     "@@ -1 +1 @@\n-<Scenario name=\"game.playground.s\" timeout=\"1\">\n+<Scenario name=\"game.testbed.s\" timeout=\"1\">\n")
         map_rename = parse_scenario_renames(log_text)
         assert map_rename == {"game.empty.s": "game.playground.s", "game.playground.s": "game.testbed.s"}, map_rename

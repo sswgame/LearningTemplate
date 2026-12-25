@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/dither_appear.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "6474da0b5c276e072debd5440df218df07d2639d-dirty",
+    "recordedUnixMs": 1796013423857,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

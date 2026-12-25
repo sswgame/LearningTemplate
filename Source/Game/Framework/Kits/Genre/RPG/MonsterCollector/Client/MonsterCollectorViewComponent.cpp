@@ -234,6 +234,8 @@ namespace sw
             (void)director.submitBreed();
         if ( input.wasActionTriggered( _replaceMoveAction ) )
             (void)director.submitReplaceMove( _moveSlot );
+        else if ( input.wasActionTriggered( _runAction ) )
+            (void)director.submitSkipMove(); // 진화와 같이 도망이 취소다
     }
 
     void MonsterCollectorViewComponent::updateBranch( int32 branchCount, float32 axis )

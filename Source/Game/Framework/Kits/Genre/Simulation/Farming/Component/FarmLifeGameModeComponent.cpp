@@ -35,6 +35,8 @@ namespace sw
             {
                 return clock.getDay() * FarmLifeState::kMinutesPerDay + static_cast<int32>( clock.getHour() * static_cast<float32>( kMinutesPerHour ) );
             }
+
+            static void logBagFull( const hashed_string& itemID ) { SW_LOG_INFO_ID( "FarmLife.BagFull", "[Farm] 가방에 %# 을(를) 담을 자리가 없다", itemID.c_str() ); }
         };
     } // namespace
 
@@ -126,8 +128,15 @@ namespace sw
             case FarmInteractionPointKind::Forage:
             {
                 const optional<hashed_string> item = _state.peekForage( *_pLife, spotID, day, season, _seed );
-                if ( item.has_value() == false || pBag->addItem( *item, computeYield( LifeSkillKind::Gathering ) ) == 0 )
+                if ( item.has_value() == false )
                     return false;
+                const int32 count = computeYield( LifeSkillKind::Gathering );
+                if ( pBag->hasRoomFor( *item, count ) == false )
+                {
+                    FarmLifeGameModeComponentInternal::logBagFull( *item );
+                    return false;
+                }
+                (void)pBag->addItem( *item, count ); // 위에서 자리를 봤다
                 _state.markForaged( spotID, day );
                 gainLifeXP( LifeSkillKind::Gathering );
                 SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );
@@ -140,9 +149,13 @@ namespace sw
                     const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
                     return _state.castLine( *_pLife, season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
                 }
-                const optional<hashed_string> fish = _state.reelIn();
-                if ( fish.has_value() == false || pBag->addItem( *fish, computeYield( LifeSkillKind::Fishing ) ) == 0 )
+                const optional<hashed_string> fish = _state.reelIn( *pBag, computeYield( LifeSkillKind::Fishing ) );
+                if ( fish.has_value() == false )
+                {
+                    if ( _state._fishPhase == FarmFishPhase::Bite )
+                        FarmLifeGameModeComponentInternal::logBagFull( _state._fish );
                     return false;
+                }
                 gainLifeXP( LifeSkillKind::Fishing );
                 SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
                 return true;
@@ -229,9 +242,17 @@ namespace sw
         }
         FarmGameModeComponent* const    pFarm   = getOwner().getComponent<FarmGameModeComponent>();
         const GameStateComponent* const pState  = GameStateComponent::findOnOwner( *this );
-        const bool                      bNoRock = pFarm == nullptr || pState == nullptr || _state._rocksBroken >= mine._rocksPerFloor;
+        const optional<hashed_string>   ore     = _state.peekOre( *_pLife, day, _seed );
+        const bool                      bNoRock = pFarm == nullptr || pState == nullptr || ore.has_value() == false;
         if ( bNoRock )
             return false;
+        // 자리가 없으면 바위도 기력도 그대로다. 층의 바위 수가 정해져 있어 깨고 버리면 되돌릴 수 없다
+        const int32 count = computeYield( LifeSkillKind::Gathering );
+        if ( ore->empty() == false && bag.hasRoomFor( *ore, count ) == false )
+        {
+            FarmLifeGameModeComponentInternal::logBagFull( *ore );
+            return false;
+        }
         const bool  bSharp = _sharpPickaxeFlag.isValid() && pState->getFlags().hasFlag( _sharpPickaxeFlag );
         const int32 cost   = bSharp ? ( mine._stamina + 1 ) / 2 : mine._stamina;
         if ( pFarm->tryUseStamina( cost ) == false )
@@ -239,7 +260,7 @@ namespace sw
         const optional<FarmRockHit> hit = _state.hitRock( *_pLife, day, _seed );
         if ( hit.has_value() == false )
             return false;
-        (void)bag.addItem( hit->_ore, computeYield( LifeSkillKind::Gathering ) ); // 가방이 차면 광석은 남지 않는다
+        (void)bag.addItem( hit->_ore, count ); // 위에서 자리를 봤다
         gainLifeXP( LifeSkillKind::Gathering );
         SW_LOG_INFO_ID( "FarmLife.RockBroken", "[Farm] %# 을(를) 캤다%#", hit->_ore.c_str(), hit->_bLadderFound ? " - 사다리를 찾았다" : "" );
         return true;

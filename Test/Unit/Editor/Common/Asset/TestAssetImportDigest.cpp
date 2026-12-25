@@ -33,16 +33,18 @@ namespace
         return FileUtil::writeFile( path, text ).has_value();
     }
 
-    /** @brief 임시 체크아웃 `<scratch>/<name>` 의 콘텐츠 뿌리(`Content`)입니다. 원본은 이웃 `Content_Raw` 에 둔다(`makeSourcePath`). 지울 때는 부모 폴더를 지운다. */
+    /** @brief 임시 체크아웃 `<scratch>/<name>` 의 콘텐츠 뿌리(`Content`)입니다. 원본은 도메인 폴더의 `raw` 에 둔다(`makeSourcePath`). 지울 때는 부모 폴더를 지운다. */
     AbsolutePath makeContentRoot( string_view name ) { return test::makeScratchPath( name ).join( constant::path::kContentFolder ); }
 
-    /** @brief 콘텐츠 뿌리 @p contentRoot 의 원본 뿌리(`Content_Raw`) 아래 @p relativePath 자리입니다. 원본 id 는 `raw/<relativePath>` 다. */
-    AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetIdentityRules::makeImportSourceRoot( contentRoot ).join( relativePath ); }
+    /** @brief 결과 id @p assetID 를 내는 원본 `raw/<assetID>` 의 자리입니다. */
+    AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view assetID )
+    { return AssetPaths::joinContentPath( contentRoot, PathText::joinPath( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), assetID ) ); }
 
-    /** @brief 콘텐츠 뿌리 @p contentRoot 아래 @p relativePath 자리입니다. 결과 id 는 `<relativePath>` 다. */
-    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetPaths::joinContentPath( contentRoot, relativePath ); }
+    /** @brief 결과 id @p assetID 의 자리입니다. */
+    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view assetID )
+    { return AssetPaths::joinContentPath( contentRoot, assetID ); }
 
-    /** @brief 원본 `Content_Raw/<x>/things/<y>.src` 를 콘텐츠의 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
+    /** @brief 원본 `raw/<x>/things/<y>.src` 를 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
     class FakeThingImporter : public IAssetSourceImporter
     {
     public:
@@ -147,7 +149,7 @@ namespace
         bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
         {
             const FakeThingImporter other;
-            const bool              bOther = AssetImportPipeline::importSources( _root, other, vector<string>{ "raw/pack/things/b.src" }, nullptr, _cache ).isClean();
+            const bool              bOther = AssetImportPipeline::importSources( _root, other, vector<string>{ "raw/game/pack/things/b.src" }, nullptr, _cache ).isClean();
             return bOther && FakeThingImporter::importSource( sourcePath, importedPath, assetPath );
         }
 
@@ -156,7 +158,7 @@ namespace
         const DerivedDataCache& _cache;
     };
 
-    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
+    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
     class TextureFolderImporter final : public FakeThingImporter
     {
     public:
@@ -165,11 +167,11 @@ namespace
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "textures", ".dds" ); }
     };
 
-    /** @brief 같은 원본(`Content_Raw/<팩>/<폴더>/<이름>.src`)을 둔 새 체크아웃의 콘텐츠 뿌리입니다(결과 · 스탬프 없음). */
+    /** @brief 같은 원본(`raw/game/pack/things/a.src`)을 둔 새 체크아웃의 콘텐츠 뿌리입니다(결과 · 스탬프 없음). */
     AbsolutePath makeCheckout( string_view name )
     {
         const AbsolutePath root = makeContentRoot( name );
-        (void)writeText( makeSourcePath( root, "pack/things/a.src" ), "a" );
+        (void)writeText( makeSourcePath( root, "game/pack/things/a.src" ), "a" );
         return root;
     }
 } // namespace
@@ -181,48 +183,49 @@ namespace
 SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
 {
     const AbsolutePath root = makeContentRoot( "AssetImportDigestOrphan" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/gone.src" ), "a" ) );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/kept.src" ), "b" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/gone.src" ), "a" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/kept.src" ), "b" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } ); // 프로젝트 DDC 에 쓰지 않는다
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/gone.out" ) ) );
-    SW_REQUIRE_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/side.txt" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone.out" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone/side.txt" ) ) );
 
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/gone.src" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "game/pack/things/gone.src" ) ).has_value() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone.out" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/kept.out" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone.out" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/kept.out" ) ) );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
 
 /**
- * @brief [AssetImportDigestTest] 원본 트리(`Content_Raw`)가 없는 체크아웃의 전체 임포트가 커밋한 결과와 장부 줄을 지우지 않는지 검증
+ * @brief [AssetImportDigestTest] 원본 폴더(`raw`)를 받지 않은 도메인의 커밋한 결과와 장부 줄을 전체 임포트가 지우지 않는지 검증 — 다른 도메인의 원본이 있어도 같다
  * @details 장부 폴더를 되찾는 길이 모든 줄을 원본이 사라진 줄로 읽으면 산출물과 장부가 통째로 지워진다. 원본을 되돌린 뒤 대조가 깨끗하면 장부 줄이 남은 것이다.
  */
 SW_TEST_CASE( AssetImportDigestTest, MissingSourceTreeKeepsCommittedResults )
 {
     const AbsolutePath root = makeContentRoot( "AssetImportDigestNoSourceTree" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.src" ), "a" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.src" ), "a" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "engine/things/b.src" ), "b" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_EQUAL( 1u, importer.getImportCount() );
+    SW_REQUIRE_EQUAL( 2u, importer.getImportCount() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetIdentityRules::makeImportSourceRoot( root ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetPaths::joinContentPath( root, "raw/game" ) ).has_value() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a.out" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a/side.txt" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a.out" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a/side.txt" ) ) );
 
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.src" ), "a" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.src" ), "a" ) );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() ); // 장부 줄이 지워졌으면 "스탬프에 없습니다"
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
@@ -234,19 +237,19 @@ SW_TEST_CASE( AssetImportDigestTest, MissingSourceTreeKeepsCommittedResults )
 SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNotOwn )
 {
     const AbsolutePath root = makeContentRoot( "AssetImportDigestHandFile" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/gone.src" ), "a" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/gone.src" ), "a" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_TRUE( writeText( makeOutputPath( root, "pack/things/gone/hand.txt" ), "hand" ) ); // 커밋한 손 데이터 — 결과가 아니다
+    SW_REQUIRE_TRUE( writeText( makeOutputPath( root, "game/pack/things/gone/hand.txt" ), "hand" ) ); // 커밋한 손 데이터 — 결과가 아니다
 
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/gone.src" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "game/pack/things/gone.src" ) ).has_value() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone.out" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/side.txt" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/hand.txt" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone.out" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone/side.txt" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone/hand.txt" ) ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
@@ -261,7 +264,7 @@ SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIden
         DerivedDataLayer{ test::makeScratchPath( "ImportDDCOverwrite" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      root     = makeCheckout( "ImportOverwriteRefused" );
-    const AbsolutePath      handPath = makeOutputPath( root, "pack/things/a.out" );
+    const AbsolutePath      handPath = makeOutputPath( root, "game/pack/things/a.out" );
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( writeText( handPath, "hand" ) );
     SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( handPath ), "<meta/>" ) ); // 곁 `.meta` 가 있으면 정체성을 든 손 에셋이다 — 내용은 보지 않는다
@@ -269,7 +272,7 @@ SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIden
     const AssetImportSummary refused = AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache );
     SW_EXPECT_FALSE( refused.isClean() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, refused._listOverwriteRefused.size() );
-    SW_EXPECT_EQUAL( string( "raw/pack/things/a.src" ), refused._listOverwriteRefused[0]._assetPath );
+    SW_EXPECT_EQUAL( string( "raw/game/pack/things/a.src" ), refused._listOverwriteRefused[0]._assetPath );
     SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
@@ -283,9 +286,9 @@ SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIden
     SW_EXPECT_EQUAL( string( "out:default" ), text );
 
     // 원본이 사라져도 옆 폴더에 둔 정체성을 든 파일은 남는다
-    const AbsolutePath sidePath = makeOutputPath( root, "pack/things/a/side.txt" );
+    const AbsolutePath sidePath = makeOutputPath( root, "game/pack/things/a/side.txt" );
     SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( sidePath ), "<meta/>" ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.src" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "game/pack/things/a.src" ) ).has_value() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_FALSE( FileUtil::exists( handPath ) );
     SW_EXPECT_TRUE( FileUtil::exists( sidePath ) );
@@ -313,8 +316,8 @@ SW_TEST_CASE( AssetImportDigestTest, StaleSourceIsServedFromCache )
     SW_EXPECT_EQUAL( 0u, second.getImportCount() );
     SW_EXPECT_EQUAL( 1u, summary._importedCount );
     string text;
-    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "pack/things/a.out" ), text ).has_value() && text == "out:default" );
-    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "pack/things/a/side.txt" ), text ).has_value() && text == "side" );
+    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "game/pack/things/a.out" ), text ).has_value() && text == "out:default" );
+    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "game/pack/things/a/side.txt" ), text ).has_value() && text == "side" );
     // 받은 결과로 스탬프도 맞았다 — 다음 대조는 깨끗하다.
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( secondRoot, second, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 }
@@ -331,11 +334,11 @@ SW_TEST_CASE( AssetImportDigestTest, MissingListedOutputIsStale )
     const AbsolutePath      root  = makeCheckout( "ImportMissingSide" );
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeOutputPath( root, "pack/things/a/side.txt" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeOutputPath( root, "game/pack/things/a/side.txt" ) ).has_value() );
 
     SW_EXPECT_FALSE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a/side.txt" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a/side.txt" ) ) );
     SW_EXPECT_EQUAL( 1u, importer.getImportCount() ); // DDC 에서 되살렸다
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
@@ -362,12 +365,12 @@ SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
     const AbsolutePath           root  = makeCheckout( "ImportMissingUnlisted" );
     const UnlistedOutputImporter importer;
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeOutputPath( root, "pack/things/a.unlisted" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeOutputPath( root, "game/pack/things/a.unlisted" ) ).has_value() );
 
     SW_EXPECT_FALSE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_EQUAL( 2u, importer.getImportCount() ); // DDC 항목에는 목록 밖 파일이 없다 — 풀고도 결과가 서지 않아 임포터를 불렀다
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a.unlisted" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a.unlisted" ) ) );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
@@ -386,14 +389,14 @@ SW_TEST_CASE( AssetImportDigestTest, SameBytesUnderTwoNamesKeepTheirOwnNames )
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( firstRoot, first, WriteMode::Apply, nullptr, cache ).isClean() );
 
     const AbsolutePath secondRoot = makeContentRoot( "ImportCacheSameBytesSecond" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( secondRoot, "pack/things/twin.src" ), "a" ) ); // a.src 와 같은 바이트, 다른 이름
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( secondRoot, "game/pack/things/twin.src" ), "a" ) ); // a.src 와 같은 바이트, 다른 이름
     const FakeThingImporter  second;
     const AssetImportSummary summary = AssetImportPipeline::importAll( secondRoot, second, WriteMode::Apply, nullptr, cache );
     SW_EXPECT_TRUE( summary.isClean() );
     SW_EXPECT_EQUAL( 0u, second.getImportCount() ); // DDC 에서 받았다
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( secondRoot, "pack/things/twin.out" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( secondRoot, "pack/things/twin/side.txt" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( secondRoot, "pack/things/a.out" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( secondRoot, "game/pack/things/twin.out" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( secondRoot, "game/pack/things/twin/side.txt" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( secondRoot, "game/pack/things/a.out" ) ) );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( secondRoot, second, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( firstRoot.getParent() ).has_value() );
@@ -430,22 +433,22 @@ SW_TEST_CASE( AssetImportDigestTest, SourcesWritingOneResultAreReported )
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportCollision" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.alt" ), "alt" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.alt" ), "alt" ) );
     const FakeThingImporter  importer;
     const AssetImportSummary imported = AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), imported._listProblem.size() );
-    SW_EXPECT_TRUE( imported._listProblem[0].find( "raw/pack/things/a.src" ) != string::npos );
+    SW_EXPECT_TRUE( imported._listProblem[0].find( "raw/game/pack/things/a.src" ) != string::npos );
     SW_EXPECT_EQUAL( 1u, importer.getImportCount() );
     // 다시 돌아도 앞 원본을 서로 덮어 다시 임포트하지 않는다.
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache )._listProblem.size() );
     SW_EXPECT_EQUAL( 1u, importer.getImportCount() );
     // 앞 원본을 지우면 결과는 남은 원본의 것이다 — 사라진 원본의 결과로 지우지 않는다.
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.alt" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "game/pack/things/a.alt" ) ).has_value() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a.out" ) ) );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.alt" ), "alt" ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a.out" ) ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.alt" ), "alt" ) );
     // 범위를 정한 임포트(핫 리로드)도 범위 밖 원본의 결과를 덮지 않는다.
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), AssetImportPipeline::importSources( root, importer, vector<string>{ "raw/pack/things/a.src" }, nullptr, cache )._listProblem.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), AssetImportPipeline::importSources( root, importer, vector<string>{ "raw/game/pack/things/a.src" }, nullptr, cache )._listProblem.size() );
     SW_EXPECT_EQUAL( 2u, importer.getImportCount() ); // 앞에서 a.src 를 한 번 더 임포트했다
 }
 
@@ -465,7 +468,7 @@ SW_TEST_CASE( AssetImportDigestTest, DifferentSettingsMiss )
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( secondRoot, second, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_EQUAL( 1u, second.getImportCount() );
     string text;
-    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "pack/things/a.out" ), text ).has_value() && text == "out:best" );
+    SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "game/pack/things/a.out" ), text ).has_value() && text == "out:best" );
 }
 
 /**
@@ -511,9 +514,9 @@ SW_TEST_CASE( AssetImportDigestTest, DependentSourcesRunAfterEveryFolder )
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeContentRoot( "ImportDependents" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "a/things/needs_body.src" ), "the biggest source of all the sources" ) );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "a/things/small.src" ), "s" ) );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "b/things/big.src" ), "a big source" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/a/things/needs_body.src" ), "the biggest source of all the sources" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/a/things/small.src" ), "s" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/b/things/big.src" ), "a big source" ) );
     const OrderedThingImporter importer;
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( ( importer.getOrder() == vector<string>{ "big.src", "small.src", "needs_body.src" } ) );
@@ -529,9 +532,9 @@ SW_TEST_CASE( AssetImportDigestTest, OverlappingRunsKeepEachOthersStampLines )
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportOverlap" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/b.src" ), "b" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/b.src" ), "b" ) );
     const OverlappingImporter importer( root, cache );
-    SW_EXPECT_TRUE( AssetImportPipeline::importSources( root, importer, vector<string>{ "raw/pack/things/a.src" }, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( AssetImportPipeline::importSources( root, importer, vector<string>{ "raw/game/pack/things/a.src" }, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 }
 
@@ -551,7 +554,7 @@ SW_TEST_CASE( AssetImportDigestTest, CanceledImportSkipsAndKeepsStampLines )
     AssetImportControl control;
     control._cancel = cancel.getToken();
     cancel.requestStop();
-    const vector<string>     listPath{ "raw/pack/things/a.src" };
+    const vector<string>     listPath{ "raw/game/pack/things/a.src" };
     const AssetImportSummary summary = AssetImportPipeline::importSources( root, importer, listPath, nullptr, cache, &control );
     SW_EXPECT_TRUE( summary._listSkippedPath == listPath );
     SW_EXPECT_EQUAL( 0u, summary._importedCount );
@@ -568,33 +571,33 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportInputIndex" );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/b.src" ), "b" ) );
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.extra" ), "extra one" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/b.src" ), "b" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.extra" ), "extra one" ) );
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
 
-    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 콘텐츠의 산출물 곁에 있고 원본 폴더 id 줄을 든다
+    const AbsolutePath    digestPath = makeOutputPath( root, "game/pack/things/import.stamp" ); // 장부는 콘텐츠의 산출물 곁에 있고 원본 폴더 id 줄을 든다
     AssetImportInputIndex index;
     index.refreshRecord( digestPath );
     vector<string> listSource;
-    index.findDependents( "raw/pack/things/a.extra", listSource );
-    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );
+    index.findDependents( "raw/game/pack/things/a.extra", listSource );
+    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/game/pack/things/a.src" } ) );
     listSource.clear();
-    index.findDependents( "raw/pack/things/b.src", listSource ); // 원본 자신 · 관계없는 파일은 가리키는 원본이 없다
-    index.findDependents( "raw/pack/things/other.txt", listSource );
+    index.findDependents( "raw/game/pack/things/b.src", listSource ); // 원본 자신 · 관계없는 파일은 가리키는 원본이 없다
+    index.findDependents( "raw/game/pack/things/other.txt", listSource );
     SW_EXPECT_TRUE( listSource.empty() );
 
     // 입력만 바꾸면 그 원본만 어긋난다
-    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.extra" ), "extra two" ) );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.extra" ), "extra two" ) );
     const AssetImportSummary drift = AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), drift._listProblem.size() );
-    SW_EXPECT_TRUE( drift._listProblem[0].find( "raw/pack/things/a.src" ) != string::npos );
+    SW_EXPECT_TRUE( drift._listProblem[0].find( "raw/game/pack/things/a.src" ) != string::npos );
 
     // 원본을 지우면 다시 읽은 기록에서 빠진다
-    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.src" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "game/pack/things/a.src" ) ).has_value() );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     index.refreshRecord( digestPath );
-    index.findDependents( "raw/pack/things/a.extra", listSource );
+    index.findDependents( "raw/game/pack/things/a.extra", listSource );
     SW_EXPECT_TRUE( listSource.empty() );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
@@ -608,34 +611,34 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
 {
     const test::ScopedAssetIndex scopedIndex( AssetIndex{} );
     const AssetGUID              bodyGUID = AssetGUID::create();
-    AssetIndex::record( bodyGUID, "pack/bodies/body.mesh" );
+    AssetIndex::record( bodyGUID, "game/pack/bodies/body.mesh" );
     const string bodyReference = AssetIndex::makeReferenceText( bodyGUID );
 
     AssetImportInputList list;
-    list.addAsset( "pack/bodies/body.mesh" );
+    list.addAsset( "game/pack/bodies/body.mesh" );
     SW_EXPECT_TRUE( ( list._listAssetID == vector<string>{ bodyReference } ) );
 
     const DerivedDataCache   cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath       root  = makeCheckout( "ImportAssetInput" );
-    const AssetInputImporter importer( "pack/bodies/body.mesh" );
+    const AssetInputImporter importer( "game/pack/bodies/body.mesh" );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     string digestText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( root, "pack/things/import.stamp" ), digestText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( root, "game/pack/things/import.stamp" ), digestText ).has_value() );
     SW_EXPECT_TRUE( digestText.find( bodyReference ) != string::npos );
-    SW_EXPECT_TRUE( digestText.find( "< raw/pack/things" ) != string::npos ); // 원본 폴더 줄(머리 줄 바로 아래)
+    SW_EXPECT_TRUE( digestText.find( "< raw/game/pack/things" ) != string::npos ); // 원본 폴더 줄(머리 줄 바로 아래)
 
     AssetImportInputIndex index;
-    index.refreshRecord( makeOutputPath( root, "pack/things/import.stamp" ) );
+    index.refreshRecord( makeOutputPath( root, "game/pack/things/import.stamp" ) );
     vector<string> listSource;
-    index.findDependents( "pack/bodies/body.mesh", listSource ); // 바뀐 몸 메시 → 그것을 읽는 원본
-    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );
+    index.findDependents( "game/pack/bodies/body.mesh", listSource ); // 바뀐 몸 메시 → 그것을 읽는 원본
+    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/game/pack/things/a.src" } ) );
 
-    SW_REQUIRE_TRUE( AssetIndex::move( "pack/bodies/body.mesh", "pack/moved/body.mesh" ) );
+    SW_REQUIRE_TRUE( AssetIndex::move( "game/pack/bodies/body.mesh", "game/pack/moved/body.mesh" ) );
     listSource.clear();
-    index.findDependents( "pack/moved/body.mesh", listSource ); // 옮긴 자리에서도 같은 GUID 다
-    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );
+    index.findDependents( "game/pack/moved/body.mesh", listSource ); // 옮긴 자리에서도 같은 GUID 다
+    SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/game/pack/things/a.src" } ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
@@ -658,9 +661,9 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
     const HashFailingImporter importer;
     const AssetImportSummary  summary = AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listProblem.size() );
-    SW_EXPECT_TRUE( summary._listProblem[0].find( "raw/pack/things/a.src" ) != string::npos );
+    SW_EXPECT_TRUE( summary._listProblem[0].find( "raw/game/pack/things/a.src" ) != string::npos );
     SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
-    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/a.out" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a.out" ) ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
@@ -675,7 +678,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root       = makeContentRoot( "ImportOutputTable" );
-    const AbsolutePath     sourcePath = makeSourcePath( root, "pack/textures/a.png" );
+    const AbsolutePath     sourcePath = makeSourcePath( root, "game/pack/textures/a.png" );
     const AbsolutePath     metaPath   = AssetMeta::makePath( sourcePath );
     const AssetGUID        sourceGUID = AssetGUID::create();
     const string           metaBefore = AssetMeta::makeText( "a.png", sourceGUID );
@@ -692,7 +695,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     SW_EXPECT_FALSE( AssetImportPipeline::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
     // 범위 임포트(핫 리로드 · 콘솔 명령의 길)도 같은 대기 줄을 지난다
-    const vector<string> listScope{ "raw/pack/textures/a.png" };
+    const vector<string> listScope{ "raw/game/pack/textures/a.png" };
     summary = AssetImportPipeline::importSources( root, importer, listScope, nullptr, cache );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
@@ -703,7 +706,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
     AssetMeta meta;
-    SW_REQUIRE_TRUE( meta.parseXML( metaText, "raw/pack/textures/a.png.meta" ).has_value() );
+    SW_REQUIRE_TRUE( meta.parseXML( metaText, "raw/game/pack/textures/a.png.meta" ).has_value() );
     SW_EXPECT_TRUE( ( meta._listOutput == vector<AssetImportOutput>{
                                               AssetImportOutput{ ".dds", AssetGUID::fromName( sourceGUID, ".dds" ).toString() }
     } ) );

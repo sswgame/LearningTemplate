@@ -150,18 +150,18 @@ SW_TEST_CASE( AutomationGoldenTest, ProjectPolicyLoads )
 
 /**
  * @brief [AutomationGoldenTest] 골든 폴더는 콘텐츠 밖 픽스처 도메인 아래에 시나리오 폴더를 비춘 자리이고, 골든 이름과 메타 이름, 메타 글이 JSON 으로 다시 읽힌다
- * @details 변이: 골든 폴더를 시나리오 옆(`dev/automation/x/golden`)으로 되돌리면 첫 단언이 진다 — 그 자리는 팩에 굽는 콘텐츠다.
+ * @details 변이: 골든 폴더를 시나리오 옆(`dev/game/automation/x/golden`)으로 되돌리면 첫 단언이 진다 — 그 자리는 팩에 굽는 콘텐츠다.
  */
 SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
 {
-    const string folderID = AutomationGoldenUtil::makeGoldenFolderID( "dev/automation/x/view.scenario.xml" );
-    SW_EXPECT_EQUAL( string( "fixture/golden/dev/automation/x" ), folderID );
+    const string folderID = AutomationGoldenUtil::makeGoldenFolderID( "dev/game/automation/x/view.scenario.xml" );
+    SW_EXPECT_EQUAL( string( "fixture/golden/dev/game/automation/x" ), folderID );
     const string goldenID = AutomationGoldenUtil::makeGoldenID( folderID, "game.x.view", "front", "dx12", ".linux" );
-    SW_EXPECT_TRUE( goldenID == "fixture/golden/dev/automation/x/game.x.view.front.dx12.linux.ppm" );
-    SW_EXPECT_TRUE( AutomationGoldenUtil::makeMetaID( goldenID ) == "fixture/golden/dev/automation/x/game.x.view.front.dx12.linux.golden.json" );
+    SW_EXPECT_TRUE( goldenID == "fixture/golden/dev/game/automation/x/game.x.view.front.dx12.linux.ppm" );
+    SW_EXPECT_TRUE( AutomationGoldenUtil::makeMetaID( goldenID ) == "fixture/golden/dev/game/automation/x/game.x.view.front.dx12.linux.golden.json" );
 
     AutomationGoldenMeta meta;
-    meta._scenarioID = "dev/automation/x/view.scenario.xml";
+    meta._scenarioID = "dev/game/automation/x/view.scenario.xml";
     meta._backendTag = "dx12";
     meta._platform   = "windows";
     meta._commit     = "0123456789abcdef-dirty";

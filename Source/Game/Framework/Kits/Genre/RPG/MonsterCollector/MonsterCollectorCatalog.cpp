@@ -75,6 +75,15 @@ namespace sw
         return 100;
     }
 
+    MonsterMoveDef MonsterBattleRules::makeStruggleMove() const
+    {
+        MonsterMoveDef move;
+        move._id       = hashed_string( kStruggleMoveID );
+        move._power    = _strugglePower;
+        move._accuracy = 0;
+        return move;
+    }
+
     MonsterCollectorCatalog::MonsterCollectorCatalog()
         : _speciesCatalog{}
         , _moveCatalog{}

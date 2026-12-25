@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/Movement/ClusterDriveComponent.h"
 
-#include "Core/Container/vector.h"
-
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -33,14 +31,14 @@ namespace sw
         const float3 move = pPawn->getIntent().computeWorldMove();
         if ( move.getLengthSquared() <= 0.0f )
             return;
-        vector<GameObject*> listPending{ &getOwner() };
-        vector<GameObject*> listChild;
-        while ( listPending.empty() == false )
+        _listPending.clear();
+        _listPending.push_back( &getOwner() );
+        while ( _listPending.empty() == false )
         {
-            GameObject* const pObject = listPending.back();
-            listPending.pop_back();
-            pObject->getChildren( listChild );
-            listPending.insert( listPending.end(), listChild.begin(), listChild.end() );
+            GameObject* const pObject = _listPending.back();
+            _listPending.pop_back();
+            pObject->getChildren( _listChild );
+            _listPending.insert( _listPending.end(), _listChild.begin(), _listChild.end() );
             if ( RigidBodyComponent* const pBody = pObject->getComponent<RigidBodyComponent>() )
                 push( *pBody, move );
         }

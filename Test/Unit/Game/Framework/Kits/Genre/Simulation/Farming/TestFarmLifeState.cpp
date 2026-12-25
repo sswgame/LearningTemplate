@@ -85,15 +85,60 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
     SW_EXPECT_TRUE( state.castLine( data._life, spring, 21, false, 7 ) == false );
     SW_REQUIRE_TRUE( state.castLine( data._life, spring, 21, true, 7 ) );
     SW_EXPECT_TRUE( state._fish == hashed_string( "catfish" ) );
-    SW_EXPECT_TRUE( state.reelIn().has_value() == false ); // 입질 전에 챘다
+    Inventory bag( data._items, 1 );
+    SW_EXPECT_TRUE( state.reelIn( bag, 1 ).has_value() == false ); // 입질 전에 챘다
 
     SW_REQUIRE_TRUE( state.castLine( data._life, spring, 8, false, 7 ) );
     state.updateFishing( 3.0f );
     SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
-    const optional<hashed_string> fish = state.reelIn();
+    const optional<hashed_string> fish = state.reelIn( bag, 2 );
     SW_REQUIRE_TRUE( fish.has_value() );
     SW_EXPECT_TRUE( *fish == hashed_string( "sardine" ) );
     SW_EXPECT_EQUAL( state._fishCaught, 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( *fish ), 2 );
+}
+
+/** @brief [FarmLifeTest] 결함: 가방이 차면 잡은 물고기가 사라지고 잡은 수만 올랐다. 자리가 없으면 입질을 그대로 두고, 비우면 챈다 */
+SW_TEST_CASE( FarmLifeTest, FullBagKeepsTheFishOnTheLine )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState state;
+    Inventory     bag( data._items, 1 );
+    SW_REQUIRE_EQUAL( bag.addItem( hashed_string( "herb" ), 1 ), 1 );
+    SW_REQUIRE_TRUE( state.castLine( data._life, hashed_string( "Spring" ), 8, false, 7 ) );
+    state.updateFishing( 3.0f );
+    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+
+    SW_EXPECT_FALSE( state.reelIn( bag, 1 ).has_value() );
+    SW_EXPECT_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_EXPECT_EQUAL( state._fishCaught, 0 );
+
+    SW_REQUIRE_TRUE( bag.consumeItem( hashed_string( "herb" ), 1 ) );
+    SW_EXPECT_TRUE( state.reelIn( bag, 1 ).has_value() );
+    SW_EXPECT_EQUAL( state._fishCaught, 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "sardine" ) ), 1 );
+}
+
+/** @brief [FarmLifeTest] 미리 본 광석은 바위를 깨지 않고, 깬 바위의 광석과 같다(가방 자리를 깨기 전에 본다) */
+SW_TEST_CASE( FarmLifeTest, PeekedOreMatchesTheBrokenRock )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState state;
+    SW_EXPECT_FALSE( state.peekOre( data._life, 1, 7 ).has_value() ); // 광산 밖
+    state._mineDeepest = 10;
+    state.enterMine( data._life.getMine() );
+    for ( int32 rock = 0; rock < data._life.getMine()._rocksPerFloor; ++rock )
+    {
+        const optional<hashed_string> ore = state.peekOre( data._life, 1, 7 );
+        SW_REQUIRE_TRUE( ore.has_value() );
+        SW_EXPECT_EQUAL( state._rocksBroken, rock );
+        const optional<FarmRockHit> hit = state.hitRock( data._life, 1, 7 );
+        SW_REQUIRE_TRUE( hit.has_value() );
+        SW_EXPECT_TRUE( hit->_ore == *ore );
+    }
+    SW_EXPECT_FALSE( state.peekOre( data._life, 1, 7 ).has_value() );
 }
 
 SW_TEST_CASE( FarmLifeTest, MineLadderDescendsAndElevatorKeepsDepth )

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  캐릭터 표면(탄착 · 찢김 · 눈물 · 홍조 · 비 · 눈 · 짧은 머리 그림자) — 무대 maps/character_surface.
+  ① 처음 모습(주근깨 · 홍조 마스크, 긴 머리와 짧은 머리의 그림자). ② 맞음 셋: 얼굴(맨살)은 상처 · 피, 몸통(무명 옷)은 의상 손상, 위팔(망사 소매)은 올 끊김.
+  ③ 울기가 눈물 자국을, 홍조 방아쇠가 홍조를 올린다. ④ 비에 젖고, 눈이 쌓이고, 지붕 아래에서는 눈이 녹아 준다.
+  값으로 판정하고 그림은 골든이다(Expect · ExpectImage). 실행: App -scenario=dev/game/automation/testbed/character_surface.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.character_surface" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/character_surface.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Preset" target="Showcase" is="SurfaceShowcase" timeoutFrames="600"/>
+	<Expect watch="Appearance.SurfaceChannel" target="Showcase" key="Wound" atMost="0.01"/>
+	<Expect watch="Appearance.SurfaceChannel" target="Showcase" key="Tear" atMost="0.01"/>
+	<Screenshot file="clean.ppm"/>
+	<ExpectImage file="clean.ppm" golden="clean"/>
+	<!-- 짧은 머리의 얼굴 · 어깨 — 잘린 머리카락은 그림자도 남기지 않는다 -->
+	<ExpectImage file="clean.ppm" golden="short_hair" region="0.76,0.26,0.86,0.5"/>
+
+	<!-- ② 탄착 -->
+	<DevCommand line="surface.hit Showcase 1.6 0 0"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Wound" atLeast="0.9" timeoutFrames="30"/>
+	<Expect watch="Appearance.SurfaceChannel" target="Showcase" key="Blood" atLeast="0.5"/>
+	<DevCommand line="surface.hit Showcase 1.2 0 0"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Tear" atLeast="0.9" timeoutFrames="30"/>
+	<DevCommand line="surface.hit Showcase 1.4 0 0.35"/>
+	<Screenshot file="hit.ppm"/>
+	<ExpectImagesDiffer first="clean.ppm" second="hit.ppm" region="0.36,0.42,0.46,0.58" minDiffering="0.01"/>
+	<ExpectImagesDiffer first="clean.ppm" second="hit.ppm" region="0.44,0.39,0.5,0.47" minDiffering="0.01"/> <!-- 망사 소매 -->
+	<ExpectImage file="hit.ppm" golden="hit"/>
+
+	<!-- ③ 눈물 · 홍조 -->
+	<DevCommand line="exec Showcase triggerFluid Cry 3 1"/>
+	<DevCommand line="exec Showcase triggerFluid Flush 4 1"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Teardrop" atLeast="0.3" timeout="4"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Flush" atLeast="0.8" timeout="4"/>
+	<Screenshot file="face.ppm"/>
+	<ExpectImagesDiffer first="hit.ppm" second="face.ppm" region="0.395,0.34,0.422,0.385" minDiffering="0.05"/> <!-- 두 눈 밑에서 볼까지 -->
+	<ExpectImage file="face.ppm" golden="face"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Flush" atMost="0.1" timeout="12"/>
+
+	<!-- ④ 비 · 눈. 젖음 · 쌓임은 속도 × 게임 시간이라 시간 배율 4 -->
+	<Variable name="gv_timeScale" value="4"/>
+	<DevCommand line="cheat.weather rain"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Wet" atLeast="0.4" timeout="20"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<Screenshot file="rain.ppm"/>
+	<ExpectImagesDiffer first="face.ppm" second="rain.ppm" region="0.25,0.25,0.57,0.86" minDiffering="0.02"/>
+	<ExpectImage file="rain.ppm" golden="rain"/>
+	<Variable name="gv_timeScale" value="4"/>
+	<DevCommand line="cheat.weather snow"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Snow" atLeast="0.4" timeout="30"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<Screenshot file="snow.ppm"/>
+	<ExpectImagesDiffer first="rain.ppm" second="snow.ppm" region="0.25,0.25,0.57,0.86" minDiffering="0.05"/>
+	<ExpectImage file="snow.ppm" golden="snow"/>
+	<Variable name="gv_timeScale" value="4"/>
+	<DevCommand line="object.place Showcase -6 0 0"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Showcase" key="Snow" atMost="0.05" timeout="30"/> <!-- 지붕 아래 — 더 쌓이지 않고 체온에 녹는다 -->
+	<Expect watch="Surface.RainExposure" target="Showcase" atMost="0.01"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<Pass/>
+</Scenario>

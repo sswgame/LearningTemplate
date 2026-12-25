@@ -128,7 +128,7 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 
 /**
  * @brief [PackCookerTest] 임포트 산출물은 담기고, 콘텐츠 트리에 원본을 두는 팩 포함 폴더(`_bPackedSource`)는 원본 파일만 담기고 장부는 빠진다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
- * @details 나머지 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 팩이 훑지 않는다.
+ * @details 나머지 원본은 도메인의 `raw` 폴더에 있어 팩이 훑지 않는다.
  */
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {

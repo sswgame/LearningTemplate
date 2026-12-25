@@ -356,8 +356,9 @@ namespace sw
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
             ParkRide& ride = _listRide[rideIndex];
-            ride._repairTimer.update( step );
             ride._sinceInspection += step.count();
+            if ( ride._repairTimer.update( step ) )
+                ride._sinceInspection = 0.0f; // 정비공이 오지 않은 수리도 점검이다 — 고친 직후 사고 판정에 걸리지 않는다
             if ( ride.isBroken() == false )
                 ride._bMechanicArrived = SW_FALSE;
 

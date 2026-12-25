@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 씬 뷰 디버그 그림(본 · 소켓, AI 감각 · 경로 · 판단 상태)의 켬/끔과 선택만/전체를 그려진 수로 본다(maps/debug_viz).
+  본: 기사 한 명에 본 선분 40(본 41 · 루트 1) · 소켓 선분 6(칼 소켓 2 × 축 3). "선택만"(기본 켬)은 고른 기사만, 끄면 두 명.
+  AI(플레이 중): 경비 하나에 감각 선분 62(시야 가장자리 2 + 호 16 + 놓치는 거리 호 16 + 주변 원 24 + 기억한 Target 4) · 경로 선분 1(내비 에이전트 없음) · 상태 글 1.
+  감시 값: Editor.BoneSegments · Editor.SocketSegments · Editor.AISenseSegments · Editor.AIPathSegments · Editor.AIStateTexts.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/debug_viz.scenario.xml -unattended
+-->
+<Scenario name="editor.debug_viz" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open dev/editor/maps/debug_viz.scene.xml"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus scene_view"/>
+	<DevCommand line="camera.set 0 10 -14 30 0"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.BoneSegments" equals="0"/>
+	<Expect watch="Editor.AIStateTexts" equals="0"/>
+	<!-- 본 — 선택만(기본)이라 고른 것이 없으면 그리지 않는다 -->
+	<EditorClick mark="viewport.visualizer.skeleton"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.BoneSegments" equals="0"/>
+	<EditorClick mark="hierarchy.row.KnightA"/>
+	<WaitUntil watch="Editor.BoneSegments" equals="40" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.SocketSegments" equals="6" timeoutFrames="300"/>
+	<EditorWaitStable/>
+	<!-- 전체 -->
+	<EditorClick mark="viewport.visualizer.debug_selected_only"/>
+	<WaitUntil watch="Editor.BoneSegments" equals="80" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.SocketSegments" equals="12" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<!-- AI — 조종자는 플레이를 시작할 때 빙의한다 -->
+	<EditorClick mark="toolbar.play"/>
+	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AIStateTexts" equals="0"/>
+	<EditorClick mark="viewport.visualizer.ai_debug"/>
+	<WaitUntil watch="Editor.AIStateTexts" equals="2" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.AISenseSegments" equals="124" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.AIPathSegments" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<!-- 선택만 — 고른 경비 하나 -->
+	<EditorClick mark="viewport.visualizer.debug_selected_only"/>
+	<EditorWaitStable/>
+	<EditorClick mark="hierarchy.row.GuardA"/>
+	<WaitUntil watch="Editor.AIStateTexts" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.AISenseSegments" equals="62" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.AIPathSegments" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.BoneSegments" equals="0"/>
+	<EditorWaitStable/>
+	<!-- 끄기 -->
+	<EditorClick mark="viewport.visualizer.ai_debug"/>
+	<WaitUntil watch="Editor.AIStateTexts" equals="0" timeoutFrames="60"/>
+	<Expect watch="Editor.AISenseSegments" equals="0"/>
+	<Expect watch="Editor.AIPathSegments" equals="0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.visualizer.skeleton"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SocketSegments" equals="0"/>
+	<EditorClick mark="toolbar.stop"/>
+	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

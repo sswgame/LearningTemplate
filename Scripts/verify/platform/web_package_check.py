@@ -21,7 +21,7 @@
 사용법:
     py -3 -m Scripts web-package-check
     py -3 -m Scripts web-package-check --skip-package --headed
-    py -3 -m Scripts web-package-check --scenario dev/automation/testbed/web/dom_input.scenario.xml
+    py -3 -m Scripts web-package-check --scenario dev/game/automation/testbed/web/dom_input.scenario.xml
 """
 
 from __future__ import annotations

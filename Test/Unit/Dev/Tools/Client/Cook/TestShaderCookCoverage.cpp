@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -9,12 +10,12 @@
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -41,7 +42,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     vector<ShaderCookRequest> listRequest;
     // 엔진 도메인만 훑는다(파이프라인 XML 의 전체 화면 패스 기본 셰이더까지 — 전체 콘텐츠의 머티리얼은 느리다)
-    const AbsolutePath engineRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" );
+    const AbsolutePath engineRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "engine" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, listRequest ) );
 
     bool                 bGTAOFromPipeline     = false;
@@ -121,7 +122,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32         tessellatedVertexCount = 0;
     vector<string> listTessellatedShader;
@@ -162,7 +163,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
     { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
@@ -179,7 +180,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
     SW_EXPECT_TRUE( materialRequestCount > 0u );
 
     vector<AbsolutePath> listMaterialFile;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( displacementRoot, ".material", listMaterialFile ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( displacementRoot, ".material", listMaterialFile, ScanDepth::Recursive ) );
     SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
     uint32 displacementLayoutCount = 0;
     for ( const AbsolutePath& materialFile : listMaterialFile )

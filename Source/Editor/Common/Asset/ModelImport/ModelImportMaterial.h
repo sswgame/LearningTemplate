@@ -131,7 +131,7 @@ namespace sw::editor
         /** @brief 공유 머티리얼을 가리키는 슬롯 파일 한 줄(`<MaterialDef formatVersion name parent/>`)입니다. */
         [[nodiscard]] static string makeSlotMaterialText( string_view fileStem, string_view sharedAssetID );
         /**
-         * @brief 공유 머티리얼(`Content/<x>/materials/imported/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
+         * @brief 공유 머티리얼(`Content/<x>/resource/materials/imported/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
          * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼(GUID 참조)을 가리키고 공유 머티리얼은 쓰지 않는다(유니티 externalObjects).
          *          서술은 부른 쪽이 모델마다 한 번 읽고, 읽지 못하면 리맵을 버리지 않고 임포트를 멈춘다.
          */
@@ -141,11 +141,11 @@ namespace sw::editor
         [[nodiscard]] static AbsolutePath makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem );
         /** @brief 슬롯 파일이 가리키는 공유 머티리얼의 에셋 경로입니다(임포트가 쓰는 프리팹은 공유 파일을 바로 가리킨다). 읽지 못하면 빈 글입니다. */
         [[nodiscard]] static string findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem );
-        /** @brief 툰 머티리얼 색 이미지의 공유 원본 묶음 폴더입니다(노멀 · 마스크는 쓰임 이름의 묶음이다). 커밋한 VRM 이미지(`dev/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
+        /** @brief 툰 머티리얼 색 이미지의 공유 원본 묶음 폴더입니다(노멀 · 마스크는 쓰임 이름의 묶음이다). 커밋한 VRM 이미지(`dev/editor/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
         static constexpr string_view kToonImageGroup = "vrm_character_textures";
 
         /**
-         * @brief 내장 이미지를 공유 원본(`Content_Raw/<x>/textures/extracted/<묶음 @p group>/<키>.<확장자>`)으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
+         * @brief 내장 이미지를 공유 원본(`Content/<x>/raw/textures/extracted/<묶음 @p group>/<키>.<확장자>`)으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
          * @details 모델마다 꺼내면 같은 아틀라스를 쓰는 모델 수만큼 DDS 가 생긴다(KayKit Dungeon 19 벌). 바이트가 같으면 건드리지 않는다.
          *          쓰임 @p kind 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 새 원본의 `.meta` 에 선언한다. 이미지 이름은 보지 않는다.
          * @return 쓰지 못하면 오류를 남기고 false 입니다.
@@ -154,7 +154,7 @@ namespace sw::editor
                                                       string& outAssetPath );
 
         /**
-         * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content_Raw/<x>/models/<y>.vrm` → `Content_Raw/<x>/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.
+         * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content/<x>/raw/models/<y>.vrm` → `Content/<x>/raw/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.
          */
         static AbsolutePath makeRawTextureFolder( const AbsolutePath& sourcePath );
     };

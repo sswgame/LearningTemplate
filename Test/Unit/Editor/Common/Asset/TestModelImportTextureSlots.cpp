@@ -361,16 +361,16 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, SeparateOcclusionIsPackedIntoORM )
 SW_TEST_CASE( ModelImportTextureSlotsTest, SourceHashFollowsRepackedImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportTextureSlotsHash" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/ao.png" ), "one" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/mr.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/ao.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/mr.png" ), "one" ).has_value() );
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "../textures/ao.png" }, { "uri": "../textures/mr.png" } ], "textures": [ { "source": 0 }, { "source": 1 } ],
         "materials": [ { "occlusionTexture": { "index": 0 }, "pbrMetallicRoughness": { "metallicRoughnessTexture": { "index": 1 } } } ] })";
     const vector<uint8>  bytes( json.begin(), json.end() );
-    const AbsolutePath   sourcePath = root.join( "Content_Raw/models/side.gltf" );
+    const AbsolutePath   sourcePath = root.join( "Content/engine/raw/models/side.gltf" );
     vector<AbsolutePath> listInput;
     const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput );
     SW_EXPECT_EQUAL( size_t{ 2 }, listInput.size() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/ao.png" ), "two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/ao.png" ), "two" ).has_value() );
     SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

@@ -21,6 +21,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
@@ -370,7 +371,7 @@ namespace sw
         const int32  basePriority = packs.getTopPriority();
         for ( size_t orderIndex = 0; orderIndex < listPackPath.size(); ++orderIndex )
         {
-            const int32 priority = basePriority + kPriorityStep * static_cast<int32>( orderIndex + 1 );
+            const int32 priority = basePriority + AssetSearchOrder::kStep * static_cast<int32>( orderIndex + 1 );
             if ( packs.mountPatchPack( listPackPath[orderIndex], priority, {} ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex].str() );

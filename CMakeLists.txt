@@ -49,6 +49,7 @@ include(cmake/Modules/Build/NinjaBuildLogs.cmake) # 구성 끝의 ninja 재압�
 include(cmake/Modules/Config/DerivedOptions.cmake) # 대상 · 다른 옵션에서 유도하는 옵션 — 아래 모든 파일이 푼 값을 본다
 include(cmake/Modules/Build/SourceTree.cmake) # `Source/` 를 한 번 훑은 목록 — 소스 목록은 모두 여기서 거른다(Web.cmake 가 먼저 쓴다)
 include(cmake/Toolchain/LoadCompileFlags.cmake)
+include(cmake/Modules/Build/ContentLayout.cmake) # 콘텐츠 배치 표 — OutputLayout(설치) · 시나리오 등록이 쓴다
 include(cmake/Modules/Build/OutputLayout.cmake)
 include(cmake/Modules/Build/Lto.cmake) # 배포 LTO — 전역 IPO 변수라 타깃을 만들기 전이어야 한다
 include(cmake/Modules/Build/ExcludedSources.cmake)
@@ -68,12 +69,11 @@ include(cmake/Modules/Build/ReflectionCodeGen.cmake)
 include(cmake/Modules/Build/RHIBackends.cmake)
 include(cmake/Modules/Build/ClangdDatabase.cmake)
 
-# 모든 엔진 타겟이 공유하는 include 루트 (Source/, Content/, Intermediate/Generated/)
+# 모든 엔진 타겟이 공유하는 include 루트 (Source/, Intermediate/Generated/)
 add_library(sw_third_party_includes INTERFACE)
 add_library(sw_public_source_includes INTERFACE)
 target_include_directories(sw_public_source_includes INTERFACE
 	"${CMAKE_CURRENT_SOURCE_DIR}/Source"
-	"${CMAKE_CURRENT_SOURCE_DIR}/Content"
 	"${SW_GENERATED_DIR}"
 )
 # 테스트 틀 헤더는 `Test/` 기준 경로(`Framework/TestRunner.h`)로 쓴다. 배포 구성은 이 뿌리를 include 경로에도 두지 않는다.
@@ -118,7 +118,7 @@ if(NOT SW_SHIPPING_BUILD AND SW_TARGET_TYPE STREQUAL "Game")
 	add_subdirectory(Source/Programs/OnlineLoadBot)
 endif()
 
-# CTest 항목(Test/Integration/ — 단위 테스트 실행 · 시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구). 배포 구성은 짓지 않는다. 시나리오(Content_Dev/automation/)는 App 이 돌린다.
+# CTest 항목(Test/Integration/ — 단위 테스트 실행 · 시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구). 배포 구성은 짓지 않는다. 시나리오(Content/<도메인>/dev/automation/)는 App 이 돌린다.
 if(NOT SW_SHIPPING_BUILD)
 	enable_testing()
 	add_subdirectory(Test/Integration)

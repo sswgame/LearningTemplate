@@ -49,7 +49,7 @@ from common.project_constants import RELEASE_SERVER_PRESET  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
-from common.golden_names import GOLDEN_ROOT, parse_golden_image  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, find_editor_stage_id, parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.parallel import map_in_threads  # noqa: E402
@@ -77,7 +77,7 @@ LOGS = f'{RELEASE}/Testing/Logs'
 VERIFY_LOGS = f'{CLONE}/build/VerifyLogs'  # 단위 · 서버 · 새니타이저 · 퍼저 로그 — /tmp 는 WSL 이 쉬면 지워져 진 까닭을 잃는다
 XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
-FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/fonts/font_catalog.xml)
+FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/resource/fonts/font_catalog.xml)
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
@@ -507,8 +507,8 @@ def run_chains(run: LinuxRun, names: Sequence[str], record: bool) -> list[str]:
 
 def run_stage_set(names: Sequence[str], env: dict[str, str], log_name: str, record: bool = False, extra: Sequence[str] = (), report: pathlib.Path | None = None) -> int:
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
-    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
-    stage_paths = [n if '/' in n else f'dev/automation/engine/editor/{n}.scenario.xml' for n in names]
+    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/game/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
+    stage_paths = [n if '/' in n else find_editor_stage_id(REPO, n) for n in names]
     editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
     command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')
     return _run_stage_command([*command, *([app_arguments.flag('scenario-update-golden')] if record else []), *extra], env, log_name)

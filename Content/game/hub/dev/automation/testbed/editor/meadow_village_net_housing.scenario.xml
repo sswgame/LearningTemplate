@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  초원 마을(미니게임 meadowvillage — 옛 게임 MeadowVillage) 하우징 서버 권위 배치 — 한 프로세스 재생(서버 월드 0 · 클라이언트 월드 1, 뒤에 늦게 붙는 클라이언트 월드 2)에서 값으로 본다. 그림은 판정하지 않는다.
+  ① 차지: 클라이언트 1 의 집 디렉터(자동 플레이)가 부지를 차지해 달라고 요청하고 서버가 주인으로 적는다(Owned).
+  ② 배치: 디렉터의 놓기 아홉은 요청이고, 서버가 자기 레이아웃 · 지갑으로 판정해 적용한 부지 상태가 클라이언트에 방송된다(두 월드의 배치 수 · 잔액이 같다).
+  ③ 늦은 참가: 클라이언트 2 가 붙으면(netsim.addclient) 다음 서버 틱에 같은 부지 상태를 받는다. 협동 파티 자리에 앉은 연결의 폰은 두 클라이언트에 선다(CoopPawns). 서버에서 주운 약초는 클라이언트에서 사라진다(Pickups).
+  ④ 남의 부지: 클라이언트 2 의 디렉터가 부지를 차지하려 하면 서버가 NotOwner 로 거절하고 아무것도 바뀌지 않는다.
+  값은 감시 값 Editor.NetSimulationValue(target = 월드, key = MeadowNetSimulationGame 의 값 이름)다.
+  실행: App -EnableEditor -scenario=dev/game/automation/testbed/editor/meadow_village_net_housing.scenario.xml -unattended (체인: Scenario.hub.editor)
+-->
+<Scenario name="game.testbed.meadow_village_net_housing" needsModule="Game_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus multiplayer"/>
+	<EditorWaitStable/>
+	<EditorClick mark="multiplayer.tab.inprocess" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.tab.inprocess" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<DevCommand line="netsim.start 1 MeadowVillage: housing"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.NetSimulationWorldCount" equals="2"/>
+	<!-- ① 클라이언트 1 이 부지를 차지한다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="Owned" equals="1" timeoutFrames="600"/>
+	<Expect watch="Editor.NetSimulationValue" target="0" key="Owned" equals="0"/> <!-- 서버 월드에는 플레이어가 없다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="CoopHumans" equals="1" timeoutFrames="600"/> <!-- 들어온 연결이 협동 파티 자리에 앉는다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="CoopPawns" equals="1" timeoutFrames="600"/> <!-- 그 자리의 폰이 클라이언트에 선다 -->
+	<!-- 서버에서 주운 약초는 클라이언트에서도 사라진다 -->
+	<Expect watch="Editor.NetSimulationValue" target="1" key="Pickups" equals="2"/>
+	<DevCommand line="netsim.act 0 use HerbBundleA"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="Pickups" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="Pickups" equals="1" timeoutFrames="300"/>
+	<!-- ② 서버가 판정한 배치가 두 월드에 같다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="PlacementCount" equals="9" timeoutFrames="2400"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="PlacementCount" equals="9" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="PendingRequests" equals="0" timeoutFrames="120"/>
+	<Expect watch="Editor.NetSimulationValue" target="0" key="Funds" equals="1410"/>
+	<Expect watch="Editor.NetSimulationValue" target="1" key="Funds" equals="1410"/>
+	<Expect watch="Editor.NetSimulationValue" target="1" key="LastResult" is="Ok"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="ViewCount" equals="9" timeoutFrames="60"/>
+	<!-- ③ 늦은 참가 -->
+	<DevCommand line="netsim.addclient"/>
+	<WaitUntil watch="Editor.NetSimulationWorldCount" equals="3" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="PlacementCount" equals="9" timeoutFrames="600"/>
+	<Expect watch="Editor.NetSimulationValue" target="2" key="Funds" equals="1410"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="CoopHumans" equals="2" timeoutFrames="120"/> <!-- 둘째 연결은 둘째 자리에 앉고 서버가 플레이어 · 폰을 세운다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="CoopPawns" equals="2" timeoutFrames="600"/> <!-- 두 클라이언트 모두 두 자리의 폰을 본다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="CoopPawns" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="Pickups" equals="1" timeoutFrames="300"/> <!-- 늦게 붙은 쪽도 주운 약초를 지운다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="ViewCount" equals="9" timeoutFrames="60"/>
+	<!-- ④ 남의 부지의 차지는 거절된다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="LastResult" is="NotOwner" timeoutFrames="600"/>
+	<Expect watch="Editor.NetSimulationValue" target="2" key="Owned" equals="0"/>
+	<Expect watch="Editor.NetSimulationValue" target="1" key="Owned" equals="1"/>
+	<Expect watch="Editor.NetSimulationValue" target="0" key="PlacementCount" equals="9"/>
+	<!-- ⑤ 방문: 다 지은 주인이 열어 두었고, 거절된 클라이언트 2 가 한 번 방문한다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="VisitCount" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="VisitCount" equals="1" timeoutFrames="600"/>
+	<!-- 끝: 다음 시나리오에 스위치와 세션을 남기지 않는다 -->
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

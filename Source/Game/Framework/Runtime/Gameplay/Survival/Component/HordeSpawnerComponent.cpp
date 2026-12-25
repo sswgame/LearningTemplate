@@ -96,18 +96,21 @@ namespace sw
             return;
         const float3 center = pScene->getWorldPosition();
         int32        near   = 0;
-        for ( const InfectedComponent* pThreat : manager.getComponentRegistry().getAll<InfectedComponent>() )
+        InfectedComponent::collectNear( manager, center, _spawnRadius, _listNearScratch );
+        for ( const Component* pKey : _listNearScratch )
         {
-            const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
-            if ( pOther == nullptr || pThreat->isHarmless() )
+            const InfectedComponent* pThreat = static_cast<const InfectedComponent*>( pKey );
+            const SceneComponent*    pOther  = pThreat->getOwner().getPrimarySceneComponent();
+            const bool               bCounts = pThreat->isHarmless() == false && pThreat->isPendingDestroy() == false;
+            if ( pOther == nullptr || bCounts == false )
                 continue;
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;
         }
         (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( near ) );
         _director.update( _frameTime );
-        vector<AIDirectorEvent> listEvent; // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
-        _director.pollEvents( listEvent );
+        _listEventScratch.clear();
+        _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
     }
 
     int32 HordeSpawnerComponent::computeBatch() const

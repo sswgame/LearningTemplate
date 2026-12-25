@@ -32,7 +32,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 
 ## 숫자가 아니라 토큰
 
-- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
+- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/resource/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
 - 세트마다 키가 같다(로드 때 검사, 단위 테스트 `EditorThemeKeys`). 새 키는 다섯 파일에 한 커밋으로 넣는다.
 - 여러 패널에서 보이는 결함은 한 번에 고친다 — 토큰, `EditorThemeUtil`, 공용 위젯(`EditorWidgets` · `EditorChrome`)에서. 패널마다 `PushStyleColor` 나 크기 리터럴을 쓰는 것은 틀린 고침이다.
 - 공용 모양을 쓴다: 도구 모음 `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`, 툴팁 · 단축키는 명령에서 온다), 묶음 `drawToolbarSeparator`, 그 밖의 버튼 · 토글 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonKind`, 툴팁 있는 글 단추는 `EditorButtonDesc::labeled`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼), 들어가면 앞 항목 옆에 놓는 단추는 `drawInlineButton`(폭을 desc 에서 잰다. `sameLineIfFits( measureSmallButton( 글 ) )` 을 손으로 짝짓지 않는다), 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`), 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`, 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`.
@@ -84,7 +84,7 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 
 ## 입력과 맥락 메뉴
 
-패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/resource/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
 
 | 규칙 | |
 | --- | --- |

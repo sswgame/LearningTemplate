@@ -47,6 +47,16 @@ namespace sw
         return count;
     }
 
+    bool MonsterInstance::hasUsableMove() const
+    {
+        for ( const MonsterMoveSlot& slot : _arrMove )
+        {
+            if ( slot.isEmpty() == false && slot._pp > 0 )
+                return true;
+        }
+        return false;
+    }
+
     optional<int32> MonsterInstance::findMoveSlot( const hashed_string& moveID ) const
     {
         if ( moveID.empty() )
@@ -279,7 +289,7 @@ namespace sw
         return hashed_string{};
     }
 
-    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID )
+    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pFrom = catalog.findSpecies( inoutMonster._speciesID );
         const MonsterSpeciesDef* pTo   = catalog.findSpecies( targetSpeciesID );
@@ -290,8 +300,7 @@ namespace sw
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
         computeStats( catalog, inoutMonster );
-        vector<MonsterGrowthEvent> listEvent; // 배운 알림은 쓰는 곳이 없다
-        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, listEvent );
+        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, outListEvent );
         return true;
     }
 

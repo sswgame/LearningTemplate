@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  녹아웃 투어(minigames/kart_grand_tour) — 탈락 경주를 고르지 않아도 체크포인트마다 뒤 두 대가 떨어진다. 사람 차는 서 있어 첫 탈락에서 꼴찌가 된다.
+  감시 값: KartRacing.EliminatedCount · .PlayerFinishPlace.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_grand_tour.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_grand_tour" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartgrandtour"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="KartRacing.EliminatedCount" atLeast="2" timeoutFrames="4200"/>
+	<Expect watch="KartRacing.PlayerFinishPlace" equals="8"/>
+	<WaitUntil watch="KartRacing.EliminatedCount" atLeast="6" timeoutFrames="4200"/>
+	<Expect watch="KartRacing.EliminatedCount" equals="6"/>
+	<Pass/>
+</Scenario>

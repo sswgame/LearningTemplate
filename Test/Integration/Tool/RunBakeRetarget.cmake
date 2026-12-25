@@ -8,7 +8,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmak
 include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
 sw_require_script_args(SCRIPT RunBakeRetarget NON_EMPTY APP CONTENT_DIR OUT_DIR LOG_DIR)
 set(profile "common/rigs/knight_to_minion.retarget.xml")
-set(animset "${CONTENT_DIR}/common/models/kaykit/knight/knight/knight.animset.xml")
+set(animset "${CONTENT_DIR}/common/resource/models/kaykit/knight/knight/knight.animset.xml")
 set(out_clip "${OUT_DIR}/knight_on_minion.animclip")
 file(REMOVE_RECURSE "${OUT_DIR}")
 file(MAKE_DIRECTORY "${OUT_DIR}" "${LOG_DIR}")

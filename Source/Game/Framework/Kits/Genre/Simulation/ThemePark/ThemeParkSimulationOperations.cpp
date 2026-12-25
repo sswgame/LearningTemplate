@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
@@ -162,14 +163,15 @@ namespace sw
 
     void ThemeParkSimulation::updateStaff( float32 deltaTime )
     {
-        vector<float3> listClaimed; // 청소부마다 다른 쓰레기를 고른다
+        _listLitterClaim.assign( _listLitter.size(), SW_FALSE );
+        _listRideClaim.assign( _listRide.size(), 0 );
         for ( ParkStaff& staff : _listStaff )
         {
             switch ( staff._role )
             {
                 case ParkStaffRole::Handyman:
                 {
-                    cleanLitter( staff, listClaimed, deltaTime );
+                    cleanLitter( staff, deltaTime );
                     break;
                 }
                 case ParkStaffRole::Mechanic:
@@ -195,14 +197,25 @@ namespace sw
         }
     }
 
-    void ThemeParkSimulation::cleanLitter( ParkStaff& inoutStaff, vector<float3>& inoutListClaimed, float32 deltaTime )
+    bool ThemeParkSimulation::isRideFree( size_t rideIndex, ParkStaffRole role ) const
     {
+        return ( _listRideClaim[rideIndex] & ( 1u << static_cast<uint32>( role ) ) ) == 0;
+    }
+
+    void ThemeParkSimulation::claimRide( size_t rideIndex, ParkStaffRole role )
+    {
+        _listRideClaim[rideIndex] = static_cast<uint8>( _listRideClaim[rideIndex] | ( 1u << static_cast<uint32>( role ) ) );
+    }
+
+    void ThemeParkSimulation::cleanLitter( ParkStaff& inoutStaff, float32 deltaTime )
+    {
+        // 겹침은 자리가 아니라 번호로 본다 — 쓰레기는 놀이기구 입구 한 점에 쌓인다.
         int32   litterIndex = constant::invalid_index::kInt32;
         float32 best        = std::numeric_limits<float32>::max();
         for ( size_t index = 0; index < _listLitter.size(); ++index )
         {
             const float32 distance = float3::getDistanceSquared( inoutStaff._position, _listLitter[index] );
-            if ( distance < best && VectorUtil::contains( inoutListClaimed, _listLitter[index] ) == false )
+            if ( distance < best && _listLitterClaim[index] == SW_FALSE )
             {
                 best        = distance;
                 litterIndex = static_cast<int32>( index );
@@ -210,40 +223,48 @@ namespace sw
         }
         if ( litterIndex < 0 )
             return;
-        inoutListClaimed.push_back( _listLitter[static_cast<size_t>( litterIndex )] );
-        if ( walkStaff( inoutStaff, inoutListClaimed.back(), deltaTime ) == false )
+        _listLitterClaim[static_cast<size_t>( litterIndex )] = SW_TRUE;
+        if ( walkStaff( inoutStaff, _listLitter[static_cast<size_t>( litterIndex )], deltaTime ) == false )
             return;
         VectorUtil::removeAt( _listLitter, static_cast<size_t>( litterIndex ) );
+        VectorUtil::removeAt( _listLitterClaim, static_cast<size_t>( litterIndex ) );
         ++_litterCleaned;
     }
 
     void ThemeParkSimulation::serviceRide( ParkStaff& inoutStaff, float32 deltaTime )
     {
         // 고장 난 것이 먼저이고, 없으면 점검이 가장 오래된 것을 점검한다(점검 주기를 쓰는 공원만).
-        ParkRide* pTarget = nullptr;
-        for ( ParkRide& ride : _listRide )
+        optional<size_t> targetIndex;
+        for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
-            if ( ride.isBroken() && ride._bMechanicArrived == SW_FALSE )
+            const bool bNeedsRepair = _listRide[rideIndex].isBroken() && _listRide[rideIndex]._bMechanicArrived == SW_FALSE;
+            if ( bNeedsRepair && isRideFree( rideIndex, inoutStaff._role ) )
             {
-                pTarget = &ride;
+                targetIndex = rideIndex;
                 break;
             }
         }
         const float32 inspectionInterval = _settings._inspectionInterval.toSecondsFloat32();
-        if ( pTarget == nullptr && inspectionInterval > 0.0f )
+        if ( targetIndex.has_value() == false && inspectionInterval > 0.0f )
         {
             float32 oldest = inspectionInterval * 0.5f; // 반이 지나기 전에는 가지 않는다
-            for ( ParkRide& ride : _listRide )
+            for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
             {
-                const bool bWorkingRide = ride._bExhibit == SW_FALSE && ride.isBroken() == false;
-                if ( bWorkingRide && ride._sinceInspection > oldest )
+                const ParkRide& ride         = _listRide[rideIndex];
+                const bool      bWorkingRide = ride._bExhibit == SW_FALSE && ride.isBroken() == false;
+                const bool      bFreeRide    = bWorkingRide && isRideFree( rideIndex, inoutStaff._role );
+                if ( bFreeRide && ride._sinceInspection > oldest )
                 {
-                    oldest  = ride._sinceInspection;
-                    pTarget = &ride;
+                    oldest      = ride._sinceInspection;
+                    targetIndex = rideIndex;
                 }
             }
         }
-        if ( pTarget == nullptr || walkStaff( inoutStaff, pTarget->_entrance, deltaTime ) == false )
+        if ( targetIndex.has_value() == false )
+            return;
+        claimRide( *targetIndex, inoutStaff._role );
+        ParkRide* const pTarget = &_listRide[*targetIndex];
+        if ( walkStaff( inoutStaff, pTarget->_entrance, deltaTime ) == false )
             return;
         if ( pTarget->isBroken() )
         {
@@ -255,15 +276,22 @@ namespace sw
 
     void ThemeParkSimulation::entertainQueue( ParkStaff& inoutStaff, float32 deltaTime )
     {
-        const ParkRide* pLongest = nullptr;
-        for ( const ParkRide& ride : _listRide )
+        optional<size_t> longestIndex;
+        size_t           longestCount = 0;
+        for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
-            const bool bLonger = pLongest == nullptr || ride._listQueue.size() > pLongest->_listQueue.size();
-            if ( ride._listQueue.empty() == false && bLonger )
-                pLongest = &ride;
+            const size_t queueCount = _listRide[rideIndex]._listQueue.size();
+            if ( queueCount > longestCount && isRideFree( rideIndex, inoutStaff._role ) )
+            {
+                longestCount = queueCount;
+                longestIndex = rideIndex;
+            }
         }
-        if ( pLongest != nullptr )
-            (void)walkStaff( inoutStaff, pLongest->_entrance, deltaTime ); // 걷는 동안에도 둘레 손님을 돋운다
+        if ( longestIndex.has_value() )
+        {
+            claimRide( *longestIndex, inoutStaff._role );
+            (void)walkStaff( inoutStaff, _listRide[*longestIndex]._entrance, deltaTime ); // 걷는 동안에도 둘레 손님을 돋운다
+        }
         const float32 radiusSquared = _settings._entertainRadius * _settings._entertainRadius;
         for ( ParkGuest& guest : _listGuest )
         {
@@ -279,6 +307,8 @@ namespace sw
         bool         bLoose  = false;
         for ( ParkExhibit& exhibit : _listExhibit )
         {
+            if ( isRideFree( static_cast<size_t>( exhibit._rideIndex ), inoutStaff._role ) == false )
+                continue;
             const bool bThisLoose  = _listRide[static_cast<size_t>( exhibit._rideIndex )]._bAnimalLoose != SW_FALSE;
             const bool bFirstLoose = bThisLoose && bLoose == false;
             const bool bSameState  = pTarget != nullptr && bThisLoose == bLoose;
@@ -290,7 +320,10 @@ namespace sw
                 bLoose  = bThisLoose;
             }
         }
-        if ( pTarget == nullptr || walkStaff( inoutStaff, _listRide[static_cast<size_t>( pTarget->_rideIndex )]._entrance, deltaTime ) == false )
+        if ( pTarget == nullptr )
+            return;
+        claimRide( static_cast<size_t>( pTarget->_rideIndex ), inoutStaff._role );
+        if ( walkStaff( inoutStaff, _listRide[static_cast<size_t>( pTarget->_rideIndex )]._entrance, deltaTime ) == false )
             return;
         if ( bLoose )
             recaptureAnimal( *pTarget );

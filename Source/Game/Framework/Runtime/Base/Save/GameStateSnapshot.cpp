@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
@@ -741,6 +742,8 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.dispatch" );
                 bStarted = pLiveManager->dispatchPendingBeginPlay();
             }
+            // 다시 만든 컴포넌트는 기본 자리로 공간 색인에 먼저 올랐다 — 되돌린 자리로 맞춰야 다음 프레임의 첫 질의(감각 · 이웃)가 기록과 같은 것을 고른다.
+            pLiveManager->getSubsystem<SceneSpatialGridSubsystem>().refreshFrontBuffer();
         }
         if ( pPartScene != nullptr )
             ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );

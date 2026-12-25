@@ -108,7 +108,7 @@ namespace sw::editor
          */
         [[nodiscard]] static UIScaleChoice chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale );
 
-        /** @brief 토큰 벌(`Content/editor/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
+        /** @brief 토큰 벌(`Content/editor/resource/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
         [[nodiscard]] static bool applyThemeByName( string_view name );
         /** @brief 읽어 둔 토큰 벌의 이름을 씁니다(이름순). */
         static void listThemes( vector<string>& outListName );
@@ -227,7 +227,7 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
+ * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/resource/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
  * @details `SW_LOCKEY` 와 같은 모양이다. 키는 이름마다 한 번만 intern 한다(`EditorCheckedName::internAt`).
  */
 #define SW_THEME_COLOR( NamespaceLiteral, KeyLiteral ) \

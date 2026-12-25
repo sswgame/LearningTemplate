@@ -24,21 +24,24 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from common import cpp_text
+from common.content_roots import SOURCE, get_content_layout
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
+from common.project_paths import get_project_root
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
 
+LAYOUT = get_content_layout(get_project_root())
 CLAIM_ROOTS = ("Source/", "Test/", "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
 CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".in")
 HASH_SUFFIXES = (".cmake", ".sh", ".toml", "CMakeLists.txt")
 DATA_SUFFIXES = (".json",)
-VOCABULARY_SKIP = ("Content_Raw/", "Test/Golden/", "Scripts/lint/rules/comment_refs/comment_refs.py", "Scripts/lint/tests/test_comment_refs.py")
+VOCABULARY_SKIP = ("Test/Golden/", "Scripts/lint/rules/comment_refs/comment_refs.py", "Scripts/lint/tests/test_comment_refs.py")
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
 KEEP_MARKER = "keep-old-name"
 
-PATH_ROOTS = frozenset(("Source", "Test", "Scripts", "cmake", "Config", "docs", "Content", "Content_Dev", "Content_Raw", "ThirdParty", ".claude",
+PATH_ROOTS = frozenset(("Source", "Test", "Scripts", "cmake", "Config", "docs", "Content", "ThirdParty", ".claude",
                         "Core", "Foundation", "Engine", "Editor", "Game", "Dev", "Host", "Programs"))
 
 SPAN_PATTERN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
@@ -96,7 +99,7 @@ def _split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
 
 def _is_vocabulary_path(path: str) -> bool:
     return (path.endswith((*CPP_SUFFIXES, ".py", *HASH_SUFFIXES, *DATA_SUFFIXES)) and not path.startswith(VOCABULARY_SKIP)
-            and not path.endswith(VOCABULARY_SKIP_NAMES))
+            and not path.endswith(VOCABULARY_SKIP_NAMES) and LAYOUT.find_path_kind(path) != SOURCE)   # 임포트 원본의 JSON 은 받은 데이터라 이름의 출처가 아니다
 
 
 def _is_placeholder_part(span: str, start: int, end: int) -> bool:
@@ -167,8 +170,8 @@ def find_missing(list_token: Iterable[str], list_repo: Iterable[str]) -> list[tu
     for path in list_repo:
         map_known["word"].update(WORD_PATTERN.findall(path))
         list_path = [path]
-        if path.startswith("Content_Dev/"):
-            list_path.append("dev/" + path[len("Content_Dev/"):])   # 콘텐츠 id 의 `dev/` 도메인
+        if (asset_id := LAYOUT.find_asset_id(path)) is not None:
+            list_path.append(asset_id)   # 주석은 디스크 경로뿐 아니라 에셋 id 로도 가리킨다
         for alias in list_path:
             list_part = alias.split("/")
             for start in range(len(list_part)):

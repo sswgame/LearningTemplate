@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -87,6 +88,9 @@ namespace sw
         explicit BattleSoldierComponent( GameObject& owner );
         ~BattleSoldierComponent() override = default;
 
+        void onRegister( GameObjectManager& manager ) override;
+        void onPostLoad() override;
+        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -124,8 +128,10 @@ namespace sw
         void takeItems( const LoadoutPreset& preset );
 
         const LoadoutPreset* findPreset( const hashed_string& classID ) const;
-        float3               getPosition() const;
-        void                 setPosition( const float3& position );
+        /** @brief 지금 자리에서 @p radius 안의 선 병사 가운데, 편이 같으면(@p bSameTeam) 분대원 · 아니면 적인 가장 가까운 병사입니다(자기는 뺀다). 같은 거리면 나중에 등록한 쪽입니다. */
+        BattleSoldierComponent* findNearest( const GameObjectManager& manager, float32 radius, bool bSameTeam );
+        float3                  getPosition() const;
+        void                    setPosition( const float3& position );
 
     private:
         PROPERTY( Category = "Soldier", DisplayName = "Team", Min = 0 )
@@ -179,6 +185,10 @@ namespace sw
         vector<float3> _listPendingRewardPosition{};
         PROPERTY( Transient )
         vector<ComponentHandle> _listSoldierScratch{};
+        PROPERTY( Transient )
+        vector<Component*> _listNearScratch{};
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목
 
         PROPERTY( Interface = IHittable )
         HitReceiverPort<BattleSoldierComponent> _hitReceiverPort{ *this };
