@@ -1,1 +1,12 @@
-<MaterialDef formatVersion="0" name="power_box_01" _base="common/materials/38dc5413e4843524.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="power_box_01"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/polyhaven/power_box_01/power_box_01_diff_2k.dds" name="_albedoMap" />
+		<item assetPath="common/textures/polyhaven/power_box_01/power_box_01_nor_gl_2k.dds" name="_normalMap" />
+		<item assetPath="common/textures/polyhaven/power_box_01/power_box_01_arm_2k.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

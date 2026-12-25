@@ -200,9 +200,10 @@ def _make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) 
                 continue
             old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
         list_rule.append((old_body, new_body, True))   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
-        old_format, new_format = imported.make_format_folder(old_body), imported.make_format_folder(new_body)
-        if not is_folder and old_format and new_format:   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`_plan_pair` — 형식 폴더에는 손 에셋도 있다)
-            list_rule.append((old_format, new_format, True))
+        for _, format_folder in imported.list_format if not is_folder else ():   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`_plan_pair` — 형식 폴더에는 손 에셋도 있다)
+            old_format, new_format = imported.make_format_folder(old_body, format_folder), imported.make_format_folder(new_body, format_folder)
+            if old_format and new_format:
+                list_rule.append((old_format, new_format, True))
     return list(dict.fromkeys(list_rule))
 
 
@@ -307,9 +308,12 @@ def _add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
 
 
 def _follow_output_name(name: str, old_source: str, new_source: str) -> str:
-    """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · `/materials/…`)은 그대로다."""
+    """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml` · `/rigs/<줄기>.skeleton.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · 원본 안의 이름을 딴 `/materials/…` · `/animation/…`)은 그대로다."""
     old_stem, new_stem = (path.rsplit("/", 1)[-1].rsplit(".", 1)[0] for path in (old_source, new_source))
-    return f"/{new_stem}{name[len(old_stem) + 1:]}" if name.lower().startswith(f"/{old_stem.lower()}.") else name
+    for folder in ("/", "/rigs/"):
+        if name.lower().startswith(f"{folder}{old_stem.lower()}."):
+            return f"{folder}{new_stem}{name[len(folder) + len(old_stem):]}"
+    return name
 
 
 def _list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:

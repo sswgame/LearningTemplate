@@ -29,7 +29,6 @@
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/Text/Localization/LocalizedText.h"
 
 // ContentBrowserImportQueue
 // ContentBrowserTypeFilter
@@ -836,8 +835,6 @@ namespace sw::editor
     {
         if ( entry._bIsFolder )
             return {};
-        if ( AssetIdentityRules::getProjectRules().isSharedOutput( entry._relativePath ) )
-            return string{ SW_LOCKEY( "EdStatus", "GeneratedByImport" ) }; // 잠가서 고칠 파일이 아니다
         return getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 

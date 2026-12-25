@@ -1,1 +1,11 @@
-<MaterialDef formatVersion="0" name="colormap" _base="game/materials/3fdd621149c016c9.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="colormap"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="game/textures/ability_arena/dungeon_colormap.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

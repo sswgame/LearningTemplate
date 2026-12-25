@@ -1,1 +1,13 @@
-<MaterialDef formatVersion="0" name="mi_superhero_male" _base="common/materials/0666e524d0b4c6b5.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="mi_superhero_male"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_dark.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_roughness.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

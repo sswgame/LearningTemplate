@@ -1,1 +1,11 @@
-<MaterialDef formatVersion="0" name="colormap" _base="game/materials/9889fcf27280f279.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="colormap"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="game/textures/nile_city/suburban_colormap.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

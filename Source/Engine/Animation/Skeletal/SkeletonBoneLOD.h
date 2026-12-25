@@ -84,7 +84,7 @@ namespace sw
     /**
      * @class SkeletonBoneLOD
      * @brief 스켈레톤 옆에 두는 데이터입니다. 임포트가 다시 써도 지워지지 않게 스켈레톤 파일과 따로 둡니다.
-     *        임포트한 스켈레톤(`a/knight/knight.skeleton.xml`)이면 옆 폴더 밖의 `a/knight.bonelod.xml` 이고, 옆 폴더는 다시 임포트할 때 통째로 지워집니다. 아니면 같은 폴더의 `<이름>.bonelod.xml` 입니다.
+     *        임포트한 스켈레톤(`a/knight/knight.skeleton.xml`)이면 옆 폴더 밖의 `a/knight.bonelod.xml` 이고, 그 폴더는 임포트가 쓰는 자리라 손 파일을 두지 않습니다. 아니면 같은 폴더의 `<이름>.bonelod.xml` 입니다.
      * @details 형식은 `<SkeletonBoneLOD _base="…"><coreBones><bone name="camera"/></coreBones><levels><level max_screen_size="0.12"><remove><item>kneeIK.l</item>…</remove></level>…</levels></SkeletonBoneLOD>` 이다.
      *          둘 다 선택이다. `_base` 는 부모 파일(스켈레톤 변형이 부모의 핵심 본을 물려받고 `<bone name="cape" />` 더하기 · `_op="Remove"` 빼기만 적는다 — 공통 상속 `DataInheritance`).
      *          `<levels>` 가 없으면 메시 LOD 에서 자동으로 만든다. 단계는 화면 크기가 작아지는 순서이고(앞 단계보다 `max_screen_size` 가 작아야 한다), 뒤 단계는 앞 단계가 뺀 본을 이어받는다.

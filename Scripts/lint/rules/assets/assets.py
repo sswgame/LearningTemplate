@@ -21,7 +21,7 @@ from typing import AbstractSet, Any, Iterable, Mapping
 
 from assets.asset_guid import (
     CONTENT_FOLDER, GUID_LENGTH, LAYOUT, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
-    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
+    is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
     read_output_ids, read_worktree_texts,
 )
 from common.content_roots import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
@@ -86,7 +86,7 @@ class IdentityPart(RulePart):
 
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
-        assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 커밋한 14e2857fcdbad500.png.meta 의 줄, 같은 C++ 테스트
+        assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 같은 C++ 테스트와 같은 글 — 식이 바뀌면 커밋한 표와 어긋난다
         # 원본 자리는 배치 규칙(`ImportedFolder.make_source_path`)으로 짓는다 — 사례가 배치를 따로 적지 않게 한다.
         models = next(imported for imported in rules.list_imported if imported.folder == "models")
         glb = models.make_source_path("common", "a.glb")
@@ -94,7 +94,7 @@ class IdentityPart(RulePart):
             assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
             assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
         assert find_asset_id("Content/common/resource/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
-        # 산출물은 원본과 같은 콘텐츠 경로이고, 모델의 머티리얼만 형식 폴더 `materials/` 의 같은 상대 경로다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
+        # 산출물은 원본과 같은 콘텐츠 경로이고, 모델의 클립 · 머티리얼 · 스켈레톤만 형식 폴더의 같은 상대 경로다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
         assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
         assert next(iterate_imported_sources(models.make_source_path("common", "a/b/c.mesh"), rules.list_imported), None) is None   # 원본 트리는 산출물 자리가 아니다
         assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
@@ -105,6 +105,8 @@ class IdentityPart(RulePart):
         deep = models.make_source_path("common", "a/b.glb")
         assert make_output_id(deep, "/materials/x.material", rules.list_imported) == "common/materials/a/b/x.material"
         assert (deep, "/materials/x.material") in iterate_imported_sources("common/materials/a/b/x.material", rules.list_imported)
+        assert make_output_id(deep, "/animation/run.animclip", rules.list_imported) == "common/animation/a/b/run.animclip"
+        assert make_output_id(deep, "/rigs/b.skeleton.xml", rules.list_imported) == "common/rigs/a/b/b.skeleton.xml"
         assert (deep, "/materials") in iterate_imported_sources("common/materials/a/b", rules.list_imported)   # 산출물 폴더
         assert next(iterate_imported_sources("common/models/a/b/materials/x.material", rules.list_imported), None) is None   # 모델 폴더 안의 옛 자리
         assert make_output_id("common/voice/a.ogg", ".visemes.xml", rules.list_imported) == "common/voice/a.visemes.xml"
@@ -126,7 +128,7 @@ class IdentityPart(RulePart):
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
         list_issue, _ = collect_issues({"a/x.prefab.xml": "", "a/x.prefab.xml.meta": make_meta_text("x.prefab.xml", sample),
                                       "a/y.prefab.xml": "", "a/y.prefab.xml.meta": make_meta_text("y.prefab.xml", sample),
-                                      "a/z.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/materials/00ff00ff00ff00ff.material": ""}, rules)
+                                      "a/z.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/retargeted/q.animclip": ""}, rules)
         # 곁 .meta 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 .meta 가 빠진 결함이다. 곁 .meta 가 있으면 손 에셋이다
         outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "", "common/models/b/b.prefab.xml": "",
                                               "common/models/a/a.mirrortable.xml": "", "common/models/a/a.mirrortable.xml.meta": make_meta_text("a.mirrortable.xml", other)}, rules)
@@ -137,8 +139,8 @@ class IdentityPart(RulePart):
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue
         list_issue, _ = collect_issues({"a/horse.glb.meta": stored, "a/horse.glb": ""}, rules)   # 곁에도 있으면 어느 쪽이 원본인지 둘이다
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue
-        list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/materials/Q_00ff00ff00ff00ff.material": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
-        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/materials/Q_00ff00ff00ff00ff.material")], list_issue
+        list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/retargeted/Q.animclip": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
+        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/retargeted/Q.animclip")], list_issue
 
 
 SCENARIO_STEP = re.compile(r"<!--.*?-->|<(\w+)\b([^>]*)>", re.DOTALL)
@@ -364,6 +366,12 @@ def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.
     return [token for token in dict.fromkeys(list_token) if token not in set_single and joined.fullmatch(token)]
 
 
+def _is_extracted_image(meta_path: str, meta_text: str) -> bool:
+    """모델에서 꺼낸 이미지의 곁 `.meta` 인가 — 산출물처럼 이름을 원본(모델 안 이미지 이름)이 정한다."""
+    meta, asset_id = parse_meta(meta_text), find_asset_id(meta_path.removesuffix(META_EXTENSION))
+    return meta is not None and asset_id is not None and is_extracted_source(asset_id, meta[0])
+
+
 def _make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
     """이름 표의 (나누는 데 쓰는 낱말, 그대로 낱말인 것). `_scopedWords` 는 뒤에만 넣는다 — 빠지면 `footprint` 를 `foot` + `print` 로 붙여 썼다고 보고,
     나누는 낱말에 넣으면 한 낱말인 지금 이름까지 새로 걸린다."""
@@ -383,8 +391,10 @@ class SnakeCasePart(RulePart):
         set_word, set_known = _make_name_words(read_table(self.root, NAMING_WORDS_FILE))
         set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
         joined = _make_joined_pattern(set_word)
+        map_token = {path: list_token for path in list_path if (list_token := _find_joined_words(path, set_known | set_single, joined))}
+        map_text = read_staged_texts(self.root, list(map_token))
         return [f"{path.removesuffix(META_EXTENSION)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
-                for path in list_path for token in _find_joined_words(path, set_known | set_single, joined)]
+                for path, list_token in map_token.items() if not _is_extracted_image(path, map_text[path]) for token in list_token]
 
     def self_check(self) -> None:
         set_word = {"common", "tree", "hub", "match", "ability", "gate", "data", "break", "point"}
@@ -395,6 +405,10 @@ class SnakeCasePart(RulePart):
                         "Content/engine/resource/settings/hubmatch.xml.meta": ["hubmatch"], "Content/game/hub/resource/definitions/breakpoint.xml.meta": []}
         found = {path: _find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
         assert found == map_expected, found
+        image_meta = "Content/common/raw/textures/a/hairback.png" + META_EXTENSION
+        image_id = find_asset_id(image_meta.removesuffix(META_EXTENSION)) or ""
+        assert _is_extracted_image(image_meta, make_meta_text(image_id, make_output_guid("", image_id)))
+        assert not _is_extracted_image(image_meta, make_meta_text(image_id, create_guid()))
 
 
 GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
@@ -504,7 +518,7 @@ class StructurePart(RulePart):
 
     def self_check(self) -> None:
         table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation", ".minigame.xml": "minigames"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
-                 "_layout": {"_mixedFolders": {"automation": ""}, "_packFolders": ["sounds"], "_vendors": ["kenney"], "_testFolders": ["test"], "_retiredFolders": {"imported": "지문 이름"}, "_topics": ["rendering"], "_gameFolders": {"vfx_sheets": ""},
+                 "_layout": {"_mixedFolders": {"automation": ""}, "_packFolders": ["sounds"], "_vendors": ["kenney"], "_testFolders": ["test"], "_retiredFolders": {"imported": "모델마다 둔다"}, "_topics": ["rendering"], "_gameFolders": {"vfx_sheets": ""},
                              "_scenarioGroups": {"engine": "", "testbed": ""}}}
         resource, dev = "Content/game/hub/resource/", "Content/game/hub/dev/"
         automation = f"{dev}{AUTOMATION_FOLDER}/"
@@ -524,7 +538,7 @@ class StructurePart(RulePart):
                      resource + "textures/stray/a.png",                       # 묶음도 표의 이름도 아닌 폴더
                      dev + "maps/stray/a.scene.xml", dev + "maps/rendering/deep/a.scene.xml", automation + "stray/a.scenario.xml", automation + "testbed/a.scenario.xml"):
             assert len(find_problems(path)) == 1, (path, find_problems(path))
-        assert len(_find_structure_problems({resource + "materials/imported/00ff00ff00ff00ff.material"}, table)) == 1   # 없앤 폴더 — 곁 `.meta` 없는 산출물도 막는다
+        assert len(_find_structure_problems({resource + "materials/imported/a.material"}, table)) == 1   # 없앤 폴더 — 곁 `.meta` 없는 산출물도 막는다
 
 
 def _find_structure_problems(set_index: AbstractSet[str], table: Mapping[str, Any]) -> list[str]:

@@ -153,12 +153,7 @@
             "types": {
                 "AssetIdentityRules": [
                     "_listSkipPattern",
-                    "_listSharedOutput",
                     "_listImportedFolder"
-                ],
-                "AssetSharedOutput": [
-                    "_folder",
-                    "_suffix"
                 ],
                 "AssetImportedFolder": [
                     "_folder",
@@ -166,8 +161,11 @@
                     "_listOutputSuffix",
                     "_bGeneratedReferrers",
                     "_bPackedSource",
-                    "_formatFolderSuffix",
-                    "_formatFolder"
+                    "_listFormatFolder"
+                ],
+                "AssetFormatFolder": [
+                    "_suffix",
+                    "_folder"
                 ],
                 "AssetMeta": [
                     "_guid",

@@ -22,7 +22,7 @@ namespace
     struct MaterialLibraryTestUtil
     {
         static constexpr const utf8* kLibraryFolder  = "Content/engine/resource/materials/library/substance";
-        static constexpr const utf8* kImportedFolder = "Content/common/resource/materials"; // 임포트 공유 머티리얼은 형식 폴더 바로 아래의 지문 이름이다
+        static constexpr const utf8* kImportedFolder = "Content/common/resource/materials/quaternius"; // UBC 몸 · 옷 모델의 임포트 머티리얼(모델마다 폴더 하나)
         static constexpr const utf8* kRootID         = "engine/materials/library/base/appearance.material";
 
         struct LoadedMaterial
@@ -47,14 +47,14 @@ namespace
                    ( bSheen && ( hasDefine( material, "MATERIAL_LOBE_ANISOTROPY" ) || hasDefine( material, "MATERIAL_LOBE_SUBSURFACE" ) ) );
         }
 
-        /** @brief @p pFolder (프로젝트 기준) 의 .material 을 모두 에셋 id 로 읽습니다(`_base` 를 펼친 결과, @p depth 가 `TopOnly` 면 바로 아래만). 하나라도 못 읽으면 실패를 남긴다. */
-        [[nodiscard]] static vector<LoadedMaterial> loadAll( const utf8* pFolder, ScanDepth depth = ScanDepth::Recursive )
+        /** @brief @p pFolder (프로젝트 기준) 의 .material 을 모두 에셋 id 로 읽습니다(`_base` 를 펼친 결과). 하나라도 못 읽으면 실패를 남긴다. */
+        [[nodiscard]] static vector<LoadedMaterial> loadAll( const utf8* pFolder )
         {
             vector<LoadedMaterial>                   listLoaded;
             vector<AbsolutePath>                     listPath;
             StringBuilder<constant::buffer::kMax256> folder;
             folder.appendFormat( "%#/%#", ProcessRoots::get()._project.str(), pFolder );
-            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, depth ) );
+            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
             for ( const AbsolutePath& path : listPath )
             {
                 LoadedMaterial loaded{ AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() ), Material::create() };
@@ -164,8 +164,8 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
 /** @brief [MaterialLibraryTest] UBC 외형 머티리얼은 임포트 머티리얼의 표면(ORM 맵 · 거칠기 · 금속도 · 차폐 무게)을 그대로 옮긴다 — 빠지면 몸 · 옷이 단색 거칠기의 플라스틱으로 보인다 */
 SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
 {
-    // 임포트 머티리얼의 파일 이름은 내용 해시라 다시 임포트하면 바뀐다 — 짝은 이름이 아니라 같은 색 맵으로 찾는다.
-    const vector<MaterialLibraryTestUtil::LoadedMaterial> listImported = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder, ScanDepth::TopOnly );
+    // 옷 하나를 부위 모델 여럿이 나눠 쓴다 — 짝은 이름이 아니라 같은 색 맵으로 찾아 부위마다 다 본다.
+    const vector<MaterialLibraryTestUtil::LoadedMaterial> listImported = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder );
     for ( const utf8* pAppearanceName : { "ubc_peasant", "ubc_ranger", "ubc_male_skin", "ubc_female_skin", "ubc_regular_female_skin", "ubc_regular_male_skin" } )
     {
         StringBuilder<constant::buffer::kMax256> appearancePath;

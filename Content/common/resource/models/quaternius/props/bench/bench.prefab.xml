@@ -5,13 +5,13 @@
 			               _localID="1"
 			               _bActive="true"
 			               _meshID="common/models/quaternius/props/bench.mesh"
-			               _materialPath="common/materials/f3117a1d602a40fd.material"
+			               _materialPath="common/materials/quaternius/props/bench/mi_trim_furniture.material"
 			               _sectionName="mi_trim_furniture" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/e4d9fbc2e858c48e.material"
+			                      _materialPath="common/materials/quaternius/props/bench/mi_trim_metal.material"
 			                      _sectionName="mi_trim_metal" />
 		</_listComponent>
 	</GameObject>

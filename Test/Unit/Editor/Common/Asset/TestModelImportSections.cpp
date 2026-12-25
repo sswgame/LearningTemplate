@@ -218,7 +218,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 }
 
 /**
- * @brief [ModelImportSectionsTest] 옆 폴더 아래에 결과를 두는 다른 원본의 결과는 이 모델의 것이 아니다 — 모으기 · 해시에 들지 않고, 이 모델만 다시 임포트해도 지워지지 않는다
+ * @brief [ModelImportSectionsTest] 옆 폴더 · 형식 폴더 아래에 결과를 두는 다른 원본의 결과는 이 모델의 것이 아니다 — 모으기 · 해시에 들지 않고, 이 모델만 다시 임포트해도 지워지지 않는다
  */
 SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 {
@@ -230,17 +230,19 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_REQUIRE_TRUE( write( sourceRoot, "models/hero.glb" ) && write( sourceRoot, "models/hero/sword.glb" ) && write( sourceRoot, "models/hero/readme.txt" ) );
     SW_REQUIRE_TRUE( write( root, "models/hero.mesh" ) && write( root, "models/hero/hero.animset.xml" ) && write( root, "models/hero/parts/cape.mesh" ) );
     SW_REQUIRE_TRUE( write( root, "models/hero/sword.mesh" ) && write( root, "models/hero/sword.fracture" ) && write( root, "models/hero/sword/parts/hilt.mesh" ) );
+    SW_REQUIRE_TRUE( write( root, "animation/hero/idle.animclip" ) && write( root, "animation/hero/sword/swing.animclip" ) );
 
     const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
     vector<AbsolutePath> listSide;
     SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, listSide ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSide.size() );
-    SW_EXPECT_TRUE( listSide[0].str().find( "hero/hero.animset.xml" ) != string::npos );
-    SW_EXPECT_TRUE( listSide[1].str().find( "hero/parts/cape.mesh" ) != string::npos );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listSide.size() );
+    SW_EXPECT_TRUE( listSide[0].str().find( "animation/hero/idle.animclip" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[1].str().find( "hero/hero.animset.xml" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[2].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
     vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
     ModelImporter::collectImportedFiles( heroMesh, listImported );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listImported.size() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listImported.size() );
     for ( const AbsolutePath& file : listImported )
     {
         SW_EXPECT_TRUE( file.str().find( "sword" ) == string::npos );

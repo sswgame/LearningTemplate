@@ -863,8 +863,12 @@ namespace sw
                     listRule.push_back( std::move( rule ) );
             };
             addRule( AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ) );
-            if ( bFolder == false ) // 폴더째면 형식 폴더의 손 에셋까지 접두에 걸린다 — 에디터는 파일마다 부른다(`collectFolderMoves`)
-                addRule( imported.makeFormatFolderID( oldBody ), imported.makeFormatFolderID( newBody ) );
+            if ( bFolder )
+                continue; // 폴더째면 형식 폴더의 손 에셋까지 접두에 걸린다 — 에디터는 파일마다 부른다(`collectFolderMoves`)
+            for ( const AssetFormatFolder& format : imported._listFormatFolder )
+            {
+                addRule( imported.makeFormatFolderID( oldBody, format._folder ), imported.makeFormatFolderID( newBody, format._folder ) );
+            }
         }
         return listRule;
     }

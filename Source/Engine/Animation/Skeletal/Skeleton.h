@@ -159,7 +159,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 7;
 
         SkeletonVariant();
-        /** @brief XML 본문을 만듭니다(임포터가 모델마다 쓰는 얇은 파일). */
+        /** @brief XML 본문을 만듭니다. */
         string toXML() const;
     };
 
@@ -188,7 +188,7 @@ namespace sw
 
     /**
      * @brief 변형을 펼친 글에만 있는 값입니다. 평평한 스켈레톤의 칸으로는 알 수 없는, 층을 쌓아 나온 결과입니다.
-     * @details 저장 · 임포트가 쓰는 평범한 스켈레톤에는 이 칸이 없다(`SkipIfEmpty`) — 공용 스켈레톤 파일 이름이 글의 지문이라 글이 바뀌면 안 된다.
+     * @details 저장 · 임포트가 쓰는 평범한 스켈레톤에는 이 칸이 없다(`SkipIfEmpty`).
      */
     REFLECT()
     struct SW_API SkeletonVariantState
@@ -260,6 +260,8 @@ namespace sw
         const vector<int32>& getParentIndices() const { return _listParentIndex; }
         /** @brief 레퍼런스 포즈의 본마다 모델 공간 행렬입니다. 레퍼런스 포즈가 바뀔 때만 다시 쌓으므로 매 프레임 쓰는 쪽(미러 · 보폭)이 포즈를 다시 만들지 않는다. */
         const vector<float4x4>& getReferenceModel() const { return _listReferenceModel; }
+        /** @brief 부착 메시 하나를 표에 더합니다(임포터 · 읽기). 부모 본이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool addAttachment( const SkeletonAttachment& attachment, string_view sourceLabel );
         /** @brief 임포트가 적은 본 부착 메시 표입니다. */
         const vector<SkeletonAttachment>& getAttachments() const { return _listAttachment; }
         /** @brief 이름의 소켓입니다. 없으면 nullptr 입니다. */
@@ -308,7 +310,7 @@ namespace sw
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
         /**
          * @brief 스켈레톤 경로 옆에 손으로 두는 데이터(본 LOD · 미러 표)의 경로입니다. 임포트가 다시 써도 지워지지 않는 자리다.
-         * @details `a/knight/knight.skeleton.xml`(임포트 옆 폴더, 폴더 이름 = 파일 이름)은 `a/knight<확장자>`, `a/b.skeleton.xml` 은 `a/b<확장자>` 입니다. 스켈레톤 확장자가 아니면 빈 문자열입니다.
+         * @details `a/knight/knight.skeleton.xml`(임포트한 모델의 리그 폴더, 폴더 이름 = 파일 이름)은 `a/knight<확장자>`, `a/b.skeleton.xml` 은 `a/b<확장자>` 입니다. 스켈레톤 확장자가 아니면 빈 문자열입니다.
          *          손 파일은 곁 `.meta` 를 가진 보통 에셋이라 임포터가 제 산출물로 보지 않는다(`AssetIdentityRules::hasOwnIdentity`).
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
@@ -328,8 +330,6 @@ namespace sw
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief 소켓 하나를 더합니다. 이름이 겹치거나 부모 본이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );
-        /** @brief 부착점 하나를 더합니다. 부모 본이 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool addAttachment( const SkeletonAttachment& attachment, string_view sourceLabel );
         /** @brief 본 고치기 하나를 기준 포즈와 클립 규칙에 겁니다. 모르는 본이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
         /** @brief `_listReferenceModel` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */

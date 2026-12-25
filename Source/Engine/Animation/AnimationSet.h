@@ -1,7 +1,7 @@
 /**
  * @file AnimationSet.h
  * @brief 애니메이션 셋(`.animset.xml`)입니다. 이름 → 클립 표이고, 다른 셋을 바탕으로 차이만 적을 수 있습니다.
- * @details 캐릭터와 그래프는 경로가 아니라 셋의 이름으로 클립을 찾는다. 클립 파일은 내용 키의 공유 저장소에 한 벌만 있어(`ImportedAssetStore`) 모델 수만큼 생기지 않고, 뼈는 이름으로 찾으므로
+ * @details 캐릭터와 그래프는 경로가 아니라 셋의 이름으로 클립을 찾는다. 임포트한 클립은 모델마다 제 폴더에 있고(`ModelImporter`), 뼈는 이름으로 찾으므로
  *          (`AnimationClip::makeTrackToBoneMap`) 스켈레톤이 달라도 나눠 쓴다.
  *          상용 엔진 비교(기억에 의존): 언리얼은 Animation Sequence 를 스켈레톤 에셋이 나눠 쓰게 하고 Animation Blueprint 가 슬롯 이름으로 고른다. 유니티는 Avatar 로 근육 공간을 나누고
  *          AnimatorOverrideController 가 "기반 + 바꾼 클립" 이다. 여기는 뼈 이름 일치로 나누고(Avatar 의 근육 공간 없음), 셋의 `_base` 가 오버라이드 컨트롤러 자리다 —
@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @brief 셋의 클립 한 줄(`<clip name path/>` · `<clip name set [source] [retarget]/>`)입니다. 경로와 셋 중 하나만 적는다.
-     * @details `path` 는 임포트가 쓰는 공유 파일이다 — 파일 이름이 곧 내용 키라 원본에서 나오는 정체성이 없고 저장 글도 경로 그대로다(`AssetRefBase::toText`). 손으로 쓰는 셋은 키가 내용과 함께 바뀌는 경로를 적지 않고 `set`(그 셋의 같은 이름, 또는 `source` 이름)으로 가리킨다.
+     * @details `path` 는 클립 파일이고 임포트한 셋이 쓴다(저장 글은 `AssetRefBase::toText`). 손으로 쓰는 셋은 임포트한 클립을 `set`(그 셋의 같은 이름, 또는 `source` 이름)으로 가리킨다 — 클립의 자리를 두 번 적지 않는다.
      *          바탕의 `path` 줄을 `set` 으로 바꾸는 차이는 `_op="Replace"` 를 적는다(칸을 합치면 둘 다 남아 오류다).
      */
     REFLECT()

@@ -87,17 +87,6 @@ namespace sw::editor
         return text;
     }
 
-    string ModelImportRule::makeClipParamsText() const
-    {
-        string text = "codec=";
-        appendHashField( text, _animationCodec );
-        text += ";root=";
-        appendHashField( text, _rootMotionBone );
-        StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
-                                         BitUtil::floatToBits( _animationShellDistance ) );
-        return text;
-    }
-
     string ModelImportRule::makeFractureHashText() const
     {
         if ( _bFracture == SW_FALSE )

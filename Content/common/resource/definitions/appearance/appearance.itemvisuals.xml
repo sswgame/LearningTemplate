@@ -3,7 +3,7 @@
      _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md) — Part 는 이름으로 합치고 _before · _after · _op 를 쓴다.
      Part kind: Skinned(캐릭터 스켈레톤을 따르는 mesh) · SocketPrefab(prefab 을 socket 에 — 후보는 쉼표, 앞의 것이 있으면 그것) ·
      BodyModification(Morph · Material · HideRegion) · Sprite(2D). sockets 는 부품의 소켓 에셋 — 해석된 외형에서는 "<칸>.<소켓>" 이름이 된다(MainHand.Muzzle).
-     몸은 KayKit 캐릭터(41 관절 리그 — 몸 소켓은 rigs/kaykit/kaykit_humanoid.sockets.xml)를 임포트한 models/kaykit/*.mesh, 장비는 원본에서 본에 붙어 있던
+     몸은 KayKit 캐릭터(41 관절 리그 — 몸 소켓은 rigs/kaykit/humanoid/kaykit_humanoid.sockets.xml)를 임포트한 models/kaykit/*.mesh, 장비는 원본에서 본에 붙어 있던
      강체 메시를 프리팹(prefabs/kaykit/)으로 감싼 것이다. 총은 Quaternius Sci-Fi Essentials(CC0, prefabs/quaternius/scifi/) — offset 은 손잡이를 손에 맞추는 Gun 소켓 기준 자리다. -->
 <ItemVisualCatalog>
   <ItemVisual id="body_knight">

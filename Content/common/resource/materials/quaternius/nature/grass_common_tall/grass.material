@@ -1,1 +1,11 @@
-<MaterialDef formatVersion="0" name="grass" _base="common/materials/d00dfb69c9b9d03f.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="grass"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/nature/grass.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

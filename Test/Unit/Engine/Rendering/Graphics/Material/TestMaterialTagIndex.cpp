@@ -88,35 +88,35 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 }
 
 /**
- * @brief [MaterialTagIndexTest] 정체성(GUID)이 없는 임포트 공유 머티리얼(`<도메인>/materials/<지문>.material`, `AssetIdentityRules::isSharedOutput`)은 팩과 같은 키인 경로 글로 색인에 들고, 산출물이 아닌데 정체성이 없으면 오류다
- * @details 팩 색인(`AssetPackIndex`)은 원본 없는 산출물에 GUID 줄을 두지 않고 경로로 싣는다 — 색인이 GUID 만 받으면 쿠킹이 진다(PackCookMaterialIndexInvalid).
- *          음성 대조: `makeIdentityReference` 가 공유 산출물을 가르지 않으면 첫 단언이, 정체성 없는 손 글도 경로로 받으면 마지막 단언이 진다. 글 읽기가 경로 글을 거절하면 다시 읽은 색인의 단언이 진다.
+ * @brief [MaterialTagIndexTest] 정체성을 건너뛰는 머티리얼(`AssetIdentityRules::classify` 의 Skipped)은 팩과 같은 키인 경로 글로 색인에 들고, 건너뛰지 않는데 정체성이 없으면 오류다
+ * @details 팩 색인(`AssetPackIndex`)은 건너뛰는 파일에 GUID 줄을 두지 않고 경로로 싣는다 — 색인이 GUID 만 받으면 쿠킹이 진다(PackCookMaterialIndexInvalid).
+ *          음성 대조: `makeIdentityReference` 가 건너뛰는 파일을 가르지 않으면 첫 단언이, 정체성 없는 손 글도 경로로 받으면 마지막 단언이 진다. 글 읽기가 경로 글을 거절하면 다시 읽은 색인의 단언이 진다.
  */
-SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
+SW_TEST_CASE( MaterialTagIndexTest, SkippedMaterialIsKeyedByPath )
 {
     AssetIdentityRules rules;
     rules._listImportedFolder.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
-    rules._listSharedOutput.push_back( AssetSharedOutput{ "materials", ".material" } ); // Config/Dev/AssetIdentity.json 의 줄
-    const string sharedID = "common/materials/1764b6b037118896.material";
+    rules._listSkipPattern.push_back( "*/baked/*" );
+    const string skippedID = "common/materials/baked/wall.material";
 
-    const expected<string> sharedReference = rules.makeIdentityReference( sharedID, nullopt );
-    SW_REQUIRE_TRUE( sharedReference.has_value() );
-    SW_EXPECT_TRUE( *sharedReference == sharedID );
-    const expected<string> guidReference = rules.makeIdentityReference( sharedID, AssetGUID::fromName( sharedID ) );
+    const expected<string> skippedReference = rules.makeIdentityReference( skippedID, nullopt );
+    SW_REQUIRE_TRUE( skippedReference.has_value() );
+    SW_EXPECT_TRUE( *skippedReference == skippedID );
+    const expected<string> guidReference = rules.makeIdentityReference( skippedID, AssetGUID::fromName( skippedID ) );
     SW_REQUIRE_TRUE( guidReference.has_value() );
     SW_EXPECT_TRUE( AssetIndex::parseReferenceText( *guidReference ).has_value() );
 
-    shared_ptr<Material> shared = Material::create();
-    SW_REQUIRE_TRUE( shared->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
     MaterialTagIndex index;
-    index._listEntry.push_back( MaterialTagIndex::makeEntry( *sharedReference, *shared ) );
+    index._listEntry.push_back( MaterialTagIndex::makeEntry( *skippedReference, *material ) );
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );
     const expected<MaterialTagIndex> read = MaterialTagIndex::parseText( *text, "test" );
     SW_REQUIRE_TRUE( read.has_value() );
     const vector<string> listFound = read->findByKeyword( "MATERIAL_DETAIL" );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0] == sharedID );
+    SW_EXPECT_TRUE( listFound[0] == skippedID );
 
     SW_EXPECT_FALSE( rules.makeIdentityReference( "common/materials/handwritten.material", nullopt ).has_value() );
 }

@@ -1,108 +1,97 @@
 <AnimationSet formatVersion="0">
-	<clip name="1h_melee_attack_chop" path="common/animation/1h_melee_attack_chop_2a20f6530f006113.animclip" />
-	<clip name="1h_melee_attack_jump_chop" path="common/animation/1h_melee_attack_jump_chop_cfd819bf878e8624.animclip" />
-	<clip name="1h_melee_attack_slice_diagonal"
-	      path="common/animation/1h_melee_attack_slice_diagonal_ac881e8f20722f71.animclip" />
-	<clip name="1h_melee_attack_slice_horizontal"
-	      path="common/animation/1h_melee_attack_slice_horizontal_524df065069c3869.animclip" />
-	<clip name="1h_melee_attack_stab" path="common/animation/1h_melee_attack_stab_366566a555ba9a0d.animclip" />
-	<clip name="1h_ranged_aiming" path="common/animation/1h_ranged_aiming_c55a4233d8317afa.animclip" />
-	<clip name="1h_ranged_reload" path="common/animation/1h_ranged_reload_692022b1e5bea323.animclip" />
-	<clip name="1h_ranged_shoot" path="common/animation/1h_ranged_shoot_b06758c7cdbbaf71.animclip" />
-	<clip name="1h_ranged_shooting" path="common/animation/1h_ranged_shooting_d383d976c96ad573.animclip" />
-	<clip name="2h_melee_attack_chop" path="common/animation/2h_melee_attack_chop_9eab4d3bc4d4d6aa.animclip" />
-	<clip name="2h_melee_attack_slice" path="common/animation/2h_melee_attack_slice_b7315a9ab24220d6.animclip" />
-	<clip name="2h_melee_attack_spin" path="common/animation/2h_melee_attack_spin_2cb73fb8b8466959.animclip" />
-	<clip name="2h_melee_attack_spinning" path="common/animation/2h_melee_attack_spinning_dbf26d4eec3a37c0.animclip" />
-	<clip name="2h_melee_attack_stab" path="common/animation/2h_melee_attack_stab_bae26b75051ccf66.animclip" />
-	<clip name="2h_melee_idle" path="common/animation/2h_melee_idle_a79185ab196d43a2.animclip" />
-	<clip name="2h_ranged_aiming" path="common/animation/2h_ranged_aiming_9cf1c1d265dad066.animclip" />
-	<clip name="2h_ranged_reload" path="common/animation/2h_ranged_reload_2c37f19eab4750bc.animclip" />
-	<clip name="2h_ranged_shoot" path="common/animation/2h_ranged_shoot_419401ac41795718.animclip" />
-	<clip name="2h_ranged_shooting" path="common/animation/2h_ranged_shooting_22864f7a42e8c28f.animclip" />
-	<clip name="block" path="common/animation/block_65578be6d34fe211.animclip" />
-	<clip name="block_attack" path="common/animation/block_attack_b798e11d6b11afcc.animclip" />
-	<clip name="block_hit" path="common/animation/block_hit_e4499d07d8eea92e.animclip" />
-	<clip name="blocking" path="common/animation/blocking_d41cdc5222e6774d.animclip" />
-	<clip name="cheer" path="common/animation/cheer_d49cb1a945ad39e7.animclip" />
-	<clip name="death_a" path="common/animation/death_a_5d968965aa7f626f.animclip" />
-	<clip name="death_a_pose" path="common/animation/death_a_pose_b8218879ae8c44f0.animclip" />
-	<clip name="death_b" path="common/animation/death_b_7fc11cf3978c5249.animclip" />
-	<clip name="death_b_pose" path="common/animation/death_b_pose_f6341c21984f06f5.animclip" />
-	<clip name="death_c_pose" path="common/animation/death_c_pose_04eb417acf105721.animclip" />
-	<clip name="death_c_skeletons" path="common/animation/death_c_skeletons_345790b911639ecc.animclip" />
-	<clip name="death_c_skeletons_resurrect"
-	      path="common/animation/death_c_skeletons_resurrect_98cd7b8146c3c84c.animclip" />
-	<clip name="dodge_backward" path="common/animation/dodge_backward_d394e3d488571cc4.animclip" />
-	<clip name="dodge_forward" path="common/animation/dodge_forward_a6b3ab1de042ec96.animclip" />
-	<clip name="dodge_left" path="common/animation/dodge_left_9f52a8a048ed40d5.animclip" />
-	<clip name="dodge_right" path="common/animation/dodge_right_8027339be4382a1c.animclip" />
-	<clip name="dualwield_melee_attack_chop"
-	      path="common/animation/dualwield_melee_attack_chop_3a6a0866b7cebb4a.animclip" />
-	<clip name="dualwield_melee_attack_slice"
-	      path="common/animation/dualwield_melee_attack_slice_e7e9a8fde99c967f.animclip" />
-	<clip name="dualwield_melee_attack_stab"
-	      path="common/animation/dualwield_melee_attack_stab_6a5f2defd9800e47.animclip" />
-	<clip name="hit_a" path="common/animation/hit_a_6a8418a314ceabbe.animclip" />
-	<clip name="hit_b" path="common/animation/hit_b_4b4147bdde169684.animclip" />
-	<clip name="idle" path="common/animation/idle_86a2155ffef2dfa3.animclip" />
-	<clip name="idle_b" path="common/animation/idle_b_4a2a02b2d0013611.animclip" />
-	<clip name="idle_combat" path="common/animation/idle_combat_b9ce0c2d2e9429cb.animclip" />
-	<clip name="interact" path="common/animation/interact_d4bb7a6fa5903e2a.animclip" />
-	<clip name="jump_full_long" path="common/animation/jump_full_long_4870c0985856f29e.animclip" />
-	<clip name="jump_full_short" path="common/animation/jump_full_short_080e4b251893adbf.animclip" />
-	<clip name="jump_idle" path="common/animation/jump_idle_f9c1b1b54c4b9325.animclip" />
-	<clip name="jump_land" path="common/animation/jump_land_c7af40ac9c69642f.animclip" />
-	<clip name="jump_start" path="common/animation/jump_start_4cd3d1484ee90032.animclip" />
-	<clip name="lie_down" path="common/animation/lie_down_bc5076530ef7b9af.animclip" />
-	<clip name="lie_idle" path="common/animation/lie_idle_59ff2298ebb88aff.animclip" />
-	<clip name="lie_pose" path="common/animation/lie_pose_8a6fa0898985ec97.animclip" />
-	<clip name="lie_standup" path="common/animation/lie_standup_f53e2ed97b24c6d4.animclip" />
-	<clip name="pickup" path="common/animation/pickup_46375d2e23efc501.animclip" />
-	<clip name="running_a" path="common/animation/running_a_27efc3172a4a8b2d.animclip" />
-	<clip name="running_b" path="common/animation/running_b_c0ae5e85c56c478f.animclip" />
-	<clip name="running_c" path="common/animation/running_c_4d71e5bc6ada188d.animclip" />
-	<clip name="running_strafe_left" path="common/animation/running_strafe_left_95574e5f32e82afa.animclip" />
-	<clip name="running_strafe_right" path="common/animation/running_strafe_right_d1f3ffd9978cf81e.animclip" />
-	<clip name="sit_chair_down" path="common/animation/sit_chair_down_7a9362b78879fd83.animclip" />
-	<clip name="sit_chair_idle" path="common/animation/sit_chair_idle_b2c1d3f279c462b9.animclip" />
-	<clip name="sit_chair_pose" path="common/animation/sit_chair_pose_76ad1f46b9c1f916.animclip" />
-	<clip name="sit_chair_standup" path="common/animation/sit_chair_standup_3b9de31ffb12450b.animclip" />
-	<clip name="sit_floor_down" path="common/animation/sit_floor_down_e1040a45cee6abf7.animclip" />
-	<clip name="sit_floor_idle" path="common/animation/sit_floor_idle_daed822645fe2abd.animclip" />
-	<clip name="sit_floor_pose" path="common/animation/sit_floor_pose_7533fceafa4b89ed.animclip" />
-	<clip name="sit_floor_standup" path="common/animation/sit_floor_standup_08b239a2eb7f4f3c.animclip" />
-	<clip name="skeleton_inactive_standing_pose"
-	      path="common/animation/skeleton_inactive_standing_pose_14156e3c0e213872.animclip" />
-	<clip name="skeletons_awaken_floor" path="common/animation/skeletons_awaken_floor_8c35c0f8cad139db.animclip" />
-	<clip name="skeletons_awaken_floor_long"
-	      path="common/animation/skeletons_awaken_floor_long_04e04f92f5d0c3b1.animclip" />
-	<clip name="skeletons_awaken_standing" path="common/animation/skeletons_awaken_standing_3cac77f4684eb3d2.animclip" />
-	<clip name="skeletons_inactive_floor_pose"
-	      path="common/animation/skeletons_inactive_floor_pose_947985c788b46b2b.animclip" />
-	<clip name="spawn_air" path="common/animation/spawn_air_43d0e71667715fb9.animclip" />
-	<clip name="spawn_ground" path="common/animation/spawn_ground_98b4cd47e0dbdea5.animclip" />
-	<clip name="spawn_ground_skeletons" path="common/animation/spawn_ground_skeletons_88c48d81f3fc4740.animclip" />
-	<clip name="spellcast_long" path="common/animation/spellcast_long_2a53801c4cb770e3.animclip" />
-	<clip name="spellcast_raise" path="common/animation/spellcast_raise_ae2c996cc78c5441.animclip" />
-	<clip name="spellcast_shoot" path="common/animation/spellcast_shoot_8d664f68e40fde33.animclip" />
-	<clip name="spellcast_summon" path="common/animation/spellcast_summon_27f44126f8c390e3.animclip" />
-	<clip name="spellcasting" path="common/animation/spellcasting_f15f214775fc7a91.animclip" />
-	<clip name="t-pose" path="common/animation/t-pose_08160108b4e4a8f4.animclip" />
-	<clip name="taunt" path="common/animation/taunt_095493c0160f8587.animclip" />
-	<clip name="taunt_longer" path="common/animation/taunt_longer_4f17dcef5a9af016.animclip" />
-	<clip name="throw" path="common/animation/throw_f68c7847193af0bd.animclip" />
-	<clip name="unarmed_idle" path="common/animation/unarmed_idle_4309aa9eba608fab.animclip" />
-	<clip name="unarmed_melee_attack_kick" path="common/animation/unarmed_melee_attack_kick_10d988b403843c9c.animclip" />
-	<clip name="unarmed_melee_attack_punch_a"
-	      path="common/animation/unarmed_melee_attack_punch_a_e23fdf4898cd8049.animclip" />
-	<clip name="unarmed_melee_attack_punch_b"
-	      path="common/animation/unarmed_melee_attack_punch_b_ae2e88ee9a7f2c4a.animclip" />
-	<clip name="unarmed_pose" path="common/animation/unarmed_pose_8466e1e2e9d5308e.animclip" />
-	<clip name="use_item" path="common/animation/use_item_48a51184e561547a.animclip" />
-	<clip name="walking_a" path="common/animation/walking_a_675974a904d792af.animclip" />
-	<clip name="walking_b" path="common/animation/walking_b_b386dab16ec4f5fd.animclip" />
-	<clip name="walking_backwards" path="common/animation/walking_backwards_ea4078078700e75c.animclip" />
-	<clip name="walking_c" path="common/animation/walking_c_018128e9d84a4103.animclip" />
-	<clip name="walking_d_skeletons" path="common/animation/walking_d_skeletons_c53692bd7ebb20d0.animclip" />
+	<clip name="1h_melee_attack_chop" path="guid:02c6c7f17c3d489bebd4e80b9a04ea10" />
+	<clip name="1h_melee_attack_jump_chop" path="guid:3c30e77fb3a8921edaada4b6235d7bb6" />
+	<clip name="1h_melee_attack_slice_diagonal" path="guid:56f26ec17495da64d7536f52334bde3b" />
+	<clip name="1h_melee_attack_slice_horizontal" path="guid:8145a7c19b1911be3b3bcea4e4af6d66" />
+	<clip name="1h_melee_attack_stab" path="guid:73c67326275a91bf112217b51e7d6876" />
+	<clip name="1h_ranged_aiming" path="guid:b88fe6dc5c29ca436e70bc6b9ecfe6ea" />
+	<clip name="1h_ranged_reload" path="guid:b1bb52d1618a5ded8c802873477d7746" />
+	<clip name="1h_ranged_shoot" path="guid:9632f0b64af9a446ed2fef8ccd7f852e" />
+	<clip name="1h_ranged_shooting" path="guid:36bdd9488fa5dcdb1c2e382887522f67" />
+	<clip name="2h_melee_attack_chop" path="guid:afe323a06a59b6582ad119013bb264af" />
+	<clip name="2h_melee_attack_slice" path="guid:850b1d343f84e8c3949d428324ec5569" />
+	<clip name="2h_melee_attack_spin" path="guid:7ef2f18708ebb92b3a268e25d6079919" />
+	<clip name="2h_melee_attack_spinning" path="guid:4c6e931e6b632b018b1fc5bb807ed6b5" />
+	<clip name="2h_melee_attack_stab" path="guid:d81196ca53c2632aa8de91f53f8f51b2" />
+	<clip name="2h_melee_idle" path="guid:49c59157396df1583ad6cecd3e6bee03" />
+	<clip name="2h_ranged_aiming" path="guid:5eb175942b2eef77642890f28bdf8e1c" />
+	<clip name="2h_ranged_reload" path="guid:9d202251756eba36a4e49b65f1d8012b" />
+	<clip name="2h_ranged_shoot" path="guid:c25545eb66404aef6fc2f16ead14d1bb" />
+	<clip name="2h_ranged_shooting" path="guid:f60367fc13914158c149221e6a8b1fd8" />
+	<clip name="block" path="guid:c121a8c922060912d48b08dd2c247cd0" />
+	<clip name="block_attack" path="guid:a14623361fad4340edd22c54251e2a15" />
+	<clip name="block_hit" path="guid:97d9958d126cc51b79a57e9fcfb7ef7a" />
+	<clip name="blocking" path="guid:615996e68b5d81e47a36dc355bd34ce7" />
+	<clip name="cheer" path="guid:2694a4f77c3c9a4c04d1a1b67e370df8" />
+	<clip name="death_a" path="guid:64db7519f172506557f5b203aaee8c0e" />
+	<clip name="death_a_pose" path="guid:ca27f4a44f8c9a7d0fb9fb332953a4d7" />
+	<clip name="death_b" path="guid:e39a682648517ab64eca0c2ecb9c16b2" />
+	<clip name="death_b_pose" path="guid:91da0d794062c68685ed5cc6a7237bff" />
+	<clip name="death_c_pose" path="guid:a82c6423b0402e436c0bb941a2841a1e" />
+	<clip name="death_c_skeletons" path="guid:bb57d26baed8fec9421d50018e23dcd1" />
+	<clip name="death_c_skeletons_resurrect" path="guid:4e06109c9309cf756c2a2d83730cf455" />
+	<clip name="dodge_backward" path="guid:61e2d0225a6c961fe51d51591a46500e" />
+	<clip name="dodge_forward" path="guid:bfe1738e5084d6cf0eb9e9fd0b6688ee" />
+	<clip name="dodge_left" path="guid:5bc16506e1a4a67f83cdab7df900cf92" />
+	<clip name="dodge_right" path="guid:d04295c34e28dd7214f1f058e72d3340" />
+	<clip name="dualwield_melee_attack_chop" path="guid:7bcd94cb69cca81f60fa0fcdf927b091" />
+	<clip name="dualwield_melee_attack_slice" path="guid:64f3d232b8024aa15a38de5ef0f53832" />
+	<clip name="dualwield_melee_attack_stab" path="guid:4a7305b82b9ca7cd12082c4a772d01c0" />
+	<clip name="hit_a" path="guid:83bebc8b8df6ffc90a12ce154df53672" />
+	<clip name="hit_b" path="guid:760f4d8a79a91e3b5bcfbd6a07e120b8" />
+	<clip name="idle" path="guid:193b2443988c7988cd024d46ba14d60e" />
+	<clip name="idle_b" path="guid:abd18ba48d0adb1c3335df19f0ea3ed9" />
+	<clip name="idle_combat" path="guid:5c3e26fc51fe25a0bb47e3a2024d4ec9" />
+	<clip name="interact" path="guid:1731d230c6ac0d8f7470191e7d859632" />
+	<clip name="jump_full_long" path="guid:9691cad080fea0cc42d0c5575470eb45" />
+	<clip name="jump_full_short" path="guid:0c8afe67ea1a77c470ab4824c55ad80c" />
+	<clip name="jump_idle" path="guid:a6009631273c8d700d959c44bfbc0d1e" />
+	<clip name="jump_land" path="guid:dc8e235a0d09d9d4a1ba9aad426d78f8" />
+	<clip name="jump_start" path="guid:f646bef144e78aa7ffaacbcf4904e4dc" />
+	<clip name="lie_down" path="guid:ced567bcf82d4986fea886b5213c62b7" />
+	<clip name="lie_idle" path="guid:845348b36aa25e684217a4116e3edf36" />
+	<clip name="lie_pose" path="guid:6d838a4bcc8024064faf20dff36de1f3" />
+	<clip name="lie_standup" path="guid:ad450309edc061a9ac76043e982b58b8" />
+	<clip name="pickup" path="guid:ea95b6572c2ddd186331edc354185201" />
+	<clip name="running_a" path="guid:70c2003073f0769388c55d75ba4fb2ec" />
+	<clip name="running_b" path="guid:0071792fd35b90963f4aa2931dbfcd71" />
+	<clip name="running_c" path="guid:fd1721e7e3de1e376d9752a962ae8a06" />
+	<clip name="running_strafe_left" path="guid:751f5ef0a6af58de4c630bbc5284197e" />
+	<clip name="running_strafe_right" path="guid:666d39ed08b2152f137d79662ecb98df" />
+	<clip name="sit_chair_down" path="guid:bfa1834d95da5e0b2ceff05891592e74" />
+	<clip name="sit_chair_idle" path="guid:681cdf22b3dc92644b24d5fb6121089c" />
+	<clip name="sit_chair_pose" path="guid:a4d30d0704feb2bfc6912d5b43898b4e" />
+	<clip name="sit_chair_standup" path="guid:a6bf9a3cf0daedb0052a42e7e2ca1383" />
+	<clip name="sit_floor_down" path="guid:ffd0f3ed6f66bac9b044d6fe485372a4" />
+	<clip name="sit_floor_idle" path="guid:0295731f2b97ed94e110e544d39c9c8f" />
+	<clip name="sit_floor_pose" path="guid:88ab3cc62e625cee58e7d86c620f3594" />
+	<clip name="sit_floor_standup" path="guid:cf52708dc5944477cfd3a2573b8a8156" />
+	<clip name="skeleton_inactive_standing_pose" path="guid:fcbbf1e390373dc8b01f756979c9bd52" />
+	<clip name="skeletons_awaken_floor" path="guid:2654fb455a0387d0c55dc18e1fb701e2" />
+	<clip name="skeletons_awaken_floor_long" path="guid:57d99bef92a44eedf43bbb87bcefd506" />
+	<clip name="skeletons_awaken_standing" path="guid:90eee453c06587c7d570e32b89f06807" />
+	<clip name="skeletons_inactive_floor_pose" path="guid:5dc9ec926e8795ab1ad5024baab38a96" />
+	<clip name="spawn_air" path="guid:90c481e50122e0f8c90be978d750c757" />
+	<clip name="spawn_ground" path="guid:3926062907827e4cd3be07476f0802c7" />
+	<clip name="spawn_ground_skeletons" path="guid:ba89c1dcb764309302f841c7278fc3ab" />
+	<clip name="spellcast_long" path="guid:f13e4acb7c62bf4f2594699aa7a75b20" />
+	<clip name="spellcast_raise" path="guid:c05a319469672eb99e91321ea8579d9a" />
+	<clip name="spellcast_shoot" path="guid:54c5dabbf3e3accea4fd32b5fc72e68f" />
+	<clip name="spellcast_summon" path="guid:8d8d372b683d1fcb1713879721d17837" />
+	<clip name="spellcasting" path="guid:47097b9b830efad27302402a3c73ab59" />
+	<clip name="t-pose" path="guid:0cf2d16fdedbf80a9cd753da1234c608" />
+	<clip name="taunt" path="guid:ed84570fd103298e7691f2ace795b15b" />
+	<clip name="taunt_longer" path="guid:7518623788b861edd37c7f1f94f3888e" />
+	<clip name="throw" path="guid:666245fc284b4e34dad7663d185a96db" />
+	<clip name="unarmed_idle" path="guid:805e193eab1fdaaa4f89d20064173678" />
+	<clip name="unarmed_melee_attack_kick" path="guid:53363e6caf87bf5c7f9ca0ca3cdd34fd" />
+	<clip name="unarmed_melee_attack_punch_a" path="guid:6a5ea3bd52294401972ae6caa31e2dff" />
+	<clip name="unarmed_melee_attack_punch_b" path="guid:4d5ce4d90d450b60bf4db467205ff1ea" />
+	<clip name="unarmed_pose" path="guid:cdfe8b0abe2aa616804f50eaea8570a1" />
+	<clip name="use_item" path="guid:fd21702d154d5fb268a63c1e920ee160" />
+	<clip name="walking_a" path="guid:65421f7f03bcb6a2a3096156b327517f" />
+	<clip name="walking_b" path="guid:197185029d2bc28fa12ec9fe97c97408" />
+	<clip name="walking_backwards" path="guid:910fb9a71e67ab20eee6d13776b70270" />
+	<clip name="walking_c" path="guid:bf71705c3958440c535e2bc6e09c2dc3" />
+	<clip name="walking_d_skeletons" path="guid:5d5642dd954e6ef9d3f9653ddaf2feb0" />
 </AnimationSet>

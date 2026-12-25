@@ -65,16 +65,16 @@ namespace sw::editor
                 return {};
             }
 
-            /** @brief 공유 저장소 머티리얼 @p sharedID 의 글에서 이름만 @p name 으로 바꾼 손 머티리얼 글입니다. 값 · 부모(견본)는 그대로 둔다. */
-            static expected<string> makeExtractedText( const AbsolutePath& contentRoot, string_view sharedID, string_view name )
+            /** @brief 슬롯 머티리얼 @p slotPath 의 글에서 이름만 @p name 으로 바꾼 손 머티리얼 글입니다. 값 · 부모(견본)는 그대로 둔다. */
+            static expected<string> makeExtractedText( const AbsolutePath& slotPath, string_view name )
             {
                 string      text;
                 XMLDocument document;
-                if ( FileUtil::readTextFile( AssetPaths::joinContentPath( contentRoot, sharedID ), text ).has_value() == false || document.parse( text ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the generated material of a slot cannot be read - reimport the model first", sharedID } );
+                if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the generated material of a slot cannot be read - reimport the model first", slotPath.str() } );
                 const XMLNode root = document.getRoot( "MaterialDef" );
                 if ( root.isValid() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the generated material of a slot is not a MaterialDef", sharedID } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the generated material of a slot is not a MaterialDef", slotPath.str() } );
                 MaterialXML::writeName( root, name );
                 return document.saveToString();
             }
@@ -92,7 +92,7 @@ namespace sw::editor
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, meta ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
-        const AbsolutePath   slotFolder = ModelImporter::makeImportedMaterialFolder( sideFolder );
+        const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ModelImportUtil::kMaterialFolder );
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
@@ -101,8 +101,8 @@ namespace sw::editor
         {
             const string              slot{ PathText::removeExtension( PathText::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
-            if ( pRemap == nullptr && AssetIdentityRules::getProjectRules().isSharedOutput( ModelImportMaterial::findSharedMaterial( sideFolder, slot ) ) == false )
-                continue; // 값을 슬롯 파일에 바로 적은 머티리얼(VRM 툰)은 임포트가 리맵을 보지 않는다
+            if ( AssetIdentityRules::getProjectRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
+                continue; // 사람이 둔 머티리얼이다
             listSlot.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }
         // 모델에서 사라진 슬롯의 리맵도 보인다 — 남은 줄을 지울 수 있게.
@@ -159,7 +159,7 @@ namespace sw::editor
             if ( bTaken )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
             const string_view      name = PathText::removeExtension( PathText::getFileNamePart( pending._path.str() ) );
-            const expected<string> text = Internal::makeExtractedText( contentRoot, ModelImportMaterial::findSharedMaterial( sideFolder, slot._slot ), name );
+            const expected<string> text = Internal::makeExtractedText( ModelImportMaterial::makeSlotPath( sideFolder, slot._slot ), name );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
             pending._text = *text;

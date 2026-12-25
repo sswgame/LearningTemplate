@@ -1,1 +1,12 @@
-<MaterialDef formatVersion="0" name="mi_ranger" _base="common/materials/435536a9cd9f0053.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="mi_ranger"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/outfits/t_ranger_base_color.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/outfits/t_ranger_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/outfits/t_ranger_orm.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

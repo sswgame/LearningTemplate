@@ -1,7 +1,50 @@
 <AssetMeta _guid="282e28682ce24c929ed706010e322ed4" _source="ual1_standard.glb">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="930ee566822c7b8d698f0008b631baf3" />
+		<AssetImportOutput _name="/animation/a_tpose.animclip" _guid="aac500f6035c8f707d57e34f2a620dbd" />
+		<AssetImportOutput _name="/animation/crouch_fwd_loop.animclip" _guid="36a87f406c8109d425c364a12b3f1697" />
+		<AssetImportOutput _name="/animation/crouch_idle_loop.animclip" _guid="4fe22cb5a3dad1e292e653936f48ef30" />
+		<AssetImportOutput _name="/animation/dance_loop.animclip" _guid="83969177afae219e08254939f53b4b0c" />
+		<AssetImportOutput _name="/animation/death01.animclip" _guid="48de149ef05c89f0faf359fb7ef00836" />
+		<AssetImportOutput _name="/animation/driving_loop.animclip" _guid="23addc8fad05db06b6c31bbd455b8e93" />
+		<AssetImportOutput _name="/animation/fixing_kneeling.animclip" _guid="8a529c6beaaf9573a5fef30302b37845" />
+		<AssetImportOutput _name="/animation/hit_chest.animclip" _guid="e3615b116a13d9d11a1c2019000636a0" />
+		<AssetImportOutput _name="/animation/hit_head.animclip" _guid="f956d0491fcbcd9b006f30e34f8fa5b5" />
+		<AssetImportOutput _name="/animation/idle_loop.animclip" _guid="371ea9c6e34fecac5f1973e49983d696" />
+		<AssetImportOutput _name="/animation/idle_talking_loop.animclip" _guid="2c01f8c7905c51d0db6887b9d6e4d5ae" />
+		<AssetImportOutput _name="/animation/idle_torch_loop.animclip" _guid="3d6eac3c6b13a1ffc402cf5ae2f9e398" />
+		<AssetImportOutput _name="/animation/interact.animclip" _guid="3b31380c567bd7ddeacb38e1cf4f1e9c" />
+		<AssetImportOutput _name="/animation/jog_fwd_loop.animclip" _guid="7ae3c155797ca86612b6da2232df2008" />
+		<AssetImportOutput _name="/animation/jump_land.animclip" _guid="c68dbdc57b432db97cc441238c08d763" />
+		<AssetImportOutput _name="/animation/jump_loop.animclip" _guid="3c50ee3d6efc037894d968e550f1f70f" />
+		<AssetImportOutput _name="/animation/jump_start.animclip" _guid="190820784a3181857c24cfaeda0f1c83" />
+		<AssetImportOutput _name="/animation/pickup_table.animclip" _guid="f887dd32ee19809e982a40fb240bf4f3" />
+		<AssetImportOutput _name="/animation/pistol_aim_down.animclip" _guid="2a8450968cca3f430e3448375c16859b" />
+		<AssetImportOutput _name="/animation/pistol_aim_neutral.animclip" _guid="43d17b6bcae7dbe6a49e6507d6d8ed3f" />
+		<AssetImportOutput _name="/animation/pistol_aim_up.animclip" _guid="06d99e03d17ea18de221219739e8a2d1" />
+		<AssetImportOutput _name="/animation/pistol_idle_loop.animclip" _guid="7907ceb201f080732275183daf0c45cc" />
+		<AssetImportOutput _name="/animation/pistol_reload.animclip" _guid="9cdbcff7c2af9643f147ad581ddfce4d" />
+		<AssetImportOutput _name="/animation/pistol_shoot.animclip" _guid="d7d99ed6e4031a44405f3e472c6ff74b" />
+		<AssetImportOutput _name="/animation/punch_cross.animclip" _guid="0931a24c86f1400dec15373e84ede503" />
+		<AssetImportOutput _name="/animation/punch_jab.animclip" _guid="9116ec866243234d68201547b8ff3f23" />
+		<AssetImportOutput _name="/animation/push_loop.animclip" _guid="4667ae36d4de150a87b679937fb58f0f" />
+		<AssetImportOutput _name="/animation/roll.animclip" _guid="2f2290ecfc2afe4b99f89b506ccbe839" />
+		<AssetImportOutput _name="/animation/sitting_enter.animclip" _guid="4f252d90fa8fb44956a7aa262886bc16" />
+		<AssetImportOutput _name="/animation/sitting_exit.animclip" _guid="0ed913aaf504ea73b038ba589859eef2" />
+		<AssetImportOutput _name="/animation/sitting_idle_loop.animclip" _guid="f59a794b64337117778081519bc9a5df" />
+		<AssetImportOutput _name="/animation/sitting_talking_loop.animclip" _guid="bd28a77aab39248f80152278ff432934" />
+		<AssetImportOutput _name="/animation/spell_simple_enter.animclip" _guid="b8528a77200f7e37366088607ab3106a" />
+		<AssetImportOutput _name="/animation/spell_simple_exit.animclip" _guid="7b3f2f309a3dc4bbac98755ef83736c9" />
+		<AssetImportOutput _name="/animation/spell_simple_idle_loop.animclip" _guid="99e915e772b5ebe04be6377489409f0e" />
+		<AssetImportOutput _name="/animation/spell_simple_shoot.animclip" _guid="655052b6c59e6d4e863dac2c75416838" />
+		<AssetImportOutput _name="/animation/sprint_loop.animclip" _guid="d6a53b16edc1735ec2eddbb1543b88ed" />
+		<AssetImportOutput _name="/animation/swim_fwd_loop.animclip" _guid="e7bf36a1d6960656a1ae624528361eda" />
+		<AssetImportOutput _name="/animation/swim_idle_loop.animclip" _guid="eca1668dd33244c4c86f5b1f6e24a20a" />
+		<AssetImportOutput _name="/animation/sword_attack.animclip" _guid="1e45594d5f1e2b8cb683496baf50f2fa" />
+		<AssetImportOutput _name="/animation/sword_idle.animclip" _guid="72125fb700fc3be8fa812256892f8331" />
+		<AssetImportOutput _name="/animation/walk_formal_loop.animclip" _guid="e60aca697e39d2fd6a4520f99116f6a0" />
+		<AssetImportOutput _name="/animation/walk_loop.animclip" _guid="7db0e88fd40d3bb2cfd62ce9241e362e" />
+		<AssetImportOutput _name="/rigs/ual1_standard.skeleton.xml" _guid="7a3f1df45d88db27ba432a394e05c2d1" />
 		<AssetImportOutput _name="/ual1_standard.animset.xml" _guid="594f05e80f63e6d0d710fedaa21bc48e" />
-		<AssetImportOutput _name="/ual1_standard.skeleton.xml" _guid="7a3f1df45d88db27ba432a394e05c2d1" />
 	</_listOutput>
 </AssetMeta>

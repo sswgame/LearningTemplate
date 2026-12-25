@@ -8,13 +8,13 @@
     "*.etc2.dds",
     "*/retargeted/*"
   ],
-  "_listSharedOutput": [
-    { "_folder": "animation", "_suffix": ".animclip" },
-    { "_folder": "materials", "_suffix": ".material" },
-    { "_folder": "rigs", "_suffix": ".skeleton.xml" }
-  ],
   "_listImportedFolder": [
-    { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".dds" ], "_bGeneratedReferrers": true, "_formatFolderSuffix": ".material", "_formatFolder": "materials" },
+    { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".dds" ], "_bGeneratedReferrers": true,
+      "_listFormatFolder": [
+        { "_suffix": ".animclip", "_folder": "animation" },
+        { "_suffix": ".material", "_folder": "materials" },
+        { "_suffix": ".skeleton.xml", "_folder": "rigs" }
+      ] },
     { "_folder": "models", "_listSourceExtension": [ ".vrm" ], "_listOutputSuffix": [ ".facial.xml", ".rig.xml" ], "_bGeneratedReferrers": true },
     { "_folder": "textures", "_listSourceExtension": [ ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr" ], "_listOutputSuffix": [ ".dds" ], "_bGeneratedReferrers": false },
     { "_folder": "heightfields", "_listSourceExtension": [ ".png", ".r16" ], "_listOutputSuffix": [ ".heightfield", ".layerweights" ], "_bGeneratedReferrers": false },

@@ -54,7 +54,7 @@ namespace sw::editor
         vector<string> _listProblem;
         /** @brief 취소로 보지 않은 원본(에셋 경로)입니다(`AssetImportControl`). 스탬프 줄은 그대로다. */
         vector<string> _listSkippedPath;
-        /** @brief 이번에 본 원본(에셋 경로 — 규칙을 고르는 경로)의 정렬한 목록입니다. 뒤에 원본 전체를 보는 일(죽은 규칙 · 공유 저장소 정리)이 트리를 다시 훑지 않는다. */
+        /** @brief 이번에 본 원본(에셋 경로 — 규칙을 고르는 경로)의 정렬한 목록입니다. 뒤에 원본 전체를 보는 일(죽은 규칙)이 트리를 다시 훑지 않는다. */
         vector<string> _listSourcePath;
         /**
          * @brief 아직 쓰지 않은 원본 `.meta` 산출물 표입니다(`importAll` · `importSources` 의 Apply 가 모은다). 쓰는 길은 `writePendingMeta` 하나다.
@@ -211,9 +211,8 @@ namespace sw::editor
      * @details 임포터 규칙(일괄 임포트는 원본 파일을 병렬로 임포트한다).
      *          - 모든 `const` 함수는 여러 스레드에서 동시에 불립니다. 임포터는 무상태여야 합니다. 원본 하나의 결과는 반환값으로만 돌려주고(공유 가변 상태 · 함수 밖 static 금지),
      *            로그는 마음대로 남깁니다(로거는 스레드 안전입니다).
-     *          - 원본 하나의 임포트는 자기 결과 경로(`makeImportedPath` 에서 확장자를 뗀 경로와 그 아래 옆 폴더)에만 쓰고 지웁니다. 같은 경로(또는 그 아래)를 쓰는 원본들은 일괄 임포트가
+     *          - 원본 하나의 임포트는 자기 결과 경로(`makeImportedPath` 에서 확장자를 뗀 경로와 그 아래 옆 폴더, 그 경로를 비춘 형식 폴더 · 꺼낸 이미지 폴더)에만 쓰고 지웁니다. 같은 경로(또는 그 아래)를 쓰는 원본들은 일괄 임포트가
      *            한 사슬로 묶어 한 스레드가 파일 순서대로 임포트합니다.
-     *            공유 저장소(`ImportedAssetStore`)는 예외다 — 이름이 내용에서 나와 두 원본이 같은 자리를 쓰면 바이트가 같다(`writeIfAbsent`).
      *          - 다른 원본의 임포트 결과를 읽는 순서 의존(장비 메시가 몸 메시를 읽는다)은 `hasOrderDependency` 로 드러냅니다. 그 원본은 의존이 없는 원본이 모두 끝난 뒤 병렬로 임포트합니다.
      *            의존 대상 자신은 의존이 없어야 합니다(의존하는 원본끼리는 순서가 없습니다).
      */
@@ -257,14 +256,13 @@ namespace sw::editor
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content/<x>/raw/textures/extracted/…`)은 지워지면 목록에서 조용히 빠진다.
-         *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
+         * @details 모델이 해당한다. 꺼낸 이미지 원본(`Content/<x>/raw/textures/<모델>/…`)은 곁 `.meta` 가 쓰임을 선언해야 텍스처로 임포트되는데, DDC 덩어리는 이미지 바이트만 들고 서술은 들지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
         /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Build/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
         virtual uint64 findCodeDigest() const = 0;
         /**
-         * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 `extracted/` · 머티리얼 경로를 적는다.
+         * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 클립 · 머티리얼 · 텍스처 경로를 적는다.
          * @details true 면 DDC 키에 에셋 경로를 넣고 결과 파일 이름을 콘텐츠 루트 기준으로 담는다. false 면 경로를 키에 넣지 않아 복제본 · 옮긴 원본도 같은 항목을 쓰고
          *          (유니티는 GUID 를 넣어 복제본을 다시 임포트한다), 결과 파일 이름은 결과 폴더 기준이다.
          */
@@ -353,7 +351,7 @@ namespace sw::editor
             string       _domainFolder; ///< 원본 폴더 앞의 콘텐츠 id(`common` · `game/x` · 작업 도메인 사본은 `scratch/x`)
             string       _relativePath; ///< 원본 폴더 아래 상대 경로
 
-            /** @brief 결과 쪽 도메인 폴더(`Content/<x>/resource`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소가 여기 있다. */
+            /** @brief 결과 쪽 도메인 폴더(`Content/<x>/resource`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. */
             [[nodiscard]] AbsolutePath makeOutputDomainFolder() const;
             /** @brief 원본 쪽 도메인 폴더(`Content/<x>/raw`, 작업 도메인 사본은 `<실행 뿌리>/scratch/raw/<x>`)입니다. 모델이 꺼낸 이미지 원본이 여기 있다. */
             [[nodiscard]] AbsolutePath makeSourceDomainFolder() const;
@@ -363,6 +361,12 @@ namespace sw::editor
          * @details 뿌리 셋 밖이거나 @p folderName 구간이 없으면 없음이다. 원본 ↔ 결과 자리의 id 계산은 `AssetIdentityRules` 다.
          */
         [[nodiscard]] static optional<AssetSourcePath> findSourcePath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view folderName );
+        /**
+         * @brief 원본 @p sourcePath 가 모델 임포트가 꺼낸 이미지면 true 입니다 — 곁 `.meta` 의 GUID 가 제 경로에서 만든 값(`AssetGUID::fromName( 에셋 id )`)이다. 파일이 없고 `.meta` 만 있어도 답한다.
+         * @details 꺼낸 이미지는 손 텍스처와 같은 폴더에 놓일 수 있어 폴더로 가르지 않는다. 사람이 만들거나 옮기거나 복사한 파일의 GUID 는 이 값과 달라 손 에셋으로 남는다 —
+         *          임포트가 덮거나 지우지 않는다.
+         */
+        [[nodiscard]] static bool isExtractedSource( const AbsolutePath& sourcePath );
 
         /**
          * @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다.

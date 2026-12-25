@@ -205,9 +205,6 @@
 		<entry key="EdCommon.ContentChangedOnDisk"
 		       text="{path} 이(가) 연 뒤 디스크에서 바뀌었습니다. 그 내용을 쓰려면 다시 열고, 덮어쓰려면 다시 저장하십시오."
 		       sourceHash="7cbb844aeaa6412e" />
-		<entry key="EdCommon.ContentGenerated"
-		       text="{path} 은(는) 임포트가 만든 읽기 전용 파일입니다. 원본 모델을 고친 뒤 다시 임포트하십시오."
-		       sourceHash="82ad75477002eec0" />
 		<entry key="EdCommon.ContentReadOnly"
 		       text="{path} 은(는) 읽기 전용입니다. 먼저 콘텐츠 브라우저에서 Check Out(잠금)하십시오."
 		       sourceHash="05ce01248926dc44" />
@@ -1099,9 +1096,6 @@
 		<entry key="EdStatus.GameDataTableReadFailed"
 		       text="게임 데이터 표를 읽지 못했습니다"
 		       sourceHash="9c3014db3b36fcf9" />
-		<entry key="EdStatus.GeneratedByImport"
-		       text="임포트가 만든 파일입니다(읽기 전용). 원본 모델을 고치십시오."
-		       sourceHash="8b7f6b7793eb7a51" />
 		<entry key="EdStatus.Loaded" text="읽음" sourceHash="9388a164976d0160" />
 		<entry key="EdStatus.LoadedPath" text="{path} 를 읽었습니다" sourceHash="635dda48424afee5" />
 		<entry key="EdStatus.MeshReadFailed"

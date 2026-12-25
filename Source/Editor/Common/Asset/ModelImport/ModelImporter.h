@@ -72,7 +72,7 @@ namespace sw::editor
     struct ModelImportClip
     {
         AnimationClip       _clip;
-        string              _fileStem; ///< 출력 파일 이름(소문자)
+        string              _fileStem; ///< 출력 파일 이름(소문자). 한 원본 안에서 겹치면 임포트 오류다
         AnimationCodecStats _stats;
     };
 
@@ -82,7 +82,7 @@ namespace sw::editor
      */
     struct ModelImportSection
     {
-        string             _fileStem;        ///< 머티리얼 파일 이름(소문자, 겹치면 번호를 붙인다). 같은 머티리얼의 구간은 같은 이름이다
+        string             _fileStem;        ///< 머티리얼 파일 이름(소문자). 다른 머티리얼과 겹치면 임포트 오류다. 같은 머티리얼의 구간은 같은 이름이다
         string             _sectionName;     ///< 본 메시의 구간 이름(`MeshSection::_name`)
         uint32             _firstIndex{ 0 }; ///< 구간의 첫 인덱스(삼각형 단위)
         uint32             _indexCount{ 0 };
@@ -160,7 +160,7 @@ namespace sw::editor
         vector<ModelImportPBRMaterial> _listPBRMaterial;
         /** @brief glTF 텍스처 번호에서 원본 이미지로의 대응입니다. 툰 구간 머티리얼이 쓰는 텍스처만 채워지고 나머지는 비어 있습니다. */
         vector<ModelImportTexture> _listTexture;
-        /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처나 발광이 있을 때). 임포트가 모델 옆 `materials/` 에 PBR 머티리얼로 쓴다. */
+        /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처나 발광이 있을 때). 임포트가 그 모델의 `<x>/materials/<y>/` 에 PBR 머티리얼로 쓴다. */
         ModelImportPBRMaterial _pbrMaterial;
         /** @brief 머티리얼이 지원하지 않는 VRM 키의 이름입니다. 값이 효과 없는 기본값이면 빠집니다. 임포트가 경고로 알립니다. */
         vector<string> _listIgnoredMaterialKey;
@@ -182,20 +182,20 @@ namespace sw::editor
      *
      *          결과는 `Content/` 의 원본과 같은 콘텐츠 경로다. 아래 `<x>` 는 그 도메인 폴더다.
      *          스킨드 모델은 첫 스킨 하나만 쓴다. `<x>/models/<y>.mesh` 는 그 스킨을 쓰는 메시를 합친 바인드 포즈 메시이고, 정점마다 본 영향(JOINTS_0, WEIGHTS_0 각 4개)을 가진다.
-     *          관절이 아닌 노드의 스킨 없는 메시는 루트 본에 가중치 1 로 묶어 합친다. 나머지 출력은 옆 폴더 `<x>/models/<y>/` 에 쓴다.
-     *          - `<y>.skeleton.xml`: 공유 스켈레톤 `<x>/rigs/<루트 본>_<본 수>bones_<지문>.skeleton.xml` 을 가리키는 차이 없는 변형(`SkeletonVariant`)이다. 내용이 같은 모델은 공유 파일 한 벌을 나눈다.
-     *            본은 스킨의 관절이고 부모가 앞에 오도록 정렬한다. 관절 위에 있는 비관절 노드의 변환은 루트 본에 합친다. 역 바인드는 메시(`.mesh`)에 든다.
-     *          - `parts/<노드>.mesh`: 관절 아래의 스킨 없는 메시이며 노드 로컬 공간이다. 부모 본과 로컬 변환은 모델 옆 스켈레톤 파일의 부착 테이블에 둔다.
-     *          - `<y>.animset.xml`: 클립 이름 → 파일 표다(`AnimationSet`). 애니메이션마다 관절별로 균일한 간격으로 다시 샘플링해 규칙의 코덱으로 압축하고, 클립마다 압축률과 최대 오차를 로그로 보고한다.
-     *            클립 파일은 내용 키의 공유 저장소 `<x>/animation/<클립 이름>_<키>.animclip` 에 한 벌만 둔다(`ImportedAssetStore`).
-     *          클립의 반복, 알림, 커브는 원본 옆의 부가 데이터 `<y>.clips.json` 이 정하며 원본 해시에 섞인다. 옆 폴더는 임포트할 때마다 지우고 다시 쓴다.
+     *          관절이 아닌 노드의 스킨 없는 메시는 루트 본에 가중치 1 로 묶어 합친다. 나머지 출력은 옆 폴더 `<x>/models/<y>/` 와 이 모델의 형식 폴더(`<x>/<형식>/<y>/`)에 쓴다.
+     *          - `<x>/rigs/<y>/<이름>.skeleton.xml`: 본은 스킨의 관절이고 부모가 앞에 오도록 정렬한다. 관절 위에 있는 비관절 노드의 변환은 루트 본에 합친다. 역 바인드는 메시(`.mesh`)에 든다.
+     *          - `parts/<노드>.mesh`: 관절 아래의 스킨 없는 메시이며 노드 로컬 공간이다. 부모 본과 로컬 변환은 스켈레톤 파일의 부착 테이블에 둔다.
+     *          - `<이름>.animset.xml`: 클립 이름 → 파일 표다(`AnimationSet`). 클립 파일은 `<x>/animation/<y>/<클립 이름>.animclip` 이다. 애니메이션마다 관절별로 균일한 간격으로 다시 샘플링해
+     *            규칙의 코덱으로 압축하고, 클립마다 압축률과 최대 오차를 로그로 보고한다.
+     *          결과는 모델마다 제 것을 갖는다 — 내용이 같아도 다른 모델과 나누지 않고, 한 원본 안에서 결과 이름이 겹치면 덮지 않고 임포트가 진다.
+     *          클립의 반복, 알림, 커브는 원본 옆의 부가 데이터 `<y>.clips.json` 이 정하며 원본 해시에 섞인다. 결과는 임포트할 때마다 지우고 다시 쓴다.
      *
      *          VRM 은 머티리얼에 MToon 값이 있다(0.x 는 `extensions.VRM`, 1.0 은 `VRMC_materials_mtoon`). 본 메시는 (머티리얼, 1인칭 가시성)마다 구간(`SECT`)을 갖고,
-     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/materials/<키>.material` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content/<x>/raw/textures/extracted/<묶음>/` 로 꺼낸다(`ModelImportMaterial`).
+     *          툰 머티리얼 `<x>/materials/<y>/<머티리얼>.material` 을 쓰고, 그 머티리얼이 쓰는 내장 이미지를 `Content/<x>/raw/textures/<y>/<이미지>.png` 로 꺼낸다(`ModelImportMaterial`).
      *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀고, 표정 · 스프링 본은 옆 폴더의 얼굴 리그 · 후처리 리그로 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *
-     *          일반 glTF 도 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것이 있으면 머티리얼마다 구간이 되고 PBR 머티리얼 `materials/<머티리얼>.material` 과
+     *          일반 glTF 도 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것이 있으면 머티리얼마다 구간이 되고 PBR 머티리얼 `<x>/materials/<y>/<머티리얼>.material` 과
      *          구간 프리팹 `<y>.prefab.xml`(주 메시 컴포넌트 + 구간마다 `MeshSectionComponent`)을 옆 폴더에 쓴다(`ModelImportMaterial::readSectionPBRMaterials`).
      */
     struct ModelImporter
@@ -237,7 +237,7 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode );
         /**
          * @brief 손으로 쓴 애니메이션 셋의 리타깃 줄(`<clip … retarget="…"/>`)이 가리키는 원본 클립을 프로필로 구워 `AnimationSet::makeRetargetedClipPath` 에 둡니다. 검사 모드는 빠진 것만 보고합니다.
-         * @details 구운 클립은 모델 가져오기 산출물(`models/`)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 공유 클립이다.
+         * @details 구운 클립은 모델 가져오기 산출물(`models/`)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 클립이다. 원본 클립 둘이 같은 자리에 구우면 문제로 낸다.
          */
         static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary );
 
@@ -245,10 +245,15 @@ namespace sw::editor
         static AbsolutePath makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath );
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );
-        /** @brief 옆 폴더 @p sideFolder(`<x>/models/<y>`)의 슬롯 머티리얼 폴더(`<x>/materials/<y>`, `AssetIdentityRules::makeFormatFolderID`)입니다. 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안 `materials/` 다. */
-        static AbsolutePath makeImportedMaterialFolder( const AbsolutePath& sideFolder );
         /**
-         * @brief 옆 폴더와 슬롯 머티리얼 폴더의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
+         * @brief 옆 폴더 @p sideFolder(`<x>/models/<y>`)의 형식 폴더 @p formatFolder 쪽 자리(`<x>/animation/<y>` · `<x>/materials/<y>` · `<x>/rigs/<y>`, `AssetImportedFolder::makeFormatFolderID`)입니다.
+         *        콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안의 그 이름 폴더다.
+         */
+        static AbsolutePath makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view formatFolder );
+        /** @brief 옆 폴더가 @p sideFolder 인 모델의 스켈레톤 자리(`<x>/rigs/<y>/<@p stem>.skeleton.xml`)입니다. */
+        static AbsolutePath makeImportedSkeletonPath( const AbsolutePath& sideFolder, string_view stem );
+        /**
+         * @brief 옆 폴더와 형식 폴더(클립 · 머티리얼 · 리그)의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
          * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */
@@ -262,9 +267,9 @@ namespace sw::editor
          * @param outInput 해시에 섞은 입력을 더합니다(입력 기록) — 곁 파일(부가 데이터 · 외부 버퍼 · 텍스처 원본 폴더 밖 이미지)은 경로, 몸 메시(`_bodySurface`)는 GUID 참조다.
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput );
-        /** @brief 옆 폴더의 결과 글이 가리키는 공유 파일과 꺼낸 이미지 원본이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`, `ImportedAssetStore::hasReferencedOutputs`). */
+        /** @brief 머티리얼이 읽는 이 모델의 꺼낸 이미지 원본과 그 서술이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`). */
         [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
-        /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더 파일 · 그것이 가리키는 공유 파일 가운데 있는 것)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
+        /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
     };
 } // namespace sw::editor

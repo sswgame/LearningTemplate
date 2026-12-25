@@ -41,10 +41,22 @@ namespace sw
         Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다. 곁 `.meta` 가 없는 임포트 산출물도 이 자리다(정체성은 원본 `.meta` 의 표 줄)
     };
 
+    /** @brief 원본 줄기 곁이 아니라 제 형식 폴더에 두는 산출물 종류 하나입니다(모델의 `.material` → `materials/`, `AssetImportedFolder::_listFormatFolder`). */
+    REFLECT()
+    struct SW_API AssetFormatFolder
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _suffix; ///< 산출물 접미사(`.material`)
+        PROPERTY( Required )
+        string _folder; ///< 형식 폴더 이름이자 산출물 이름의 첫 마디(`materials` — `/materials/x.material`)
+    };
+
     /**
      * @brief 임포트 원본 종류 하나입니다 — 원본 폴더 이름 · 원본 확장자 · 그 원본에서 나오는 산출물 접미사.
      * @details 산출물은 원본에서 만들어 원본의 콘텐츠 상대 경로를 그대로 따른 `Content/` 자리에 두고 커밋한다
-     *          (`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`). 한 접미사(모델의 `.material`)는 그 형식 폴더의 같은 상대 경로에 둔다(`common/materials/x/…`, `_formatFolder`).
+     *          (`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`). 모델의 머티리얼 · 클립 · 리그는 그 형식 폴더의 같은 상대 경로에 둔다(`common/materials/x/…`, `_listFormatFolder`).
      *          원본이 곧 런타임 에셋인 줄(음성)만 원본을 콘텐츠 트리에 두고 팩에 담는다(`_bPackedSource`). 언리얼은 원본 아트를 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다.
      */
     REFLECT()
@@ -64,15 +76,13 @@ namespace sw
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
 
         PROPERTY()
-        string _formatFolderSuffix{}; ///< 이 접미사의 산출물은 원본 줄기 곁이 아니라 형식 폴더 `_formatFolder` 에 둔다(`.material`). 빈 글이면 모두 줄기 곁이다
-        PROPERTY()
-        string _formatFolder{}; ///< 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`materials` — `/materials/x.material`)
+        vector<AssetFormatFolder> _listFormatFolder; ///< 제 형식 폴더에 두는 산출물 종류. 목록 밖의 산출물은 원본 줄기 곁이다
 
         /**
-         * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`)입니다. 나누지 않는 줄이거나 `_folder` 아래가 아니면 빈 글입니다.
+         * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 @p formatFolder 쪽 자리(`common/materials/a/b`)입니다. `_folder` 아래가 아니면 빈 글입니다.
          * @details 형식 폴더 안에 다른 형식 폴더를 두지 않는 규칙(FolderLayout 5)의 계산은 이 형식의 세 함수뿐이다(파이썬 `asset_guid.ImportedFolder`).
          */
-        [[nodiscard]] string makeFormatFolderID( string_view sideFolderID ) const;
+        [[nodiscard]] string makeFormatFolderID( string_view sideFolderID, string_view formatFolder ) const;
         /** @brief 줄기 꼴 산출물 id(`common/models/a/materials/x.material`)를 놓는 자리(`common/materials/a/x.material`)로 바꿉니다. 형식 폴더로 나누지 않는 산출물은 그대로다. */
         [[nodiscard]] string placeOutput( string_view sideID ) const;
         /**
@@ -100,20 +110,10 @@ namespace sw
         [[nodiscard]] const string* findSourceExtension( ContentRootKind sourceRoot, string_view body ) const;
 
     private:
+        /** @brief 이름 @p outputName 의 산출물을 두는 형식 폴더입니다. 원본 줄기 곁에 두는 종류면 빈 글입니다. */
+        [[nodiscard]] string_view findFormatFolder( string_view outputName ) const;
         /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */
         [[nodiscard]] static bool isUnderFolder( string_view path, string_view folder );
-    };
-
-    /** @brief 여러 원본이 나눠 쓰는 산출물의 종류 하나입니다 — 형식 폴더와 접미사(`AssetIdentityRules::isSharedOutput`). */
-    REFLECT()
-    struct SW_API AssetSharedOutput
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _folder; ///< 도메인의 형식 폴더 이름(`animation`)
-        PROPERTY( Required )
-        string _suffix; ///< 그 폴더의 산출물 접미사(`.animclip`)
     };
 
     /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */
@@ -131,7 +131,6 @@ namespace sw
      *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
      *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다.
      *            `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
-     *          - `_listSharedOutput`: 여러 원본이 나눠 쓰는 산출물의 종류. 이름이 내용 지문이라 원본이 없고 경로로 가리킨다(`isSharedOutput`).
      *          - `_listImportedFolder`: 임포트 원본 종류(원본 폴더 · 원본 확장자 · 산출물 접미사). `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
      *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
      *          산출물은 자기 정체성(곁 `.meta`)이 없고 디스크의 원본이 그 자리를 내는 파일이다(`isImportOutput`). 폴더 이름은 보지 않는다.
@@ -146,8 +145,6 @@ namespace sw
 
         PROPERTY( Required )
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
-        PROPERTY( Required )
-        vector<AssetSharedOutput> _listSharedOutput; ///< 내용 지문 이름의 공유 산출물이 놓이는 형식 폴더와 접미사(`isSharedOutput`)
         PROPERTY( Required )
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 원본 종류 — 원본에서 나오는 산출물의 자리 · 접미사를 정한다
 
@@ -187,16 +184,8 @@ namespace sw
 
         /** @brief 프로젝트 루트의 규칙 파일을 읽습니다. 없거나 칸이 빠지면 오류를 남기고 false 입니다(기본 규칙으로 대신하지 않는다). */
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
-        /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴과 공유 산출물(`isSharedOutput`)이 먼저입니다. 대소문자는 가리지 않습니다. */
+        /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
         AssetIdentityKind classify( string_view assetID ) const;
-        /** @brief 공유 산출물 이름 끝의 내용 지문 길이(소문자 16 진수)입니다. */
-        static constexpr size_t kSharedOutputKeyLength = 16;
-        /**
-         * @brief 에셋 id @p assetID 가 여러 원본이 나눠 쓰는 임포트 산출물이면 true 입니다 — `_listSharedOutput` 의 형식 폴더 바로 아래에 있고 이름이 `<지문>` 이나 `<이름>_<지문>` 이다(원본 도메인 `raw/` 제외).
-         * @details 손 에셋과 같은 폴더에 있어 이름의 지문으로만 가른다. 임포터가 쓰고 지우는 파일이라 손 에셋은 이 꼴의 이름을 쓰지 않는다 — 곁 `.meta` 가 있으면 짝 없는 서술 결함이다(린트 `assets`).
-         *          파이썬 거울은 `asset_guid.classify` 가 부르는 `_is_shared_output` 이다.
-         */
-        [[nodiscard]] bool isSharedOutput( string_view assetID ) const;
         /**
          * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 자기 정체성을 들면 true 입니다 — 곁 `.meta` 가 있을 때(`.meta` 자신도).
          * @details 건너뛰는 파일은 정체성이 없다(false). 임포터는 정체성을 든 파일을 제 산출물로 보지 않아 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인).
@@ -204,7 +193,7 @@ namespace sw
         [[nodiscard]] bool hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const;
         /**
          * @brief 에셋 @p assetID 를 가리키는 참조 글입니다 — 정체성 @p guid 가 있으면 GUID 참조(`guid:<32자>`), 없고 정체성이 없는 파일(건너뛰는 패턴)이면 경로 글이다.
-         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다 — 원본 없는 산출물(`isSharedOutput`)은 GUID 줄이 없고 산출물끼리 경로로 가리킨다.
+         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다.
          *          에셋을 가리키는 색인(머티리얼 태그 색인)은 이 글을 열쇠로 써서 팩과 같은 키를 쓴다.
          * @return 정체성이 있어야 하는 파일에 없으면 `NotFound` 입니다(경로로 대신하지 않는다 — `py -3 -m Scripts asset-ids --fix`).
          */
@@ -229,8 +218,8 @@ namespace sw
          *          맞출 수 없는 id 면 빈 글입니다. 디스크 자리는 `AssetPaths::joinContentPath` 다.
          */
         [[nodiscard]] static string makeImportDigestID( string_view sourceFolderID, string_view digestFileName );
-        /** @brief 원본 줄기 폴더 @p sideFolderID 의 형식 폴더 쪽 자리입니다(`AssetImportedFolder::makeFormatFolderID` 를 내는 첫 줄). 없으면 빈 글입니다. */
-        [[nodiscard]] string makeFormatFolderID( string_view sideFolderID ) const;
+        /** @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a`)의 형식 폴더 쪽 자리들(`common/animation/a` · `common/materials/a` · `common/rigs/a`)입니다. 형식 폴더로 나누지 않는 자리면 비어 있습니다. */
+        [[nodiscard]] vector<string> makeFormatFolderIDs( string_view sideFolderID ) const;
         /** @brief 원본 id @p sourceID 의 디스크 자리입니다(`AssetPaths::joinContentPath`). 원본 도메인 id 는 그 도메인의 `raw` 폴더, 팩 포함 원본(`common/voice/a.wav`)은 `resource` 폴더 아래다. */
         [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID );
 
@@ -257,7 +246,7 @@ namespace sw
         void matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const;
         /**
          * @brief 원본 @p sourceID 의 산출물 id 를 디스크(@p contentRoot)에서 모아 @p outListOutputID 끝에 더합니다.
-         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래, 형식 폴더(`makeFormatFolderID`) 직속 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
+         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래, 형식 폴더(`makeFormatFolderIDs`) 직속 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
          */
         void collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const;
         /** @brief 산출물 @p outputID 의 원본 가운데 디스크(@p contentRoot 기준)에 있는 첫 원본 id 입니다(`collectImportedSources` 순서). 산출물이 아니거나 원본이 없으면 빈 글입니다. */
@@ -281,7 +270,7 @@ namespace sw
         [[nodiscard]] optional<AssetGUID> readIdentity( const DiskPath& absPath, string_view assetID, TextReader readText = &readDiskText ) const;
         /**
          * @brief 막 생긴 파일 @p absPath(에셋 id @p assetID)에 새 GUID 를 줍니다. 베낀 파일의 옛 서술은 새 것으로 바꾼다(복사본은 새 에셋이다).
-         * @return 읽거나 쓰지 못하거나 이름이 공유 산출물 꼴(`isSharedOutput`)이면 오류를 남기고 false 입니다. 정체성이 없는 파일(건너뛰는 파일 · `.meta` 자신)은 할 일이 없어 true 입니다.
+         * @return 읽거나 쓰지 못하면 오류를 남기고 false 입니다. 정체성이 없는 파일(건너뛰는 파일 · `.meta` 자신)은 할 일이 없어 true 입니다.
          */
         [[nodiscard]] bool assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const;
         /**

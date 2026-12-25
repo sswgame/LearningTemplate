@@ -174,13 +174,18 @@ class MoveAssetOutputTest(unittest.TestCase):
     def test_outputs_named_after_the_source_take_the_new_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/bigrock.prefab.xml", "11111111111111111111111111111111"), ("/bigrocks.prefab.xml", "22222222222222222222222222222222")))
+            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(
+                ("/animation/run.animclip", "33333333333333333333333333333333"), ("/bigrock.prefab.xml", "11111111111111111111111111111111"),
+                ("/bigrocks.prefab.xml", "22222222222222222222222222222222"), ("/rigs/bigrock.skeleton.xml", "44444444444444444444444444444444")))
             _write_files(root, {"Content/game/hub/raw/models/bigrock.glb": "", "Content/game/hub/raw/models/bigrock.glb.meta": meta, "Content/game/hub/resource/models/bigrock/bigrock.prefab.xml": "",
-                               "Content/game/hub/resource/models/bigrock/bigrocks.prefab.xml": ""})
+                               "Content/game/hub/resource/models/bigrock/bigrocks.prefab.xml": "",
+                               "Content/game/hub/resource/animation/bigrock/run.animclip": "", "Content/game/hub/resource/rigs/bigrock/bigrock.skeleton.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
             apply_file_moves(root, plan.list_moved())
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/big_rock.prefab.xml").is_file())
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/bigrocks.prefab.xml").is_file())   # 줄기가 이어질 뿐인 이름은 그대로
+            self.assertTrue((root / "Content/game/hub/resource/animation/big_rock/run.animclip").is_file())
+            self.assertTrue((root / "Content/game/hub/resource/rigs/big_rock/big_rock.skeleton.xml").is_file())
             self.assertIn('_name="/big_rock.prefab.xml" _guid="11111111111111111111111111111111"', (root / "Content/game/hub/raw/models/big_rock.glb.meta").read_text(encoding="utf-8"))
             self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.list_rule)
 
