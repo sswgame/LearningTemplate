@@ -44,7 +44,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._listCategory.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
             return;
         }
         drawToolbar();

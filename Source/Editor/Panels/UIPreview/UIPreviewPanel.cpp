@@ -1018,7 +1018,7 @@ namespace sw::editor
         if ( UIPreviewViewModel::isUIRunning() == false ) // UI 시스템은 ViewModel 이 찾는다
         {
             _model.resetWatchValues();
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorUIPreview", "UINotRunning" ) );
+            drawEmptyState( SW_LOCKEY( "EditorUIPreview", "UINotRunning" ) );
             return;
         }
         drawToolbar();
