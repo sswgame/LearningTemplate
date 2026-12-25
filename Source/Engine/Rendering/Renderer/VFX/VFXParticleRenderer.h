@@ -54,12 +54,13 @@ namespace sw
          */
         [[nodiscard]] static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return bRibbon ? ( particleCount >= 2u ? particleCount - 1u : 0u ) : particleCount; }
         /**
-         * @brief CPU 방출기들의 입자를 방출기 차례로 이어 @p pDestination 에 씁니다(GPU 방출기는 건너뛴다). 쓴 입자 수를 돌려줍니다.
-         * @details `prepareFrame` 이 입자 버퍼의 업로드 메모리에 바로 쓴다. 방출기마다의 시작 칸(그리기 기록의 입자 구간)은 이 차례의 앞 방출기 입자 수 합이다.
+         * @brief CPU 방출기마다의 입자를 @p pDestination 의 그 방출기 시작 칸에 씁니다(GPU 방출기는 건너뛴다).
+         * @details `prepareFrame` 이 입자 버퍼의 업로드 메모리에 바로 쓴다. 시작 칸은 그리기 기록의 입자 구간을 정한 쪽이 넘긴다(여기서 다시 세지 않는다).
          *          받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
-         * @param pDestination CPU 방출기 입자 수의 합만큼 쓸 수 있는 자리
+         * @param listBatchBase 방출기마다의 시작 칸(@p listBatch 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
+         * @param pDestination 모든 CPU 방출기의 구간이 드는 만큼 쓸 수 있는 자리
          */
-        static uint32 copyCPUParticles( const vector<GPUParticleBatch>& listBatch, GPUParticle* pDestination );
+        static void copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination );
 
         /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
         static constexpr uint32 kRootFlagAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT;

@@ -61,10 +61,10 @@ SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
 }
 
 /**
- * @brief [VFXParticleRendererTest] CPU 방출기의 입자는 방출기 차례로 빈틈없이 이어 쓰이고 GPU 방출기는 칸을 차지하지 않는다 — 그리기 기록의 입자 구간(앞 CPU 방출기 입자 수의 합)과 같은 차례다
- * @details 업로드 메모리에 바로 쓰는 본문(`RHIStructuredBuffer::fill`)이라 이어 붙인 사본이 따로 없다. 변이: GPU 방출기 자리에 칸을 남기거나 차례가 바뀌면 뒤 방출기가 앞 방출기의 입자를 그린다.
+ * @brief [VFXParticleRendererTest] CPU 방출기의 입자는 넘겨받은 그 방출기의 시작 칸에 쓰이고 GPU 방출기는 쓰지 않는다 — 시작 칸은 그리기 기록을 만든 쪽 하나가 정한다
+ * @details 업로드 메모리에 바로 쓰는 본문(`RHIStructuredBuffer::fill`)이라 이어 붙인 사본이 따로 없다. 변이: 쓰는 쪽이 시작 칸을 다시 누적하면 방출기 차례로 놓여 그리기 기록의 구간과 어긋난다.
  */
-SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedInBatchOrder )
+SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedToTheirBatchBase )
 {
     // 입자마다 위치 x 에 제 번호를 적는다
     const auto makeCPUBatch = []( uint32 firstNumber, uint32 count )
@@ -88,13 +88,17 @@ SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedInBatchOrder )
     constexpr uint32    kParticleCount = 5u;
     vector<GPUParticle> listCopied( kParticleCount + 1u ); // 끝 칸은 넘겨 쓰는지 본다
     listCopied[kParticleCount]._positionSize._x = -1.0f;
-    SW_EXPECT_EQUAL( kParticleCount, VFXParticleRenderer::copyCPUParticles( listBatch, listCopied.data() ) );
-    bool bInOrder = true;
+    // 방출기 차례와 다른 시작 칸: 첫 방출기는 3 부터, 셋째는 0 부터다
+    vector<uint32> listBatchBase;
+    listBatchBase.push_back( 3u );
+    listBatchBase.push_back( constant::invalid_index::kUint32 );
+    listBatchBase.push_back( 0u );
+    VFXParticleRenderer::copyCPUParticles( listBatch, listBatchBase, listCopied.data() );
+    const uint32 arrExpected[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };
     for ( uint32 index = 0; index < kParticleCount; ++index )
     {
-        bInOrder = bInOrder && static_cast<uint32>( listCopied[index]._positionSize._x ) == index;
+        SW_EXPECT_EQUAL( arrExpected[index], static_cast<uint32>( listCopied[index]._positionSize._x ) );
     }
-    SW_EXPECT_TRUE( bInOrder );
     SW_EXPECT_TRUE( listCopied[kParticleCount]._positionSize._x < 0.0f );
 }
 

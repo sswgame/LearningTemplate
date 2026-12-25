@@ -111,4 +111,25 @@ SW_TEST_CASE( ShaderParameterBinderTest, PassThatRewroteAViewConstantIsReported 
     fixture._ring.release( &fixture._device );
 }
 
+/**
+ * @brief [ShaderParameterBinderTest] bindless 번호 칸이 있는 배치는 값 번호가 같아도 바이트를 다시 만들어 견준다 — 번호 칸의 바이트는 패스의 레지스트리에 달렸다
+ * @details 바이트 차이는 뷰 칸이 아닌 값으로 낸다. 변이: `_bHasIndexField` 를 보지 않고 값 번호만으로 넘기면 오류가 나지 않아 `SW_EXPECT_LOG` 가 진다.
+ */
+SW_TEST_CASE( ShaderParameterBinderTest, LayoutWithIndexFieldIsRefilledEvenAtTheSameVersion )
+{
+    SW_EXPECT_LOG( "ShaderParameterBinder.SharedConstantBufferRewritten" );
+    SharedConstantBufferFixture fixture;
+    SW_REQUIRE_TRUE( fixture.begin() );
+    fixture._viewPlan._bHasIndexField = true;
+
+    EngineConstantValues first = fixture._seed;
+    first.setUint( fixture._passValueName, 1u );
+    const RHIBufferSRVIndex uploaded = fixture.resolve( first, "First" );
+
+    EngineConstantValues second = fixture._seed;
+    second.setUint( fixture._passValueName, 2u );
+    SW_EXPECT_TRUE( fixture.resolve( second, "Second" ) == uploaded );
+    fixture._ring.release( &fixture._device );
+}
+
 SW_TEST_FILE_END()

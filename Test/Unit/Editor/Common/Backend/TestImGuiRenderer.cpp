@@ -39,7 +39,7 @@ namespace
 
 /**
  * @brief [ImGuiRendererTest] 목록마다 정점(uint 다섯) 뒤에 인덱스가 uint 하나에 둘씩 이어지고, 홀수 인덱스의 남는 반 칸은 0 이며, 다음 목록은 바로 그 뒤 칸에서 시작한다
- * @details `prepareFrame` 이 목록의 시작 칸(정점 칸 · 인덱스 반 칸)을 이 차례로 정해 셰이더에 넘긴다. 변이: 인덱스를 정점 앞에 쓰거나 목록 사이에 칸을 남기면 UI 가 엉뚱한 정점으로 그려진다.
+ * @details `prepareFrame` 도 같은 순회(`forEachDrawList`)로 목록의 시작 칸(정점 칸 · 인덱스 반 칸)을 정해 셰이더에 넘긴다. 변이: 인덱스를 정점 앞에 쓰거나 목록 사이에 칸을 남기면 UI 가 엉뚱한 정점으로 그려진다.
  */
 SW_TEST_CASE( ImGuiRendererTest, DrawListsArePackedAsVerticesThenIndexPairs )
 {
