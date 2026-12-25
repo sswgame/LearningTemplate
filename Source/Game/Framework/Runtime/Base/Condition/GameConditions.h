@@ -22,9 +22,7 @@ namespace sw
 {
     class GameFlags;
     class GameObject;
-    class GameObjectManager;
     class TagContainer;
-    struct ActionContext;
 
     /** @brief 조건이 읽는 월드 플래그입니다. */
     struct GameFlagsContextKey
@@ -183,10 +181,5 @@ namespace sw
     {
         /** @brief 확률 조건의 씨앗을 만듭니다. 같은 두 값이면 같은 씨앗입니다. 스케줄은 (날, 키), 행동 트리 · 대화는 (진행 번호, 노드)를 넘깁니다. */
         [[nodiscard]] static uint32 makeSeed( int32 first, int32 second );
-        /**
-         * @brief 서버만 하는 동작(저장 · 연출 · 대화 · 날씨 · 퀘스트)이 바꿀 월드입니다. 대상 칸이 비었거나 이 월드가 클라이언트면 nullptr 이고, 동작은 실패를 돌려준다.
-         * @details 판정 자리는 동작이 스스로 본다(언리얼 GameplayAbility `NetExecutionPolicy` ServerOnly 자리). 월드는 대상 칸(들어온 활성자)으로 안다.
-         */
-        [[nodiscard]] static GameObjectManager* findServerWorld( const ActionContext& context );
     };
 } // namespace sw

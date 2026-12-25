@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
@@ -37,7 +38,7 @@ namespace sw
          */
         ActionResult runQuestStart( ActionContext& context, const QuestStartActionParams& params )
         {
-            const GameObjectManager* const pManager = GameConditions::findServerWorld( context );
+            const GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
             const GameObject* const pTarget = context._world.find<ActionTargetContextKey>(); // 월드를 찾았으니 대상이 있다

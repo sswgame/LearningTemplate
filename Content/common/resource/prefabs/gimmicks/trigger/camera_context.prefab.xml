@@ -16,7 +16,6 @@
 			                        _bTrigger="true" />
 			<CameraContextVolumeComponent _localID="9203417765120938417" _componentName="CameraContextVolumeComponent"
 			                              _bActive="true"
-			                              _activatorTag="Player"
 			                              _context="Indoor" />
 		</_listComponent>
 	</GameObject>

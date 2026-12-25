@@ -11,6 +11,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct ActionContext;
 
     /**
      * @brief 결과를 어느 월드가 정하는지입니다. 넷 링크가 없는 월드(혼자 하는 게임)는 어느 쪽이든 정한다.
@@ -37,5 +38,10 @@ namespace sw
     {
         /** @brief 월드 @p manager 가 @p authority 의 일을 정하면 true 입니다. Server 는 넷 링크가 클라이언트인 월드에서 거짓이고, Local 과 넷 링크가 없는 월드(혼자 하는 게임)는 늘 참이다. */
         [[nodiscard]] static bool hasAuthority( GameplayAuthority authority, const GameObjectManager& manager );
+        /**
+         * @brief 서버만 하는 동작(저장 · 연출 · 대화 · 날씨 · 퀘스트)이 바꿀 월드입니다. 대상 칸이 비었거나 이 월드가 클라이언트면 nullptr 이고, 동작은 실패를 돌려준다.
+         * @details 판정 자리는 동작이 스스로 본다(언리얼 GameplayAbility `NetExecutionPolicy` ServerOnly 자리). 월드는 대상 칸(`ActionTargetContextKey`, 들어온 활성자)으로 안다.
+         */
+        [[nodiscard]] static GameObjectManager* findServerWorld( const ActionContext& context );
     };
 } // namespace sw

@@ -7,7 +7,7 @@
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -33,7 +33,7 @@ namespace sw
         /** @brief 판 상태(`GameStateComponent`)의 날씨를 정합니다. 서버(와 혼자 하는 게임)만 한다. 연 판이 없거나 카탈로그에 없는 날씨면 오류를 남기고 실패다. */
         ActionResult runWeatherForce( ActionContext& context, const WeatherForceActionParams& params )
         {
-            const GameObjectManager* const pManager = GameConditions::findServerWorld( context );
+            const GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
             GameStateComponent* const pState = GameStateComponent::findOpen( pManager );

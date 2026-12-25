@@ -9,10 +9,8 @@
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/World/Object/Component/TagContainer.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 namespace sw
 {
@@ -110,14 +108,6 @@ namespace sw
     uint32 GameConditions::makeSeed( int32 first, int32 second )
     {
         return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
-    }
-
-    GameObjectManager* GameConditions::findServerWorld( const ActionContext& context )
-    {
-        const GameObject* const  pTarget  = context._world.find<ActionTargetContextKey>();
-        GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getMutableManager() : nullptr;
-        const bool               bServer  = pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
-        return bServer ? pManager : nullptr;
     }
 
     SW_CONDITION( flag, ConditionFlagParams, &GameConditionsInternal::readFlag );

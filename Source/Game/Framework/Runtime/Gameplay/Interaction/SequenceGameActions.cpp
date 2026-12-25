@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -33,7 +33,7 @@ namespace sw
          */
         ActionResult runSequencePlay( ActionContext& context, const SequencePlayActionParams& params )
         {
-            GameObjectManager* const pManager = GameConditions::findServerWorld( context );
+            GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
             const GameObject* const        pDirector = pManager->findGameObjectByName( params._director );

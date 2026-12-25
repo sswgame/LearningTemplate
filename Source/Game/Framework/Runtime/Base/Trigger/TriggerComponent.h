@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -68,7 +69,8 @@ namespace sw
      *          그런 게임은 스크립트로 거리를 재는데(기억에 의존한 비교), 볼륨마다 되풀이되어 바탕에 둔다. `_radius` 가 0 이면 거리는 재지 않는다.
      *          거리는 틱(워커)에서 읽고, 일은 틱 뒤 게임 스레드에서 한다 — UI · 저장은 틱 안에서 부르지 않는다. 안에 있는 동안 다시 하지 않는다(들어오는 순간만).
      *          거리 판정도 트리거 계약(docs/agents/Gameplay.md "트리거 · 물리")을 따른다: 안에서 생겨난 활성자는 첫 틱에 들어오고, 사라지거나 꺼진 활성자 · 꺼진 볼륨은
-     *          안의 활성자를 내보낸다(다시 켜면 안에 있는 활성자가 들어오는 순간이 된다). 거리로 재는 활성자의 몸 겹침은 받지 않는다 — 한 활성자는 한 길로만 들어온다.
+     *          안의 활성자를 내보낸다(다시 켜면 안에 있는 활성자가 들어오는 순간이 된다). 오브젝트가 아니라 이 컴포넌트만 끄고 켤 때도 같다 — 콜라이더는 그대로 겹쳐 있어 물리가 사건을 다시 내지 않으므로
+     *          지금 겹친 몸을 추적기에서 읽어 스스로 내보내고 다시 들인다(`deliverOverlaps`). 거리로 재는 활성자의 몸 겹침은 받지 않는다 — 한 활성자는 한 길로만 들어온다.
      *          발동 수(`_fireCount`)는 상태 칸이고 이 계층에 `SaveGame` 칸이 없어 세이브가 모든 칸을 싣는다 — 한 번만 하는 볼륨은 불러온 뒤에도 다시 하지 않는다.
      *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 판 상태(`GameStateComponent`, 이 층에서는 `IGameFlagsOwner` 로 찾는다)의 플래그다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
      *          나누며(마을 입구 둘에 도착 컷씬 하나), 대화 · 퀘스트 조건식이 같은 이름으로 읽는다. 언리얼 `USaveGame` 의 진행 bool, 유니티 저장 데이터의 "봤음" 칸 자리다.
@@ -119,6 +121,11 @@ namespace sw
          * @details 바탕은 제 일이 없어 true 다. 동작만 있는 볼륨은 진입 동작이 하나라도 해냈을 때 발동이다.
          */
         [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator );
+        /**
+         * @brief 몸(상대 트리거 · 거리로 재는 활성자가 아닌 것)이 겹쳤습니다. 나타남(`_bIgnoreSpawnInside`)으로 진입에서 빠지는 몸도 온다 — 안에 무엇이 있는지 세는 파생이 `onBodyExited` 와 짝으로 덮습니다.
+         * @details 진입으로 치는 몸은 이어서 `onBodyEntered` 가 온다. 바탕은 아무것도 하지 않는다.
+         */
+        virtual void onBodyOverlapped( const GameObject& /*other*/ ) {}
         /** @brief 겹침 진입이 걸러진 뒤 불립니다. 바탕은 `activate` 다 — 진입과 발동 시점이 다른 파생(링크 경계를 넘을 때 옮기는 텔레포터)만 덮습니다. */
         virtual void onBodyEntered( const GameObject& other ) { (void)activate( &other ); }
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
@@ -146,6 +153,8 @@ namespace sw
         /** @brief @p object 가 거리로 재는 활성자인지 · 그래서 지금 안에 있는지입니다(거리로 재는 활성자는 이탈 사건이 없다). */
         bool isMeasuredByDistance( GameObjectHandle object ) const { return _radius > 0.0f && _activator == object; }
         bool isInsideByDistance( GameObjectHandle object ) const { return isMeasuredByDistance( object ) && _bActivatorInside; }
+        /** @brief 거리로 재는 활성자가 지금 안에 있으면 그 활성자입니다. 겹친 몸과 달리 진입 · 이탈 사건이 없어 볼 때마다 묻는다. 태그는 거르지 않는다. */
+        [[nodiscard]] optional<GameObjectHandle> findMeasuredOccupant() const;
         /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
@@ -157,6 +166,8 @@ namespace sw
         void handleOverlapBegin( const OverlapInfo& overlap );
         /** @brief 겹침 이탈을 몸의 이탈(`onBodyExited`)로 넘깁니다(상대 트리거 · 사라진 상대는 거른다). */
         void handleOverlapEnd( const OverlapInfo& overlap );
+        /** @brief 지금 겹친 몸마다 진입(@p bBegin)이나 이탈을 냅니다. 이 컴포넌트만 켜거나 끌 때 부른다(틱 밖). */
+        void deliverOverlaps( GameObjectManager& manager, bool bBegin );
         /** @brief 반지름이 있을 때만 거리 판정 서브틱을, 재발동 대기가 있을 때만 대기 서브틱을 둡니다(시작 · 칸이 바뀔 때). 둘 다 없는 볼륨은 겹침만 받으므로 틱이 없다. */
         void refreshSubTicks();
         /** @brief `_onEnter` 를 `_listEnterCall` 로 읽습니다. 틀리면 목록을 비우고 `_bEnterActionsBroken` 을 세운다. */
@@ -198,6 +209,8 @@ namespace sw
         GameplayAuthority _authority; ///< 판정 자리(파생이 정한다)
         PROPERTY( Transient )
         uint8 _bActivatorInside : 1; ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
+        PROPERTY( Transient )
+        uint8 _bWasActiveSelf : 1; ///< 마지막으로 본 컴포넌트 활성. 값이 그대로인 알림(상태를 다시 읽음)에 겹침을 다시 내지 않게 한다
         PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
         uint8 _bOnce : 1;
         // 트리거 계약은 "안에서 생성 = 진입" 이다(언리얼 `UpdateOverlaps` 가 등록 때 시작을 낸다). 그 진입을 받지 않으려는 볼륨(도착 컷씬을 부활 자리에서 다시 틀지 않기)이 켠다.

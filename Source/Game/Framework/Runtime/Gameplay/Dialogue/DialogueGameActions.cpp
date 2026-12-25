@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -33,7 +34,7 @@ namespace sw
         /** @brief 이름이 가리킨 오브젝트의 대화를 대상(들어온 활성자)을 듣는 쪽으로 엽니다. 이미 말하는 중이면 끊지 않고 실패다. 서버(와 혼자 하는 게임)만 한다. */
         ActionResult runDialogueStart( ActionContext& context, const DialogueStartActionParams& params )
         {
-            GameObjectManager* const pManager = GameConditions::findServerWorld( context );
+            GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
             const GameObject* const        pSpeaker = pManager->findGameObjectByName( params._speaker );
@@ -43,11 +44,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "DialogueActions.NoRunner", "dialogue.start: 오브젝트 '%#' 이 없거나 대화 러너가 없습니다", params._speaker.c_str() );
                 return ActionResult::Failed;
             }
-            const DialogueRunnerState state = pRunner->getState();
-            if ( state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice )
-                return ActionResult::Failed;
-            pRunner->setListener( context._world.find<ActionTargetContextKey>()->getHandle() ); // 월드를 찾았으니 대상이 있다
-            return pRunner->startDialogue( params._node ) ? ActionResult::Succeeded : ActionResult::Failed;
+            const GameObjectHandle listener = context._world.find<ActionTargetContextKey>()->getHandle(); // 월드를 찾았으니 대상이 있다
+            return pRunner->startDialogueWith( listener, params._node ) ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace
 

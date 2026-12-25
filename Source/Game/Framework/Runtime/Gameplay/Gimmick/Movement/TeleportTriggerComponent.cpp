@@ -154,12 +154,14 @@ namespace sw
 
     void TeleportTriggerComponent::onPropertyChanged( PropertyName propertyName )
     {
+        // 바탕이 다시 켜질 때 겹친 몸을 들이므로 옛 기록을 먼저 비운다.
+        if ( propertyName == getActivePropertyName() )
+        {
+            _listArrival.clear();
+            _listPendingArrival.clear();
+            _listApproach.clear();
+        }
         TriggerComponent::onPropertyChanged( propertyName );
-        if ( propertyName != getActivePropertyName() )
-            return;
-        _listArrival.clear();
-        _listPendingArrival.clear();
-        _listApproach.clear();
     }
 
     void TeleportTriggerComponent::onBodyEntered( const GameObject& other )

@@ -5,9 +5,9 @@
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -34,7 +34,7 @@ namespace sw
          */
         ActionResult runAutosave( ActionContext& context, const AutosaveActionParams& params )
         {
-            if ( GameConditions::findServerWorld( context ) == nullptr )
+            if ( GameplayAuthorityInfo::findServerWorld( context ) == nullptr )
                 return ActionResult::Failed;
             AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>();
             if ( pAutosave == nullptr )

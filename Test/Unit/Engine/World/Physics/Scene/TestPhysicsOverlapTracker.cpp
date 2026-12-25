@@ -140,6 +140,29 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, TriggerAndBodyAreCountedApart )
     SW_EXPECT_EQUAL( 2u, tracker.getBodyPairCount( Internal::kHero, Internal::kTrigger ) );
 }
 
+/** @brief [PhysicsOverlapTrackerTest] 지금 겹친 몸만 작은 id 부터 모은다 — 상대의 감지 범위와 나간 몸은 빠지고, 몸이 여럿이어도 한 번이다 */
+SW_TEST_CASE( PhysicsOverlapTrackerTest, CollectsTheBodiesInside )
+{
+    using Internal = TestPhysicsOverlapTrackerInternal;
+    PhysicsOverlapTracker tracker;
+    tracker.record( Internal::makeEvent( Internal::kCrate, 3, 100, PhysicsContactPhase::Begin ) );
+    tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
+    tracker.record( Internal::makeEvent( Internal::kHero, 2, 100, PhysicsContactPhase::Begin ) );
+    tracker.record( Internal::makeEvent( 40, 5, 100, PhysicsContactPhase::Begin, true ) ); // 감지 범위만 겹쳤다
+
+    vector<uint64> listOther{ 99 };
+    tracker.collectOverlappingBodies( Internal::kTrigger, listOther );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listOther.size() ) );
+    SW_EXPECT_EQUAL( Internal::kHero, listOther[0] );
+    SW_EXPECT_EQUAL( Internal::kCrate, listOther[1] );
+
+    tracker.record( Internal::makeEvent( Internal::kCrate, 3, 100, PhysicsContactPhase::End ) );
+    tracker.collectOverlappingBodies( Internal::kTrigger, listOther );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listOther.size() ) );
+    tracker.collectOverlappingBodies( Internal::kHero, listOther ); // 상대가 트리거뿐인 쪽에서는 몸이 없다
+    SW_EXPECT_TRUE( listOther.empty() );
+}
+
 /** @brief [PhysicsOverlapTrackerTest] 유지는 안에 있는 오브젝트 쌍마다 프레임 한 번(진입 프레임 포함, 몸이 여럿이어도 한 번), 듣는 쪽이 없으면 만들지 않는다. 모르는 쌍의 끝 · 유지 알림은 무시한다 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, StayOncePerPairPerFrame )
 {
