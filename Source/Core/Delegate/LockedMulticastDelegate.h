@@ -1,15 +1,15 @@
 /**
  * @file LockedMulticastDelegate.h
- * @brief 여러 스레드가 등록 · 해제 · 방송하는 멀티캐스트입니다(로그 리스너 · 언어 바뀜 알림). 단일 스레드 `MulticastDelegate` 를 잠금 · 불변 사본 · 사본별 진행 수로 감쌉니다.
- * @details - 방송은 잠금 안에서 불변 사본(`Snapshot`)의 참조만 잡고 잠금 밖에서 부릅니다. 리스너가 다시 등록 · 해제 · 방송해도
- *            잠금을 쥔 채 남의 코드로 들어가지 않습니다. 사본은 목록이 바뀔 때만 새로 짓습니다(방송마다 복사하지 않는다).
- *          - 사본마다 그 사본으로 리스너를 부르는 중인 방송 수를 둡니다. 목록이 바뀌어 물러난 사본 가운데 아직 방송이 도는 것은 물러난 목록에 남고,
- *            해제는 물러난 사본 모두의 방송이 끝날 때까지 기다린 뒤 돌아옵니다. 해제가 몇 번 겹쳐도 앞선 방송을 빠뜨리지 않으므로, 해제가 돌아온 뒤
- *            다른 스레드가 사라진 리스너를 부르지 않습니다(편집기 콘솔 패널 파괴 · 모듈 언로드 뒤). 방송 중인 스레드가 해제하면 자기를 기다리게 되므로
- *            기다리지 않습니다. 그 밖에는 끝날 때까지 기다리고(포기하면 사라진 리스너를 앞선 방송이 부른다), 리스너가 멈춰 오래 걸리면
- *            `kRetireWaitReportMs` 마다 경고합니다.
- *          - 소멸은 다른 스레드에서 진행 중인 해제(그 안의 방송 대기 포함)가 끝난 뒤 멤버를 지웁니다(`SubscriptionSource::closeSubscriptions`).
- *          - 한 스레드 안의 알림은 `MulticastDelegate` 를 씁니다. 이것은 그 위에 스레드 안전만 더한 같은 가족입니다(언리얼 `TTSMulticastDelegate` 와 같은 자리).
+ * @brief 여러 스레드가 등록 · 해제 · 방송하는 멀티캐스트입니다(로그 리스너 · 언어 바뀜 알림). 등록 목록을 잠금 · 불변 사본 · 리스너별 호출 수로 지킵니다.
+ * @details - 방송은 잠금 안에서 불변 사본의 참조만 잡고 잠금 밖에서 부릅니다. 리스너가 다시 등록 · 해제 · 방송해도 잠금을 쥔 채 남의 코드로 들어가지 않습니다.
+ *            사본은 목록이 바뀐 뒤 첫 방송이 한 번 짓습니다(걸기 · 풀기마다 짓지 않아 N 번 걸어도 복사는 방송 때 한 번이다).
+ *          - 리스너마다 풀림 표시와 지금 그 리스너를 부르는 중인 방송 수를 둡니다. 방송은 수를 올린 뒤 표시를 보고, 해제는 표시를 세운 뒤 수를 봅니다.
+ *            그래서 해제가 돌아온 뒤에는 어느 스레드도 그 리스너를 부르지 않습니다 — 사본에 남아 있어도 건너뛰고, 부르는 중이면 해제가 끝날 때까지 기다립니다
+ *            (편집기 콘솔 패널 파괴 · 모듈 언로드 뒤). 기다리는 대상이 그 리스너 하나라, 두 스레드가 서로의 방송 안에서 상대 출처의 다른 구독을 풀어도 멈추지 않습니다
+ *            (방송 전체를 기다리던 때는 서로를 끝없이 기다렸다). 서로 지금 실행 중인 리스너를 푸는 것만은 풀 수 없는 기다림이라 `kReleaseWaitReportMs` 마다 경고합니다.
+ *          - 이 출처를 방송 중인 스레드가 해제하면 자기가 부르는 중일 수 있어 기다리지 않습니다. 그때 리스너(붙잡은 값)는 마지막 사본이 놓일 때 지워집니다.
+ *          - 소멸은 다른 스레드에서 진행 중인 해제(그 안의 기다림 포함)가 끝난 뒤 멤버를 지웁니다(`SubscriptionSource::closeSubscriptions`).
+ *          - 한 스레드 안의 알림은 `MulticastDelegate` 를 씁니다. 이것은 스레드 안전을 더한 같은 가족입니다(언리얼 `TTSMulticastDelegate` 와 같은 자리).
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -40,43 +40,43 @@ namespace sw
     template <typename R, typename... Args>
     class LockedMulticastDelegateImpl<R( Args... )> : public SubscriptionSource
     {
-        using multicast_type = MulticastDelegate<R( Args... )>;
+    public:
+        using delegate_type = Delegate<R( Args... )>;
 
-        /** @brief 바깥 구독 번호와 안쪽 멀티캐스트 항목의 구독 한 쌍입니다. 안쪽 구독을 지우면 항목이 빠진다. */
-        struct Entry
+    private:
+        /**
+         * @brief 등록 하나입니다. 목록과 방송 사본이 함께 들어, 풀림 표시와 호출 수가 사본마다 갈리지 않습니다.
+         * @details `_delegate` 는 부르는 방송이 없고 다시 생기지도 않을 때만 지운다(기다린 해제, 또는 마지막 참조가 놓일 때).
+         */
+        struct Listener
         {
-            uint64       _id{};
-            Subscription _inner;
-        };
+            uint64         _id;        ///< 구독 번호. 목록에 넣기 전에 출처 잠금 안에서 정한다
+            delegate_type  _delegate;  ///< 부를 델리게이트
+            atomic<uint32> _callCount; ///< 지금 이 리스너를 부르는 중인 방송 수. 풀림 표시를 보기 전에 올린다
+            atomic<bool>   _bReleased; ///< 풀렸다. 사본에 남아 있어도 방송이 부르지 않는다
 
-        /** @brief 방송이 잡는 불변 사본과, 그 사본으로 리스너를 부르는 중인 방송 수입니다. 수는 사본이 현재 사본일 때 잠금 안에서만 오른다. */
-        struct Snapshot
-        {
-            const multicast_type _delegate;
-            atomic<uint32>       _inFlight;
-
-            explicit Snapshot( const multicast_type& source )
-                : _delegate{ source }
-                , _inFlight{ 0 }
+            explicit Listener( delegate_type&& newDelegate )
+                : _id{ 0 }
+                , _delegate{ std::move( newDelegate ) }
+                , _callCount{ 0 }
+                , _bReleased{ false }
             {
             }
         };
 
-    public:
-        using delegate_type = Delegate<R( Args... )>;
+        using ListenerList = vector<shared_ptr<Listener>>;
 
-        /** @brief 해제가 방송을 기다리는 한 번의 잠듦(ms)과 알림 주기입니다. 기다림은 끝날 때까지 하고, 오래 걸리면 멈춘 리스너일 수 있다고 주기마다 알린다. */
-        static constexpr uint32 kRetireWaitStepMs   = 10;
-        static constexpr uint32 kRetireWaitReportMs = 10000; ///< 기다림이 이만큼 이어지면 알린다(포기하지 않는다)
+    public:
+        /** @brief 해제가 실행 중인 리스너를 기다리는 한 번의 잠듦(ms)과 알림 주기입니다. 기다림은 끝날 때까지 하고, 오래 걸리면 멈춘 리스너일 수 있다고 주기마다 알린다. */
+        static constexpr uint32 kReleaseWaitStepMs   = 10;
+        static constexpr uint32 kReleaseWaitReportMs = 10000; ///< 기다림이 이만큼 이어지면 알린다(포기하지 않는다)
 
         LockedMulticastDelegateImpl()
             : SubscriptionSource{}
             , _mutex{}
-            , _inner{}
-            , _listEntry{}
+            , _listListener{}
             , _idAllocator{}
             , _pSnapshot{}
-            , _listRetired{}
             , _bBound{ SW_FALSE }
         {
         }
@@ -86,7 +86,7 @@ namespace sw
         LockedMulticastDelegateImpl& operator=( LockedMulticastDelegateImpl&& )      = delete;
 
     protected:
-        /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 다른 스레드에서 진행 중인 해제(그 안의 방송 대기 포함)가 끝난 뒤 멤버가 사라진다. */
+        /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 다른 스레드에서 진행 중인 해제(그 안의 기다림 포함)가 끝난 뒤 멤버가 사라진다. */
         ~LockedMulticastDelegateImpl() override = default;
 
     public:
@@ -95,124 +95,111 @@ namespace sw
         {
             if ( newDelegate.isBound() == false )
                 return {};
-            ScopedLock<mutex> lock{ _mutex };
-            const uint64      id = _idAllocator.allocate();
-            _listEntry.push_back( Entry{ id, _inner.add( std::move( newDelegate ) ) } );
-            rebuildSnapshot();
+            shared_ptr<Listener> pListener = sw::make_shared<Listener>( std::move( newDelegate ) ); // 할당은 잠금 밖에서
+            ScopedLock<mutex>    lock{ _mutex };
+            const uint64         id = _idAllocator.allocate();
+            pListener->_id          = id;
+            _listListener.push_back( std::move( pListener ) );
+            _pSnapshot.reset();
+            _bBound.store( true, std::memory_order_release );
             return issueSubscription( id );
         }
 
         /** @brief 하나라도 등록돼 있으면 true 입니다. 잠금 없이 읽습니다(방송 전에 비싼 인자를 만들지 정할 때 쓴다). */
         bool isBound() const { return _bBound.load( std::memory_order_acquire ); }
 
-        /** @brief 등록된 델리게이트를 모두 부릅니다(잠금 밖에서, 등록 순서). 어느 스레드에서나 부를 수 있습니다. */
+        /** @brief 등록된 델리게이트를 모두 부릅니다(잠금 밖에서, 등록 순서). 어느 스레드에서나 부를 수 있습니다. 방송이 시작된 뒤 풀린 리스너는 건너뜁니다. */
         void broadcast( Args... args )
         {
-            shared_ptr<Snapshot> pSnapshot;
+            shared_ptr<ListenerList> pSnapshot;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _pSnapshot == nullptr )
+                if ( _listListener.empty() )
                     return;
+                if ( _pSnapshot == nullptr ) // 목록이 바뀐 뒤 첫 방송만 사본을 짓는다
+                    _pSnapshot = sw::make_shared<ListenerList>( _listListener );
                 pSnapshot = _pSnapshot;
-                pSnapshot->_inFlight.fetch_add( 1, std::memory_order_acq_rel );
             }
+            const ScopedBroadcast scope{ *this };
+            for ( const shared_ptr<Listener>& pListener : *pSnapshot )
             {
-                const ScopedBroadcast scope{ *this };
-                pSnapshot->_delegate.broadcastSnapshot( args... );
+                Listener& listener = *pListener;
+                // 수를 올린 뒤에 풀림 표시를 본다. 해제는 표시를 세운 뒤에 수를 본다 — 둘 가운데 하나는 반드시 상대를 본다.
+                listener._callCount.fetch_add( 1, std::memory_order_seq_cst );
+                if ( listener._bReleased.load( std::memory_order_seq_cst ) == false )
+                    listener._delegate( args... );
+                const bool bLastCall = listener._callCount.fetch_sub( 1, std::memory_order_seq_cst ) == 1;
+                if ( bLastCall && listener._bReleased.load( std::memory_order_seq_cst ) )
+                    Futex::wakeAll( listener._callCount ); // 풀린 리스너만 깨운다 — 평소 방송에는 시스템 콜이 없다
             }
-            if ( pSnapshot->_inFlight.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
-                Futex::wakeAll( pSnapshot->_inFlight ); // 이 사본의 마지막 방송이다. 기다리는 해제를 깨운다
         }
 
-        /** @brief 모두 해제합니다. 남은 구독은 무효가 됩니다(종료 · 비우기). 진행 중인 방송은 기다리지 않습니다. */
+        /** @brief 모두 해제합니다. 남은 구독은 무효가 됩니다(종료 · 비우기). 실행 중인 리스너는 기다리지 않고, 진행 중인 방송은 아직 부르지 않은 리스너를 건너뜁니다. */
         void removeAll()
         {
-            ScopedLock<mutex> lock{ _mutex };
-            _inner.removeAll();
-            _listEntry.clear(); // removeAll 이 안쪽 구독을 이미 무효로 만들었다. 푸는 일 없이 비운다
-            detachAllSubscriptions();
-            rebuildSnapshot();
+            ListenerList listRemoved;
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                listRemoved = std::move( _listListener );
+                _listListener.clear();
+                detachAllSubscriptions();
+                _pSnapshot.reset();
+                _bBound.store( false, std::memory_order_release );
+            }
+            for ( const shared_ptr<Listener>& pListener : listRemoved )
+            {
+                pListener->_bReleased.store( true, std::memory_order_seq_cst );
+            }
         }
 
     protected:
-        /** @brief 구독 @p id 가 풀렸습니다. 항목을 떼고, 떼기 전에 시작한 방송이 모두 끝나기를 기다립니다. */
+        /** @brief 구독 @p id 가 풀렸습니다. 리스너를 떼고, 다른 스레드가 그 리스너를 부르는 중이면 끝나기를 기다립니다. */
         void releaseSubscription( uint64 id ) override
         {
-            vector<shared_ptr<Snapshot>> listPending;
+            optional<shared_ptr<Listener>> removed;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                VectorUtil::removeSingleBy<&Entry::_id>( _listEntry, id ); // 안쪽 구독의 소멸이 항목을 뺀다
-                rebuildSnapshot();
-                if ( isInBroadcastOnThisThread() == false ) // 이 출처를 방송 중인 스레드는 자기를 기다리게 되므로 기다리지 않는다
-                    listPending = _listRetired;
+                removed = VectorUtil::extractBy<&Listener::_id>( _listListener, id );
+                if ( removed.has_value() == false )
+                    return; // `removeAll` 이 먼저 비웠다
+                _pSnapshot.reset();
+                _bBound.store( _listListener.empty() == false, std::memory_order_release );
             }
-            if ( listPending.empty() )
+            Listener& listener = **removed;
+            listener._bReleased.store( true, std::memory_order_seq_cst );
+            if ( isInBroadcastOnThisThread() ) // 이 출처를 방송 중인 스레드는 자기가 부르는 중일 수 있다(자기를 기다리게 된다)
                 return;
-            for ( const shared_ptr<Snapshot>& pSnapshot : listPending )
-            {
-                waitForBroadcasts( *pSnapshot );
-            }
-            listPending.clear();
-            ScopedLock<mutex> lock{ _mutex };
-            pruneRetired(); // 다 끝난 사본을 놓아 풀린 리스너의 사본(붙잡은 값)을 바로 지운다
+            waitForCalls( listener );
+            // 부르는 방송이 없고 다시 생기지도 않는다. 사본이 리스너를 아직 들고 있어도 붙잡은 값은 해제가 돌아오기 전에 지운다(모듈 언로드 뒤에 남지 않는다).
+            listener._delegate = delegate_type{};
         }
 
     private:
-        /** @brief 방송이 볼 불변 사본을 다시 짓습니다. 아직 방송이 도는 옛 사본은 물러난 목록에 둡니다. 잠금을 쥐고 부릅니다. */
-        void rebuildSnapshot() SW_REQUIRES_LOCK( _mutex )
+        /** @brief 풀린 리스너 @p listener 를 부르는 중인 방송이 모두 돌아올 때까지 기다립니다. */
+        static void waitForCalls( Listener& listener )
         {
-            pruneRetired();
-            // 사본의 진행 수는 현재 사본일 때 잠금 안에서만 오른다. 여기서 0 이면 이 사본을 잡은 방송은 다시 생기지 않는다.
-            if ( _pSnapshot != nullptr && _pSnapshot->_inFlight.load( std::memory_order_acquire ) > 0 )
-                _listRetired.push_back( std::move( _pSnapshot ) );
-            _pSnapshot.reset();
-            const bool bBound = _inner.isBound();
-            if ( bBound )
-                _pSnapshot = sw::make_shared<Snapshot>( _inner );
-            _bBound.store( bBound, std::memory_order_release );
-        }
-
-        /** @brief 물러난 사본 가운데 방송이 다 끝난 것을 놓습니다. 잠금을 쥐고 부릅니다. */
-        void pruneRetired() SW_REQUIRES_LOCK( _mutex )
-        {
-            for ( size_t index = 0; index < _listRetired.size(); )
-            {
-                if ( _listRetired[index]->_inFlight.load( std::memory_order_acquire ) > 0 )
-                {
-                    ++index;
-                    continue;
-                }
-                VectorUtil::removeAtSwap( _listRetired, index );
-            }
-        }
-
-        /** @brief 사본 @p snapshot 으로 도는 방송이 모두 끝날 때까지 기다립니다. */
-        static void waitForBroadcasts( Snapshot& snapshot )
-        {
-            // 끝날 때까지 기다린다. 포기하고 돌아가면 해제한 리스너(그 객체)를 앞선 방송이 아직 부른다. 오래 걸리면 주기마다 알린다.
+            // 끝날 때까지 기다린다. 포기하고 돌아가면 해제한 리스너(그 객체)가 아직 실행 중이다. 오래 걸리면 주기마다 알린다.
             uint32 waitedMs = 0;
             for ( ;; )
             {
-                const uint32 inFlight = snapshot._inFlight.load( std::memory_order_acquire );
-                if ( inFlight == 0 )
+                const uint32 callCount = listener._callCount.load( std::memory_order_seq_cst );
+                if ( callCount == 0 )
                     return;
-                (void)Futex::waitFor( snapshot._inFlight, inFlight, kRetireWaitStepMs ); // 0 이 될 때만 깨우므로 한 번에 짧게 잔다
-                waitedMs += kRetireWaitStepMs;
-                if ( waitedMs >= kRetireWaitReportMs )
+                (void)Futex::waitFor( listener._callCount, callCount, kReleaseWaitStepMs ); // 0 이 될 때만 깨우므로 한 번에 짧게 잔다
+                waitedMs += kReleaseWaitStepMs;
+                if ( waitedMs >= kReleaseWaitReportMs )
                 {
-                    SW_LOW_LEVEL_WARNING( "Still waiting for in-flight broadcasts after removing a listener - a listener may be blocked" );
+                    SW_LOW_LEVEL_WARNING( "Still waiting for a removed listener to return - the listener may be blocked" );
                     waitedMs = 0;
                 }
             }
         }
 
     private:
-        mutable mutex                             _mutex;                  ///< 목록 · 사본을 지키는 잎 잠금(남의 코드를 부르는 동안 쥐지 않는다)
-        multicast_type _inner                     SW_GUARDED_BY( _mutex ); ///< 등록 원본(사본을 짓는 데만 쓴다. 직접 방송하지 않는다)
-        vector<Entry> _listEntry                  SW_GUARDED_BY( _mutex ); ///< 바깥 구독 번호 → 안쪽 구독
-        IDAllocator<uint64> _idAllocator          SW_GUARDED_BY( _mutex ); ///< 바깥 구독 번호
-        shared_ptr<Snapshot> _pSnapshot           SW_GUARDED_BY( _mutex ); ///< 방송이 잡는 현재 사본. 등록이 없으면 nullptr
-        vector<shared_ptr<Snapshot>> _listRetired SW_GUARDED_BY( _mutex ); ///< 물러났지만 아직 방송이 도는 사본(해제가 이것을 모두 기다린다)
-        atomic<bool>                              _bBound;                 ///< `isBound` — 잠금 없이 읽는다
+        mutable mutex                       _mutex;                  ///< 목록 · 사본을 지키는 잎 잠금(남의 코드를 부르는 동안 쥐지 않는다)
+        ListenerList _listListener          SW_GUARDED_BY( _mutex ); ///< 등록 순서의 리스너
+        IDAllocator<uint64> _idAllocator    SW_GUARDED_BY( _mutex ); ///< 구독 번호
+        shared_ptr<ListenerList> _pSnapshot SW_GUARDED_BY( _mutex ); ///< 방송이 잡는 사본(만든 뒤 고치지 않는다). 목록이 바뀌면 비우고 다음 방송이 다시 짓는다
+        atomic<bool>                        _bBound;                 ///< `isBound` — 잠금 없이 읽는다
     };
 } // namespace sw
