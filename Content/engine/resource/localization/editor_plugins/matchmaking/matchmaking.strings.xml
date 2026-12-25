@@ -1,0 +1,46 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdMatchRule.AddMode" source="Add mode">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.Capacity" source="Players per match">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.NoFileHint"
+		       source="Open a match mode catalog (*.matchmodes.xml) with Open... to edit its rules.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.NoRatingHint"
+		       source="Set ratingStat to match by rating; without it every ticket has the same rating.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.PickModeHint" source="Pick a mode from the list.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.RatingWindow" source="Accepted rating difference by waiting time">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.RegionRelax" source="Ignores region after">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMatchRule.Summary" source="Match summary">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Matchmaking/Editor/MatchRulePanel.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

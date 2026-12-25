@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardCatalog.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
@@ -16,18 +16,37 @@ namespace sw
         using Element                          = XMLCatalogElement<LeaderboardCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&LeaderboardCatalog::loadBoard>( "Board" ),
-            Element::of<&LeaderboardCatalog::_listAchievement>( "Achievement" ),
+            Element::of<&LeaderboardCatalog::loadAchievement>( "Achievement" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool LeaderboardCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
     {
-        auto [board, bRead] = readBoard( node, context );
+        const auto [board, bRead] = readBoard( node, context );
         if ( bRead == false )
             return false;
-        _listBoard.push_back( std::move( board ) );
-        return true;
+        const string ruleError = board.describeRuleErrors();
+        if ( ruleError.empty() == false )
+        {
+            context.addError( "LeaderboardCatalog.BoardBreaksRule", "보드 '%#': %#", board._boardID, ruleError );
+            return false;
+        }
+        return GameDataXML::addUnique( board, context, _boardCatalog );
+    }
+
+    bool LeaderboardCatalog::loadAchievement( const XMLNode& node, ValidationContext& context )
+    {
+        const auto [achievement, bRead] = XMLFields::readProperties<OnlineAchievementDef>( node, context );
+        if ( bRead == false )
+            return false;
+        const string ruleError = achievement.describeRuleErrors();
+        if ( ruleError.empty() == false )
+        {
+            context.addError( "LeaderboardCatalog.AchievementBreaksRule", "업적 '%#': %#", achievement._achievementID, ruleError );
+            return false;
+        }
+        return GameDataXML::addUnique( achievement, context, _achievementCatalog );
     }
 
     PropertyReadResult<LeaderboardDef> LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context )
@@ -44,5 +63,5 @@ namespace sw
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LeaderboardCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( LeaderboardCatalog, LeaderboardCatalog, SW_KIT_SERVER_API, LeaderboardCatalog::kAssetType.withLoader( AssetTypeLoader::of<LeaderboardCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( LeaderboardCatalog, LeaderboardCatalog, SW_KIT_API, LeaderboardCatalog::kAssetType.withLoader( AssetTypeLoader::of<LeaderboardCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

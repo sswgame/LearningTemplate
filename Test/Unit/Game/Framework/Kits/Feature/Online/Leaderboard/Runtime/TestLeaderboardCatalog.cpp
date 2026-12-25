@@ -2,7 +2,7 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -65,6 +65,34 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
                                                        "test" );
     SW_EXPECT_FALSE( bLoaded );
     SW_EXPECT_TRUE( catalog.getBoards().empty() );
+}
+
+/** @brief [LeaderboardCatalogTest] 칸 범위로 못 적는 규칙(클라이언트 제출 보드의 시즌 보상 · Season 이 아닌 보드의 시즌 · 통계에 연결된 Sum · 수량 없는 업적 보상 · 겹친 id)도 읽을 때 거절한다 */
+SW_TEST_CASE( LeaderboardCatalogTest, RejectsBrokenRulesAndRepeatedIDs )
+{
+    const auto isRefused = []( const utf8* pBody )
+    {
+        LeaderboardCatalog catalog;
+        string             text( "<LeaderboardCatalog>" );
+        text += pBody;
+        text += "</LeaderboardCatalog>";
+        return catalog.loadFromDetachedText( text, "test" ) == false;
+    };
+    {
+        SW_EXPECT_LOG( "LeaderboardCatalog.BoardBreaksRule" );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="casual" reset="Season" clientSubmit="true"><Season id="1" startMs="1" endMs="2"><Reward asset="cur.gem" mailTitle="t" amount="1" from="1" to="1"/></Season></Board>)" ) );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="daily" reset="Daily"><Season id="1" startMs="1" endMs="2"/></Board>)" ) );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="season" reset="Season"><Season id="1" startMs="2" endMs="2"/></Board>)" ) );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="season" reset="Season"><Season id="1" startMs="1" endMs="2"/><Season id="1" startMs="3" endMs="4"/></Board>)" ) );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="linked" sourceStat="kills" update="Sum"/>)" ) );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="Bad Id"/>)" ) );
+    }
+    {
+        SW_EXPECT_LOG( "LeaderboardCatalog.AchievementBreaksRule" );
+        SW_EXPECT_TRUE( isRefused( R"(<Achievement id="first" stat="kills" rewardAsset="cur.gem"/>)" ) );
+    }
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    SW_EXPECT_TRUE( isRefused( R"(<Board id="kills"/><Board id="kills"/>)" ) );
 }
 
 SW_TEST_FILE_END()

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 렌즈 플레어 창(lens_flare): 테스트 플레어(lens_flare_edit/pair.lensflare.xml — 빛무리와 반대쪽 고스트)의 실행마다 새 사본을 연다. 빛의 처음 자리는 (-1, 0.5)다.
+  ① 고스트(축 자리 2)를 고르면 빛의 반대쪽 1 에 놓인다(Editor.LensFlareCenterX). 빛 손잡이를 격자점 (0.5, 0.5)로 끌면 -0.5 로 옮긴다. 빛은 보기라 문서가 바뀌지 않는다.
+  ② 축 자리를 1 로 치면 화면 가운데(0)다 → Undo 단추로 -0.5, Redo 단추로 다시 0.
+  ③ 원소를 더하면 셋이고, 둘을 빼고 마지막까지 빼려 하면 로더가 거절한다(LensFlareAsset.NoElements 하나). Undo 두 번이면 다시 셋.
+  ④ 저장하면 런타임 로더로 검증한다(Editor.LensFlareValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/lens_flare_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.lens_flare_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/lens_flare_edit" as="scratch/lensflareedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus lens_flare"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/lensflareedit/pair.lensflare.xml"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+
+	<!-- ① 빛 끌기 -->
+	<EditorClick mark="lensFlare.item.1"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="1" tolerance="0.001" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorDrag mark="lensFlare.light" toMark="lensFlare.view.grid.1_1"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="-0.5" tolerance="0.001" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+
+	<!-- ② 원소 칸 -->
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.element._axisPosition"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="1"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="0" tolerance="0.001" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.undo"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="-0.5" tolerance="0.001" timeoutFrames="60"/>
+	<EditorClick mark="lensFlare.redo"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="0" tolerance="0.001" timeoutFrames="60"/>
+
+	<!-- ③ 원소 더하기 · 빼기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.addElement"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.removeElement"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.removeElement"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.removeElement"/>
+	<EditorWaitStable/>
+	<ExpectLog id="LensFlareAsset.NoElements" count="1"/>
+	<Expect watch="Editor.LensFlareElementCount" equals="1"/>
+	<EditorClick mark="lensFlare.undo"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="lensFlare.undo"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="3" timeoutFrames="60"/>
+
+	<!-- ④ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument lens_flare"/>
+	<WaitUntil watch="Editor.LensFlareValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/lensflareedit/pair.lensflare.xml"/>
+	<DevCommand line="panel.reloadDocument lens_flare"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.LensFlareElementCount" equals="3"/>
+	<EditorClick mark="lensFlare.item.1"/>
+	<WaitUntil watch="Editor.LensFlareCenterX" near="0" tolerance="0.001" timeoutFrames="60"/>
+	<DevCommand line="panel.saveDocument lens_flare"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/lensflareedit/pair.lensflare.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

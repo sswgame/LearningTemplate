@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 순위표 편집 창(Game_EditorPlugin_Leaderboard 의 leaderboard_editor): 테스트 카탈로그(leaderboard_edit/season.leaderboards.xml — 보드 둘 · 시즌 하나 · 업적 하나)의 실행마다 새 사본을 연다.
+  ① 시즌 보드를 골라 보상 구간을 둘 더한다(Editor.LeaderboardRewardCount) → Undo 단추로 하나, Redo 단추로 다시 둘.
+  ② 보상이 있는 보드에 클라이언트 제출을 켠다 → 서버 규칙이 거절해 문서는 그대로고 까닭이 상태 줄에 뜬다(Editor.LeaderboardRefused). 거절은 로더 오류 하나다.
+  ③ 보상 수량 칸에 25 를 치고, 시즌을 더한다 → 시즌이 둘. 까닭은 지워진다.
+  ④ 업적을 더했다가 뺀다(Editor.LeaderboardAchievementCount).
+  ⑤ 저장하면 런타임 로더로 검증한다(Editor.LeaderboardValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/leaderboard_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.leaderboard_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_Leaderboard">
+	<Scratch from="dev/editor/automation/engine/editor/leaderboard_edit" as="scratch/leaderboardedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus leaderboard_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/leaderboardedit/season.leaderboards.xml"/>
+	<WaitUntil watch="Editor.LeaderboardBoardCount" equals="2" timeoutFrames="120"/>
+	<Expect watch="Editor.LeaderboardAchievementCount" equals="1"/>
+	<EditorWaitStable/>
+
+	<!-- ① 보상 구간 더하기 -->
+	<EditorClick mark="leaderboard.item.season_kills"/>
+	<WaitUntil watch="Editor.LeaderboardSeasonCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.LeaderboardRewardCount" equals="0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.addReward.0"/>
+	<WaitUntil watch="Editor.LeaderboardRewardCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.addReward.0"/>
+	<WaitUntil watch="Editor.LeaderboardRewardCount" equals="2" timeoutFrames="60"/>
+	<EditorClick mark="leaderboard.undo"/>
+	<WaitUntil watch="Editor.LeaderboardRewardCount" equals="1" timeoutFrames="60"/>
+	<EditorClick mark="leaderboard.redo"/>
+	<WaitUntil watch="Editor.LeaderboardRewardCount" equals="2" timeoutFrames="60"/>
+
+	<!-- ② 서버가 거절할 편집 -->
+	<EditorWaitStable/>
+	<Expect watch="Editor.LeaderboardRefused" equals="0"/>
+	<EditorClick mark="leaderboard.board.clientSubmit"/>
+	<WaitUntil watch="Editor.LeaderboardRefused" equals="1" timeoutFrames="60"/>
+	<ExpectLog id="LeaderboardCatalog.BoardBreaksRule" count="1"/>
+	<Expect watch="Editor.LeaderboardRewardCount" equals="2"/>
+
+	<!-- ③ 글 칸 · 시즌 더하기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.reward.0.0.amount"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="25"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.LeaderboardFirstRewardAmount" equals="25" timeoutFrames="60"/>
+	<Expect watch="Editor.LeaderboardRefused" equals="0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.addSeason"/>
+	<WaitUntil watch="Editor.LeaderboardSeasonCount" equals="2" timeoutFrames="60"/>
+
+	<!-- ④ 업적 -->
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.addAchievement"/>
+	<WaitUntil watch="Editor.LeaderboardAchievementCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="leaderboard.removeItem"/>
+	<WaitUntil watch="Editor.LeaderboardAchievementCount" equals="1" timeoutFrames="60"/>
+
+	<!-- ⑤ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument leaderboard_editor"/>
+	<WaitUntil watch="Editor.LeaderboardValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/leaderboardedit/season.leaderboards.xml"/>
+	<DevCommand line="panel.reloadDocument leaderboard_editor"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.LeaderboardBoardCount" equals="2"/>
+	<Expect watch="Editor.LeaderboardAchievementCount" equals="1"/>
+	<EditorClick mark="leaderboard.item.season_kills"/>
+	<WaitUntil watch="Editor.LeaderboardSeasonCount" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.LeaderboardRewardCount" equals="2"/>
+	<Expect watch="Editor.LeaderboardFirstRewardAmount" equals="25"/>
+	<DevCommand line="panel.saveDocument leaderboard_editor"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/leaderboardedit/season.leaderboards.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

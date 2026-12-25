@@ -363,7 +363,7 @@ namespace
 SW_TEST_CASE( MatchQueueLogicTest, InitializeChecksModes )
 {
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueModeRatedStat" );
-    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueModeIdBreaks" );
+    SW_EXPECT_LOG( "Matchmaker.ModeRefused" );
     SoloWorld world;
     SW_EXPECT_FALSE( world._server._queue.initialize( world._server.makeDependencies(), vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "rated", 1, "rating" ) } ) );
 

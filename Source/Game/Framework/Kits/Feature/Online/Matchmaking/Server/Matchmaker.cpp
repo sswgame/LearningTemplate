@@ -5,9 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -145,16 +144,10 @@ namespace sw
 
     bool Matchmaker::initialize( const MatchModeDef& definition )
     {
-        // 값을 범위 안으로 맞춰 돌지 않는다. 팀 수 20 을 준 모드가 16 으로 돌면 아무도 모른다.
-        StringBuilder<constant::buffer::kMax256> owner;
-        owner.appendFormat( "Matchmaker mode '%#'", definition._modeID );
-        if ( ConfigRangeUtil::validateRanges( definition, owner.c_str() ) == false )
-            return false;
-        // 정원보다 큰 시작 인원의 방은 영영 시작하지 못한다. 정원이 로비 하한보다 작은 혼자 모드는 로비가 없어 기본값을 둔다
-        const int32 capacity = MathUtil::max( definition._teamCount * definition._teamSize, PartyLobbyLimit::kMinLobbySize );
-        if ( definition._minStartMemberCount > capacity )
+        const string ruleError = definition.describeRuleErrors();
+        if ( ruleError.empty() == false )
         {
-            SW_LOG_ERROR_ID( "Matchmaker.StartMinimumExceedsCapacity", "%#: 시작 인원(minStartMemberCount) %# 이 정원 %# 보다 큽니다", owner.c_str(), definition._minStartMemberCount, capacity );
+            SW_LOG_ERROR_ID( "Matchmaker.ModeRefused", "매칭 모드 '%#' 를 받지 않습니다: %#", definition._modeID, ruleError );
             return false;
         }
         _definition = definition;
@@ -174,10 +167,7 @@ namespace sw
 
     int32 Matchmaker::computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const
     {
-        const Duration waited       = now - ticket._enqueued;
-        const int64    wholeSeconds = waited > Duration::zero() ? static_cast<int64>( waited.toSeconds() ) : 0; // 창은 지난 온전한 초마다 넓힌다
-        const int64    window       = static_cast<int64>( _definition._baseRatingWindow ) + wholeSeconds * _definition._ratingWindowPerSecond;
-        return static_cast<int32>( MathUtil::min<int64>( window, _definition._maxRatingWindow ) );
+        return _definition.computeRatingWindow( now - ticket._enqueued );
     }
 
     UnixMilliseconds Matchmaker::computeWindowTime( const MatchTicket& ticket, int64 distance ) const
@@ -413,7 +403,7 @@ namespace sw
         _anchorAttemptCount.add();
         MatchQueuedTicket& queuedAnchor = _listTicket[static_cast<size_t>( anchorIndex )];
         const MatchTicket& anchor       = queuedAnchor._ticket;
-        const int32        totalSlots   = _definition._teamCount * _definition._teamSize;
+        const int32        totalSlots   = _definition.computeMatchCapacity();
         const int64        maxWindow    = _definition._maxRatingWindow; // 어느 티켓의 창도 상한을 넘지 않는다 — 이보다 먼 티켓은 후보가 될 수 없다
 
         // 후보를 앵커에 가까운 실력 순, 같으면 오래 기다린 순으로 보며 슬롯을 채운다(`RatingWalk`).

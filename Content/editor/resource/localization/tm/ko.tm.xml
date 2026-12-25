@@ -118,8 +118,11 @@
 		<entry source="Add an option the player can pick. Each option gets its own output pin."
 		       text="플레이어가 고를 수 있는 선택지를 추가합니다. 선택지마다 출력 핀이 따로 생깁니다." />
 		<entry source="Add binding from selection" text="선택에서 바인딩 추가" />
+		<entry source="Add category" text="분류 더하기" />
 		<entry source="Add cut" text="컷 추가" />
+		<entry source="Add element" text="원소 더하기" />
 		<entry source="Add key" text="키 추가" />
+		<entry source="Add label" text="라벨 더하기" />
 		<entry source="Add one frame for every grid cell, from the top left."
 		       text="왼쪽 위부터 격자의 칸마다 프레임을 하나씩 더합니다." />
 		<entry source="Add row" text="줄 추가" />
@@ -229,7 +232,9 @@
 		<entry source="Atlas cell index to paint, 0 to 255." text="칠할 아틀라스 칸 인덱스(0~255)입니다." />
 		<entry source="Atlas cells (click: selected frame, Shift+click: new frame)"
 		       text="아틀라스 칸(누르면 고른 프레임, Shift+누르면 새 프레임)" />
+		<entry source="Atlas columns" text="아틀라스 열 수" />
 		<entry source="Atlas from focused texture" text="포커스한 텍스처를 아틀라스로 씁니다" />
+		<entry source="Atlas rows" text="아틀라스 행 수" />
 		<entry source="Atlas size" text="아틀라스 크기" />
 		<entry source="Atlas width and height in pixels. Pixel borders need it."
 		       text="아틀라스의 픽셀 너비와 높이입니다. 픽셀 테두리에 필요합니다." />
@@ -365,6 +370,7 @@
 		<entry source="Capturing is paused (a spike or an opened capture) - resume live capture"
 		       text="캡처가 멈춰 있습니다(스파이크 또는 연 캡처) - 실시간 캡처를 다시 시작합니다" />
 		<entry source="Catalog Editor" text="카탈로그 편집기" />
+		<entry source="Category" text="분류" />
 		<entry source="Cell column the player arrives at in the target map."
 		       text="대상 맵에서 플레이어가 도착할 칸의 열입니다." />
 		<entry source="Cell column where the player starts on this map."
@@ -415,6 +421,8 @@
 		       text="칸을 누르면 막기 · 겹침 · 무시가 차례로 바뀝니다. 두 바디는 서로에게 준 응답 가운데 약한 쪽을 씁니다. 흐린 칸은 채널 기본값입니다." />
 		<entry source="Click a cell to set the selected frame's rectangle to it. Shift+click adds a new frame."
 		       text="칸을 클릭하면 선택한 프레임의 사각형이 그 칸이 됩니다. Shift+클릭하면 새 프레임을 추가합니다." />
+		<entry source="Click a cell to use it as the selected label's frame."
+		       text="칸을 누르면 고른 라벨의 프레임이 됩니다." />
 		<entry source="Click a cell to use it. Shift-click adds it as an animation frame."
 		       text="셀을 누르면 그 셀을 씁니다. Shift 를 누르고 누르면 애니메이션 프레임으로 더합니다." />
 		<entry source="Click a curve preview below to edit its keys in the graph."
@@ -493,6 +501,8 @@
 		<entry source="Compiling..." text="컴파일 중..." />
 		<entry source="Components" text="컴포넌트" />
 		<entry source="Condition" text="조건" />
+		<entry source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text."
+		       text="조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요." />
 		<entry source="Config files without a settings type: lint, test, environment and tool tables. Edited as plain JSON values"
 		       text="설정 형식이 없는 Config 파일입니다: 린트 · 테스트 · 환경 · 도구 표. 그냥 JSON 값으로 고칩니다" />
 		<entry source="Configure, build, cook and stage the selected game into the output folder"
@@ -968,6 +978,7 @@
 		<entry source="HUD Opacity" text="HUD 불투명도" />
 		<entry source="HUD Scale" text="HUD 크기" />
 		<entry source="Half Life" text="반감기" />
+		<entry source="Haptic Effect" text="진동 효과" />
 		<entry source="Haptic Vibration Test:" text="진동 시험:" />
 		<entry source="Height" text="높이" />
 		<entry source="Height Override" text="높이 덮어쓰기" />
@@ -979,6 +990,7 @@
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다" />
 		<entry source="Hierarchy" text="계층" />
 		<entry source="Hierarchy / Skeleton View" text="계층 / 스켈레톤 보기" />
+		<entry source="High-frequency motor" text="고주파 모터" />
 		<entry source="History" text="기록" />
 		<entry source="Hold gamepad 0's left stick at the tilt set above until you reset it."
 		       text="게임패드 0의 왼쪽 스틱을 되돌릴 때까지 위에서 정한 기울기로 유지합니다." />
@@ -1099,6 +1111,7 @@
 		<entry source="Layout" text="배치" />
 		<entry source="Layout rects" text="배치 사각형" />
 		<entry source="Layouts" text="레이아웃" />
+		<entry source="Leaderboard Editor" text="순위표 편집기" />
 		<entry source="Leak Window (Blocks Born In The Window)" text="누수 창(창 안에서 생긴 블록)" />
 		<entry source="Leave isolation mode without saving the prefab"
 		       text="프리팹을 저장하지 않고 격리 모드를 나갑니다" />
@@ -1110,6 +1123,7 @@
 		<entry source="Left edge of the frame in the atlas, as a fraction of its width (0-1)."
 		       text="아틀라스에서 프레임의 왼쪽 끝 위치로, 너비에 대한 비율(0~1)입니다." />
 		<entry source="Left, top, right, bottom (UI units)" text="왼쪽, 위, 오른쪽, 아래(UI 단위)" />
+		<entry source="Lens Flare" text="렌즈 플레어" />
 		<entry source="Library Parameters and Attenuation" text="라이브러리 파라미터와 감쇠" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Lighting Only" text="조명만" />
@@ -1168,6 +1182,7 @@
 		<entry source="Look" text="모습" />
 		<entry source="Loop" text="반복" />
 		<entry source="Loss (%)" text="손실(%)" />
+		<entry source="Low-frequency motor" text="저주파 모터" />
 		<entry source="Make a collection - the selected asset goes in. Drop assets on a collection to add them"
 		       text="컬렉션을 만들고 선택한 에셋을 넣습니다. 에셋을 컬렉션 위에 놓으면 더해집니다" />
 		<entry source="Make the paint tools clear cells instead of painting them."
@@ -1192,6 +1207,7 @@
 		       text="맵은 이 이름으로 브러시를 칠합니다. 겹치면 안 됩니다." />
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="마스크" />
+		<entry source="Match Rule Editor" text="매칭 규칙 편집기" />
 		<entry source="Match channels" text="채널 맞추기" />
 		<entry source="Material" text="머티리얼" />
 		<entry source="Material Graph" text="머티리얼 그래프" />
@@ -1541,11 +1557,17 @@
 		<entry source="Open a .scene.xml from disk" text="디스크에서 .scene.xml 을 엽니다" />
 		<entry source="Open a .vfx.xml effect to play it here. Edit effects in the Catalog Editor."
 		       text=".vfx.xml 효과를 열어 여기서 재생합니다. 효과 편집은 카탈로그 편집기에서 합니다." />
+		<entry source="Open a haptic effect (*.haptic.xml) with Open... to shape and feel it."
+		       text="Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다." />
+		<entry source="Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light."
+		       text="Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다." />
 		<entry source="Open a material (Open..., Quick Open or a Content Browser double-click) to edit."
 		       text="편집할 머티리얼을 엽니다(Open..., Quick Open 또는 콘텐츠 브라우저에서 더블클릭)." />
 		<entry source="Open a material graph (.matgraph.xml) to edit it"
 		       text="편집할 머티리얼 그래프(.matgraph.xml)를 여세요" />
 		<entry source="Open a prefab with Open... above" text="위의 Open... 으로 프리팹을 엽니다" />
+		<entry source="Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames."
+		       text="Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다." />
 		<entry source="Open a texture to look at its channels and mips"
 		       text="텍스처를 열면 채널과 밉을 볼 수 있습니다" />
 		<entry source="Open an audio graph (.audiograph.json) to edit it"
@@ -1695,9 +1717,12 @@
 		       text="위에서 본을 고르면 가중치를 칠할 수 있습니다." />
 		<entry source="Pick a catalog file on the left" text="왼쪽에서 카탈로그 파일을 고릅니다" />
 		<entry source="Pick a file to see its diff or history." text="차이나 기록을 볼 파일을 고르세요." />
+		<entry source="Pick a key from the list." text="목록에서 키를 고르세요." />
+		<entry source="Pick a label from the list." text="목록에서 라벨을 고르세요." />
 		<entry source="Pick a render target on the left." text="왼쪽에서 렌더 타깃을 고릅니다." />
 		<entry source="Pick a settings file on the left" text="왼쪽에서 설정 파일을 고릅니다" />
 		<entry source="Pick an asset" text="에셋을 고릅니다" />
+		<entry source="Pick an element from the list." text="목록에서 원소를 고르세요." />
 		<entry source="Pick an object on the left" text="왼쪽에서 오브젝트를 고릅니다" />
 		<entry source="Pick the level by the screen size of the preview camera (zoom out to see it drop)"
 		       text="미리보기 카메라의 화면 크기로 단계를 고릅니다(멀리 보면 낮아집니다)" />
@@ -1733,6 +1758,7 @@
 		<entry source="Play in New Window" text="새 창에서 플레이" />
 		<entry source="Play mode is running (scene edits are restricted)"
 		       text="플레이 모드 실행 중 (씬 편집 제한)" />
+		<entry source="Play on gamepad" text="패드로 재생" />
 		<entry source="Play only this emitter in the preview. The effect file does not change. Click again to play every emitter."
 		       text="미리보기에서 이 방출기만 재생합니다. 효과 파일은 바뀌지 않습니다. 다시 누르면 모든 방출기를 재생합니다." />
 		<entry source="Play or pause the preview scene (animation, effects and physics together)"
@@ -1971,9 +1997,12 @@
 		<entry source="Remove Frame" text="프레임 제거" />
 		<entry source="Remove Key" text="키 제거" />
 		<entry source="Remove component" text="컴포넌트 제거" />
+		<entry source="Remove element" text="원소 빼기" />
 		<entry source="Remove every selected key on every channel."
 		       text="모든 채널에서 선택한 키를 모두 지웁니다." />
 		<entry source="Remove from Favorites" text="즐겨찾기에서 제거" />
+		<entry source="Remove key" text="키 빼기" />
+		<entry source="Remove label" text="라벨 빼기" />
 		<entry source="Remove last frame" text="마지막 프레임 빼기" />
 		<entry source="Remove the loaded trace from the timeline"
 		       text="불러온 트레이스를 타임라인에서 뺍니다" />
@@ -2335,6 +2364,9 @@
 		<entry source="Select two or more nodes" text="노드를 둘 이상 고르세요" />
 		<entry source="Selected" text="선택만" />
 		<entry source="Selected Object: {name}" text="선택한 오브젝트: {name}" />
+		<entry source="Selected element" text="고른 원소" />
+		<entry source="Selected key" text="고른 키" />
+		<entry source="Selected label" text="고른 라벨" />
 		<entry source="Selected object no longer exists." text="선택한 오브젝트가 더 이상 없습니다." />
 		<entry source="Selection" text="선택" />
 		<entry source="Selects both objects. Mark the target always loaded or move it into the same cell."
@@ -2533,6 +2565,7 @@
 		<entry source="Split the scene into cells exactly as the scene cook does, and list the cells or the references that would fail the cook. Same as 'world.cells'."
 		       text="씬 쿠킹과 똑같이 씬을 셀로 나눠 셀 목록이나 쿠킹을 실패시킬 참조를 보입니다. 'world.cells' 와 같습니다." />
 		<entry source="Sprite Clip" text="스프라이트 클립" />
+		<entry source="Sprite Library" text="스프라이트 라이브러리" />
 		<entry source="Sprite frame: {spriteFrame}" text="스프라이트 프레임: {spriteFrame}" />
 		<entry source="Standalone" text="단독" />
 		<entry source="Start" text="시작" />
@@ -2779,6 +2812,8 @@
 		       text="이 폴리지는 지형 레이어를 보지 않습니다. Inspector 에서 규칙의 Density Layer 를 정하면 칠할 수 있습니다" />
 		<entry source="This format cannot be read back." text="이 포맷은 다시 읽어 올 수 없습니다." />
 		<entry source="This is a prefab instance" text="프리팹 인스턴스입니다" />
+		<entry source="This label comes from the parent library. Click an atlas cell to override its frame in this file."
+		       text="부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다." />
 		<entry source="This map has no actions yet. Create one in the section below."
 		       text="이 맵에는 아직 액션이 없습니다. 아래 절에서 만듭니다." />
 		<entry source="This mesh has one level - set LOD ratios in the import rule and import again."
@@ -3007,6 +3042,8 @@
 		       text="단추가 읽을 상태 해시 줄: 씬(변환) 또는 키트의 줄 — 파괴 · 롤백(프로세스가 등록한 것은 state.hashnames 가 보여 줍니다)" />
 		<entry source="While paused, advance the preview by one frame"
 		       text="멈춘 동안 미리보기를 한 프레임 나아가게 합니다" />
+		<entry source="Whole flare" text="플레어 전체" />
+		<entry source="Whole library" text="라이브러리 전체" />
 		<entry source="Width" text="너비" />
 		<entry source="Width Override" text="너비 덮어쓰기" />
 		<entry source="Window" text="창" />
@@ -3100,6 +3137,7 @@
 		       text="PATH 에서 git 을 찾지 못해 변경을 나열할 수 없습니다. git 을 설치하고 에디터를 다시 시작하세요." />
 		<entry source="ground plane" text="바닥 평면" />
 		<entry source="if ({condition})" text="조건({condition})" />
+		<entry source="inherited" text="물려받음" />
 		<entry source="items" text="항목" />
 		<entry source="layout name" text="레이아웃 이름" />
 		<entry source="linear" text="선형" />

@@ -1,12 +1,11 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchModeCatalog.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -24,13 +23,16 @@ namespace sw
 
     bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )
     {
-        auto [mode, bValid] = XMLFields::readProperties<MatchModeDef>( node, context );
-        if ( mode._modeID.empty() )
+        auto [mode, bRead] = XMLFields::readProperties<MatchModeDef>( node, context );
+        if ( bRead == false )
+            return false;
+        const string ruleError = mode.describeRuleErrors(); // 적지 않은 필수 값(matchTimeLimit)도 범위 밖이라 여기서 걸린다
+        if ( ruleError.empty() == false )
         {
-            context.addError( "MatchModeCatalog.ModeNeedsId", "<Mode> needs id=\"...\"" );
+            context.addError( "MatchModeCatalog.ModeBreaksRule", "모드 '%#': %#", mode._modeID, ruleError );
             return false;
         }
-        if ( bValid && mode._roomRules.empty() == false )
+        if ( mode._roomRules.empty() == false )
         {
             const SharedAssetRef<ContentRuleCatalog> pRules = mode._roomRules.acquire();
             if ( pRules == nullptr )
@@ -40,11 +42,9 @@ namespace sw
             }
             mode._listRoomRule = pRules->getAll();
         }
-        if ( bValid )
-            _listMode.push_back( std::move( mode ) );
-        return bValid;
+        return GameDataXML::addUnique( mode, context, _modeCatalog );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MatchModeCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( MatchModeCatalog, MatchModeCatalog, SW_KIT_SERVER_API, MatchModeCatalog::kAssetType.withLoader( AssetTypeLoader::of<MatchModeCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( MatchModeCatalog, MatchModeCatalog, SW_KIT_API, MatchModeCatalog::kAssetType.withLoader( AssetTypeLoader::of<MatchModeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

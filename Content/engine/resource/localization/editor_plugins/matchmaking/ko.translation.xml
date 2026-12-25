@@ -1,0 +1,18 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="EdMatchRule.AddMode" text="모드 더하기" sourceHash="f877487b7655cf1f" />
+		<entry key="EdMatchRule.Capacity" text="경기 정원" sourceHash="6ec34831da1038a7" />
+		<entry key="EdMatchRule.NoFileHint"
+		       text="Open... 으로 매칭 모드 카탈로그(*.matchmodes.xml)를 열면 규칙을 고칠 수 있습니다."
+		       sourceHash="e9b7422d25cec7a6" />
+		<entry key="EdMatchRule.NoRatingHint"
+		       text="ratingStat 을 적으면 실력으로 맞춥니다. 비우면 모두 같은 실력입니다."
+		       sourceHash="ce13e9ad718469fb" />
+		<entry key="EdMatchRule.PickModeHint" text="목록에서 모드를 고르세요." sourceHash="588c019c7d730f47" />
+		<entry key="EdMatchRule.RatingWindow"
+		       text="기다린 시간마다 받는 실력 차이"
+		       sourceHash="b8cba8c64cee51cf" />
+		<entry key="EdMatchRule.RegionRelax" text="지역을 따지지 않는 때" sourceHash="6a1e48367a7948f6" />
+		<entry key="EdMatchRule.Summary" text="경기 요약" sourceHash="51d681affcbb5a0e" />
+	</entries>
+</TranslationTable>
