@@ -2,6 +2,9 @@
 CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
 
 - `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
+- `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
+  프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
+- `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
 - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성만 좁게 묶는다.
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
 - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
@@ -110,6 +113,40 @@ class PlatformFolderTest(unittest.TestCase):
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Platform/Window/Web/WebWindow.cpp",
                           "Source/Engine/World/Scene/Scene.cpp"])
+
+
+def _target_platforms(cases: list[tuple[str, str, str]]) -> list[str]:
+    """`sw_get_target_platform` 이 (CMAKE_SYSTEM_NAME, triplet, 호스트)마다 찾은 `<이름>|<모듈 동적 적재>`. 표에 없는 것이 있으면 구성 실패(AssertionError)다."""
+    lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/TargetPlatform.cmake").as_posix()}")']
+    for index, (system_name, triplet, host_system_name) in enumerate(cases):
+        lines += [f'sw_get_target_platform("{system_name}" "{triplet}" "{host_system_name}" name loads_modules)', f'message(NOTICE "{index}=[${{name}}|${{loads_modules}}]")']
+    found = _run_cmake_script("\n".join(lines) + "\n")
+    return [found[str(index)] for index in range(len(cases))]
+
+
+class TargetPlatformTest(unittest.TestCase):
+    def test_before_project_the_triplet_decides_and_the_host_is_the_fallback(self) -> None:
+        # triplet 없는 첫 구성(호스트)과, 프리셋 · Vcpkg.cmake 가 고르는 triplet
+        cases = [("", "", "Windows"), ("", "", "Linux"), ("", "x64-windows", "Windows"), ("", "x64-windows-static-md", "Windows"), ("", "x64-linux-tsan", "Linux"),
+                 ("", "arm64-linux", "Linux"), ("", "arm64-android", "Windows"), ("", "wasm32-emscripten-pthread", "Windows")]
+        self.assertEqual(_target_platforms(cases), ["Windows|ON", "Linux|ON", "Windows|ON", "Windows|ON", "Linux|ON", "Linux|ON", "Android|OFF", "Web|OFF"])
+
+    def test_after_project_the_system_name_gives_the_same_row(self) -> None:
+        cases = [(system_name, "x64-windows", "Windows") for system_name in ("Windows", "Linux", "Android", "Emscripten")]   # 대상 이름이 있으면 triplet · 호스트를 보지 않는다
+        self.assertEqual(_target_platforms(cases), ["Windows|ON", "Linux|ON", "Android|OFF", "Web|OFF"])
+
+    def test_unknown_platform_stops_configure(self) -> None:
+        for case in (("Darwin", "", ""), ("", "arm64-osx", "Darwin"), ("", "", "Darwin"), ("", "windows", "Windows")):
+            with self.subTest(case=case), self.assertRaises(AssertionError):
+                _target_platforms([case])
+
+    def test_every_preset_triplet_and_module_manifest_platform_is_in_the_table(self) -> None:
+        from common.module_manifest import PLATFORM_NAMES
+        presets = json.loads((PROJECT_ROOT / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
+        triplets = sorted({preset["cacheVariables"]["VCPKG_TARGET_TRIPLET"] for preset in presets if "VCPKG_TARGET_TRIPLET" in preset.get("cacheVariables", {})})
+        self.assertTrue(triplets)
+        found = _target_platforms([("", triplet, "Windows") for triplet in triplets] + [("", "", host) for host in ("Windows", "Linux")])
+        self.assertEqual({row.split("|")[0] for row in found}, set(PLATFORM_NAMES))   # 표의 이름은 매니페스트 · 모듈 해석이 쓰는 플랫폼 낱말과 같다
 
 
 def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:

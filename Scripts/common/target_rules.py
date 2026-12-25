@@ -98,7 +98,7 @@ def _get_guard_name(module: ModuleManifest) -> str:
 
 
 def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
-    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`sw_resolve_module_manifests`)이 멈추므로 여기서는 건너뛴다."""
+    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`resolve-modules`)이 멈추므로 여기서는 건너뛴다."""
     set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
     return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
 

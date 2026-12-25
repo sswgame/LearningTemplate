@@ -46,7 +46,7 @@ sw_write_vcpkg_manifest_stamp()
 # ------------------------------------------------------------------------------
 # OutputLayout 은 include 되는 순간 출력 경로와 sw_global_options 를 정하므로 타깃 규칙(ExcludedSources · ModuleLibrary)보다 먼저다. 나머지는 함수만 정의한다.
 include(cmake/Modules/Build/NinjaBuildLogs.cmake) # 구성 끝의 ninja 재압축보다 앞 — 지다 만 것을 먼저 끝낸다
-include(cmake/Modules/Config/DerivedOptions.cmake) # 대상 · 다른 옵션에서 유도하는 옵션 — 아래 모든 파일이 푼 값을 본다
+include(cmake/Modules/Config/DerivedOptions.cmake) # 대상 OS 에서 유도하는 옵션 — 아래 모든 파일이 푼 값을 본다
 include(cmake/Modules/Build/SourceTree.cmake) # `Source/` 를 한 번 훑은 목록 — 소스 목록은 모두 여기서 거른다(Web.cmake 가 먼저 쓴다)
 include(cmake/Toolchain/LoadCompileFlags.cmake)
 include(cmake/Modules/Build/OutputLayout.cmake)
@@ -95,8 +95,11 @@ include(cmake/Modules/Build/CookTargets.cmake)
 # ------------------------------------------------------------------------------
 # 4) 서브디렉터리 빌드 및 의존성 구성
 # ------------------------------------------------------------------------------
-# 모듈 매니페스트를 먼저 해석한다 — 모듈을 만드는 함수가 "켜져 있는가" 를 묻는다(`cmake/Modules/Build/ModuleManifest.cmake`).
-sw_resolve_module_manifests()
+# 모듈 해석(켜진 모듈 · 적재 순서 — GenerateConfigConstants.cmake 가 project() 앞에 받았다)대로 `Bin` 의 낡은 산출물(꺼진 모듈 · 옛 배치)을 지운다.
+# 정적 구성도 지운다 — 배포 구성의 `Bin` 최상위에도 옛 배치의 서드파티 DLL 이 남아 `Bin/ThirdParty` 보다 먼저 찾힌다(응용 프로그램 폴더가 사용자 폴더보다 앞).
+get_property(list_active_module GLOBAL PROPERTY SW_MODULE_LOAD_ORDER)
+sw_remove_stale_binary_outputs("${list_active_module}")
+unset(list_active_module)
 
 # 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → ModuleManager → App · Server → Game(Framework · Samples · 에디터 확장).
 add_subdirectory(Source/Core)

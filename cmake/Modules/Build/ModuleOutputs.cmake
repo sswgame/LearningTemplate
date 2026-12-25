@@ -141,7 +141,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 	set(${OUT_UNKNOWN} "${list_unknown}" PARENT_SCOPE)
 endfunction()
 
-# sw_remove_stale_binary_outputs — 위에서 고른 낡은 산출물을 지운다(ninja 는 지어 놓은 파일을 치우지 않는다). 모든 구성의 `sw_resolve_module_manifests` 가 부른다.
+# sw_remove_stale_binary_outputs — 위에서 고른 낡은 산출물을 지운다(ninja 는 지어 놓은 파일을 치우지 않는다). 모든 구성의 뿌리 CMakeLists 가 모듈을 만들기 전에 부른다.
 #   실행 중인 App 이 DLL 을 쥐고 있으면 지우지 못한다. 경고만 하고 넘어간다(다음 configure 가 다시 지운다).
 function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	sw_find_stale_module_outputs("${ACTIVE_MODULES}" list_stale list_unknown)
