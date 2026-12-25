@@ -13,6 +13,8 @@ namespace sw
     class FakeFileWatcher final : public FileWatcher
     {
     public:
+        static constexpr size_t kQueueCapacity = _s_kMaxQueuedEvent; ///< 이보다 많이 쌓이면 뒤의 사건을 버리고 리스캔 하나로 바꾼다
+
         explicit FakeFileWatcher( vector<FakeFileWatcher*>& listOpen )
             : _listOpen{ listOpen }
         {

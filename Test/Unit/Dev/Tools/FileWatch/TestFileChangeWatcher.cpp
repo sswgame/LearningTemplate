@@ -8,8 +8,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
@@ -160,6 +163,64 @@ namespace
                 _now += Duration::fromMilliseconds( 1 );
             }
             _service.update( _now );
+        }
+    };
+
+    struct FileChangeWatcherBenchInternal
+    {
+        /**
+         * @brief 겹치지 않는 감시 폴더 @p folderCount 개에 고침 사건 @p eventCount 개를 고루 한 번에 넣고, 잠잠해진 뒤 모두 나눠 줄 때까지의 시간을 로그로 남깁니다.
+         * @details 파일은 디스크에 있다(훑기가 사건마다 상태를 읽는다). 조용함 시간은 가짜 시계로 넘기므로 값에 들지 않는다.
+         * @return 감시자가 폴더마다 하나이고, 큐 상한 안이면 넣은 사건이 모두 왔으면 true 입니다. 상한을 넘으면 리스캔 길이라 온 수는 로그로만 남긴다.
+         */
+        static bool measureBurst( uint32 eventCount, uint32 folderCount )
+        {
+            const uint32                            fileCount = eventCount / folderCount;
+            StringBuilder<constant::buffer::kMax64> rootName;
+            rootName.appendFormat( "Bench%#x%#", eventCount, folderCount );
+            const AbsolutePath root = makeFolder( rootName.view() );
+            vector<string>     listFileName;
+            listFileName.reserve( fileCount );
+            for ( uint32 number = 0; number < fileCount; ++number )
+            {
+                listFileName.push_back( makeFileName( number ) );
+            }
+
+            ServiceFixture       fixture;
+            Receiver             receiver;
+            vector<Subscription> listWatch;
+            for ( uint32 folderIndex = 0; folderIndex < folderCount; ++folderIndex )
+            {
+                StringBuilder<constant::buffer::kMax32> folderName;
+                folderName.appendFormat( "folder%#", folderIndex );
+                const AbsolutePath folder = root.join( folderName.view() );
+                for ( const string& fileName : listFileName )
+                {
+                    if ( FileUtil::writeFile( folder.join( fileName ), "v1" ).has_value() == false )
+                        return false;
+                }
+                listWatch.push_back( fixture._service.watch( folder, ScanDepth::Recursive, {}, receiver.makeDelegate() ) );
+            }
+            fixture.runUntilIdle(); // 첫 스냅숏은 재지 않는다
+            if ( fixture._listOpen.size() != folderCount )
+                return false;
+
+            const Stopwatch pushWatch;
+            for ( FakeWatcher* pWatcher : fixture._listOpen )
+            {
+                for ( const string& fileName : listFileName )
+                {
+                    pWatcher->push( FileWatcherAction::Modified, fileName );
+                }
+            }
+            const int64     pushMicros = pushWatch.getElapsed().toMicroseconds();
+            const Stopwatch deliverWatch;
+            fixture.runUntilIdle();
+            const int64 deliverMicros = deliverWatch.getElapsed().toMicroseconds();
+            const bool  bOverflow     = fileCount > FakeWatcher::kQueueCapacity;
+            SW_LOG_INFO_ID( "FileChangeWatcherBenchTest.BurstCost", "%# events in %# folder(s): push %# us / scan and deliver %# us (%# delivered%#)", fileCount * folderCount, folderCount, pushMicros,
+                            deliverMicros, receiver._listName.size(), bOverflow ? ", queue overflowed" : "" );
+            return bOverflow || receiver._listName.size() == static_cast<size_t>( fileCount ) * folderCount;
         }
     };
 } // namespace
@@ -380,6 +441,16 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 1201 ) );
     SW_EXPECT_EQUAL( size_t( 21 ), receiver._listName.size() );
+}
+
+/** @brief [FileChangeWatcherBenchTest] 사건 1 천 · 1 만 개를 감시 폴더 1 · 32 개에 한 번에 넣고 나눠 줄 때까지의 비용입니다. 폴더 하나에 1 만 개는 큐 상한을 넘어 리스캔이 돈다. */
+SW_TEST_CASE( FileChangeWatcherBenchTest, BurstCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    using Internal = FileChangeWatcherBenchInternal;
+    SW_EXPECT_TRUE( Internal::measureBurst( 1000, 1 ) );
+    SW_EXPECT_TRUE( Internal::measureBurst( 1000, 32 ) );
+    SW_EXPECT_TRUE( Internal::measureBurst( 10000, 1 ) );
+    SW_EXPECT_TRUE( Internal::measureBurst( 10000, 32 ) );
 }
 
 SW_TEST_FILE_END()
