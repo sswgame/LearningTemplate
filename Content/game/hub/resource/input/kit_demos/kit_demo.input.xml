@@ -7,7 +7,7 @@
 	<layers>
 		<layer name="Gameplay" enabled="1" blockLower="0"/>
 	</layers>
-	<!-- 액션 룸: 공격 · 대시 -->
+	<!-- 액션 룸: 공격 · 대시(대시는 액션 플랫포머도 함께 쓴다) -->
 	<action name="KitDemo.Attack" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="J"/>
 		<bind source="Gamepad" code="X"/>

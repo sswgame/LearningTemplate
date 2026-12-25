@@ -57,8 +57,10 @@ namespace sw
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
 
     private:
-        PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action whose X runs the body (required)" )
+        PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: X runs the body, Y climbs, drops through platforms and aims the dash (required)" )
         hashed_string _moveAction{ CommonInputActions::kMove };
+        PROPERTY( Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that dashes (trigger Pressed); empty = no dash input" )
+        hashed_string _dashAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action held to jump (required, trigger Down - the game mode finds the press edge)" )
         hashed_string _jumpAction{};
         PROPERTY( Category = "Input", DisplayName = "Glide Action", Tooltip = "InputMap action held to glide; empty = the stage has no glide input" )
@@ -162,8 +164,9 @@ namespace sw
     void ActionPlatformerViewComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )
     {
         ActionPlatformerPlayerCommand command;
-        command._moveX                                           = input.getVector2D( _moveAction )._x;
+        command._move                                            = input.getVector2D( _moveAction );
         command._bJumpHeld                                       = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bDashPressed                                    = getTriggered( input, _dashAction );
         command._bGlideHeld                                      = getHeld( input, _glideAction );
         command._bGrappleHeld                                    = getHeld( input, _grappleAction );
         command._bDrillHeld                                      = getHeld( input, _drillAction );

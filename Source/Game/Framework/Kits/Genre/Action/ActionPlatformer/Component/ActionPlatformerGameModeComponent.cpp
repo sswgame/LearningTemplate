@@ -290,12 +290,8 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateCutscene( float32 deltaTime )
     {
-        const bool bSkip         = _command._bAttackPressed == SW_TRUE;
-        _command._bAttackPressed = SW_FALSE;
-        _command._bCastPressed   = SW_FALSE;
-        _command._bParryPressed  = SW_FALSE;
-        _command._bSwitchPressed = SW_FALSE;
-        _command._choice         = 0;
+        const bool bSkip = _command._bAttackPressed == SW_TRUE;
+        _command.clearPresses();
         _cutsceneTime += deltaTime;
         if ( bSkip == false && findCutscenePanel().has_value() )
             return;
@@ -312,12 +308,8 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateRogueChoice()
     {
-        const int32 slot                = static_cast<int32>( _command._choice ) - 1;
-        _command._choice                = 0;
-        _command._bAttackPressed        = SW_FALSE; // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
-        _command._bParryPressed         = SW_FALSE;
-        _command._bSwitchPressed        = SW_FALSE;
-        _command._bCastPressed          = SW_FALSE;
+        const int32 slot = static_cast<int32>( _command._choice ) - 1;
+        _command.clearPresses(); // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
         const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueID );
         const ActionRoguePhase before   = _rogue.getPhase();
         const bool             bPressed = slot >= 0 && pRogue != nullptr;
@@ -582,16 +574,16 @@ namespace sw
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
-            _command._bAttackPressed = SW_FALSE; // 죽어 있는 동안의 누름은 일어선 뒤로 남기지 않는다
-            _command._bParryPressed  = SW_FALSE;
-            _command._bSwitchPressed = SW_FALSE;
+            _command.clearPresses(); // 죽어 있는 동안의 누름은 일어선 뒤로 남기지 않는다
             updateRespawn( frameTime );
             return;
         }
         const bool bJumpHeld = _command._bJumpHeld == SW_TRUE;
 
         ActionMotorInput input;
-        input._motor._move         = float2{ _command._moveX, 0.0f };
+        input._motor._move         = _command._move;
+        input._motor._bDashPressed = _command._bDashPressed;
+        _command._bDashPressed     = SW_FALSE; // 이번 걸음의 몸이 썼다
         input._motor._bJumpHeld    = bJumpHeld ? SW_TRUE : SW_FALSE;
         input._motor._bJumpPressed = bJumpHeld && _bJumpHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
         input._bGlideHeld          = _command._bGlideHeld;
@@ -601,8 +593,8 @@ namespace sw
         _bJumpHeldLastFrame        = bJumpHeld ? SW_TRUE : SW_FALSE;
         _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
-        if ( _command._moveX != 0.0f )
-            _playerFacing = _command._moveX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+        if ( _command._move._x != 0.0f )
+            _playerFacing = _command._move._x < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
         // 조준(감속 키를 누르거나 걸어 쥔 채)하는 동안 세상만 느려진다. 진행 시간(점수)은 그대로 흐른다.
         const ActionGrapplingHookDef& hookDef = _pCatalog->getHookSettings();
         _timeScale                            = 1.0f;
@@ -625,9 +617,7 @@ namespace sw
         }
         else
         {
-            _command._bAttackPressed = SW_FALSE; // 싸움이 없는 판은 공격 · 패리를 받지 않는다
-            _command._bParryPressed  = SW_FALSE;
-            _command._bSwitchPressed = SW_FALSE;
+            _command.clearPresses(); // 싸움이 없는 판은 공격 · 패리를 받지 않는다
         }
         run.update( deltaTime );
         applyMarkers();

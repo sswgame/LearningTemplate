@@ -50,6 +50,7 @@
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _jumpAction="KitDemo.Jump"
+						                                 _dashAction="KitDemo.Dash"
 						                                 _grappleAction="KitDemo.Grapple"
 					                                 _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                                 _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"

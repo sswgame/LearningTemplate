@@ -58,16 +58,18 @@ namespace sw
 
     /**
      * @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다(눌린 순간은 디렉터가 가린다).
-     * @details 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionMotorInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
+     * @details 이동 · 점프 · 대시 · 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionMotorInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
      */
     REFLECT()
     struct SW_KIT_API ActionPlatformerPlayerCommand
     {
         REFLECT_BODY();
         PROPERTY()
-        float32 _moveX{ 0.0f };
+        float2 _move{}; ///< -1..1. y 는 사다리 · 발판 내려가기 · 대시와 드릴 방향
         PROPERTY()
         uint8 _bJumpHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bDashPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bGlideHeld{ SW_FALSE };
         PROPERTY()
@@ -96,7 +98,19 @@ namespace sw
             _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
             _bSwitchPressed = static_cast<uint8>( _bSwitchPressed | queued._bSwitchPressed );
             _bCastPressed   = static_cast<uint8>( _bCastPressed | queued._bCastPressed );
+            _bDashPressed   = static_cast<uint8>( _bDashPressed | queued._bDashPressed );
             _choice         = _choice != 0 ? _choice : queued._choice;
+        }
+
+        /** @brief 누름을 모두 버립니다(이동 · 든 상태는 둡니다). */
+        void clearPresses()
+        {
+            _bAttackPressed = SW_FALSE;
+            _bParryPressed  = SW_FALSE;
+            _bSwitchPressed = SW_FALSE;
+            _bCastPressed   = SW_FALSE;
+            _bDashPressed   = SW_FALSE;
+            _choice         = 0;
         }
     };
 
