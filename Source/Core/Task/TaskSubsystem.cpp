@@ -1400,51 +1400,71 @@ namespace sw
         // 돌아온 순간에도 이 태스크는 아직 활성으로 세어져 있다. 그 직후 `clear()` 가 수를 0 으로 놓으면 뒤늦은 fetch_sub 가
         // 0xFFFFFFFF 로 돌아가 이후의 `waitAll` 이 영원히 기다린다(스케줄링에 따라 CTest 아래에서만 드러난다). 후속 태스크는 만들 때
         // 이미 세어져 있으므로 여기서 내려도 `waitAll` 이 일찍 돌아오지 않는다.
-        if ( _activeTaskCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
-            _completionBroadcast.notifyAll();
-
-        BLOCK( "Update Parent Task" )
+        //
+        // 마지막 자식이 끝나면 부모도 끝난다. 부모 사슬은 재귀하지 않고 두 번 훑는다 — 본문에서 다음 태스크를 자식으로 만드는 사슬은 깊이에 끝이 없어,
+        // 재귀하면 맨 끝 자식의 완료가 깊이만큼 스택을 쌓는다(`executeTask` 의 이어 실행을 루프로 도는 것과 같은 까닭).
+        TaskNode* pLastCompleted = pNode;
+        BLOCK( "Count Completed Ancestors" )
         {
-            TaskNode* pParent = pNode->_pParent;
-            pNode->_pParent   = nullptr;
-            if ( pParent != nullptr )
+            // 끝나는 조상마다 활성 수를 먼저 내린다(위 까닭 — 어느 스테이지의 완료 통지보다도 앞선다).
+            for ( TaskNode* pCompleted = pNode; pCompleted != nullptr; )
             {
-                if ( pParent->_pendingChildren.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
-                    completeTask( pParent );
-                pParent->release();
+                if ( _activeTaskCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+                    _completionBroadcast.notifyAll();
+                pLastCompleted                = pCompleted;
+                TaskNode* const pParent       = pCompleted->_pParent;
+                const bool      bParentIsDone = pParent != nullptr && pParent->_pendingChildren.fetch_sub( 1, std::memory_order_acq_rel ) == 1;
+                pCompleted                    = bParentIsDone ? pParent : nullptr;
             }
         }
 
-        BLOCK( "Update Stage" )
+        // 자식부터 조상 차례로 스테이지 · 후속을 처리한다. 이어 실행 칸은 맨 처음 태스크의 후속만 받는다(조상의 후속은 큐로 간다).
+        TaskNode** ppReadySlot = ppContinuation;
+        for ( TaskNode* pCompleted = pNode; pCompleted != nullptr; )
         {
-            TaskGroup* pStage   = pNode->_parentStage;
-            pNode->_parentStage = nullptr;
-            if ( pStage != nullptr )
+            TaskNode* const pParent       = pCompleted->_pParent;
+            const bool      bParentIsDone = pCompleted != pLastCompleted; // 위에서 함께 끝난 것으로 센 부모다
+            pCompleted->_pParent          = nullptr;
+
+            BLOCK( "Update Stage" )
             {
-                const uint64 joinBefore = pStage->_join.finish( 1 );
-                if ( JoinCounter::isLastFinish( joinBefore, 1 ) )
+                TaskGroup* pStage        = pCompleted->_parentStage;
+                pCompleted->_parentStage = nullptr;
+                if ( pStage != nullptr )
                 {
-                    // 마지막 태스크가 끝났다. 적혀 있던 대기자만 깨우고(두 번째 대기자는 브로드캐스트로), addTask 에서 잡은 자기 참조를 놓는다.
-                    const uint32 waiterPlusOne = JoinCounter::getWaiterSlotPlusOne( joinBefore );
-                    if ( waiterPlusOne != 0 )
-                        unparkSlot( waiterPlusOne - 1 );
-                    _completionBroadcast.notifyAll();
-                    pStage->release();
+                    const uint64 joinBefore = pStage->_join.finish( 1 );
+                    if ( JoinCounter::isLastFinish( joinBefore, 1 ) )
+                    {
+                        // 마지막 태스크가 끝났다. 적혀 있던 대기자만 깨우고(두 번째 대기자는 브로드캐스트로), addTask 에서 잡은 자기 참조를 놓는다.
+                        const uint32 waiterPlusOne = JoinCounter::getWaiterSlotPlusOne( joinBefore );
+                        if ( waiterPlusOne != 0 )
+                            unparkSlot( waiterPlusOne - 1 );
+                        _completionBroadcast.notifyAll();
+                        pStage->release();
+                    }
                 }
             }
-        }
 
-        BLOCK( "Trigger Successors and Cleanup" )
-        {
-            // 목록을 닫고 해제한다. 닫은 뒤에 `runBefore` 로 붙으려는 후속은 "이미 끝났다" 를 듣고 스스로 의존을 되돌린다(`tryPushBack`).
-            // 닫지 않고 훑으면 그 사이에 붙은 후속이 영영 풀리지 않거나 너무 일찍 돈다.
-            // 이어 실행할 칸이 있으면 처음 준비된 후속 하나가 그 칸으로 가고, 나머지는 평소처럼 큐(워커면 제 데크)에 들어가 다른 워커가 훔친다.
-            pNode->_successors.closeAndForEach( [this, ppContinuation]( TaskNode* pSuccessor )
+            BLOCK( "Trigger Successors and Cleanup" )
             {
-                resolveDependency( pSuccessor, true, ppContinuation );
-            } );
+                // 목록을 닫고 해제한다. 닫은 뒤에 `runBefore` 로 붙으려는 후속은 "이미 끝났다" 를 듣고 스스로 의존을 되돌린다(`tryPushBack`).
+                // 닫지 않고 훑으면 그 사이에 붙은 후속이 영영 풀리지 않거나 너무 일찍 돈다.
+                // 이어 실행할 칸이 있으면 처음 준비된 후속 하나가 그 칸으로 가고, 나머지는 평소처럼 큐(워커면 제 데크)에 들어가 다른 워커가 훔친다.
+                pCompleted->_successors.closeAndForEach( [this, ppReadySlot]( TaskNode* pSuccessor )
+                {
+                    resolveDependency( pSuccessor, true, ppReadySlot );
+                } );
 
-            pNode->_callable = std::monostate{};
+                pCompleted->_callable = std::monostate{};
+            }
+
+            // 부모 참조는 자식이 쥐고 있었다. 함께 끝난 부모는 그 완료 처리를 마친 뒤에(다음 바퀴 끝에서), 자식이 더 남은 부모는 지금 놓는다.
+            if ( pCompleted != pNode )
+                pCompleted->release();
+            if ( pParent != nullptr && bParentIsDone == false )
+                pParent->release();
+            pCompleted  = bParentIsDone ? pParent : nullptr;
+            ppReadySlot = nullptr;
         }
     }
 

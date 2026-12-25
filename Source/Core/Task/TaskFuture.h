@@ -29,8 +29,9 @@ namespace sw
         template <typename TSignature>
         struct FutureContinuation
         {
-            shared_ptr<void>     _pOwner; ///< `_call` 이 가리키는 후속 상태
-            Delegate<TSignature> _call;   ///< `_pOwner` 의 멤버 함수
+            shared_ptr<void>     _pOwner;  ///< `_call` · `_abandon` 이 가리키는 후속 상태
+            Delegate<TSignature> _call;    ///< `_pOwner` 의 멤버 함수(원본이 값을 받았을 때)
+            Delegate<void()>     _abandon; ///< `_pOwner` 의 `abandon`(원본이 값 없이 끝났을 때 — 후속의 future 도 같은 식으로 끝낸다)
         };
 
         /**
@@ -43,47 +44,86 @@ namespace sw
          *          읽어서도 안 됩니다(use-after-move).
          *
          *          그래서 여기 한 벌만 둡니다. 값을 어디에 어떻게 저장할지는 특수화가 람다로 넘깁니다.
+         *
+         *          끝은 둘이다: 값을 받았거나(`_bReady`), 마지막 약속 핸들이 값을 넣지 않고 사라졌거나(`_bAbandoned`, std 의 broken_promise).
+         *          버려진 future 는 `wait` 가 돌아오고 `waitFor` 는 false 이며 `isReady` 는 false 로 남는다. 버려진 것을 `get` 하면 줄 값이 없어 멈춘다.
          */
         struct SharedFutureSignal
         {
             mutable mutex                       _mutex;
             mutable std::condition_variable_any _cv;
-            atomic<bool>                        _bReady{ SW_FALSE };
+            atomic<bool>                        _bReady;
+            atomic<bool>                        _bAbandoned;   ///< 값을 받지 못한 채 끝났다. `_bReady` 와 함께 서지 않는다
+            atomic<uint32>                      _promiseCount; ///< 이 상태를 가리키는 약속 핸들 수(`PromiseStateRef`). `then` 이 만든 상태는 0 이다
 
             SharedFutureSignal()
                 : _mutex{}
                 , _cv{}
                 , _bReady{ SW_FALSE }
+                , _bAbandoned{ SW_FALSE }
+                , _promiseCount{ 0 }
             {
             }
 
-            /** @brief 완료될 때까지 기다립니다. */
+            /** @brief 값을 받았거나 버려져서 더 기다릴 것이 없는지입니다. */
+            bool isFinished() const { return _bReady.load( std::memory_order_acquire ) || _bAbandoned.load( std::memory_order_acquire ); }
+
+            /** @brief 끝날 때까지 기다립니다(값을 받았거나 버려졌다). */
             void wait() const
             {
-                if ( _bReady.load( std::memory_order_acquire ) )
+                if ( isFinished() )
                     return;
 
                 UniqueLock<mutex> lock{ _mutex };
                 _cv.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
                 {
-                    return _bReady.load( std::memory_order_acquire );
+                    return isFinished();
                 } );
             }
 
-            /** @brief @p timeout 까지 기다립니다. 완료됐으면 true 입니다. 0 이면 기다리지 않고 지금 상태만 봅니다. 끝없는 대기는 `wait`. */
+            /** @brief @p timeout 까지 기다립니다. 값을 받았으면 true 입니다(버려졌으면 바로 false). 0 이면 기다리지 않고 지금 상태만 봅니다. 끝없는 대기는 `wait`. */
             bool waitFor( Duration timeout ) const
             {
-                if ( _bReady.load( std::memory_order_acquire ) )
-                    return true;
+                if ( isFinished() )
+                    return _bReady.load( std::memory_order_acquire );
 
                 // `AsyncReadHandle::waitFor` 와 같은 상한(uint32 밀리초) — 시계에 더할 때 넘치지 않게 자른다
                 constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
                 const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
                 UniqueLock<mutex>  lock{ _mutex };
-                return _cv.wait_for( lock, clamped.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
+                (void)_cv.wait_for( lock, clamped.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
                 {
-                    return _bReady.load( std::memory_order_acquire );
+                    return isFinished();
                 } );
+                return _bReady.load( std::memory_order_acquire );
+            }
+
+            /**
+             * @brief 값 없이 끝난 것으로 표시하고 기다리는 쪽을 깨운 뒤, 보관해 둔 후속을 부르지 않고 그 future 들도 같은 식으로 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다.
+             * @param listStorage 보관 중인 후속 목록
+             * @details 후속의 `_abandon` 은 락 밖에서 부른다(`markReadyAndTakeContinuationList` 와 같은 순서 규칙).
+             */
+            template <typename TList>
+            void abandonWithContinuationList( TList& listStorage )
+            {
+                TList listContinuation;
+                bool  bMarkedNow = false;
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    if ( isFinished() == false )
+                    {
+                        _bAbandoned.store( true, std::memory_order_release );
+                        listContinuation = std::move( listStorage );
+                        bMarkedNow       = true;
+                    }
+                }
+                if ( bMarkedNow == false )
+                    return;
+                _cv.notify_all();
+                for ( const auto& continuation : listContinuation )
+                {
+                    continuation._abandon();
+                }
             }
 
             /**
@@ -101,7 +141,7 @@ namespace sw
                 bool  bMarkedNow = false;
                 {
                     ScopedLock<mutex> lock{ _mutex };
-                    if ( _bReady.load( std::memory_order_relaxed ) == false )
+                    if ( isFinished() == false ) // 버려진 뒤의 값은 받을 쪽이 없다(약속 핸들이 남아 있지 않아 닿지 않는 길이다)
                     {
                         storeValue();
                         _bReady.store( true, std::memory_order_release );
@@ -116,7 +156,7 @@ namespace sw
 
             /**
              * @brief 후속을 보관하거나, 이미 끝났으면 그대로 반환합니다(보관했으면 빈 후속).
-             * @details 반환받았으면 호출하는 쪽이 락 밖에서 부릅니다. 갈 곳을 하나만 정하므로 이동시킨 값을 다시 읽는 곳이 없습니다.
+             * @details 반환받았으면 호출하는 쪽이 락 밖에서 부릅니다 — 값을 받았으면 `_call`, 버려졌으면 `_abandon` 입니다. 갈 곳을 하나만 정하므로 이동시킨 값을 다시 읽는 곳이 없습니다.
              *          후속은 목록에 건 차례대로 쌓습니다. 한 future 에 `then` 을 두 번 걸거나 `whenAll` · `whenAny` 가 쓰는
              *          future 에 사용자가 `then` 을 걸 수 있어서, 덮어쓰면 먼저 건 쪽의 결과 future 가 영영 끝나지 않습니다.
              */
@@ -124,7 +164,7 @@ namespace sw
             TContinuation takeImmediateOrStore( TContinuation continuation, vector<TContinuation>& outListStorage )
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _bReady.load( std::memory_order_acquire ) )
+                if ( isFinished() )
                     return continuation;
                 outListStorage.push_back( std::move( continuation ) );
                 return TContinuation{};
@@ -179,20 +219,29 @@ namespace sw
                 }
             }
 
-            /** @brief 완료를 기다린 뒤 값을 반환합니다. */
+            /** @brief 완료를 기다린 뒤 값을 반환합니다. 약속이 값 없이 사라진 future 는 줄 값이 없어 멈춥니다(`wait` 뒤 `isReady` 로 가른다). */
             const T& get() const
             {
                 wait();
+                if ( _bReady.load( std::memory_order_acquire ) == false )
+                    SW_LOW_LEVEL_FATAL( "TaskFuture::get on a future whose promise was destroyed without a value - check isReady() after wait()" );
                 return *reinterpret_cast<const T*>( &_storage );
             }
 
-            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 끝났으면 바로 부릅니다. */
+            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 값을 받았으면 바로 부르고, 버려졌으면 후속의 future 도 버려진 것으로 끝냅니다. */
             void setContinuation( Continuation continuation )
             {
                 const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
-                if ( immediate._call.isBound() )
+                if ( immediate._call.isBound() == false )
+                    return;
+                if ( _bReady.load( std::memory_order_acquire ) )
                     immediate._call( *reinterpret_cast<const T*>( &_storage ) );
+                else
+                    immediate._abandon();
             }
+
+            /** @brief 값을 받지 못한 채 끝냅니다(`SharedFutureSignal::abandonWithContinuationList`). 마지막 약속 핸들의 소멸과 버려진 원본의 후속이 부릅니다. */
+            void abandon() { abandonWithContinuationList( _listContinuation ); }
         };
 
         template <>
@@ -218,19 +267,99 @@ namespace sw
                 }
             }
 
-            /** @brief 완료를 기다립니다(반환할 값이 없습니다). */
+            /** @brief 완료를 기다립니다(반환할 값이 없습니다). 약속이 완료를 알리지 않고 사라진 future 는 값 있는 쪽과 같이 멈춥니다. */
             void get() const
             {
                 wait();
+                if ( _bReady.load( std::memory_order_acquire ) == false )
+                    SW_LOW_LEVEL_FATAL( "TaskFuture::get on a future whose promise was destroyed without completing - check isReady() after wait()" );
             }
 
-            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 끝났으면 바로 부릅니다. */
+            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 완료됐으면 바로 부르고, 버려졌으면 후속의 future 도 버려진 것으로 끝냅니다. */
             void setContinuation( Continuation continuation )
             {
                 const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
-                if ( immediate._call.isBound() )
+                if ( immediate._call.isBound() == false )
+                    return;
+                if ( _bReady.load( std::memory_order_acquire ) )
                     immediate._call();
+                else
+                    immediate._abandon();
             }
+
+            /** @brief 완료를 알리지 못한 채 끝냅니다(값 있는 쪽의 `abandon` 과 같다). */
+            void abandon() { abandonWithContinuationList( _listContinuation ); }
+        };
+
+        /**
+         * @class PromiseStateRef
+         * @brief 약속 핸들이 쥐는 공유 상태 참조입니다. 마지막 약속 핸들이 값을 넣지 않고 사라지면 그 상태를 버려진 것으로 끝냅니다.
+         * @details `TaskPromise` 는 복사해도 같은 약속이라(공유 상태의 핸들) 핸들 수를 상태에 센다. 값을 넣지 않은 채 마지막 핸들이 사라지면 그 future 를
+         *          기다리는 쪽이 영영 깨어나지 못했다. 언리얼 `TPromise` 는 이것을 소멸자 단언으로만 막고(이동 전용), std 는 broken_promise 로 끝낸다 — 여기는 뒤쪽이다.
+         */
+        template <typename T>
+        class PromiseStateRef
+        {
+        public:
+            PromiseStateRef()
+                : _pState{ sw::make_shared<SharedFutureState<T>>() }
+            {
+                retain();
+            }
+            PromiseStateRef( const PromiseStateRef& other )
+                : _pState{ other._pState }
+            {
+                retain();
+            }
+            PromiseStateRef( PromiseStateRef&& other ) noexcept
+                : _pState{ std::move( other._pState ) }
+            {
+                other._pState.reset(); // 옮긴 쪽은 핸들이 아니다(수를 그대로 넘겨받았다)
+            }
+            PromiseStateRef& operator=( const PromiseStateRef& other )
+            {
+                if ( this != &other )
+                {
+                    release();
+                    _pState = other._pState;
+                    retain();
+                }
+                return *this;
+            }
+            PromiseStateRef& operator=( PromiseStateRef&& other ) noexcept
+            {
+                if ( this != &other )
+                {
+                    release();
+                    _pState = std::move( other._pState );
+                    other._pState.reset();
+                }
+                return *this;
+            }
+            ~PromiseStateRef() { release(); }
+
+            /** @brief 공유 상태입니다. 옮겨 간 핸들은 nullptr 입니다. */
+            const sw::shared_ptr<SharedFutureState<T>>& get() const { return _pState; }
+
+        private:
+            void retain()
+            {
+                if ( _pState != nullptr )
+                    _pState->_promiseCount.fetch_add( 1, std::memory_order_relaxed );
+            }
+
+            /** @brief 이 핸들을 놓습니다. 마지막 핸들이면 상태를 버려진 것으로 끝냅니다(이미 값을 받았으면 아무 일도 없다). */
+            void release()
+            {
+                if ( _pState == nullptr )
+                    return;
+                if ( _pState->_promiseCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+                    _pState->abandon();
+                _pState.reset();
+            }
+
+        private:
+            sw::shared_ptr<SharedFutureState<T>> _pState;
         };
 
         /**
@@ -335,7 +464,7 @@ namespace sw
 
             using ThenState                 = internal::FutureThenState<ReturnType, std::decay_t<F>, T>;
             sw::shared_ptr<ThenState> pThen = sw::make_shared<ThenState>( std::forward<F>( continuationFunc ) );
-            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void( const T& )>, &ThenState::run, pThen.get() ) } );
+            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void( const T& )>, &ThenState::run, pThen.get() ), SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::abandon, pThen.get() ) } );
             return TaskFuture<ReturnType>( std::move( pThen ) );
         }
 
@@ -389,7 +518,7 @@ namespace sw
 
             using ThenState                 = internal::FutureThenState<ReturnType, std::decay_t<F>>;
             sw::shared_ptr<ThenState> pThen = sw::make_shared<ThenState>( std::forward<F>( continuationFunc ) );
-            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::run, pThen.get() ) } );
+            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::run, pThen.get() ), SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::abandon, pThen.get() ) } );
             return TaskFuture<ReturnType>( std::move( pThen ) );
         }
 
@@ -400,35 +529,37 @@ namespace sw
     /**
      * @class TaskPromise
      * @brief 비동기 연산의 생산자 쪽에서 값을 설정하는 프라미스입니다.
+     * @details 복사해도 같은 약속입니다(공유 상태의 핸들). 값을 넣지 않은 채 마지막 핸들이 사라지면 그 future 는 버려진 것으로 끝납니다 —
+     *          기다리던 쪽이 깨어나고 `isReady` 는 false 로 남습니다(`internal::PromiseStateRef`).
      */
     template <typename T>
     class TaskPromise
     {
     public:
         TaskPromise()
-            : _pState{ sw::make_shared<internal::SharedFutureState<T>>() }
+            : _state{}
         {
         }
 
         TaskFuture<T> getFuture() const
         {
-            return TaskFuture<T>( _pState );
+            return TaskFuture<T>( _state.get() );
         }
 
         void setValue( const T& value )
         {
-            if ( _pState != nullptr )
-                _pState->setValue( value );
+            if ( _state.get() != nullptr )
+                _state.get()->setValue( value );
         }
 
         void setValue( T&& value )
         {
-            if ( _pState != nullptr )
-                _pState->setValue( std::move( value ) );
+            if ( _state.get() != nullptr )
+                _state.get()->setValue( std::move( value ) );
         }
 
     private:
-        sw::shared_ptr<internal::SharedFutureState<T>> _pState;
+        internal::PromiseStateRef<T> _state;
     };
 
     template <>
@@ -436,23 +567,23 @@ namespace sw
     {
     public:
         TaskPromise()
-            : _pState{ sw::make_shared<internal::SharedFutureState<void>>() }
+            : _state{}
         {
         }
 
         TaskFuture<void> getFuture() const
         {
-            return TaskFuture<void>( _pState );
+            return TaskFuture<void>( _state.get() );
         }
 
         void setValue()
         {
-            if ( _pState != nullptr )
-                _pState->setValue();
+            if ( _state.get() != nullptr )
+                _state.get()->setValue();
         }
 
     private:
-        sw::shared_ptr<internal::SharedFutureState<void>> _pState;
+        internal::PromiseStateRef<void> _state;
     };
 
     // 정적 함수 몸통은 TaskPromise 가 완전해진 뒤에 둔다.
