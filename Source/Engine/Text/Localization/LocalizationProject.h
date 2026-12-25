@@ -218,8 +218,8 @@ namespace sw
         string _attribute;
         PROPERTY()
         string _context;
-        PROPERTY( HandRead, Name = "elements" )
-        vector<string> _listElement; ///< 자식 목록이다
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "elements" )
+        vector<string> _listElement;
         PROPERTY( Required )
         LocalizationAssetValueKind _kind{ LocalizationAssetValueKind::Text };
     };
@@ -233,7 +233,7 @@ namespace sw
      *          번역 메모리는 `tm/<culture>.tm.xml`, 교환 파일은 `po/<culture>.po` 이다. 배포 팩에는 프로젝트 파일과 쿠킹본(`.locres`)만 든다 — 원문 · 번역 테이블 XML 은 팩 제외 규칙(`PackConfig.json` 의 `Exclude_Localization_Authoring_Tables`)이 뺀다.
      *          `stagedCultures` 는 출시하는 문화권이다(언리얼 패키징 설정의 Cultures to Stage). `cultures` 의 부분 집합이어야 하고, `--check-text` 는 이 문화권의
      *          빠지거나 낡은 번역을 실패로 본다. 목록 밖 문화권은 번역 중으로 보고 개수만 보고한다.
-     *          자산 뿌리(`assetRoots`)는 에셋 경로 칸이라 리플렉션 칸으로 선언한다 — 참조 검사 · 옮기기가 칸 이름을 생성 목록에서 안다(읽기는 아래 손 읽기가 한다. 목록 모양은 리플렉션 컨테이너와 같다).
+     *          자산 뿌리(`assetRoots`)는 에셋 경로 칸이라 리플렉션 칸으로 선언한다 — 참조 검사 · 옮기기가 칸 이름을 생성 목록에서 안다. 목록은 모두 자식 원소 칸(`<이름><item>…</item></이름>`, 규칙 줄은 `<rule>`)이다.
      */
     REFLECT()
     class SW_API LocalizationProject
@@ -250,19 +250,24 @@ namespace sw
         PROPERTY( Required )
         string _name;
         PROPERTY( Required )
-        string         _sourceCulture;
+        string _sourceCulture;
+        PROPERTY( ChildElement, Name = "cultures" )
         vector<string> _listCulture;
+        PROPERTY( ChildElement, Name = "stagedCultures" )
         vector<string> _listStagedCulture;
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "stringTables" )
         vector<string> _listStringTable;
+        PROPERTY( ChildElement, Name = "codeRoots" )
         vector<string> _listCodeRoot;
-        PROPERTY( Name = "assetRoots" )
-        vector<DataPath>              _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
+        PROPERTY( ChildElement, Name = "assetRoots" )
+        vector<DataPath> _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
+        PROPERTY( ChildElement, Name = "assetRules", ItemElement = "rule" )
         vector<LocalizationAssetRule> _listAssetRule;
         /**
          * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.
          * @details 언리얼 현지화 타깃의 Dependencies(플러그인 타깃이 Engine 타깃에 기대어 같은 글을 다시 모으지 않는다)와 같은 자리다. 실행 중에는 올린 프로젝트를 모두 찾으므로 쓰지 않는다.
          */
-        PROPERTY( Name = "dependencies" )
+        PROPERTY( ChildElement, Name = "dependencies" )
         vector<DataPath> _listDependency;
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDesc kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
