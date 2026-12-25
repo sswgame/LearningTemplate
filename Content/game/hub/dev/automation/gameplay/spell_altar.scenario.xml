@@ -25,6 +25,7 @@
 	<WaitUntil watch="Spell.Count" target="Player" equals="2" timeoutFrames="30"/>
 	<Expect watch="Spell.Cost" target="Player" near="36.3" tolerance="0.3"/>
 
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/> <!-- 새기면 대화가 끝나 선택 화면이 닫힌다. 열린 동안은 게임 입력을 막는다 -->
 	<Tap slot="Key.V" hold="1"/>
 	<WaitUntil watch="Ability.Attribute" target="Player" key="Mana" near="63.7" tolerance="0.3" timeoutFrames="30"/>
 	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="1"/>
@@ -36,11 +37,16 @@
 	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
 	<DevCommand line="dialogue.choose Altar 5"/>
 	<WaitUntil watch="Spell.WordCount" target="Player" equals="1" timeoutFrames="30"/>
+	<DevCommand line="dialogue.choose Altar 12"/> <!-- 떠나기 -->
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Ability.Attribute" target="Dummy" key="Health" near="5" tolerance="0.001" timeoutFrames="30"/>
 	<Expect watch="Spell.ShoutResting" target="Player" equals="1"/>
 
 	<!-- ⑹ 재료 상자 → 달종꽃 + 눈뿌리로 활력 물약 → 부적을 분해해 마법을 배우고 검에 건다. -->
+	<WaitUntil watch="Interaction.CooldownRemaining" target="Altar" atMost="0" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="2"/>
+	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
 	<DevCommand line="dialogue.choose Altar 6"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Player" key="alchemy_moonbell" equals="1" timeoutFrames="30"/>
 	<DevCommand line="dialogue.choose Altar 7"/>

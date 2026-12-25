@@ -90,6 +90,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0.8,1,-0.8" _localRotation="0,0,0" _localScale="0.4,2,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="1.1" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113517" _componentName="InteractableComponent" _bActive="true" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<DialogueRunnerComponent _localID="6613270041192345511" _componentName="DialogueRunnerComponent" _bActive="true" _graphPath="guid:595637d5fb244b14a61cb4cb593b04fd" _bPostSubtitles="true" />
+					<DialogueChoicePanelComponent _localID="6613270041192345512" _panelDocument="guid:d7e61971f0de455cb16e48d7216dd360" />
 				</_listComponent>
 			</GameObject>
 		</node>
