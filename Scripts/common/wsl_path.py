@@ -1,7 +1,7 @@
 """
 Scripts/common/wsl_path.py
 
-Windows 경로를 WSL 경로로 바꾼다 — 서버 이미지의 설정 검사(`packaging/server_image.py`)와 Linux 검증(`verify/platform/linux_verify.py`)이 함께 쓴다.
+Windows 경로를 WSL 경로로 바꾼다 — 서버 배포 묶음의 설정 검사(`packaging/server_image.py`)와 Linux 검증(`verify/platform/linux_verify.py`)이 함께 쓴다.
 `/mnt/<드라이브>` 를 직접 짓지 않고 배포판의 `wslpath -a` 에 묻는다. 마운트 자리를 바꾼 배포판(`/etc/wsl.conf` 의 `root`)과 UNC 경로도 맞게 바뀐다.
 """
 

@@ -296,6 +296,25 @@ SW_TEST_CASE( LogTest, ErrorAndWarningSurviveEveryBuild )
 }
 
 /**
+ * @brief [LogTest] `getErrorCount` 는 Error 줄만 세고, 미룬 줄은 쓸 때 한 번만 센다
+ */
+SW_TEST_CASE( LogTest, ErrorCountSkipsWarningsAndCountsDeferredLinesOnce )
+{
+    SW_EXPECT_LOG( "Test.LogErrorCountProbe" );
+    const uint64 before = sw::Logger::getErrorCount();
+    SW_LOG_WARNING_ID( "Test.LogErrorCountProbe", "[TestLog] warning" );
+    SW_EXPECT_EQUAL( before, sw::Logger::getErrorCount() );
+    {
+        const sw::ScopedDeferredLog deferred;
+        SW_LOG_ERROR_ID( "Test.LogErrorCountProbe", "[TestLog] deferred error" );
+        SW_EXPECT_EQUAL( before, sw::Logger::getErrorCount() ); // 아직 쓰지 않았다
+    }
+    SW_EXPECT_EQUAL( before + 1, sw::Logger::getErrorCount() );
+    SW_LOG_ERROR_ID( "Test.LogErrorCountProbe", "[TestLog] error" );
+    SW_EXPECT_EQUAL( before + 2, sw::Logger::getErrorCount() );
+}
+
+/**
  * @brief [LogTest] id 가 붙은 줄(`SW_LOG_*_ID`)은 문구와 상관없이 리스너의 `LogEntry::_pID` 로 찾아지고, id 없는 줄은 어떤 id 로도 잡히지 않는다
  */
 SW_TEST_CASE( LogTest, LinesAreFoundByIDNotWording )

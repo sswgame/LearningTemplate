@@ -18,6 +18,7 @@ from common.config_file import require_table, require_value
 from common.git import run_git_or_raise
 from common.golden_names import SCENARIO_NAME
 from common.project_constants import DIR_STATE
+from common.script_command import CommandError
 from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
@@ -52,6 +53,13 @@ CREATE TABLE IF NOT EXISTS stage (
 
 PASSED_RESULT = "Passed"   # 걸린 시간을 견주는 결과 — 진 · 건너뛴 실행은 중간에 끝나 수 ms 짜리가 추세를 수천 배로 부풀렸다
 MIN_TREND_SAMPLES = 3      # 추세를 낼 절반마다의 최소 통과 수. 한 개짜리 절반은 그 실행 하나의 잡음이다
+
+
+def read_marker_time(path: Path) -> float:
+    """`--since` 로 받은 시작 표지 파일의 수정 시각(초). 없으면 어느 보고가 이번 실행의 것인지 가를 수 없어 멈춘다."""
+    if not path.is_file():
+        raise CommandError(f"--since 표지가 없다: {path}")
+    return path.stat().st_mtime
 
 
 @dataclass(frozen=True)

@@ -110,13 +110,16 @@ namespace sw
             }
 
             /**
-             * @brief `housing.fill <plot> <part> <level>` — 층 @p level 의 칸마다(가운데, 격자 · 요 0) 부품을 놓아 본다. 대량 가구 부하 시나리오의 입력이다.
+             * @brief `housing.fill <plot> <part> <level> [count]` — 층 @p level 의 칸마다(가운데, 격자 · 요 0) 부품을 놓아 본다. `count` 개를 놓으면 멈춘다(없으면 끝까지). 대량 가구 부하 시나리오의 입력이다.
              * @details 놓인 수와 마지막 결과를 답한다. 겹침 · 받침 · 값이 막은 칸은 건너뛴다(규칙은 `place` 그대로 — 우회하지 않는다).
              */
             static DevCommandResult runFill( const vector<string>& listArgument )
             {
-                int32 level = 0;
+                int32 level    = 0;
+                int32 maxCount = MathUtil::kMaxInt32;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, level ) == false )
+                    return DevCommandFailure::invalidArguments();
+                if ( listArgument.size() == 4 && DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 1, MathUtil::kMaxInt32, maxCount ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
@@ -132,12 +135,12 @@ namespace sw
                 candidate._partID           = pPart->_id;
                 candidate._mode             = HousingPlacementMode::Grid;
                 candidate._transform._level = level;
-                uint32             placed   = 0;
+                int32              placed   = 0;
                 HousingPlaceResult result   = HousingPlaceResult::Ok;
                 // 부품 크기 걸음으로 칸을 덮는다(회전 0) — 놓이는 수가 부지 크기로 정해진다(시나리오가 수를 본다).
-                for ( int32 z = 0; z + pPart->_sizeZ <= layout.getSizeZ(); z += pPart->_sizeZ )
+                for ( int32 z = 0; z + pPart->_sizeZ <= layout.getSizeZ() && placed < maxCount; z += pPart->_sizeZ )
                 {
-                    for ( int32 x = 0; x + pPart->_sizeX <= layout.getSizeX(); x += pPart->_sizeX )
+                    for ( int32 x = 0; x + pPart->_sizeX <= layout.getSizeX() && placed < maxCount; x += pPart->_sizeX )
                     {
                         candidate._transform._position = float2{ ( static_cast<float32>( x ) + static_cast<float32>( pPart->_sizeX ) * 0.5f ) * cellSize,
                                                                  ( static_cast<float32>( z ) + static_cast<float32>( pPart->_sizeZ ) * 0.5f ) * cellSize };
@@ -453,7 +456,7 @@ namespace sw
     SW_DEV_COMMAND( HousingPreview, "housing.preview", "housing.preview <plot> <part> <x> <z> <level> <yawDegrees> [free]", "Show the ghost of a part on a housing plot and why it can or cannot go there",
                     &HousingPlotComponentDevCommandsInternal::runPreview );
     SW_DEV_COMMAND( HousingPlace, "housing.place", "housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]", "Place a catalog part on a housing plot (snap, cost)", &HousingPlotComponentDevCommandsInternal::runPlace );
-    SW_DEV_COMMAND( HousingFill, "housing.fill", "housing.fill <plot> <part> <level>", "Try a part at the centre of every cell of one level (bulk furniture load)", &HousingPlotComponentDevCommandsInternal::runFill );
+    SW_DEV_COMMAND( HousingFill, "housing.fill", "housing.fill <plot> <part> <level> [count]", "Try a part at the centre of every cell of one level, up to count placements (bulk furniture load)", &HousingPlotComponentDevCommandsInternal::runFill );
     SW_DEV_COMMAND( HousingRemove, "housing.remove", "housing.remove <plot> <placementID>", "Remove a placement from a housing plot and refund it", &HousingPlotComponentDevCommandsInternal::runRemove );
     SW_DEV_COMMAND( HousingMove, "housing.move", "housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]", "Move a placement on a housing plot", &HousingPlotComponentDevCommandsInternal::runMove );
     SW_DEV_COMMAND( HousingUse, "housing.use", "housing.use <plot> <placementID>", "Use a piece of furniture: light on/off, sit/stand, rest in a bed, open storage or workbench", &HousingPlotComponentDevCommandsInternal::runUse );

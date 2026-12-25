@@ -27,4 +27,10 @@
 - 에디터 UI 는 화소 골든을 두지 않는다(폰트 · DPI 가 머신마다 다르다). 같은 머신에서 PNG 를 읽는다.
 - 그림을 바꾸는 변경은 `<ExpectImagesDiffer>`, 기능 없는 백엔드는 `<SkipUnless watch="…">`.
 - 감시 값 · 로그 id · 리플렉션 컴포넌트 · 개발 명령 참조는 린트 `feature-refs` 가 본다(`Scripts/lint/rules/feature_refs/FeatureRefs.json`).
-- 측정 장치를 두는 시나리오는 판정 없이 값만 기록하고 문턱은 통합이 정한다. 부하 시나리오(`<Load>`)의 문턱은 `Config/Verify/LoadBudgets.json` 이다. 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고, 묶음 검증의 load 단계가 예산 대비 비율로 판정한다(넘으면 두 번 더 돌려 중앙값으로 다시 본다). 부하 시나리오를 더하거나 지우면 표 줄도 함께 고친다.
+- 측정 장치를 두는 시나리오는 판정 없이 값만 기록하고 문턱은 통합이 정한다.
+- 부하 시나리오(`load/` 폴더, `<Load frames scales scope>`)는 파일 하나가 주제 하나다. 형식 · ctest 항목은 시나리오 README "부하 시나리오".
+  - 규모는 `scales="N,4N"`(N 은 그 기능이 실제 게임에서 흔히 갖는 수, 규모가 뜻이 없으면 `"1"`)로 선언하고 개체는 `{scale}` 로 만든다: 프리팹 + `gv_stressTestPrefab` · `gv_stressTestPrefabCount` → 그 기능의 개발 명령. 씬 파일에 개체를 박지 않고 파일 이름에 숫자를 넣지 않는다.
+  - `<BeginLoadWindow/>` 앞에서 준비가 끝난 것을 조건으로 기다린다(`Assets.Pending` 0, 그 기능의 개수 감시 값이 `{scale}` 이상). `scope` 에는 재려는 CPU 스코프와 그리는 기능이면 GPU 패스 스코프를 적고, 코드에 없으면 묶음 처리 함수에 `SW_PROFILE_SCOPE` 를 하나 더한다(개체마다 열지 않는다). 기능이 돌았는지 보는 `<Expect>` 를 하나 이상 둔다.
+  - 도중 생성 · 삭제를 넣고(`gv_stressTestSpawnChurn` · 기능의 추가 · 제거 명령) 창 앞 `<Store>` 와 끝 `<Expect sameAs>` 로 개체 수가 돌아왔는지 단언한다. `<Pass/>` · `<AllowLog>` 는 쓰지 않는다. 내용이 원래 늘어나는 시나리오만 `steadyMemory="false"` 와 이유 주석을 둔다.
+  - 문턱은 `Config/Verify/LoadBudgets.json` 머리 칸이다(식은 `Scripts/verify/preflight/load_budget.py`). 예산 줄은 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고 손으로 고치지 않는다. 묶음 검증의 load 단계가 견주고, 시간만 넘은 항목은 두 번 더 돌려 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 바로 진다.
+  - 증가율 · 할당 · 메모리 기울기에 지는 시나리오는 `fill` 이 채우지 않는다(느린 값이 기준이 된다). 먼저 고친다.

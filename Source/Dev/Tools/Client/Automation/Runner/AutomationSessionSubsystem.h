@@ -14,6 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioSnapshot.h"
@@ -161,6 +162,8 @@ namespace sw
          * @details 판정 · 보고는 이미 끝났다 — 남기는 프레임은 결과를 바꾸지 않는다. 무인 숨김 실행 · 창 없는 호스트는 바로 낸다.
          */
         [[nodiscard]] EngineFrameExit holdFinalExit( EngineFrameExit exitCode );
+        /** @brief 부하 실행 인자(`-scenario-scale` · `-scenario-load-frames` · `-scenario-load-check`)를 읽습니다. 안 준 칸은 기본값입니다. */
+        static AutomationLoadRequest readLoadRequest( const CommandLine& commandLine );
         /** @brief 처리한 패킷 사진 수입니다(우편함이 없는 호스트는 0). */
         static uint32 findCompletedScreenshotCount();
 
@@ -179,6 +182,7 @@ namespace sw
         vector<pair<string, string>>        _listStartVariable;          ///< 세션 시작 때의 전역 변수(이름, 값 글) — 둘째 단계부터 이 값에서 시작한다
         AutomationScenarioSnapshot          _stageSnapshot;              ///< 마지막 단계 시작의 상태 지문(`captureStageAndDescribeLeaks`)
         AutomationReproduceInput            _reproduceInput;             ///< 재현 명령 재료(게임 · 시작 때 백엔드 · 에디터 · 시나리오 목록) — 단계마다 실행기에 넘긴다
+        AutomationLoadRequest               _loadRequest;                ///< 부하 시나리오의 규모 · 프레임 수 · 재지 않고 돌리기(명령줄, 단계마다 실행기에 넘긴다)
         uint32                              _screenshotBaseline;         ///< 단계가 시작할 때 렌더 스레드가 이미 쓴 스크린샷 수
         uint8                               _bUnattended : 1;            ///< `-unattended` — 보는 사람이 없다. 시나리오가 `present="true"` 가 아니면 내보내지 않는다(`applyPresentPolicy`)
         IEngineRenderer*                    _pEngineRenderer{ nullptr }; ///< 사진을 실은 패킷을 단계 앞에서 비운다(`onFrameEnd`). `Runtime::start` 가 건다, 없으면(헤드리스) 비울 것이 없다

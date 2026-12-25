@@ -51,6 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
+from common.config_file import require_standalone_config  # noqa: E402
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -233,6 +234,8 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     server_config = project_root / make_server_config_path()
     if request.target == "Server" and server_config.is_file() is False:
         raise PackageError(f"{server_config} is missing - the server reads its operations config from disk even in Shipping")
+    if request.target == "Server":
+        require_standalone_config(server_config)
     # 소스 트리 밖의 실행은 팩만 읽는다(`ProcessRoots` 가 Packs/ 없는 배포본을 멈춘다) — 팩 없는 패키지는 뜨지 못한다.
     pack_dir = bin_dir / PACK_FOLDER_NAME
     if pack_dir.is_dir() is False:

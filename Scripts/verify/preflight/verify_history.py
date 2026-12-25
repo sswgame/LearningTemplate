@@ -45,7 +45,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.project_constants import PUSHED_BASE  # noqa: E402
 from verify.preflight.changed_tests import run_changed  # noqa: E402
-from verify.preflight.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
+from verify.preflight.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
 from verify.preflight.verify_record import clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 
@@ -109,7 +109,7 @@ class VerifyHistoryCommand(Command):
         connection = open_database(project_root / DEFAULT_DATABASE)
         if args.command == "ingest":
             list_report = read_reports(args.roots)
-            since_unix_ms = int(args.since.stat().st_mtime * 1000) if args.since is not None else None
+            since_unix_ms = int(read_marker_time(args.since) * 1000) if args.since is not None else None
             added = ingest(connection, list_report, args.commit, args.kind, since_unix_ms)
             print(f"[TestHistory] {added} 보고를 더했다")
             return ExitCode.PASSED

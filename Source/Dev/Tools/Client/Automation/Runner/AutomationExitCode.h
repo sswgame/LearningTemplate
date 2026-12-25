@@ -44,4 +44,14 @@ namespace sw
             reportFatalError( "getAutomationExitStatus: a running scenario has no exit status" );
         return static_cast<int32>( *exitCode );
     }
+
+    /**
+     * @brief 시나리오를 돌린 프로세스가 엔진을 다 내린 뒤의 종료 코드입니다. 내리기 전 코드 @p exitCode 가 통과인데 종료 중 Error 줄이 늘었으면 `UnhandledLog` 입니다.
+     * @details 시나리오의 로그 게이트는 끝 단계에서 닫힌다 — 그 뒤의 오류(`RHI.AllocationLeak` 등)는 여기서만 본다. 이미 진 코드 · 건너뜀은 그대로 둔다(첫 까닭이 이긴다).
+     */
+    [[nodiscard]] constexpr int32 resolveAutomationShutdownExitStatus( int32 exitCode, uint64 errorCountBefore, uint64 errorCountAfter )
+    {
+        const bool bFailedInShutdown = exitCode == static_cast<int32>( ProcessExitCode::Passed ) && errorCountAfter > errorCountBefore;
+        return bFailedInShutdown ? static_cast<int32>( ProcessExitCode::UnhandledLog ) : exitCode;
+    }
 } // namespace sw

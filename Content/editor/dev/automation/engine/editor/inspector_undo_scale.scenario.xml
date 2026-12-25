@@ -3,7 +3,7 @@
   에디터 시나리오 — 인스펙터 프로퍼티 단위 기록의 규모(설계 E-7 판정): 씬 컴포넌트 오브젝트 8000 개를 만들어 모두 고르고(editor.undoScaleScene, 기록 없음)
   다중 선택 인스펙터의 SceneComponent._localScale 칸을 ① 누르기만 하고 나오면 기록이 없고 ② 끌면 기록 하나에 거래가 1 MB 미만이며 ③ Ctrl+Z 한 번에 씬 해시가 돌아온다.
   예전에는 칸이 활성화되면 선택 전체를 직렬화했다(숫자 한 칸이 XML 16000 개). 기록 단위는 (오브젝트 id, 컴포넌트 지역 id, 프로퍼티, 값 글)이고 값 글은 한 벌만 든다.
-  프레임 시간(누르기 1 ms · 구간 열기 16 ms)은 흔들리므로 판정하지 않는다 — 측정 시나리오(E1, editor/load/hierarchy8000)의 값으로 본다.
+  프레임 시간(누르기 1 ms · 구간 열기 16 ms)은 흔들리므로 판정하지 않는다 — 측정 시나리오(E1, editor/load/hierarchy)의 값으로 본다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/inspector_undo_scale.scenario.xml -unattended
 -->
 <Scenario name="editor.inspector_undo_scale" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">

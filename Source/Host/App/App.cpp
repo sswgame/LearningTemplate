@@ -711,7 +711,7 @@ namespace sw
         IDevToolsModule* const                     pDevToolsModule = _launch.findDevToolsModule();
         const unique_ptr<IAutomationShutdownWatch> shutdownWatch   = pDevToolsModule != nullptr ? pDevToolsModule->watchAutomationShutdown() : nullptr;
         shutdown();
-        return exitCode;
+        return shutdownWatch != nullptr ? shutdownWatch->resolveExitCode( exitCode ) : exitCode;
     }
 
     void App::endMainLoop()

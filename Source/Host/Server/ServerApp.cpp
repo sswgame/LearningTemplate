@@ -112,7 +112,7 @@ namespace sw
         /**
          * @brief 환경에 달린 서버 설정 규칙을 서비스를 세우지 않고 봅니다(`--check-config` · 기동이 같은 검사를 지난다). 어긴 규칙마다 오류를 남기고, 하나라도 있으면 false 입니다.
          * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 파일만으로 정해지는 칸 사이 규칙(주소 · 포트 · 샤드 · 프록시)은 `ServerConfig::validate` 가 읽기에서 먼저 본다.
-         *          배포 전에 CI · 이미지 빌드(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
+         *          배포 전에 CI · 배포 묶음 만들기(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
         /** @brief 호스트 서비스(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 표준 입력 · 개발 콘솔 · 디버그 채널)를 `HostLaunch::addDelegateHostSubsystem` 로 더합니다. 이름 · 의존 · 몸통이 한곳에 있다(`ServerApp.cpp`). */

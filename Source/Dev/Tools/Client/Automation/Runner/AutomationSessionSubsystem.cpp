@@ -60,14 +60,15 @@ namespace sw
     {
         /**
          * @class AutomationShutdownWatch
-         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 행 감시입니다(`IAutomationRuntime::watchShutdown`). 실행기의 감시와 같은 스레드 · 행 처리를 쓴다.
+         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시입니다(`IAutomationRuntime::watchShutdown`) — 행(실행기의 감시와 같은 스레드 · 행 처리)과 종료 중에 늘어난 Error 줄을 본다.
          * @details 단계 보고는 이미 썼다 — 행 보고 경로를 비워 덮지 않고, stderr 줄과 종료 코드 12 만 남긴다. 크래시 처리기는 넘기지 않는다(종료 도중 서비스가 먼저 내려간다).
          */
         class AutomationShutdownWatch final : public IAutomationShutdownWatch
         {
         public:
             explicit AutomationShutdownWatch( string_view lastStage )
-                : _watchdog{}
+                : _errorCountAtStart{ Logger::getErrorCount() }
+                , _watchdog{}
             {
                 AutomationHangPayload payload;
                 AutomationHangPayload::assign( payload._scenario, AutomationHangPayload::kScenarioBytes, lastStage );
@@ -83,8 +84,18 @@ namespace sw
                 _watchdog.start( settings );
             }
 
+            int32 resolveExitCode( int32 exitCode ) const override
+            {
+                const uint64 errorCount = Logger::getErrorCount();
+                const int32  resolved   = resolveAutomationShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
+                if ( resolved != exitCode ) // 로거가 내려간 뒤라 이 줄은 stderr 로 간다. 오류 줄 자신은 로거가 내려가기 전이면 로그 파일에도 있다
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownErrors", "[Scenario] 시나리오는 통과했지만 종료 중 Error 줄이 %# 개 남았다 - 종료 코드를 %# 로 바꾼다", errorCount - _errorCountAtStart, resolved );
+                return resolved;
+            }
+
         private:
-            AutomationHangWatchdog _watchdog; ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
+            uint64                 _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
+            AutomationHangWatchdog _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
         };
 
         /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수 — 게임 프레임워크가 정의하는 이름이다(`GameInstance`). 체인의 단계는 이 씬을 새로 열고 시작한다. */
@@ -123,6 +134,7 @@ namespace sw
         , _listStartVariable{}
         , _stageSnapshot{}
         , _reproduceInput{}
+        , _loadRequest{}
         , _screenshotBaseline{ 0 }
         , _bUnattended{ SW_FALSE }
         , _runtime{ *this }
@@ -256,6 +268,7 @@ namespace sw
         const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
         _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
         _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
+        _loadRequest                          = readLoadRequest( commandLine );
         // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountAutomationDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
@@ -337,7 +350,7 @@ namespace sw
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );
         _pRunner->setReproduceInput( _reproduceInput );
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
-        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ) );
+        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), _loadRequest );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
         const vector<string> listRejected = collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false && _pRunner->isActive() )
@@ -556,6 +569,19 @@ namespace sw
         return kEngineFrameRunning;
     }
 
+    AutomationLoadRequest AutomationSessionSubsystem::readLoadRequest( const CommandLine& commandLine )
+    {
+        int32 scale  = 0;
+        int32 frames = 0;
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioScale, scale ); // 등록의 범위가 음수를 거절한다
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioLoadFrames, frames );
+        AutomationLoadRequest request;
+        request._scale      = static_cast<uint32>( scale );
+        request._frames     = static_cast<uint32>( frames );
+        request._bCheckOnly = commandLine.isFlagGiven( DevToolsArguments::kScenarioLoadCheck );
+        return request;
+    }
+
     uint32 AutomationSessionSubsystem::findCompletedScreenshotCount()
     {
         const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
@@ -740,6 +766,7 @@ namespace sw
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSlots, params._slotCount );
+        params._loadRequest                    = readLoadRequest( commandLine );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
         if ( commandLine.getArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )

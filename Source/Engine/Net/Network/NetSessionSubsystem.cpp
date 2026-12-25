@@ -7,6 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
@@ -25,6 +26,8 @@
 #include "Engine/System/Config/ServerConfig.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
@@ -128,6 +131,8 @@ namespace sw
             static constexpr float32 kPercent = 100.0f;
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
+            /** @brief 와이어 버전(32 비트)을 적는 16 진 자릿수입니다. */
+            static constexpr int32 kWireVersionHexDigits = 8;
 
             /** @brief 붙은 연결들의 수치를 합칩니다(수 · 바이트는 합, 손실 · RTT 는 가장 큰 값). `net.stats` 와 `net.emulation stats` 가 같은 합을 쓴다. */
             static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
@@ -242,6 +247,8 @@ namespace sw
             {
                 outParams._bDeferListen = pServerConfig != nullptr;
                 outParams._bLocalPlayer = pServerConfig == nullptr;
+                if ( pServerConfig != nullptr )
+                    outParams._hostSettings._maxConnections = pServerConfig->_maxGameConnectionsPerShard; // 포트만 덮어쓴다. 상한은 서버 설정이 정한다
             }
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
@@ -296,6 +303,8 @@ namespace sw
         outParams._listenFamily     = listenAddress._family;
         outParams._bShardsSharePort = config._bGamePortReuse;
         outParams._bDeferListen     = true; // 서버 설정 세션은 호스트가 키트를 세운 뒤 받는다(`startListening`)
+
+        outParams._hostSettings._maxConnections = config._maxGameConnectionsPerShard;
         if ( config._gameStreamPort < 0 || constant::network::kMaxPort < config._gameStreamPort )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamPort", "Server config _gameStreamPort %# is not a TCP port - the game port stays closed", config._gameStreamPort );
@@ -562,6 +571,11 @@ namespace sw
 
     void NetSessionSubsystem::logListening( const NetSessionParams& params ) const
     {
+        // 게임 콘텐츠 없이 붙는 도구(부하 봇)는 섞을 값을 계산할 수 없어 이 줄의 값을 받는다. 핸드셰이크에 드러나는 값이라 비밀이 아니다. 스크립트가 아래 줄을 기다린 뒤 읽으므로 먼저 남긴다.
+        StringBuilder<constant::buffer::kMax64> wireVersion;
+        wireVersion.appendFormat( "{\"%#\":\"%#\"}", NetWireVersionLineKey::kWireVersion,
+                                  Fmt( params._hostSettings._wireVersion, Format( NetSessionSubsystemInternal::kWireVersionHexDigits, Format::Padding::Zero ).hex() ) );
+        SW_LOG_INFO_ID( "NetSessionSubsystem.ListenWireVersion", "%#", wireVersion.c_str() );
         if ( params._shardCount == 1 )
             SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %#", _state._listenPort );
         else if ( params._bShardsSharePort )

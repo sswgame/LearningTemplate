@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )
@@ -310,10 +311,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
-    ServerConfig        config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
-    NetSessionParams serverParams;
+    const ServerConfig  config = test::LoopbackServerConfig::make();
+    NetSessionParams    serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
     SW_EXPECT_LOG( "NetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다

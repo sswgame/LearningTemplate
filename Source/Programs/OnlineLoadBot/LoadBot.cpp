@@ -9,6 +9,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/System/Config/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
@@ -19,22 +21,22 @@
 
 namespace sw
 {
-    bool LoadBotGameSession::start( const NetAddress& serverAddress )
+    bool LoadBotGameSession::start( const NetSessionParams& params )
     {
         stop();
-        NetEndpointDesc settings;                                 // 게임 번호 · 선로 버전은 서버의 기본 설정(`NetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetEndpointDesc settings = params._hostSettings;
         NetSendThrottleSettings::applyEngineConfigTo( settings ); // 게임 클라이언트와 같은 송신 속도 조절(봇도 HostLaunch 로 엔진 설정을 읽었다)
-        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`NetSessionSubsystem::createShard` 와 같은 규칙).
-        const bool bLoopbackOnly = serverAddress.isLoopback();
-        if ( _transport.open( 0, bLoopbackOnly ) == false )
+        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스이고 주소군은 서버 주소를 따른다(`NetSessionSubsystem::createUDPTransport` 와 같은 규칙).
+        if ( _transport.open( 0, params._serverAddress.isLoopback(), UDPPortSharing::Exclusive, params._serverAddress._family ) == false )
             return false;
         if ( _host.initialize( &_transport, settings ) == false )
         {
             _transport.close();
             return false;
         }
-        _failReason = NetDisconnectReason::None;
-        _state      = _host.connect( NetConnectDesc{ serverAddress } ) ? State::Connecting : State::Failed;
+        const NetConnectCredentials* const pCredentials = params._credentials._tokenSize > 0 ? &params._credentials : nullptr;
+        _failReason                                     = NetDisconnectReason::None;
+        _state                                          = _host.connect( NetConnectDesc{ params._serverAddress, pCredentials } ) ? State::Connecting : State::Failed;
         if ( _state == State::Failed )
             _failReason = NetDisconnectReason::Rejected;
         return true;
@@ -56,8 +58,8 @@ namespace sw
             return;
         _host.update( now );
 
-        _host.pollEvents( _listEvent );
-        for ( const NetEndpointEvent& event : _listEvent )
+        _host.pollInbound( _inbound ); // 받은 메시지도 꺼내 버린다 — 쌓아 두면 받기 상한(`NetConnection::kMaxPendingReceiveBytes`)에 닿아 끊긴다
+        for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
             if ( event._kind == NetEndpointEvent::Kind::Connected )
             {
@@ -67,7 +69,6 @@ namespace sw
             _state      = State::Failed;
             _failReason = event._reason;
         }
-        _listEvent.clear();
     }
 
     namespace
@@ -86,11 +87,11 @@ namespace sw
             static constexpr string_view kFakeStoreName       = "fake"; ///< 개발 서버의 테스트 공급자(`FakeReceiptValidator`) — 실제 상점을 부르지 않는다
             static constexpr int32       kPurchaseCount       = 1;
 
-            /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             /** @brief 비밀번호 로그인의 계정 이름 · 길드 이름의 머리입니다. 가입과 로그인이 같은 머리를 써야 한다. */
             static constexpr string_view kLoginNamePrefix = "bot";
             static constexpr string_view kGuildNamePrefix = "lb";
 
+            /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
             /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
@@ -242,11 +243,12 @@ namespace sw
 
     void LoadBot::start()
     {
-        _schedule.start( _pRunner->getNow() );
+        _requestStart = _pRunner->getNow(); // 첫 단계 전에 멈춘 봇의 지연은 띄운 때부터 잰다
+        _schedule.start( _requestStart );
         _connection  = _pRunner->connectBot( _botIndex );
         _bConnecting = _connection.isValid() ? SW_TRUE : SW_FALSE;
         if ( _connection.isValid() == false )
-            _bFinished = SW_TRUE;
+            fail( "connection.failed" );
     }
 
     void LoadBot::shutdown()
@@ -264,6 +266,15 @@ namespace sw
             _pRunner->closeBot( _connection );
     }
 
+    void LoadBot::fail( string_view errorKey )
+    {
+        if ( _bFinished == SW_TRUE )
+            return;
+        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, errorKey );
+        _awaitKind = AwaitKind::None; // 뒤늦은 닫힘이 `disconnect` 단계의 성공으로 적히지 않는다
+        stop();
+    }
+
     void LoadBot::handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle )
     {
         _bConnecting     = SW_FALSE;
@@ -271,7 +282,7 @@ namespace sw
         OnlineServiceClientDesc settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }; // TLS 는 실행기의 공유 엔드포인트가 정한다. 다시 보내지 않는다 — 봇은 kBusy · kRateLimited 비율을 잰다
         settings._gameBuild = LoadBotInternal::kGameBuild;
         if ( _client.initializeOnSharedEndpoint( pEndpoint, pRequestClient, handle, settings ) == false )
-            stop();
+            fail( "connection.setup" );
     }
 
     void LoadBot::handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize )
@@ -281,19 +292,26 @@ namespace sw
 
     void LoadBot::handleClosed( StreamCloseReason reason )
     {
-        _bConnecting     = SW_FALSE;
-        _bConnectionOpen = SW_FALSE;
+        const bool bNeverOpened = _bConnecting == SW_TRUE;
+        _bConnecting            = SW_FALSE;
+        _bConnectionOpen        = SW_FALSE;
         _client.handleClosed( reason );
-        _client.shutdown();     // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
-        _matchProgress.clear(); // 서버는 떠난 계정을 줄에서 뺀다
+        if ( _bFinished == SW_FALSE )
+            pollAccountReplies(); // 닫힘과 함께 온 답이 버퍼에 있다 — 마지막 로그아웃의 답이면 이 봇은 다 돌았다
+        _client.shutdown();       // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
+        _matchProgress.clear();   // 서버는 떠난 계정을 줄에서 뺀다
         if ( _awaitKind == AwaitKind::Closed )
         {
             finishStep( string_view{} );
             return;
         }
-        if ( _bFinished == SW_FALSE && _awaitKind == AwaitKind::Ready ) // 내리는 중(`stop` · `shutdown`)에 닫힌 것은 지표에 적지 않는다
-            finishStep( "reconnect.closed" );                           // 다시 연결이 열리지 못했거나 Hello · 재접속 응답 전에 닫혔다. 그대로 두면 봇이 실행 시한까지 기다리기만 한다
-        _bFinished = SW_TRUE;                                           // 시나리오가 끊지 않았는데 끊겼다(로그아웃 뒤 · 서버가 닫음) — 더 돌 수 없다
+        // 시나리오가 끊지 않았는데 끊겼다 — 더 돌 수 없다. 기다리던 것 · 머무는 시간 · 남은 단계가 있으면 도중에 끊긴 것이라 오류 하나다(내리는 중에 닫힌 것은 `fail` 이 거른다).
+        // 날아가던 요청의 ConnectionLost 는 그 요청의 오류로 이미 세었고, 이것은 남은 단계를 못 돈 오류다.
+        const bool bCutShort = _awaitKind != AwaitKind::None || _pRunner->getNow() < _waitUntil || findCurrentStep() != nullptr;
+        if ( bCutShort )
+            fail( _awaitKind == AwaitKind::Ready ? "reconnect.closed" : ( bNeverOpened ? "connection.failed" : "connection.closed" ) );
+        else
+            stop();
     }
 
     bool LoadBot::update( MonotonicNanoseconds now )
@@ -353,7 +371,7 @@ namespace sw
         {
             if ( _bConnectionOpen == SW_FALSE )
             {
-                _bFinished = SW_TRUE; // 연결을 잃었다(열리지 못함)
+                fail( "connection.none" ); // `disconnect` 뒤에 `reconnect` 없이 이어진 단계다 — 조용히 끝내면 남은 단계를 돌지 않은 실행이 통과한다
                 return false;
             }
             if ( _client.isReady() == false )
@@ -427,22 +445,32 @@ namespace sw
             }
             case LoadBotAction::GameConnect:
             {
-                const NetAddress& gameAddress = _pRunner->getSettings()._gameAddress;
-                if ( gameAddress.isValid() == false )
+                const LoadBotRunnerDesc& settings = _pRunner->getSettings();
+                if ( settings._gameAddress.isValid() == false )
                 {
                     finishStep( "game.noaddress" );
                     return;
                 }
-                if ( _gameSession.start( gameAddress ) == false )
+                if ( settings._gameServerID.empty() == false )
                 {
-                    finishStep( "game.open" );
+                    _awaitKind               = AwaitKind::Response; // 티켓이 오면 `pollAccountReplies` 가 UDP 를 연다. 지연은 티켓 발급까지 포함한 접속 시간이다
+                    _pendingAccountOperation = AccountMethodID::IssueGameTicket;
+                    (void)_accountClient.issueGameTicket( settings._gameServerID );
                     return;
                 }
-                _awaitKind = AwaitKind::Game;
+                NetSessionParams params;
+                params._role          = NetSessionRole::Client;
+                params._serverAddress = settings._gameAddress;
+                startGameSession( params );
                 return;
             }
             case LoadBotAction::GameDisconnect:
             {
+                if ( _gameSession.getState() == LoadBotGameSession::State::Failed )
+                {
+                    pollGameSession(); // 머무는 동안 끊겼다 — 성공으로 세지 않는다
+                    return;
+                }
                 _gameSession.stop();
                 finishStep( string_view{} );
                 return;
@@ -491,7 +519,7 @@ namespace sw
                     return;
                 }
                 _awaitKind = AwaitKind::Response;
-                callKit<SocialMethod::RequestFriend>( _socialClient, SocialAccountRequest{ pOther->getAccountID() } );
+                (void)_socialClient.call<SocialMethod::RequestFriend>( SocialAccountRequest{ pOther->getAccountID() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriend>, &LoadBot::onFriendRequested, this ) );
                 return;
             }
             default:
@@ -685,6 +713,34 @@ namespace sw
         }
     }
 
+    void LoadBot::startGameSession( const NetSessionParams& params )
+    {
+        if ( _gameSession.start( params ) == false )
+        {
+            finishStep( "game.open" );
+            return;
+        }
+        _awaitKind = AwaitKind::Game;
+    }
+
+    void LoadBot::startTicketGameSession( const NetGameTicket& ticket )
+    {
+        const LoadBotRunnerDesc& settings = _pRunner->getSettings();
+        NetConnectCredentials    credentials;
+        AccountClient::makeConnectCredentials( ticket, credentials );
+        NetSessionParams params;
+        const bool       bReady = engine::getSubsystem<NetSessionSubsystem>().makeTicketClientParams( settings._gameAddress, credentials, params );
+        credentials.secureZero();
+        if ( bReady == false )
+        {
+            finishStep( "game.ticket" ); // 까닭은 세션이 로그에 남겼다. 자격 없이 대신 붙지 않는다
+            return;
+        }
+        params._hostSettings._wireVersion = settings._gameWireVersion; // 봇에는 게임 콘텐츠가 없어 섞을 수 없다 — 서버가 알린 최종 값을 쓴다
+        startGameSession( params );
+        params._credentials.secureZero();
+    }
+
     void LoadBot::pollGameSession()
     {
         switch ( _gameSession.getState() )
@@ -696,6 +752,7 @@ namespace sw
             }
             case LoadBotGameSession::State::Failed:
             {
+                _gameSession.stop(); // 센 실패를 뒤의 `game_disconnect` 가 다시 세지 않는다
                 finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
@@ -913,6 +970,11 @@ namespace sw
                 (void)_accountClient.login( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword );
                 continue;
             }
+            if ( reply._operation == AccountMethodID::IssueGameTicket && reply.isOk() )
+            {
+                startTicketGameSession( reply._ticket );
+                continue;
+            }
             const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&
                                    ( reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::GuestLogin );
             if ( bLoggedIn )
@@ -968,5 +1030,12 @@ namespace sw
         // 같은 씨앗으로 다시 돌리면(저장소가 남는 PostgreSQL) 게스트 계정이 같아 이미 길드에 있다 — 창고 단계가 그 길드를 쓴다
         const bool bAlreadyIn = result._errorCode == 0 && result._reply._result == SocialResult::AlreadyInGuild;
         finishWithResult( result._errorCode, bAlreadyIn ? uint8{ 0 } : static_cast<uint8>( result._reply._result ) );
+    }
+
+    void LoadBot::onFriendRequested( const OnlineResult<SocialLinkReply>& result )
+    {
+        const SocialResult reply          = result._reply._result;
+        const bool         bAlreadyLinked = result._errorCode == 0 && ( reply == SocialResult::AlreadyFriend || reply == SocialResult::AlreadyRequested );
+        finishWithResult( result._errorCode, bAlreadyLinked ? uint8{ 0 } : static_cast<uint8>( reply ) );
     }
 } // namespace sw

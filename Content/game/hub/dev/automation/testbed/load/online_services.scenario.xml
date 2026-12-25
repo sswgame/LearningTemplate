@@ -3,12 +3,13 @@
   부하 시나리오 — 온라인 키트: 프로세스 안 서버(Config/Server/Online/Hub.json, 메모리 저장소)에 로그인해 서비스마다 요청을 보내고 답을 받은 뒤 30 프레임씩 그린다.
   계정마다의 요청 상한(_requestBurstPerAccount 100) 안에 들도록 한 바퀴만 돈다. 남는 창은 로그인한 채 친구 화면을 그린다.
   못 밟는 것: Chat 의 서버 요청(허브에 ChatClient 를 부르는 명령이 없다) · 거래 정산 · 매치 진입(계정 둘이나 전용 서버가 든다 — testbed/net_pair).
-  실행: ctest -L load (항목 Scenario.testbed.load.onlineservices) · App -scenario=dev/game/automation/testbed/load/online_services.scenario.xml -unattended
+  실행: ctest -L ^load$ -R testbed.load.online_services · App -scenario=dev/game/automation/testbed/load/online_services.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.online_services" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive" needsModule="Game_Server_Mailbox,Game_Server_Economy,Game_Server_Social,Game_Server_Trade,Game_Server_Matchmaking,Game_Client_Social">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
-	<Load duration="40"/>
+	<!-- 서비스마다 화면과 캐시가 처음 열리는 한 바퀴라 창 안에서 메모리가 늘어난다 -->
+	<Load frames="3000" scales="1" scope="GT.Scene.tick,GT.Frame" steadyMemory="false"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>

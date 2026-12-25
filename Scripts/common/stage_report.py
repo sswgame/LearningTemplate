@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report, flatten_scenario_report
@@ -71,11 +71,11 @@ def find_dump_path(log_path: str) -> str:
     return list_dump[-1] if list_dump else ""
 
 
-def _make_crash_report(name: str, backend: str, entry: dict) -> dict:
-    """보고 없이 끝난 단계의 보고. 자식의 종료 결과 · 덤프 · 로그를 까닭에 적는다."""
+def _make_crash_report(name: str, backend: str, entry: dict, cause: str = "보고 없이 끝났다") -> dict:
+    """@p cause 로 진 단계의 보고. 자식의 종료 결과 · 덤프 · 로그를 까닭에 적는다."""
     log = str(entry.get(ReportKey.log, ""))
     exit_code = entry.get(ReportKey.exitCode)
-    reason = f"보고 없이 끝났다({entry.get(ReportKey.result, '')}, 종료 코드 {exit_code}), 덤프 {find_dump_path(log) or '없음'} · 로그 {log}"
+    reason = f"{cause}({entry.get(ReportKey.result, '')}, 종료 코드 {exit_code}), 덤프 {find_dump_path(log) or '없음'} · 로그 {log}"
     # 편 단계 보고(`flatten_scenario_report`)와 같은 칸이다 — 읽는 쪽이 지은 보고와 자식 보고를 가르지 않는다.
     return {ReportKey.name: name, ReportKey.backend: backend, ReportKey.result: CRASH_RESULT, ReportKey.exitCode: exit_code if isinstance(exit_code, int) else -1,
             ReportKey.milliseconds: 0, ReportKey.startedAtUnixMs: int(entry[ReportKey.startedAtUnixMs]), ReportKey.reason: reason,
@@ -99,4 +99,9 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
             is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
             report = None if is_halted else _make_crash_report(str(stage[ReportKey.name]), backend, entry)
         list_stage.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
+    # 단계 보고는 모두 통과인데 자식이 졌으면 종료 중에 진 것이다(오류 줄 15 · 행 12 · 크래시). 끝 단계에 적지 않으면 단계만 보는 표가 통과로 센다.
+    is_process_failed = result not in SKIP_EXIT_LABELS and result not in ("", AppExitLabel.Passed)
+    if is_process_failed and list_stage and all(run.report is not None and run.report.get(ReportKey.result) in PASSED_RESULTS for run in list_stage):
+        last = list_stage[-1]
+        list_stage[-1] = replace(last, report=_make_crash_report(last.name, backend, entry, "모든 단계가 통과한 뒤 종료 중에 졌다"))
     return list_stage

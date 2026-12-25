@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SurfaceStampsLoad">
-	<!-- 표면 도장 부하 시나리오(automation/testbed/load/surface_stamps)의 무대 — 20 m 변형 지면과 그 위 16 m 상자에 놓인 걷는 것 512 개.
+	<!-- 표면 도장 부하 시나리오(automation/testbed/load/surface_stamps)의 무대 — 20 m 변형 지면과 그 위 16 m 상자를 채우는 걷는 것(수는 -gv_stressTestSurfaceTrailWalkers).
 	     StampLoad 의 SurfaceTrailLoadComponent 가 프레임마다 걷는 것마다 띠 도장 하나를 찍는다(오브젝트는 만들지 않는다). 변형 창은 카메라 앞에 선다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
@@ -30,7 +30,7 @@
 			<GameObject _schemaVersion="0" _name="StampLoad" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<SurfaceTrailLoadComponent _localID="4406973184267451093" _walkerCount="512" _fieldHalfExtent="8" _walkRadius="0.3" _walkSpeed="1.5">
+					<SurfaceTrailLoadComponent _localID="4406973184267451093" _fieldHalfExtent="8" _walkRadius="0.3" _walkSpeed="1.5">
 						<_trail _shape="Trail" _size="0.25,0.25" _depth="0.05" _rimHeight="0.015" _rimWidth="0.06" _fillSpeed="0.004" />
 					</SurfaceTrailLoadComponent>
 				</_listComponent>

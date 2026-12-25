@@ -30,7 +30,8 @@ PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/autom
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
 LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
-ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD]
+SOAK = CtestItem("Scenario.hub.load.l.soak", LOAD.command, "", labels=("soak",))   # 재기만 하는 항목 둘 — 범위에 들지 않는다
+ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD, SOAK]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/net_pair/n.scenario.xml",)}
 # 골든 → 시나리오(메타의 `scenario` 칸 — golden_names.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
 GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"{CONTENT}/automation/b.scenario.xml"}

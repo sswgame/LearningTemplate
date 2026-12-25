@@ -129,6 +129,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gamePort{ 7777 };
         /**
+         * @brief 게임 포트 샤드 하나가 받을 연결 상한입니다(`NetEndpointDesc::_maxConnections`). 서버 전체는 이 값 × `_gamePortShardCount` 다.
+         * @details 게임 포트는 늘 열리므로 필수다 — 빠지면 기동하지 않는다. 엔드포인트의 기본값(16)이 조용히 쓰이던 때는 디렉터리가 정원(`_capacity`)까지 배정한 손님을
+         *          게임 포트가 17 명째부터 거절했다. 배정은 계정 번호로 샤드를 고르므로(`ServerDescriptor::pickPort`) 샤드가 여럿이면 쏠림만큼 여유를 둔다.
+         *          언리얼 `AGameSession::MaxPlayers` · 유니티 NGO `MaxConnectedPlayers` 자리다.
+         */
+        PROPERTY( Required, Min = 1, Max = 4096 )
+        int32 _maxGameConnectionsPerShard{ 0 };
+        /**
          * @brief 게임 UDP 샤드 수입니다 — 서버는 `_gamePort` 부터 `_gamePort + _gamePortShardCount - 1` 까지 포트마다 소켓 하나(샤드마다 NetEndpoint)를 엽니다.
          * @details 두 플랫폼 공통 받기 분산 계약(포트 샤딩): 서버 배정(`ServerDescriptor::pickPort` — 계정마다 정해진 샤드)이 클라이언트에게 샤드 포트를 알려 줍니다.
          *          리눅스에서 `_bGamePortReuse` 를 켜면 같은 포트 하나에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눔)로 바뀝니다. 1 이면 소켓 하나.
@@ -150,7 +158,7 @@ namespace sw
          * @brief 게임 세션의 스트림(TCP · WebSocket) 포트입니다 — UDP 소켓이 없는 브라우저 클라이언트가 붙습니다. 0 이면 열지 않습니다.
          * @details UDP 샤드마다 스트림 샤드 하나가 `_gameStreamPort + 샤드` 에 섭니다(`_bGamePortReuse` 면 하나). 배정(`ServerDescriptor::pickPort`)은 UDP 포트를 알려 주므로
          *          클라이언트가 닿는 바깥 TCP 포트는 UDP 와 같은 번호여야 한다 — 이 값을 `_gamePort` 와 같게 두거나, TLS 종단 프록시가 그 번호로 받아 이 포트로 넘긴다
-         *          (https 페이지는 `wss://` 만 연다 — `deploy/haproxy/web-tls.cfg`). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
+         *          (https 페이지는 `wss://` 만 연다). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gameStreamPort{ 0 };
@@ -232,7 +240,7 @@ namespace sw
          * @brief 종료 신호(SIGTERM 등)를 받은 뒤 접속자가 모두 나가기를 기다리는 시간(초)입니다(서버 운영 O3 — 드레인).
          * @details 신호가 오면 먼저 `/readyz` 가 503 이 되고(새 접속을 부하 분산기가 끊는다), 서버는 접속(서비스 연결 수)이 0 이 되거나 이 시간이 지날 때까지 틱을 돌린 뒤
          *          서비스를 멈춘다. 0 이면 기다리지 않고 바로 내린다. 콘솔 `quit` · 틱 상한 종료는 기다리지 않는다(사람이 내린 것이다 — 테스트가 느려지지 않게).
-         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다(`deploy/kubernetes/`).
+         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다.
          */
         PROPERTY( Min = 0, Max = 3600, Units = s )
         Duration _drainWait{};
@@ -294,7 +302,7 @@ namespace sw
         map<string, ServerCacheEntry> _mapCache{};
 
         /**
-         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
+         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
          * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::makeServerParams`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */

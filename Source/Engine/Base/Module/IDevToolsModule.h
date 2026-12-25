@@ -57,6 +57,8 @@ namespace sw
     {
     public:
         virtual ~IAutomationShutdownWatch() = default;
+        /** @brief 내리기 전에 고른 종료 코드 @p exitCode 에 종료 중의 판정을 얹습니다. 호스트가 엔진을 다 내린 뒤 한 번 부르고 그 값으로 끝낸다. */
+        [[nodiscard]] virtual int32 resolveExitCode( int32 exitCode ) const = 0;
     };
 
     /**
