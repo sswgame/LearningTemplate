@@ -381,6 +381,8 @@
 	<Field owner="MechWeaponSlotDef" field="weapon" tag="WeaponDef"/>
 	<Field owner="MechWeaponSlotDef" field="projectile" tag="ProjectileDef"/>
 	<Field owner="MechWeaponSlotDef" field="_combo" tag="MoveComboDef"/>
+	<Element type="MonsterCombatantDef" catalog="MonsterCatalog" path="Combatant"/>
+	<Field owner="MonsterCombatantDef" field="_abilitySet" tag="AbilitySetDef"/>
 	<Element type="MonsterShotDef" catalog="MonsterCatalog" path="Monster/Shot"/>
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>

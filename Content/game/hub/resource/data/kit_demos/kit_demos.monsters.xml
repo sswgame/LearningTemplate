@@ -5,6 +5,8 @@
   속도 0 이라 제자리에 서고(닿은 피해가 들지 않는 자리에 둔다), 쏘지 않아 탄 카탈로그가 필요 없다.
 -->
 <MonsterCatalog>
+	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
+	<Combatant abilitySet="ActionCombat.Combatant"/>
 	<Monster id="demo_grunt" name="Demo Grunt" archetype="MeleePatrol" drop="exp:5 gold:2">
 		<Stats hp="50" maxHP="50" atk="6" def="4" speed="0" radius="0.5" invincibility="0"/>
 	</Monster>

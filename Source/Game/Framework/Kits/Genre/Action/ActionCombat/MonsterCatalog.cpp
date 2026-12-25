@@ -41,6 +41,7 @@ namespace sw
         // 칸의 기본값은 각 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 몬스터를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterCatalog>;
         static constexpr Element kArrElement[] = {
+            Element::of<&MonsterCatalog::_combatant>( "Combatant" ).uncounted().once(),
             Element::of<&MonsterCatalog::loadMonster>( "Monster" ),
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
