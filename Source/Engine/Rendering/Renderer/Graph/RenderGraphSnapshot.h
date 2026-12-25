@@ -29,8 +29,7 @@ namespace sw
         vector<RenderGraphSnapshotAccess> _listAccess;                      ///< 선언한 접근(선언 순서)
         uint32                            _level{ 0 };                      ///< 의존 레벨(같은 레벨은 서로 의존하지 않아 나란히 기록한다)
         uint32                            _transitionCount{ 0 };            ///< 이 패스 앞에서 난 전이 수(같은 상태의 반복은 세지 않는다)
-        uint32                            _asyncBatch{ 0 };                 ///< 비동기 컴퓨트 묶음 번호(`_queue` 가 AsyncCompute 일 때만)
-        RHIQueueKind                      _queue{ RHIQueueKind::Graphics }; ///< 계획한 큐(비동기를 받지 않는 그래프는 모두 그래픽스)
+        RHIQueueKind                      _queue{ RHIQueueKind::Graphics }; ///< 계획한 큐(비동기를 받지 않는 그래프는 모두 그래픽스). AsyncCompute 패스는 모두 한 묶음이다
         uint8                             _bSkipped{ SW_FALSE };            ///< 고른 실행 계획(`RenderGraph::selectPlan`)에 없어 이번 실행에서 빠졌다. 접근은 선언한 것이고 전이는 0
     };
 
