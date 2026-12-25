@@ -65,8 +65,8 @@ namespace sw
     enum class UserSettingTargetKind : uint8
     {
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
-        GlobalVariable, ///< 전역 변수(`gv:gv_<이름>`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
-        Handler,        ///< 이름 붙은 핸들러(`handler:name`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
+        GlobalVariable, ///< 전역 변수(`target="gv_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
+        Handler,        ///< 이름 붙은 핸들러(`target="<이름>"`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
     };
 
     /** @brief 사용자 파일 버전 올리기 단계의 동작입니다. */
@@ -79,18 +79,28 @@ namespace sw
         Scale,    ///< 숫자 값에 `scale` 을 곱합니다(0~100 → 0~1).
     };
 
-    /** @brief `enabledWhen` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. */
+    /** @brief 설정이 보이고 적용되는 플랫폼입니다(`platforms="Windows, Linux"`). */
+    ENUM()
+    enum class UserSettingPlatform : uint8
+    {
+        Windows,
+        Linux,
+        Android,
+        Web,
+    };
+
+    /** @brief `<EnabledWhen setting value notEqual>` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. 값은 어떤 글이든 된다(구분자 문법이 없다). */
     REFLECT()
     struct UserSettingCondition
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Name = "setting", Required )
         hashed_string _settingID{};
-        PROPERTY()
+        PROPERTY( Required )
         string _value{};
         PROPERTY()
-        uint8 _bNotEqual{ SW_FALSE }; ///< `id!=value` 입니다. 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
+        bool _bNotEqual{ false }; ///< NOLINT(sw-bool-flag): 집합체다(리플렉션이 칸마다 읽는다). 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
     };
 
     /** @brief 열거형 설정의 선택지 하나입니다. */
@@ -128,16 +138,19 @@ namespace sw
         PROPERTY( Name = "description" )
         string _descriptionKey{}; ///< 설명 로컬라이제이션 키(없으면 빈 글)
         PROPERTY( Name = "default" )
-        string                    _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
-        vector<UserSettingOption> _listOption{};   ///< 열거형 선택지(공급자를 쓰면 빈 목록)
+        string _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
+        PROPERTY( RepeatedElement, Name = "Option" )
+        vector<UserSettingOption> _listOption{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
-        PROPERTY( HandRead, Name = "target" )
-        hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). `gv:` · `handler:` 접두 글이라 손으로 푼다
+        PROPERTY( Name = "target" )
+        hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). 종류는 `targetKind` 칸이 정한다
         PROPERTY( Name = "param" )
         string _targetParam{}; ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
-        PROPERTY( HandRead, Name = "enabledWhen" )
-        vector<UserSettingCondition> _listEnabledCondition{}; ///< 모두 참일 때만 켜집니다(`id==value;…` 글이라 손으로 푼다)
+        PROPERTY( RepeatedElement, Name = "EnabledWhen" )
+        vector<UserSettingCondition> _listEnabledCondition{}; ///< 모두 참일 때만 켜집니다(`<EnabledWhen setting value/>` 자식)
+        PROPERTY( Name = "platforms" )
+        vector<UserSettingPlatform> _listPlatform{}; ///< 그 플랫폼에서만 보이고 적용됩니다. 비면 모든 플랫폼이다
         PROPERTY()
         hashed_string _action{}; ///< 키 바인딩의 입력 맵 액션입니다.
         PROPERTY()
@@ -157,9 +170,11 @@ namespace sw
         UserSettingKind _type{ UserSettingKind::Bool };
         PROPERTY( Name = "apply" )
         UserSettingApplyTiming _applyTiming{ UserSettingApplyTiming::OnConfirm };
-        UserSettingTargetKind  _targetKind{ UserSettingTargetKind::None };
-        PROPERTY( HandRead, Name = "platforms" )
-        uint8 _platformMask{ 0xFF }; ///< `UserSettingsPlatform` 비트입니다. 그 플랫폼에서만 보이고 적용됩니다(이름 목록 글이라 손으로 푼다).
+        PROPERTY( Name = "targetKind" )
+        UserSettingTargetKind _targetKind{ UserSettingTargetKind::None }; ///< `target` 이름의 종류입니다. 키 바인딩은 적지 않으면 입력 맵 리바인딩 핸들러다
+
+        /** @brief 플랫폼 @p platform 에서 보이고 적용되면 true 입니다(`platforms` 를 적지 않으면 모든 플랫폼). */
+        [[nodiscard]] bool isOnPlatform( UserSettingPlatform platform ) const;
     };
 
     /**
@@ -207,7 +222,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string                  _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
+        hashed_string _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
+        PROPERTY( RepeatedElement, Name = "Value" )
         vector<ScalabilityPresetValue> _listValue{};
     };
 
@@ -251,9 +267,11 @@ namespace sw
         PROPERTY( Name = "setting", Required )
         hashed_string _settingID{};
         PROPERTY( Name = "custom" )
-        string                            _customValue{};
-        vector<ScalabilityPresetDef>      _listPreset{};
-        vector<ScalabilityAutoDetectRule> _listAutoDetectRule{};
+        string _customValue{};
+        PROPERTY( RepeatedElement, Name = "Preset" )
+        vector<ScalabilityPresetDef> _listPreset{};
+        PROPERTY( RepeatedElement, Name = "AutoDetect" )
+        vector<ScalabilityAutoDetectRule> _listAutoDetectRule{}; ///< 적은 차례대로 본다(조건을 모두 넘는 첫 규칙이 이긴다)
         PROPERTY()
         hashed_string _autoDetectFallback{}; ///< 어느 규칙에도 맞지 않을 때의 프리셋입니다.
     };
@@ -306,9 +324,9 @@ namespace sw
         PROPERTY( Name = "hidden" )
         bool _bHidden{ false };
         PROPERTY( Name = "min" )
-        float64 _minValue{ 0.0 };
+        optional<float64> _minValue{}; ///< 숫자 설정의 좁힌 범위입니다. `max` 와 함께 적는다
         PROPERTY( Name = "max" )
-        float64 _maxValue{ 0.0 };
+        optional<float64> _maxValue{};
     };
 
     /**
@@ -321,18 +339,6 @@ namespace sw
         uint32                          _version{ 0 };
         vector<UserSettingsUpgradeStep> _listUpgradeStep{};
     };
-
-    /** @brief 플랫폼 비트입니다(`platforms="windows linux android web"`). */
-    namespace UserSettingsPlatform
-    {
-        inline constexpr uint8 kWindows = BitUtil::bit( 0 );
-        inline constexpr uint8 kLinux   = BitUtil::bit( 1 );
-        inline constexpr uint8 kAndroid = BitUtil::bit( 2 );
-        inline constexpr uint8 kWeb     = BitUtil::bit( 3 );
-        inline constexpr uint8 kAll     = 0xFF;
-        /** @brief 이 빌드의 플랫폼 비트입니다. */
-        SW_API uint8 getCurrent();
-    } // namespace UserSettingsPlatform
 
     /**
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
@@ -386,6 +392,8 @@ namespace sw
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
         static const UserSettingKindTraits& getTypeTraits( UserSettingKind type );
+        /** @brief 이 빌드의 플랫폼입니다(`UserSettingDef::isOnPlatform` 에 넘긴다). */
+        [[nodiscard]] static UserSettingPlatform getCurrentPlatform();
 
         /** @brief 읽은 스키마 파일마다 판 번호의 주인 · 판 · 올림 단계입니다(읽은 순서). */
         const vector<UserSettingsSchemaOwner>& getOwners() const { return _listOwner; }
