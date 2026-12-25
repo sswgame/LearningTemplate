@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.script_read_keys import ScriptMember  # noqa: E402
-from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_image_platform, read_stop_seconds, require_game_name, write_archive  # noqa: E402
+from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, require_game_name, write_archive  # noqa: E402
 
 
 class ServerImageTest(unittest.TestCase):
@@ -67,17 +67,6 @@ class ServerImageTest(unittest.TestCase):
         self.assertEqual(modes["opt/swserver/Arena/tools/Server"], 0o644, "실행 파일은 설치 폴더 맨 위 Server 하나다")
         self.assertEqual(modes["opt/swserver/Arena/tools"], 0o755)
         self.assertEqual(modes["etc/swserver/Arena.json"], 0o644)
-
-    def test_image_platform_follows_the_binary(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
-            executable = Path(folder) / SERVER_EXECUTABLE
-            for machine, platform in ((62, "linux/amd64"), (183, "linux/arm64")):
-                executable.write_bytes(b"\x7fELF\x02\x01" + bytes(12) + machine.to_bytes(2, "little"))
-                self.assertEqual(read_image_platform(executable), platform)
-            for broken in (b"", b"MZ" + bytes(18), b"\x7fELF\x02\x01" + bytes(12) + (40).to_bytes(2, "little")):   # 40 = 32 비트 ARM
-                executable.write_bytes(broken)
-                with self.assertRaises(ServerImageError, msg=repr(broken)):
-                    read_image_platform(executable)
 
     def test_game_name_is_checked(self) -> None:
         self.assertEqual(require_game_name("Arena_2-x"), "Arena_2-x")

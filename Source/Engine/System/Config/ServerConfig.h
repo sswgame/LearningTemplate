@@ -150,7 +150,7 @@ namespace sw
          * @brief 게임 세션의 스트림(TCP · WebSocket) 포트입니다 — UDP 소켓이 없는 브라우저 클라이언트가 붙습니다. 0 이면 열지 않습니다.
          * @details UDP 샤드마다 스트림 샤드 하나가 `_gameStreamPort + 샤드` 에 섭니다(`_bGamePortReuse` 면 하나). 배정(`ServerDescriptor::pickPort`)은 UDP 포트를 알려 주므로
          *          클라이언트가 닿는 바깥 TCP 포트는 UDP 와 같은 번호여야 한다 — 이 값을 `_gamePort` 와 같게 두거나, TLS 종단 프록시가 그 번호로 받아 이 포트로 넘긴다
-         *          (https 페이지는 `wss://` 만 연다 — `deploy/haproxy/web-tls.cfg`). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
+         *          (https 페이지는 `wss://` 만 연다). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gameStreamPort{ 0 };
@@ -232,7 +232,7 @@ namespace sw
          * @brief 종료 신호(SIGTERM 등)를 받은 뒤 접속자가 모두 나가기를 기다리는 시간(초)입니다(서버 운영 O3 — 드레인).
          * @details 신호가 오면 먼저 `/readyz` 가 503 이 되고(새 접속을 부하 분산기가 끊는다), 서버는 접속(서비스 연결 수)이 0 이 되거나 이 시간이 지날 때까지 틱을 돌린 뒤
          *          서비스를 멈춘다. 0 이면 기다리지 않고 바로 내린다. 콘솔 `quit` · 틱 상한 종료는 기다리지 않는다(사람이 내린 것이다 — 테스트가 느려지지 않게).
-         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다(`deploy/kubernetes/`).
+         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다.
          */
         PROPERTY( Min = 0, Max = 3600, Units = s )
         Duration _drainWait{};
