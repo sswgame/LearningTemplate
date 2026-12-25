@@ -48,7 +48,6 @@ namespace sw::editor
         : _publishedSlot{ 0 }
         , _renderingSlot{ kInvalidSlot }
         , _bPublishedPending{ false }
-        , _bDrawing{ false }
     {
     }
 
@@ -93,29 +92,24 @@ namespace sw::editor
             _renderingSlot     = _publishedSlot;
             _bPublishedPending = false;
         }
-        _bDrawing = true;
         return _renderingSlot;
     }
 
     void DrawSnapshotHandoff::endRender()
     {
         ScopedLock<mutex> lock{ _mutex };
-        const bool        bDrew = _bDrawing;
-        _bDrawing               = false;
-        // 그린 프레임의 끝은 다음 렌더 프레임의 시작이다. 낸 스냅샷이 기다리고 있으면 여기서 집어 UI 스레드의 다음 게시를 푼다 — 다음 프레임의 `beginRender`(씬 기록 뒤)까지
-        // 미루면 그동안 UI 스레드가 게시에 서 있고 게임 틱이 씬 기록과 겹치지 못한다.
-        if ( bDrew && _bPublishedPending )
+        // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(미리 집은 것이 없고 `beginRender` 도 부르지 않았다) 기다리던 게시다. 프레임 본문이 present 훅 전에
+        // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
+        if ( _renderingSlot == kInvalidSlot )
+            _bPublishedPending = false;
+        _renderingSlot = kInvalidSlot;
+        // 남은 게시는 다음 프레임의 몫이다. 여기서 집어 UI 스레드의 다음 게시를 푼다 — 다음 프레임의 `beginRender`(씬 기록 뒤)까지 미루면 그동안 UI 스레드가 게시에 서 있고
+        // 게임 틱이 씬 기록과 겹치지 못한다.
+        if ( _bPublishedPending )
         {
             _renderingSlot     = _publishedSlot;
             _bPublishedPending = false;
-            return;
         }
-        // 이 프레임은 UI 를 그리지 않았다(프레임 본문이 present 훅 전에 멈췄다 — 렌더 스레드는 그래도 이것을 부른다). 낸 스냅샷(미리 집어 둔 것 포함)을 건너뛴 것으로 치고 푼다.
-        // 풀지 않으면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다. 미리 집은 슬롯을 남기면 그리지 못하는 프레임이 이어질 때
-        // `waitForIdle` 이 돌아오지 않는다.
-        if ( bDrew == false )
-            _bPublishedPending = false;
-        _renderingSlot = kInvalidSlot;
     }
 
     void DrawSnapshotHandoff::abandon()
@@ -123,7 +117,6 @@ namespace sw::editor
         ScopedLock<mutex> lock{ _mutex };
         _renderingSlot     = kInvalidSlot;
         _bPublishedPending = false;
-        _bDrawing          = false;
     }
 
     bool DrawSnapshotHandoff::isIdle() const

@@ -30,7 +30,14 @@ namespace sw
      */
     struct AutomationWriteGuard
     {
-        vector<ResolvedFolder> _listTrackedFolder{};      ///< 프로젝트의 추적 폴더(`docs` · `Config`) — 허용 목록 밖은 막는다
+        /** @brief 추적 폴더 하나입니다. */
+        struct TrackedFolder
+        {
+            string_view    _name{}; ///< 프로젝트 루트 기준 이름(오류 글에 쓴다). 정적 표의 글이라 빌려 둔다
+            ResolvedFolder _folder{};
+        };
+
+        vector<TrackedFolder>  _listTrackedFolder{};      ///< 프로젝트의 추적 폴더(`docs` · `Config`) — 허용 목록 밖은 막는다
         vector<ResolvedFolder> _listAllowedFolder{};      ///< 추적 폴더 안에서 여는 폴더(`Config/Editor`)
         ResolvedFolder         _fixtureRoot{};            ///< 시나리오 픽스처 뿌리
         ResolvedFolder         _goldenFolder{};           ///< 그 안의 골든 폴더(골든 기록 실행만 쓴다)
@@ -49,7 +56,7 @@ namespace sw
 
     // 개발 도구 클라이언트가 기동 범위에 세운다(`DevToolsClientSubsystem::addStartupSubsystems`) — 엔진 서브시스템 칸(SW_SUBSYSTEM_SLOT)은 Engine 이미지의 정적 멤버라 DevTools 가 정의할 수 없다.
     /**
-     * @struct AutomationScratchSubsystem
+     * @class AutomationScratchSubsystem
      * @brief 사본 폴더를 끝까지 만든 횟수(`AutomationScratchWorkspace::getPrepareCount` — 세대 번호)와 쓰기 문이 지키는 폴더입니다. 엔진 범위 서비스라 엔진 범위와 함께 생기고 사라진다.
      * @details 시나리오 실행기는 단계마다 새로 서므로 실행기 멤버로 두면 번호가 되돌아가 에디터 울타리가 새 사본을 놓친다 — 엔진 범위가 든다.
      *          지킬 폴더도 여기 둔다. 쓰기 게이트는 상태 없는 함수 포인터 칸(`ObserverSlot`)이고 어느 스레드의 쓰기든 부르므로, 문보다 오래 사는 주인이 값을 들고 판정이 사본(공유 포인터)을 받는다.

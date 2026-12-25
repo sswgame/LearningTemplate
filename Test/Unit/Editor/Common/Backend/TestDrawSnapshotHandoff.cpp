@@ -88,6 +88,32 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIDropsTheClaimedSnap
 }
 
 /**
+ * @brief [DrawSnapshotHandoffTest] UI 를 그리지 못한 프레임은 제 몫 하나만 건너뛴다 — 그사이 낸 스냅샷은 다음 패킷의 몫이라 다음 프레임이 그린다
+ * @details 둘 다 버리면 거기 실린 UI 캡처 요청이 사라지고 스냅샷과 패킷의 짝이 한 칸 밀린다(`<AdvanceSimulation>` 의 그리지 않는 패킷).
+ */
+SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIKeepsTheNextPendingSnapshot )
+{
+    DrawSnapshotHandoff handoff;
+    handoff.publish( handoff.waitForWriteSlot() );
+    (void)handoff.beginRender();
+    handoff.publish( handoff.waitForWriteSlot() );
+    handoff.endRender(); // 두 번째를 집는다
+    const uint32 third = handoff.waitForWriteSlot();
+    handoff.publish( third );
+
+    handoff.endRender(); // beginRender 없이 — 두 번째만 건너뛰고 세 번째를 집는다
+    SW_EXPECT_FALSE( handoff.isIdle() );
+    const uint32 fourth = handoff.waitForWriteSlot();
+    SW_EXPECT_NOT_EQUAL( third, fourth );
+    handoff.publish( fourth );
+
+    SW_EXPECT_EQUAL( third, handoff.beginRender() );
+    handoff.endRender();
+    handoff.endRender(); // 그리지 못하는 프레임이 이어져도 패킷마다 하나씩 끝난다
+    SW_EXPECT_TRUE( handoff.isIdle() );
+}
+
+/**
  * @brief [DrawSnapshotHandoffTest] present 훅까지 가지 못한 프레임의 끝은 낸 스냅샷을 건너뛴 것으로 친다 — UI 스레드가 게시에서 멈추지 않는다
  * @details 렌더 스레드는 프레임 본문이 멈춰도 postPresent(`endRender`)는 부른다. 게시 대기를 풀지 않으면 UI 스레드는 다음 게시에서 기다리느라 패킷을 내지 못하고
  *          렌더 스레드는 그 패킷을 기다린다.

@@ -26,7 +26,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
 {
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionBoundsPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
-        const sw::test::ScopedDeterministicRunPolicy   budgeted{ false }; // 나눠 도는 것을 본다
+        const sw::test::ScopedDeterministicRunPolicy   deterministic{ true }; // 결정적 실행도 나눠 돈다
 
         // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
         constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
@@ -75,15 +75,6 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         sweep.update( selection, true );
         SW_EXPECT_EQUAL( 2000.5f, sweep.findRestBox()->_max._x );
 
-        // 결정적 실행은 플레이 중에도 한 번에 다 돈다
-        {
-            const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
-            pLastMesh->setLocalPosition( sw::float3{ 3000.0f, 0.0f, 0.0f } );
-            manager.flushSceneTransforms();
-            sweep.update( selection, true );
-            SW_EXPECT_EQUAL( 3000.5f, sweep.findRestBox()->_max._x );
-        }
-
         // 플레이 중의 하나씩 그리는 상자는 바퀴를 기다리지 않는다
         sw::MeshComponent* pDrawnMesh = listObject[1]->getComponent<sw::MeshComponent>();
         SW_REQUIRE_NOT_NULL( pDrawnMesh );
@@ -102,8 +93,6 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep
 {
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionCameraPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
-        const sw::test::ScopedDeterministicRunPolicy budgeted{ false }; // 나눠 도는 것을 본다
-
         constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
         sw::vector<sw::GameObject*> listObject;
         for ( uint32 index = 0; index < kCount; ++index )

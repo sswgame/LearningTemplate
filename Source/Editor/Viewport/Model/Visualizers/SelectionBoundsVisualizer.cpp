@@ -18,7 +18,6 @@
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -90,8 +89,7 @@ namespace sw::editor
         }
         const size_t count        = listHandle.size();
         const size_t updateCursor = _cursor;
-        const uint32 limit        = FrameCountLimit::fromCount( kObjectsPerUpdate ).getMaxCount();
-        const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, limit );
+        const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, kObjectsPerUpdate );
         for ( ; _cursor < end; ++_cursor )
         {
             const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, listHandle[_cursor] );

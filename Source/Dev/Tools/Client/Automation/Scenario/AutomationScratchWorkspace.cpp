@@ -113,7 +113,7 @@ namespace sw
             return guard;
         for ( const string_view folder : Internal::kTrackedFolders )
         {
-            guard._listTrackedFolder.push_back( ResolvedFolder::resolve( projectRoot.join( folder ) ) );
+            guard._listTrackedFolder.push_back( TrackedFolder{ folder, ResolvedFolder::resolve( projectRoot.join( folder ) ) } );
         }
         for ( const string_view allowed : Internal::kAllowedConfigWrites )
         {
@@ -134,7 +134,6 @@ namespace sw
 
     expected<void> AutomationWriteGuard::evaluate( const FileWriteTarget& target ) const
     {
-        using Internal = AutomationScratchWorkspaceInternal;
         if ( _bHasContentRoot == false )
             return {};
         const string_view path = target.getPath().str();
@@ -144,17 +143,17 @@ namespace sw
         // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
         // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
 
-        // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 실제 자리가 모두 그 안이어야 한다). 목록은 `kTrackedFolders` 와 같은 차례다.
-        for ( size_t index = 0; index < _listTrackedFolder.size(); ++index )
+        // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 실제 자리가 모두 그 안이어야 한다).
+        for ( const TrackedFolder& tracked : _listTrackedFolder )
         {
-            if ( target.canReach( _listTrackedFolder[index], RootInclusion::IncludeRoot ) == false )
+            if ( target.canReach( tracked._folder, RootInclusion::IncludeRoot ) == false )
                 continue;
             const bool bAllowed = std::any_of( _listAllowedFolder.begin(), _listAllowedFolder.end(), [&target]( const ResolvedFolder& allowed )
             { return target.isUnder( allowed, RootInclusion::IncludeRoot ); } );
             if ( bAllowed )
                 return {};
             return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/",
-                                      Internal::kTrackedFolders[index] } );
+                                      tracked._name } );
         }
 
         // 시나리오 픽스처(`Test/Integration/Scenario/Fixtures` — 골든 · 테스트 입력)도 추적 중이다. 골든 기록 실행(`-scenario-update-golden` ·
