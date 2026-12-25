@@ -29,8 +29,6 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
@@ -292,7 +290,7 @@ namespace sw
                 ++rightIndex;
             }
         }
-        outListName.erase( std::unique( outListName.begin(), outListName.end() ), outListName.end() );
+        VectorUtil::sortUnique( outListName ); // 병합 순서라 이미 오름차순이다
         return outListName.empty() == false;
     }
 

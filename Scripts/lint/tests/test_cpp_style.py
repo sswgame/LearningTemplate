@@ -332,7 +332,7 @@ class FacilityBanTest(unittest.TestCase):
         list_line = ["std::thread::id i{};", "std::this_thread::yield();", "std::jthread t;", "std::condition_variable_any c;", "std::condition_variable c;", "std::call_once( o, f );", "std::once_flag o;",
                      "std::string_view v;", "std::wstring_view v;", "std::pair<int32, int32> p;", "auto p = std::make_pair( a, b );", "std::unique_ptr<T> p;", "auto p = std::make_shared<T>();",
                      "std::weak_ptr<T> p;", "std::memcpy( d, s, 4 );", "::memmove( d, s, 4 );", "memset( d, 0, 4 );", "if ( std::memcmp( a, b, 4 ) == 0 )", "x = std::sqrt( y );", "x = ::expf( y );",
-                     "x = fabsf( y );", "x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
+                     "x = fabsf( y );", "x = logf( y );", "x = log2f( y );","x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
                      "b = std::any_of( v.begin(), v.end(), f );", "b = std::none_of( p->_list.begin(), p->_list.end(), f );", "std::reverse( v.begin(), v.end() );",
                      "v.erase( std::remove_if( v.begin(), v.end(), f ), v.end() );"]
         code = strip_code("\n".join(list_line) + "\n")
@@ -386,7 +386,7 @@ class FacilityBanTest(unittest.TestCase):
                 " pool.free( p ); env.setenv( a ); v.sin( x ); a[0]::cos( x ); std::strtoul( s, e, 10 ); strtod( s, e ); wcstoll( s, e, 0 ); mystrtol( s );"
                 " std::thread::id i; std::this_thread::yield(); std::condition_variable_any c; std::call_once( o, f ); std::string_view v; std::make_pair( a, b );"
                 " std::shared_ptr<T> p; std::memcpy( d, s, 4 ); ::memset( d, 0, 4 ); memcmp( a, b, 4 ); x.memcpy( d ); std::min<size_t>( a, b ); std::isnan( x ); ::sqrtf( x );"
-                " expf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );")
+                " expf( x ); logf( x ); log2f( x ); q.logf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );")
         list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
         self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
         self.assertGreater(len(list_expected), 40)

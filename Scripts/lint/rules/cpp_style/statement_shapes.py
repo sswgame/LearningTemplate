@@ -234,7 +234,7 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 # (`test_cpp_style` 이 옛 꼴과 결과를 견준다). 장치 하나가 감싼 원시 함수는 읽기 · 쓰기 · 지우기 짝과 플랫폼마다의 이름을 한 갈래에 모두 둔다.
 # `free` 는 넣지 않는다: 할당기 멤버(`PoolAllocator::free` · `SpanAllocator::free`)와 글자로 가를 수 없고, 남은 C `free` 는 남의 C API(`__cxa_demangle` ·
 # `backtrace_symbols` · emscripten)가 malloc 으로 준 메모리를 돌려주는 자리다.
-BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
                          r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"

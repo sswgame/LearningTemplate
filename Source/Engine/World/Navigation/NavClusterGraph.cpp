@@ -50,15 +50,10 @@ namespace sw
             if ( link._from != link._to )
                 listSorted.push_back( link );
         }
-        VectorUtil::sort( listSorted, []( const NavClusterLink& lhs, const NavClusterLink& rhs )
+        VectorUtil::sortUnique( listSorted, []( const NavClusterLink& lhs, const NavClusterLink& rhs )
         {
             return lhs._from != rhs._from ? lhs._from < rhs._from : lhs._to < rhs._to;
         } );
-        listSorted.erase( std::unique( listSorted.begin(), listSorted.end(), []( const NavClusterLink& lhs, const NavClusterLink& rhs )
-        {
-            return lhs._from == rhs._from && lhs._to == rhs._to;
-        } ),
-                          listSorted.end() );
         _listCluster = std::move( listCluster );
         _listEdge.reserve( listSorted.size() );
         size_t linkIndex = 0;

@@ -1701,7 +1701,10 @@ namespace sw
             {
                 const auto itAssigned = mapAssignedChunk.find( entry._relativePath );
                 if ( itAssigned != mapAssignedChunk.end() )
-                    chunkIndex = static_cast<size_t>( std::find( listChunkName.begin(), listChunkName.end(), itAssigned->second ) - listChunkName.begin() );
+                {
+                    const optional<size_t> assignedIndex = VectorUtil::findIndex( listChunkName, itAssigned->second ); // 이름 표를 이 맵으로 지어 늘 있다
+                    chunkIndex                           = *assignedIndex;
+                }
             }
             listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
         }
