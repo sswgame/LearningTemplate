@@ -169,7 +169,7 @@ namespace sw
         ICacheStore*         _pCacheStore{ nullptr };         ///< 필수이다(비면 `initialize` 가 거절한다). 요청 도배 제한을 서버 전체로 센다. 서버 한 대 구성은 로컬 메모리 캐시를 준다
         IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
         ServerBusReadLog*    _pServerBusReadLog{ nullptr };   ///< 전송이 있으면 필수(비면 `initialize` 가 거절한다). 호스트 앞의 읽기 거절을 센다 — 조립의 다른 앞과 같은 기록이다
-        MetricRegistry*      _pMetricRegistry{ nullptr };     ///< 빌려 쓴다. 서비스 스트림의 지표(닫힘 사유마다 `service_stream_disconnects_total` · 전송 누계 · 받지 않은 수락 · 전송이 연 연결 수)를 올린다 — 게임 UDP 의 `net_disconnects_total` 자리. 서버 조립(`OnlineServerRuntime`)은 늘 주고, 호스트만 세우는 테스트는 비우면 세지 않는다
+        MetricRegistry*      _pMetricRegistry{ nullptr };     ///< 빌려 쓴다. 호스트의 `shutdown` 까지 살아 있어야 한다(내릴 때 마지막 누계를 올린다). 서비스 스트림의 지표(닫힘 사유마다 `service_stream_disconnects_total` · 전송 누계 · 받지 않은 수락 · 전송이 연 연결 수)를 올린다 — 게임 UDP 의 `net_disconnects_total` 자리. 서버 조립(`OnlineServerRuntime`)은 늘 주고, 호스트만 세우는 테스트는 비우면 세지 않는다
         RemoteConfig*        _pRemoteConfig{ nullptr };
         int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 2 미만이면 `initialize` 가 거절한다(창 한도가 그 절반이다)
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
