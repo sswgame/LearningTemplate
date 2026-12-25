@@ -13,6 +13,7 @@
 
 	<Tap slot="Key.E" hold="2"/>
 	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/> <!-- 고를 화면이 열린다 -->
 	<DevCommand line="dialogue.choose Altar 2"/>
 	<WaitUntil watch="Spell.DraftCount" target="Player" equals="1" timeoutFrames="30"/>
 	<DevCommand line="dialogue.choose Altar 4"/>

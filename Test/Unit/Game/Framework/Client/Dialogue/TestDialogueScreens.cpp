@@ -113,7 +113,7 @@ namespace
             BitWriter entry;
             entry.writeBlob( reinterpret_cast<const uint8*>( targetName.data() ), static_cast<int32>( targetName.size() ) );
             entry.writeBlob( nullptr, 0 );
-            return vector<uint8>( entry.getBytes().data(), entry.getBytes().data() + entry.getByteCount() );
+            return entry.releaseBytes();
         }
 
         [[nodiscard]] static bool assignPanel( DialogueChoicePanelComponent& panel, const utf8* pPath )
