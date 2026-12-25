@@ -762,8 +762,8 @@ namespace sw
     {
         if ( _run._plannedStepCount <= 1 )
             return GameStepFlow::Continue;
-        // 이 프레임 앞에서 끝난 실행(벽시계 상한)과 시계 잡기 조건이 붙잡은 프레임은 1 배속처럼 한 걸음만 돈다.
-        if ( isActive() == false || _run._bClockHeld == SW_TRUE )
+        // 시계 잡기 조건이 붙잡은 프레임은 1 배속처럼 한 걸음만 돈다(끝난 실행은 `finish` 가 배속을 풀어 위에서 돌아간다).
+        if ( _run._bClockHeld == SW_TRUE )
             return GameStepFlow::EndFrame;
         _evaluator.sampleWatches( *this ); // 1 배속이면 프레임마다 뜨는 표본이다 — `<ExpectVisited>` 가 걸음 사이에 스친 값을 놓치지 않는다
         bool bHeldConditionReady = false;
@@ -1221,7 +1221,7 @@ namespace sw
             if ( kind == AutomationFailureKind::WatchSourceMismatch )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "watch '%#' is registered as Simulation but only changed after a drawn frame - register it as Render", watchName );
+                textBuilder.appendFormat( "watch '%#' only changed after a drawn frame - register it as Render", watchName );
                 giveUpWait( step, kind, watchName, textBuilder.view() );
             }
             else
@@ -1253,8 +1253,13 @@ namespace sw
                 _run._bSimulationOnlyWait = canWaitWithoutDrawing( step ) ? SW_TRUE : SW_FALSE;
                 if ( _run._bSimulationOnlyWait )
                     _run._noDrawStartValue = readValueText();
-                // 걸음마다 판정해도 되는 대기만 배속을 받는다(`planGameSteps`): 그리지 않고, 시한이 프레임 · 게임 초다. 벽시계 시한의 대기는 바깥 일을 기다려 게임 걸음을 늘려도 빨라지지 않는다.
-                if ( _run._bSimulationOnlyWait && timeout._bWallSeconds == false )
+                // 걸음마다 판정해도 되는 대기만 배속을 받는다(`planGameSteps`): 그리지 않고, 게임 걸음이 바꾸는 값이고(`Simulation`), 시한이 프레임 · 게임 초다. 벽시계 시한의 대기는 바깥 일을 기다리고
+                // `HostFrame` 값은 호스트 프레임에 한 번 바뀌어, 게임 걸음을 늘려도 빨라지지 않는다.
+                const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
+                const bool                               bStepWritten  = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
+                const bool                               bNotWallClock = timeout._bWallSeconds == false;
+                const bool                               bPackable     = bStepWritten && bNotWallClock;
+                if ( _run._bSimulationOnlyWait && bPackable )
                     _run._heldStepTimeoutFrames = timeoutFrames;
             }
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
@@ -1296,7 +1301,7 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
+        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
         // 프레임 장벽에서 그리지 않는 프레임은 장벽 밖에서 시각을 밀어 상대와 어긋난다.

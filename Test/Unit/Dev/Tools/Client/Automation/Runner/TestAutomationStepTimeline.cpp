@@ -83,18 +83,18 @@ SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoUndrawnFrames )
  */
 SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
 {
-    constexpr uint32 kFirstFrame          = 10;
-    constexpr uint32 kArrTimeScale[]      = { 1, 2, 3, 8, 16 };
-    constexpr uint32 kArrSpanFrames[]  = { 1, 2, 5, 8, 9, 33 };
+    constexpr uint32 kFirstFrame      = 10;
+    constexpr uint32 kArrTimeScale[]  = { 1, 2, 3, 8, 16 };
+    constexpr uint32 kArrSpanFrames[] = { 1, 2, 5, 8, 9, 33 };
     for ( const uint32 timeScale : kArrTimeScale )
     {
         for ( const uint32 spanFrames : kArrSpanFrames )
         {
             AutomationStepTimeline run;
-            run._frameIndex           = kFirstFrame;
+            run._frameIndex                  = kFirstFrame;
             run._simulationOnlyAdvanceFrames = spanFrames;
-            uint32 hostFrameCount     = 0;
-            uint32 plannedStepCount   = 1; // 구간의 첫 프레임은 그 프레임의 `onFrameBegin` 이 구간을 열어 계획이 없다
+            uint32 hostFrameCount            = 0;
+            uint32 plannedStepCount          = 1; // 구간의 첫 프레임은 그 프레임의 `onFrameBegin` 이 구간을 열어 계획이 없다
             while ( run._simulationOnlyAdvanceFrames > 0 )
             {
                 for ( uint32 step = 1; step < plannedStepCount; ++step )
