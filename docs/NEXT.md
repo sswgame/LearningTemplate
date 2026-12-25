@@ -70,7 +70,7 @@
 - 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
 - 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 필수 3 건(웹 · Android 패키지에 라이선스 고지 누락, 아이콘 단추의 화면 읽기 이름, 굵은 글꼴 이중 굵게)은 Kenney 삭제 커밋 뒤에 고친다(`reports/review_fonts.md`). 통합 때 한글 골든을 다시 기록한다.
 - Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
-- 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토 중.
+- 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
