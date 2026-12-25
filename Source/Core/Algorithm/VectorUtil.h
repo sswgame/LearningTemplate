@@ -570,14 +570,23 @@ namespace sw
         {
             sortRange<kStability>( first, last, std::less<>{} );
         }
-        /** @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다. */
+        /**
+         * @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다.
+         * @details 안정 정렬은 이미 차례대로면 그대로 둔다 — `std::stable_sort` 는 정렬된 입력에도 임시 버퍼(원소 절반)를 잡고, 프레임마다 정렬하는 목록(데칼 · 그리기 차례)은
+         *          대개 지난 프레임 차례 그대로다. 결과는 같다(정렬된 입력의 안정 정렬은 입력 그대로다).
+         */
         template <SortStability kStability = SortStability::Unstable, typename TIterator, typename TCompare>
         static void sortRange( TIterator first, TIterator last, TCompare compare )
         {
             if constexpr ( kStability == SortStability::Stable )
-                std::stable_sort( first, last, compare );
+            {
+                if ( std::is_sorted( first, last, compare ) == false )
+                    std::stable_sort( first, last, compare );
+            }
             else
+            {
                 std::sort( first, last, compare );
+            }
         }
         /** @brief 순서를 뒤집습니다. */
         template <typename TVector>
