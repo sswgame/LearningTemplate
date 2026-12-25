@@ -573,7 +573,7 @@ namespace sw
         unique_ptr<Shard> createShard( const NetSessionParams& params, unique_ptr<INetTransport> transport, int32 shardIndex );
         /** @brief 샤드를 돌립니다. 서버는 샤드마다 접속을 받기 시작하고, 모두 네트워크 스레드를 띄운다. 하나라도 지면 로그를 남기고 false 입니다(닫는 것은 부른 쪽). */
         [[nodiscard]] bool startShards( const NetSessionParams& params );
-        /** @brief 서버가 받기 시작한 포트를 로그에 남깁니다. 멀티 프로세스 재생과 세션 스크립트가 이 줄을 기다려 클라이언트를 띄운다. */
+        /** @brief 서버가 받기 시작한 포트와 최종 와이어 버전을 로그에 남깁니다. 멀티 프로세스 재생과 세션 스크립트가 이 줄을 기다려 클라이언트를 띄운다. */
         void logListening( const NetSessionParams& params ) const;
         /** @brief 클라이언트 연결이 끝났으면 로그에 남깁니다. 시간 초과면 다시 시도하는데, 같이 띄운 서버가 아직 기동 중일 수 있기 때문입니다. */
         void reportConnectResult();

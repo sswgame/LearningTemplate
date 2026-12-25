@@ -42,14 +42,14 @@
 
 namespace sw
 {
-    struct NetAddress;
+    struct NetSessionParams;
 
     /**
      * @class LoadBotGameSession
      * @brief 봇의 게임 UDP 세션 하나 — 전용 서버의 게임 포트(UDP)에 붙는 클라이언트 `NetEndpoint` 입니다(서버 디버깅 S5: Profiler 탭이 보는 `net.stats` 는 이 세션의 것이다). 실행기 스레드 하나에서만 부릅니다.
      * @details 서비스 연결(TCP — 로그인 · 채팅 …)과 따로 산다. 봇 수천이 한 스레드에서 `update` 로 펌프하므로 네트워크 스레드를 두지 않는다(`NetEndpointThread` 는 봇마다 스레드).
-     *          자격 없이 붙는 길이라 티켓을 요구하는 서버(`_bGameConnectTicket`)는 `SecurityMismatch` 로 거절한다 — 그 서버는 시나리오 `login-connect-session` 가 본다. 게임 안 메시지는 보내지 않는다
-     *          (연결 유지 패킷과 RTT 가 서버 쪽 연결 통계를 채운다 — 서버의 연결 수 · 틱 · 드레인을 재는 것이 목적이다).
+     *          연결 인자는 게임 클라이언트와 같은 `NetSessionParams` 다. 접속 티켓이 실렸으면(`NetSessionSubsystem::makeTicketClientParams`) 전용 서버에 암호화로, 없으면 로컬 서버에 평문으로 붙는다.
+     *          게임 안 메시지는 보내지 않고 받은 것은 비우기만 한다(연결 유지 패킷과 RTT 가 서버 쪽 연결 통계를 채운다 — 서버의 연결 수 · 틱 · 드레인을 재는 것이 목적이다).
      */
     class LoadBotGameSession
     {
@@ -69,8 +69,8 @@ namespace sw
         LoadBotGameSession( const LoadBotGameSession& )            = delete;
         LoadBotGameSession& operator=( const LoadBotGameSession& ) = delete;
 
-        /** @brief 소켓을 열고 연결을 시작합니다. 이미 있으면 먼저 닫습니다. 소켓을 열 수 없으면 false 입니다. */
-        [[nodiscard]] bool start( const NetAddress& serverAddress );
+        /** @brief 소켓을 열고 @p params 의 서버에 연결을 시작합니다. 이미 있으면 먼저 닫습니다. 소켓을 열 수 없으면 false 입니다. 자격은 이 호출 안에서 복사합니다. */
+        [[nodiscard]] bool start( const NetSessionParams& params );
         /** @brief 연결을 끊고 소켓을 닫습니다. 두 번 불러도 됩니다. */
         void stop();
         /** @brief 호스트를 돌리고 사건으로 상태를 갱신합니다. @p now 는 실행기 시계(`LoadBotRunner::getNow`)입니다. */
@@ -80,11 +80,11 @@ namespace sw
         NetDisconnectReason getFailReason() const { return _failReason; }
 
     private:
-        UDPNetTransport          _transport{};
-        NetEndpoint              _host{};
-        vector<NetEndpointEvent> _listEvent{};
-        NetDisconnectReason      _failReason{ NetDisconnectReason::None };
-        State                    _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
+        UDPNetTransport     _transport{};
+        NetEndpoint         _host{};
+        NetInbound          _inbound{}; ///< 틱마다 다시 쓴다
+        NetDisconnectReason _failReason{ NetDisconnectReason::None };
+        State               _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
     };
 
     class LoadBotRunner;
@@ -140,7 +140,7 @@ namespace sw
         enum class AwaitKind : uint8
         {
             None = 0,
-            Response, ///< 키트 응답 · 계정 응답
+            Response, ///< 키트 응답 · 계정 응답(GameConnect 의 접속 티켓 포함)
             Match,    ///< 매칭 결과 알림
             Closed,   ///< Disconnect — 닫힘
             Ready,    ///< Reconnect — Hello(+ 재접속)
@@ -162,10 +162,13 @@ namespace sw
         void   pollNotifications();
         void   pollAccountReplies();
         void   pollMatchResult( MonotonicNanoseconds now );
-        void   pollGameSession();
-        void   startPick( const LoadBotStep& step );
-        void   startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
-        void   pollTrade( MonotonicNanoseconds now );
+        void   startGameSession( const NetSessionParams& params );
+        /** @brief 받은 접속 티켓으로 전용 서버의 게임 포트에 붙기 시작합니다. */
+        void startTicketGameSession( const NetGameTicket& ticket );
+        void pollGameSession();
+        void startPick( const LoadBotStep& step );
+        void startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
+        void pollTrade( MonotonicNanoseconds now );
         /** @brief 머리 @p prefix 에 씨앗 · 봇 번호를 붙인 이름입니다(계정 · 길드). */
         string makeBotName( string_view prefix ) const;
         string makeReceiptPayload( const string& productID );

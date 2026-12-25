@@ -9,7 +9,7 @@
  *          - 기동하면 전체 우편(캠페인) 하나를 넣어 봇의 `mailbox_claim_all` 이 원장 발행을 지나게 한다. 끝에 원장 감사(`readLedgerAudit`)와 저장소 커밋 · 충돌 수를 봇이 읽는다(감사 O-12).
  *          - 봇의 `--local-server` 와 CTest `OnlineLoadBot.localServer` 가 쓴다. 실제 서버(`Server`)에 붙이려면 봇의 `--server` 를 쓴다.
  *          - 시나리오가 게임 UDP 세션(`game_connect`)을 쓰면 `_bGamePort` 로 루프백 게임 포트도 연다(엔진 세션 `NetSessionSubsystem` — 봇 프로세스에는 게임 인스턴스가 없어 다른 주인이 없다).
- *            평문이고 와이어 내용(복제 스키마 · 콘텐츠 구성)이 비어 있어 봇의 기본 선로 버전과 맞는다. 전용 서버(`Server`)의 게임 포트는 둘 다 섞어 이 길로 재지 못한다.
+ *            평문이고 와이어 내용(복제 스키마 · 콘텐츠 구성)이 비어 있어 봇의 기본 와이어 버전과 맞는다. 전용 서버(`Server`)의 게임 포트는 접속 티켓과 서버가 알린 와이어 버전으로 붙는다(`--game` · `--game-server-id` · `--game-wire-version`).
  *          - 개발 도구용 설정이다: 한 주소에서 오는 봇 수천을 받도록 주소마다 요청 · 로그인 시도 제한을 크게 둔다(값은 `LoadBot.online.json`).
  */
 #pragma once

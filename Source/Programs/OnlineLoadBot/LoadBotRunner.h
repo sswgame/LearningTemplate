@@ -12,6 +12,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -36,6 +37,8 @@ namespace sw
     {
         NetAddress    _serverAddress{};
         NetAddress    _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
+        string        _gameServerID{};         ///< 접속 티켓이 가리킬 게임 서버 이름(서버의 계정 키트 `gameConnect._serverName`). 비면 티켓 없이 평문으로 붙는다(로컬 서버)
+        uint32        _gameWireVersion{ 0 };   ///< 티켓으로 붙을 서버의 최종 와이어 버전(서버 로그 `NetSessionSubsystem.ListenWireVersion`). `_gameServerID` 가 있을 때만 쓴다
         ITLSContext*  _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
         const IClock* _pClock{ nullptr };      ///< 필수. 실행기 시각을 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock`). 빌려 쓴다
     };

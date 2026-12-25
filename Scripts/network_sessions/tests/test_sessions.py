@@ -74,6 +74,16 @@ class NetChecks(unittest.TestCase):
         self.assertEqual(set(hub), set(repository) - {online._publicAddress})
         self.assertEqual(set(match[online._mapKit]["matchmaking"]), set(repository[online._mapKit]["matchmaking"]))
 
+    def test_bots_config_raises_only_the_shared_address_limits(self) -> None:
+        """봇은 한 주소에서 함께 로그인한다 - 상한은 사본에서만 봇 수보다 크고, 티켓은 봇이 청하는 서버 이름을 가리킨다."""
+        online, account = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig
+        config = login_connect_session.make_bots_online_config()
+        login = config[online._mapKit]["account"][account._login]
+        self.assertGreater(config[online._requestBurstPerRemote], login_connect_session._BOT_COUNT)
+        self.assertGreater(login[ScriptMember.LoginSettings._attemptBurst], login_connect_session._BOT_COUNT)
+        self.assertEqual(config[online._mapKit]["gameConnect"][ScriptMember.AccountGameConnectKitConfig._serverName], login_connect_session._MMO_SERVER_NAME)
+        self.assertTrue((SCRIPTS_ROOT.parent / login_connect_session._BOT_SCENARIO).is_file())
+
     def test_telemetry_run_failure_is_a_problem(self) -> None:
         """기다린 줄이 오지 않은 실행은 판정 문제로 남는다(찍기만 하면 수신기 판정만으로 OK 가 났다). 띄우는 것은 곧 끝나는 이 파이썬이다."""
         with tempfile.TemporaryDirectory() as folder:

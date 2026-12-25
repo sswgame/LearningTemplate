@@ -9,6 +9,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/System/Config/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
@@ -19,22 +21,22 @@
 
 namespace sw
 {
-    bool LoadBotGameSession::start( const NetAddress& serverAddress )
+    bool LoadBotGameSession::start( const NetSessionParams& params )
     {
         stop();
-        NetEndpointDesc settings;                                 // 게임 번호 · 선로 버전은 서버의 기본 설정(`NetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetEndpointDesc settings = params._hostSettings;
         NetSendThrottleSettings::applyEngineConfigTo( settings ); // 게임 클라이언트와 같은 송신 속도 조절(봇도 HostLaunch 로 엔진 설정을 읽었다)
-        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`NetSessionSubsystem::createShard` 와 같은 규칙).
-        const bool bLoopbackOnly = serverAddress.isLoopback();
-        if ( _transport.open( 0, bLoopbackOnly ) == false )
+        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스이고 주소군은 서버 주소를 따른다(`NetSessionSubsystem::createUDPTransport` 와 같은 규칙).
+        if ( _transport.open( 0, params._serverAddress.isLoopback(), UDPPortSharing::Exclusive, params._serverAddress._family ) == false )
             return false;
         if ( _host.initialize( &_transport, settings ) == false )
         {
             _transport.close();
             return false;
         }
-        _failReason = NetDisconnectReason::None;
-        _state      = _host.connect( NetConnectDesc{ serverAddress } ) ? State::Connecting : State::Failed;
+        const NetConnectCredentials* const pCredentials = params._credentials._tokenSize > 0 ? &params._credentials : nullptr;
+        _failReason                                     = NetDisconnectReason::None;
+        _state                                          = _host.connect( NetConnectDesc{ params._serverAddress, pCredentials } ) ? State::Connecting : State::Failed;
         if ( _state == State::Failed )
             _failReason = NetDisconnectReason::Rejected;
         return true;
@@ -56,8 +58,8 @@ namespace sw
             return;
         _host.update( now );
 
-        _host.pollEvents( _listEvent );
-        for ( const NetEndpointEvent& event : _listEvent )
+        _host.pollInbound( _inbound ); // 받은 메시지도 꺼내 버린다 — 쌓아 두면 받기 상한(`NetConnection::kMaxPendingReceiveBytes`)에 닿아 끊긴다
+        for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
             if ( event._kind == NetEndpointEvent::Kind::Connected )
             {
@@ -67,7 +69,6 @@ namespace sw
             _state      = State::Failed;
             _failReason = event._reason;
         }
-        _listEvent.clear();
     }
 
     namespace
@@ -86,11 +87,11 @@ namespace sw
             static constexpr string_view kFakeStoreName       = "fake"; ///< 개발 서버의 테스트 공급자(`FakeReceiptValidator`) — 실제 상점을 부르지 않는다
             static constexpr int32       kPurchaseCount       = 1;
 
-            /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             /** @brief 비밀번호 로그인의 계정 이름 · 길드 이름의 머리입니다. 가입과 로그인이 같은 머리를 써야 한다. */
             static constexpr string_view kLoginNamePrefix = "bot";
             static constexpr string_view kGuildNamePrefix = "lb";
 
+            /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
             /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
@@ -388,22 +389,32 @@ namespace sw
             }
             case LoadBotAction::GameConnect:
             {
-                const NetAddress& gameAddress = _pRunner->getSettings()._gameAddress;
-                if ( gameAddress.isValid() == false )
+                const LoadBotRunnerDesc& settings = _pRunner->getSettings();
+                if ( settings._gameAddress.isValid() == false )
                 {
                     finishStep( "game.noaddress" );
                     return;
                 }
-                if ( _gameSession.start( gameAddress ) == false )
+                if ( settings._gameServerID.empty() == false )
                 {
-                    finishStep( "game.open" );
+                    _awaitKind               = AwaitKind::Response; // 티켓이 오면 `pollAccountReplies` 가 UDP 를 연다. 지연은 티켓 발급까지 포함한 접속 시간이다
+                    _pendingAccountOperation = AccountMethodID::IssueGameTicket;
+                    (void)_accountClient.issueGameTicket( settings._gameServerID );
                     return;
                 }
-                _awaitKind = AwaitKind::Game;
+                NetSessionParams params;
+                params._role          = NetSessionRole::Client;
+                params._serverAddress = settings._gameAddress;
+                startGameSession( params );
                 return;
             }
             case LoadBotAction::GameDisconnect:
             {
+                if ( _gameSession.getState() == LoadBotGameSession::State::Failed )
+                {
+                    pollGameSession(); // 머무는 동안 끊겼다 — 성공으로 세지 않는다
+                    return;
+                }
                 _gameSession.stop();
                 finishStep( string_view{} );
                 return;
@@ -646,6 +657,34 @@ namespace sw
         }
     }
 
+    void LoadBot::startGameSession( const NetSessionParams& params )
+    {
+        if ( _gameSession.start( params ) == false )
+        {
+            finishStep( "game.open" );
+            return;
+        }
+        _awaitKind = AwaitKind::Game;
+    }
+
+    void LoadBot::startTicketGameSession( const NetGameTicket& ticket )
+    {
+        const LoadBotRunnerDesc& settings = _pRunner->getSettings();
+        NetConnectCredentials    credentials;
+        AccountClient::makeConnectCredentials( ticket, credentials );
+        NetSessionParams params;
+        const bool       bReady = engine::getSubsystem<NetSessionSubsystem>().makeTicketClientParams( settings._gameAddress, credentials, params );
+        credentials.secureZero();
+        if ( bReady == false )
+        {
+            finishStep( "game.ticket" ); // 까닭은 세션이 로그에 남겼다. 자격 없이 대신 붙지 않는다
+            return;
+        }
+        params._hostSettings._wireVersion = settings._gameWireVersion; // 봇에는 게임 콘텐츠가 없어 섞을 수 없다 — 서버가 알린 최종 값을 쓴다
+        startGameSession( params );
+        params._credentials.secureZero();
+    }
+
     void LoadBot::pollGameSession()
     {
         switch ( _gameSession.getState() )
@@ -657,6 +696,7 @@ namespace sw
             }
             case LoadBotGameSession::State::Failed:
             {
+                _gameSession.stop(); // 센 실패를 뒤의 `game_disconnect` 가 다시 세지 않는다
                 finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
@@ -890,6 +930,11 @@ namespace sw
             {
                 _pendingAccountOperation = AccountMethodID::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
                 (void)_accountClient.login( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword );
+                continue;
+            }
+            if ( reply._operation == AccountMethodID::IssueGameTicket && reply.isOk() )
+            {
+                startTicketGameSession( reply._ticket );
                 continue;
             }
             const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&
