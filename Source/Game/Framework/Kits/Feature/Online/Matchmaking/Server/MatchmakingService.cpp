@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
@@ -38,6 +39,7 @@ namespace sw
         , _pAgent{ nullptr }
         , _mapCallToLobbyEntry{}
         , _mapAccountToGraceEnd{}
+        , _nextGraceEnd{ UnixMilliseconds::max() }
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
         , _now{ 0 }
@@ -65,6 +67,7 @@ namespace sw
             }
         }
         _mapAccountToGraceEnd.clear();
+        _nextGraceEnd = UnixMilliseconds::max();
         _mapCallToLobbyEntry.clear();  // 늦게 온 확인 답은 태그를 찾지 못한다
         _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
@@ -325,21 +328,35 @@ namespace sw
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace;
+        setGraceEnd( accountID, _now + _reconnectGrace );
+    }
+
+    void MatchmakingService::setGraceEnd( AccountID accountID, UnixMilliseconds graceEnd )
+    {
+        _mapAccountToGraceEnd[accountID] = graceEnd;
+        _nextGraceEnd                    = MathUtil::min( _nextGraceEnd, graceEnd );
     }
 
     void MatchmakingService::expireGrace( UnixMilliseconds now )
     {
+        if ( now < _nextGraceEnd )
+            return;
+        _nextGraceEnd = UnixMilliseconds::max(); // 훑으며 남은 것 가운데 가장 이른 것으로 다시 정한다
+        vector<AccountID> listExpired;           // 찾기의 답이 유예를 다시 적을 수 있어(`handleGracePresenceResult`) 훑기를 끝낸 뒤에 묻는다
         for ( auto graceIt = _mapAccountToGraceEnd.begin(); graceIt != _mapAccountToGraceEnd.end(); )
         {
             if ( now < graceIt->second )
             {
+                _nextGraceEnd = MathUtil::min( _nextGraceEnd, graceIt->second );
                 ++graceIt;
                 continue;
             }
-            const AccountID accountID = graceIt->first;
-            graceIt                   = _mapAccountToGraceEnd.erase( graceIt );
-            const bool bFinding       = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
+            listExpired.push_back( graceIt->first );
+            graceIt = _mapAccountToGraceEnd.erase( graceIt );
+        }
+        for ( const AccountID accountID : listExpired )
+        {
+            const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
             { handleGracePresenceResult( accountID, result, end ); } );
             if ( bFinding == false )
                 _pPartyLobby->removeAccount( accountID ); // 서버가 한 대이고 돌아오지 않았다
@@ -350,12 +367,12 @@ namespace sw
     {
         if ( end == PendingRequestEndReason::Cancelled )
         {
-            _mapAccountToGraceEnd[accountID] = _now; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            setGraceEnd( accountID, _now ); // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
             return;
         }
         if ( result.isLookupFailed() )
         {
-            _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace; // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
+            setGraceEnd( accountID, _now + _reconnectGrace ); // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )

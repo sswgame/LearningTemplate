@@ -21,6 +21,7 @@ namespace sw
         , _refreshPeriod{} // `initialize` 가 서버 설정 값으로 정한다
         , _seatReservationTTL{}
         , _lastRefreshStart{}
+        , _snapshotRevision{ 0 }
         , _refreshCount{}
         , _outstandingCount{ 0 }
         , _bRefreshRequested{ SW_TRUE }
@@ -149,6 +150,7 @@ namespace sw
         _listSnapshot.swap( _listBuilding ); // 색인을 읽었으면 빈 목록도 맞다(서버가 모두 죽었다)
         _listBuilding.clear();
         _mapServerToReserved.clear();
+        ++_snapshotRevision;
         _refreshCount.add();
     }
 
