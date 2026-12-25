@@ -63,6 +63,12 @@ namespace sw
         (void)VectorUtil::removeSingleSwap( _listRider, other.getHandle() );
     }
 
+    void SurfaceModifierComponent::onOwnerActiveInHierarchyChanged()
+    {
+        TriggerComponent::onOwnerActiveInHierarchyChanged();
+        _listRider.clear();
+    }
+
     void SurfaceModifierComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );

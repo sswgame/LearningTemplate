@@ -1,0 +1,22 @@
+<Prefab formatVersion="0" name="CameraContextVolume">
+	<GameObject _schemaVersion="0" _name="CameraContextVolume" _bActive="true">
+		<_listComponent>
+			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
+			                        _bActive="true"
+			                        _localPosition="0,0,0"
+			                        _localRotation="0,0,0"
+			                        _localScale="1,1,1"
+			                        _attachOwner="None"
+			                        _attachOwnerID="0"
+			                        _attachComponent="None"
+			                        _offsetPosition="0,0"
+			                        _halfExtents="1.5,1.5"
+			                        _layer="Default"
+			                        _bContinuous="false"
+			                        _bTrigger="true" />
+			<CameraContextVolumeComponent _localID="9203417765120938417" _componentName="CameraContextVolumeComponent"
+			                              _bActive="true"
+			                              _context="Indoor" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

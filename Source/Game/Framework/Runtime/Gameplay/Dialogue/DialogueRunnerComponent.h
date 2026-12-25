@@ -129,6 +129,8 @@ namespace sw
 
         FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start", Tooltip = "Start the dialogue at this node (0: the Start node)" )
         bool startDialogue( uint32 startNodeID = 0 );
+        /** @brief @p listener 를 듣는 쪽으로 대화를 엽니다(상호작용 · `dialogue.start` 동작). 이미 말하는 중이면 끊지 않고 false 입니다. */
+        [[nodiscard]] bool startDialogueWith( const GameObjectHandle& listener, uint32 startNodeID = 0 );
         FUNCTION( DevCommand = "dialogue.advance", Tooltip = "Go to the next line" )
         bool advance();
         /** @brief 글이 나오는 중이면 한 번에 다 보이고, 다 보였으면 넘깁니다(플레이어의 진행 입력). */

@@ -24,7 +24,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
@@ -33,6 +32,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
@@ -119,15 +119,15 @@ namespace sw
     /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
     struct ActionPlatformerEnemy
     {
-        ActionEnemyBrain _brain;
-        float2           _position{ 0.0f, 0.0f };
-        int32            _health{ 1 };
-        int32            _maxHealth{ 1 };
-        uint8            _bAlive{ SW_TRUE };
-        float32          _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
-        float32          _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
+        AIPatternBrain _brain;
+        float2         _position{ 0.0f, 0.0f };
+        int32          _health{ 1 };
+        int32          _maxHealth{ 1 };
+        uint8          _bAlive{ SW_TRUE };
+        float32        _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
+        float32        _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
 
-        explicit ActionPlatformerEnemy( ActionEnemyBrain&& brain )
+        explicit ActionPlatformerEnemy( AIPatternBrain&& brain )
             : _brain{ std::move( brain ) }
         {
         }

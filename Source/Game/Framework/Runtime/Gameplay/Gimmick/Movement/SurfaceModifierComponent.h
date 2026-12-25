@@ -49,6 +49,8 @@ namespace sw
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
         void               onBodyExited( const GameObject& other ) override;
+        /** @brief 오브젝트가 꺼지면 탄 캐릭터를 잊습니다. 꺼진 오브젝트에는 이탈 사건이 오지 않고, 다시 켜면 안의 몸이 진입으로 다시 옵니다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 가속 젤 위의 캐릭터에 면 속도를 더합니다(게임 스레드, 틱 밖). */

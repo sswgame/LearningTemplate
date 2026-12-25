@@ -1,0 +1,25 @@
+<UIDocument _schemaVersion="0">
+	<!-- 전체 지도 화면(`AreaMapScreen`). 방과 표시는 코드가 `Map` 에 짓는다. 배율은 `Map` 의 고정 크기에서 나오므로 두 크기를 모두 적는다. UI.Back(패드 B · Esc)으로도 닫는다. -->
+	<UIScreenDef _defaultFocus="Close" _bModal="true" _bPausesGame="false" />
+	<_listStyleSheet>
+		<item>guid:aab0a76f9d5c431912b2f923d14702e2</item>
+	</_listStyleSheet>
+	<SafeZonePanel>
+		<CanvasPanel>
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0.5,0.5"
+				       _anchorMax="0.5,0.5"
+				       _offsetMin="-480,-320"
+				       _offsetMax="480,320" />
+				<BoxPanel _spacing="12" _orientation="Vertical">
+					<CanvasPanel _name="Map">
+						<_slot _widthOverride="912" _heightOverride="520" _horizontalAlignment="Center" />
+					</CanvasPanel>
+					<ButtonWidget _name="Close" _command="Close">
+						<TextWidget _text="Close" />
+					</ButtonWidget>
+				</BoxPanel>
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

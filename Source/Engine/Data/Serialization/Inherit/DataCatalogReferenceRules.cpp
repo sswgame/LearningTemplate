@@ -47,6 +47,7 @@ namespace sw
             static constexpr const utf8* kKeyTypeElement    = "Element";    ///< 표: 정의 형식 ↔ 카탈로그 원소 한 줄
             static constexpr const utf8* kKeyDerivedElement = "Derived";    ///< 표: 물려받은 형식 한 줄(바탕의 칸 줄을 따라간다)
             static constexpr const utf8* kCookedElement     = "Cooked";     ///< 표: 팩에 이진 쿠킹본으로 담는 카탈로그 루트 한 줄
+            static constexpr const utf8* kAnyRoot           = "*";          ///< 표: 루트를 가리지 않는 `<Catalog root>` 값
 
             /** @brief 표 줄 하나를 `TRow` 로 읽습니다. 칸 · 필수는 `TRow` 의 PROPERTY 이고 오류 id 는 모두 `DataCatalogReferences.RuleInvalid` 입니다. 필수 칸은 빈 글도 거절합니다. */
             template <typename TRow>
@@ -200,6 +201,9 @@ namespace sw
                         visitOwners( child, listPath, depth + 1, visit );
                 }
             }
+
+            /** @brief 규칙 @p rule 이 루트 @p rootName 의 문서에 걸리면 true 입니다(`root="*"` 는 어느 루트에나 걸린다). */
+            static bool isRuleForRoot( const DataCatalogReferenceRule& rule, string_view rootName ) { return rule._rootName == kAnyRoot || rule._rootName == rootName; }
 
             /** @brief 글 @p text 에 원소 `<name` 이 적혔으면 true 입니다(뒤가 이름의 끝인 자리만). */
             static bool isElementMentioned( string_view text, const string& name )
@@ -503,7 +507,7 @@ namespace sw
     bool DataCatalogReferenceRules::hasRulesFor( string_view rootName ) const
     {
         return ContainerUtil::containsIf( _listRule, [rootName]( const DataCatalogReferenceRule& rule )
-        { return rule._rootName == rootName; } );
+        { return DataCatalogReferenceRulesInternal::isRuleForRoot( rule, rootName ); } );
     }
 
     bool DataCatalogReferenceRules::isCookedRoot( string_view rootName ) const
@@ -520,8 +524,12 @@ namespace sw
 
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
+        using Internal = DataCatalogReferenceRulesInternal;
         return ContainerUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
-        { return DataCatalogReferenceRulesInternal::isElementMentioned( text, rule._rootName ); } );
+        {
+            // 루트를 가리지 않는 줄은 루트 이름으로 거를 수 없다 — 그 줄이 보는 항목 원소가 적힌 글을 고른다.
+            return Internal::isElementMentioned( text, rule._rootName == Internal::kAnyRoot ? rule._listOwnerPath[0] : rule._rootName );
+        } );
     }
 
     bool DataCatalogReferenceRules::validateDocument( const XMLNode& root, ValidationContext& issues ) const
@@ -531,7 +539,7 @@ namespace sw
         bool              bValid   = true;
         for ( const DataCatalogReferenceRule& rule : _listRule )
         {
-            if ( rule._rootName != rootName )
+            if ( Internal::isRuleForRoot( rule, rootName ) == false )
                 continue;
             if ( rule._bUnique )
             {

@@ -188,6 +188,20 @@ SW_TEST_CASE( DataCatalogReferencesTest, InEntryReferencesStayInTheEntry )
     SW_EXPECT_FALSE( validateText( rules, R"(<Quests><Quest id="q"><Stage id="a" next="b"/></Quest><Quest id="r"><Stage id="b"/></Quest></Quests>)" ) );
 }
 
+/** @brief [DataCatalogReferencesTest] 적 패턴 줄은 루트를 가리지 않는다 — 표에 이름이 없는 새 카탈로그의 `<Pattern>` 도 실제 표가 보고, 쿠커의 앞검사도 그 글을 고른다 */
+SW_TEST_CASE( DataCatalogReferencesTest, PatternRowsCoverEveryRoot )
+{
+    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    constexpr const utf8* kBroken = R"(<NotInTheTable><Pattern id="p" start="gone"><State id="a" next="b"/></Pattern><Pattern id="q" start="b"><State id="b"/></Pattern></NotInTheTable>)";
+    SW_EXPECT_TRUE( pRules->isRootMentioned( kBroken ) );
+    SW_EXPECT_FALSE( pRules->isRootMentioned( R"(<NotInTheTable><PatternExtra id="p"/></NotInTheTable>)" ) );
+    SW_EXPECT_TRUE( validateText( *pRules, R"(<NotInTheTable><Pattern id="p" start="a"><State id="a" next="b"/><State id="b"/><Phase start="b"/></Pattern></NotInTheTable>)" ) );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_FALSE( validateText( *pRules, kBroken ) );
+}
+
 /** @brief [DataCatalogReferencesTest] 덮어쓰기 층의 행은 원본의 행을 가리키고 부모로 삼을 수 있다 — 층만 보면 깨진 참조이고, 원본과 합친 문서(`AssetComposer::mergeLayer`)에서 본다 */
 SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
 {

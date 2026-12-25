@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -772,6 +773,30 @@ SW_TEST_CASE( DialogueRunnerTest, NarrationStopsWithItsLine )
     SW_EXPECT_EQUAL( 2ull, player.getPlayCount() );
     SW_EXPECT_EQUAL( size_t( 2 ), player.getStopped().size() );
     manager.endPlay();
+}
+
+/** @brief [DialogueRunnerTest] `dialogue.start` 동작은 이름이 가리킨 러너의 대화를 연다. 말하는 중이면 끊지 않고, 러너가 없는 이름은 오류다 */
+SW_TEST_CASE( DialogueRunnerTest, StartActionOpensTheNamedDialogue )
+{
+    SW_EXPECT_LOG( "DialogueActions.NoRunner" );
+    GameObjectManager              manager;
+    DialogueRunnerComponent* const pRunner = manager.createGameObject( hashed_string( "Elder" ) )->addComponent<DialogueRunnerComponent>();
+    TriggerComponent* const        pSwitch = manager.createGameObject( hashed_string( "Switch" ) )->addComponent<TriggerComponent>();
+    GameObject* const              pPlayer = manager.createGameObject( hashed_string( "Player" ) );
+    SW_REQUIRE_NOT_NULL( pRunner );
+    SW_REQUIRE_NOT_NULL( pSwitch );
+    pRunner->setGraph( makeConversation() );
+    pSwitch->setOnce( false );
+    SW_REQUIRE_TRUE( pSwitch->setEnterActions( "dialogue.start(Elder)" ) );
+    SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
+    SW_EXPECT_TRUE( pRunner->getState() == DialogueRunnerState::ShowingDialogue );
+    SW_EXPECT_EQUAL( kLine, pRunner->getCurrentNodeID() );
+    SW_REQUIRE_TRUE( pRunner->advance() );
+    SW_EXPECT_FALSE( pSwitch->activate( pPlayer ) );
+    SW_EXPECT_EQUAL( kChoice, pRunner->getCurrentNodeID() );
+
+    SW_REQUIRE_TRUE( pSwitch->setEnterActions( "dialogue.start(Player)" ) );
+    SW_EXPECT_FALSE( pSwitch->activate( pPlayer ) );
 }
 
 SW_TEST_FILE_END()

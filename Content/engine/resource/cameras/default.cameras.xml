@@ -2,6 +2,9 @@
 <CameraPresetCatalog>
     <DefaultBlend curve="SmoothStep" duration="0.5"/>
 
+    <!-- 상황 예시 — 카메라 상황 볼륨 프리팹(camera_context)이 켜는 이름이다. 실내에서는 먼 orbit 대신 가까운 follow 로 본다. -->
+    <Context name="Indoor" priority="10"><Map from="orbit" to="follow"/></Context>
+
     <Preset id="topdown">
         <View mode="OrthoTopDown" pitch="30.00007" yaw="45.000104" distance="250" offset="0,0,0"/>
         <Lens orthographic="true" orthoHeight="110" nearPlane="0.1" farPlane="625"/>

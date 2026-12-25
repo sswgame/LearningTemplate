@@ -5,6 +5,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
@@ -15,13 +16,14 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestTriggerComponent )
 
-// TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
+// TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu. 컴포넌트 껐다 켜기만 실제 물리로 본다).
 
 using namespace sw;
 
@@ -172,6 +174,37 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     }
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
+}
+
+/** @brief [TriggerComponentTest] 콜라이더는 두고 볼륨 컴포넌트만 껐다 켜면 안에 있던 몸이 들어온 것이 된다. 나타남을 받지 않는 볼륨은 세지 않는다 */
+SW_TEST_CASE( TriggerComponentTest, ReenabledComponentReentersTheBodiesInside )
+{
+    GameObjectManager         manager;
+    RigidBodyComponent* const pVolumeBody = test::PhysicsTestBodies::addBox( manager, "Volume", float3{}, float3{ 2.0f, 2.0f, 2.0f }, PhysicsBodyType::Static );
+    RigidBodyComponent* const pWalkerBody = test::PhysicsTestBodies::addBox( manager, "Walker", float3{}, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
+    SW_REQUIRE_NOT_NULL( pVolumeBody );
+    SW_REQUIRE_NOT_NULL( pWalkerBody );
+    pVolumeBody->setTrigger( true );
+    pVolumeBody->setLayer( hashed_string( "Trigger" ) );
+    pWalkerBody->setGravityFactor( 0.0f );
+    TriggerComponent* const pVolume = pVolumeBody->getOwner().addComponent<TriggerComponent>();
+    pVolume->setOnce( false );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 3 );
+    SW_EXPECT_EQUAL( 1, pVolume->getFireCount() );
+
+    pVolume->setActive( false );
+    test::PhysicsTestBodies::runFrames( manager, 3 );
+    SW_EXPECT_EQUAL( 1, pVolume->getFireCount() );
+    pVolume->setActive( true );
+    test::PhysicsTestBodies::runFrames( manager, 3 );
+    SW_EXPECT_EQUAL( 2, pVolume->getFireCount() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pVolume, "_bIgnoreSpawnInside", "true" ) );
+    pVolume->setActive( false );
+    pVolume->setActive( true );
+    test::PhysicsTestBodies::runFrames( manager, 3 );
+    SW_EXPECT_EQUAL( 2, pVolume->getFireCount() );
 }
 
 SW_TEST_FILE_END()

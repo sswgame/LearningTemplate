@@ -98,10 +98,15 @@ namespace sw
 
     void DialogueRunnerComponent::handleUsed( const GameObject& user )
     {
+        (void)startDialogueWith( user.getHandle() ); // 그래프가 비었으면 startDialogue 가 경고한다
+    }
+
+    bool DialogueRunnerComponent::startDialogueWith( const GameObjectHandle& listener, uint32 startNodeID )
+    {
         if ( isWaiting() )
-            return;
-        setListener( user.getHandle() );
-        (void)startDialogue(); // 그래프가 비었으면 startDialogue 가 경고한다
+            return false;
+        setListener( listener );
+        return startDialogue( startNodeID );
     }
 
     void DialogueRunnerComponent::serializeState( StateIO& io )
