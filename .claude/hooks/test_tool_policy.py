@@ -98,7 +98,17 @@ class RefusalTest(PolicyTestCase):
                           ['until grep -q "x" f; do sleep 5; done; cat f', "until ! tasklist | grep -q git; do :; done", "while true; do sleep 1; done", "while true\ndo\n  date\n  sleep 9\ndone",
                            "until [ -f x ]; do echo waiting; sleep 5; done", "while pgrep x; do tail -1 a.log; sleep 5; done",
                            ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }")],
-                          ["sleep 5; tail -3 a.log", "for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
+                          ["for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
+
+    def test_sleep_then_read(self) -> None:
+        self.assert_shell("no-polling-wait",
+                          ["sleep 5; tail -3 a.log", "sleep 30 && cat f | grep x", "sleep 5; echo ---; tail f", "sleep 9; git log --oneline -1", "cd x; sleep 60; if [ -f y ]; then echo ok; fi",
+                           "for i in 1 2 3; do tail a.log; sleep 5; done", "for i in $(seq 60); do sleep 10; done; cat a.log", "for i in 1 2; do sleep 9; test -f x && break; done",
+                           ("PowerShell", "Start-Sleep -Seconds 5; Get-Content a.log"), ("PowerShell", "start-sleep 5; gc a"), ("PowerShell", "sleep 5; if (Test-Path x) { 1 }"),
+                           ("PowerShell", "[Threading.Thread]::Sleep(5000); gc a"), ("PowerShell", "do { Start-Sleep 5 } until (Test-Path x)"), ("PowerShell", "do { Start-Sleep 5 } while ($busy)"),
+                           ("PowerShell", "foreach ($i in 1..9) { Get-Content a -Tail 1; Start-Sleep 30 }"), ("PowerShell", "1..9 | % { gc a; sleep 30 }")],
+                          ["sleep 1", "sleep 5 & cat a", "App & sleep 5; kill $!; cat log", "cat a; sleep 1", "sleep 2; py -3 retry.py", "cat > m.txt <<'EOF'\nsleep 5; cat f\nEOF", "echo 'sleep 5; cat f'",
+                           ("PowerShell", "Start-Sleep 2; git push origin abc:main")])
 
     def test_endless_commands(self) -> None:
         self.assert_shell("no-endless-follow", ["tail -f a.log", ("Monitor", "tail -n +1 -F a.log | grep --line-buffered x"), "x | tail --follow=name a", ("PowerShell", "Get-Content a.log -Wait")],
