@@ -12,7 +12,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

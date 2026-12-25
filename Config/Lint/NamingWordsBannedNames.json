@@ -11593,7 +11593,7 @@
     "kDevelopmentPack": "없음 — 개발 전용 팩은 도메인마다 하나(`dev/<도메인>`)이고 `ContentPackList` 가 매니페스트 머리로 가른다",
     "kArrDomainFolder": "AssetPaths::collectReferenceDomains — 팩 하위 폴더는 도메인 첫 마디이고 표는 `ContentFolders.json` 하나다",
     "kPriorityStep": "AssetSearchOrder::findPriority — 팩 우선순위는 설정의 검색 차례에서 나온다",
-    "getMountPriority": "AssetSearchOrder::findPriority — 매니페스트의 우선순위 칸을 지웠다. 설정 `_listAssetSearchPriority` 하나가 낱개 파일과 팩의 차례다",
+    "getMountPriority": "AssetSearchOrder::findPriority — 매니페스트의 우선순위 칸을 지웠다. 설정 `_assetSearch._listAssetSearchPriority` 하나가 낱개 파일과 팩의 차례다",
     "CONTENT_ROOTS": "get_content_layout — 콘텐츠 배치가 도메인 먼저(Content/<도메인>/resource · dev · raw)로 바뀌어 뿌리가 하나다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"

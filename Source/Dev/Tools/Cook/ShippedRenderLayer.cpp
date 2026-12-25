@@ -11,7 +11,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
 

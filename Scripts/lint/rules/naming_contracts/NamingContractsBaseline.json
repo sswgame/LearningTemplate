@@ -177,7 +177,7 @@
     "Source/Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h": {"try-out": 3},
     "Source/Engine/Rendering/Visual/Component/MeshComponent.h": {"try-out": 1},
     "Source/Engine/Rendering/Visual/MeshLODSubsystem.h": {"get-or-create": 1},
-    "Source/Engine/System/Config/PlatformConfigOverride.h": {"try-out": 1},
+    "Source/Engine/System/Config/Serialization/PlatformConfigOverride.h": {"try-out": 1},
     "Source/Engine/Text/FontSubsystem.h": {"mutable-query": 3},
     "Source/Engine/Text/GlyphAtlas.h": {"try-out": 1},
     "Source/Engine/Text/Localization/LocalizationSubsystem.h": {"try-out": 1},
