@@ -273,6 +273,12 @@ namespace sw
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool placeInEmptySlot( const InventorySlot& stack );
+        /**
+         * @brief 조건 @p matches( 칸 ) 를 지난 칸에서 뒤부터 @p count 개를 덜어 냅니다. 모자라면 아무것도 바꾸지 않고 false 입니다.
+         * @param pOutListTaken 덜어 낸 조각을 받을 목록입니다(개체 상태째). 필요 없으면 nullptr 입니다.
+         */
+        template <typename TMatch>
+        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken );
         /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
         void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;

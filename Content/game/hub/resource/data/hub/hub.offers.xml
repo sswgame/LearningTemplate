@@ -48,7 +48,7 @@
     <Product store="dev" id="gem_pack"/>
     <Grant asset="cur.gem_paid" amount="100"/>
   </Offer>
-  <!-- 결제로 산 장비는 귀속이다(남에게 넘긴 뒤 결제를 되돌리면 거둘 것이 없다). 화면 진열은 category 로 뺀다 -->
+  <!-- 결제로 산 장비는 귀속이다(남에게 넘긴 뒤 결제를 되돌리면 거둘 것이 없다). 캐시샵은 게임 재화 가격이 있는 상품만 진열하므로 결제 상품인 이것은 나오지 않는다 -->
   <Offer id="sword_pack" category="Gear" payAmount="1200">
     <Product store="dev" id="sword_pack"/>
     <Grant asset="item.sword_iron" amount="1"/>

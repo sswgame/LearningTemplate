@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
@@ -30,6 +31,17 @@
 
 namespace sw
 {
+    /** @brief 자리 하나의 목숨입니다 — 영웅 체력과 남은 회생 표식. */
+    REFLECT()
+    struct HeroSeatLife
+    {
+        REFLECT_BODY();
+        PROPERTY( RuntimeState )
+        HealthStateMachine _health{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _reviveCharge{ 0 };
+    };
+
     /**
      * @class HeroShooterDemoComponent
      * @brief 자리 0 이 플레이어입니다. 상태는 문자열 칸(`_heroText` 등)으로 보입니다.
@@ -94,7 +106,7 @@ namespace sw
         void grantEventReward();
         /** @brief 이번 걸음에 끝난 부활마다 일으킨 자리의 궁극기를 채웁니다. */
         void grantReviveRewards();
-        bool isValidSeat( int32 seatIndex ) const { return 0 <= seatIndex && seatIndex < static_cast<int32>( _listHeroHealth.size() ); }
+        bool isValidSeat( int32 seatIndex ) const { return 0 <= seatIndex && seatIndex < static_cast<int32>( _listSeatLife.size() ); }
 
     private:
         PROPERTY( Category = "Hero Shooter" )
@@ -149,9 +161,7 @@ namespace sw
         PROPERTY( RuntimeState )
         StrikeState _bossStrike{};
         PROPERTY( RuntimeState )
-        vector<HealthStateMachine> _listHeroHealth{}; ///< 자리마다
-        PROPERTY( RuntimeState )
-        vector<int32> _listReviveCharge{}; ///< 자리마다 남은 회생 표식
+        vector<HeroSeatLife> _listSeatLife{}; ///< 자리마다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _executionCount{ 0 };
         /// 음악의 전투 강도. shortcut: 세이브에 싣지 않아 불러오면 0 에서 다시 쌓인다(음악만 잠깐 가라앉는다). 강도가 판정에 쓰이면 상태 칸으로 올린다.

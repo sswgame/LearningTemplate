@@ -290,26 +290,9 @@ namespace sw
     {
         if ( count <= 0 )
             return true;
-        if ( getItemCount( itemID ) < count )
-            return false;
-        int32 left = count;
-        for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
-        {
-            InventorySlot& slot    = _listSlot[index - 1];
-            const bool     bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
-            if ( bUsable == false )
-                continue;
-            const int32   moved = MathUtil::min( left, slot._count );
-            InventorySlot piece = slot;
-            piece._count        = moved;
-            outListTaken.push_back( std::move( piece ) );
-            slot._count -= moved;
-            left -= moved;
-            if ( slot.isEmpty() )
-                slot = InventorySlot{};
-        }
-        ++_revision;
-        return true;
+        return takeMatching(
+            count, [&itemID]( const InventorySlot& slot )
+        { return slot._itemID == itemID && slot.isServerItem() == false; }, &outListTaken );
     }
 
     bool Inventory::removeStack( const InventorySlot& stack )
@@ -326,23 +309,38 @@ namespace sw
         InventorySlot wanted = stack;
         if ( bNoDurability == false && stack._durability <= 0.0f )
             wanted._durability = pDef->_maxDurability;
+        return takeMatching(
+            stack._count, [&wanted]( const InventorySlot& slot )
+        {
+            wanted._count = slot._count; // 수는 견주지 않는다
+            return slot.isSameContent( wanted );
+        }, nullptr );
+    }
+
+    template <typename TMatch>
+    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken )
+    {
         int32 found = 0;
         for ( const InventorySlot& slot : _listSlot )
         {
-            wanted._count = slot._count;
-            if ( slot.isEmpty() == false && slot.isSameContent( wanted ) )
+            if ( slot.isEmpty() == false && matches( slot ) )
                 found += slot._count;
         }
-        if ( found < stack._count )
+        if ( found < count )
             return false;
-        int32 left = stack._count;
+        int32 left = count;
         for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
         {
             InventorySlot& slot = _listSlot[index - 1];
-            wanted._count       = slot._count;
-            if ( slot.isEmpty() || slot.isSameContent( wanted ) == false )
+            if ( slot.isEmpty() || matches( slot ) == false )
                 continue;
             const int32 moved = MathUtil::min( left, slot._count );
+            if ( pOutListTaken != nullptr )
+            {
+                InventorySlot piece = slot;
+                piece._count        = moved;
+                pOutListTaken->push_back( std::move( piece ) );
+            }
             slot._count -= moved;
             left -= moved;
             if ( slot.isEmpty() )

@@ -111,14 +111,13 @@ namespace sw
             return false; // 까닭은 `HealthStateMachine` 이 남긴다
         _bossStrike.reset( _bossStrikeRules );
         _executionCount = 0;
-        _listHeroHealth.clear();
-        _listReviveCharge.assign( static_cast<size_t>( _seatCount ), 0 );
+        _listSeatLife.clear();
         for ( int32 seatIndex = 0; seatIndex < _seatCount; ++seatIndex )
         {
-            HealthStateMachine health;
-            if ( health.initialize( _heroHealthRules ) == false )
+            HeroSeatLife life;
+            if ( life._health.initialize( _heroHealthRules ) == false )
                 return false;
-            _listHeroHealth.push_back( health );
+            _listSeatLife.push_back( life );
         }
         _progress.advanceDay( _liveRules, _seasonDay );
         if ( _music.empty() == false )
@@ -129,9 +128,9 @@ namespace sw
 
     void HeroShooterDemoComponent::onGameStarted()
     {
-        for ( HealthStateMachine& health : _listHeroHealth )
+        for ( HeroSeatLife& life : _listSeatLife )
         {
-            if ( health.replaceSettings( _heroHealthRules ) == false )
+            if ( life._health.replaceSettings( _heroHealthRules ) == false )
                 SW_LOG_ERROR_ID( "FeatureDemo.HeroShooterHealthRejected", "히어로 슈터 시연이 되살린 영웅 체력이 데이터의 설정(_heroHealthRules)과 맞지 않는다" );
         }
         refreshState();
@@ -162,9 +161,9 @@ namespace sw
         if ( StrangerBond::findPartner( _bondRules, float3{}, listCandidate ).has_value() )
             _bond.update( _bondRules, _strangerDistance, scaled );
         _bossHealth.update( scaled );
-        for ( HealthStateMachine& health : _listHeroHealth )
+        for ( HeroSeatLife& life : _listSeatLife )
         {
-            health.update( scaled );
+            life._health.update( scaled );
         }
         grantReviveRewards();
         _combat.update( scaled.count() );
@@ -207,7 +206,7 @@ namespace sw
         _roster.addHits( _rosterRules, seatIndex, _executionUltimateHits );
         if ( isValidSeat( seatIndex ) )
         {
-            int32& marks = _listReviveCharge[static_cast<size_t>( seatIndex )];
+            int32& marks = _listSeatLife[static_cast<size_t>( seatIndex )]._reviveCharge;
             marks        = MathUtil::min( marks + 1, _maxReviveCharges ); // 세키로: 처치가 회생 표식을 채운다
         }
         (void)_combat.addSignal( hashed_string( Internal::kExecutionSignal ), 1.0f );
@@ -219,7 +218,7 @@ namespace sw
     {
         if ( isValidSeat( seatIndex ) == false )
             return;
-        HealthStateMachine& health = _listHeroHealth[static_cast<size_t>( seatIndex )];
+        HealthStateMachine& health = _listSeatLife[static_cast<size_t>( seatIndex )]._health;
         (void)health.applyDamage( health.getHealth() + health.getShield() );
         refreshState();
     }
@@ -228,13 +227,13 @@ namespace sw
     {
         if ( isValidSeat( reviverSeat ) == false || isValidSeat( targetSeat ) == false )
             return false;
-        HealthStateMachine& health = _listHeroHealth[static_cast<size_t>( targetSeat )];
+        HealthStateMachine& health = _listSeatLife[static_cast<size_t>( targetSeat )]._health;
         if ( health.isDowned() == false )
             return false;
         if ( reviverSeat == targetSeat )
         {
             // 세키로의 회생: 남의 손 없이 표식 하나를 쓰고 그 자리에서 일어난다
-            int32& marks = _listReviveCharge[static_cast<size_t>( targetSeat )];
+            int32& marks = _listSeatLife[static_cast<size_t>( targetSeat )]._reviveCharge;
             if ( marks <= 0 )
                 return false;
             --marks;
@@ -243,7 +242,7 @@ namespace sw
         else
         {
             // 쓰러진 사람은 남을 일으키지 못한다. 부활은 `_reviveTime` 에 걸쳐 끝난다(`updateGame`)
-            if ( _listHeroHealth[static_cast<size_t>( reviverSeat )].isAlive() == false || health.startRevive( reviverSeat ) == false )
+            if ( _listSeatLife[static_cast<size_t>( reviverSeat )]._health.isAlive() == false || health.startRevive( reviverSeat ) == false )
                 return false;
         }
         refreshState();
@@ -253,9 +252,9 @@ namespace sw
     void HeroShooterDemoComponent::grantReviveRewards()
     {
         vector<HealthEvent> listEvent;
-        for ( HealthStateMachine& health : _listHeroHealth )
+        for ( HeroSeatLife& life : _listSeatLife )
         {
-            health.pollEvents( listEvent );
+            life._health.pollEvents( listEvent );
         }
         for ( const HealthEvent& event : listEvent )
         {
@@ -381,14 +380,14 @@ namespace sw
         }
         _bossText = boss.toString();
 
-        StringBuilder<constant::buffer::kMax256> life;
+        StringBuilder<constant::buffer::kMax256> lives;
         bool                                     bAnyDowned = false;
-        for ( size_t seat = 0; seat < _listHeroHealth.size(); ++seat )
+        for ( const HeroSeatLife& life : _listSeatLife )
         {
-            life.appendFormat( "%#%#:%#", seat > 0 ? " " : "", Internal::describeLife( _listHeroHealth[seat].getState() ), _listReviveCharge[seat] );
-            bAnyDowned = bAnyDowned || _listHeroHealth[seat].isDowned();
+            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", Internal::describeLife( life._health.getState() ), life._reviveCharge );
+            bAnyDowned = bAnyDowned || life._health.isDowned();
         }
-        _lifeText = life.toString();
+        _lifeText = lives.toString();
 
         // 이벤트가 도는 동안과 누가 쓰러져 있는 동안은 강도의 바닥이 올라간다. 타격 · 일격 처치는 한 번에 올렸다가 식는다(신호는 시작할 때 확인했다)
         (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == PublicEventPhase::Running ? 1.0f : 0.0f );
