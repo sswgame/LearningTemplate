@@ -112,7 +112,7 @@ namespace sw
 
     /**
      * @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다). 기본은 꺼진 스위치다.
-     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::parsePermutationNode`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
+     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::makePermutation`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
      */
     REFLECT()
     struct SW_API MaterialStaticSwitch
@@ -135,7 +135,7 @@ namespace sw
         bool _bShaderFeature{ true };
     };
 
-    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 자식 목록 `_options` 로 따로 읽고 쓴다.
+    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 감싼 자식 목록 `<_options><item>…</item></_options>` 이다.
     REFLECT()
     struct SW_API MaterialMultiCompile
     {
@@ -145,7 +145,7 @@ namespace sw
         string _name{};
         PROPERTY()
         string _selected{};
-        PROPERTY( HandRead, ExternalKey = "_options" )
+        PROPERTY( ChildElement, ExternalKey = "_options" )
         vector<string> _listOption{};
     };
 

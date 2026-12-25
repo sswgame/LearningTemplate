@@ -1147,7 +1147,7 @@ namespace sw
         XMLNode     root = doc.appendRoot( "MaterialDef" );
 
         AssetXMLFormat::writeXMLVersion( root, Material::kAssetType._formatVersion );
-        // 루트 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
+        // 루트의 속성 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다. 자식 원소는 아래 `append…` 가 쓴다.
         MaterialRootParams rootParams;
         rootParams._name              = _desc._name;
         rootParams._shaderPath        = _desc._shaderPath;
@@ -1164,7 +1164,7 @@ namespace sw
                 cutoff = _desc._alphaCutoff;
             rootParams._alphaCutoff = cutoff;
         }
-        XMLFields::writeEveryField( root, rootParams );
+        XMLFields::writeEveryAttribute( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
         MaterialXML::appendPropertyNodes( root, _data._listProperty );
@@ -1196,12 +1196,13 @@ namespace sw
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( Material::kAssetType, root ) == false )
             return false;
 
-        // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
-        const string_view                      sourceName = MaterialXML::readName( root );
-        PropertyReadResult<MaterialRootParams> rootRead   = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceName, &MaterialXML::isRenderStateAttribute );
+        // 루트 칸(이름 · 셰이더 · 알파 모드)과 자식 원소(프로퍼티 · 순열 · 블렌드 타깃)는 스키마 하나로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름 · 원소는 로드 오류다(불투명으로 조용히 가지 않는다).
+        // 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
+        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceLabel, &MaterialXML::isRenderStateAttribute );
         if ( rootRead._bValid == false )
             return false;
         const MaterialRootParams& rootParams = rootRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        const string_view         sourceName = rootParams._name;
         // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
         vector<MaterialProperty> listProperty;
         const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )
@@ -1210,17 +1211,15 @@ namespace sw
             desc._parentPath = parentPath;
             desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
 
-            for ( const XMLNode item : XMLFields::findFieldChild( root, rootParams, rootParams._listProperty ).children( kXMLItemTag ) )
+            for ( const MaterialPropertyParams& params : rootParams._listProperty )
             {
-                MaterialProperty prop{};
-                if ( MaterialXML::parsePropertyNode( item, prop ) == false )
+                optional<MaterialProperty> prop = MaterialXML::makeProperty( params );
+                if ( prop.has_value() == false )
                     return false;
-                if ( prop._name.empty() == false )
-                    listProperty.push_back( std::move( prop ) );
+                listProperty.push_back( std::move( *prop ) );
             }
 
-            if ( MaterialXML::parsePermutationNode( root, sourceName, desc._permutations ) == false )
-                return false;
+            desc._permutations = MaterialXML::makePermutation( rootParams._permutations );
             if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
                 return false;
             // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
