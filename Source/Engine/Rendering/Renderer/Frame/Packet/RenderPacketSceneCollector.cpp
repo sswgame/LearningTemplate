@@ -183,6 +183,11 @@ namespace sw
             MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );
         else
             packet._listMaskVolume.clear();
+        // 항적 원천 — 물 수면 가까이에 있는 것만 싣는다(수면 질의는 게임 스레드의 것이다).
+        if ( pActiveObjects != nullptr )
+            WaterWakeComponent::collectDrawData( *pActiveObjects, packet._listWaterWake );
+        else
+            packet._listWaterWake.clear();
         // 표면 변형 층도 씬이 갖는다 — 없으면 빈 값이라 셰이더가 정점을 옮기지 않는다.
         if ( pEnvironment == nullptr || pEnvironment->findSurfaceDeform( packet._surfaceDeform ) == false )
             packet._surfaceDeform = SurfaceDeformBinding{};

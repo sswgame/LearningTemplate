@@ -23,6 +23,7 @@
 #include "Engine/World/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
+#include "Engine/World/Environment/Water/WaterWakeComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHole.h"
 
 namespace sw
@@ -123,6 +124,8 @@ namespace sw
         vector<SmokeHoleDrawData> _listSmokeHole{};
         /** @brief 씬의 가닥 머리카락(`StrandHairComponent`)입니다. 컴퓨트가 시뮬레이션하고 주 시점의 불투명 뒤에 그린다(`StrandHairRenderer`). */
         vector<StrandHairDrawData> _listStrandHair{};
+        /** @brief 물 수면 가까이에 있는 항적 원천(`WaterWakeComponent`)입니다. 렌더러가 잔물결 층을 컴퓨트로 풀어 물 셰이더가 읽는다(`WaterRippleRenderer`). */
+        vector<WaterWakeDrawData> _listWaterWake{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
@@ -226,6 +229,7 @@ namespace sw
             _listLocalFogVolume.clear();
             _listSmokeHole.clear();
             _listStrandHair.clear();
+            _listWaterWake.clear();
             _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};

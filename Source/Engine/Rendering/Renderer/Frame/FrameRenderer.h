@@ -372,6 +372,10 @@ namespace sw
         uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
         /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
         uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
+        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 네이티브 bindless 가 없으면 0 입니다. */
+        uint32 getPublishedWaterRippleSources() const { return _publishedWaterRippleSources.load(); }
+        /** @brief 지금까지 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
+        uint32 getPublishedWaterRippleSteps() const { return _publishedWaterRippleSteps.load(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -662,6 +666,8 @@ namespace sw
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
         atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
+        atomic<uint32> _publishedWaterRippleSources;    ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`)
+        atomic<uint32> _publishedWaterRippleSteps;      ///< 지금까지 디스패치한 잔물결 걸음 수(`Render.WaterRippleSteps`)
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };

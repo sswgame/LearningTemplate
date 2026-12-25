@@ -234,6 +234,10 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
     SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or gv_strandHair off)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairShadowDraws>, Render );
+    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no native bindless)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSources>, Render );
+    SW_AUTOMATION_WATCH( renderWaterRippleSteps, "Render.WaterRippleSteps", "Water ripple simulation steps dispatched since the renderer started (cumulative)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSteps>, Render );
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",

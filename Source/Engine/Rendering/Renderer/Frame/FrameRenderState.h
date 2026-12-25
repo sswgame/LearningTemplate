@@ -46,6 +46,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
+#include "Engine/Rendering/Renderer/Water/WaterRippleRenderer.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
@@ -284,6 +285,10 @@ namespace sw
         vector<StrandHairDrawData> _listFrameStrandHair{};
         /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
         StrandHairRenderer _strandHairRenderer{};
+        /** @brief 이번 프레임의 항적 원천입니다(패킷 `_listWaterWake`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
+        vector<WaterWakeDrawData> _listFrameWaterWake{};
+        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
+        WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
