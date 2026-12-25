@@ -328,6 +328,12 @@ namespace sw
         void refreshSkinBinding();
         /** @brief 리더의 로컬 포즈를 본 이름 기준으로 옮깁니다. */
         void copyLeaderPose( const SkeletalMeshComponent& leader );
+        /**
+         * @brief 리더가 같은 스켈레톤(내용 토큰이 같다)이면 리더의 로컬 포즈를 통째로 받고 true 입니다. 아니면 아무것도 바꾸지 않습니다.
+         * @details 모듈 캐릭터의 부품은 몸과 같은 스켈레톤을 쓴다 — 레퍼런스로 채우고 본 이름 표로 옮기는 두 번의 순회가 배열 복사 한 번이 되고,
+         *          그 뒤 이 유닛의 작업이 포즈를 쓰지 않으면 모델 공간도 리더가 구한 것이 답이다(`runAnimationPhase` 의 `BasePose`).
+         */
+        [[nodiscard]] bool copyWholeLeaderPose( const SkeletalMeshComponent& leader );
         /** @brief 단계 하나에 등록된 작업을 모두 부릅니다. */
         void runTasks( AnimationPhase phase );
         /** @brief 매니저의 시스템이 순서를 다시 만들게 합니다. */

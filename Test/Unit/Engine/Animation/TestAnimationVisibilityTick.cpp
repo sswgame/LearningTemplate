@@ -173,6 +173,32 @@ namespace AnimationVisibilityTickTestInternal
         void captureTip( const SkeletalMeshComponent& skeletalMesh ) { _tipHeight = skeletalMesh.getModelSpaceTransforms()[2].getTranslation()._y; }
     };
 
+    /** @brief `BasePose` 에서 루트를 위로 옮기는 작업입니다 — 리더를 따르는 유닛이 받은 포즈 위에 제 포즈를 쓰는 경우입니다. */
+    class RootRaiseTask final
+    {
+    public:
+        static constexpr float32 kRaise = 5.0f;
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&RootRaiseTask::isAnimationActive, &RootRaiseTask::getPoseAccess, &RootRaiseTask::runAnimationPhase>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& )
+        {
+            if ( phase != AnimationPhase::BasePose )
+                return;
+            Pose&         pose = skeletalMesh.getLocalPose();
+            BoneTransform root = pose.getBoneTransform( 0 );
+            root._translation._y += kRaise;
+            pose.setBoneTransform( 0, root );
+        }
+    };
+
     /** @brief 엔진 데이터(`animation_lod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
     AnimationLODSettings makeSettings()
     {
@@ -514,6 +540,63 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PostProcessWriteReachesModelSpaceAndC
     runFrame( *pMesh, 1.0f / 60.0f, 2 );
     pMesh->captureAnimationResult();
     SW_EXPECT_NEAR( 2.0f, captureTask._tipHeight, 1e-4f );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 리더와 같은 스켈레톤의 따르는 유닛은 리더의 최종 모델 공간(후처리까지)을 받고, 제 작업이 포즈를 쓰면 제 포즈로 다시 구한다
+ * @details 변이: 리더의 `BasePose` 모델 공간을 받으면 칼끝이 후처리 전 높이로 남고, 제 작업이 쓴 유닛까지 리더 것을 받으면 올린 루트가 사라진다.
+ *          내용 토큰이 다른 스켈레톤(본 이름만 같다)은 본 이름 표로 옮겨 같은 모델 공간이 된다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, FollowerOfSameSkeletonTakesLeaderFinalModelSpace )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32           kUnitCount = 4;
+    const shared_ptr<Skeleton> skeleton   = makeArmSkeleton();
+    GameObjectManager          manager;
+    SkeletalMeshComponent*     arrMesh[kUnitCount]{};
+    const utf8* const          arrName[kUnitCount]{ "Body", "Part", "RaisedPart", "VariantPart" };
+    for ( uint32 index = 0; index < kUnitCount; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( arrName[index] ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        arrMesh[index] = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( arrMesh[index] );
+        arrMesh[index]->setSkeleton( index == 3 ? makeArmSkeleton() : skeleton ); // 마지막은 본 이름만 같고 내용 토큰이 다르다
+    }
+    ScriptedSwingTask  swingTask; // 몸: `BasePose` 에서 팔을 돌린다
+    TipLiftTask        liftTask;  // 몸: `PostProcess` 에서 칼끝을 올린다 — 따르는 유닛은 이 최종 포즈를 받는다
+    RootRaiseTask      raiseTask; // 따르는 유닛 하나는 받은 포즈 위에 제 포즈를 쓴다
+    const Subscription swingRegistration = arrMesh[0]->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), swingTask );
+    const Subscription liftRegistration  = arrMesh[0]->registerAnimationPhaseTask( TipLiftTask::getPhaseTaskTable(), liftTask );
+    const Subscription raiseRegistration = arrMesh[2]->registerAnimationPhaseTask( RootRaiseTask::getPhaseTaskTable(), raiseTask );
+    for ( uint32 index = 1; index < kUnitCount; ++index )
+    {
+        arrMesh[index]->setLeaderPose( arrMesh[0] );
+    }
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+
+    const vector<float4x4>& listBody = arrMesh[0]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listBody.size() );
+    const float3 bodyTip = listBody[ScriptedSwingTask::kTipBone].getTranslation();
+    SW_EXPECT_TRUE( MathUtil::abs( bodyTip._x ) > 1e-3f ); // 팔이 돌았다 — 레퍼런스 포즈와 구별된다
+    const uint32 arrPlainFollower[]{ 1u, 3u };
+    for ( const uint32 index : arrPlainFollower )
+    {
+        const vector<float4x4>& listPart = arrMesh[index]->getModelSpaceTransforms();
+        SW_REQUIRE_EQUAL( listBody.size(), listPart.size() );
+        for ( size_t boneIndex = 0; boneIndex < listBody.size(); ++boneIndex )
+        {
+            SW_EXPECT_TRUE( ( listBody[boneIndex].getTranslation() - listPart[boneIndex].getTranslation() ).getLength() < 1e-5f );
+        }
+    }
+    const vector<float4x4>& listRaised = arrMesh[2]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( listBody.size(), listRaised.size() );
+    SW_EXPECT_NEAR( listBody[0].getTranslation()._y + RootRaiseTask::kRaise, listRaised[0].getTranslation()._y, 1e-4f );
+    SW_EXPECT_NEAR( bodyTip._y + RootRaiseTask::kRaise, listRaised[ScriptedSwingTask::kTipBone].getTranslation()._y, 1e-4f );
 }
 
 SW_TEST_FILE_END()
