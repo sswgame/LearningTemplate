@@ -189,9 +189,20 @@ namespace sw
         int32                         getFloor() const;
         int32                         getGold() const { return _gold; }
         /** @brief 금화를 더합니다(시나리오 · 확인용). */
-        void    addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
-        int32   getDeathCount() const { return _deathCount; }
-        float32 getElapsed() const { return _runElapsed; }
+        void addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
+        /** @brief 레벨 업을 거치지 않고 강화 @p id 를 @p rankCount 번 얻습니다(시나리오 · 확인용). 판 밖이거나 하나라도 얻지 못하면 false 입니다. */
+        [[nodiscard]] bool takeUpgrade( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const hashed_string& id, int32 rankCount );
+        /** @brief 지금 구간의 시간을 다 채웁니다(시나리오 · 확인용). 다음 걸음이 구간을 끝낸다. `Playing` 이 아니면 false 입니다. */
+        [[nodiscard]] bool skipSegment( const SurvivorsRules& rules );
+        /** @brief 플레이어의 체력을 깎습니다(시나리오 · 확인용). 0 이하면 다음 걸음이 판을 끝낸다. `Playing` 이 아니면 false 입니다. */
+        [[nodiscard]] bool hurtPlayer( float32 damage );
+
+        int32 getRerollLeft() const { return _rerollLeft; }
+        int32 getBanishLeft() const { return _banishLeft; }
+        /** @brief 지금 구간의 갈림길 종류입니다. 판을 시작하기 전이면 빈 값입니다. */
+        hashed_string getNodeKind() const;
+        int32         getDeathCount() const { return _deathCount; }
+        float32       getElapsed() const { return _runElapsed; }
         /** @brief 건 난이도 조건의 열기 합입니다. 조건은 준비에서만 바뀌고 판은 그 사본으로 돌므로, 준비에서는 고르는 대로 · 판에서는 그 판의 값이다. */
         int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _conditions.computeHeat( catalog ); }
         const RunBuild& getBuild() const { return _build; }
