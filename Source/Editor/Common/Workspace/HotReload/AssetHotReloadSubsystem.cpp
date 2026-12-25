@@ -216,6 +216,7 @@ namespace sw::editor
         , _queuedImport{}
         , _runningImport{}
         , _deferredFile{}
+        , _pendingCascade{}
         , _listOverwriteQuestion{}
         , _overwriteQuestionGeneration{ 0 }
         , _bImportInFlight{ SW_FALSE }
@@ -350,6 +351,10 @@ namespace sw::editor
         {
             addPending( deferredPath );
         }
+        for ( const string& cascadePath : _pendingCascade )
+        {
+            addPending( cascadePath );
+        }
         appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
         _listOverwriteQuestion.clear();
         ++_overwriteQuestionGeneration;
@@ -368,6 +373,7 @@ namespace sw::editor
         _queuedImport.clear();
         _runningImport.clear();
         _deferredFile.clear();
+        _pendingCascade.clear();
         _bImportInFlight = SW_FALSE;
 
         _assetWatch.reset();
@@ -384,6 +390,12 @@ namespace sw::editor
         pollIdentityJob( false );
         // 감시 사건이 올린 변경 번호를 다음 갱신에서 색인에 반영한다(바뀐 파일만 다시 읽거나 전체 스캔).
         _pReferenceTracker->update( _contentChangeSerial, *this );
+        if ( _pendingCascade.empty() || _pReferenceTracker->getIndex().isReady() == false )
+            return;
+        for ( const string& relativePath : _pendingCascade.takeAll() )
+        {
+            reloadDependents( relativePath );
+        }
     }
 
     const EditorAssetIndex& AssetHotReloadSubsystem::getReferenceIndex() const
@@ -647,7 +659,7 @@ namespace sw::editor
         const EditorAssetIndex& index   = _pReferenceTracker->getIndex();
         if ( index.isReady() == false )
         {
-            SW_LOG_INFO_ID( "AssetHotReloadSubsystem.CascadeIndexNotReady", "Reference index is still scanning - assets that inline %# are not reloaded for this change", assetID.c_str() );
+            (void)_pendingCascade.add( relativePath ); // `update` 가 스캔 뒤에 돌린다
             return;
         }
         vector<string> listDependent;

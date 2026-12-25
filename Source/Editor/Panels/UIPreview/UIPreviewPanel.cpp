@@ -270,7 +270,13 @@ namespace sw::editor
         else
         {
             clearDocumentDirty();
-            captureDiskBaseline(); // 모델이 디스크 문서로 다시 지었다(바깥 변경의 핫 리로드도)
+            // 모델이 디스크 문서로 다시 짓기 앞(`closePreview`)이거나 핫 리로드가 다시 지은 뒤다. 핫 리로드가 읽은 뒤의 바깥 쓰기는 감시가 다시 알려 트리를 또 짓고 여기로 다시 온다.
+            vector<DiskPath> listPath;
+            collectFilesToSave( listPath );
+            for ( const DiskPath& path : listPath )
+            {
+                getAssetWriter().acceptRead( AssetReadBaseline{ path } );
+            }
         }
     }
 

@@ -100,7 +100,7 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        writer.capture( _entry._absolutePath );
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 읽기 앞이다 — 읽지 못해도 저장은 문서(`_document` · `_tableDocument`)가 막는다
         if ( _entry.isTable() )
         {
             const expected<void> opened = _tableDocument.open( _entry._absolutePath );
@@ -151,7 +151,7 @@ namespace sw::editor
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
     {
-        writer.capture( _entry._absolutePath ); // 디스크에서 다시 읽는다
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 디스크에서 다시 읽기 앞이다
         if ( _entry.isTable() )
         {
             const expected<void> reverted = _tableDocument.revert();

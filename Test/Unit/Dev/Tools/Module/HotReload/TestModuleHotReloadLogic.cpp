@@ -11,6 +11,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
+#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/DeferredLibraryUnloadQueue.h"
 #include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
@@ -134,7 +135,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsSafely )
 {
     FileChangeWatcher      fileWatch;
-    ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct );
+    ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct, make_unique<BuiltModuleImageSource>() );
 
     // 이 프로세스의 사본 폴더다. 번호가 커서 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는다 — 폴더 전체가 아니라 심은 것만 본다.
     const AbsolutePath copyFolder        = ModuleShadowCopy::getCopyFolder();

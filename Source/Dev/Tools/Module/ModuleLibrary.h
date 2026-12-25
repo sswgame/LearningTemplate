@@ -24,6 +24,8 @@ namespace sw
     {
     public:
         ModuleLibrary() noexcept;
+        /** @brief 이미 올린 이미지 @p library 와 그것이 단 등록자 머리 @p heads 를 넘겨받습니다(`open` 의 끝 걸음). 타입은 아직 올리지 않은 상태다. */
+        ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleRegistrarHeads& heads );
         ~ModuleLibrary();
 
         ModuleLibrary( const ModuleLibrary& )            = delete;

@@ -327,10 +327,11 @@ namespace sw
 
         // `TaskPromise` 는 공유 상태를 가리키는 핸들이라 복사해도 같은 약속이다. 여기서 복사해 넘기고 원본으로 future 를 뽑는다.
         TaskPromise<SceneHandle> promise{};
+        TaskFuture<SceneHandle>  future = promise.getFuture();
+        // 띄우기 앞에 알린다 — 워커가 파일을 읽기 시작한 뒤에는 구독한 쪽이 "읽기 전" 의 디스크를 볼 수 없다. 띄우지 못하면 `dispatchLoad` 가 약속을 빈 핸들로 끝낸다.
+        _onSceneLoadRequested.broadcast( string( path ), kind, future );
         if ( dispatchLoad( path, promise, kind ) == false )
             return {};
-        TaskFuture<SceneHandle> future = promise.getFuture();
-        _onSceneLoadRequested.broadcast( string( path ), kind, future );
         return future;
     }
 
