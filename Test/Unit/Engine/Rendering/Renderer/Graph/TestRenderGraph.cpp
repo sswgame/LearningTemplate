@@ -529,6 +529,33 @@ SW_TEST_CASE( RenderGraphTest, UnreadAsyncPassStaysOnTheComputeQueue )
 }
 
 /**
+ * @brief [RenderGraphTest] 그래픽스로 내려간 패스가 읽는 앞 비동기 패스도 함께 내려간다 — 내린 패스는 그래프 끝의 묶음보다 먼저 돌아 묶음이 쓸 값을 읽을 수 없다
+ * @details 변이: 한 번만 훑으면 Sim 이 컴퓨트 큐에 남아 Sort(그래픽스)가 아직 쓰지 않은 입자를 읽는다.
+ */
+SW_TEST_CASE( RenderGraphTest, LoweredAsyncPassLowersItsAsyncProducers )
+{
+    RenderGraph graph;
+    graph.addPass( hashed_string( "Sim" ), {}, { hashed_string( "Particles" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.addPass( hashed_string( "Sort" ), { hashed_string( "Particles" ) }, { hashed_string( "ParticleOrder" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.addPass( hashed_string( "Draw" ), { hashed_string( "ParticleOrder" ) }, { hashed_string( "SceneColor" ) } );
+    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    const vector<hashed_string>&        listOrder = graph.getExecutionOrder();
+    const vector<RenderGraphQueueStep>& listStep  = graph.getQueueSteps();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listOrder.size() );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listStep.size() );
+    const hashed_string probe( "Probe" );
+    for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+    {
+        const RHIQueueKind expected = listOrder[orderIndex] == probe ? RHIQueueKind::AsyncCompute : RHIQueueKind::Graphics;
+        SW_EXPECT_TRUE( listStep[orderIndex]._queue == expected );
+    }
+    SW_EXPECT_TRUE( graph.hasAsyncBatch() );
+}
+
+/**
  * @brief [RenderGraphTest] 큐 계획대로 기록하면 비동기 패스를 리스트 하나에 모아 마지막 패스 뒤에 한 번 포크하고, 조인 앞에서 그래픽스를 넘긴 뒤 기다린다 — 큐 사건 순서와 기록한 리스트를 본다
  * @details 변이: 비동기 패스마다 포크하면 F 가 둘이고, 묶음을 도는 자리에서 바로 내면 F 가 뒤 그래픽스 패스(Anim · Occl · Cull)의 G 보다 앞선다.
  */
