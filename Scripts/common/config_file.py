@@ -21,6 +21,7 @@ from typing import Any, Mapping
 from .project_paths import get_project_root
 
 
+CONFIG_BASE_KEY = "_base"  # 바탕 파일을 가리키는 칸(C++ `PlatformConfigOverride` 의 `kBaseKey`)
 TABLE_KEY_SHAPE = re.compile(r"_[a-z][A-Za-z0-9]*")
 
 
@@ -77,6 +78,17 @@ def require_config(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise ConfigError(path, "필수 설정이 없다")
     return _parse_object(path)
+
+
+def require_config_copy(path: Path) -> dict[str, Any]:
+    """
+    다른 폴더에 사본으로 쓸 필수 설정. 엔진은 `_base` 를 적은 파일의 폴더 기준으로 풀어(`PlatformConfigOverride::applyBaseFile`) 그대로 베낀 사본은 `Config.BaseMissing` 으로 읽히지 않는다.
+    그래서 원본이 가리키던 바탕의 절대 경로로 바꿔 돌려준다. 설정 사본을 쓰는 곳은 `require_config` 대신 이것으로 읽는다.
+    """
+    config = require_config(path)
+    if CONFIG_BASE_KEY in config:
+        config[CONFIG_BASE_KEY] = (path.parent / config[CONFIG_BASE_KEY]).resolve().as_posix()
+    return config
 
 
 def require_table_head(path: Path | str, data: object) -> None:

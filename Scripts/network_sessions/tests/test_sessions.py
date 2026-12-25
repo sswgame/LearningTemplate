@@ -17,6 +17,7 @@ from unittest import mock
 SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
+from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.script_read_keys import DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
 from network_sessions import login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
@@ -69,14 +70,26 @@ class NetChecks(unittest.TestCase):
             source, out = Path(folder) / "Source", Path(folder) / "Out"
             source.mkdir()
             out.mkdir()
-            (source / "Game.json").write_text(json.dumps({"_base": "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
-            (source / "Game.online.json").write_text("{}", encoding="utf-8")
+            (source / "Game.json").write_text(json.dumps({CONFIG_BASE_KEY: "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
+            (source / "Game.online.json").write_text(json.dumps({CONFIG_BASE_KEY: "Base.online.json"}), encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
             self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
-            self.assertEqual(Path(config["_base"]), (Path(folder) / "Base.json").resolve())
+            self.assertEqual(Path(config[CONFIG_BASE_KEY]), (Path(folder) / "Base.json").resolve())
+            online = json.loads((out / "Game.online.json").read_text(encoding="utf-8"))
+            self.assertEqual(Path(online[CONFIG_BASE_KEY]), (source / "Base.online.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
-            self.assertTrue((out / "Game.online.json").is_file())
+
+    def test_login_server_copy_finds_its_base(self) -> None:
+        """허브 서버 설정의 `_base` 는 상대 경로다 - 사본이 그대로 베끼면 서버가 Config.BaseMissing 으로 뜨지 못한다."""
+        repository = SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG
+        relative_base = json.loads(repository.read_text(encoding="utf-8"))[CONFIG_BASE_KEY]
+        with tempfile.TemporaryDirectory() as folder:
+            copied = login_connect_session.write_server(Path(folder), "Hub", 1, 2, {}, {}, {})
+            base = Path(json.loads(copied.read_text(encoding="utf-8"))[CONFIG_BASE_KEY])
+        self.assertTrue(base.is_absolute())
+        self.assertEqual(base, (repository.parent / relative_base).resolve())
+        self.assertTrue(base.is_file())
 
     def test_match_servers_are_copies_of_the_hub_config(self) -> None:
         """세션 설정은 저장소 설정의 사본이라 필수 칸이 늘어도 따라온다. 두 서버가 달라야 하는 칸(신원 · 배정 주소 · 게임 서버 여부)과 시드 계정만 본다."""
@@ -96,6 +109,7 @@ class NetChecks(unittest.TestCase):
         online, account = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig
         config = login_connect_session.make_bots_online_config()
         login = config[online._mapKit]["account"][account._login]
+        self.assertGreater(config[online._maxConnectionsPerRemote], login_connect_session._BOT_COUNT)
         self.assertGreater(config[online._requestBurstPerRemote], login_connect_session._BOT_COUNT)
         self.assertGreater(login[ScriptMember.LoginSettings._attemptBurst], login_connect_session._BOT_COUNT)
         self.assertEqual(config[online._mapKit]["gameConnect"][ScriptMember.AccountGameConnectKitConfig._serverName], login_connect_session._MMO_SERVER_NAME)

@@ -276,6 +276,7 @@
                     "_serverKind",
                     "_publicAddress",
                     "_backfillRolloutHours",
+                    "_maxConnectionsPerRemote",
                     "_requestBurstPerRemote",
                     "_mapKit"
                 ]

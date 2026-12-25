@@ -56,6 +56,7 @@ from typing import Callable
 from common import app_arguments
 from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
+from common.config_file import require_config_copy
 from common.http_server import free_port
 from common.exit_code import ExitCode
 from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
@@ -310,7 +311,7 @@ def _write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tu
     서버 설정(`Config/Server/<게임>.json`) 사본에 운영 포트(`_opsPort`, 루프백 빈 포트)를 연 파일을 로그 옆에 쓴다. 준비는 그 포트의 `/readyz` 로 본다
     (틱이 돌고 드레인 중이 아니면 200 — `ServiceHealthRegistry::isReadyLocked`). 배포 로거는 경고 이상만 써서 준비 줄을 기다릴 수 없다.
     """
-    config = json.loads((project_root / "Config" / "Server" / f"{GAME_NAME}.json").read_text(encoding="utf-8"))
+    config = require_config_copy(project_root / "Config" / "Server" / f"{GAME_NAME}.json")
     port = free_port(socket.SOCK_STREAM)
     config[ScriptMember.ServerConfig._opsPort] = port
     config_path = log_path.with_suffix(".server.json")

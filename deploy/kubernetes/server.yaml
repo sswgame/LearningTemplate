@@ -1,5 +1,7 @@
 # 전용 서버 쿠버네티스 매니페스트 예시 (서버 운영 O6). 이미지 이름 · 포트 · 비밀 이름은 자기 환경에 맞게 바꾼다.
 # 종료 신호 → 드레인 → 정상 종료와 `/readyz` 준비 확인이 이 파일의 핵심이다(시간 값의 뜻은 `Source/Engine/System/Config/ServerConfig.h` 의 `_drainWait` · `_shutdownGrace`).
+# 배포 서버는 접속 티켓(`_bGameConnectTicket`) 없이 루프백 밖의 게임 포트를 열지 않는다. 티켓은 온라인 설정의 계정 · `gameConnect` 키트가 내므로 옆 파일 `server.online.json` 을
+# 같은 ConfigMap 에 더해야 뜬다(칸은 `Config/Server/Online/Hub.online.json` 과 같다. 저장소 · 캐시 · TLS 인증서는 자기 환경의 값이라 여기 적지 않았다).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -11,6 +13,8 @@ data:
       "_gamePort": 7777,
       "_maxGameConnectionsPerShard": 128,
       "_servicePort": 7780,
+      "_bGameConnectTicket": true,
+      "_bOnlineServices": true,
       "_opsPort": 9100,
       "_opsListenAddress": "0.0.0.0",
       "_bConsoleInput": false,
