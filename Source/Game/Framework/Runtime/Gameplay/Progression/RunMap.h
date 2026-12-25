@@ -92,6 +92,9 @@ namespace sw
 
         /** @brief @p floor 층을 고정한 종류입니다. 고정하지 않았거나 표 밖이면 빈 이름입니다. */
         hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
+
+        /** @brief 종류 @p kind 의 노드가 나올 수 있는 층이 하나라도 있으면 true 입니다(고정 층, 또는 고정하지 않은 층의 범위 · 무게). */
+        [[nodiscard]] bool canAppear( const hashed_string& kind ) const;
     };
 
     /** @brief 노드 하나입니다. */

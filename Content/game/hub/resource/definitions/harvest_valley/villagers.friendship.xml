@@ -9,6 +9,7 @@
     <Activity id="talk" points="15" perDay="1"/>
     <Activity id="gift" points="8" perDay="1"/>
     <Taste item="jam" points="12"/>
+    <Taste tag="Produce" minQuality="1" points="10"/>
   </Faction>
   <Faction id="harvey" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
     <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>

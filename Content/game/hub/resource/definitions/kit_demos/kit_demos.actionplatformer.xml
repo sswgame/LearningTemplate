@@ -119,5 +119,7 @@
 		<Node kind="Elite" weight="1" minFloor="1"/>
 		<Floor index="0" kind="Battle"/>
 		<Floor index="-1" kind="Boss"/>
+		<!-- 전투 방을 처음 지나면 대장장이를 구하고, 준비 단계에서 might 를 살 수 있게 된다 -->
+		<Facility npc="smith" room="Battle" upgrades="might"/>
 	</Rogue>
 </ActionPlatformer>

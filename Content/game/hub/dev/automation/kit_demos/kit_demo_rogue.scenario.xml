@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  액션 플랫포머의 갈림길 판(<Rogue>): 방 갈림길, 대가가 붙는 축복, 판마다 콤보 · 주문, 판을 넘는 영구 강화, 보스 패턴 단계.
+  액션 플랫포머의 갈림길 판(<Rogue>): 방 갈림길, 대가가 붙는 축복, 판마다 콤보 · 주문, 판을 넘는 영구 강화, 구출한 NPC 의 시설, 보스 패턴 단계.
   씬(maps/kit_demos/kit_demo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 이긴다.
   실행: ctest -R Scenario.game.testbed.kit_demo_rogue
 -->
@@ -11,6 +11,7 @@
 	<DevCommand line="actionplatformer.reset_rogue Director"/>
 	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
 	<Expect watch="ActionPlatformer.Gold" equals="0"/>
+	<Expect watch="ActionPlatformer.Facilities" equals="0"/>
 	<!-- 첫 판: 시작 → 길 → 전투 방 -->
 	<Press slot="Key.Digit1"/>
 	<AdvanceSimulation frames="3"/>
@@ -36,6 +37,8 @@
 	<AdvanceSimulation frames="8"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="30"/>
 	<Expect watch="ActionPlatformer.Gold" equals="10"/>
+	<!-- 전투 방을 지나며 대장장이를 구했다 -->
+	<Expect watch="ActionPlatformer.Facilities" equals="1"/>
 	<!-- 축복: 대가부터 걸린다 -->
 	<Press slot="Key.Digit1"/>
 	<AdvanceSimulation frames="3"/>
@@ -54,6 +57,7 @@
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Prepare" timeoutFrames="30"/>
 	<Expect watch="ActionPlatformer.Gold" equals="10"/>
 	<Expect watch="ActionPlatformer.Curses" equals="0"/>
+	<Expect watch="ActionPlatformer.Facilities" equals="1"/>
 	<!-- 영구 강화: 2 번 칸(Vitality, 값 10) -->
 	<Press slot="Key.Digit2"/>
 	<AdvanceSimulation frames="3"/>
@@ -146,6 +150,7 @@
 	<ExpectLog id="ActionPlatformer.RogueRunStarted" count="2"/>
 	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="4"/>
 	<ExpectLog id="ActionPlatformer.RogueBoon" count="3"/>
+	<ExpectLog id="ActionPlatformer.RogueRescued" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueBought" count="1"/>
 	<ExpectLog id="ActionPlatformer.BossPhase" count="1"/>
