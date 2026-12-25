@@ -34,6 +34,7 @@ def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> 
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
     (folder / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": ",".join(stage["path"] for stage in stages)}, [
+        # 자식 결과는 부모(`AutomationPerBackend`)가 쓰는 종료 코드 표의 label 이다 — 표 밖의 글은 죽은 프로세스로 읽혀 모든 단계가 통과해도 진다(`read_stage_runs`).
         {"name": "vk", "result": AppExitLabel.Passed, "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}])), encoding="utf-8")
     for index, (name, result) in enumerate(stage_results.items(), 1):
         if result is not None:

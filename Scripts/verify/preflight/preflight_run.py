@@ -35,6 +35,7 @@ from common.run_process import CancellationToken, run_process, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from common.time_limits import read_script_time_limit
 from verify.preflight.gpu_scope import GpuPlan, read_gpu_plan
+from verify.preflight.load_scope import LoadPlan, read_load_plan
 from verify.preflight.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.preflight.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
                                   find_resume_point, list_resume_records, read_failures, read_stages, reset_failures)
@@ -44,7 +45,7 @@ SCRIPTS = ("py", "-3", "-m", "Scripts")
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 # ctest 의 끝난 항목 줄 `  3/183 Test  #14: UnitTests.Editor .....***Failed   13.02 sec` — 통과는 `   Passed`, 진 것은 `***<종류>`(Failed · Timeout · Exception: … · Not Run)
-CTEST_DONE_LINE = re.compile(r"^\s*(\d+)/(\d+) Test\s+#\d+: (\S+) [ .]*(?:\*\*\*(.+?)|Passed)\s+[\d.]+ sec\s*$")
+CTEST_DONE_LINE = re.compile(r"^\s*(\d+)/(\d+) Test\s+#\d+: (\S+) [ .]*(?:\*\*\*(.+?)|Passed)\s+([\d.]+) sec\s*$")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
 CTEST_FAILED_HEADER = "The following tests FAILED:"
@@ -87,6 +88,11 @@ def collect_results(list_path: Iterable[Path]) -> list[str]:
 def count_out_of_memory(list_path: Iterable[Path]) -> int:
     """메모리가 바닥나 진 자식의 줄 수(`OUT_OF_MEMORY_PATTERN`)."""
     return sum(bool(OUT_OF_MEMORY_PATTERN.search(line)) for path in list_path for line in read_lines(path))
+
+
+def read_ctest_seconds(list_line: Iterable[str]) -> dict[str, float]:
+    """ctest 로그의 끝난 항목 → 걸린 초. 되풀이(`--repeat`)한 항목은 마지막 것."""
+    return {match.group(3): float(match.group(5)) for line in list_line if (match := CTEST_DONE_LINE.match(line))}
 
 
 def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
@@ -470,6 +476,11 @@ class StageContext:
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
+
+    def plan_load(self, preset: str, name: str, base: str | None, seconds: float) -> LoadPlan:
+        """load 가 @p seconds 안에 돌 부하 항목(`load_scope.read_load_plan`). 항목마다 걸린 초는 지난 `run_tests(preset, name)` 의 로그에서 읽는다. 테스트는 이것만 갈아 끼운다."""
+        map_seconds = read_ctest_seconds(read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log"))
+        return read_load_plan(self.root, preset, self.sha, base, seconds, map_seconds)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""

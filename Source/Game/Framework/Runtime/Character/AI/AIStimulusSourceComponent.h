@@ -69,7 +69,7 @@ namespace sw
 
     private:
         /** @brief 지금 팀의 시야 · 청각 층에 오릅니다. 씬 컴포넌트가 없거나 팀이 범위 밖이면 오르지 않습니다. */
-        void addToIndex( GameObjectManager& manager );
+        void addToIndex();
         void removeFromIndex( GameObjectManager& manager );
         /** @brief 지금 팀 · 보임으로 색인의 층을 다시 고릅니다. 등록하지 않았으면 할 일이 없고, 틱 안이면 틱 뒤에 합니다. */
         void refreshIndex();

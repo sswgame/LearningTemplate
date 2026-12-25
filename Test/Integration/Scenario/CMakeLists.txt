@@ -129,29 +129,64 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	sw_log(Test STATUS "Scenario: ${test_name}: ${stage_count} scenario(s)")
 endfunction()
 
-# 부하 시나리오 하나 — 측정 창(`<Load duration="N"/>`)이 끝내는 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다
-# (RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨은 `load` 하나라 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고
-# `ctest -L load` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를 예산(Config/Verify/LoadBudgets.json)과 견준다(언리얼 Gauntlet 의 성능 테스트가 따로 도는 것과 같다). 시한은 측정 창 + 기동 여유다. 이름은 Scenario.<팩>.load.<이름> · Scenario.engine.load.<이름>.
+# 긴 부하 실행의 선언 표 — `_soak` 의 부하 시나리오는 `_soakFrames` 프레임을 도는 항목(라벨 soak)이 하나 더 선다. 부하 시나리오 자리(`…/load/`)의 파일이 아니면 구성을 세운다.
+sw_require_json_value(soak_frames "${scenario_chains_file}" _soakFrames)
+sw_require_json_value(soak_count "${scenario_chains_file}" LENGTH _soak)
+set(list_soak_scenario "")
+if(soak_count GREATER 0)
+	math(EXPR soak_index_last "${soak_count} - 1")
+	foreach(soak_index RANGE ${soak_index_last})
+		sw_require_json_value(soak_path "${scenario_chains_file}" _soak ${soak_index})
+		sw_get_scenario_file_internal("${soak_path}" soak_file)
+		if(NOT EXISTS "${soak_file}" OR NOT soak_path MATCHES "^dev/automation/.+/load/[^/]+\\.scenario\\.xml$")
+			sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: _soak '${soak_path}' is not a load scenario (…/load/<name>.scenario.xml) - drop or fix the line")
+		endif()
+		list(APPEND list_soak_scenario "${soak_path}")
+	endforeach()
+endif()
+
+# 부하 시나리오 하나 — `<Load frames="N" scales="a,b" scope="…"/>` 의 규모마다 항목 `Scenario.<묶음>.[editor.]load.<이름>.x<규모>` 하나(라벨 load). 규모를 한 프로세스에서
+# 바꾸면 앞 규모의 캐시 · 풀 · 메모리 최고치가 뒤 규모에 섞이므로 프로세스를 따로 띄운다(언리얼 Gauntlet 이 구성마다 새 프로세스를 띄우는 것과 같다).
+# 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨이 `load` 하나라
+# 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를
+# 예산(Config/Verify/LoadBudgets.json)과 견준다. `-memory-tracking` 은 할당 추적을 기동부터 켠다(측정 창에서야 켜면 그 앞에 잡힌 블록을 세지 않는다).
+# `<Launch>` 값의 `{scale}` · `{scale*K}` 는 여기서 그 규모로 바꿔 명령줄로 준다. 시한은 `300 + frames / 10` 초다(큰 규모에서 평균 100 ms 프레임까지 담는다).
+# 선언 표 `_soak` 의 시나리오는 첫 규모로 `_soakFrames` 프레임을 도는 `….soak`(라벨 soak)이 더 선다. 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다.
+# 같은 파일의 결함 판정(검증 층 · 교착 탐지)은 아래 체인 `Scenario.load_check` 몫이다. ARGN 은 App 에 더 줄 인자(`-EnableEditor`)다.
 function(sw_add_load_scenario_internal load_path)
 	sw_get_scenario_file_internal("${load_path}" load_file)
 	file(STRINGS "${load_file}" list_load_line REGEX "<Load ")
-	if(NOT list_load_line MATCHES "duration=\"([0-9]+)\"")
-		sw_log(Test FATAL_ERROR "${load_path}: a load scenario needs <Load duration=\"N\"/> (whole seconds) on one line")
+	if(NOT list_load_line MATCHES "frames=\"([1-9][0-9]*)\"")
+		sw_log(Test FATAL_ERROR "${load_path}: a load scenario needs <Load frames=\"N\" scales=\"a,b\" scope=\"…\"/> on one line")
 	endif()
-	math(EXPR load_timeout "${CMAKE_MATCH_1} + 300")
-	# `dev/automation/<묶음>/[editor/]load/<이름>` → `<묶음>.[editor.]load.<이름>`(편집기 부하는 `engine/editor/load/` — ARGN 에 -EnableEditor)
+	set(load_frames ${CMAKE_MATCH_1})
+	if(NOT list_load_line MATCHES "scales=\"([1-9][0-9]*(,[1-9][0-9]*)*)\"")
+		sw_log(Test FATAL_ERROR "${load_path}: a load scenario needs <Load frames=\"N\" scales=\"a,b\" scope=\"…\"/> on one line (scales: whole numbers from 1, ascending)")
+	endif()
+	string(REPLACE "," ";" list_load_scale "${CMAKE_MATCH_1}")
+	math(EXPR load_timeout "300 + ${load_frames} / 10")
+	# `dev/automation/<묶음>/[editor/]load/<이름>` → `<묶음>.[editor.]load.<이름>`(편집기 부하는 `engine/editor/load/`)
 	string(REGEX REPLACE "^dev/automation/(.+)\\.scenario\\.xml$" "\\1" load_name "${load_path}")
 	string(REPLACE "/" "." load_name "${load_name}")
-	sw_add_serial_scenario_internal(Scenario.${load_name} load ${load_timeout} "${load_path}" ${ARGN})
+	foreach(load_scale IN LISTS list_load_scale)
+		sw_add_serial_scenario_internal(Scenario.${load_name}.x${load_scale} load ${load_timeout} "${load_path}" SCALE ${load_scale} ${ARGN} -memory-tracking -scenario-scale=${load_scale})
+	endforeach()
+	if(load_path IN_LIST list_soak_scenario)
+		list(GET list_load_scale 0 soak_scale)
+		math(EXPR soak_timeout "300 + ${soak_frames} / 10")
+		sw_add_serial_scenario_internal(Scenario.${load_name}.soak soak ${soak_timeout} "${load_path}" SCALE ${soak_scale} ${ARGN} -memory-tracking -scenario-scale=${soak_scale} -scenario-load-frames=${soak_frames})
+	endif()
 endfunction()
 
-# 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 ARGN(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
+# 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 나머지 인자(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
+# SCALE <규모>: 부하 시나리오의 규모. `<Launch>` 값의 `{scale}` 을 그 수로 바꾼다(ScenarioLaunch.cmake).
 function(sw_add_serial_scenario_internal test_name label timeout scenario_path)
+	cmake_parse_arguments(PARSE_ARGV 4 ARG "" "SCALE" "")
 	sw_get_scenario_file_internal("${scenario_path}" scenario_file)
-	sw_read_scenario_launch(list_launch "${scenario_file}")
+	sw_read_scenario_launch(list_launch "${scenario_file}" ${ARG_SCALE})
 	sw_register_scenarios("${scenario_path}")
 	sw_add_app_test(${test_name} LABEL ${label} TIMEOUT ${timeout}
-		ARGS ${ARGN} -scenario=${scenario_path} ${list_launch}
+		ARGS ${ARG_UNPARSED_ARGUMENTS} -scenario=${scenario_path} ${list_launch}
 		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 endfunction()
 
@@ -194,7 +229,9 @@ foreach(load_path IN LISTS list_engine_load_scenario)
 	sw_add_load_scenario_internal("${load_path}")
 endforeach()
 
-# 편집기 부하(첫 패널 · Hierarchy 8000). 편집기 체인(`Scenario.editor`)은 바로 아래만 줍고 이 하위 폴더는 혼자 돈다.
+# 편집기 부하(패널 · Hierarchy). 편집기 체인(`Scenario.editor`)은 바로 아래만 줍고 이 하위 폴더는 규모마다 혼자 돈다.
+set(list_editor_load_scenario "")
+set(list_game_load_scenario "")
 if(TARGET EditorModule)
 	sw_glob_scenarios_internal(list_editor_load_scenario "automation/engine/editor/load/*.scenario.xml")
 	foreach(load_path IN LISTS list_editor_load_scenario)
@@ -281,6 +318,14 @@ if(active_game_target)
 		sw_add_scenario_chain_internal(Scenario.${pack}.editor 120 LINUX SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS -EnableEditor)
 	endif()
 endif()
+
+# 부하 시나리오의 결함 판정 — 위의 측정 항목은 검증 층 없이 재기만 한다. 같은 파일을 체인 하나로 묶어 그래픽 API 검증 층 · 교착 탐지 · bindless 죽은 번호 검사
+# (`sw_add_scenario_chain_internal` 이 늘 켠다)와 함께 돈다. 언리얼도 `-d3ddebug` · `-vulkandebug` 를 성능 테스트와 따로 준다.
+# `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 `<BeginLoadWindow/>` 뒤를 그 프레임 수만큼의 보통 구간으로 돈다(측정 세션은 프로세스에 창 하나뿐이라 체인에서
+# 쓸 수 없다). 규모는 `<Load scales>` 의 첫 값이다. 장면이 무거워 백엔드를 차례로 돌고(SLOTS 1), 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
+# (SPLIT all — 배정이 날마다 돌아 나흘이면 넷을 다 지난다). 라벨이 hostgpu 라 묶음 검증의 gpu-release · changed 가 줍는다.
+sw_add_scenario_chain_internal(Scenario.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check)
+sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check)
 
 # 엔진 편집기 시나리오 — `Content_Dev/automation/engine/editor/` 바로 아래 `*.scenario.xml` 을 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
 # (두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍)는 아래에서 쌍마다 항목 하나로 돈다. 게임 체인처럼 백엔드마다 자식 App 하나가

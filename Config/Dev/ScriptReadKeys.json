@@ -312,6 +312,21 @@
                     "_channel"
                 ]
             }
+        },
+        "Programs/OnlineLoadBot/LoadBotMetrics.h": {
+            "source": "Programs/OnlineLoadBot/LoadBotMetrics.cpp",
+            "types": {
+                "LoadBotReport": [
+                    "_botCount",
+                    "_listAction",
+                    "_droppedArrivalCount"
+                ],
+                "LoadBotActionSummary": [
+                    "_actionName",
+                    "_p95Us",
+                    "_errorCount"
+                ]
+            }
         }
     }
 }
