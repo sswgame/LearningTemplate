@@ -203,6 +203,10 @@ SOFTWARE.
 | `lane_turret.gltf` | Tower — Quaternius | <https://poly.pizza/m/iuMDwgTRMU> | `fb6985609c3ef0ac47b77306d90065e75f31e2f0a985ea475c1aca7f28b8a37d` |
 | `lane_ward.gltf` | Robot Enemy — Quaternius | <https://poly.pizza/m/1gNo5ezvmr> | `d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7` |
 
+## 말 안장(2026-12-25 받음)
+
+CC0 1.0(<https://creativecommons.org/publicdomain/zero/1.0/>)이다. `raw/game/models/poly_pizza/horse_saddle.gltf` 의 원본은 Mesh2Motion "mesh2motion-assets" 의 `3d-models/mounts/Saddle_Simple.glb` <https://github.com/Mesh2Motion/mesh2motion-assets/tree/5f5b23426cca0de00093cd6ac81797cf95644278>. 라이선스는 그 저장소의 `LICENSE`(CC0 1.0). 원본 SHA-256 `e0ae5f8892faa4d4ae33c3f1a85ea80b58a684cc967490f7258dff50cdad283c`. 마디 다섯을 메시 하나로 합치고 텍스처 색을 정점 색으로 옮겼다. 크기(m)는 원본 그대로다.
+
 ## 활공 깃털(2026-12-24 받음)
 
 CC0 1.0(<https://creativecommons.org/publicdomain/zero/1.0/>)이다. `raw/game/models/poly_pizza/` 에 두고, 텍스처 색을 정점 색으로 옮겨 내장 도형의 단위 상자에 맞췄다.
