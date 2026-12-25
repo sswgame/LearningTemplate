@@ -271,6 +271,7 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
 SW_TEST_CASE( PackReaderTest, DLCAppIDMustMatchTheDomain )
 {
     SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
     struct Param
     {
         string_view _domain;

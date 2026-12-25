@@ -935,6 +935,3 @@ namespace sw
         return _audio.isInitialized() ? &_audio.getEngine() : nullptr;
     }
 } // namespace sw
-
-// 기본 믹서 그래프는 상수로 읽는다 - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`).
-SW_ASSET_COOK_ROOT( DefaultAudioMixer, ::sw::AudioSubsystem::kDefaultMixerPath );

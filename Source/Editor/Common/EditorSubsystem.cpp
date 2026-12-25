@@ -3,7 +3,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemCollection.h"

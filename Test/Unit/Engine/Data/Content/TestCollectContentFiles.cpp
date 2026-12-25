@@ -32,13 +32,13 @@ SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
 {
     // 도메인 없는 폴더 나열은 검색 순서의 모든 도메인을 합친다 — 팩 나열과 같은 답(예전엔 이긴 도메인 폴더 하나만 나열했다).
     vector<AssetID> listID;
-    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials" }, ".material", listID ) == AssetFolderListing::Listed );
+    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials/gimmick" }, ".material", listID ) == AssetFolderListing::Listed );
     bool bEngine = false;
     bool bCommon = false;
     for ( const AssetID& id : listID )
     {
-        bEngine = bEngine || id.view() == "materials/default/default_material.material";
-        bCommon = bCommon || id.view() == "materials/appearance/blaster_palette.material";
+        bEngine = bEngine || id.view() == "materials/gimmick/gimmick_surface.material";
+        bCommon = bCommon || id.view() == "materials/gimmick/conveyor_belt.material";
     }
     SW_EXPECT_TRUE( bEngine );
     SW_EXPECT_TRUE( bCommon );

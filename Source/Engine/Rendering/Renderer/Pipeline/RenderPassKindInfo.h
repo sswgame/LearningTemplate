@@ -678,11 +678,6 @@ namespace sw
         uint8                            _highlightStyleMask{ 0 };
     };
 
-    constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
-    {
-        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
-    }
-
     /**
      * @struct RenderPassShaderSelection
      * @brief 패스 PSO 가 컴파일할 셰이더 경로와 define 목록입니다.
