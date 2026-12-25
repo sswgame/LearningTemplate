@@ -8,6 +8,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
@@ -143,9 +144,9 @@ namespace sw::editor
             node._listNote.push_back( cost.c_str() );
             if ( row._group.empty() == false )
             {
-                fixed_string<constant::buffer::kMax128> group;
-                formatstring( group, "group %#", row._group );
-                node._listNote.push_back( group.c_str() );
+                StringBuilder<constant::buffer::kMax128> group;
+                group.appendFormat( "group %#", row._group );
+                node._listNote.push_back( group.toString() );
             }
             node._listOutput.push_back( string{} );
             outListNode.push_back( std::move( node ) );

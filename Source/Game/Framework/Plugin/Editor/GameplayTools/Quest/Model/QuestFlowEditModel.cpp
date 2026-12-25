@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -65,10 +66,10 @@ namespace sw::editor
             static string makeObjectiveText( const QuestObjective& objective )
             {
                 // 이름 · 아이템 · 태그 대상 가운데 하나만 있다(로더의 규칙). 태그는 번호라 "tag" 로만 적는다.
-                const utf8*                             pTarget = objective._tag.isValid() ? "tag" : objective.getTargetName().c_str();
-                fixed_string<constant::buffer::kMax128> text;
-                formatstring( text, "%# %# x%#", objective._kind.c_str(), pTarget, objective._count );
-                return string( text.c_str() );
+                const utf8*                              pTarget = objective._tag.isValid() ? "tag" : objective.getTargetName().c_str();
+                StringBuilder<constant::buffer::kMax128> text;
+                text.appendFormat( "%# %# x%#", objective._kind.c_str(), pTarget, objective._count );
+                return text.toString();
             }
         };
     } // namespace
