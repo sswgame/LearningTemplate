@@ -58,7 +58,19 @@ namespace sw
         AssetRef<PrefabAsset> _prefab{};
     };
 
-    /** @brief 알림 항목 원소의 공통 칸입니다. 나머지 속성은 처리기가 선언한 인자(`getParams`)라 처리기마다 다릅니다. */
+    /** @brief 알림 항목의 처리기 인자 하나입니다 — 이름과 글 그대로 받아 처리기의 인자 선언(`getParams`)이 정한 종류로 읽는다. */
+    REFLECT()
+    struct AnimationNotifyArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _value{};
+    };
+
+    /** @brief 알림 항목 원소의 공통 칸입니다. 나머지 속성은 처리기가 선언한 인자(`getParams`)라 처리기마다 달라 열린 이름 목록이 받습니다. */
     REFLECT()
     struct AnimationNotifyEntryHead
     {
@@ -68,6 +80,8 @@ namespace sw
         hashed_string _notify{};
         PROPERTY( Required, Name = "handler" )
         hashed_string _handlerName{};
+        PROPERTY( ExtraAttributes )
+        vector<AnimationNotifyArgument> _listArgument{};
     };
 
     namespace
@@ -99,42 +113,53 @@ namespace sw
                 return param;
             }
 
-            /** @brief 인자 하나를 선언된 종류로 읽습니다. 값이 틀리면 리더에 오류가 쌓이고 로드가 실패합니다. */
-            static AnimationNotifyParam readParam( const XMLNode& node, const AnimationNotifyParamDesc& def, CharacterDataReader& reader )
+            /** @brief 열린 이름 목록에서 이름 @p pName 의 인자를 찾습니다. 없으면 nullptr 입니다. */
+            static const AnimationNotifyArgument* findArgument( const vector<AnimationNotifyArgument>& listArgument, const utf8* pName )
+            {
+                return VectorUtil::findIf( listArgument, [pName]( const AnimationNotifyArgument& argument )
+                { return StringUtil::equals( argument._name, pName ); } );
+            }
+
+            /** @brief 인자 글 @p text 를 선언된 종류로 읽습니다(칸 읽기와 같은 글 코덱). 값이 틀리면 리더에 오류가 쌓이고 로드가 실패합니다. */
+            static AnimationNotifyParam readParam( const XMLNode& node, const AnimationNotifyParamDesc& def, string_view text, CharacterDataReader& reader )
             {
                 AnimationNotifyParam param;
                 param._name = hashed_string( def._pName );
                 param._kind = def._kind;
+                bool bRead  = false;
                 switch ( def._kind )
                 {
                     case AnimationNotifyParamKind::Name:
                     {
-                        reader.readAttribute( node, def._pName, Requirement::Required, param._nameValue );
+                        bRead = XMLFields::readValueText( text, param._nameValue );
                         break;
                     }
                     case AnimationNotifyParamKind::Text:
                     {
-                        param._text = string( node.getAttributeText( def._pName ) );
+                        param._text = string( text );
+                        bRead       = true;
                         if ( param._text.empty() )
                             reader.addError( "Character.NotifyValueEmpty", node, "has an empty '%#'", def._pName );
                         break;
                     }
                     case AnimationNotifyParamKind::Float:
                     {
-                        reader.readAttribute( node, def._pName, Requirement::Required, param._number );
+                        bRead = XMLFields::readValueText( text, param._number );
                         break;
                     }
                     case AnimationNotifyParamKind::Vector:
                     {
-                        reader.readAttribute( node, def._pName, Requirement::Required, param._vector );
+                        bRead = XMLFields::readValueText( text, param._vector );
                         break;
                     }
                     case AnimationNotifyParamKind::Bool:
                     {
-                        reader.readAttribute( node, def._pName, Requirement::Required, param._bValue );
+                        bRead = XMLFields::readValueText( text, param._bValue );
                         break;
                     }
                 }
+                if ( bRead == false )
+                    reader.addError( "Character.NotifyValueUnreadable", node, "has an unreadable '%#'", def._pName );
                 return param;
             }
 
@@ -646,11 +671,9 @@ namespace sw
 
     void AnimationNotifyCatalog::readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
-        // 모르는 이름은 아래에서 처리기 인자 선언과 대조하므로 칸 읽기는 모두 받는다
-        const PropertyReadResult<AnimationNotifyEntryHead> head =
-            XMLFields::readProperties<AnimationNotifyEntryHead>( node, reader.getIssues(), []( const utf8* )
-        { return true; } );
-        AnimationNotifyDef entry;
+        // 머리 칸 밖의 속성은 열린 이름 목록이 받는다 — 아래에서 처리기 인자 선언과 대조한다
+        const PropertyReadResult<AnimationNotifyEntryHead> head = XMLFields::readProperties<AnimationNotifyEntryHead>( node, reader.getIssues() );
+        AnimationNotifyDef                                 entry;
         entry._notify      = head._value._notify;
         entry._handlerName = head._value._handlerName;
         if ( entry._notify.empty() || entry._handlerName.empty() )
@@ -663,23 +686,22 @@ namespace sw
         }
         const vector_reference<const AnimationNotifyParamDesc> listDef = entry._pHandler->getParams();
         // 테이블 항목은 처리기가 선언한 인자만 쓸 수 있다. 모르는 필드는 오타이므로 오류다.
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( const AnimationNotifyArgument& argument : head._value._listArgument )
         {
-            const utf8* pName      = attribute.getName();
-            const bool  bBaseField = XMLFields::isFieldName<AnimationNotifyEntryHead>( pName );
-            if ( bBaseField == false && AnimationNotifyCatalogInternal::findParamDef( listDef, pName ) == nullptr )
+            if ( AnimationNotifyCatalogInternal::findParamDef( listDef, argument._name.c_str() ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "has unknown argument '%#' for handler '%#'", pName, entry._handlerName.c_str() );
+                formatTruncated( message, "has unknown argument '%#' for handler '%#'", argument._name, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentUnknown", node, message );
             }
         }
         // 선언한 인자는 모두 채운다 — 적지 않은 선택 인자는 선언의 "적지 않음" 값이고, 처리기는 대신할 값을 따로 들지 않는다.
         for ( const AnimationNotifyParamDesc& def : listDef )
         {
-            if ( node.hasAttribute( def._pName ) )
+            const AnimationNotifyArgument* const pArgument = AnimationNotifyCatalogInternal::findArgument( head._value._listArgument, def._pName );
+            if ( pArgument != nullptr )
             {
-                entry._listParam.push_back( AnimationNotifyCatalogInternal::readParam( node, def, reader ) );
+                entry._listParam.push_back( AnimationNotifyCatalogInternal::readParam( node, def, pArgument->_value, reader ) );
             }
             else if ( def._bRequired )
             {

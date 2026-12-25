@@ -731,7 +731,7 @@ namespace sw
         /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값(`virtualCursor`) 단계입니다. 깨졌거나 앞 파일이 이미 적었으면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool& outbVirtualCursorWritten );
         /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
         void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**

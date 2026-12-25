@@ -426,7 +426,7 @@
     "readRequiredShaderValue": "AppearanceMaterialValueDef::makeValue — 성분 목록은 PROPERTY( Required ) vector<float32> 로 읽는다",
     "readOptionalFlag": "XMLReadUtil::readFlag( …, Requirement, … ) — XML 속성 읽기는 요구 열거를 받는다",
     "readRotationDegrees": "RigXMLReader::readAttribute( key, Requirement, quaternion& ) — 회전도 공용 XML 읽기의 형식 하나다",
-    "readOptionalValue": "CharacterDataReader::readAttribute( node, name, Requirement, T& ) — 캐릭터 읽개는 공용 XML 읽기를 부른다",
+    "readOptionalValue": "CharacterDataReader::readProperties<TDef>( node ) — 캐릭터 읽개는 리플렉션 칸으로만 읽는다(속성을 손으로 읽는 입구는 지웠다)",
     "parseFloat3Text": "XMLReadUtil::readAttribute<float3> — 캐릭터 읽개는 공용 XML 읽기를 부른다",
     "parseRotationText": "XMLReadUtil::readAttribute<quaternion> — 캐릭터 읽개는 공용 XML 읽기를 부른다",
     "readFloatAttribute": "XMLReadUtil::readAttribute<float2 · float3 · float4> — XML 속성 읽기는 형식 템플릿 하나다",

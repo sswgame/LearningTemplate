@@ -95,8 +95,11 @@ namespace sw
             /** @brief `<Weapon combo>` 하나를 읽어 @p fighter 에 더합니다. 기술을 다 읽은 뒤에 부릅니다. 오류면 false 이고 더하지 않습니다. */
             [[nodiscard]] static bool readWeapon( const XMLNode& node, const MoveCatalog& moveCatalog, ValidationContext& context, FighterDef& fighter )
             {
-                const string_view         comboID = node.getAttributeText( "combo" );
-                const MoveComboDef* const pCombo  = moveCatalog.findCombo( hashed_string( comboID ) );
+                const auto [weapon, bWeaponRead] = XMLFields::readProperties<FighterWeaponParams>( node, context );
+                if ( bWeaponRead == false )
+                    return false;
+                const string_view         comboID = weapon._combo.view();
+                const MoveComboDef* const pCombo  = moveCatalog.findCombo( weapon._combo );
                 if ( pCombo == nullptr )
                 {
                     context.addError( "FighterCatalog.WeaponUnknownCombo", "<Weapon combo=\"%#\"> names no <Combo> of the MoveCatalog", comboID );

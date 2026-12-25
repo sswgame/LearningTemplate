@@ -170,6 +170,16 @@ namespace sw
         float32 _startDistance{ 2.5f }; ///< 라운드 시작 때 두 캐릭터 사이 거리
     };
 
+    /** @brief 캐릭터의 장비 줄(`<Weapon combo>`)의 칸입니다. 기술 카탈로그의 콤보 하나를 장비로 든다. */
+    REFLECT()
+    struct SW_KIT_API FighterWeaponParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _combo{}; ///< 기술 카탈로그의 `<Combo>` id
+    };
+
     /** @brief 카탈로그 루트(`<FighterCatalog buttons moves>`)의 칸입니다. */
     REFLECT()
     struct SW_KIT_API FighterCatalogRootParams

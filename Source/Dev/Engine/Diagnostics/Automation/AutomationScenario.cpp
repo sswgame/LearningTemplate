@@ -548,9 +548,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", kind } );
         AutomationStep step{};
         step._kind = string( kind );
-        for ( XMLAttribute attribute = stepNode.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        // 속성 이름은 단계 종류가 정한다 — 열린 이름 목록으로 받고 단계 처리기가 제 구조체로 읽는다.
+        ValidationContext issues;
+        const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
+        if ( bAttributesRead == false )
+            return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
+        for ( const AutomationAttribute& attribute : attributes._listAttribute )
         {
-            step.setAttribute( attribute.getName(), attribute.getValue() );
+            step.setAttribute( attribute._name, attribute._value );
         }
         return step;
     }
