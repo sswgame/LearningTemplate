@@ -3,4 +3,4 @@
   녹아웃 투어 — 카트 경기(minigames/kart_racing)와 같은 KartRacing 키트 · 입력에 긴 이어진 코스와 여덟 대, 체크포인트 탈락을 쓴다.
   시나리오 automation/kart_racing/kart_grand_tour 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
-<Minigame name="kartgrandtour" map="guid:c41f7e0a95d24b8fa6e13d5c7a0b92e8" entry="SceneSwitch" portalSlot="37" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="KartTrackCatalog"/>
+<Minigame name="kartgrandtour" map="guid:c41f7e0a95d24b8fa6e13d5c7a0b92e8" entry="SceneSwitch" portalSlot="37" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>

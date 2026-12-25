@@ -4,4 +4,4 @@
   게임 기능 ActionPlatformer 가 미니게임 범위에 건다. 무기 · 탄 표는 허브 공용 표다(HubAbilities).
   허브 입구는 자리 32 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_platformer_combat/kit_demo_platformer_combat.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다.
 -->
-<Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" portalSlot="32" features="ActionPlatformer" catalogs="ActionPlatformerCatalog"/>
+<Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" portalSlot="32" features="ActionPlatformer" catalogs="actionplatformer"/>

@@ -256,7 +256,7 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "BossRaidCatalog";
+        static constexpr const utf8* kDataKind         = "raid";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };

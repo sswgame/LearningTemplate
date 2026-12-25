@@ -2,4 +2,4 @@
 <!--
   장르 키트 시연 미니게임 — ActionPlatformer 키트의 갈림길 판(대가 축복 · 콤보 · 주문 · 영구 강화 · 보스 방). 허브 입구 없이 시나리오 automation/kit_demo_rogue/kit_demo_rogue.scenario.xml 이 gv_firstMinigame 로 들어간다.
 -->
-<Minigame name="kitdemo_rogue" map="guid:835e553814300ab45ee3bf68000cc890" entry="SceneSwitch" features="ActionPlatformer" catalogs="ActionPlatformerCatalog"/>
+<Minigame name="kitdemo_rogue" map="guid:835e553814300ab45ee3bf68000cc890" entry="SceneSwitch" features="ActionPlatformer" catalogs="actionplatformer"/>

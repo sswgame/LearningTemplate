@@ -5,7 +5,7 @@
   <Data kind="domain" asset="ed3d1c6f19464825a7607cddc5e3716c"/>
   <Data kind="friendship" owner="commercedemo" asset="6a1d4f0e8b2c4a7d9e35c1f0b2a86d94"/>
   <Data kind="friendship" owner="squadbattle" asset="f3b7a9d04c1e4f8692ae5d70b8c41e3a"/>
-  <Data kind="weapons" owner="squadbattle" asset="b27d40e6a1c95f38bd042e7a9c16f503"/>
   <Data kind="projectiles" owner="squadbattle" asset="c94e1b75d38a40269fa7c0b5e2d68f14"/>
+  <Data kind="weapons" owner="squadbattle" asset="b27d40e6a1c95f38bd042e7a9c16f503"/>
   <Data kind="law" owner="stealthdemo" asset="7c4f1a9e2b6d48d3a0e5f21b9c8d4e67"/>
 </ContentPack>

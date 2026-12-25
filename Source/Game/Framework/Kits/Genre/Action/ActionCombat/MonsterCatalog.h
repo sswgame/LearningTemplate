@@ -175,7 +175,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `*.monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
-        static constexpr const utf8* kDataKind = "MonsterCatalog";
+        static constexpr const utf8* kDataKind = "monsters";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsters.xml", AssetSuffixRole::Plain },

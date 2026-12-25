@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 공용 팩의 데이터 선언(ContentPackManifest). 여러 게임이 Depends 로 읽는 종류(아이템 · 외형)를 적는다. -->
 <ContentPack>
-  <Data kind="items" asset="4badc0e51625bfd6a27973c9146fa095"/>
-  <Data kind="appearance" folder="definitions/appearance"/>
-  <Data kind="tags" asset="4e7a11ea09a040ac8c0f52d8a22f198b"/>
-  <Data kind="flags" asset="2d01eada883a4df5861eee6b413febad"/>
   <Data kind="abilities" asset="d1495cf4de26154a73324b6311e51dd0"/>
+  <Data kind="appearance" folder="definitions/appearance"/>
+  <Data kind="flags" asset="2d01eada883a4df5861eee6b413febad"/>
+  <Data kind="items" asset="4badc0e51625bfd6a27973c9146fa095"/>
   <Data kind="projectiles" asset="205bc24e5aeb8cf8106f6a9acc69929a"/>
+  <Data kind="tags" asset="4e7a11ea09a040ac8c0f52d8a22f198b"/>
   <Data kind="weapons" asset="72f8317370557bb03bf4e6c52e0590c3"/>
 </ContentPack>

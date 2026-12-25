@@ -3,4 +3,4 @@
   서바이버 로그라이트 미니게임 — Survivors 키트. 판은 맵의 SurvivorsGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 SurvivorsViewComponent(Game_Client_Survivors)다.
   시나리오 automation/survivors/night_swarm 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
-<Minigame name="nightswarm" map="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53" entry="SceneSwitch" portalSlot="35" saveAllowed="true" features="Survivors" inputContexts="Movement,Survivors" catalogs="RunUpgradeCatalog"/>
+<Minigame name="nightswarm" map="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53" entry="SceneSwitch" portalSlot="35" saveAllowed="true" features="Survivors" inputContexts="Movement,Survivors" catalogs="runupgrades"/>

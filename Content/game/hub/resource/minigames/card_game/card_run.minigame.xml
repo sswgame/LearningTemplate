@@ -3,4 +3,4 @@
   갈림길 덱 빌딩 미니게임 — CardGame 키트. 판은 맵의 CardRunGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 CardRunViewComponent(Game_Client_CardGame)다.
   시나리오 automation/card_game/card_run 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
-<Minigame name="cardrun" map="guid:4d8b1c73e6f24a09b5c2a7e9d10f86b4" entry="SceneSwitch" portalSlot="34" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame" catalogs="CardBattleCatalog"/>
+<Minigame name="cardrun" map="guid:4d8b1c73e6f24a09b5c2a7e9d10f86b4" entry="SceneSwitch" portalSlot="34" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame" catalogs="deckbattle"/>
