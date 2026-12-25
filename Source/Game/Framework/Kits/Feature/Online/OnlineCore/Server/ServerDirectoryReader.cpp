@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -21,6 +22,7 @@ namespace sw
         , _refreshPeriod{} // `initialize` 가 서버 설정 값으로 정한다
         , _seatReservationTTL{}
         , _lastRefreshStart{}
+        , _snapshotRevision{ 0 }
         , _refreshCount{}
         , _outstandingCount{ 0 }
         , _bRefreshRequested{ SW_TRUE }
@@ -57,7 +59,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && now - _lastRefreshStart < _refreshPeriod )
+        if ( _bRefreshRequested == SW_FALSE && ServicePeriodicJob::isPeriodDue( now, _lastRefreshStart + _refreshPeriod, _refreshPeriod ) == false )
             return;
         startRefresh( now );
     }
@@ -149,6 +151,7 @@ namespace sw
         _listSnapshot.swap( _listBuilding ); // 색인을 읽었으면 빈 목록도 맞다(서버가 모두 죽었다)
         _listBuilding.clear();
         _mapServerToReserved.clear();
+        ++_snapshotRevision;
         _refreshCount.add();
     }
 

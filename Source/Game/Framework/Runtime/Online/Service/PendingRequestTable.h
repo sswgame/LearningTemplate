@@ -89,8 +89,6 @@ namespace sw
             notifyCancelled( listCancelled );
         }
 
-        /** @brief 주인 @p ownerTag 의 열린 요청이 있는지입니다. */
-        bool hasOwnedBy( uint64 ownerTag ) const { return getOpenCountOf( ownerTag ) > 0; }
         /** @brief 주인 @p ownerTag 의 요청을 완료를 부르지 않고 버립니다 — 완료가 잡은 주인이 이미 사라지는 중이다(부르면 사라진 객체에 닿는다). */
         void discardOwnedBy( uint64 ownerTag )
         {

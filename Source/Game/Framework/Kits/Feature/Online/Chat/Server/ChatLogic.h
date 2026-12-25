@@ -210,6 +210,8 @@ namespace sw
         void applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
+        /** @brief 쌓인 기록의 앞 묶음 하나를 저장소에 맡깁니다. 트랜잭션 쓰기 상한에서 자른다. */
+        void submitHistoryBatch();
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
         /** @brief 신고 창을 지난 신고를 저장소에 맡깁니다. */
         void submitReport( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag );
@@ -265,8 +267,8 @@ namespace sw
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelKind kind ) const;
 
     private:
-        unordered_map<AccountID, Member>         _mapAccountToMember;
-        unordered_map<string, vector<AccountID>> _mapChannelToMember;
+        unordered_map<AccountID, Member>                _mapAccountToMember;
+        unordered_map<string, unordered_set<AccountID>> _mapChannelToMember; ///< 채널 → 이 서버의 멤버. 집합이라 큰 채널에서 많은 계정이 함께 떠나도 한 명마다 멤버를 훑지 않는다
         PROPERTY( Transient )
         deque<ChatMessage>                 _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
         EventBuffer<ChatCompletion>        _completionBuffer;
@@ -285,7 +287,8 @@ namespace sw
         ServiceBackfillJob                 _participantBackfill;    ///< 귓속말 참여자 색인 백필(`backfillWhisperParticipants`)
         unordered_set<string>              _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
         UnixMilliseconds                   _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
-        uint8                              _bHistoryWriting;
-        mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
+        int32                              _historyWriteCount;      ///< 저장소에 맡겨 두고 끝나지 않은 기록 묶음 수
+        int32                              _droppedHistoryCount;    ///< 대기열이 넘쳐 버린 기록 수. `update` 가 한 줄로 알리고 비운다
+        mutable LockedSwapQueue<AccountID> _deletedAccountQueue;    ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

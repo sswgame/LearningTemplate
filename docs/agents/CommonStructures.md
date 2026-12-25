@@ -49,6 +49,7 @@
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
 | "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(결정적 실행이면 스스로 무제한) | `FrameTimeBudget`(`fromDuration`, 마이크로초 정수 설정 · 전역 변수는 `fromMicroseconds`, 쓴 시간은 `start` · `stop` 사이), 개수 상한은 `FrameCountLimit::fromCount` | Engine/Base/FrameTimeBudget.h | `fromDuration( Duration::fromMicroseconds( static_cast<int64>( x ) ) )` 사본, 쓰는 곳마다 결정적 실행 깃발을 읽어 예산 끄기 |
+| 열쇠마다 벽시계 기한 하나(거래 시한 · 재접속 유예 · 티켓 시한 · 접속 상태 연장 · 실패한 읽기 재시도)를 들고 틱마다 기한이 된 것만 처리 | `DeadlineQueue<TKey>`(`set( 열쇠, now, 대기 )` · `setDeadline( 열쇠, 기한 )` · `erase` · `takeDue( now, 받을 목록, 묶음 상한 )`, 기한이 같으면 적은 차례). 결과가 다른 기한 둘은 큐 둘로 나눈다(`MatchQueueLogic` 의 Timeout · Cancelled). 벽시계가 되돌아가면 `set` 으로 적은 줄은 저마다의 대기를 그 시각부터 다시 센다. 기한을 저장소가 판정하는 줄(거래의 마지막 변경 시각 + 시한)은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 | Core/Container/DeadlineQueue.h | `unordered_map<열쇠, UnixMilliseconds>` 를 틱마다 훑기, 그 맵 옆에 손으로 든 가장 이른 기한 칸(`_nextDeadline`) · 쓴 순서 `deque` 와 옛 줄 판정, 쓰는 곳마다 `now < _now` 로 되돌아간 시계 보기, 기한이 저장소에 있는 줄을 `set` 으로 적기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 
 ## 글
