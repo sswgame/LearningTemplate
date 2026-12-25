@@ -84,7 +84,7 @@
 - w-arm64 32a0ac3f4ac: 검토 중. main 과 `Scripts/packaging/` 세 파일이 충돌한다(import 는 합집합, 상수는 둘 다). ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
 - 폴링 거절 보강(`w-hookpoll`, 머리 0f615e37732): 병합 대기. `sleep N` 만 따로 부르고 다음 호출에서 읽는 꼴, `bash -c` 안의 명령은 못 잡는다.
 - `imported` · 해시 이름 제거(`w-flatimport`, 머리 e4e3fdc7aa6): 검토 중. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
-- 낚시 판정 합치기(`w-fishing`, 머리 894ec8240cf): 검토 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
+- 낚시 판정 합치기(`w-fishing`, 머리 60491d87e15): 검토 승인, 병합 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
 - 남의 cpp 에 든 멤버 옮기기(`w-onecpp`, 머리 6770184e6ec): 병합 대기. NEXT 의 나머지 대상은 12-25 커밋으로 이미 cpp 하나였고, 병합 뒤 그 줄을 지운다.
 - 액션 플랫포머 대시 · 세로 입력 · 한 방향 발판(`w-dashinput`, 머리 48c48cce4e4): 검토 중. 시나리오 거리 문턱은 계산값이라 통합에서 돌려 본다.
 
