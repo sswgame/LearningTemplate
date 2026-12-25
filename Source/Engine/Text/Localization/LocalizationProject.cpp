@@ -47,10 +47,11 @@ namespace sw
             }
 
             /** @brief 목록 원소(`<item>`) 하나를 @p inoutList 에 더합니다. */
-            [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& )
+            [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& context )
             {
-                inoutList.push_back( string{ item.getText() } );
-                return true;
+                auto [def, bValid] = XMLFields::readProperties<LocalizationItemDef>( item, context );
+                inoutList.push_back( std::move( def._text ) );
+                return bValid;
             }
 
             /** @brief 목록 요소(`<origins><item>…</item></origins>`)를 읽습니다. `<item>` 이 아닌 원소는 `Xml.UnknownElement` 이고 false 입니다. */

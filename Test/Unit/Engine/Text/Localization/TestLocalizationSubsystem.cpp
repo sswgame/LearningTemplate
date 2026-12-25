@@ -212,6 +212,30 @@ SW_TEST_CASE( LocalizationManagerTest, UnknownPropertiesInTablesAreLoadErrors )
 }
 
 /**
+ * @brief [LocalizationManagerTest] 원문 표의 줄은 쓰고 다시 읽어도 그대로다 — 속성과 출처 목록(`<origins><item>`)을 함께 본다
+ */
+SW_TEST_CASE( LocalizationManagerTest, SourceTableRoundTripsItsOrigins )
+{
+    sw::SourceStringTable written;
+    written.setCulture( "en" );
+    sw::SourceTextEntry& entry = written.getOrCreateEntry( "ui.title" );
+    entry._source              = "Mystery <Island>";
+    entry._comment             = "제목";
+    entry._maxLength           = 20;
+    entry._listOrigin          = { "Source/Game/Title.cpp", "game/ui/title.ui.xml" };
+
+    sw::SourceStringTable    read;
+    const sw::expected<void> loaded = read.loadFromDetachedText( written.saveToString(), "test" );
+    SW_REQUIRE_TRUE( loaded );
+    const sw::SourceTextEntry* pRead = read.findEntry( "ui.title" );
+    SW_REQUIRE_NOT_NULL( pRead );
+    SW_EXPECT_EQUAL( entry._source, pRead->_source );
+    SW_EXPECT_EQUAL( entry._comment, pRead->_comment );
+    SW_EXPECT_EQUAL( 20u, pRead->_maxLength );
+    SW_EXPECT_TRUE( entry._listOrigin == pRead->_listOrigin );
+}
+
+/**
  * @brief [LocalizationManagerTest] 표를 고쳐 쓰고 다시 읽으면(핫 리로드) 새 글이 나오고 글 판이 오른다 — 깨진 파일은 예전 글을 지킨다
  */
 SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOldOnError )

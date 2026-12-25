@@ -183,6 +183,23 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( second ) );
 }
 
+/** @brief [ScenePreloadTest] 쿠킹이 쓴 목록은 차례까지 그대로 읽히고, `paths` 가 빠진 파일은 빈 목록으로 읽히지 않고 거절된다 */
+SW_TEST_CASE( ScenePreloadTest, ListRoundTripsAndRefusesAMissingKey )
+{
+    const test::ScopedScratchDomain domain;
+    const vector<string>            listWritten{ "game/a/models/rock.mesh", "game/a/soil.prefab.xml" };
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "round.preload.json" ), listWritten ) );
+    vector<string> listRead{ "stale" };
+    SW_REQUIRE_TRUE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "round.preload.json" ), listRead ) );
+    SW_EXPECT_TRUE( listRead == listWritten );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "broken.preload.json" ), R"({ "version": 1 })" ).has_value() );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "ScenePreloadList.ScenePreloadListCould" );
+    SW_EXPECT_FALSE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "broken.preload.json" ), listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+}
+
 /**
  * @brief [ScenePreloadTest] 씬의 미리 읽기 모음은 컴포넌트의 에셋 참조 칸(프리팹)을 담는다 — 쿠킹 목록이 없는 실행은 비동기 로드 워커가 이 모음으로 미리 읽기를 세운다.
  *        없으면 프리팹이 등록 훅에서 하나씩 동기로 읽혔다(farmsoil 9.9 ms)

@@ -84,6 +84,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( config::kDirBuild ).join( config::kDirCacheName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ "{}" } ).has_value() );
 
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( params.load( root ) );
+    // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "listOwner": [ { "owner": "Engine", "listField": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );

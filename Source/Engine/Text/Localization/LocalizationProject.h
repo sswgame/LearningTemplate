@@ -117,6 +117,16 @@ namespace sw
         string _culture;
     };
 
+    /** @brief 목록 원소 `<item>글</item>` 하나입니다(출처 · 문화권 · 표 이름 · 코드 뿌리 · 규칙 원소). */
+    REFLECT()
+    struct LocalizationItemDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ElementText )
+        string _text;
+    };
+
     /** @brief 원본 표의 `<entry key source context comment maxLength>` 입니다. */
     REFLECT()
     struct SourceTextEntryDef

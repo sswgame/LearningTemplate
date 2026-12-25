@@ -161,6 +161,33 @@ namespace sw
         void validate( ValidationContext& context ) const;
     };
 
+    /** @brief 생성 표(`AssetReferenceFields::kGeneratedFile`)의 줄 하나입니다 — 한 모듈의 경로 칸 이름들. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AssetReferenceFieldOwner
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _owner; ///< 칸을 선언한 모듈
+        PROPERTY( Required )
+        vector<string> _listField;
+        /** @brief 쓰는 자리 칸(`PROPERTY( WriteTarget )`)입니다. 경로 칸이라 `_listField` 에도 든다. 없는 주인은 적지 않는다(생성기 `make_row`). */
+        PROPERTY()
+        vector<string> _listWriteTargetField;
+    };
+
+    /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/asset_reference_field_list.py` 다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AssetReferenceFieldTable
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExternalKey = "_generated" )
+        string _generated; ///< 이 파일을 낸 생성기
+        PROPERTY( Required )
+        vector<AssetReferenceFieldOwner> _listOwner;
+    };
+
     /**
      * @class AssetReferenceFields
      * @brief 칸 목록 하나를 읽어 든 값 타입입니다. 상태는 읽은 목록뿐이라 여러 스레드가 함께 읽어도 된다.
