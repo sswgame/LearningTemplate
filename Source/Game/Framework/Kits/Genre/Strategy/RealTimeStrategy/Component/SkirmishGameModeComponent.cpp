@@ -43,6 +43,21 @@ namespace sw
                 } );
                 return count;
             }
+
+            /** @brief @p predicate 에 맞는 살아 있는 유닛의 가장 큰 X 입니다. 판이 닫혔거나 맞는 유닛이 없으면 값이 없다. */
+            template <typename TPredicate>
+            static optional<float32> findLargestX( const SkirmishMatch& match, const TPredicate& predicate )
+            {
+                if ( match.isOpen() == false )
+                    return nullopt;
+                optional<float32> largest{};
+                match.getWorld().forEachUnit( [&]( const RTSUnit& unit )
+                {
+                    if ( predicate( unit ) )
+                        largest = MathUtil::max( largest.value_or( unit._position._x ), unit._position._x );
+                } );
+                return largest;
+            }
         };
     } // namespace
 
@@ -250,6 +265,32 @@ namespace sw
         return health;
     }
 
+    optional<float32> SkirmishGameModeComponent::findOwnUnitX( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::findLargestX( _match, [&defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return unit._owner == player && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<float32> SkirmishGameModeComponent::findEnemyUnitX( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::findLargestX( _match, [this, &defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findMovingCount() const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            const RTSOrder* const pOrder = unit.findOrder();
+            const bool            bMoves = pOrder != nullptr && ( pOrder->_type == RTSOrderKind::Move || pOrder->_type == RTSOrderKind::AttackMove );
+            return unit._owner == player && bMoves;
+        } );
+    }
+
     optional<int64> SkirmishGameModeComponent::findBalance( const hashed_string& resource ) const
     {
         if ( _match.isOpen() == false )
@@ -269,6 +310,13 @@ namespace sw
         if ( _match.isOpen() == false )
             return nullopt;
         return _match.computeChecksum();
+    }
+
+    optional<uint64> SkirmishGameModeComponent::findStepCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.getStepIndex();
     }
 
     int32 SkirmishGameModeComponent::countAIPlayers() const
