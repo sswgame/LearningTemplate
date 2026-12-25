@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -193,12 +192,12 @@ namespace sw
         PROPERTY( Transient )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내 예측 자리
         PROPERTY( Transient )
-        KeyedRingBuffer<uint32> _sentInputTicks{}; ///< 클라이언트: 보낸 입력의 차례마다 그 입력을 쓰기 앞의 예측 틱
+        NetInputTickLog _sentInputTicks{}; ///< 클라이언트: 보낸 입력의 차례를 쓰기 앞의 예측 틱
         PROPERTY( Transient )
         float2 _predictedMove;
         PROPERTY( Transient )
         uint32 _predictedFromTick; ///< 클라이언트: `_predictedMove` 를 쓰기 앞의 예측 틱
         PROPERTY( Transient )
-        uint8 _bInputServed; ///< 클라이언트: 서버가 내 입력을 받아 내 자리를 몬다
+        uint8 _bInputServed; ///< 클라이언트: 서버가 내 입력으로 내 자리를 몰고, 그 입력의 예측 틱을 안다. 아니면 견줄 것이 없어 표본을 따른다
     };
 } // namespace sw

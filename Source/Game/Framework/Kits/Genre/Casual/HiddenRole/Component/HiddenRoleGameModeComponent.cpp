@@ -21,7 +21,6 @@ namespace sw
         struct HiddenRoleGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "HRGM" };
-            static constexpr int32           kSentInputCapacity = 128; ///< 기억하는 보낸 입력 수(60 fps 에서 2 초). `ClientPrediction` 의 기록과 같은 길이다
         };
     } // namespace
 
@@ -49,7 +48,7 @@ namespace sw
         _hostTrack.clear();
         _listInputAck.clear();
         _selfPose.reset();
-        _sentInputTicks.initialize( HiddenRoleGameModeComponentInternal::kSentInputCapacity );
+        _sentInputTicks.reset();
         _predictedMove     = float2{};
         _predictedFromTick = 0;
         _bInputServed      = SW_FALSE;
@@ -176,7 +175,7 @@ namespace sw
     void HiddenRoleGameModeComponent::recordSentInput( uint32 sequence )
     {
         if ( sequence != 0 ) // 0 은 자리를 몰라 보내지 않았다
-            _sentInputTicks.claim( sequence ) = _predictedFromTick;
+            _sentInputTicks.record( sequence, _predictedFromTick );
     }
 
     void HiddenRoleGameModeComponent::predictLocalPlayer( GameSeconds frameTime )
@@ -207,15 +206,17 @@ namespace sw
                 if ( position._x < HiddenRoleRound::kUnseenCoordinate )
                     _hostTrack.observe( index, float3{ position._x, 0.0f, position._y }, 0.0f, _rules._moveSpeed );
             }
-            const int32         seat      = getLocalSeat();
-            const uint32* const pFromTick = _sentInputTicks.find( inputSequence );
-            const bool          bWalking  = listPlayer.empty() == false && _round.getPhase() == HiddenRolePhase::Playing;
-            _bInputServed                 = inputSequence != 0 ? SW_TRUE : SW_FALSE;
-            const auto walk               = [this, seat]( const float2& position, const float2& move, float32 seconds )
+            const int32            seat     = getLocalSeat();
+            const optional<uint32> fromTick = _sentInputTicks.findTick( inputSequence );
+            const bool             bWalking = listPlayer.empty() == false && _round.getPhase() == HiddenRolePhase::Playing;
+            _bInputServed                   = fromTick.has_value() ? SW_TRUE : SW_FALSE;
+            const auto walk                 = [this, seat]( const float2& position, const float2& move, float32 seconds )
             { return _round.computeMove( _rules, seat, position, move, seconds ); };
-            if ( bWalking && pFromTick != nullptr )
-                (void)_selfPose.reconcile( *pFromTick + servedTicks, listPlayer[static_cast<size_t>( seat )]._position, walk );
+            if ( bWalking && fromTick.has_value() )
+                (void)_selfPose.reconcile( *fromTick + servedTicks, listPlayer[static_cast<size_t>( seat )]._position, walk );
         }
+        if ( _round.getPhase() == HiddenRolePhase::Finished )
+            _selfPose.clearPrediction(); // 끝난 판은 예측을 더 돌리지 않는다 — 켜 둔 채 굳으면 결과 화면 동안 서버의 자리와 어긋난다
         playChanges( before );
     }
 

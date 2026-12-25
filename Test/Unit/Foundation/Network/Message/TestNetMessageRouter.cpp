@@ -1136,6 +1136,38 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
     SW_EXPECT_EQUAL( uint64{ 91 }, serverHandler._listNumber[0] );
 }
 
+/**
+ * @brief [NetMessageRouterTest] 월드를 나간 연결이 지금 세대로 보낸 월드 범위 메시지는 서버 처리기에 닿지 않고, 다시 들어오면 닿는다
+ *        결함: 세대 바이트만 봐서, 나간 뒤 보낸 조작이 `onPeerLeftWorld` 로 지워지지 않는 상태를 남겼다(항해의 선원 자리)
+ */
+SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
+{
+    HoldTestRig            rig;
+    WorldTestHandler       serverHandler;
+    WorldTestHandler       clientHandler;
+    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
+    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &clientHandler );
+    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listEntered.size() );
+
+    NetMessageWriter writer;
+    writer.begin( NetMessageRange::kRouterPresenceKind ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
+    SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 50 ) );
+    rig.pollAll();
+    SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._listLeft.size() );
+    SW_EXPECT_TRUE( serverHandler._listNumber.empty() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOtherWorldCount( rig._serverRouter ).get() );
+
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 51 ) );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listNumber.size() );
+    SW_EXPECT_EQUAL( uint64{ 51 }, serverHandler._listNumber[0] );
+}
+
 /** @brief [NetMessageRouterTest] 늦게 단 서버 처리기도 이미 들어와 있는 연결을 한 번 알고, 같은 씬을 다시 세우거나(클라이언트) 다시 열면(서버) 다시 들어온 것이다 */
 SW_TEST_CASE( NetMessageRouterTest, EnteredPeersReachLateHandlersAndReenterSameScene )
 {

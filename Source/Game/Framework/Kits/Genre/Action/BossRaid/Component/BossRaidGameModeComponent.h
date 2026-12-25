@@ -84,6 +84,8 @@ namespace sw
         // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
         /** @brief 호스트: 지금 판을 @p outSnapshot 의 상태 바이트로 씁니다. 판이 열리지 않았거나 바이트가 상한을 넘으면 false 입니다. */
         [[nodiscard]] bool tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot );
+        /** @brief 호스트: 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`)입니다. 0 은 원격 입력을 받지 않은 자리입니다. */
+        vector<uint32> makeInputAcks() const;
         /**
          * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
          * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.

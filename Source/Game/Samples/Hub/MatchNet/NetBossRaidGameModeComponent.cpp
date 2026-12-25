@@ -53,15 +53,12 @@ namespace sw
     private:
         /** @brief 클라이언트: 새로 온 판을 덮고, 조작을 올리고, 내 공격대원을 그 조작으로 바로 움직여 보입니다. */
         void followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime );
-        /** @brief 클라이언트: 모인 조작이 바뀌었으면 올립니다. 앞 것과 `kInputInterval` 을 띄우고, 바뀌지 않아도 `kInputRefresh` 마다 한 번 올립니다. */
+        /** @brief 클라이언트: 모인 조작을 때(`HubInputPacer`)에 맞춰 올립니다. */
         void sendChangedInput();
         /** @brief 호스트: 떠난 사람의 공격대원을 동료 판단에 돌려주고 받은 조작을 겁니다. */
         void applyRemoteInputs();
 
     private:
-        static constexpr Duration kInputInterval = Duration::fromMilliseconds( 50 );
-        static constexpr Duration kInputRefresh  = Duration::fromSeconds( 1 ); ///< 호스트가 판을 다시 열어 맡은 자리를 잊어도 이 안에 다시 안다
-
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two raid states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Transient )
@@ -71,15 +68,13 @@ namespace sw
         PROPERTY( Transient )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( Transient )
-        float32 _sinceSentInput; ///< 클라이언트: 마지막으로 조작을 올린 뒤 지난 시간
+        HubInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
         PROPERTY( Transient )
         uint32 _sendTick; ///< 서버: 보낸 판의 차례. 세션과 함께 `startGame` 이 다시 센다
         PROPERTY( Transient )
         uint32 _seenTick; ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
         PROPERTY( Transient, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
         int32 _remoteInputCount{ 0 };
-        PROPERTY( Transient )
-        uint8 _bInputSent; ///< 클라이언트: 조작을 한 번이라도 올렸다(첫 조작은 바뀌지 않아도 올려 사람인지 자동인지 알린다)
     };
 
     NetBossRaidGameModeComponent::NetBossRaidGameModeComponent( GameObject& owner )
@@ -87,10 +82,9 @@ namespace sw
         , _session{}
         , _listRemoteInput{}
         , _sentInput{}
-        , _sinceSentInput{ 0.0f }
+        , _inputPacer{}
         , _sendTick{ 0 }
         , _seenTick{ 0 }
-        , _bInputSent{ SW_FALSE }
     {
     }
 
@@ -105,11 +99,10 @@ namespace sw
     bool NetBossRaidGameModeComponent::startGame()
     {
         _sentInput        = BossRaidMemberInput{};
-        _sinceSentInput   = 0.0f;
         _sendTick         = 0;
         _seenTick         = 0;
         _remoteInputCount = 0;
-        _bInputSent       = SW_FALSE;
+        _inputPacer.reset();
         return BossRaidGameModeComponent::startGame() && _session.open();
     }
 
@@ -129,7 +122,7 @@ namespace sw
         BossRaidSnapshot snapshot;
         snapshot._tick = ++_sendTick;
         if ( tryMakeHostSnapshot( snapshot ) )
-            _session.sendRaid( std::move( snapshot ), BossRaidEncounter::kPartySize, isMatchEnded() );
+            _session.sendRaid( std::move( snapshot ), makeInputAcks(), isMatchEnded() );
     }
 
     void NetBossRaidGameModeComponent::applyRemoteInputs()
@@ -156,7 +149,7 @@ namespace sw
             (void)applyHostSnapshot( snapshot, _netSendInterval );
         }
         followServerClock();
-        _sinceSentInput += frameTime.count();
+        _inputPacer.advance( frameTime );
         sendChangedInput();
         predictLocalMember( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
     }
@@ -164,19 +157,14 @@ namespace sw
     void NetBossRaidGameModeComponent::sendChangedInput()
     {
         // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
-        if ( _bInputSent == SW_TRUE && _sinceSentInput < kInputInterval.toSecondsFloat32() )
-            return;
-        const BossRaidMemberInput input  = makeMemberInput();
-        const bool                bStale = _bInputSent == SW_FALSE || _sinceSentInput >= kInputRefresh.toSecondsFloat32();
-        const bool                bNew   = input.hasPress() || input.isSameAs( _sentInput ) == false;
-        if ( bStale == false && bNew == false )
+        const BossRaidMemberInput input = makeMemberInput();
+        if ( _inputPacer.isDue( input.hasPress() || input.isSameAs( _sentInput ) == false ) == false )
             return;
         if ( _session.sendRaidInput( input ) == false )
             return; // 신뢰 창이 찼다 — 누름을 든 채 다음 걸음에 다시 올린다
         clearMemberPresses();
-        _sentInput      = input;
-        _sinceSentInput = 0.0f;
-        _bInputSent     = SW_TRUE;
+        _sentInput = input;
+        _inputPacer.markSent();
     }
 
     optional<int32> NetBossRaidGameModeComponent::findNetSnapshotTick() const

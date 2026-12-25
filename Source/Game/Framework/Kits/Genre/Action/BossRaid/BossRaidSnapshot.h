@@ -30,8 +30,8 @@ namespace sw
         uint32 _serverTick{ 0 }; ///< 보낸 때의 월드 서버 틱(`SceneNetContextSubsystem::getServerTick`). 받은 쪽이 이 시각으로 공격대 · 보스 자리를 잇는다
         PROPERTY( Min = 0, Max = 4 )
         int32 _localMember{ kNoMember }; ///< 받는 연결이 맡은 공격대원 번호. 0 은 호스트라 원격은 1 부터 받는다
-        PROPERTY( MaxCount = kNoMember )
-        vector<uint32> _listInputAck{}; ///< 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`, 0 은 원격 입력을 받지 않은 자리)
+        PROPERTY()
+        uint32 _inputAck{ 0 }; ///< `_localMember` 의 자리가 치른 예측 틱(`NetInputAck::computeTick`). 0 은 아직 그 연결의 입력을 받지 않았다
         PROPERTY( MaxCount = kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _stateBytes{};
     };

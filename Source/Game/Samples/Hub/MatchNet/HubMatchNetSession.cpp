@@ -3,7 +3,6 @@
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Net/Network/NetSessionSubsystem.h"
@@ -152,8 +151,9 @@ namespace sw
         outListInput.swap( _listSeaInput );
     }
 
-    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, int32 memberCount, bool bFinal )
+    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& listInputAck, bool bFinal )
     {
+        const int32   memberCount = static_cast<int32>( listInputAck.size() );
         vector<int32> listConnection;
         collectInWorld( listConnection );
         for ( const int32 connectionID : listConnection )
@@ -169,6 +169,7 @@ namespace sw
                 SW_LOG_INFO_ID( "HubMatchNet.RaidSeated", "[HubMatchNet] connection %# takes raid member %#", connectionID, member );
             }
             snapshot._localMember = pSeat != nullptr ? pSeat->_member : BossRaidSnapshot::kNoMember;
+            snapshot._inputAck    = pSeat != nullptr && pSeat->_member < memberCount ? listInputAck[static_cast<size_t>( pSeat->_member )] : 0u;
             if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Raid>( snapshot ) )
                 (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
         }

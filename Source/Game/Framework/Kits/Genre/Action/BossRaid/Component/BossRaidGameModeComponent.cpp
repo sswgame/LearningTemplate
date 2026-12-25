@@ -484,13 +484,18 @@ namespace sw
             return false;
         }
         outSnapshot._stateBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
-        outSnapshot._listInputAck.clear();
-        for ( const NetInputAck& ack : _arrInputAck )
-        {
-            outSnapshot._listInputAck.push_back( ack.computeTick() );
-        }
         outSnapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         return true;
+    }
+
+    vector<uint32> BossRaidGameModeComponent::makeInputAcks() const
+    {
+        vector<uint32> listAck;
+        for ( const NetInputAck& ack : _arrInputAck )
+        {
+            listAck.push_back( ack.computeTick() );
+        }
+        return listAck;
     }
 
     bool BossRaidGameModeComponent::applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval )
@@ -534,7 +539,7 @@ namespace sw
             const float2& facing = _encounter.getBossFacing();
             _hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3{ boss._x, 0.0f, boss._y }, OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } ), BossRaidEncounter::kBossSpeed );
             const size_t local    = static_cast<size_t>( _localMember );
-            const uint32 inputAck = bSeated && local < snapshot._listInputAck.size() ? snapshot._listInputAck[local] : 0u;
+            const uint32 inputAck = bSeated ? snapshot._inputAck : 0u;
             _bInputServed         = inputAck != 0 ? SW_TRUE : SW_FALSE;
             const auto walk       = [this]( const float2& position, const float2& move, float32 seconds )
             { return _encounter.computeMove( _localMember, position, move, seconds ); };
@@ -556,10 +561,12 @@ namespace sw
 
     void BossRaidGameModeComponent::predictLocalMember( GameSeconds frameTime, const BossRaidMemberInput& sent )
     {
+        if ( isMatchEnded() )
+            _selfPose.clearPrediction(); // 이 프레임이 마지막이다 — 녹이다 만 보정이 결과 화면에 굳지 않는다
         // 호스트가 내 입력을 받기 전과 자동 플레이 중에는 동료 판단이 그 자리를 몬다
         const bool   bOpen    = isEncounterOpen();
         const bool   bDriving = _bInputServed == SW_TRUE && sent._bAutoPlay == SW_FALSE && _bSpectator == SW_FALSE;
-        const bool   bPredict = bOpen && bDriving && _encounter.canMove( _localMember );
+        const bool   bPredict = bOpen && bDriving && isMatchEnded() == false && _encounter.canMove( _localMember );
         const float2 served   = bOpen ? _encounter.getMembers()[static_cast<size_t>( _localMember )]._position : float2{ 0.0f, 0.0f };
         const float2 tracked  = bOpen ? computeTrackedMemberPosition( _localMember ) : served;
         const auto   walk     = [this]( const float2& position, const float2& move, float32 seconds )

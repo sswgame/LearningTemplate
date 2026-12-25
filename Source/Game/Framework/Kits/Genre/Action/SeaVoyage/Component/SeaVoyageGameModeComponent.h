@@ -12,6 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaCrewRoster.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -25,8 +26,6 @@ namespace sw
 {
     class Duration;
     class GameObjectManager;
-    struct SeaCrewInput;
-    struct SeaVoyageSnapshot;
 
     /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
     struct SeaShipFrame
@@ -38,15 +37,6 @@ namespace sw
 
         /** @brief 갑판 로컬 (@p deck.x 우현, @p height 위, @p deck.y 선수)의 월드 자리입니다. */
         float3 toWorld( const float2& deck, float32 height ) const { return _origin + _right * deck._x + _up * height + _forward * deck._y; }
-    };
-
-    /** @brief 호스트가 보는 원격 선원 하나입니다. 갑판의 사람과 키는 하나라, 축을 잡은 선원 가운데 먼저 온 사람의 것을 쓴다. */
-    struct SeaCrewSeat
-    {
-        int32       _crewID{ 0 }; ///< 부른 쪽이 정한 번호(허브는 연결 번호)
-        float2      _walk{};      ///< 다음 조작까지 유지. 아래 조타도 같다
-        float2      _helm{};
-        NetInputAck _ack{};
     };
 
     /**
@@ -158,10 +148,6 @@ namespace sw
         void predictPlayer( GameSeconds frameTime, const SeaCrewInput& sent );
 
     private:
-        /** @brief 걷기를 잡은 첫 원격 선원입니다. 없으면 nullptr 입니다. */
-        const SeaCrewSeat* findWalkingCrew() const;
-        /** @brief 조타를 잡은 첫 원격 선원의 조타입니다. 없으면 0 입니다. */
-        float2 computeCrewHelm() const;
         /** @brief 받은 표본 사이를 이은 플레이어입니다(예측 앞). */
         SeaFighter makeTrackedPlayer() const;
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
@@ -201,7 +187,7 @@ namespace sw
         PROPERTY( Transient )
         SeaVoyageCommand _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
         PROPERTY( Transient )
-        vector<SeaCrewSeat> _listCrewSeat{}; ///< 호스트: 조작을 보낸 원격 선원(온 차례)
+        SeaCrewRoster _crewRoster{}; ///< 호스트: 조작을 보낸 원격 선원
         PROPERTY( Transient )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
         PROPERTY( Transient )

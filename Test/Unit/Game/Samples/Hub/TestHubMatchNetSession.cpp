@@ -21,7 +21,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr int32 kMemberCount = 4; ///< 공격대원 수. 0 번은 호스트다
+    constexpr size_t kMemberCount = 4; ///< 공격대원 수. 0 번은 호스트다
 
     /** @brief 연결 @p connectionID 가 스킬 칸 @p skill 을 누른 조작을 보낸 것처럼 넣습니다. */
     void receiveSkill( HubMatchNetSession& link, int32 connectionID, uint8 skill )
@@ -57,14 +57,14 @@ SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
     link.takeRaidInputs( listInput );
     SW_EXPECT_TRUE( listInput.empty() );
 
-    link.sendRaid( BossRaidSnapshot{}, kMemberCount, false );
+    link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
     SW_EXPECT_FALSE( link.isRaidMemberSeated( 0 ) ); // 호스트 몫
     SW_EXPECT_TRUE( link.isRaidMemberSeated( 1 ) && link.isRaidMemberSeated( 2 ) );
     SW_EXPECT_FALSE( link.isRaidMemberSeated( 3 ) );
 
     session.getPeers().setInWorld( 2, true );
     session.getPeers().setInWorld( 3, true );
-    link.sendRaid( BossRaidSnapshot{}, kMemberCount, false );
+    link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
     SW_EXPECT_TRUE( link.isRaidMemberSeated( 3 ) );
     receiveSkill( link, 1, 5 );
     receiveSkill( link, 3, 6 ); // 자리가 다 찼다 — 구경만 한다
@@ -98,7 +98,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     SW_REQUIRE_TRUE( link.open() );
     session.getPeers().setInWorld( 0, true );
     session.getPeers().setInWorld( 1, true );
-    link.sendRaid( BossRaidSnapshot{}, kMemberCount, false );
+    link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
 
     receiveSkill( link, 0, 1 );
     receiveSkill( link, 1, 2 );
@@ -111,7 +111,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     SW_EXPECT_TRUE( listInput[0]._member == 2 && listInput[0]._input._skill == 2 );
 
     session.getPeers().setInWorld( 2, true );
-    link.sendRaid( BossRaidSnapshot{}, kMemberCount, false );
+    link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
     receiveSkill( link, 2, 3 );
     receiveSkill( link, 1, 4 );
     link.takeRaidInputs( listInput );
@@ -148,6 +148,26 @@ SW_TEST_CASE( HubMatchNetSessionTest, SeaInputKeepsItsConnection )
     SW_REQUIRE_EQUAL( 2u, listInput.size() );
     SW_EXPECT_TRUE( listInput[0]._connection == 1 && listInput[0]._bLeft == SW_FALSE && listInput[0]._input._walkX == 1.0f );
     SW_EXPECT_TRUE( listInput[1]._connection == 0 && listInput[1]._bLeft == SW_TRUE );
+}
+
+/** @brief [HubMatchNetSessionTest] 첫 조작은 바로 올리고, 바뀐 조작은 50 ms 를 띄우고, 바뀌지 않은 조작도 1 초마다 다시 올린다. 넣지 못한 조작은 다음 걸음에 다시 올린다 */
+SW_TEST_CASE( HubMatchNetSessionTest, InputIsPacedAndRefreshed )
+{
+    HubInputPacer pacer;
+    SW_EXPECT_TRUE( pacer.isDue( false ) );
+    pacer.markSent();
+    SW_EXPECT_FALSE( pacer.isDue( true ) );
+    pacer.advance( GameSeconds{ 0.06f } );
+    SW_EXPECT_TRUE( pacer.isDue( true ) );
+    SW_EXPECT_FALSE( pacer.isDue( false ) );
+    pacer.advance( GameSeconds{ 0.95f } );
+    SW_EXPECT_TRUE( pacer.isDue( false ) );
+    pacer.advance( GameSeconds{ 0.01f } );
+    SW_EXPECT_TRUE( pacer.isDue( false ) ); // 신뢰 창이 차 넣지 못했다
+    pacer.markSent();
+    SW_EXPECT_FALSE( pacer.isDue( false ) );
+    pacer.reset();
+    SW_EXPECT_TRUE( pacer.isDue( false ) );
 }
 
 SW_TEST_FILE_END()

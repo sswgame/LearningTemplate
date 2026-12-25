@@ -9,6 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -59,6 +61,57 @@ namespace sw
     };
 
     /**
+     * @class NetInputTickLog
+     * @brief 클라이언트: 예측 틱 대신 차례로 보내는 입력이, 어느 예측 틱 뒤부터 쓰였는지의 기록입니다.
+     * @details 틱마다 그 틱에 처음 보낸 차례 하나만 적는다. 한 틱에 몇 번을 보내든(높은 화면 프레임) 칸 수가 곧 시간이라 `ClientPrediction` 의 기록과 같은 길이를 덮는다.
+     */
+    class NetInputTickLog
+    {
+    public:
+        static constexpr uint32 kCapacity = 128; ///< `ClientPrediction` 의 기록 수(60 Hz 에서 약 2 초)
+
+        NetInputTickLog()
+            : _listEntry{}
+            , _latestSequence{ 0 }
+        {
+        }
+
+        void reset() { *this = NetInputTickLog{}; }
+        /** @brief 차례 @p sequence 의 입력을 예측 틱 @p tick 뒤부터 씁니다. 차례는 늘어나기만 하고, 되돌아가면 새 세션으로 보고 앞의 기록을 잊습니다. */
+        void record( uint32 sequence, uint32 tick )
+        {
+            if ( sequence <= _latestSequence )
+                _listEntry.clear();
+            _latestSequence = sequence;
+            if ( _listEntry.empty() || _listEntry.back()._tick != tick )
+                _listEntry.push( Entry{ sequence, tick } );
+        }
+        /** @brief 차례 @p sequence 를 쓰기 앞의 예측 틱입니다. 보낸 적이 없거나 기록보다 오래됐으면 값이 없습니다. */
+        optional<uint32> findTick( uint32 sequence ) const
+        {
+            if ( sequence > _latestSequence )
+                return nullopt;
+            for ( uint32 index = _listEntry.size(); index > 0; --index )
+            {
+                const Entry& entry = _listEntry[index - 1];
+                if ( entry._firstSequence <= sequence )
+                    return optional<uint32>{ entry._tick };
+            }
+            return nullopt;
+        }
+
+    private:
+        struct Entry
+        {
+            uint32 _firstSequence{ 0 }; ///< 이 틱에 처음 보낸 차례
+            uint32 _tick{ 0 };
+        };
+
+        RingBuffer<Entry, kCapacity> _listEntry;
+        uint32                       _latestSequence;
+    };
+
+    /**
      * @class NetSelfPose
      * @brief 클라이언트: 내 몸의 예측 자리입니다. 이동 규칙은 호스트와 같은 함수를 @p simulate(`float2( const float2& position, const float2& move, float32 seconds )`)로 받습니다.
      * @code
@@ -72,7 +125,8 @@ namespace sw
     class NetSelfPose
     {
     public:
-        static constexpr float32 kTolerance = 0.25f; ///< 이 안의 차이는 맞은 예측으로 본다(m). 틱 반올림과 입력이 호스트의 프레임에 걸리는 차이를 덮는다(`SeatPawnReplica` 와 같은 값)
+        static constexpr float32 kTolerance = 0.25f;       ///< 이 안의 차이는 맞은 예측으로 본다(m). 틱 반올림과 입력이 호스트의 프레임에 걸리는 차이를 덮는다(`SeatPawnReplica` 와 같은 값)
+        static constexpr uint32  kMaxAck    = 0x7fffffffu; ///< 받아들이는 가장 큰 확인 틱(60 Hz 로 약 1 년). 여기서 uint32 끝까지도 1 년이라 틱이 감기지 않는다
 
         NetSelfPose()
             : _position{ 0.0f, 0.0f }
@@ -98,13 +152,15 @@ namespace sw
         bool   isPredicted() const { return _bPredicted == SW_TRUE; }
         uint32 getCorrectionCount() const { return _prediction.getCorrectionCount(); }
 
-        /** @brief 호스트가 예측 틱 @p inputAck 까지 치른 내 자리 @p served 를 받았습니다. 어긋났으면 거기서 남은 입력을 다시 돌리고 차이를 화면에서 녹입니다. 맞았으면 `Matched` 입니다. */
+        /** @brief 호스트가 예측 틱 @p inputAck 까지 치른 내 자리 @p served 를 받았습니다. 어긋났으면 거기서 남은 입력을 다시 돌리고 차이를 화면에서 녹입니다. 맞았으면 `Matched` 입니다. `kMaxAck` 을 넘는 확인은 버립니다. */
         template <typename TSimulate>
         PredictionReconcileResult reconcile( uint32 inputAck, const float2& served, TSimulate&& simulate )
         {
             const bool bBeforeStart = isPredicted() && inputAck <= _startTick; // 예측을 시작하기 전의 자리다
             if ( bBeforeStart )
                 return PredictionReconcileResult::Matched;
+            if ( inputAck > kMaxAck )
+                return PredictionReconcileResult::TickAhead; // 정상 호스트는 보내지 않는다. 따라가면 틱이 uint32 끝에서 감겨 기록이 끊긴다
             if ( inputAck > _tick )
             {
                 // 이쪽이 멈춘 동안의 시간을 버려 호스트보다 적게 셌다. 다시 맞추지 않으면 뒤의 확인도 늘 앞선다

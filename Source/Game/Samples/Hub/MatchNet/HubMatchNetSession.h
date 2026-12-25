@@ -10,12 +10,14 @@
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
@@ -80,6 +82,42 @@ namespace sw
     };
 
     /**
+     * @class HubInputPacer
+     * @brief 클라이언트가 호스트에 조작을 올릴 때를 정합니다(항해 선원 · 레이드 공격대원). 바뀐 조작은 `kInterval` 을 띄워 올리고, 바뀌지 않아도 `kRefresh` 마다 올립니다.
+     */
+    class HubInputPacer
+    {
+    public:
+        static constexpr Duration kInterval = Duration::fromMilliseconds( 50 );
+        static constexpr Duration kRefresh  = Duration::fromSeconds( 1 ); ///< 호스트가 판을 다시 열거나 조작을 버려도 이 안에 잡은 축과 맡은 자리를 다시 안다
+
+        HubInputPacer()
+            : _sinceSent{ 0.0f }
+            , _bSent{ SW_FALSE }
+        {
+        }
+
+        void reset() { *this = HubInputPacer{}; }
+        void advance( GameSeconds frameTime ) { _sinceSent += frameTime.count(); }
+        /** @brief 지금 올릴 차례이면 true 입니다. 첫 조작은 바뀌지 않아도 바로 올립니다(사람인지 자동 플레이인지 알린다). @p bChanged 는 마지막으로 올린 것과 다르거나 누름이 있다는 뜻입니다. */
+        bool isDue( bool bChanged ) const
+        {
+            const Duration wait = bChanged ? kInterval : kRefresh;
+            return _bSent == SW_FALSE || _sinceSent >= wait.toSecondsFloat32();
+        }
+        /** @brief 올렸습니다. 넣지 못했으면 부르지 않아 다음 걸음에 다시 올립니다. */
+        void markSent()
+        {
+            _sinceSent = 0.0f;
+            _bSent     = SW_TRUE;
+        }
+
+    private:
+        float32 _sinceSent;
+        uint8   _bSent;
+    };
+
+    /**
      * @class HubMatchNetSession
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
      */
@@ -130,10 +168,11 @@ namespace sw
         void takeSeaInputs( vector<HubSeaCrewInput>& outListInput );
 
         /**
-         * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터 @p memberCount 앞까지, 0 은 호스트)을 온 차례대로 맡기고 그 번호를 함께 싣습니다.
+         * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터, 0 은 호스트)을 온 차례대로 맡기고 그 번호와 확인 틱을 함께 싣습니다.
+         * @param listInputAck 공격대원마다의 확인 틱(`BossRaidGameModeComponent::makeInputAcks`)입니다. 길이가 공격대원 수입니다.
          * @details 자리가 다 찼으면 `BossRaidSnapshot::kNoMember` 를 실어 구경만 하게 한다. 떠난 연결의 자리는 `onPeerLeftWorld` 가 비운다.
          */
-        void sendRaid( BossRaidSnapshot snapshot, int32 memberCount, bool bFinal );
+        void sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& listInputAck, bool bFinal );
         /** @brief 서버: 공격대원 @p member 를 원격 연결이 맡고 있으면 true 입니다. */
         bool isRaidMemberSeated( int32 member ) const;
         /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. false 의 뜻은 `sendSeaInput` 과 같습니다. */

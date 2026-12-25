@@ -265,9 +265,14 @@ namespace sw
         return ahead <= kCycle / 2 ? WorldOrder::Later : WorldOrder::Earlier;
     }
 
-    bool NetMessageRouter::isFromOtherWorld( const INetMessageHandler& handler, const uint8* pData, int32 size ) const
+    bool NetMessageRouter::isFromOtherWorld( const INetPeers& peers, int32 connectionID, const INetMessageHandler& handler, const uint8* pData, int32 size ) const
     {
-        return handler.isWorldScoped() && size > 1 && pData[1] != _worldGeneration;
+        if ( handler.isWorldScoped() == false || size <= 1 )
+            return false;
+        // 세대 바이트는 보낸 쪽이 적은 값이다. 서버는 들어온 연결(`receivePresence`)인지도 본다 — 나간 뒤 보낸 것은 `onPeerLeftWorld` 가 다시 오지 않아 처리기에 남는다
+        const bool bServerWorld = peers.isServer() && _worldGeneration != 0;
+        const bool bNotEntered  = bServerWorld && peers.isInWorld( connectionID ) == false;
+        return bNotEntered || pData[1] != _worldGeneration;
     }
 
     bool NetMessageRouter::isLaterWorld( uint8 generation ) const
@@ -571,7 +576,7 @@ namespace sw
             return NetHandleResult::NotReady;
         }
         const uint8 rangeBase = pHandler->getMessageRangeBase();
-        if ( isFromOtherWorld( *pHandler, pData, message._size ) )
+        if ( isFromOtherWorld( peers, message._connectionID, *pHandler, pData, message._size ) )
         {
             _otherWorldCount.add(); // 월드가 바뀌는 사이 날아오던 것이다 — 번호가 같은 다른 것에 닿지 않는다. 들어오면 서버가 처음부터 보낸다
             return NetHandleResult::Handled;
@@ -632,9 +637,9 @@ namespace sw
             {
                 const int32 size     = static_cast<int32>( held._buffer.size() );
                 const int32 headSize = pHandler->getHeaderSize();
-                if ( isFromOtherWorld( *pHandler, held._buffer.data(), size ) )
+                if ( isFromOtherWorld( peers, held._connectionID, *pHandler, held._buffer.data(), size ) )
                 {
-                    reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었다
+                    reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었거나 보낸 쪽이 나갔다
                     continue;
                 }
                 if ( held._reason == HoldReason::MissingHandler )

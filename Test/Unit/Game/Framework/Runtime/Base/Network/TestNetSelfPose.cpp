@@ -236,4 +236,84 @@ SW_TEST_CASE( NetSelfPoseTest, ClearedPredictionStartsAtTheNewPlace )
     SW_EXPECT_NEAR( 0.0f, float2::getDistance( second, self.computeShown( second ) ), 1.0e-4f );
 }
 
+/**
+ * @brief [NetSelfPoseTest] uint32 끝에 가까운 확인 틱(악의적인 호스트)은 버리고 예측은 그대로 이어진다
+ *        결함: 그 틱을 그대로 따라가, 기록이 uint32 끝에 닿은 동안 어긋난 자리를 받으면 다시 시뮬레이션이 멈췄다
+ */
+SW_TEST_CASE( NetSelfPoseTest, AckNearTheEndOfTheCounterIsRefused )
+{
+    NetSelfPose  self;
+    const float2 track{ 0.0f, 0.0f };
+    self.update( SelfPoseLink::kFrame, true, track, track, float2{ 1.0f, 0.0f }, &walk );
+    const uint32 tick  = self.getTick();
+    const float2 shown = self.computeShown( track );
+    for ( const uint32 ack : { NetSelfPose::kMaxAck + 1u, 0xfffffffeu, 0xffffffffu } )
+    {
+        SW_EXPECT_TRUE( self.reconcile( ack, float2{ 9.0f, 9.0f }, &walk ) == PredictionReconcileResult::TickAhead );
+        SW_EXPECT_EQUAL( tick, self.getTick() );
+    }
+    SW_EXPECT_NEAR( 0.0f, float2::getDistance( shown, self.computeShown( track ) ), 1.0e-5f );
+}
+
+/**
+ * @brief [NetSelfPoseTest] 한 틱에 여러 번 보내도 보낸 차례의 기록은 128 틱을 덮고, 같은 틱의 차례는 모두 그 틱으로 찾는다
+ *        결함: 차례마다 한 칸이라 500 fps 에서 0.26 초 뒤의 확인을 찾지 못했다(숨은 역할)
+ */
+SW_TEST_CASE( NetSelfPoseTest, SentInputLogCoversTicksNotFrames )
+{
+    constexpr uint32 kSendPerTick = 8; // 약 480 fps
+    NetInputTickLog  sentLog;
+    SW_EXPECT_FALSE( sentLog.findTick( 0 ).has_value() );
+    uint32 sequence = 0;
+    for ( uint32 tick = 0; tick < NetInputTickLog::kCapacity; ++tick )
+    {
+        for ( uint32 send = 0; send < kSendPerTick; ++send )
+        {
+            sentLog.record( ++sequence, tick );
+        }
+    }
+    for ( const uint32 sent : { 1u, kSendPerTick, kSendPerTick + 1u, sequence } )
+    {
+        const optional<uint32> tick = sentLog.findTick( sent );
+        SW_REQUIRE_TRUE( tick.has_value() );
+        SW_EXPECT_EQUAL( ( sent - 1u ) / kSendPerTick, *tick );
+    }
+    SW_EXPECT_FALSE( sentLog.findTick( 0 ).has_value() );            // 서버가 아직 입력을 받지 않았다
+    SW_EXPECT_FALSE( sentLog.findTick( sequence + 1u ).has_value() ); // 보낸 적 없는 차례
+    sentLog.record( ++sequence, NetInputTickLog::kCapacity );
+    SW_EXPECT_FALSE( sentLog.findTick( kSendPerTick ).has_value() ); // 가장 오래된 틱이 밀려났다
+    SW_EXPECT_TRUE( sentLog.findTick( kSendPerTick + 1u ).has_value() );
+    sentLog.record( 1, 500 ); // 새 세션이 차례를 다시 센다
+    SW_EXPECT_FALSE( sentLog.findTick( sequence ).has_value() );
+    SW_EXPECT_EQUAL( 500u, sentLog.findTick( 1 ).value_or( 0u ) );
+}
+
+/**
+ * @brief [NetSelfPoseTest] 기록이 밀려난 차례의 확인을 받으면 예측을 끄고 호스트의 자리로 돌아가며, 다시 찾으면 호스트의 자리에서 예측을 잇는다
+ *        결함: 확인을 건너뛰기만 하고 예측을 이어 어긋난 자리(환풍구 이동)에 계속 그렸다(숨은 역할)
+ */
+SW_TEST_CASE( NetSelfPoseTest, ForgottenInputFallsBackToTheHost )
+{
+    NetSelfPose     self;
+    NetInputTickLog sentLog;
+    const float2    served{ 1.5f, 0.0f }; // 호스트는 다른 곳으로 옮겼고 이쪽 예측은 모른다
+    const float2    start{ 0.0f, 0.0f };
+    uint32          sequence = 0;
+    for ( uint32 frame = 0; frame < NetInputTickLog::kCapacity * 2; ++frame )
+    {
+        const uint32 fromTick = self.getTick();
+        self.update( SelfPoseLink::kFrame, true, start, start, start, &walk );
+        sentLog.record( ++sequence, fromTick );
+    }
+    SW_REQUIRE_TRUE( sentLog.findTick( 1 ).has_value() == false );
+    for ( int32 frame = 0; frame < 60; ++frame )
+    {
+        self.update( SelfPoseLink::kFrame, sentLog.findTick( 1 ).has_value(), served, served, start, &walk );
+    }
+    SW_EXPECT_NEAR( 0.0f, float2::getDistance( served, self.computeShown( served ) ), 1.0e-2f );
+    self.update( SelfPoseLink::kFrame, sentLog.findTick( sequence ).has_value(), served, served, start, &walk );
+    SW_EXPECT_TRUE( self.isPredicted() );
+    SW_EXPECT_NEAR( 0.0f, float2::getDistance( served, self.computeShown( served ) ), 1.0e-2f );
+}
+
 SW_TEST_FILE_END()
