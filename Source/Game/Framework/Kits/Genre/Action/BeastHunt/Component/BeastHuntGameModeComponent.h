@@ -187,6 +187,18 @@ namespace sw
         void weakenMonster( int32 percent );
         FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
         void placeMonster( int32 x, int32 z );
+        FUNCTION( DevCommand = "beasthunt.hurt", Tooltip = "Hit the hunter for this much damage" )
+        void hurtHunter( float32 damage );
+        FUNCTION( DevCommand = "beasthunt.season", Tooltip = "Pick the season index of the next hunt while preparing" )
+        [[nodiscard]] bool chooseSeason( int32 season );
+        FUNCTION( Watch = "BeastHunt.Potions", Tooltip = "Potions left" )
+        optional<int32> findPotionCount() const;
+        FUNCTION( Watch = "BeastHunt.Slow", Tooltip = "Seconds of slow left on the beast" )
+        optional<float32> findSlowRemaining() const;
+        FUNCTION( Watch = "BeastHunt.Season", Tooltip = "Season index of the next hunt" )
+        optional<int32> findSeason() const;
+        FUNCTION( Watch = "BeastHunt.BoardResult", Tooltip = "BeastHuntBoardResult name of the open board" )
+        optional<BeastHuntBoardResult> findBoardResult() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
