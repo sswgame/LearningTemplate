@@ -8,6 +8,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Core/HidPadState.h"
 
 namespace sw
 {
