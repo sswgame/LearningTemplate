@@ -497,6 +497,23 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
 }
 
 /**
+ * @brief [ProfilerTraceExportTest] 느린 틱 캡처를 끄면 저장 대기를 버린다 — 링 버퍼 기록을 다른 쪽이 켜 두었어도 같다
+ */
+SW_TEST_CASE( ProfilerTraceExportTest, DisablingSlowCaptureDropsThePendingSave )
+{
+    const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
+    pProfiler->getTimeline().setRecording( true );                                                              // 캡처가 아닌 쪽이 켠 기록
+    const uint64 tickNanos = 2 * static_cast<uint64>( sw::constant::time::kNanosecondsPerMillisecond );
+    sw::ProfilerTraceFile::updateSlowFrameCapture( *pProfiler, 1, 1, 1 + tickNanos, "Game" );
+    SW_EXPECT_EQUAL( sw::ProfilerTraceFile::kSlowFrameFramesAfter, pProfiler->getTraceSession()._slowFramesUntilSave );
+
+    sw::ProfilerTraceFile::updateSlowFrameCapture( *pProfiler, 0, 1, 1 + tickNanos, "Game" );
+    SW_EXPECT_EQUAL( 0u, pProfiler->getTraceSession()._slowFramesUntilSave );
+    SW_EXPECT_TRUE( pProfiler->getTimeline().isRecording() ); // 남의 기록은 끄지 않는다
+    pProfiler->getTimeline().setRecording( false );           // 네트워크 흐름 기록자를 돌려 놓는다
+}
+
+/**
  * @brief [ProfilerTraceExportTest] 끝나기 전에 내려가는 긴 기록은 기동 단계 종료가 모은 데까지 파일로 쓴다
  * @details `profile.trace record <초>` 가 끝나기 전에 프로세스가 내려가면 기록이 파일 없이 사라졌다.
  */

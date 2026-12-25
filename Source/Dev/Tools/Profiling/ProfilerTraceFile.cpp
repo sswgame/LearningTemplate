@@ -944,11 +944,11 @@ namespace sw
         ProfilerTimeline&     timeline = profiler.getTimeline();
         if ( budgetMilliseconds <= 0 )
         {
+            capture._slowFramesUntilSave = 0; // 기록을 다른 쪽이 켰어도 버린다 — 남기면 다시 켤 때 옛 틱을 저장한다
             if ( capture._bSlowRecordingByCapture )
             {
                 timeline.setRecording( false );
                 capture._bSlowRecordingByCapture = false;
-                capture._slowFramesUntilSave     = 0;
                 capture._slowCaptureRequest.set( profiler, false );
             }
             return;

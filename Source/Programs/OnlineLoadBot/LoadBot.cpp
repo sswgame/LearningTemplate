@@ -146,6 +146,8 @@ namespace sw
         , _connection{}
         , _accountID{ kInvalidAccountID }
         , _tradeID{ 0 }
+        , _staleTradeID{ 0 }
+        , _tradeRequestID{ 0 }
         , _waitUntil{}
         , _requestStart{}
         , _botIndex{ botIndex }
@@ -685,8 +687,6 @@ namespace sw
             advance(); // 짝이 없다(홀수 마지막 봇) — 건너뛴다(지표에 적지 않는다)
             return;
         }
-        _listTradeReply.clear();
-        (void)_tradeClient.pollReplies( _listTradeReply ); // 지난 거래의 늦은 답(취소 등)을 버린다
         _listTradeLeg.clear();
         const LoadBotTradeParams& params = step.getParams<LoadBotTradeParams>();
         if ( ( _botIndex & 1 ) == 0 )
@@ -696,6 +696,7 @@ namespace sw
             leg._amount            = params._amount;
         }
         _tradeID           = 0;
+        _staleTradeID      = _tradeClient.getSnapshot()._tradeID; // 짝은 이 봇이 단계에 온 뒤에만 신청하므로 지금 보이는 거래는 모두 지난 것이다
         _bTradeCallPending = SW_FALSE;
         _bTradeInvited     = SW_FALSE;
         _awaitKind         = AwaitKind::Trade;
@@ -708,6 +709,9 @@ namespace sw
         (void)_tradeClient.pollReplies( _listTradeReply );
         for ( const TradeClientReply& reply : _listTradeReply )
         {
+            // 지난 거래의 늦은 답(취소 · 시한을 넘긴 명령)은 이 거래 도중에도 온다 — 기다리는 명령의 답만 본다.
+            if ( _bTradeCallPending == SW_FALSE || reply._requestID != _tradeRequestID )
+                continue;
             _bTradeCallPending = SW_FALSE;
             if ( reply._errorCode != 0 || reply._result != TradeResult::Ok )
             {
@@ -724,7 +728,7 @@ namespace sw
         }
         const TradeSnapshot&  snapshot  = _tradeClient.getSnapshot();
         const optional<int32> sideIndex = snapshot.findSideIndex( _accountID );
-        const bool            bInvited  = _tradeID == 0 && sideIndex.has_value() && *sideIndex == 1 && snapshot._state == TradeState::Invited;
+        const bool            bInvited  = _tradeID == 0 && snapshot._tradeID != _staleTradeID && sideIndex.has_value() && *sideIndex == 1 && snapshot._state == TradeState::Invited;
         if ( bInvited )
             _tradeID = snapshot._tradeID; // 받는 쪽 — 신청 알림이 스냅샷에 들어왔다
         const bool bThisTrade = _tradeID != 0 && snapshot._tradeID == _tradeID && sideIndex.has_value();
@@ -752,9 +756,8 @@ namespace sw
             const bool     bPeerWaiting = pPeer != nullptr && pPeer->isWaitingTradeInvite() && pPeer->getDisplayName().empty() == false;
             if ( bPeerWaiting == false )
                 return; // 받는 쪽은 신청을, 신청하는 쪽은 짝이 거래 단계에 오기를 기다린다
-            _bTradeInvited     = SW_TRUE;
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.invite( pPeer->getDisplayName() );
+            _bTradeInvited = SW_TRUE;
+            awaitTradeReply( _tradeClient.invite( pPeer->getDisplayName() ) );
             return;
         }
         if ( bThisTrade == false )
@@ -762,30 +765,24 @@ namespace sw
         if ( snapshot._state == TradeState::Invited )
         {
             if ( *sideIndex == 1 )
-            {
-                _bTradeCallPending = SW_TRUE;
-                (void)_tradeClient.respond( _tradeID, true );
-            }
+                awaitTradeReply( _tradeClient.respond( _tradeID, true ) );
             return;
         }
         // 열린 거래 — 스냅샷마다 다음 명령 하나. 짝이 제시를 바꾸면 잠금이 풀린 스냅샷이 와서 다시 잠근다
         const TradeSide& own  = snapshot._arrSide[*sideIndex];
         const TradeSide& peer = snapshot._arrSide[1 - *sideIndex];
         if ( _listTradeLeg.empty() == false && own._offerRevision == 0 )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.setOffer( _tradeID, _listTradeLeg );
-        }
+            awaitTradeReply( _tradeClient.setOffer( _tradeID, _listTradeLeg ) );
         else if ( own._bLocked == SW_FALSE )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.lock( _tradeID );
-        }
+            awaitTradeReply( _tradeClient.lock( _tradeID ) );
         else if ( peer._bLocked == SW_TRUE && own._bConfirmed == SW_FALSE )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.confirm( _tradeID ); // 지금 스냅샷의 두 제시 버전으로 확정한다
-        }
+            awaitTradeReply( _tradeClient.confirm( _tradeID ) ); // 지금 스냅샷의 두 제시 버전으로 확정한다
+    }
+
+    void LoadBot::awaitTradeReply( uint64 requestID )
+    {
+        _tradeRequestID    = requestID;
+        _bTradeCallPending = SW_TRUE;
     }
 
     string LoadBot::makeBotName( string_view prefix ) const

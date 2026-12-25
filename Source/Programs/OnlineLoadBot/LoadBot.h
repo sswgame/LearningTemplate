@@ -163,6 +163,8 @@ namespace sw
         void   startPick( const LoadBotStep& step );
         void   startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
         void   pollTrade( MonotonicNanoseconds now );
+        /** @brief 거래 명령 하나를 냈다 — @p requestID 의 답이 올 때까지 다음 명령을 내지 않는다. */
+        void awaitTradeReply( uint64 requestID );
         /** @brief 머리 @p prefix 에 씨앗 · 봇 번호를 붙인 이름입니다(계정 · 길드). */
         string makeBotName( string_view prefix ) const;
         string makeReceiptPayload( const string& productID );
@@ -226,7 +228,9 @@ namespace sw
         LoadBotRunner*             _pRunner;
         StreamConnectionHandle     _connection;
         AccountID                  _accountID;
-        uint64                     _tradeID; ///< 이 거래 단계의 거래(0 이면 아직 없다)
+        uint64                     _tradeID;        ///< 이 거래 단계의 거래(0 이면 아직 없다)
+        uint64                     _staleTradeID;   ///< 이 단계를 시작할 때 스냅샷에 남아 있던 지난 거래 — 받는 쪽이 새 신청으로 보지 않는다
+        uint64                     _tradeRequestID; ///< 답을 기다리는 거래 명령의 요청 번호(`_bTradeCallPending` 일 때만 뜻이 있다)
         MonotonicNanoseconds       _waitUntil;
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;
