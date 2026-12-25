@@ -63,6 +63,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( VoxelGameModeComponent ); ///< 개발 명령 `voxel.*` 가 씬의 디렉터를 찾는다(`findUnique`)
 
         explicit VoxelGameModeComponent( GameObject& owner );
         ~VoxelGameModeComponent() override;
@@ -75,6 +76,8 @@ namespace sw
 
         /** @brief 몹 하나를 때립니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         void applyMobHit( uint32 spawnID, int32 damage ) { (void)_mobs.hit( spawnID, damage ); }
+        /** @brief 몹 하나를 발 자리 @p position 에 세웁니다. 생성 감독이 센 수에는 들지 않는다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void addMob( uint32 spawnID, const float3& position ) { _mobs.add( spawnID, position ); }
         // ---- 수레. 바꾸는 함수는 틱이 끝난 뒤에만 부릅니다 ----
         [[nodiscard]] bool   placeCart( const VoxelCoord& cell ) { return _cart.place( _world, _railIndex, cell ); }
         [[nodiscard]] bool   removeCart() { return _cart.remove(); }
@@ -106,6 +109,8 @@ namespace sw
         const VoxelMobManager& getMobs() const { return _mobs; }
         FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
         int32 getMobCount() const { return _mobs.getCount(); }
+        FUNCTION( Watch = "Voxel.ResidentChunks", Tooltip = "Chunks loaded around the body" )
+        uint32 getResidentChunkCount() const { return _world.getResidentChunkCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }
