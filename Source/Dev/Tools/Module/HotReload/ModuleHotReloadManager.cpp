@@ -356,14 +356,23 @@ namespace sw
             if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadKind::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
+            // 리로드 잡음(`addReloadLock`)에 막혀 대기로 남은 모듈도 같다 — 잡음이 풀릴 때 읽을 원본은 진 빌드가 쓴 것이다.
+            bool bDropped{ false };
             for ( auto& [name, pContext] : _mapModule )
             {
-                ModuleRecord& context = *pContext;
-                if ( context._bMtimeDebouncing || context._bForceReload )
+                ModuleRecord& context    = *pContext;
+                const bool    bScheduled = context._bMtimeDebouncing || context._bForceReload;
+                if ( bScheduled || context._bPendingReload )
+                {
                     SW_LOG_WARNING_ID( "ModuleHotReloadManager.BuildFailedNotReloaded", "Build failed - %# is not reloaded from its partial output", context._moduleName );
+                    bDropped = true;
+                }
                 context._bMtimeDebouncing = false;
                 context._bForceReload     = false;
+                context._bPendingReload   = false;
             }
+            if ( bDropped )
+                ++_finishedReloadCount; // 버린 예약도 끝난 것이다 — 세지 않으면 예약한 쪽(`ModuleHotReloadController::isReloadPending`)이 오지 않을 연쇄를 기다린다
             return;
         }
         // 성공: 다시 쓴 모듈은 `update` 가 바깥 빌드와 같은 길(`queueRebuiltModules`)로 올린다. 여기서는 빌드를 청한 모듈만 따로 예약한다 —
@@ -394,8 +403,8 @@ namespace sw
         const ModuleBuildPoll build = _buildWatch.poll();
         applyFinishedBuild( build );
         const bool bBuildInProgress = build._bInProgress;
-        // 성공한 빌드의 끝은 누가 돌렸든 한 규칙이다 — 로드한 도장과 다른 원본을 모두 올린다. 이 프로세스의 빌드가 청한 이름 하나만 올리면
-        // 모듈이 아닌 대상(`EditorAll`)은 아무것도 올리지 않고, 대상과 함께 다시 링크된 의존 모듈(게임이 쓰는 키트)은 옛 이미지로 남는다.
+        // 성공한 빌드의 끝은 누가 돌렸든 한 규칙이다 — 동적 모듈을 모두 지은 빌드이므로 로드한 도장과 다른 원본을 모두 올린다. 청한 이름 하나만 올리면
+        // 모듈이 아닌 대상(`EditorAll`)은 아무것도 올리지 않고, 함께 다시 링크된 모듈(게임이 쓰는 키트)은 옛 이미지로 남는다.
         if ( build._bRebuiltModulesReady )
             queueRebuiltModules();
         for ( auto& [name, pContext] : _mapModule )
@@ -426,7 +435,8 @@ namespace sw
             }
         }
 
-        if ( _bReloadGraphBroken == SW_TRUE )
+        // 리로드 잡음에 막혀 대기로 남은 모듈도 빌드가 도는 동안은 올리지 않는다 — 그 원본을 지금 다시 쓰고 있을 수 있다.
+        if ( _bReloadGraphBroken == SW_TRUE || bBuildInProgress )
             return;
         // 잡혀 있으면 대기 표시(`_bPendingReload`)를 그대로 둔다 — 풀린 첫 갱신에서 리로드된다.
         if ( _reloadHolds.broadcastUntil( []( bool bHold )

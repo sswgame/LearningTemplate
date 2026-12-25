@@ -189,7 +189,7 @@ namespace sw
         uint32 getCompletedReloadCount() const { return _completedReloadCount; }
         /**
          * @brief 성공 · 준비 실패 · 배치 거절 · 교체 실패를 가리지 않고 끝난 연쇄 리로드 수입니다. 예약한 리로드의 끝은 이 수로 본다 — 성공 수로 보면 진 리로드가 영영 대기로 남는다.
-         *        진 연쇄는 이 수만 오르고 `getCompletedReloadCount` 는 그대로다. 까닭은 매니저의 오류 로그와 `HotReloadTrackerSubsystem` 의 `Failed` 항목이 남긴다.
+         *        진 연쇄와 진 빌드가 버린 예약은 이 수만 오르고 `getCompletedReloadCount` 는 그대로다. 까닭은 매니저의 오류 로그와 `HotReloadTrackerSubsystem` 의 `Failed` 항목이 남긴다.
          */
         uint32 getFinishedReloadCount() const { return _finishedReloadCount; }
 
@@ -292,7 +292,7 @@ namespace sw
         [[nodiscard]] bool validateBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
 
         /**
-         * @brief 이 프로세스가 돌린 빌드의 끝을 게임 스레드에서 처리합니다. 실패면 기다리던 변경을 버리고, 성공이면 빌드를 청한 모듈을 강제로 예약한다(바뀐 것이 없어도 한 번 올린다).
+         * @brief 이 프로세스가 돌린 빌드의 끝을 게임 스레드에서 처리합니다. 실패면 기다리던 예약과 대기를 버리고, 성공이면 빌드를 청한 모듈을 강제로 예약한다(바뀐 것이 없어도 한 번 올린다).
          *        성공한 빌드가 다시 쓴 나머지 모듈은 `queueRebuiltModules` 가 올린다.
          */
         void applyFinishedBuild( const ModuleBuildPoll& build );

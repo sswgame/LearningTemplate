@@ -51,18 +51,6 @@ namespace sw
 
     ModuleBuildPoll ModuleBuildWatch::poll()
     {
-        if ( _bModuleFolderChanged == SW_TRUE )
-        {
-            _bModuleFolderChanged = SW_FALSE;
-            string currentToken;
-            if ( readBuildToken( _buildMarkerPath, currentToken ) && currentToken != _seenBuildToken )
-            {
-                _seenBuildToken         = std::move( currentToken );
-                _bRebuiltModulesPending = SW_TRUE;
-                recordBuildFinished();
-            }
-        }
-
         BuildEvent event;
         {
             ScopedLock<mutex> lock{ _buildMutex };
@@ -74,6 +62,19 @@ namespace sw
                 event._bSucceeded             = _buildEvent._bSucceeded;
                 event._moduleName             = std::move( _buildEvent._moduleName );
                 _buildEvent._bFinishedPending = false;
+            }
+        }
+
+        // 이 프로세스의 빌드가 끝났으면 폴더 사건을 기다리지 않는다 — 그 빌드의 스탬프를 여기서 본 것으로 해야 늦은 사건이 같은 빌드를 다시 알리지 않는다.
+        if ( _bModuleFolderChanged == SW_TRUE || event._bFinishedPending )
+        {
+            _bModuleFolderChanged = SW_FALSE;
+            string currentToken;
+            if ( readBuildToken( _buildMarkerPath, currentToken ) && currentToken != _seenBuildToken )
+            {
+                _seenBuildToken         = std::move( currentToken );
+                _bRebuiltModulesPending = SW_TRUE;
+                recordBuildFinished();
             }
         }
 
@@ -89,6 +90,12 @@ namespace sw
                 recordBuildFinished(); // 대기 구간의 시작(디바운스 · 리로드 잡음을 지나 연쇄가 시작할 때까지)
                 // 바깥 빌드의 스탬프와 같은 길로 넘긴다 — 꺼내기 전에 다음 빌드가 시작됐으면 그 빌드가 끝난 뒤다(쓰는 도중의 모듈을 올리지 않는다).
                 _bRebuiltModulesPending = SW_TRUE;
+            }
+            else
+            {
+                // 앞선 빌드가 미뤄 둔 신호도 버린다 — 진 빌드가 그 모듈을 반쯤 다시 썼을 수 있다. 원본의 도장은 로드한 것과 다른 채라 다음에 성공한 빌드가 올린다.
+                _bRebuiltModulesPending = SW_FALSE;
+                _buildFinished          = MonotonicNanoseconds::min();
             }
         }
         if ( _bRebuiltModulesPending == SW_TRUE && event._bInProgress == false )

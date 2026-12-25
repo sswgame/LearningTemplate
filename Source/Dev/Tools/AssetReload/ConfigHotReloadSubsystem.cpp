@@ -26,7 +26,7 @@ namespace sw
         , _fileWatch{ fileWatch }
         , _configWatch{}
         , _fileHandlers{}
-        , _mapSavedContentHash{}
+        , _mapSavedFile{}
     {
     }
 
@@ -66,15 +66,32 @@ namespace sw
 
     ReloadResult ConfigHotReloadSubsystem::reloadChangedFile( const DiskPath& filePath )
     {
-        const ReloadResult result = reloadAndRecord( filePath );
+        // 다시 읽기 전에 본다 — 읽은 뒤에 보면 그 사이 바깥 도구가 쓴 내용을 반영했다고 기억해, 그 쓰기의 감시 사건을 건너뛰고 옛 값으로 돈다.
+        const optional<SavedFileState> savedFile = SavedFileState::read( filePath );
+        const ReloadResult             result    = reloadAndRecord( filePath );
         if ( result == ReloadResult::NotTracked )
             return result;
-        // 저장한 쪽이 감시보다 먼저 반영했다 — 그 저장의 감시 사건이 같은 내용을 한 번 더 읽지 않게 내용을 기억한다. 실패한 내용도 기억한다(같은 깨진 파일을 두 번 알리지 않는다).
-        // 읽지 못한 파일은 기억하지 않는다. 감시가 알리는 다음 변경을 다시 읽는다.
-        const expected<uint64> contentHash = ContentHash::computeFile( filePath );
-        if ( contentHash.has_value() )
-            _mapSavedContentHash[PathText::makeComparableDiskPath( filePath.str() ).str()] = *contentHash;
+        // 그 저장의 감시 사건이 같은 파일을 한 번 더 읽지 않게 기억한다. 실패도 기억한다(같은 깨진 파일을 두 번 알리지 않는다).
+        // 읽지 못한 파일은 앞선 기억도 지운다. 감시가 알리는 다음 변경을 다시 읽는다.
+        const string pathKey = PathText::makeComparableDiskPath( filePath.str() ).str();
+        if ( savedFile.has_value() )
+            _mapSavedFile[pathKey] = *savedFile;
+        else
+            _mapSavedFile.erase( pathKey );
         return result;
+    }
+
+    optional<ConfigHotReloadSubsystem::SavedFileState> ConfigHotReloadSubsystem::SavedFileState::read( const DiskPath& filePath )
+    {
+        // 시각을 내용보다 먼저 본다 — 그 사이의 쓰기는 시각이 달라 다시 읽힌다.
+        SavedFileState state;
+        if ( FileUtil::getFileStat( filePath, state._fileStat ) == false )
+            return nullopt;
+        const expected<uint64> contentHash = ContentHash::computeFile( filePath );
+        if ( contentHash.has_value() == false )
+            return nullopt;
+        state._contentHash = *contentHash;
+        return state;
     }
 
     ReloadResult ConfigHotReloadSubsystem::reloadAndRecord( const DiskPath& filePath )
@@ -103,13 +120,16 @@ namespace sw
         return result;
     }
 
-    bool ConfigHotReloadSubsystem::isSavedContent( const DiskPath& filePath ) const
+    bool ConfigHotReloadSubsystem::isSavedFile( const DiskPath& filePath ) const
     {
-        const auto itSaved = _mapSavedContentHash.find( PathText::makeComparableDiskPath( filePath.str() ).str() );
-        if ( itSaved == _mapSavedContentHash.end() )
+        const auto itSaved = _mapSavedFile.find( PathText::makeComparableDiskPath( filePath.str() ).str() );
+        if ( itSaved == _mapSavedFile.end() )
             return false;
-        const expected<uint64> contentHash = ContentHash::computeFile( filePath );
-        return contentHash.has_value() && *contentHash == itSaved->second; // 읽지 못한 파일은 반영했다고 보지 않는다
+        const optional<SavedFileState> currentFile = SavedFileState::read( filePath );
+        if ( currentFile.has_value() == false )
+            return false; // 읽지 못한 파일은 반영했다고 보지 않는다
+        const SavedFileState& savedFile = itSaved->second;
+        return currentFile->_fileStat == savedFile._fileStat && currentFile->_contentHash == savedFile._contentHash;
     }
 
     void ConfigHotReloadSubsystem::onConfigFileChanged( const vector<FileChangeEvent>& listEvent )
@@ -120,10 +140,10 @@ namespace sw
             if ( changeEvent._action == FileWatcherAction::Removed )
                 continue;
             const AbsolutePath filePath = changeEvent.makePath();
-            if ( isSavedContent( filePath ) )
-                continue; // 저장한 쪽이 이미 반영한 내용이다 — 같은 저장의 늦은 사건
-            // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 다시 읽는다(기억이 없으면 지울 것도 없다).
-            _mapSavedContentHash.erase( PathText::makeComparableDiskPath( filePath.str() ).str() );
+            if ( isSavedFile( filePath ) )
+                continue; // 저장한 쪽이 이미 반영한 파일이다 — 같은 저장의 늦은 사건
+            // 저장 뒤 바깥에서 또 썼다. 기억은 이제 쓸 데가 없다(없으면 지울 것도 없다).
+            _mapSavedFile.erase( PathText::makeComparableDiskPath( filePath.str() ).str() );
             (void)reloadAndRecord( filePath ); // 결과는 집계와 로그가 남겼다
         }
     }

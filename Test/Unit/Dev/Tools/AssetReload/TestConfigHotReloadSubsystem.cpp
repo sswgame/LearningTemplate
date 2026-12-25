@@ -25,12 +25,18 @@ namespace
         AbsolutePath _path;
         ReloadResult _result{ ReloadResult::Reloaded };
         uint32       _callCount{ 0 };
+        string       _outsideText; ///< 비어 있지 않으면 다음 부름이 끝나기 전에 바깥 도구가 이 글을 쓴다(한 번)
 
         ReloadResult reload( string_view fullPath )
         {
             if ( PathText::isSameDiskPath( _path.str(), fullPath ) == false )
                 return ReloadResult::NotTracked;
             ++_callCount;
+            if ( _outsideText.empty() == false )
+            {
+                SW_EXPECT_TRUE( FileUtil::writeFile( _path, _outsideText ).has_value() );
+                _outsideText.clear();
+            }
             return _result;
         }
     };
@@ -86,6 +92,54 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     SW_EXPECT_EQUAL( uint32( 3 ), probe._callCount );
     configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Removed, probe._path ) );
     SW_EXPECT_EQUAL( uint32( 3 ), probe._callCount );
+}
+
+/**
+ * @brief [ConfigHotReloadSubsystemTest] 저장한 쪽이 다시 읽는 동안 바깥 도구가 쓴 내용은 반영했다고 기억하지 않는다 — 그 쓰기의 감시 사건이 다시 읽는다
+ * @details 결함: 다시 읽은 뒤에 내용 해시를 구해, 읽지 않은 내용을 반영했다고 기억하고 그 감시 사건을 건너뛰었다.
+ */
+SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAgain )
+{
+    FileChangeWatcher        fileWatch;
+    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigReloadProbe        probe;
+    probe._path        = test::makeScratchPath( "raced.json" );
+    probe._outsideText = "{ \"_value\": 2 }";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &ConfigReloadProbe::reload, &probe ) );
+
+    SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Reloaded );
+    SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
+}
+
+/** @brief [ConfigHotReloadSubsystemTest] 저장이 진 뒤 바깥에서 같은 내용으로 다시 저장하면 다시 읽는다 — 원인이 다른 파일에서 풀렸을 수 있다 */
+SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAgain )
+{
+    FileChangeWatcher        fileWatch;
+    ConfigHotReloadSubsystem configReload( engine::getSubsystem<ConfigSubsystem>(), fileWatch );
+    ConfigReloadProbe        probe;
+    probe._path   = test::makeScratchPath( "resaved.json" );
+    probe._result = ReloadResult::Failed;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &ConfigReloadProbe::reload, &probe ) );
+    SW_EXPECT_LOG( "ConfigReload.ConfigReloadKeptPrevious" );
+    SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Failed );
+
+    // 파일 시각은 OS 시계의 눈금으로 적힌다 — 같은 눈금 안의 다시 쓰기는 같은 파일로 보이므로 시각이 넘어갈 때까지 쓴다.
+    FileStat savedStat{};
+    FileStat currentStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( probe._path, savedStat ) );
+    do
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::getFileStat( probe._path, currentStat ) );
+    } while ( currentStat == savedStat );
+
+    probe._result = ReloadResult::Reloaded;
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
 }
 
 /** @brief [ConfigHotReloadSubsystemTest] 맡은 곳이 없는 파일은 NotTracked 이고 집계에 적지 않는다 */

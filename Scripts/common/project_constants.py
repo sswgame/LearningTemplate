@@ -121,6 +121,8 @@ X11_INCLUDE_LINE_PATTERN = "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/
 
 TARGET_GAME_MODULE = "SWGame"
 TARGET_EDITOR_MODULE = "EditorModule"
+# 동적 모듈을 모두 지은 뒤 `FILE_MODULE_BUILD_MARKER` 를 쓰는 빌드 대상(`sw_add_module_build_stamp`). 에디터 안 빌드(`ModuleCompiler`)도 이 대상을 함께 짓는다.
+TARGET_MODULE_BUILD_MARKER = "ModuleBuildStamp"
 
 # C++ 파일 확장자 집합 (소스 / 전체)
 CPP_SOURCE_EXTENSIONS: set[str] = {".c", ".cpp", ".cc", ".cxx"}
