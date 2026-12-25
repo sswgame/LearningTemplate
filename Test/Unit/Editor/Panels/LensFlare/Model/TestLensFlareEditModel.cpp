@@ -25,7 +25,7 @@ namespace
                                      "  </_listElement>\n"
                                      "</LensFlareAsset>\n";
 
-    constexpr const utf8* kTexturePath = "engine/resource/textures/test/checker.dds";
+    constexpr const utf8* kTexturePath = "engine/textures/test/checker.dds";
 
     constexpr float32 kTolerance = 1.0e-4f;
 

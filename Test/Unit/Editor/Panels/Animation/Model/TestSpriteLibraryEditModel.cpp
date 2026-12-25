@@ -20,7 +20,7 @@ namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
-    constexpr const utf8* kBodyXML = "<SpriteLibrary _atlasPath=\"engine/resource/textures/test/quadrants.dds\">\n"
+    constexpr const utf8* kBodyXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\">\n"
                                      "  <_listCategory>\n"
                                      "    <!-- 몸 -->\n"
                                      "    <SpriteLibraryCategory _name=\"Body\">\n"
