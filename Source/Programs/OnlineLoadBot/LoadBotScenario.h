@@ -343,7 +343,7 @@ namespace sw
         string              _region{ "kr" };
         // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다. 명령줄 `--clients` 는 그 값을 기준으로 규모만 바꾼다(`scaleToBotCount`).
         Duration        _rampUp{};
-        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)

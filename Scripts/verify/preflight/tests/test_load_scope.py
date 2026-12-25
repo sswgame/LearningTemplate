@@ -96,6 +96,15 @@ class DecideLoadPlanTest(unittest.TestCase):
         plan = self.decide(60.0, {**online, **_make_record("a", 30.0)}, items=[*items, *_make_items("a")])
         self.assertEqual((plan.list_run, _stems(plan.list_deferred)), (("OnlineLoadBot.load.chat.x100", "OnlineLoadBot.load.chat.x400"), ["a.x1", "a.x4"]))
 
+    def test_online_command_with_absolute_scenario_path(self) -> None:
+        """온라인 항목은 콘텐츠 밖의 시나리오 JSON 을 절대 경로로 받는다. 콘텐츠가 바뀐 판정에서도 읽히고, 바뀐 것이 닿은 묶음 뒤에 선다."""
+        items = [CtestItem(f"OnlineLoadBot.load.chat.x{scale}", ("OnlineLoadBot", "--scenario=D:/repo/Source/Programs/OnlineLoadBot/Scenarios/chat.json", "--local-server=0",
+                                                                f"--clients={scale}", "--automation-report"), "", labels=("load",)) for scale in (100, 400)]
+        online = {"OnlineLoadBot.load.chat": LoadGroupRecord(0, False, {item.name: 30.0 for item in items})}
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/a.scenario.xml"}), frozenset(), ())
+        plan = self.decide(60.0, {**online, **_make_record("a", 30.0)}, reach, [*items, *_make_items("a")])
+        self.assertEqual((_run_groups(plan), len(plan.list_deferred)), (["a"], 2))
+
 
 class RepeatedRunTest(unittest.TestCase):
     """기록을 이어 여러 번 도는 load — 진 것은 미루지 않고, 통과한 실행이 이어지면 모두 돈다."""

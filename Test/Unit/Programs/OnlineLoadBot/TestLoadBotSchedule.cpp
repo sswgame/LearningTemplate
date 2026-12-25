@@ -10,6 +10,7 @@
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
+#include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
@@ -271,6 +272,42 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
     SW_EXPECT_FALSE( runner.initialize( transport.get(), *scenario, settings ).has_value() );
+}
+
+/** @brief [LoadBotScheduleTest] 서버가 연결만 받고 답하지 않으면 실행 시한에 끊긴 봇마다 `run.timeout` 오류 하나다 — 갱신을 더 해도 두 번 세지 않는다 */
+SW_TEST_CASE( LoadBotScheduleTest, RunLimitCountsUnfinishedBotsAsErrors )
+{
+    const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    LoopbackStreamNetwork        network;
+    unique_ptr<IStreamTransport> silentTransport = network.createTransport();
+    unique_ptr<IStreamTransport> botTransport    = network.createTransport();
+    StreamMessageEndpoint        silentEndpoint; // 돌리지 않는다 — Hello 에 답하지 않는 서버다
+    StreamTransportDesc          transportSettings;
+    transportSettings._ioThreadCount = 0;
+    SW_REQUIRE_TRUE( silentEndpoint.initialize( silentTransport.get(), StreamEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( silentTransport->initialize( &silentEndpoint, transportSettings ) );
+    SW_REQUIRE_TRUE( silentTransport->listen( NetAddress::makeLoopback( 0 ) ) );
+
+    ManualClock       clock{ MonotonicMilliseconds{ 0 } };
+    LoadBotRunnerDesc settings;
+    settings._serverAddress = NetAddress::makeLoopback( silentTransport->getListenPort() );
+    settings._pClock        = &clock;
+    LoadBotRunner runner;
+    SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
+    SW_EXPECT_TRUE( runner.update() );
+    clock.setMilliseconds( MonotonicMilliseconds{ 999 } );
+    SW_EXPECT_TRUE( runner.update() );
+    SW_EXPECT_EQUAL( int64( 0 ), runner.getMetrics().getTotalErrorCount() );
+    clock.setMilliseconds( MonotonicMilliseconds{ 1000 } );
+    SW_EXPECT_FALSE( runner.update() );
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getErrorKeyCount( "run.timeout" ) );
+    SW_EXPECT_FALSE( runner.update() );
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getTotalErrorCount() );
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getTotalCompletedCount() );
+    runner.shutdown();
+    silentTransport->shutdown();
 }
 
 SW_TEST_FILE_END()

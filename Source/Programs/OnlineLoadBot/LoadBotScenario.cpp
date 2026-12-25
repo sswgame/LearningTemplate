@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
@@ -32,7 +33,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_rampUp" )
         Duration _rampUp{}; ///< 봇을 고르게 띄우는 시간
         PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_duration" )
-        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
     };
 
     /**

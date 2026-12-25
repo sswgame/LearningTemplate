@@ -217,6 +217,15 @@ namespace sw
             _pRunner->closeBot( _connection );
     }
 
+    void LoadBot::failUnfinished()
+    {
+        if ( _bFinished == SW_TRUE )
+            return;
+        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, "run.timeout" );
+        _awaitKind = AwaitKind::None; // 뒤늦은 닫힘이 `disconnect` 단계의 성공으로 적히지 않는다
+        stop();
+    }
+
     void LoadBot::handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle )
     {
         _bConnecting     = SW_FALSE;

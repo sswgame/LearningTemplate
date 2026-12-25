@@ -111,6 +111,9 @@ namespace sw
         /** @brief 단계를 진행합니다(기다림 · 응답 대기면 시한만 본다). 시나리오를 다 돌았거나 연결을 잃고 멈췄으면 false. */
         bool update( MonotonicNanoseconds now );
 
+        /** @brief 실행 시한이 지났을 때 실행기가 부릅니다. 시나리오를 다 돌지 못한 봇이면 하던 동작에 `run.timeout` 오류 하나를 적고 멈춥니다. 끝난 봇이면 아무것도 하지 않습니다. */
+        void failUnfinished();
+
         // 실행기가 넘긴다 — 이 봇의 연결 사건
         void handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle );
         void handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize );

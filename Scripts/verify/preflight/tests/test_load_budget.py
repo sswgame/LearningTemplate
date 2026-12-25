@@ -368,7 +368,7 @@ class OnlineDeclarationTest(unittest.TestCase):
                     self.assertEqual(rate * scale % load["_clients"], 0, "봇은 정수가 아닌 도착률을 거절한다")
 
     def test_run_length_covers_the_waits(self) -> None:
-        """시한에 끊긴 봇은 오류로 세지 않는다 — 기다림의 합이 길이를 넘으면 항목이 할 일을 다 하지 않고 통과한다."""
+        """기다림의 합이 길이를 넘으면 서버가 빨라도 봇이 시한에 끊겨(`run.timeout` 오류) 항목이 늘 진다."""
         def sum_wait(steps: list[dict]) -> int:
             total = 0
             for step in steps:

@@ -8,6 +8,7 @@
  *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `update` 가 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
  *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `update` 가 false 다.
+ *          - 시한이 지났는데 끝나지 않은 봇은 하나마다 `run.timeout` 오류로 센다. 세지 않으면 서버가 답을 멈춘 실행이 오류 0 으로 통과한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -125,6 +125,13 @@ namespace sw
         const Duration runLength = bArrival ? _scenario._duration + _scenario._gracefulStop : _scenario._rampUp + _scenario._duration;
         const bool     bAllDone  = bArrivalsDone && runningCount == 0;
         const bool     bTimedOut = now >= kRunStart + runLength;
+        if ( bTimedOut )
+        {
+            for ( int32 botIndex = 0; botIndex < _launchedCount; ++botIndex )
+            {
+                _listBot[static_cast<size_t>( botIndex )]->failUnfinished();
+            }
+        }
         return bAllDone == false && bTimedOut == false;
     }
 
