@@ -10,8 +10,10 @@
   <Data kind="law" owner="stealthdemo" asset="7c4f1a9e2b6d48d3a0e5f21b9c8d4e67"/>
   <Data kind="MonsterCollectorCatalog" owner="monstercollectorlab" asset="38cae918fb5a9145b0e25b5a668c20f9"/>
   <Data kind="minigame" owner="monstercollectorlab" asset="c4b09fa9f0b6aaaf249b489a968f999f"/>
-  <Data kind="RestaurantCatalog" owner="restaurantsimrain" asset="b440c4aa457f4ee4a6c684b36d341994"/>
-  <Data kind="friendship" owner="restaurantsimrain" asset="e52df26b4b94461e80012d3386f74c4e"/>
-  <Data kind="RecipeCatalog" owner="restaurantsimrain" asset="b7999fb75704436296adea6b0e37587d"/>
+  <Data kind="RestaurantCatalog" owner="restaurantsimrain" asset="bcbcf55ce5b267cd889d8cb220fff24d"/>
+  <Data kind="RecipeCatalog" owner="restaurantsimrain" asset="48de89b5602c14517c411ff2506dbc9f"/>
   <Data kind="minigame" owner="restaurantsimrain" asset="150e76e6cfe77613cf47e1d85f242aa0"/>
+  <Data kind="coasters" owner="themeparklab" asset="77a5ec3ca9555cbd7be4411a56e8baff"/>
+  <Data kind="parklayout" owner="themeparklab" asset="edf477625ea916a60fcc891d2f6c940f"/>
+  <Data kind="minigame" owner="themeparklab" asset="46afc6265bb32dbf7e2ab4607cf9584d"/>
 </ContentPack>

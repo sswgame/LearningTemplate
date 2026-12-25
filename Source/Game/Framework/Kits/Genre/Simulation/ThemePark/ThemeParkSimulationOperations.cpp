@@ -270,6 +270,7 @@ namespace sw
         {
             pTarget->_repairTimer.start( Duration::fromSeconds( pTarget->_repairTimer.getRemaining() * _settings._mechanicRepairScale ) );
             pTarget->_bMechanicArrived = SW_TRUE;
+            ++_mechanicRepairCount;
         }
         pTarget->_sinceInspection = 0.0f;
     }

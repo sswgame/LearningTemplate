@@ -99,7 +99,25 @@ namespace sw
         uint32 getEscapeCount() const { return _simulation.getEscapeCount(); }
         /** @brief 우리 안의 동물 수(탈출한 것은 빼고)입니다. */
         FUNCTION( Watch = "ThemePark.AnimalCount", Tooltip = "Animals inside exhibits" )
-        uint32                       getAnimalCount() const;
+        uint32 getAnimalCount() const;
+        FUNCTION( Watch = "ThemePark.BirthCount", Tooltip = "Animals born so far" )
+        uint32 getBirthCount() const { return _simulation.getBirthCount(); }
+        FUNCTION( Watch = "ThemePark.RepairCount", Tooltip = "Broken rides a mechanic has reached so far" )
+        uint32 getMechanicRepairCount() const { return _simulation.getMechanicRepairCount(); }
+        FUNCTION( Watch = "ThemePark.RideCount", Tooltip = "Built rides and exhibits" )
+        uint32 getRideCount() const { return static_cast<uint32>( _simulation.getRides().size() ); }
+        FUNCTION( Watch = "ThemePark.ParkRating", Tooltip = "Park rating" )
+        int32 getParkRating() const { return _simulation.getParkRating(); }
+        FUNCTION( Watch = "ThemePark.EntryFee", Tooltip = "Entry fee a guest pays at the gate" )
+        int32 getEntryFee() const { return _simulation.getSettings()._entryFee; }
+        FUNCTION( Watch = "ThemePark.Cash", Tooltip = "Money in the park bank" )
+        int64 getCash() const { return _wallet.getBalance( _settings._currency ); }
+        /** @brief 지은 놀이기구 @p rideID(코스터는 설계 id)의 표값입니다. 짓지 않았으면 값이 없습니다. */
+        FUNCTION( Watch = "ThemePark.TicketPrice", Tooltip = "Ticket price of the built ride whose id is key" )
+        optional<int32> findTicketPrice( const hashed_string& rideID ) const;
+        /** @brief 지은 놀이기구 @p rideID 에 줄 선 손님 수입니다. 짓지 않았으면 값이 없습니다. */
+        FUNCTION( Watch = "ThemePark.QueueLength", Tooltip = "Guests in the queue of the built ride whose id is key" )
+        optional<int32>              findQueueLength( const hashed_string& rideID ) const;
         const vector<RidePlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 공원 원점의 요(라디안)입니다 — 놀이기구 모습이 공원과 함께 돈다. */
         float32 getParkYaw() const { return _parkYaw; }

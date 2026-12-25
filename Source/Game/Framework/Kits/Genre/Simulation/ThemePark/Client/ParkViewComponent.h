@@ -22,6 +22,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -65,6 +66,9 @@ namespace sw
         const SRGBColor& getGuestColor( int32 bucket ) const;
         /** @brief 행복도에서 색 슬롯으로 바꿉니다. */
         static int32 computeHappinessBucket( float32 happiness );
+        /** @brief HUD 에 적은 고른 손님의 생각입니다. 고른 손님이 없으면 None 입니다. */
+        FUNCTION( Watch = "ThemePark.SelectedThought", Tooltip = "ParkGuestThought name shown for the selected guest" )
+        ParkGuestThought getSelectedThought() const { return _selectedThought; }
         /** @brief 틸트 시프트 볼륨을 끕니다(그림을 견주는 자동화 시나리오용). */
         FUNCTION( DevCommand = "park.tiltshift.off", Tooltip = "Turns the tycoon tilt-shift look off in this park" )
         bool disableTiltShift()
@@ -233,6 +237,8 @@ namespace sw
         int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
         uint32 _selectedGuest{ 0 }; ///< 고른 손님 id(0 은 없음)
+        PROPERTY( Transient )
+        ParkGuestThought _selectedThought{ ParkGuestThought::None }; ///< HUD 에 적은 생각
         PROPERTY( Transient )
         uint8 _bTiltShift : 1;
         PROPERTY( Transient )

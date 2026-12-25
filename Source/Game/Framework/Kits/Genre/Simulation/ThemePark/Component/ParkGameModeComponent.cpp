@@ -183,6 +183,18 @@ namespace sw
         return static_cast<uint32>( count );
     }
 
+    optional<int32> ParkGameModeComponent::findTicketPrice( const hashed_string& rideID ) const
+    {
+        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
+        return pRide != nullptr ? optional<int32>{ pRide->_price } : nullopt;
+    }
+
+    optional<int32> ParkGameModeComponent::findQueueLength( const hashed_string& rideID ) const
+    {
+        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
+        return pRide != nullptr ? optional<int32>{ static_cast<int32>( pRide->_listQueue.size() ) } : nullopt;
+    }
+
     bool ParkGameModeComponent::hasRide( int32 rideIndex ) const
     {
         return isStarted() && VectorUtil::isValidIndex( _simulation.getRides(), rideIndex );
