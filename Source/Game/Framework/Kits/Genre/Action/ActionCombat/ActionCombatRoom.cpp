@@ -290,8 +290,8 @@ namespace sw
 
         tryPlayerAttack( input, result );
         updateCombatant( frameTime, input._playerPosition._x, input._playerPosition._y, result );
-        updateProjectiles( deltaTime );
-        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, result );
+        const vector<ProjectileEvent>& listProjectileEvent = updateProjectiles( deltaTime );
+        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, listProjectileEvent, result );
         refreshCleared( result );
         return result;
     }
@@ -439,13 +439,14 @@ namespace sw
         }
     }
 
-    void ActionCombatRoom::updateProjectiles( float32 deltaTime )
+    const vector<ProjectileEvent>& ActionCombatRoom::updateProjectiles( float32 deltaTime )
     {
         const ActionCombatRoomProjectileQuery query;
-        (void)_projectiles.step( deltaTime, query ); // 사건은 쓰지 않는다
+        return _projectiles.step( deltaTime, query );
     }
 
-    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult )
+    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& listProjectileEvent,
+                                              ActionCombatRoomFrameResult& outResult )
     {
         if ( _invulnerable.isActive() )
             return;
@@ -469,6 +470,18 @@ namespace sw
             outResult._damageToPlayer += static_cast<int32>( projectile._damage ); // 쏠 때 탄 정의의 피해다. 룸의 피해는 정수라 소수는 버린다
             projectile._bAlive = SW_FALSE;
             _projectiles.removeDead();
+            _invulnerable.start( _settings._hitInvulnerable );
+            return;
+        }
+        // 사거리 끝에 닿은 탄은 `step` 이 이미 뺐다. 끝나기 전에 지난 길은 사건의 탄으로 본다(수명이 다한 탄은 움직이지 않아 볼 길이 없다).
+        for ( const ProjectileEvent& event : listProjectileEvent )
+        {
+            const ProjectileState& ended        = event._projectile;
+            const bool             bMoved       = float3::getDistanceSquared( ended._previousPosition, ended._position ) > 0.0f;
+            const bool             bEndedMoving = event._kind == ProjectileEvent::Kind::Expired && bMoved;
+            if ( bEndedMoving == false || hasPassedThrough( ended, hurt ) == false )
+                continue;
+            outResult._damageToPlayer += static_cast<int32>( ended._damage );
             _invulnerable.start( _settings._hitInvulnerable );
             return;
         }

@@ -101,11 +101,14 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
 }
 
+/**
+ * @brief [SurvivorsRunTest] 보석 상한을 넘겨도 경험치 합이 줄지 않는다
+ */
 SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
-    SurvivorsRules rules  = makeRules();
+    SurvivorsRules rules = makeRules();
     rules._maxEnemyCount = 2;
     rules._magnetRadius  = 0.0f;
     rules._xpBase        = 1000.0f;
@@ -128,6 +131,9 @@ SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
     SW_EXPECT_EQUAL( 4 * rules._gemXP, totalXP );
 }
 
+/**
+ * @brief [SurvivorsRunTest] `nearest` 무기는 가까운 적부터 `count` 마리를 친다
+ */
 SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
 {
     constexpr const utf8* kFanXML = R"(<RunUpgradeCatalog>
@@ -153,6 +159,9 @@ SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
     }
 }
 
+/**
+ * @brief [SurvivorsRunTest] 지도를 긋지 못하면 판이 열리지 않고 준비 단계에서 다시 고를 수 있다
+ */
 SW_TEST_CASE( SurvivorsRunTest, RefusedMapLeavesThePreparationOpen )
 {
     RunUpgradeCatalog catalog;

@@ -249,12 +249,13 @@ namespace sw
         vector<MetroidvaniaEnemy> listFresh;
         (void)populateEnemies( listFresh ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         // 처치 기록이 남는 적(보스)은 주검이 그대로다. 타격 상태까지 새로 세우면 갈무리한 부위가 돌아와 쉴 때마다 다시 갈무리한다.
-        // 배치 순서가 곧 목록 순서라 같은 자리끼리 견준다(도전 상대는 목록 끝이고 여기서 빠진다).
         const MetroidvaniaRespawnState& deathRest = requireRun()._deathRest;
-        for ( size_t index = 0; index < listFresh.size() && index < _listEnemy.size(); ++index )
+        for ( MetroidvaniaEnemy& fresh : listFresh )
         {
-            if ( deathRest.isSpawnAlive( listFresh[index]._spawnID ) == false )
-                listFresh[index]._strike = _listEnemy[index]._strike;
+            if ( deathRest.isSpawnAlive( fresh._spawnID ) )
+                continue;
+            if ( const MetroidvaniaEnemy* const pOld = VectorUtil::findBy<&MetroidvaniaEnemy::_spawnID>( _listEnemy, fresh._spawnID ) )
+                fresh._strike = pOld->_strike;
         }
         _listEnemy = std::move( listFresh );
     }

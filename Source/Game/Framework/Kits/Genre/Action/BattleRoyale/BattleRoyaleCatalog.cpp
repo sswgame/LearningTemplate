@@ -101,6 +101,11 @@ namespace sw
         bValid                = GameDataXML::readChildrenInto( node, "Reward", context, season._listReward ) && bValid;
         if ( bValid == false )
             return false;
+        for ( const BattleRoyaleSeasonRewardDef& reward : season._listReward )
+        {
+            if ( reward._lastTier > season._maxTier )
+                context.addWarning( "BattleRoyaleCatalog.SeasonRewardPastMaxTier", "보상 줄의 lastTier 가 maxTier 를 넘습니다. 넘은 단계의 보상은 나오지 않습니다" );
+        }
         _season = season;
         return true;
     }

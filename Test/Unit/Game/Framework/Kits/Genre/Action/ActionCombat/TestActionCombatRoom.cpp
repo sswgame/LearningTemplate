@@ -48,7 +48,8 @@ namespace
   <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
   <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
   <Monster id="sniper" name="Sniper"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="bullet"/></Monster>
-  <Monster id="forever"name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
+  <Monster id="marksman" name="Marksman"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="spent"/></Monster>
+  <Monster id="forever" name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
   <Monster id="ghostShot" name="GhostShot"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="ghost"/></Monster>
 </MonsterCatalog>)";
 
@@ -58,7 +59,8 @@ namespace
   <Projectile id="bolt_long" speed="2" lifetime="2" range="0" radius="0.25" damage="9"/>
   <Projectile id="drift" speed="1" lifetime="8" range="0" radius="0.1" damage="9"/>
   <Projectile id="bullet" speed="40" lifetime="1" range="0" radius="0.1" damage="9"/>
-  <Projectile id="endless"speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
+  <Projectile id="spent" speed="40" lifetime="0" range="4" radius="0.1" damage="9"/>
+  <Projectile id="endless" speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
 </ProjectileCatalog>)";
 
     constexpr float32 kRoomStep      = 0.25f;
@@ -524,6 +526,13 @@ SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
     ActionCombatRoomTestUtil::startHallWith( hit, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
     SW_EXPECT_EQUAL( 9, hit.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._damageToPlayer );
     SW_EXPECT_TRUE( hit.getProjectiles().empty() );
+
+    // 사거리 4 인 탄은 몸을 지나 -1 에서 그 걸음에 끝나 사라진다. 끝나기 전에 지난 몸은 맞는다.
+    sw::ActionCombatRoom spent;
+    spent.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( spent, sw::hashed_string( "marksman" ), sw::float2{ 3.0f, 0.0f } );
+    SW_EXPECT_EQUAL( 9, spent.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._damageToPlayer );
+    SW_EXPECT_TRUE( spent.getProjectiles().empty() );
 
     // 다음 걸음의 길(-7 → -17) 옆에 비켜 선 몸은 맞지 않고, 그 길 위에 선 몸은 맞는다.
     const sw::float2 arrSpot[] = {

@@ -209,7 +209,7 @@ namespace sw
 
     private:
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
-        /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 상태가 그대로 남습니다. */
+        /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 선택지와 값은 그대로입니다. */
         [[nodiscard]] bool startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
         void               makePrepareChoices( const RunUpgradeCatalog& catalog );
         void               rollLevelChoices( const RunUpgradeCatalog& catalog );

@@ -354,10 +354,10 @@ namespace sw
         void tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult );
         /** @brief 액터를 갱신합니다. 적이 쏜 횟수를 @p outResult 에 더합니다. */
         void updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
-        /** @brief 투사체를 갱신합니다. */
-        void updateProjectiles( float32 deltaTime );
-        /** @brief 플레이어 피격을 처리합니다. */
-        void resolvePlayerHits( float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
+        /** @brief 투사체를 갱신하고 이번 걸음의 사건을 반환합니다(다음 걸음까지 유효). */
+        const vector<ProjectileEvent>& updateProjectiles( float32 deltaTime );
+        /** @brief 플레이어 피격을 처리합니다. 이번 걸음에 끝난 탄은 @p listProjectileEvent 로 봅니다. */
+        void resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& listProjectileEvent, ActionCombatRoomFrameResult& outResult );
         /** @brief 클리어 상태를 갱신합니다. 이 프레임에 클리어했으면 룸 이벤트를 냅니다. */
         void refreshCleared( ActionCombatRoomFrameResult& outResult );
         /** @brief 클리어 게이트가 바뀌었음을 알립니다(`ClearGateStateChangedEvent`). */

@@ -23,7 +23,7 @@ namespace
         float2                 _position{ 0.0f, 0.0f };
         float2                 _forward{ 1.0f, 0.0f };
         AdventureLiftInput     _lift{};
-        bool                  _bMetalGear{ false };
+        bool                   _bMetalGear{ false };
         int32                  _struckPlayerCount{ 0 };
         int32                  _struckGroundCount{ 0 };
 
