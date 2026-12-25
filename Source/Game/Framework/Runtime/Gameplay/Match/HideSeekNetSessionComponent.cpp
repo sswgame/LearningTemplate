@@ -18,7 +18,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
@@ -50,7 +49,7 @@ namespace sw
             static uint32 makeHostOnlyMask( const PawnComponent& pawn )
             {
                 const vector<hashed_string>& listName = pawn.getButtonNames();
-                const int32                  count    = MathUtil::min( static_cast<int32>( listName.size() ), ControlIntent::kButtonCount );
+                const int32                  count    = pawn.getButtonCount();
                 uint32                       mask     = 0;
                 for ( int32 button = 0; button < count; ++button )
                 {

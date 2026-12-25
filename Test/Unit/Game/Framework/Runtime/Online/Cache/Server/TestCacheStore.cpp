@@ -449,7 +449,7 @@ SW_TEST_CASE( CacheStoreTest, ShutdownAnswersUnavailableAndDropsSubscriptions )
     listReply.clear();
     SW_REQUIRE_EQUAL( 2, storeA.pollReplies( listReply ) );
     SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
-    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 받은편지함은 지워졌다
+    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 구독자는 지워졌다
     sw::vector<sw::CacheMessage> listMessage;
     SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }

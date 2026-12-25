@@ -185,7 +185,7 @@ namespace sw
 
     CookResult CookCache::finishStreamedCook( const CookJob& job, const CookStreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const
     {
-        const optional<CookResult> finished = validateFinishedJob( job, streamed._step, outputID );
+        const optional<CookResult> finished = validateFinishedJob( job, streamed._outputResult, outputID );
         if ( finished.has_value() )
             return *finished;
         return storeCooked( job, CookRecord::make( job, streamed._outputHash ), outputID, outputPath );

@@ -30,7 +30,7 @@ namespace sw
     /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
     struct CookStreamedResult
     {
-        CookOutputResult _step{ CookOutputResult::Failed };
+        CookOutputResult _outputResult{ CookOutputResult::Failed };
         uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytesHash` 값
     };
 

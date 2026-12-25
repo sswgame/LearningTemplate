@@ -180,7 +180,7 @@ namespace sw
         const float2&          getHeavyPosition() const { return _heavyPosition; }
         int32                  getHeavyAmmo() const { return _heavyAmmo; }
         int32                  getHeavyShots() const { return _heavyShots; }
-        BeastHuntTripwireState getWire() const { return _wire; }
+        BeastHuntTripwireState getTripwireState() const { return _tripwireState; }
         const float2&          getWireStart() const { return _wireStart; }
         const float2&          getWireEnd() const { return _wireEnd; }
         int32                  getWires() const { return _wires; }
@@ -382,7 +382,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _patrolCursor{ 0 };
         PROPERTY( RuntimeState )
-        BeastHuntTripwireState _wire{ BeastHuntTripwireState::None };
+        BeastHuntTripwireState _tripwireState{ BeastHuntTripwireState::None };
         PROPERTY( RuntimeState )
         bool _bAlerted{ false };
         PROPERTY( RuntimeState )
