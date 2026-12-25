@@ -30,9 +30,9 @@ namespace sw
         FlagName _flag{};
         PROPERTY( Min = 0, Tooltip = "Preparation and crew score the approach needs" )
         int32 _difficulty{ 1 };
-        PROPERTY( Tooltip = "Game actions run when the heist works, separated by ';'" )
+        PROPERTY( Tooltip = "Game actions run when the heist works, separated by ';'", Meta = "GameActionList" )
         string _successActions{};
-        PROPERTY( Tooltip = "Game actions run when it fails, separated by ';'" )
+        PROPERTY( Tooltip = "Game actions run when it fails, separated by ';'", Meta = "GameActionList" )
         string _failActions{};
     };
 
