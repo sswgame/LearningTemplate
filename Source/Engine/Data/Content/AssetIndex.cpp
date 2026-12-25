@@ -302,6 +302,16 @@ namespace sw
         return target;
     }
 
+    string_view AssetIndex::takeReferenceToken( string_view text )
+    {
+        size_t end = kReferencePrefix.size();
+        while ( end < text.size() && AssetPaths::isAssetIDChar( text[end] ) )
+        {
+            ++end;
+        }
+        return text.substr( 0, end );
+    }
+
     expected<string> AssetIndex::expandReferenceTexts( string_view text )
     {
         string expanded;
@@ -311,7 +321,7 @@ namespace sw
             // 참조는 글자 경계에서만 시작한다 — 다른 낱말의 꼬리(`myguid:…`)를 참조로 읽지 않는다.
             if ( found > 0 && AssetPaths::isAssetIDChar( text[found - 1] ) )
                 continue;
-            const string_view                    reference = text.substr( found, kReferencePrefix.size() + AssetGUID::kTextLength );
+            const string_view                    reference = takeReferenceToken( text.substr( found ) );
             const expected<AssetReferenceTarget> target    = readReferenceText( reference );
             if ( target.has_value() == false )
                 return unexpected( target.error() );

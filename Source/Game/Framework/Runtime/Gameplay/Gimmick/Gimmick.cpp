@@ -53,11 +53,13 @@ namespace sw
             {
                 if ( paramInfo._type == GimmickParamKind::Asset )
                 {
-                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
+                    const expected<AssetReferenceTarget> target = AssetRefBase::readTarget( text, *paramInfo._pAssetType );
                     if ( target.has_value() == false )
+                    {
+                        if ( target.error().kind() == ErrorKind::Unsupported )
+                            return "not an asset of the type the parameter takes";
                         return target.error().kind() == ErrorKind::InvalidArgument ? "not a valid asset reference (guid:<32 hex digits>)" : "an asset that is not in the asset index";
-                    if ( target->_path.empty() == false && AssetRefBase::isPathOfTarget( target->_path, *paramInfo._pAssetType ) == false )
-                        return "not an asset of the type the parameter takes";
+                    }
                     outValue._asset = AssetID{ target->_path };
                     return nullptr;
                 }

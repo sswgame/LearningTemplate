@@ -255,8 +255,10 @@ namespace sw::editor
 
     bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
     {
-        const string wanted = gv_editorWatchAsset.getPath();
-        outValue            = wanted.empty() == false && hasDocument( wanted ) ? 1.0 : 0.0;
+        const optional<string> wanted = findWatchedAssetPath();
+        if ( wanted.has_value() == false )
+            return false;
+        outValue = wanted->empty() == false && hasDocument( *wanted ) ? 1.0 : 0.0;
         return true;
     }
 

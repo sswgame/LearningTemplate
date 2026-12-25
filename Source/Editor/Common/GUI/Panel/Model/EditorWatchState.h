@@ -37,6 +37,8 @@ namespace sw::editor
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty );
     /** @brief 에셋을 받는 감시 값(`Editor.ReferenceCount` · 미리보기 창의 `…DocumentIsWatchAsset`)이 볼 에셋입니다(`guid:` 참조나 에셋 id). */
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset );
+    /** @brief `gv_editorWatchAsset` 의 지금 경로입니다(빈 변수는 빈 글). `guid:` 를 풀지 못하면 값마다 한 번 오류를 남기고 없음입니다 — 감시 값은 값을 내지 않는다(0 을 기대하는 단계가 통과하지 않게). */
+    [[nodiscard]] optional<string> findWatchedAssetPath();
 
     /**
      * @brief 감시 값이 패널을 찾을 패널 관리자입니다. 에디터 범위에 없으면(에디터를 켜지 않은 실행) nullptr 이고 감시 값은 값을 내지 않는다. 패널 View 의 감시 값이 작업 공간 헤더를 보지 않게 한다.

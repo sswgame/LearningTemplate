@@ -406,7 +406,10 @@ namespace sw::editor
         const MaterialGraphNodeDef& node   = _graph._listNode[nodeIndex];
         const MaterialGraphValue*   pValue = node.findValue( name );
         const string                text   = pValue != nullptr ? pValue->_value : string{ defaultText };
-        return MaterialGraphViewModelInternal::isAssetValue( node, name ) ? AssetIndex::expandReferenceTexts( text ).value_or( text ) : text;
+        if ( MaterialGraphViewModelInternal::isAssetValue( node, name ) == false )
+            return text;
+        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text ); // 칸 값은 참조 하나다
+        return target.has_value() ? target->_path : text;
     }
 
     void MaterialGraphViewModel::setValue( uint32 nodeIndex, string_view name, string_view text )

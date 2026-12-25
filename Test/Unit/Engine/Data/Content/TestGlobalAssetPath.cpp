@@ -44,4 +44,28 @@ SW_TEST_CASE( GlobalAssetPathTest, UnknownGUIDIsReportedAndNotReplaced )
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), variable.getPath() );
 }
 
+/**
+ * @brief [GlobalAssetPathTest] `readPath` 는 풀지 못한 `guid:` 를 값이 아니라 오류로 낸다. 경로 글 · 빈 값은 적힌 그대로다
+ * @details 변이: 적힌 글을 값으로 돌려주면 에디터 감시 값(`Editor.ReferenceCount` 등)이 0 을 내고, 0 을 기대하는 단계가 낡은 GUID 로 통과한다.
+ */
+SW_TEST_CASE( GlobalAssetPathTest, ReadPathFailsOnAnUnresolvedReference )
+{
+    const test::ScopedAssetIndex scope{ AssetIndex{} };
+    GlobalAssetPath              variable{ "guid:0000000000000000000000000000dead" };
+
+    const expected<string> unknown = variable.readPath();
+    SW_REQUIRE_TRUE( unknown.has_value() == false );
+    SW_EXPECT_TRUE( unknown.error().kind() == ErrorKind::NotFound );
+
+    variable.set( "guid:NOPE" );
+    const expected<string> broken = variable.readPath();
+    SW_REQUIRE_TRUE( broken.has_value() == false );
+    SW_EXPECT_TRUE( broken.error().kind() == ErrorKind::InvalidArgument );
+
+    variable.set( "game/maps/b.scene.xml" );
+    SW_EXPECT_EQUAL( string( "game/maps/b.scene.xml" ), variable.readPath().value() );
+    variable.set( "" );
+    SW_EXPECT_TRUE( variable.readPath().value().empty() );
+}
+
 SW_TEST_FILE_END()

@@ -6,6 +6,7 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
@@ -41,6 +42,16 @@ namespace sw::editor
     {
         const EditorPanelCollectionSubsystem* pPanels = findWatchPanelManager();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
+    }
+
+    optional<string> findWatchedAssetPath()
+    {
+        expected<string> path = gv_editorWatchAsset.readPath();
+        if ( path.has_value() )
+            return std::move( *path );
+        // 감시 값은 프레임마다 읽는다 — 틀린 값 하나에 같은 줄이 쌓이지 않게 값마다 한 번이다.
+        SW_LOG_ERROR_ONCE_FOR_ID( "EditorWatch.AssetUnresolved", path.error().detail(), "gv_editorWatchAsset 을 풀지 못했다: %#", path.error() );
+        return nullopt;
     }
 
     GameObject* findPrimarySelectedObject()

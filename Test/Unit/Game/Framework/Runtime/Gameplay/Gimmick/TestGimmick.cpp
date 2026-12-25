@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -415,7 +416,7 @@ SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
     SW_EXPECT_FALSE( readAsset( "Spawner", "prefab", "guid:0000000000000000000000000000f1e4" ).has_value() ); // 소리는 프리팹이 아니다
 }
 
-// 대상 종류를 선언하지 않은 에셋 매개변수는 등록되지 않는다.
+// 대상 종류를 선언하지 않은 에셋 매개변수와, 에셋이 아닌데 대상 종류를 단 매개변수는 등록되지 않는다.
 SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
 {
     GimmickNodeRegistry registry;
@@ -427,6 +428,15 @@ SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
     paramInfo._type = GimmickParamKind::Asset;
     kind._listParam = { paramInfo };
     SW_EXPECT_FALSE( registry.registerKind( kind ) );
+
+    paramInfo._type       = GimmickParamKind::Text;
+    paramInfo._pAssetType = &PrefabAssetType::kAssetType;
+    kind._listParam       = { paramInfo };
+    SW_EXPECT_FALSE( registry.registerKind( kind ) );
+
+    paramInfo._type = GimmickParamKind::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
+    kind._listParam = { paramInfo };
+    SW_EXPECT_TRUE( registry.registerKind( kind ) );
 }
 
 // 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.

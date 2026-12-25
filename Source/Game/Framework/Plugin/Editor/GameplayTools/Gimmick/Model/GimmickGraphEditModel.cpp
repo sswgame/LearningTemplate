@@ -480,7 +480,10 @@ namespace sw::editor
         if ( found.has_value() == false )
             return string();
         const string& written = listValue[*found];
-        return paramInfo._type == GimmickParamKind::Asset ? AssetIndex::expandReferenceTexts( written ).value_or( written ) : written;
+        if ( paramInfo._type != GimmickParamKind::Asset )
+            return written;
+        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( written ); // 매개변수 값은 참조 하나다
+        return target.has_value() ? target->_path : written;
     }
 
     void GimmickGraphEditModel::parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue )

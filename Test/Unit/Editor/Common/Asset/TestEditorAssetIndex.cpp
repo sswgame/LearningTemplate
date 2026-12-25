@@ -193,6 +193,15 @@ SW_TEST_CASE( EditorAssetIndexTest, ScratchCopiesAreReferenceDomains )
     SW_EXPECT_TRUE( listLink[1]._bInlined );
 }
 
+/** @brief [EditorAssetIndexTest] 32 자보다 긴 `guid:` 글은 참조가 아니다 — 앞 32 자만 참조로 세지 않는다 */
+SW_TEST_CASE( EditorAssetIndexTest, OverlongGUIDTextIsNotAReference )
+{
+    vector<EditorAssetLink> listLink;
+    EditorAssetIndex::extractLinks( "<A _a=\"guid:0000000000000000000000000000f00e0\" _b=\"guid:0000000000000000000000000000f00e\"/>", listLink );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLink.size() );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00e" ), listLink[0]._target );
+}
+
 /**
  * @brief [EditorAssetIndexTest] 주석 안에 적은 `_base` 는 상속 참조가 아니고, 주석이 닫힌 뒤 · 다시 열린 주석 뒤의 칸은 제 자리대로 가른다(글을 한 번 훑으며 주석 상태를 든다)
  */

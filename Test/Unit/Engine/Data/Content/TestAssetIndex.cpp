@@ -221,6 +221,8 @@ SW_TEST_CASE( AssetIndexTest, ExpandReferenceTextsReplacesOnlyGUIDReferences )
     const expected<string> empty   = AssetIndex::expandReferenceTexts( "" );
     const expected<string> unknown = AssetIndex::expandReferenceTexts( "saved guid:0000000000000000000000000000dead" );
     const expected<string> broken  = AssetIndex::expandReferenceTexts( "saved guid:NOPE" );
+    const expected<string> longer  = AssetIndex::expandReferenceTexts( "saved guid:0000000000000000000000000000f00e0" ); // 33 자
+    const expected<string> dotted  = AssetIndex::expandReferenceTexts( "guid:0000000000000000000000000000f00e.xml" );
 
     SW_REQUIRE_TRUE( quoted.has_value() && plain.has_value() && tail.has_value() && empty.has_value() );
     SW_EXPECT_EQUAL( string( "'dev/maps/a.scene.xml' (2 emitters), again dev/maps/a.scene.xml" ), *quoted );
@@ -230,6 +232,9 @@ SW_TEST_CASE( AssetIndexTest, ExpandReferenceTextsReplacesOnlyGUIDReferences )
     SW_REQUIRE_TRUE( unknown.has_value() == false && broken.has_value() == false );
     SW_EXPECT_TRUE( unknown.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_TRUE( broken.error().kind() == ErrorKind::InvalidArgument );
+    SW_REQUIRE_TRUE( longer.has_value() == false && dotted.has_value() == false );
+    SW_EXPECT_TRUE( longer.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( dotted.error().kind() == ErrorKind::InvalidArgument );
 }
 
 /**

@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
@@ -32,6 +33,11 @@ namespace sw
          * @details GUID 참조가 틀렸거나 색인에 없으면 오류를 남기고 적힌 글을 돌려줍니다. 그 글로 읽는 쪽이 "없음" 으로 멈춘다(다른 에셋으로 대신하지 않는다 — `AssetIndex::toCacheKey` 와 같다).
          */
         [[nodiscard]] SW_API string getPath() const;
+        /**
+         * @brief `getPath` 와 같되 풀지 못하면 `AssetIndex::readReferenceText` 의 오류입니다(로그를 남기지 않는다).
+         * @details 감시 값처럼 "없음" 을 값(0)과 갈라야 하는 쪽이 쓴다. `getPath` 가 돌려주는 적힌 글은 참조자 0 · 문서 불일치 0 으로 읽혔다.
+         */
+        [[nodiscard]] SW_API expected<string> readPath() const;
     };
 
     /** @brief 에셋 참조 변수입니다. 저장은 `GlobalString` 이다. */

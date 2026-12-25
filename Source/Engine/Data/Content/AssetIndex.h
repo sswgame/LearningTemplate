@@ -116,8 +116,13 @@ namespace sw
          */
         [[nodiscard]] static expected<AssetReferenceTarget> readReferenceText( string_view text );
         /**
+         * @brief @p text 머리의 참조 토큰 — `guid:` 와 그 뒤에 이어지는 에셋 id 글자 전부입니다. @p text 는 `guid:` 로 시작해야 합니다.
+         * @details 글 안에서 참조를 찾는 쪽은 32 자만 잘라 읽지 않고 이 토큰을 읽는다. 33 자 글의 앞 32 자를 참조로 받았다.
+         */
+        [[nodiscard]] static string_view takeReferenceToken( string_view text );
+        /**
          * @brief 글 @p text 안의 GUID 참조(`guid:<32자>`)를 모두 지금 경로로 바꾼 글입니다 — 값이 참조 하나가 아니라 글인 칸(시나리오 `ExpectLog` 의 `contains`)이 쓴다.
-         * @details 참조는 글자 경계(앞이 에셋 id 글자가 아닌 자리)에서만 시작하고 나머지 글은 그대로다.
+         * @details 참조는 글자 경계(앞이 에셋 id 글자가 아닌 자리)에서 시작해 에셋 id 글자가 끝나는 자리까지다(`takeReferenceToken` — 바로 뒤의 `.` · `/` 도 틀린 참조다). 나머지 글은 그대로다.
          * @return 참조 하나라도 틀렸거나 색인에 없으면 `readReferenceText` 의 오류입니다(그 참조를 남기거나 다른 글로 대신하지 않는다).
          */
         [[nodiscard]] static expected<string> expandReferenceTexts( string_view text );
