@@ -185,6 +185,8 @@ namespace sw
     private:
         void startRole( const SceneNetContext& link );
         void stopRole();
+        /** @brief 앉은 자리 · 끊겼다 돌아온 자리 · 닫힌 탁자를 로그에 남깁니다(서버). */
+        void pollServerEvents();
         void pollClientEvents();
         /** @brief 탁자에서 일어났습니다 — 마지막 모습을 버리고 다음에는 첫 방부터 빈 자리를 찾습니다. */
         void clearTable();

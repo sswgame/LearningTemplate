@@ -389,6 +389,7 @@ namespace sw
         void pollEvents( vector<TurnRelayEvent>& outListEvent );
 
         const TurnRoom* findRoom( uint32 roomID ) const;
+        int32           getRoomCount() const { return static_cast<int32>( _listRoom.size() ); }
 
     private:
         /** @brief 신뢰 창이 차서 큐에 쌓인 알림입니다. 연결마다 들어온 순서대로 보관합니다. */
@@ -449,8 +450,10 @@ namespace sw
         TurnRelayClient();
 
         void initialize( INetPeers* pHost );
-        /** @brief 방에 들어갑니다. 자리가 -1이면 빈 자리 어디든 받습니다. 전에 받은 토큰이 있으면 그 자리로 돌아갑니다. 다른 방이면 지난 방의 행동 · 모습 · 토큰 · 자리 · 시작 표시를 버립니다. */
+        /** @brief 방에 들어갑니다. 자리가 -1이면 빈 자리 어디든 받습니다. 전에 받은 토큰이 있으면 그 자리로 돌아갑니다. 다른 방이면 지난 방의 행동 · 모습 · 토큰 · 자리 · 시작 표시를 버립니다. 아직 접속 중이라 못 보내면 `update` 가 보냅니다. */
         void join( uint32 roomID, int32 seat = constant::invalid_index::kInt32 );
+        /** @brief 매 틱 부릅니다. 접속 중이거나 창이 차서 못 보낸 입장 요청을 보냅니다. */
+        void update();
         /** @brief 방을 떠납니다 — 서버에 알리고 자리 · 토큰 · 행동 · 모습을 버립니다. 들어온 방이 없으면 아무 일도 하지 않습니다. */
         void leave();
         /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetTurnRelayMessage::kMaxActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 `IDAllocator<uint32>::kInvalid`(0)를 반환합니다. */
@@ -476,6 +479,8 @@ namespace sw
         bool isCurrentRoom( uint32 roomID, uint32 generation ) const { return roomID == _roomID && generation == _generation; }
         /** @brief 방에서 받은 것(행동 · 모습 · 토큰 · 자리 · 시작 · 세대)을 버립니다. */
         void clearRoom();
+        /** @brief 지금 방 · 토큰 · 받은 행동 수로 입장 요청을 보냅니다. 연결이 없거나 창이 찼으면 false 입니다. */
+        [[nodiscard]] bool sendJoin();
 
     private:
         vector<TurnAction>                 _listAction;
@@ -487,8 +492,10 @@ namespace sw
         PROPERTY( Transient )
         uint64              _token;
         int32               _seat;
-        IDAllocator<uint32> _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
+        int32               _wantedSeat; ///< 입장 요청이 바라는 자리(-1 이면 어디든)
+        IDAllocator<uint32> _submitIDs;  ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
         uint8               _bStarted;
+        uint8               _bJoinPending;  ///< 입장 요청을 아직 못 보냈다
         NetMessageWriter    _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

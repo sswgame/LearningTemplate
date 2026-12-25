@@ -407,9 +407,15 @@ namespace sw
                 table.stopRole(); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
             table.startRole( *pLink );
             if ( table._role == NetSessionRole::Server )
+            {
                 table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().now() );
+                table.pollServerEvents();
+            }
             else if ( table._role == NetSessionRole::Client )
+            {
+                table._client.update();
                 table.pollClientEvents();
+            }
             table.updateHUD();
         } );
     }
@@ -451,6 +457,21 @@ namespace sw
         _routerSubscription.reset();
         _role        = NetSessionRole::None;
         _bStartTried = SW_FALSE;
+    }
+
+    void HubCardTableComponent::pollServerEvents()
+    {
+        _listEventScratch.clear();
+        _server.pollEvents( _listEventScratch );
+        for ( const TurnRelayEvent& event : _listEventScratch )
+        {
+            if ( event._kind == TurnRelayEvent::Kind::Joined )
+                SW_LOG_INFO_ID( "Hub.CardSeatTaken", "[Hub] seat %# of card table %# is taken", event._seat, event._roomID );
+            else if ( event._kind == TurnRelayEvent::Kind::SeatReturned )
+                SW_LOG_INFO_ID( "Hub.CardSeatReturned", "[Hub] seat %# of card table %# is back after losing its connection", event._seat, event._roomID );
+            else if ( event._kind == TurnRelayEvent::Kind::RoomClosed )
+                SW_LOG_INFO_ID( "Hub.CardRoomClosed", "[Hub] card table %# is closed (%# tables left)", event._roomID, _server.getRoomCount() );
+        }
     }
 
     void HubCardTableComponent::pollClientEvents()
