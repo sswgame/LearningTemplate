@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 카트 코스 편집 창(kart_track, KartRacing 키트의 에디터 확장 Game_EditorPlugin_KartRacing): 테스트 코스(kart_track_edit/ring.karttracks.xml — 한 변 40 m 인 정사각형 조절점 넷,
+  체크포인트 하나 · 아이템 상자 하나)의 실행마다 새 사본(scratch/karttrackedit)을 연다. 지도는 조절점 범위에 절반의 여유를 둬 -40..40 을 보이고 격자 걸음은 5 다.
+  ① 조절점 끌기: 조절점 0(20, 20)을 격자점 (35, 35)(걸음 5 의 7 · 7 번째)로 끈다 → 조절점 X 가 35 가 되고(Editor.KartTrackPointX) 코스가 길어진다(Editor.KartTrackLength).
+     길이는 조절점을 곧게 이은 둘레보다 짧을 수 없다 — 끌기 전 둘레 160(중심선은 조금 더 길다), 끈 뒤 둘레 194 이상. 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 20, Redo 단추로 다시 35.
+  ② 표지 놓기: 한 바퀴 시간축의 아이템 상자 행(2 번)에서 0.6–0.7 칸의 가운데를 누른다 → 비율 0.65 에 아이템 상자가 놓여 표지가 셋이 된다(Editor.KartTrackMarkerCount · Editor.KartTrackSelectedAt).
+     표지 빼기 단추로 다시 둘, Undo 로 셋.
+  ③ 저장하면 런타임 로더로 검증한다(Editor.KartTrackValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.hub.editor).
+  실행: App -EnableEditor -scenario=dev/game/automation/kart_racing/editor/kart_track_edit.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_track_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_KartRacing">
+	<Scratch from="dev/game/automation/kart_racing/editor/kart_track_edit" as="scratch/karttrackedit"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus kart_track"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/karttrackedit/ring.karttracks.xml"/>
+	<WaitUntil watch="Editor.KartTrackCount" equals="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.KartTrackPointX" near="20" tolerance="0.01"/>
+	<Expect watch="Editor.KartTrackLength" near="172" tolerance="12"/>
+	<Expect watch="Editor.KartTrackMarkerCount" equals="2"/>
+	<!-- 씬 뷰 겹쳐 그리기(kartracing.track)가 모으는 선분: 중심선 꺾은선(조절점 넷 × 구간마다 표본 8 = 32 이상) + 문 둘(결승선 · 체크포인트) + 조절점 기둥 넷 -->
+	<Expect watch="Editor.KartTrackViewportLines" atLeast="38"/>
+
+	<!-- ① 조절점 끌기 -->
+	<EditorDrag mark="kartTrack.point.0" toMark="kartTrack.map.grid.7_7"/>
+	<WaitUntil watch="Editor.KartTrackPointX" near="35" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.KartTrackLength" atLeast="194"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="kartTrack.undo"/>
+	<WaitUntil watch="Editor.KartTrackPointX" near="20" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.KartTrackLength" near="172" tolerance="12"/>
+	<EditorClick mark="kartTrack.redo"/>
+	<WaitUntil watch="Editor.KartTrackPointX" near="35" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ② 표지 놓기 · 빼기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="kartTrack.cell.2.6"/>
+	<WaitUntil watch="Editor.KartTrackMarkerCount" equals="3" timeoutFrames="60"/>
+	<Expect watch="Editor.KartTrackSelectedAt" near="0.65" tolerance="0.006"/>
+	<EditorWaitStable/>
+	<EditorClick mark="kartTrack.removeMarker"/>
+	<WaitUntil watch="Editor.KartTrackMarkerCount" equals="2" timeoutFrames="60"/>
+	<EditorClick mark="kartTrack.undo"/>
+	<WaitUntil watch="Editor.KartTrackMarkerCount" equals="3" timeoutFrames="60"/>
+
+	<!-- ③ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument kart_track"/>
+	<WaitUntil watch="Editor.KartTrackValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/karttrackedit/ring.karttracks.xml"/>
+	<DevCommand line="panel.reloadDocument kart_track"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.KartTrackCount" equals="1"/>
+	<Expect watch="Editor.KartTrackPointX" near="35" tolerance="0.01"/>
+	<Expect watch="Editor.KartTrackLength" atLeast="194"/>
+	<Expect watch="Editor.KartTrackMarkerCount" equals="3"/>
+	<DevCommand line="panel.saveDocument kart_track"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/karttrackedit/ring.karttracks.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

@@ -104,6 +104,13 @@ namespace sw::editor
          * @details 디스크 목록을 가진 화면(콘텐츠 브라우저)은 지난번 번호와 다르면 목록을 다시 읽는다. 에디터 바깥(탐색기, git)의 변경도 센다.
          */
         uint64 getContentChangeSerial() const { return _contentChangeSerial; }
+        /** @brief @p diskPath 의 내용 해시가 @p inoutHash 와 다르면 true 이고 @p inoutHash 를 새 해시로 바꿉니다. 파일이 없으면 false 입니다(지운 파일은 다시 읽을 것이 없다). */
+        [[nodiscard]] static bool updateContentHash( const DiskPath& diskPath, uint64& inoutHash );
+        /**
+         * @brief 변경 번호 @p serial(`getContentChangeSerial`)이 @p inoutSeenSerial 과 다르면 @p diskPath 의 내용 해시를 @p inoutHash 와 견줘 바뀌었으면 true 입니다. 파일 하나를 보이는 창(효과 · 텍스처 미리보기)이 다시 읽을 때를 정한다.
+         * @details 파일을 읽지 못하면(쓰는 중이거나 아직 없다) 번호를 소비하지 않는다. 소비하면 같은 저장을 다시 보지 않아 다음 변경까지 갱신이 멈춘다.
+         */
+        [[nodiscard]] static bool pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash );
 
         /**
          * @brief 마지막으로 꺼낸(또는 버린) 뒤 바뀐 파일의 에셋 id(소문자)를 꺼내 비웁니다. 디스크 목록을 가진 화면이 바뀐 파일만 다시 읽게 합니다(언리얼 에셋 레지스트리의 증분 갱신).

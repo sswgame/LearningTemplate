@@ -1,0 +1,26 @@
+<TranslationTable culture="ja">
+	<entries>
+		<entry key="EdKartTrack.AddPoint" text="制御点を追加" sourceHash="bd0d53e79eb92a92" />
+		<entry key="EdKartTrack.LapHeader" text="1 周" sourceHash="7a44b03bb328eec2" />
+		<entry key="EdKartTrack.Length" text="長さ" sourceHash="202fffd5a2e1c595" />
+		<entry key="EdKartTrack.NoFileHint"
+		       text="Open... でカートコースファイル(*.karttracks.xml)を開くとコースを編集できます。"
+		       sourceHash="e55a5c6dcba1ea6e" />
+		<entry key="EdKartTrack.PickMarkerHint"
+		       text="行をクリックするとマーカーを配置します。マーカーをクリックで選択し、ドラッグで移動します。"
+		       sourceHash="e64cf4746f9dddbf" />
+		<entry key="EdKartTrack.PickTrackHint"
+		       text="左でトラックを選んでください。"
+		       sourceHash="1bf56ee965c4b713" />
+		<entry key="EdKartTrack.Points" text="制御点" sourceHash="5db9c22b88b7b92d" />
+		<entry key="EdKartTrack.RemoveMarker" text="マーカーを削除" sourceHash="f57945c6409a86c5" />
+		<entry key="EdKartTrack.RemovePoint" text="制御点を削除" sourceHash="f48356f4d161499f" />
+		<entry key="EdKartTrack.SceneSplineHint"
+		       text="このトラックには制御点がありません。シーンのスプラインを走るため、ここで編集する中心線はありません。"
+		       sourceHash="d675b7981261d2eb" />
+		<entry key="EdKartTrack.VisualizerLabel" text="カートコース" sourceHash="78d3da7990bfac0c" />
+		<entry key="EdKartTrack.VisualizerTip"
+		       text="Kart Track Editor で選んだトラックをシーンに重ねて描きます(中心線・ゲート・制御点)"
+		       sourceHash="f3566e000916caf4" />
+	</entries>
+</TranslationTable>

@@ -815,6 +815,12 @@
 		<entry key="EdFormat.Target" text="대상: {target}" sourceHash="6f9f507fbc585cb9" />
 		<entry key="EdFormat.Targets" text="대상 {targetCount}개" sourceHash="6d7abe1c3681e83a" />
 		<entry key="EdFormat.Tests" text="테스트 {registryCount}개" sourceHash="15e9ee588c95b3da" />
+		<entry key="EdFormat.TextureInfo"
+		       text="{format}  ·  {width}x{height}  ·  밉 {mipCount}개  ·  {bytes}"
+		       sourceHash="abab085daf61f30b" />
+		<entry key="EdFormat.TextureLayers"
+		       text="층 {layerCount}개, 깊이 {depth} - 첫 장을 보입니다"
+		       sourceHash="f71a8b0fa416e7ae" />
 		<entry key="EdFormat.TheFileIsNot"
 		       text="올바른 XML 파일이 아닙니다: {error}"
 		       sourceHash="4597171a7781bef6" />
@@ -871,6 +877,7 @@
 		<entry key="EdLabel.CopyValue" text="값 복사" sourceHash="5899dbc9c6094f85" />
 		<entry key="EdLabel.CopyVisibleLines" text="보이는 줄 복사" sourceHash="52077621fa7648c1" />
 		<entry key="EdLabel.CreateVariant" text="변형" sourceHash="bcabce7030eb33c6" />
+		<entry key="EdLabel.DecodingTexture" text="텍스처를 푸는 중..." sourceHash="e500db308645e66e" />
 		<entry key="EdLabel.DeleteKey" text="키 지우기" sourceHash="b213ea15eedd28c5" />
 		<entry key="EdLabel.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
 		<entry key="EdLabel.EnableDetailedCallStackTrackingHighOverhead"
@@ -912,6 +919,9 @@
 		<entry key="EdLabel.OpenAPrefabWithOpenAbove"
 		       text="위의 Open... 으로 프리팹을 엽니다"
 		       sourceHash="bceed2a41c03152b" />
+		<entry key="EdLabel.OpenATextureToLookAtIt"
+		       text="텍스처를 열면 채널과 밉을 볼 수 있습니다"
+		       sourceHash="35b8e95377e61b10" />
 		<entry key="EdLabel.OpenAVfxXmlEffectToPlayIt"
 		       text=".vfx.xml 효과를 열어 여기서 재생합니다. 효과 편집은 카탈로그 편집기에서 합니다."
 		       sourceHash="ca5231337fb4ef7e" />
@@ -1054,6 +1064,9 @@
 		<entry key="EdStatus.CatalogFixXMLBeforeSave"
 		       text="저장하기 전에 XML 을 고치세요"
 		       sourceHash="01ac3d2427b0b829" />
+		<entry key="EdStatus.CatalogGameCannotLoad"
+		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다."
+		       sourceHash="30b925464a50a1cc" />
 		<entry key="EdStatus.CatalogKindNotRegistered"
 		       text="등록된 종류가 없어 검증할 수 없습니다"
 		       sourceHash="ae079038300e207d" />
@@ -1185,6 +1198,12 @@
 		<entry key="EdStatus.SpriteClipAtlasFromTexture"
 		       text="포커스한 텍스처를 아틀라스로 씁니다"
 		       sourceHash="3c8214cc46c731a6" />
+		<entry key="EdStatus.TextureNotImported"
+		       text="이 원본 이미지는 아직 임포트되지 않았습니다"
+		       sourceHash="b7cf5aa83e64e58e" />
+		<entry key="EdStatus.TextureReadFailed"
+		       text="텍스처를 읽지 못했습니다 - 로그를 보세요"
+		       sourceHash="c99a10d9f52f82a9" />
 		<entry key="EdStatus.ToolDocumentNoFile" text="아직 {kind} 파일이 없습니다" sourceHash="706f7187194f7890" />
 		<entry key="EdStatus.ToolDocumentNoFileAt"
 		       text="아직 파일이 없습니다: {path}"
@@ -1544,6 +1563,9 @@
 		<entry key="EdTip.ReadTheEffectFileAgainAfterSaving"
 		       text="효과 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)"
 		       sourceHash="28d97c89a2a93383" />
+		<entry key="EdTip.ReadTheImportedTextureAgain"
+		       text="임포트한 텍스처 파일을 다시 읽습니다"
+		       sourceHash="aa99f629f7a181bd" />
 		<entry key="EdTip.ReadTheMeshFileAgainAfterImporting"
 		       text="메시 파일을 다시 읽습니다(모델 원본을 가져온 뒤)"
 		       sourceHash="66e84fe01fad286a" />
@@ -1556,6 +1578,9 @@
 		<entry key="EdTip.SetsEveryValueToItsDefaultThe"
 		       text="모든 값을 기본으로 합니다. 파일에는 기본과 다른 값만 남습니다"
 		       sourceHash="54fbe7a709585767" />
+		<entry key="EdTip.ShowOneTextureChannelAsGray"
+		       text="색 그대로 보거나 채널 하나를 회색으로 봅니다"
+		       sourceHash="c45686136359d62d" />
 		<entry key="EdTip.SoloOnlyThisBusItsAncestorsAnd"
 		       text="단독 — 이 버스와 그 위 · 아래 버스만 들립니다"
 		       sourceHash="c0cb425b43671466" />
@@ -4162,6 +4187,7 @@
 		<entry key="History" text="기록" sourceHash="58c754018ec47b5f" />
 		<entry key="Input Map Editor" text="입력 맵 편집기" sourceHash="d29a6ef6f835031a" />
 		<entry key="Inspector" text="인스펙터" sourceHash="5f1dcc2e38de612e" />
+		<entry key="Kart Track Editor" text="카트 트랙 편집기" sourceHash="2198bcd57d6d97fd" />
 		<entry key="Keep Simulation Changes" text="시뮬레이션 변경 유지" sourceHash="2eafcb6b3964d6ea" />
 		<entry key="Keep the selected objects' play state after Stop"
 		       text="선택한 오브젝트의 플레이 상태를 멈춘 뒤에도 남깁니다"
@@ -4186,6 +4212,7 @@
 		<entry key="Modules" text="모듈" sourceHash="3d45160c8fa41e0a" />
 		<entry key="Move Down" text="아래로 옮기기" sourceHash="87a55464116c3f48" />
 		<entry key="Move Down in Hierarchy" text="계층에서 아래로" sourceHash="4f764c55a63b8e98" />
+		<entry key="Move Frame Data" text="기술 프레임 데이터" sourceHash="bd3136ab2d21f1c3" />
 		<entry key="Move Up" text="위로 옮기기" sourceHash="4e33f21fc24666c1" />
 		<entry key="Move Up in Hierarchy" text="계층에서 위로" sourceHash="b5a666cb7e524dc3" />
 		<entry key="Move the selected object down among its siblings"
@@ -4202,6 +4229,7 @@
 		       sourceHash="78421a0be17786c9" />
 		<entry key="Multiplayer" text="멀티플레이어" sourceHash="68f9d93cb9eb486b" />
 		<entry key="NPC Schedule" text="NPC 일정" sourceHash="ada9c31ad425db1d" />
+		<entry key="NPC Schedule Editor" text="NPC 일정 편집기" sourceHash="6a10f3dd3984f6da" />
 		<entry key="Nearest Park Ride" text="가장 가까운 놀이기구" sourceHash="7ce7dbc1d10ae09f" />
 		<entry key="New Scene" text="새 씬" sourceHash="3406045d57e6ab01" />
 		<entry key="Open Scene..." text="씬 열기..." sourceHash="373c4bc71f1e0c2d" />
@@ -4342,6 +4370,7 @@
 		       sourceHash="63ea90ea1bfcf160" />
 		<entry key="Report Bug (BugReport)" text="버그 보고(BugReport)" sourceHash="1f418bfaa2968a32" />
 		<entry key="Retarget Profile" text="리타깃 프로필" sourceHash="3c0135c4a9a5e804" />
+		<entry key="Rhythm Chart Editor" text="리듬 채보 편집기" sourceHash="62449699c967510a" />
 		<entry key="Rig Debug" text="리그 디버그" sourceHash="b86d4522288d8f82" />
 		<entry key="Run the saved active scene in a separate game process"
 		       text="저장한 활성 씬을 별도 게임 프로세스로 실행합니다"
@@ -4398,6 +4427,7 @@
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />
+		<entry key="Texture Preview" text="텍스처 미리보기" sourceHash="504d7d2690d8aad8" />
 		<entry key="Textures" text="텍스처" sourceHash="06eaee20d025f545" />
 		<entry key="Theme &amp; Look and Feel..." text="테마 · 모양..." sourceHash="118e3cb7b4f93874" />
 		<entry key="Tile Map Tool" text="타일 맵 도구" sourceHash="5f89ed1b3d4f9fa3" />

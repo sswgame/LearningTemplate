@@ -19,7 +19,6 @@
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
@@ -160,10 +159,6 @@ namespace sw::editor
         void syncHistogram();
         /** @brief 분포 잡의 본문입니다(워커). */
         static optional<RenderTargetHistogramResult> countHistogram( const RenderTargetHistogramInput& input, const StopToken& stopToken );
-        /** @brief 엔진이 스냅샷 텍스처를 올렸으면 ImGui 에 등록합니다. */
-        void applySnapshotTextureIfReady();
-        /** @brief 스냅샷 미리보기 텍스처와 그 ImGui 등록을 해제합니다. */
-        void releaseSnapshotTexture();
 
     private:
         vector<RenderTargetInfo> _listTarget;
@@ -181,14 +176,8 @@ namespace sw::editor
          *        분포 잡이 같이 읽으므로 고쳐 쓰지 않고 새로 읽을 때마다 바꿔 낍니다.
          */
         shared_ptr<const RenderTargetReadback> _pSnapshot;
-        /**
-         * @brief 스냅샷으로 만든 미리보기 RGBA8 이미지의 엔진 CPU 텍스처(`cpu/editor/…`) 경로와 로드 핸들입니다. GPU 자원은 엔진이 렌더 쪽에서 올린다 —
-         *        에디터는 RHI 를 부르지 않는다(유니티 `Texture2D.SetPixels` · `Apply` 와 같은 자리).
-         */
-        string        _snapshotPath;
-        TextureHandle _snapshotHandle;
-        uint32        _snapshotSerial;
-        void*         _pSnapshotTextureID;
+        /** @brief 스냅샷으로 만든 미리보기 이미지입니다. */
+        EditorViewCPUImage _snapshotImage;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
         /** @brief 마지막으로 센 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 센다. 지금 것인지는 `isHistogramCurrent` 가 정한다. */

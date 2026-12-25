@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 텍스처 미리보기 창: 원본 사본(splash.png — 1376x768, .meta 가 선언한 쓰임 UI: B8G8R8A8 · 밉 없음)을 열고 인스펙터 Import Settings 로 밉과 형식을 바꾸면
+  다시 임포트한 DDS 를 창이 스스로 읽어 밉 수 · 형식이 바뀐다. 그 뒤 채널과 밉을 골라 그 밉의 이미지가 풀리는지 보고, 임포트 설정을 되돌리면 밉 하나 · 처음 형식으로 돌아오며 고른 밉도 0 이다.
+  감시 값: Editor.TexturePreviewMipCount · Editor.TexturePreviewFormat(DXGI 번호: 71 BC1_UNORM, 87 B8G8R8A8_UNORM) · Editor.TexturePreviewImageWidth(풀린 밉의 폭, 푸는 동안 0) · Editor.TexturePreviewChannel · Editor.TexturePreviewMip.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/texture_preview.scenario.xml -unattended
+-->
+<Scenario name="editor.texture_preview" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="Immediately" input="exclusive">
+	<Scratch from="raw/editor/textures" as="scratch/raw/texturepreview/textures"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
+	<DevCommand line="asset.openScratch scratch/raw/texturepreview/textures/splash.png"/>
+	<EditorWaitStable/>
+	<!-- 사본은 아직 임포트하지 않았다: 창은 열렸고 읽은 텍스처가 없다 -->
+	<WaitUntil watch="Editor.TexturePreviewMipCount" equals="0" timeoutFrames="60"/>
+	<DevCommand line="asset.select scratch/raw/texturepreview/textures/splash.png"/>
+	<DevCommand line="panel.focus inspector"/>
+	<EditorWaitStable/>
+	<!-- 1) 밉을 켠다: 전체 사슬 11 단계 -->
+	<EditorClick mark="inspector.import.generateMips"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="true"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.TexturePreviewMipCount" equals="11" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- 2) 형식을 BC1 로(쓰임 UI 는 sRGB 가 아니다) -->
+	<EditorClick mark="inspector.import.format"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="&quot;BC1&quot;"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.TexturePreviewFormat" equals="71" timeoutWall="60"/>
+	<Expect watch="Editor.TexturePreviewMipCount" equals="11"/>
+	<WaitUntil watch="Editor.TexturePreviewImageWidth" equals="1376" timeoutWall="30"/>
+	<EditorWaitStable/>
+	<!-- 3) 채널과 밉 -->
+	<Expect watch="Editor.TexturePreviewChannel" is="RGBA"/>
+	<EditorClick mark="texture.channel.R"/>
+	<WaitUntil watch="Editor.TexturePreviewChannel" is="Red" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="texture.mip" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="3"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.TexturePreviewMip" equals="3" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.TexturePreviewImageWidth" equals="172" timeoutWall="30"/>
+	<EditorWaitStable/>
+	<!-- 4) 보기만 바꾼 고름은 되돌리기에 남지 않는다 — 단계는 임포트 설정 둘뿐이고, 되돌리면 처음 결과다 -->
+	<DevCommand line="panel.focus inspector"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.UndoCount" equals="2"/>
+	<DevCommand line="editor edit.undo"/>
+	<WaitUntil watch="Editor.TexturePreviewFormat" equals="87" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor edit.undo"/>
+	<WaitUntil watch="Editor.TexturePreviewMipCount" equals="1" timeoutWall="60"/>
+	<Expect watch="Editor.TexturePreviewMip" equals="0"/>
+	<Expect watch="Editor.TexturePreviewChannel" is="Red"/>
+	<WaitUntil watch="Editor.TexturePreviewImageWidth" equals="1376" timeoutWall="30"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

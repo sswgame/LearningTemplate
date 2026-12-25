@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 에디터 시나리오(rhythm/editor/rhythm_chart_edit)의 테스트 채보 — 레인 넷, 탭 노트 둘과 롱노트 하나. 시나리오는 실행마다 새 사본을 연다. -->
+<Chart title="Chart Edit" artist="SW" level="1" lanes="4">
+	<Bpm beat="0" bpm="120"/>
+	<!-- 첫 두 마디 -->
+	<Note lane="0" beat="1"/>
+	<Note lane="1" beat="2"/>
+	<Note lane="2" beat="4" endBeat="6"/>
+</Chart>

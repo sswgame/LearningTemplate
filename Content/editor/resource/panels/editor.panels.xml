@@ -35,6 +35,7 @@
 		<EditorPanelTitles _title="History" _label="History" _icon="History" />
 		<EditorPanelTitles _title="Input Map Editor" _label="Input Map Editor" _icon="Keyboard" />
 		<EditorPanelTitles _title="Inspector" _label="Inspector" _icon="Info" />
+		<EditorPanelTitles _title="Kart Track Editor" _label="Kart Track Editor" _icon="Vehicle" />
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
 		<EditorPanelTitles _title="Map Check" _label="Map Check" _icon="ListChecks" />
 		<EditorPanelTitles _title="Material" _label="Material" _icon="Material" />
@@ -43,8 +44,10 @@
 		<EditorPanelTitles _title="Mesh Modifiers" _label="Mesh Modifiers" _icon="Hammer" />
 		<EditorPanelTitles _title="Mesh Preview" _label="Mesh Preview" _icon="Cube" />
 		<EditorPanelTitles _title="Modules" _label="Modules" _icon="Component" />
+		<EditorPanelTitles _title="Move Frame Data" _label="Move Frame Data" _icon="AnimationClip" />
 		<EditorPanelTitles _title="Multiplayer" _label="Multiplayer" _icon="Users" />
 		<EditorPanelTitles _title="NPC Schedule" _label="NPC Schedule" _icon="Calendar" />
+		<EditorPanelTitles _title="NPC Schedule Editor" _label="NPC Schedule Editor" _icon="Calendar" />
 		<EditorPanelTitles _title="Output Log" _label="Output Log" _icon="Log" />
 		<EditorPanelTitles _title="Packaging" _label="Packaging" _icon="Package" />
 		<EditorPanelTitles _title="Paired Animation" _label="Paired Animation" _icon="Animation" />
@@ -61,12 +64,14 @@
 		<EditorPanelTitles _title="Render Targets" _label="Render Targets" _icon="Texture" />
 		<EditorPanelTitles _title="RTS Map" _label="RTS Map" _icon="Map" />
 		<EditorPanelTitles _title="Retarget Profile" _label="Retarget Profile" _icon="Skeleton" />
+		<EditorPanelTitles _title="Rhythm Chart Editor" _label="Rhythm Chart Editor" _icon="Audio" />
 		<EditorPanelTitles _title="Rig Debug" _label="Rig Debug" _icon="Rig" />
 		<EditorPanelTitles _title="Scene" _label="Scene" _icon="Scene" />
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" _icon="Flask" />
+		<EditorPanelTitles _title="Texture Preview" _label="Texture Preview" _icon="Texture" />
 		<EditorPanelTitles _title="Tile Map Tool" _label="Tile Map Tool" _icon="TileMap" />
 		<EditorPanelTitles _title="Tile Set Editor" _label="Tile Set Editor" _icon="TileMap" />
 		<EditorPanelTitles _title="UI Preview" _label="UI Preview" _icon="Widget" />
