@@ -30,5 +30,18 @@
 	<Record watch="Farm.FarmerX"/>
 	<Record watch="Object.Z" target="Farmer"/>
 	<Record watch="Farm.TilledCount"/>
+	<!-- 비: 밤새 비가 오면(이틀 치 게임 초) 아침에 갈아 둔 칸이 젖은 채 시작한다 — 물뿌리개는 쓰지 않았다 -->
+	<Expect watch="Farm.WateredCount" equals="0"/>
+	<DevCommand line="cheat.weather rain 172800"/>
+	<WaitUntil watch="Farm.Raining" equals="1" timeoutFrames="30"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Farm.WateredCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Farm.TilledCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="rain" count="1"/>
+	<!-- 쓰러짐: 자지 않고 새벽 2 시를 넘기면 쓰러져 아침에 기력이 반(최대 100 의 50)만 찬다 -->
+	<Expect watch="Farm.Stamina" equals="100"/>
+	<AdvanceGameTime toHour="3"/>
+	<WaitUntil watch="Farm.Stamina" equals="50" timeoutFrames="30"/>
+	<ExpectLog id="FarmGameMode.AMFarmerPassedOut" count="1"/>
 	<Pass/>
 </Scenario>

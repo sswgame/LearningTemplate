@@ -130,5 +130,50 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
+
+	<!-- 둘째 판: 제안을 그대로 받으면(Fast) 보상은 기본값 100 이고 피로도 60 에서 40 을 더 쓴다. 사냥에서 가만히 맞으면 진다 -->
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter monsterhuntrpg"/>
+	<WaitUntil watch="MonsterHunt.Reward" equals="100" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<Expect watch="MonsterHunt.Phase" is="Haggle"/>
+	<Expect watch="MonsterHunt.Fatigue" equals="60"/>
+	<Action name="MonsterHunt.Fast"/>
+	<WaitUntil watch="MonsterHunt.Phase" is="Investigate" timeoutFrames="30"/>
+	<Expect watch="MonsterHunt.Reward" equals="100"/>
+	<Expect watch="MonsterHunt.Fatigue" equals="20"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="MonsterHunt.PlayerX" near="4" tolerance="0.25" timeoutFrames="90"/>
+	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="MonsterHunt.Investigate"/>
+	<WaitUntil watch="MonsterHunt.FoundClues" equals="1" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="MonsterHunt.PlayerX" near="8" tolerance="0.25" timeoutFrames="90"/>
+	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="MonsterHunt.Investigate"/>
+	<WaitUntil watch="MonsterHunt.FoundClues" equals="2" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="MonsterHunt.PlayerX" near="12" tolerance="0.25" timeoutFrames="90"/>
+	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="MonsterHunt.Investigate"/>
+	<WaitUntil watch="MonsterHunt.Phase" is="Hunt" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterHunt.PlayerHP" atMost="0" timeoutFrames="3600"/> <!-- 입력 없이 맞기만 한다 -->
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="MonsterHunt.Defeat" count="1"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.Active" is="none"/>
+
+	<!-- 셋째 판: 남은 피로도 20 으로는 의뢰(40)를 받지 못한다 -->
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter monsterhuntrpg"/>
+	<WaitUntil watch="MonsterHunt.Reward" equals="100" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="MonsterHunt.Fatigue" equals="20"/>
+	<Action name="MonsterHunt.Fast"/>
+	<AdvanceSimulation frames="10"/> <!-- 거절되는지 볼 시간(시간이 내용) -->
+	<Expect watch="MonsterHunt.Phase" is="Haggle"/>
+	<ExpectLog id="MonsterHunt.TooTired" count="1"/>
+	<DevCommand line="monsterhunt.resetProgress Director"/> <!-- 다음 실행에 피로도를 남기지 않는다 -->
+	<Expect watch="MonsterHunt.Fatigue" equals="100"/>
 	<Pass/>
 </Scenario>
