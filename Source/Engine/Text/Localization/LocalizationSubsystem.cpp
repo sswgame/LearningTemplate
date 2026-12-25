@@ -1111,7 +1111,7 @@ namespace sw
         _onLanguageChanged.broadcast( oldLanguage, newLanguage );
     }
 
-    ReloadResult LocalizationSubsystem::reloadChangedFile( string_view changedPath )
+    ReloadResult LocalizationSubsystem::reloadChangedFile( const AssetID& changedID )
     {
         string            projectPath;
         LocalizationScope scope{ LocalizationScope::Game };
@@ -1122,7 +1122,7 @@ namespace sw
                 for ( const string& filePath : project._listFilePath )
                 {
                     // 둘 다 에셋 id 다 — 정규화한 id 가 같은지만 본다(꼬리 글자로 같다고 보면 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽는다).
-                    const bool bSameFile = filePath.empty() == false && PathText::isSameAssetID( filePath, changedPath );
+                    const bool bSameFile = filePath.empty() == false && PathText::isSameAssetID( filePath, changedID.view() );
                     if ( projectPath.empty() && bSameFile )
                     {
                         projectPath = project._projectPath;

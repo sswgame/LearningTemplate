@@ -66,7 +66,7 @@ namespace sw
 
     /**
      * @brief 씬 로드를 받아들였다는 알림입니다 — 경로, 까닭, 그 요청의 답(끝나면 활성이 된 씬의 핸들, 실패 · 밀려남이면 빈 핸들).
-     * @details 누가 요청했든(게임 흐름 · 시나리오 · 편집기) `loadSceneAsync` 가 낸다. 로딩 화면 · 로드 이벤트는 요청한 쪽이 아니라 이 알림에 붙는다 —
+     * @details 누가 요청했든(게임 흐름 · 시나리오 · 편집기) `loadSceneAsync` 가 파일을 읽기 앞에 낸다. 띄우지 못한 로드도 답이 빈 핸들로 끝난다. 로딩 화면 · 로드 이벤트는 요청한 쪽이 아니라 이 알림에 붙는다 —
      *          그래야 어느 길로 열어도 같은 로딩 화면 · 같은 시작 시점이다(언리얼 `FCoreUObjectDelegates::PreLoadMap` 을 로딩 화면 모듈이 구독하는 것과 같다).
      */
     using SceneLoadRequestedHandler  = Delegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;

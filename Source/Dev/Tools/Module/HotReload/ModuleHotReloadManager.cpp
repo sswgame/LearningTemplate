@@ -24,7 +24,6 @@
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Module/HotReload/IReloadableModuleClient.h"
 #include "Dev/Tools/Module/HotReload/ModuleCallGuard.h"
-#include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -152,9 +151,11 @@ namespace sw
         };
     } // namespace
 
-    ModuleHotReloadManager::ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode )
+    ModuleHotReloadManager::ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode, unique_ptr<IModuleImageSource> pImageSource )
         : _mapModule{}
         , _listSharedModule{}
+        , _pImageSource{ std::move( pImageSource ) }
+        , _failedBuildName{}
         , _buildWatch{ fileWatch }
         , _onBeforeCommitBatch{}
         , _reloadHolds{}
@@ -168,6 +169,7 @@ namespace sw
         , _bReloadGraphBroken{ SW_FALSE }
         , _reserved{ 0 }
     {
+        SW_ASSERT( _pImageSource != nullptr );
         // 지운 수일 뿐이다. 실행 뿌리를 물려받은 앞 프로세스가 같은 pid 로 남긴 사본이 있으면 여기서 지운다.
         (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
     }
@@ -283,7 +285,7 @@ namespace sw
             }
         }
 
-        const AbsolutePath moduleDir = DynamicLibrary::getModuleFolder();
+        const AbsolutePath moduleDir = _pImageSource->getModuleFolder();
         if ( FileUtil::isFolder( moduleDir ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleDirectoryDoesNot", "Module directory does not exist: %#", moduleDir.str() );
@@ -298,7 +300,7 @@ namespace sw
         moduleRecord._listDependsOn      = listDependsOn;
         moduleRecord._moduleName         = moduleName;
         moduleRecord._tempModulePath     = {};
-        moduleRecord._originalModulePath = DynamicLibrary::findModuleLibraryPath( moduleName );
+        moduleRecord._originalModulePath = _pImageSource->findModulePath( moduleName );
         if ( loadShadowCopyModule( moduleRecord ) )
         {
             if ( validateBindings( moduleName, moduleRecord ) == false ) // 앞서 올린 모듈의 바인딩은 새 모듈이 바꾸지 못한다 — 새것만 본다
@@ -306,7 +308,7 @@ namespace sw
             return true;
         }
 
-        // commit 은 새 핸들을 컨텍스트에 넣은 뒤 onAfterReload 가 그래프를 막아도 실패를 돌려준다. 그대로 지우면 라이브러리 · 등록한 타입 ·
+        // commit 은 새 핸들을 컨텍스트에 넣은 뒤 등록이나 onAfterReload 가 지면 실패를 돌려준다. 그대로 지우면 라이브러리 · 등록한 타입 ·
         // 섀도 파일이 프로세스 끝까지 남으므로, 등록을 거두기 전에 평소처럼 내린다.
         if ( moduleRecord._library.isValid() )
         {
@@ -355,15 +357,16 @@ namespace sw
             // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
             if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadKind::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
+            (void)_failedBuildName.add( build._finishedModuleName ); // 이미 있으면 같은 낡음이다
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
-            for ( auto& [name, pContext] : _mapModule )
+            // 리로드 잡음(`addReloadLock`)에 막혀 대기로 남은 모듈도 같다 — 잡음이 풀릴 때 읽을 원본은 진 빌드가 쓴 것이다.
+            const vector<string> listDropped = takeScheduledReloads();
+            for ( [[maybe_unused]] const string& name : listDropped )
             {
-                ModuleRecord& context = *pContext;
-                if ( context._bMtimeDebouncing || context._bForceReload )
-                    SW_LOG_WARNING_ID( "ModuleHotReloadManager.BuildFailedNotReloaded", "Build failed - %# is not reloaded from its partial output", context._moduleName );
-                context._bMtimeDebouncing = false;
-                context._bForceReload     = false;
+                SW_LOG_WARNING_ID( "ModuleHotReloadManager.BuildFailedNotReloaded", "Build failed - %# is not reloaded from its partial output", name );
             }
+            if ( listDropped.empty() == false )
+                ++_finishedReloadCount; // 버린 예약도 끝난 것이다 — 세지 않으면 예약한 쪽(`ModuleHotReloadController::isReloadPending`)이 오지 않을 연쇄를 기다린다
             return;
         }
         // 성공: 다시 쓴 모듈은 `update` 가 바깥 빌드와 같은 길(`queueRebuiltModules`)로 올린다. 여기서는 빌드를 청한 모듈만 따로 예약한다 —
@@ -387,6 +390,38 @@ namespace sw
         }
     }
 
+    void ModuleHotReloadManager::clearFailedBuilds()
+    {
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        vector<ReloadBatchResult>        listResult;
+        for ( string& name : _failedBuildName.takeAll() )
+        {
+            const ModuleRecord* const pRecord    = findRecord( name );
+            const bool                bScheduled = pRecord != nullptr && ( pRecord->_bPendingReload || pRecord->_bMtimeDebouncing || pRecord->_bForceReload );
+            if ( bScheduled == false )
+                listResult.push_back( ReloadBatchResult{ std::move( name ), string{}, ReloadBatchResultKind::Unchanged } );
+        }
+        if ( pTracker != nullptr )
+            pTracker->recordBatch( HotReloadKind::Module, listResult ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다
+    }
+
+    vector<string> ModuleHotReloadManager::takeScheduledReloads()
+    {
+        vector<string> listName;
+        for ( auto& [name, pContext] : _mapModule )
+        {
+            ModuleRecord& context    = *pContext;
+            const bool    bScheduled = context._bPendingReload || context._bMtimeDebouncing || context._bForceReload;
+            if ( bScheduled == false )
+                continue;
+            listName.push_back( context._moduleName );
+            context._bPendingReload   = false;
+            context._bMtimeDebouncing = false;
+            context._bForceReload     = false;
+        }
+        return listName;
+    }
+
     void ModuleHotReloadManager::update()
     {
         // 바깥 빌드는 모듈 DLL 의 쓰기가 아니라 성공 스탬프로 본다(연쇄 빌드가 모듈을 하나씩 다시 쓰는 도중의 반쯤 링크된 집합을 올리지 않는다).
@@ -394,10 +429,13 @@ namespace sw
         const ModuleBuildPoll build = _buildWatch.poll();
         applyFinishedBuild( build );
         const bool bBuildInProgress = build._bInProgress;
-        // 성공한 빌드의 끝은 누가 돌렸든 한 규칙이다 — 로드한 도장과 다른 원본을 모두 올린다. 이 프로세스의 빌드가 청한 이름 하나만 올리면
-        // 모듈이 아닌 대상(`EditorAll`)은 아무것도 올리지 않고, 대상과 함께 다시 링크된 의존 모듈(게임이 쓰는 키트)은 옛 이미지로 남는다.
+        // 성공한 빌드의 끝은 누가 돌렸든 한 규칙이다 — 동적 모듈을 모두 지은 빌드이므로 로드한 도장과 다른 원본을 모두 올린다. 청한 이름 하나만 올리면
+        // 모듈이 아닌 대상(`EditorAll`)은 아무것도 올리지 않고, 함께 다시 링크된 모듈(게임이 쓰는 키트)은 옛 이미지로 남는다.
         if ( build._bRebuiltModulesReady )
+        {
             queueRebuiltModules();
+            clearFailedBuilds();
+        }
         for ( auto& [name, pContext] : _mapModule )
         {
             ModuleRecord& context = *pContext;
@@ -426,8 +464,24 @@ namespace sw
             }
         }
 
-        if ( _bReloadGraphBroken == SW_TRUE )
+        // 리로드 잡음에 막혀 대기로 남은 모듈도 빌드가 도는 동안은 올리지 않는다 — 그 원본을 지금 다시 쓰고 있을 수 있다.
+        if ( bBuildInProgress )
             return;
+        if ( _bReloadGraphBroken == SW_TRUE )
+        {
+            // 막힌 그래프에서 온 변경은 올리지 못한다. 말없이 대기로 두면 새 코드가 돌고 있다고 여기므로 실패로 알리고 예약을 비운다.
+            const vector<string>             listRefused = takeScheduledReloads();
+            HotReloadTrackerSubsystem* const pTracker    = engine::findSubsystem<HotReloadTrackerSubsystem>();
+            for ( const string& name : listRefused )
+            {
+                SW_LOG_ERROR_ID( "ModuleHotReloadManager.ReloadGraphBrokenRestart", "Reload graph is broken — restart the process (ignored %#)", name );
+                if ( pTracker != nullptr )
+                    pTracker->record( HotReloadKind::Module, name, ReloadResult::Failed, "the reload graph is broken - restart the process" );
+            }
+            if ( listRefused.empty() == false )
+                ++_finishedReloadCount;
+            return;
+        }
         // 잡혀 있으면 대기 표시(`_bPendingReload`)를 그대로 둔다 — 풀린 첫 갱신에서 리로드된다.
         if ( _reloadHolds.broadcastUntil( []( bool bHold )
         { return bHold; } ) )
@@ -559,11 +613,6 @@ namespace sw
         return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 
-    unique_ptr<IModuleCompiler> ModuleHotReloadManager::createModuleCompiler()
-    {
-        return make_unique<ModuleCompiler>( _buildWatch );
-    }
-
     ModuleHotReloadManager::ModuleRecord& ModuleHotReloadManager::getOrCreateRecord( string_view moduleName )
     {
         unique_ptr<ModuleRecord>& pRecord = _mapModule[string( moduleName )];
@@ -614,15 +663,16 @@ namespace sw
     bool ModuleHotReloadManager::loadShadowCopyModule( ModuleRecord& context )
     {
         PreparedShadow prepared;
-        if ( prepareShadowCopy( context, prepared ) == false )
-            return false;
-        if ( commitShadowCopy( context, prepared ) )
-            return true;
-        abortShadowCopy( context, prepared );
-        return false;
+        if ( prepareShadowCopy( context, prepared ).has_value() == false )
+            return false; // 까닭은 준비가 이미 로그로 남겼다
+        const expected<void> committed = commitShadowCopy( context, prepared );
+        if ( committed.has_value() == false )
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotStarted", "Module %# was loaded but could not start: %#", context._moduleName, committed.error() );
+        retireImage( context, prepared ); // 같은 이름을 다시 등록했을 때만 옛 이미지가 있다
+        return committed.has_value();
     }
 
-    bool ModuleHotReloadManager::prepareShadowCopy( ModuleRecord& context, PreparedShadow& outShadow )
+    expected<void> ModuleHotReloadManager::prepareShadowCopy( ModuleRecord& context, PreparedShadow& outShadow )
     {
         outShadow = {};
         BLOCK( "Check Original Module" )
@@ -630,7 +680,7 @@ namespace sw
             if ( FileUtil::exists( context._originalModulePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.OriginalModuleNotFound", "Original module not found: %#", context._originalModulePath.c_str() );
-                return false;
+                return unexpected( Error{ ErrorKind::NotFound, "the built module file is missing", context._originalModulePath.str() } );
             }
         }
 
@@ -642,17 +692,18 @@ namespace sw
         if ( _openMode == ModuleOpenMode::Direct )
         {
             if ( ModuleHotReloadManagerInternal::isLibraryFileUsable( context._moduleName, libraryPath ) == false )
-                return false;
+                return unexpected( Error{ ErrorKind::Unsupported, "the module file was rejected before loading (see the log)", context._moduleName } );
         }
         else
         {
             // 원본을 대조하고 세대 이름을 붙여 복사본으로 쓴다. 로드하기 전이라 대조에 걸린 모듈의 정적 초기화는 돌지 않는다.
             ShadowCopyParams params;
             populateShadowCopyParams( context, params );
-            if ( ModuleShadowCopy::writeShadowCopy( params, _shadowCopySerials, context._libraryName, outShadow._tempPath ) == false )
-                return false;
+            if ( _pImageSource->writeShadowCopy( params, _shadowCopySerials, context._libraryName, outShadow._tempPath ) == false )
+                return unexpected( Error{ ErrorKind::Unsupported, "the module file was rejected or could not be copied (see the log)", context._moduleName } );
             libraryPath = outShadow._tempPath;
         }
+        outShadow._libraryName = context._libraryName._current;
 
         BLOCK( "Load Dynamic Library" )
         {
@@ -662,13 +713,13 @@ namespace sw
 
             // 새 이미지의 정적 등록자는 옛 이미지가 도는 동안 만들어지지만 사슬에만 달리고(`ScopedModuleLibraryLoad`), 커밋이 옛 이미지를 뗀 뒤 붙인다 — 같은 이름이 겹치지 않는다.
             // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. `open` 이 대조하고, 걸리면 적용 전에 거절한다(옛 라이브러리는 그대로).
-            outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
+            outShadow._library = _pImageSource->openLibrary( context._moduleName, libraryPath );
             if ( outShadow._library.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadDynamicLibrary", "Failed to load dynamic library (keeping old): %#", libraryPath.c_str() );
                 abortShadowCopy( context, outShadow );
                 outShadow = {};
-                return false;
+                return unexpected( Error{ ErrorKind::ExternalFailure, "the new module image could not be loaded (see the log)", context._moduleName } );
             }
         }
 
@@ -701,83 +752,73 @@ namespace sw
                     }
                     abortShadowCopy( context, outShadow );
                     outShadow = {};
-                    return false;
+                    return unexpected( Error{ ErrorKind::Unsupported, bCompleted ? "the host rejected the new module image" : "the new module image faulted while the host checked it", context._moduleName } );
                 }
             }
         }
 
-        return true;
+        return {};
     }
 
-    bool ModuleHotReloadManager::commitShadowCopy( ModuleRecord& context, PreparedShadow& prepared )
+    expected<void> ModuleHotReloadManager::commitShadowCopy( ModuleRecord& context, PreparedShadow& prepared )
     {
-        if ( prepared._library.isValid() == false )
-            return false;
-
-        const AbsolutePath previousTempModule = context._tempModulePath;
-        const bool         bReplacing         = context._library.isValid();
-
-        BLOCK( "Swap Module Handles" )
+        if ( context._library.isValid() )
         {
             // onBeforeReload 가 모듈 자원을 건드리기 전에 워커가 옛 라이브러리에서 빠져나와 있어야 한다.
-            if ( bReplacing && flushTasksBeforeUnload() == false )
-                return false;
-
-            if ( context._client.isBound() && bReplacing )
-                context._client.get()->onBeforeReload();
-
-            if ( bReplacing )
-            {
-                // onBefore 뒤에 남은 작업을 비운다. 이미 모듈을 내렸으면 교체를 계속하고, 제한 시간을 넘기면 그래프를 깨진 상태로 표시만 한다.
-                flushTasksBeforeUnload();
-                context._library.unregisterTypes();
-            }
-
-            ModuleLibrary previousLibrary = std::move( context._library ); // 아래 미룬 언로드가 넘겨받는다
-            context._library              = std::move( prepared._library );
-            context._tempModulePath       = prepared._tempPath;
-            context._loadedSourceStat     = prepared._sourceStat;
-            context._libraryName._loaded  = context._libraryName._current;
-            prepared._tempPath            = {};
-
-            // 새 이미지의 등록이 지면(올린 것은 걷혔다) 그 타입이 없는 채 onAfter 로 인스턴스를 세우지 않는다. 옛 이미지는 이미 걷어 그래프가 깨졌다.
-            if ( context._library.registerTypes() == false )
-            {
-                SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleTypesNotRegistered", "Module %# was swapped in but its registration failed (see above) - the reload graph is broken", context._moduleName );
-                _bReloadGraphBroken = SW_TRUE;
-                if ( previousLibrary.isValid() )
-                    _deferredUnloadQueue.deferUnload( context._moduleName, previousLibrary.releaseLibrary(), previousTempModule );
-                return false;
-            }
-
-            invokeAfterReload( context );
-
-            // 옛 라이브러리는 바로 언로드하지 않고 언로드를 미룬다. 그래프가 깨진 경우도 같다(핸들을 잃지 않는다).
-            if ( previousLibrary.isValid() )
-                _deferredUnloadQueue.deferUnload( context._moduleName, previousLibrary.releaseLibrary(), previousTempModule );
+            flushTasksBeforeUnload();
+            detachImage( context );
         }
-
-        if ( _bReloadGraphBroken == SW_TRUE )
-        {
-            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleCommittedButOnAfter", "Module %# committed but onAfter marked the graph broken",
-                             context._moduleName );
-            return false;
-        }
-
-        SW_LOG_INFO_ID( "ModuleHotReloadManager.ModuleLoadedShadow", "Module loaded (%#)", context._tempModulePath.empty() ? context._originalModulePath.c_str() : context._tempModulePath.c_str() );
-        return true;
+        swapImage( context, prepared );
+        const expected<void> started = startImage( context );
+        if ( started.has_value() )
+            SW_LOG_INFO_ID( "ModuleHotReloadManager.ModuleLoadedShadow", "Module loaded (%#)", context._tempModulePath.empty() ? context._originalModulePath.c_str() : context._tempModulePath.c_str() );
+        return started;
     }
 
-    void ModuleHotReloadManager::invokeAfterReload( ModuleRecord& context )
+    void ModuleHotReloadManager::detachImage( ModuleRecord& context )
+    {
+        if ( context._client.isBound() )
+            context._client.get()->onBeforeReload();
+        flushTasksBeforeUnload(); // onBeforeReload 가 내며 남긴 작업까지 비운다
+        context._library.unregisterTypes();
+    }
+
+    expected<void> ModuleHotReloadManager::startImage( ModuleRecord& context )
+    {
+        // 등록이 지면(올린 것은 걷혔다) 그 타입이 없는 채 onAfterReload 로 인스턴스를 세우지 않는다.
+        if ( context._library.registerTypes() == false )
+            return unexpected( Error{ ErrorKind::Conflict, "the module types could not be registered (see the log)", context._moduleName } );
+        return invokeAfterReload( context );
+    }
+
+    void ModuleHotReloadManager::swapImage( ModuleRecord& inoutRecord, PreparedShadow& inoutShadow )
+    {
+        std::swap( inoutRecord._library, inoutShadow._library );
+        std::swap( inoutRecord._tempModulePath, inoutShadow._tempPath );
+        std::swap( inoutRecord._libraryName._loaded, inoutShadow._libraryName );
+        std::swap( inoutRecord._loadedSourceStat, inoutShadow._sourceStat );
+        inoutRecord._libraryName._current = inoutRecord._libraryName._loaded;
+        inoutShadow._bSwapped             = inoutShadow._bSwapped == false;
+    }
+
+    void ModuleHotReloadManager::retireImage( const ModuleRecord& context, PreparedShadow& inoutShadow )
+    {
+        // 남은 이미지를 가리키는 것이 어딘가 있을 수 있어 바로 언로드하지 않는다. 그래프가 깨진 경우도 같다(핸들을 잃지 않는다).
+        if ( inoutShadow._library.isValid() )
+            _deferredUnloadQueue.deferUnload( context._moduleName, inoutShadow._library.releaseLibrary(), inoutShadow._tempPath );
+    }
+
+    expected<void> ModuleHotReloadManager::invokeAfterReload( ModuleRecord& context )
     {
         // 새 라이브러리의 코드가 처음 도는 지점이다. 여기서 죽으면 에디터째 종료되어 저장하지 않은 작업을 잃으므로 보호한다.
         if ( context._client.isBound() == false )
-            return;
-        uint32     faultCode{ 0 };
-        const bool bCompleted = ModuleCallGuard::run(
-            SW_DELEGATE_LAMBDA( Delegate<void()>, [&context]()
+            return {};
+        uint32         faultCode{ 0 };
+        expected<void> started{};
+        const bool     bCompleted = ModuleCallGuard::run(
+            SW_DELEGATE_LAMBDA( Delegate<void()>, [&context, &started]()
         {
-            context._client.get()->onAfterReload( context._library.getView() );
+            started = context._client.get()->onAfterReload( context._library.getView() );
         } ),
             faultCode );
         if ( bCompleted == false )
@@ -787,7 +828,11 @@ namespace sw
             markGraphBroken( "a module faulted in onAfterReload" );
             if ( context._client.isBound() )
                 context._client.get()->onReloadFault( faultCode );
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the module faulted while starting - restart the process", context._moduleName } );
         }
+        if ( started.has_value() == false )
+            started.error().prependDetail( ": " ).prependDetail( context._moduleName );
+        return started;
     }
 
     bool ModuleHotReloadManager::runAfterReload( string_view moduleName )
@@ -798,7 +843,12 @@ namespace sw
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotLoadedNothing", "Module %# is not loaded - nothing to start", moduleName );
             return false;
         }
-        invokeAfterReload( *pRecord );
+        const expected<void> started = invokeAfterReload( *pRecord );
+        if ( started.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotStarted", "Module %# was loaded but could not start: %#", moduleName, started.error() );
+            return false;
+        }
         return _bReloadGraphBroken == SW_FALSE;
     }
 
@@ -854,7 +904,7 @@ namespace sw
         _listSharedModule.clear();
     }
 
-    bool ModuleHotReloadManager::flushTasksBeforeUnload()
+    void ModuleHotReloadManager::flushTasksBeforeUnload()
     {
         // App 경로에서는 _flushWorkers(= GameHostLoop::flushRenderWorkers)가 실제로 비우고, 아래 폴백은 헤드리스 · 테스트에서만
         // 돈다. 제한 시간 상수는 양쪽이 함께 쓴다.
@@ -880,10 +930,9 @@ namespace sw
         EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>();
         if ( pEventDispatcher != nullptr )
             pEventDispatcher->processEvents();
-        return _bReloadGraphBroken == SW_FALSE;
     }
 
-    bool ModuleHotReloadManager::prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared )
+    expected<void> ModuleHotReloadManager::prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared )
     {
         outListPrepared.reserve( listOrder.size() );
         for ( const string& name : listOrder )
@@ -892,72 +941,101 @@ namespace sw
             if ( found == _mapModule.end() )
                 continue;
             PreparedEntry entry;
-            entry._pRecord = found->second.get();
-            if ( prepareShadowCopy( *entry._pRecord, entry._shadow ) == false )
+            entry._pRecord                = found->second.get();
+            const expected<void> prepared = prepareShadowCopy( *entry._pRecord, entry._shadow );
+            if ( prepared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadePrepareFailedAborting", "Cascade prepare failed for %# — aborting, previous modules kept", name );
-                return false;
+                return prepared;
             }
             outListPrepared.push_back( std::move( entry ) );
         }
-        return true;
+        return {};
     }
 
-    void ModuleHotReloadManager::abortPrepared( vector<PreparedEntry>& inoutListPrepared, size_t firstIndex )
+    void ModuleHotReloadManager::abortPrepared( vector<PreparedEntry>& inoutListPrepared )
     {
-        for ( size_t moduleIndex = firstIndex; moduleIndex < inoutListPrepared.size(); ++moduleIndex )
+        for ( PreparedEntry& entry : inoutListPrepared )
         {
-            abortShadowCopy( *inoutListPrepared[moduleIndex]._pRecord, inoutListPrepared[moduleIndex]._shadow );
+            if ( entry._shadow._bSwapped == false )
+                abortShadowCopy( *entry._pRecord, entry._shadow );
         }
     }
 
-    bool ModuleHotReloadManager::commitCascade( vector<PreparedEntry>& inoutListPrepared )
+    expected<void> ModuleHotReloadManager::commitCascade( vector<PreparedEntry>& inoutListPrepared )
     {
-        size_t committed{ 0 };
-        for ( size_t moduleIndex = 0; moduleIndex < inoutListPrepared.size(); ++moduleIndex )
+        expected<void> result{};
+        for ( PreparedEntry& entry : inoutListPrepared )
         {
-            PreparedEntry& entry = inoutListPrepared[moduleIndex];
-            if ( _bReloadGraphBroken == SW_TRUE )
-            {
-                SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeAbortBeforeCommit", "Cascade abort before commit of %# — graph already broken", entry._pRecord->_moduleName );
-                abortPrepared( inoutListPrepared, moduleIndex );
-                if ( committed > 0 )
-                    markGraphBroken( "partial cascade commit" );
-                return false;
-            }
+            result = commitShadowCopy( *entry._pRecord, entry._shadow );
+            if ( result.has_value() == false )
+                break;
+        }
+        // 의존하는 모듈이 옛 라이브러리에 바인딩돼 있으면, 옛 라이브러리를 언로드하는 순간 거기로 점프하는 코드가 죽는다.
+        if ( result.has_value() && validateModuleBindings() == false )
+            result = unexpected( Error{ ErrorKind::Conflict, "a module is bound to a stale dependency image after the cascade (see the log)" } );
 
-            if ( commitShadowCopy( *entry._pRecord, entry._shadow ) )
-            {
-                ++committed;
+        if ( result.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeCommitFailedAborting", "Cascade commit failed — aborting remaining commits: %#", result.error() );
+            abortPrepared( inoutListPrepared );
+            if ( _bReloadGraphBroken == SW_FALSE )
+                rollBackCascade( inoutListPrepared );
+        }
+        for ( PreparedEntry& entry : inoutListPrepared )
+        {
+            retireImage( *entry._pRecord, entry._shadow );
+        }
+        return result;
+    }
+
+    void ModuleHotReloadManager::rollBackCascade( vector<PreparedEntry>& inoutListPrepared )
+    {
+        for ( size_t remaining = inoutListPrepared.size(); remaining > 0; --remaining )
+        {
+            PreparedEntry& entry = inoutListPrepared[remaining - 1];
+            detachImage( *entry._pRecord );
+            if ( entry._shadow._bSwapped )
+                swapImage( *entry._pRecord, entry._shadow );
+        }
+
+        bool bRestored = true;
+        for ( const PreparedEntry& entry : inoutListPrepared )
+        {
+            const expected<void> restored = startImage( *entry._pRecord );
+            if ( restored.has_value() )
                 continue;
-            }
-
-            SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeCommitFailedAborting", "Cascade commit failed for %# — aborting remaining commits", entry._pRecord->_moduleName );
-            abortPrepared( inoutListPrepared, moduleIndex );
-            if ( committed > 0 || _bReloadGraphBroken == SW_FALSE )
-                markGraphBroken( "partial cascade commit" );
-            return false;
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotRestored", "The previous image of %# could not be started again: %#", entry._pRecord->_moduleName, restored.error() );
+            bRestored = false; // 나머지도 세운다 — 에디터가 서 있어야 재시작 전에 작업을 저장한다
         }
-        return true;
+        if ( bRestored && validateModuleBindings() )
+        {
+            SW_LOG_WARNING_ID( "ModuleHotReloadManager.CascadeRolledBack", "The reload was rolled back - %# module(s) run their previous images", inoutListPrepared.size() );
+            return;
+        }
+        if ( _bReloadGraphBroken == SW_FALSE ) // 다시 세우다 난 결함은 이미 막았다
+            markGraphBroken( "the previous modules could not be restored" );
     }
 
     void ModuleHotReloadManager::reloadCascade( const vector<string>& listSubgraphName )
     {
-        const MonotonicNanoseconds start           = MonotonicClock::now();
-        const uint32               completedBefore = _completedReloadCount;
-        _cascadePhases                             = ModuleReloadPhases{};
-        const MonotonicNanoseconds buildFinished   = _buildWatch.takeBuildFinishedTime();
-        _cascadePhases._wait                       = buildFinished != MonotonicNanoseconds::min() ? start - buildFinished : Duration::zero();
-        if ( runCascade( listSubgraphName ) == false )
-            return;
+        const MonotonicNanoseconds start         = MonotonicClock::now();
+        _cascadePhases                           = ModuleReloadPhases{};
+        const MonotonicNanoseconds buildFinished = _buildWatch.takeBuildFinishedTime();
+        _cascadePhases._wait                     = buildFinished != MonotonicNanoseconds::min() ? start - buildFinished : Duration::zero();
+        const expected<void> result              = runCascade( listSubgraphName );
         ++_finishedReloadCount;
+        if ( result.has_value() )
+            ++_completedReloadCount;
         HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
         if ( pTracker == nullptr )
             return;
-        const bool bSucceeded = _completedReloadCount > completedBefore;
+        fixed_string<constant::buffer::kMax512> reason;
+        if ( result.has_value() == false )
+            (void)formatTruncated( reason, "%#", result.error() ); // 집계 표의 한 줄이라 넘치면 자른다
         for ( const string& moduleName : listSubgraphName )
         {
-            pTracker->record( HotReloadKind::Module, moduleName, bSucceeded ? ReloadResult::Reloaded : ReloadResult::Failed, "the module swap failed - see the ModuleHotReloadManager log" );
+            pTracker->record( HotReloadKind::Module, moduleName, result.has_value() ? ReloadResult::Reloaded : ReloadResult::Failed, reason.view() );
         }
         pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
@@ -965,27 +1043,25 @@ namespace sw
                         _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_commit ) );
     }
 
-    bool ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
+    expected<void> ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
     {
         vector<string> listOrder;
         if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listSubgraphName, listOrder ) == false )
         {
             markGraphBroken( "dependency cycle" );
-            return true;
+            return unexpected( Error{ ErrorKind::Cycle, "the module dependencies form a cycle - restart the process" } );
         }
-        if ( listOrder.empty() )
-            return false;
 
         SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
 
         Stopwatch             phaseWatch;
         vector<PreparedEntry> listPrepared;
-        const bool            bPrepared = prepareCascade( listOrder, listPrepared );
-        _cascadePhases._prepare         = phaseWatch.getElapsed();
-        if ( bPrepared == false )
+        const expected<void>  prepared = prepareCascade( listOrder, listPrepared );
+        _cascadePhases._prepare        = phaseWatch.getElapsed();
+        if ( prepared.has_value() == false )
         {
-            abortPrepared( listPrepared, 0 );
-            return true;
+            abortPrepared( listPrepared );
+            return prepared;
         }
 
         // 배치 직전 콜백의 거절은 적용 전 실패다. 아무것도 언로드하지 않았으니 새 라이브러리만 버리고 옛 라이브러리로 계속 돈다.
@@ -997,26 +1073,15 @@ namespace sw
         if ( bCommitAccepted == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
-            abortPrepared( listPrepared, 0 );
-            return true;
+            abortPrepared( listPrepared );
+            return unexpected( Error{ ErrorKind::Conflict, "the host refused the swap before the first commit (see the log)" } );
         }
 
         _deferredUnloadQueue.beginBatch();
         phaseWatch.restart();
-        const bool bCommitted  = commitCascade( listPrepared );
-        _cascadePhases._commit = phaseWatch.getElapsed();
-        if ( bCommitted == false )
-            return true;
-
-        // 새 라이브러리가 모두 로드됐다. 의존 모듈이 옛 라이브러리에 바인딩돼 있으면, 옛 라이브러리를 언로드한 지금 거기로 점프하는 코드가 죽는다. 여기서 막는다.
-        if ( validateModuleBindings() == false )
-        {
-            markGraphBroken( "a module is bound to a stale dependency image after the cascade" );
-            return true;
-        }
-        if ( _bReloadGraphBroken == SW_FALSE ) // 리로드 직후 콜백의 결함도 그래프를 막는다 — 그런 리로드는 성공으로 세지 않는다
-            ++_completedReloadCount;
-        return true;
+        const expected<void> committed = commitCascade( listPrepared );
+        _cascadePhases._commit         = phaseWatch.getElapsed();
+        return committed;
     }
 
     ModuleHotReloadManager::ModuleRecord::ModuleRecord() noexcept

@@ -70,6 +70,8 @@ namespace sw::editor
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
         , _sceneDocument{ undoLimit }
+        , _requestedSceneBaseline{}
+        , _sceneLoadRequestedSubscription{}
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
         , _gizmoOperation{ GizmoOperation::Translate }
@@ -169,14 +171,70 @@ namespace sw::editor
         _scrollToComponentID = _selectedComponentID;
     }
 
-    void EditorWorkspaceSubsystem::captureSceneDiskBaseline()
+    SubsystemInitResult EditorWorkspaceSubsystem::initializeSubsystem()
+    {
+        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>(); // 씬 없는 호스트(도구 · 테스트)는 열 씬도 없다
+        if ( pSceneManager != nullptr )
+        {
+            _sceneLoadRequestedSubscription = pSceneManager->onSceneLoadRequested().add( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &EditorWorkspaceSubsystem::onSceneLoadRequested, this ) );
+            // 에디터가 서기 전에 시작한 로드는 읽는 도중일 수 있다. 지금 재는 것이 에디터가 볼 수 있는 가장 이른 내용이다.
+            pSceneManager->replayPendingLoadRequests( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &EditorWorkspaceSubsystem::onSceneLoadRequested, this ) );
+        }
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void EditorWorkspaceSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind /*kind*/, const TaskFuture<SceneHandle>& /*future*/ )
+    {
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
+            return;
+        // 뒤 요청이 앞 요청을 밀어낸다(`SceneSubsystem::loadSceneAsync`) — 마지막 것 하나만 든다.
+        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( scenePath );
+        if ( path.has_value() )
+            _requestedSceneBaseline.emplace( *path );
+        else
+            _requestedSceneBaseline.reset();
+    }
+
+    optional<DiskPath> EditorWorkspaceSubsystem::findActiveSceneFile()
     {
         const Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
-            return;
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
+            return nullopt;
+        return editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
+    }
+
+    void EditorWorkspaceSubsystem::captureWrittenScene()
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
         if ( path.has_value() )
-            _sceneDocument.getWriter().capture( *path );
+            _sceneDocument.getWriter().captureWritten( *path );
+    }
+
+    void EditorWorkspaceSubsystem::acceptOpenedScene()
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        if ( path.has_value() == false )
+            return; // 빈 새 씬이다 — 도는 로드가 있으면 그 기준은 남긴다
+        const bool bRequested = _requestedSceneBaseline.has_value() && _requestedSceneBaseline->getPath().isSamePath( *path );
+        if ( bRequested )
+            _sceneDocument.getWriter().acceptRead( *_requestedSceneBaseline );
+        else
+            restoreSceneBaseline( 0 ); // 요청 없이 활성이 된 씬(에디터가 서기 전에 열린 씬)이다
+        if ( bRequested )
+            _requestedSceneBaseline.reset();
+    }
+
+    uint64 EditorWorkspaceSubsystem::getSceneBaselineHash() const
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        return path.has_value() ? _sceneDocument.getWriter().getBaselineHash( *path ) : 0;
+    }
+
+    void EditorWorkspaceSubsystem::restoreSceneBaseline( uint64 storedHash )
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        if ( path.has_value() )
+            _sceneDocument.getWriter().acceptRead( storedHash != 0 ? AssetReadBaseline{ *path, storedHash } : AssetReadBaseline{ *path } );
     }
 
     void EditorWorkspaceSubsystem::refreshSelectionAfterRestore()
@@ -214,7 +272,7 @@ namespace sw::editor
             (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, mapOldToNew );
             // 옮긴 씬 파일 · 글을 고친 참조 씬의 디스크는 편집기가 바꾼 것이다(미저장 참조 씬은 계획이 거절했다).
             if ( itScene != mapOldToNew.end() || VectorUtil::contains( event._listRewrittenID, pScene->getSourcePath() ) )
-                captureSceneDiskBaseline();
+                captureWrittenScene();
         }
         // 미리보기 씬(프리팹 · 캐릭터 창)도 같은 참조를 든다 — 옛 경로로 남으면 그 창의 다음 저장이 정체성을 찾지 못해 없는 경로를 적는다.
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
