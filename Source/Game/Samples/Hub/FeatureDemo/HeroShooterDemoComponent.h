@@ -2,7 +2,7 @@
  * @file HeroShooterDemoComponent.h
  * @brief 히어로 슈터 · 루트 슈터 · 동행 규칙의 시연입니다. 영웅 교체와 궁극기(`HeroRoster`), 공동 이벤트(`PublicEvent`), 전술 일시정지(`PauseOrders` ·
  *        `GameSpeedControl`), 낯선 플레이어 동행(`StrangerBond`), 시즌 등급(`PeriodicProgress`), 겹 음악을 개발 명령으로 몹니다.
- * @details 일시정지 중에는 궁극기 · 이벤트 시한 · 동행 충전이 멈추고 명령만 모입니다. 시나리오: `dev/automation/testbed/hero_shooter.scenario.xml`.
+ * @details 일시정지 중에는 궁극기 · 이벤트 시한 · 동행 충전이 멈추고 명령만 모입니다. 시나리오: `dev/game/automation/testbed/hero_shooter.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

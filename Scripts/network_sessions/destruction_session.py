@@ -32,7 +32,7 @@ _RUN_ITEM = CtestItem(("destruction-session", "run"), 480)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _HASH_LOG_ID = "DestructionNetSession.HashLine"
-_SCENE = "dev/maps/destruction_net.scene.xml"
+_SCENE = "dev/game/maps/destruction_net.scene.xml"
 _SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초)
 _TIMEOUT_SECONDS = read_script_time_limit("_destructionSessionSeconds")  # 서버가 서기를 · 끝나기를 기다리는 최대 초
 

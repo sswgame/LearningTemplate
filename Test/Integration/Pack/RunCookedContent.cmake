@@ -13,4 +13,4 @@ file(MAKE_DIRECTORY "${LOG_DIR}")
 sw_run_app_step(Pack.CookedContent.cook WORKING_DIRECTORY "${BIN_DIR}" SKIP_CODE ${SKIP_CODE}
 	ARGS --cook-all --cooked-dir=../Intermediate/Cook/Cooked --pack-dir=./Packs -dx12)
 sw_run_app_step(Pack.CookedContent.run WORKING_DIRECTORY "${BIN_DIR}" SKIP_CODE ${SKIP_CODE}
-	ARGS -scenario=dev/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)
+	ARGS -scenario=dev/game/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)

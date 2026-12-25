@@ -106,7 +106,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
-    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps/editor_test.scene.xml" );
+    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideRoot, "OUTSIDE" ).has_value() );
@@ -191,11 +191,11 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
-    const string       sourceID   = "dev/maps/editor_test.scene.xml";
-    const string       cookedID   = "dev/maps/editortest.scene.overlaytest.bin";
+    const string       sourceID   = "dev/engine/maps/editor_test.scene.xml";
+    const string       cookedID   = "dev/engine/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "dev/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "dev/engine/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( sourceID ), "COOKED" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다
@@ -212,9 +212,9 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_REQUIRE_TRUE( writePath.has_value() );
         SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
-        const optional<DiskPath> folder = findLoose( "dev/maps" );
+        const optional<DiskPath> folder = findLoose( "dev/engine/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps" ).str(), folder->str() ) );
+        SW_EXPECT_TRUE( PathText::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps" ).str(), folder->str() ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
         SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
         const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };

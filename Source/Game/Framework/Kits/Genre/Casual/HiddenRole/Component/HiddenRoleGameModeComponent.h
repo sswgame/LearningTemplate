@@ -3,7 +3,7 @@
  * @brief 숨은 역할 키트(`Game_HiddenRole`)의 디렉터 — 한 판(`HiddenRoleRound`)을 진행합니다.
  * @details 대기 화면에서 희망 역할을 골라 시작하고, 결과가 나면 미니게임을 끝낸다. 호스트가 플레이어 0 이고 접속한 사람이 다음 자리를 받는다(`HiddenRoleNetSessionComponent`).
  *          남은 자리는 봇이다. 클라이언트의 디렉터는 판을 돌리지 않고, 명령을 쌓아 서버에 보내고 가린 판을 받아 보인다.
- *          시나리오: `dev/automation/hidden_role/hidden_role.scenario.xml`.
+ *          시나리오: `dev/game/automation/hidden_role/hidden_role.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"

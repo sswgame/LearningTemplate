@@ -59,9 +59,9 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 폴더 @p folderAbs(`raw/<폴더>`)의 짝 폴더(`Content/<폴더>`)에서 산출물 후보를 @p outList 끝에 더합니다. 더했으면 true 입니다.
+             * @brief 원본 폴더 @p folderAbs(`raw/<폴더>`)의 짝 폴더(id `<폴더>`)에서 산출물 후보를 @p outList 끝에 더합니다. 더했으면 true 입니다.
              * @details 직속만 볼 때는 짝 폴더의 직속 파일, 그리고 직속 폴더 가운데 이 목록의 원본에서 나온 폴더(`a.glb` 의 `a/`)의 하위 파일만 본다. 하위 폴더 원본의 산출물까지 훑으면
-             *          원본 뿌리 맨 위를 열 때 `Content/` 전체를 읽는다. `Content/` 폴더의 목록은 산출물이 이미 제 자리에 있어(팩 포함 원본의 산출물도 원본 곁이다) 여기서 아무것도 하지 않는다.
+             *          원본 도메인 맨 위를 열 때 그 도메인의 산출물 전체를 읽는다. 원본이 아닌 폴더의 목록은 산출물이 이미 제 자리에 있어(팩 포함 원본의 산출물도 원본 곁이다) 여기서 아무것도 하지 않는다.
              */
             static bool appendOutputCandidates( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, const ScanDepth fileDepth, vector<EditorFolderListingEntry>& outList,
                                                 const StopToken& stopToken )
@@ -71,7 +71,7 @@ namespace sw::editor
                     return false;
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
-                    return false; // 원본 뿌리 자신(`raw`)은 짝 폴더가 `Content/` 전체다
+                    return false; // 도메인 없는 `raw` 는 짝 폴더가 없다
                 const AssetIdentityRules& rules     = AssetIdentityRules::getProjectRules();
                 const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 if ( FileUtil::isFolder( mirrorAbs ) == false )
@@ -182,7 +182,7 @@ namespace sw::editor
             inoutList[listOutputEntry[outputIndex]]._ownerSourceID = owner._relativePath;
             ++owner._subAssetCount;
         }
-        // 이 목록의 원본에서 나오지 않은 짝 폴더 파일(손으로 쓴 에셋 · 원본이 지워진 산출물)은 원본 폴더 목록에 보이지 않는다 — `Content/` 폴더를 열면 보인다
+        // 이 목록의 원본에서 나오지 않은 짝 폴더 파일(손으로 쓴 에셋 · 원본이 지워진 산출물)은 원본 폴더 목록에 보이지 않는다 — 제 폴더를 열면 보인다
         (void)VectorUtil::removeIf( inoutList, []( const EditorFolderListingEntry& entry )
         { return entry._ownerSourceID.empty() && AssetPaths::findRootKind( entry._relativePath ) != ContentRootKind::Source; } );
     }

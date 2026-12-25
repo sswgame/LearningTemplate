@@ -2,7 +2,7 @@
  * @file BossRaidGameModeComponent.h
  * @brief 레이드 키트(`Game_BossRaid`)의 디렉터 — 출정 준비(직업 · 트라이포드 · 각인 · 보석)와 관문 한 판(`BossRaidEncounter`)을 진행합니다.
  * @details 준비 화면에서 위아래로 칸을 고르고 좌우로 바꾸며, 출정 칸에서 확인하면 판이 열립니다. 토벌하면 `Win`, 전멸하면 `Lose` 로 끝냅니다.
- *          시나리오: `dev/automation/boss_raid/`.
+ *          시나리오: `dev/game/automation/boss_raid/`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

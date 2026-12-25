@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(HiddenRoleGameModeComponent · HiddenRoleViewComponent · HiddenRoleNetSessionComponent). 시민으로 시작 → 근접 음성(둘레의 다섯이 듣고, 옆자리의 소리 블록이 온다) → 긴급 회의 → 투표(건너뛰기가 많아 아무도 안 나간다)
+  → 임무 → 시신 신고 회의 → 유령이 되어도 임무를 잇고, 유령의 말은 산 사람이 못 듣는다. 봇은 개발 명령으로 세워 둔다.
+  실행: App -scenario=dev/game/automation/hidden_role/hidden_role.scenario.xml -unattended
+-->
+<Scenario name="game.hidden_role.round" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<DevCommand line="hiddenrole.speak Director"/>
+	<Expect watch="HiddenRole.Listeners" equals="5"/>
+	<!-- 근접 음성: 옆자리의 시험음은 들리고, 내 목소리는 나에게 돌아오지 않는다 -->
+	<DevCommand line="seat.voicetone Director 1"/>
+	<Expect watch="Seat.VoiceHeard" equals="1"/>
+	<DevCommand line="seat.voicetone Director 0"/>
+	<Expect watch="Seat.VoiceHeard" equals="1"/>
+	<!-- 긴급 버튼은 시작 자리 곁이다 -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Meetings" equals="1"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeoutFrames="300"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<!-- 임무 -->
+	<DevCommand line="hiddenrole.gototask Director"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.TasksDone" equals="1" timeoutFrames="300"/>
+	<!-- 시신 신고 -->
+	<DevCommand line="hiddenrole.downcrew Director"/>
+	<Expect watch="HiddenRole.Alive" equals="5"/>
+	<DevCommand line="hiddenrole.gotobody Director"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Meetings" equals="2"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeoutFrames="300"/>
+	<AdvanceSimulation frames="10"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Alive" equals="5"/>
+	<!-- 유령 -->
+	<DevCommand line="hiddenrole.downself Director"/>
+	<Expect watch="HiddenRole.Ghost" equals="1"/>
+	<AdvanceSimulation frames="90"/>
+	<DevCommand line="hiddenrole.speak Director"/>
+	<Expect watch="HiddenRole.Listeners" equals="0"/>
+	<DevCommand line="hiddenrole.gototask Director"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.TasksDone" equals="2" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>

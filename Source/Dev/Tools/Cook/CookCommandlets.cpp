@@ -169,9 +169,10 @@ namespace sw
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
                 PackCookParams params;
-                params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._cookedDir   = cookedDir;
+                params._projectRoot        = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
+                params._contentRoot        = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._listSearchPriority = engine::getSubsystem<AssetPaths>().getSearchPriority();
+                params._cookedDir          = cookedDir;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;

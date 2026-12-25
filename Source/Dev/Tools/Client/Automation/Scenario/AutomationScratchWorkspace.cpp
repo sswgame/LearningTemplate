@@ -86,7 +86,7 @@ namespace sw
             }
 
             /**
-             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트와 이웃 뿌리(원본 · 개발 전용) 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
+             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트(배포 · 원본 · 개발 전용) 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
              *        그 밖(산출물 · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
              * @details 대상의 실제 자리는 쓰기 입구가 연 폴더 핸들에서 읽은 값(`FileWriteTarget::getRealPath`)이고, 입구는 이 판정을 받은 그 핸들로 쓴다.
              */
@@ -133,12 +133,8 @@ namespace sw
                                               kAutomationFixtureFolder } );
                 }
 
-                // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 그 이웃 뿌리(`Content_Raw/` · `Content_Dev/`)다.
-                vector<AbsolutePath> listRoot{ rootPath };
-                AssetPaths::collectSiblingRoots( rootPath, listRoot );
-                const bool bReachesTracked = std::any_of( listRoot.begin(), listRoot.end(), [&reachesFolder]( const AbsolutePath& root )
-                { return reachesFolder( root, RootInclusion::ExcludeRoot ); } );
-                if ( bReachesTracked == false )
+                // 콘텐츠 루트 아래는 모두 추적한다(임포트 원본 · 산출물 · 개발 전용도 커밋한다).
+                if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
             }
@@ -157,12 +153,12 @@ namespace sw
         if ( valid.has_value() == false )
             return valid;
         const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
-        // 붙인 도메인(원본 `raw/…` 은 `Content_Raw/`)도 같은 길로 푼다. 사본은 읽기만 하니 디스크 경로 글을 다시 올린다.
+        // 원본(`raw/<도메인>/…`)과 붙인 도메인도 같은 길로 푼다. 사본은 읽기만 하니 디스크 경로 글을 다시 올린다.
         const optional<DiskPath> sourceDisk = assetPaths.toDiskPath( folder._sourceID );
         const AbsolutePath       sourceDir  = sourceDisk.has_value() ? FileUtil::toDiskPath( sourceDisk->str() ) : AbsolutePath{};
         const AbsolutePath       scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
         if ( FileUtil::isFolder( sourceDir ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a content folder (Content/ or the raw domain Content_Raw/)", folder._sourceID } );
+            return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a content folder (<domain>/..., dev/<domain>/... or raw/<domain>/...)", folder._sourceID } );
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.

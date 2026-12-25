@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  차 둘 — 물리 차(RigidBody + WheeledVehicle + WheeledVehicleDrive)와 키네마틱 차(바디 없는 차)(KinematicVehicle)를 의도로 몬다. 같은 의도(가고 싶은 월드 방향)가 두 차 모두에서 가속 · 조향 · 감속이 되는지 값으로 본다.
+  물리 차는 떨어져 네 바퀴가 닿은 뒤에 몬다. 값: 앞 속도(Vehicle.ForwardSpeed), 닿은 바퀴(Vehicle.GroundedWheels), 자리(Object.X · Object.Z).
+  통행 차(TrafficVehicle)는 차로 · 신호 · 앞차 · 멀 때의 단순 진행을 값(Traffic.*)으로 본다.
+  실행: ctest -R Scenario.game.testbed.vehicles
+-->
+<Scenario name="game.testbed.vehicles" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/vehicles.scene.xml"/>
+	<!-- 물리 차: 서스펜션에 내려앉는다 -->
+	<WaitUntil watch="Vehicle.GroundedWheels" target="Car" equals="4" timeoutFrames="180"/>
+	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="0.5"/>
+	<!-- 램프: 비 오는 씬이라 전조등 · 미등(깃발 1+2)이 켜진다 -->
+	<WaitUntil watch="Vehicle.LampLit" target="CarHeadlight" equals="1" timeoutFrames="60"/>
+	<Expect watch="Vehicle.Lamps" target="Car" atLeast="3"/>
+	<Expect watch="Vehicle.LampLit" target="CarReverse" equals="0"/>
+	<!-- 앞으로 — 페달 -->
+	<Intent pawn="Car" move="0,1" frames="240"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atLeast="4" timeoutFrames="240"/>
+	<Expect watch="Object.Z" target="Car" atLeast="1"/>
+	<!-- 오른쪽 앞으로 — 조향. 차는 +X 쪽으로 간다 -->
+	<Intent pawn="Car" move="0.7,0.7" frames="180"/>
+	<WaitUntil watch="Object.X" target="Car" atLeast="-7" timeoutFrames="180"/>
+	<!-- 뒤로 — 앞으로 가는 동안은 브레이크다 -->
+	<Intent pawn="Car" move="0,-1" frames="240"/>
+	<WaitUntil watch="Vehicle.LampLit" target="CarBrake" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atMost="1" timeoutFrames="240"/>
+	<!-- 선 뒤에도 뒤로 당기면 후진이고 후진등이 켜진다 -->
+	<WaitUntil watch="Vehicle.LampLit" target="CarReverse" equals="1" timeoutFrames="120"/>
+	<!-- 키네마틱 차(바디 없는 차): 물리 바디 없이 땅 광선 위를 달린다 -->
+	<Intent pawn="Kart" move="0,1" frames="120"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Kart" atLeast="8" timeoutFrames="120"/>
+	<Expect watch="Object.Y" target="Kart" near="0" tolerance="0.05"/>
+	<Intent pawn="Kart" move="0.7,0.7" frames="120"/>
+	<WaitUntil watch="Object.X" target="Kart" atLeast="9" timeoutFrames="120"/>
+	<!-- 여섯 바퀴 트럭과 트레일러: 다 닿고, 몰면 1 단에서 출발해 트레일러가 따라온다 -->
+	<WaitUntil watch="Vehicle.GroundedWheels" target="Truck" equals="6" timeoutFrames="120"/>
+	<Expect watch="Vehicle.GroundedWheels" target="Trailer" equals="2"/>
+	<Intent pawn="Truck" move="0,1" frames="300"/>
+	<WaitUntil watch="Vehicle.Gear" target="Truck" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Z" target="Truck" atLeast="8" timeoutFrames="300"/>
+	<Expect watch="Object.Z" target="Trailer" atLeast="1"/>
+	<!-- 이륜차: 두 바퀴로 서서 달린다(넘어지면 바퀴 접지가 끊긴다) -->
+	<Expect watch="Vehicle.GroundedWheels" target="Bike" equals="2"/>
+	<Intent pawn="Bike" move="0,1" frames="180"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Bike" atLeast="4" timeoutFrames="180"/>
+	<Expect watch="Vehicle.GroundedWheels" target="Bike" equals="2"/>
+	<Expect watch="Object.Y" target="Bike" atLeast="0.5"/>
+	<!-- 부위 손상: 범퍼는 떨어지고, 전조등은 꺼지고, 엔진이 부서지면 비상등(16+32)이 켜지며 차가 구동하지 않는다 -->
+	<DevCommand line="vehicle.damage Car CarBumper 100"/>
+	<DevCommand line="vehicle.damage Car CarHeadlight 25"/>
+	<DevCommand line="vehicle.damage Car CarEngine 100"/>
+	<WaitUntil watch="Object.Y" target="CarBumper" atMost="0.4" timeoutFrames="120"/>
+	<Expect watch="Vehicle.PartStage" target="CarEngine" equals="2"/>
+	<WaitUntil watch="Vehicle.LampLit" target="CarHeadlight" equals="0" timeoutFrames="30"/>
+	<Expect watch="Vehicle.Lamps" target="Car" atLeast="48"/>
+	<!-- 위의 뒤로 당긴 의도로 차가 후진 중이라, 먼저 브레이크가 잡기를 기다린 뒤 구동이 없는지 본다 -->
+	<Intent pawn="Car" move="0,1" frames="900"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atLeast="-0.5" timeoutFrames="600"/>
+	<AdvanceSimulation frames="100"/>
+	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="1"/>
+	<!-- 통행: 가까운 차는 운동학 차로 순환로를 돌고, 먼 차는 거리만 진행한다. 늘 빨간 정지선 앞에 두 대가 줄 선다(앞차 z=9, 뒷차 z=3) -->
+	<Expect watch="Traffic.Far" target="TrafficLoop" equals="0"/>
+	<Expect watch="Traffic.Far" target="TrafficFar" equals="1"/>
+	<WaitUntil watch="Traffic.LaneCount" target="TrafficFar" atLeast="2" timeoutFrames="600"/>
+	<WaitUntil watch="Traffic.LaneCount" target="TrafficLoop" atLeast="2" timeoutFrames="2400"/>
+	<Expect watch="Traffic.Light" target="LaneStop" equals="2"/>
+	<WaitUntil watch="Traffic.Speed" target="TrafficFollow" atMost="0.3" timeoutFrames="600"/>
+	<Expect watch="Object.Z" target="TrafficLead" near="9" tolerance="1.5"/>
+	<Expect watch="Object.Z" target="TrafficFollow" near="3" tolerance="1.5"/>
+	<Pass/>
+</Scenario>

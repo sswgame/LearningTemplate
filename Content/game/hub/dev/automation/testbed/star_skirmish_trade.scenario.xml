@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 자원 · 교역 시나리오 — 자원 종류는 데이터 목록이고(Minerals · Gas · Crystal), 교역소가 많은 것을 팔아 적은 것을 산다.
+  실행: App -scenario=dev/game/automation/testbed/star_skirmish_trade.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.star_skirmish_trade" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.OwnedResourceCount" equals="1" timeoutFrames="120"/> <!-- 처음에는 Minerals 뿐이다 -->
+	<DevCommand line="skirmish.grant Minerals 500"/>
+	<DevCommand line="skirmish.spawn market 18 18"/>
+	<DevCommand line="skirmish.command trade market 18.5 18.5"/>
+	<WaitUntil watch="Skirmish.OwnedResourceCount" equals="2" timeoutFrames="30"/>
+	<DevCommand line="skirmish.command trade market 18.5 18.5"/>
+	<WaitUntil watch="Skirmish.OwnedResourceCount" equals="3" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>
