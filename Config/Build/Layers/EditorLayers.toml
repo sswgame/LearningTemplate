@@ -105,6 +105,7 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Common/GUI/Panel/EditorPanelCollectionSubsystem.cpp" = "패널 등록 표 · 수명 서브시스템(언리얼 FGlobalTabmanager)이라 작업 공간을 쥐고 명령 등록 줄이 있다"
 "Common/GUI/Panel/EditorPanelWatches.cpp" = "패널 감시 값 등록 줄"
 "Common/GUI/Panel/EditorPreviewPanel.cpp" = "미리보기 창 기반 클래스라 미리보기 씬 · 창 선택 · 창 되돌리기 스택을 쥔다"
+"Common/GUI/Panel/EditorStateDocumentPanel.cpp" = "상태 문서 패널 기반 클래스라 문서 상태 글 되돌리기와 자동 저장 사본 · 복원(명령)을 쥔다"
 "Common/GUI/Panel/EditorViewSurface.cpp" = "뷰 렌더 타깃 표면이라 RHI 장치를 쥔다"
 "Common/GUI/Popup/EditorPopupSubsystem.cpp" = "팝업 수명 서브시스템이라 작업 공간을 쥔다"
 "Common/Input/EditorDefaultCommands.cpp" = "기본 에디터 명령 등록 줄(SW_EDITOR_COMMAND)"
@@ -168,20 +169,17 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 # ImGui 형식은 이 헤더들이 품지 않고, 품게 되면 린트 `layers` 가 Model 에서 멈춘다.
 [modelViewAllowed]
 "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
-"Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 상태 문서 패널의 구현(Panel/Model/EditorStateDocumentPanelLifecycle.cpp)과 Model 쪽 테스트가 문서 패널 헤더를 거쳐 기반 멤버를 쓴다"
+"Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 패널 등록 표(EditorPanelCollectionSubsystem.h)가 패널을 쥐어 거쳐 오고 Model 쪽 테스트가 기반 멤버를 쓴다"
 "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h" = "문서 패널 공통 기반. EditorDocumentPanel · EditorStateDocumentPanel 이 상속해 거쳐 온다"
 "Editor/Common/GUI/Panel/EditorDocumentPanel.h" = "문서 패널 기반 클래스. EditorPreviewPanel 이 상속해 거쳐 오고 Model 쪽 테스트(TestEditorDocumentPanel)가 문서 수명을 본다. ImGui 형식은 품지 않는다"
-"Editor/Common/GUI/Panel/EditorStateDocumentPanel.h" = "나눈 클래스 EditorStateDocumentPanel — 수명이 Panel/Model/EditorStateDocumentPanelLifecycle.cpp 다"
 "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h" = "패널 등록 표(언리얼 FGlobalTabmanager). Model 이 패널을 id 로 열고 찾는다(SceneViewModel · 빠른 찾기 항목)"
 "Editor/Common/GUI/Panel/EditorViewSurface.h" = "뷰 렌더 타깃 창구와 ImGui 이미지 등록 칸(EditorViewImageRegistration) — Core · 값 헤더(EditorViewRect.h) · RHI 핸들만 include 하고 ImGui 는 .cpp 만 쓴다. 이미지를 든 ViewModel(렌더 타깃 창)이 칸을 값으로 든다"
-"Editor/Common/GUI/Theme/EditorComponentIconRow.h" = "나눈 클래스 EditorComponentIconRow — 컴포넌트 아이콘 고르기가 Theme/Model/EditorComponentIconRow.cpp 이고 계층 ViewModel · 비주얼라이저가 아이콘 값을 쓴다"
 "Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
-"Editor/Common/Widgets/EditorWidgets.h" = "공용 위젯 선언. 상태 문서 패널의 구현(Panel/Model/EditorStateDocumentPanelLifecycle.cpp)이 include 한다. ImGui 형식은 앞 선언뿐이다"
-"Editor/Common/GUI/EditorChrome.h" ="틀 크기 값(EditorTextExtent · EditorSizeCond)과 Panel · Section 선언, ImGui 헤더 없음. EditorWidgets.h 가 크기 값을 매개변수로 써 거쳐 온다"
+"Editor/Common/Widgets/EditorWidgets.h" = "공용 위젯 선언, ImGui 형식은 앞 선언뿐이다. EditorDocumentPanel.h 가 include 해 Model 쪽 테스트(TestEditorDocumentPanel)로 거쳐 온다"
+"Editor/Common/GUI/EditorChrome.h" = "틀 크기 값(EditorTextExtent · EditorSizeCond)과 Panel · Section 선언, ImGui 헤더 없음. EditorWidgets.h 가 크기 값을 매개변수로 써 거쳐 온다"
 "Editor/Common/GUI/Theme/EditorThemeUtil.h" = "논리 px 값(EditorPx)과 테마 색 도우미, ImGui 헤더 없음(Core · Config 만). EditorChrome.h 의 크기 값이 EditorPx 로 적혀 거쳐 온다"
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyDrawerSubsystem 로 등록 표를 찾는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
-"Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]

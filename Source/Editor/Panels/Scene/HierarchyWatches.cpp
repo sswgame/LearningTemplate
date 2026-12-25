@@ -11,7 +11,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 
 namespace sw::editor

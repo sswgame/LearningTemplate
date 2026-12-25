@@ -12,7 +12,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 

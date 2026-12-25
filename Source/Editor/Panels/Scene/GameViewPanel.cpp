@@ -132,10 +132,10 @@ namespace sw::editor
                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
-        const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
-        const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
+        const ViewportInputOverlayConfig* const pOverlay = GameViewModel::findInputOverlay();
+        const ViewportInputOverlayState* const  pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
         if ( bImageVisible && pState != nullptr )
-            pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
+            ViewportInputOverlay::draw( pDrawList, *pOverlay, imagePosition, imageSize, *pState );
     }
 
     void GameViewPanel::drawToolbar()
