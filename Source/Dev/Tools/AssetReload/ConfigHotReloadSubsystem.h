@@ -9,6 +9,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
@@ -20,6 +22,7 @@
 namespace sw
 {
     class ConfigSubsystem;
+    class DiskPath;
     class FileChangeWatcher;
     struct FileChangeEvent;
 
@@ -48,13 +51,25 @@ namespace sw
         [[nodiscard]] Subscription registerFileHandler( const ConfigFileReloadDelegate& handler );
 
         /**
-         * @brief 바뀐 파일 하나를 처리합니다 — 호스트 설정이면 `ConfigSubsystem` 가, 아니면 처리기가 다시 읽습니다. 설정 화면의 저장도 이것을 부른다.
+         * @brief 방금 저장한 파일 하나를 감시를 기다리지 않고 다시 읽습니다 — 호스트 설정이면 `ConfigSubsystem` 가, 아니면 처리기가 읽습니다. 설정 화면의 저장이 부른다.
+         * @details 결과와 걸린 시간은 감시 길과 같은 본문(`reloadAndRecord`)이 리로드 집계에 적는다 — `Config/` 밖의 파일(팩 매니페스트의 엔진 설정)과 감시가 꺼진 호스트의 저장도 `reload.status` 에 보인다.
+         *          읽은 내용은 기억해 두어, 그 저장의 감시 사건이 같은 내용을 한 번 더 읽지 않는다(`onConfigFileChanged`).
          * @return 다시 읽었으면 `Reloaded`, 맡은 곳이 없으면 `NotTracked`, 깨진 파일이면(오류를 남기고 이전 값을 지켰다) `Failed`
          */
-        [[nodiscard]] ReloadResult reloadChangedFile( string_view fullPath );
+        [[nodiscard]] ReloadResult reloadChangedFile( const DiskPath& filePath );
+
+        /**
+         * @brief `Config/` 감시의 사건 묶음을 처리합니다. 감시 대리자가 부른다(게임 스레드의 프레임 끝).
+         * @details 지운 사건은 건너뛴다. 저장한 쪽이 이미 반영한 내용 그대로인 파일(`reloadChangedFile`)도 건너뛴다 — 저장 한 번에 설정을 두 번 읽고 두 번 알리지 않는다.
+         *          바깥 도구의 저장은 내용이 같아도 다시 읽는다(기억하는 것은 이 프로세스가 반영한 저장뿐이다).
+         */
+        void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
 
     private:
-        void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
+        /** @brief 파일 하나를 다시 읽고 결과 · 걸린 시간을 리로드 집계에 적습니다. 설정 리로드의 결과를 적는 한 곳이다. */
+        [[nodiscard]] ReloadResult reloadAndRecord( const DiskPath& filePath );
+        /** @brief @p filePath 의 내용이 저장한 쪽이 반영한 그대로면 true 입니다. 달라졌을 때 기억을 지우는 것은 부르는 쪽(`onConfigFileChanged`)이다. */
+        [[nodiscard]] bool isSavedContent( const DiskPath& filePath ) const;
 
     private:
         ConfigSubsystem&   _configManager;
@@ -62,5 +77,7 @@ namespace sw
         Subscription       _configWatch; ///< 설정 폴더 감시 구독
         /** @brief 처리기 목록입니다 — 공용 멀티캐스트라 처리기가 순회 중 자기 구독을 놓아도 순회가 끝난 뒤 빠진다. 먼저 맡은 처리기에서 멈춘다(`broadcastUntil`). */
         MulticastDelegate<ReloadResult( string_view )> _fileHandlers;
+        /** @brief 저장한 쪽이 반영한 파일(비교용 디스크 경로)의 내용 해시입니다. 도장이 아니라 내용이라 같은 틱 · 같은 크기의 바깥 다시 쓰기를 가른다(에셋 쪽 `AssetHotReloadSubsystem::applySavedAsset` 과 같은 규칙). */
+        unordered_map<string, uint64> _mapSavedContentHash;
     };
 } // namespace sw
