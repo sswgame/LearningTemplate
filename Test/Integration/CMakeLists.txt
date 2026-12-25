@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file Test/Integration/CMakeLists.txt
 # @brief CTest 항목 등록 · 실행 파일을 띄워 보는 항목의 드라이버 · 픽스처. 단위 테스트 코드는 여기 없다 — `Test/Unit/<모듈 경로>/`(`SW_TEST_CASE`)에 있고 `App --test` 한 번이 모두 돈다.
-#        시나리오는 `Content_Dev/automation/<묶음>/**/*.scenario.xml` 이고 `Test/Integration/Scenario/` 가 하나씩 올린다. 쓰는 법은 Test/Integration/README.md(단위 테스트) · Test/Integration/Scenario/README.md(시나리오).
+#        시나리오는 `Content/<도메인>/dev/automation/<묶음>/**/*.scenario.xml` 이고 `Test/Integration/Scenario/` 가 하나씩 올린다. 쓰는 법은 Test/Integration/README.md(단위 테스트) · Test/Integration/Scenario/README.md(시나리오).
 #        이름: 단위 테스트(`Test/Unit/`)와 갈라 프로세스를 띄워 보는 테스트 자리다(LLVM `test/` 대 `unittests/`, 언리얼 Gauntlet 자리).
 # ==============================================================================
 
@@ -61,7 +61,7 @@ foreach(bad_argument IN LISTS list_bad_argument)
 		PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
-# 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로
+# 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로
 # `Scenario.editor` 체인 안에서 돌아 백엔드 넷과 로그 게이트를 함께 받는다(예전 EditorTests 는 기본 백엔드에서 케이스 성패만 봐 로그로만 드러나는 결함을 놓쳤다).
 set(list_portrait_test "")
 if(TARGET EditorModule)

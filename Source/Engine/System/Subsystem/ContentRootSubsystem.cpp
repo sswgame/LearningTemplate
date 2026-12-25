@@ -4,6 +4,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/PlatformConfigOverride.h"
@@ -38,9 +39,11 @@ namespace sw
             {
                 listPriority.push_back( priority.at( index ).asString() );
             }
-            if ( listPriority.empty() )
-                SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "EngineConfig.json has no _listAssetSearchPriority - asset paths cannot be initialized" );
-            return listPriority;
+            const expected<AssetSearchOrder> order = AssetSearchOrder::make( listPriority );
+            if ( order.has_value() )
+                return listPriority;
+            SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "EngineConfig.json - %# - asset paths cannot be initialized", order.error() );
+            return {};
         }
     } // namespace
 

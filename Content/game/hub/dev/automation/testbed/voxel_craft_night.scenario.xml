@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 샌드박스의 허기 · 낮밤 · 침대 — 허기가 줄고, 가방의 사과를 먹으면 차고, 밤에 침대를 우클릭하면 아침이 되고, 몹은 밤에 생겨 낮에 사라진다.
+  B 를 n 번 누르면 첫 칸에 가방의 n 번째 것이 온다(처음 가방 순서: 곡괭이 · 화로 · … · 아홉째 사과 · … · 열두째 침대).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/voxel_craft_night.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.voxel_craft_night" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<MouseDelta x="0" y="300"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.6" timeoutFrames="30"/>
+	<Expect watch="Voxel.IsNight" equals="0"/>
+	<Expect watch="Voxel.Health" equals="20"/>
+	<WaitUntil watch="Voxel.Hunger" atMost="19.8" timeoutFrames="360"/>
+
+	<!-- 사과를 꺼내 먹는다. -->
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.HeldCount" equals="63" timeoutFrames="30"/>
+	<Expect watch="Voxel.Hunger" atLeast="19.9"/>
+
+	<!-- 침대를 꺼내 앞의 땅에 놓고, 밤으로 넘긴 뒤 겨눈 채 우클릭한다. -->
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<WaitUntil watch="Voxel.HeldCount" equals="64" timeoutFrames="30"/>
+	<!-- 사과를 먹은 우클릭의 놓기 간격이 남아 있을 수 있어 누른 채 기다린다. -->
+	<Press slot="Mouse.Right"/>
+	<WaitUntil watch="Voxel.HeldCount" equals="63" timeoutFrames="30"/>
+	<Release slot="Mouse.Right"/>
+	<AdvanceGameTime toHour="22"/>
+	<WaitUntil watch="Voxel.IsNight" equals="1" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.IsNight" equals="0" timeoutFrames="30"/>
+
+	<!-- 다시 밤이 되면 어두운 지표에 몹이 생기고, 낮이 되면 타서 사라진다. -->
+	<AdvanceGameTime toHour="22"/>
+	<WaitUntil watch="Voxel.MobCount" atLeast="1" timeoutFrames="600"/>
+	<AdvanceGameTime toHour="8"/>
+	<WaitUntil watch="Voxel.MobCount" equals="0" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

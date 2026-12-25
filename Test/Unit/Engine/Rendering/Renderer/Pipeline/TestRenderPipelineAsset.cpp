@@ -238,7 +238,7 @@ namespace
 
         static string withShader( string_view extra = "" )
         {
-            string attributes = "_shaderPath=\"dev/shaders/compute_channel_swap.hlsl\" ";
+            string attributes = "_shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" ";
             attributes.append( kNoState );
             attributes += " ";
             attributes.append( extra );
@@ -334,7 +334,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputePassRejectsBadDeclarations )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>A</item><item>A</item><item>A</item>", "<item>B</item>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>D</item>", "<item>B</item>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>B</item>", "<item>B</item>" ) ) );
-    const string blended = "_shaderPath=\"dev/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\"";
+    const string blended = "_shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\"";
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( blended, "", "<item>B</item>" ) ) );
     StringBuilder<constant::buffer::kMax256> passAttributes;
     passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _computeEntryPoint=\"CSMain\" %#", RenderPipelineTestUtil::kOpaqueState );
@@ -350,7 +350,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, OptionalStagesFollowTheRules )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     RenderPipelineAsset stages;
-    SW_REQUIRE_TRUE( stages.load( AssetID{ string_view( "dev/pipeline/tessellation_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( stages.load( AssetID{ string_view( "dev/engine/pipeline/tessellation_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
     bool bFoundHull = false;
     for ( const RenderGraphPassDesc& pass : stages.getDesc()._listPass )
     {
@@ -397,8 +397,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
     static_assert( SW_COUNT_OF( kArrCase ) == SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ), "one row per backend" );
     RenderPipelineAsset geometry;
     RenderPipelineAsset tessellation;
-    SW_REQUIRE_TRUE( geometry.load( AssetID{ string_view( "dev/pipeline/geometry_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
-    SW_REQUIRE_TRUE( tessellation.load( AssetID{ string_view( "dev/pipeline/tessellation_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( geometry.load( AssetID{ string_view( "dev/engine/pipeline/geometry_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( tessellation.load( AssetID{ string_view( "dev/engine/pipeline/tessellation_stage_pipeline.xml" ) }, SerializeFormat::XML ) );
     for ( const BackendCase& row : kArrCase )
     {
         const RHICapabilities caps  = RHIAvailability::getStaticCapabilities( row._backend );
@@ -407,7 +407,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
         SW_EXPECT_TRUE_MSG( tessellation.findUnsupportedCapabilities( caps ) == row._tessellation, pName );
     }
     vector<string> listEveryBackendPipeline = RenderPipelineTestUtil::collectPipelineIDs( false );
-    listEveryBackendPipeline.push_back( "dev/pipeline/fullscreen_pass_pipeline.xml" ); // 이름 바인딩 파이프라인도 에뮬 백엔드에서 돈다(머티리얼 칸 띠)
+    listEveryBackendPipeline.push_back( "dev/engine/pipeline/fullscreen_pass_pipeline.xml" ); // 이름 바인딩 파이프라인도 에뮬 백엔드에서 돈다(머티리얼 칸 띠)
     for ( const string& id : listEveryBackendPipeline )
     {
         RenderPipelineAsset shipped;
@@ -839,9 +839,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
     for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml", "engine/pipeline/forward/forward_pipeline_staged.xml",
                                 "engine/pipeline/forward/forward_toon_pipeline.xml", "engine/pipeline/forward/forward_2d_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml",
                                 "engine/pipeline/forward/forward_mobile_prepass_pipeline.xml", "engine/pipeline/deferred_pipeline.xml", "engine/pipeline/deferred_pipeline_gi.xml",
-                                "dev/pipeline/tessellation_stage_pipeline.xml", "dev/pipeline/compute_pass_pipeline.xml",
-                                "dev/pipeline/fullscreen_pass_pipeline.xml", "dev/pipeline/geometry_stage_pipeline.xml",
-                                "dev/pipeline/extension_pass_pipeline.xml" } )
+                                "dev/engine/pipeline/tessellation_stage_pipeline.xml", "dev/engine/pipeline/compute_pass_pipeline.xml",
+                                "dev/engine/pipeline/fullscreen_pass_pipeline.xml", "dev/engine/pipeline/geometry_stage_pipeline.xml",
+                                "dev/engine/pipeline/extension_pass_pipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
@@ -940,7 +940,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\"" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\" _height=\"32\" _resolutionDivisor=\"2\"" ) ) );
     const string      twoWritersSource = makeXML( "_history=\"FixedWeight\"" );
-    const string      secondPass       = "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" _shaderPath=\"dev/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" "
+    const string      secondPass       = "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" _shaderPath=\"dev/engine/shaders/compute_channel_swap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" "
                                          "_bEnableDepthWrite=\"false\"><_listInput><item>A</item></_listInput><_listOutput><item>Lut</item></_listOutput></RenderGraphPassDesc>";
     const string_view whole            = twoWritersSource;
     const size_t      listEnd          = whole.find( "</_listPass>" );
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         xml.append( "</_listValue></RenderGraphPassDesc></_listPass></RenderPipelineDesc>" );
         return string( xml.view() );
     };
-    const string_view kShader = "_shaderPath=\"dev/shaders/fullscreen_trail.hlsl\"";
+    const string_view kShader = "_shaderPath=\"dev/engine/shaders/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isViewPass() );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isRepeatableViewPass() );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다

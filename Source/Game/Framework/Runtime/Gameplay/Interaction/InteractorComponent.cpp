@@ -249,10 +249,7 @@ namespace sw
         const SpatialGridLayerDesc&      layer = InteractableComponent::getSpatialLayer( viewer._space );
         if ( grid.isActive( layer ) )
         {
-            float32 planeX{ 0.0f };
-            float32 planeY{ 0.0f };
-            SceneSpatialGridSubsystem::projectToPlane( layer, viewer._position, planeX, planeY );
-            grid.query( layer, planeX, planeY, planeX, planeY, _listGridTarget );
+            grid.queryAround( layer, viewer._position, 0.0f, _listGridTarget );
             for ( Component* pTarget : _listGridTarget )
             {
                 // 이 층의 열쇠는 대상 자신이다(`InteractableComponent::onRegister`). 해제가 항목을 빼므로 살아 있다.

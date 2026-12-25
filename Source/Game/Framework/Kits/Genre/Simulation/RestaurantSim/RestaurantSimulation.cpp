@@ -35,6 +35,11 @@ namespace sw
                 return customer._state == CustomerState::WaitingFood || customer._state == CustomerState::Eating || customer._state == CustomerState::WaitingCheckout;
             }
 
+            static bool isGone( const RestaurantCustomer& customer )
+            {
+                return customer._state == CustomerState::Paid || customer._state == CustomerState::Left;
+            }
+
             /** @brief 주문 후보 하나입니다. 요리와, 그 손님이 고를 가중치(양수만 담습니다)를 가집니다. */
             struct DishChoice
             {
@@ -513,6 +518,8 @@ namespace sw
         startCooking();
         assignServers();
         assignCheckouts();
+        // 나간 손님을 남기면 걸음 비용 · 상태 바이트가 하루에 온 손님 수를 따라 는다. 주문 · 직원은 나갈 때 이미 풀렸다.
+        VectorUtil::removeIf( _listCustomer, &RestaurantSimulationInternal::isGone );
         _minutes += kStepMinutes;
     }
 
@@ -658,11 +665,12 @@ namespace sw
         {
             if ( order._cook >= 0 || order._bReady != SW_FALSE )
                 continue;
-            if ( order._station.empty() == false && countCookingAt( order._station ) >= countStations( order._station ) )
-                continue; // 그 스테이션이 다 찼으므로, 다른 스테이션의 주문은 먼저 시작해도 된다
+            // 쉬는 요리사가 없으면 스테이션을 세지 않는다 — 밀린 주문마다 모든 주문을 훑게 된다.
             const optional<int32> foundCook = findIdleStaff( StaffRole::Cook );
             if ( foundCook.has_value() == false )
                 return;
+            if ( order._station.empty() == false && countCookingAt( order._station ) >= countStations( order._station ) )
+                continue; // 그 스테이션이 다 찼으므로, 다른 스테이션의 주문은 먼저 시작해도 된다
             const int32    cookIndex = *foundCook;
             StaffMember&   cook      = _listStaff[static_cast<size_t>( cookIndex )];
             const DishDef* pDish     = _pCatalog->findDish( order._dishID );

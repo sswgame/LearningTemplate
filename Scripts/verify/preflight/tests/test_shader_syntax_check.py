@@ -17,6 +17,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
+from assets.asset_guid import make_source_disk_path  # noqa: E402
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
@@ -61,19 +62,19 @@ class DisallowedWarningTest(unittest.TestCase):
 class SelectVariantsTest(unittest.TestCase):
     def test_header_reached_through_include_root_selects_its_entry_shaders(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            content = Path(temporary).resolve() / "Content"
-            root = content / "engine/shaders"
+            project = Path(temporary).resolve()
+            root = project / make_source_disk_path("engine/shaders")
             header = write(root / "binding.hlsli", '#include "deep/slots.hlsli"\n')
             deep = write(root / "deep/slots.hlsli")
             lonely = write(root / "unused.hlsli")
-            write(content / "game/pack/shaders/a.hlsl", '#include "binding.hlsli"\n')
-            write(content / "game/pack/shaders/b.hlsl", "float4 VSMain() : SV_Position { return 0; }\n")
+            write(project / make_source_disk_path("game/pack/shaders/a.hlsl"), '#include "binding.hlsli"\n')
+            write(project / make_source_disk_path("game/pack/shaders/b.hlsl"), "float4 VSMain() : SV_Position { return 0; }\n")
             list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", (), ALL),
                             ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", (), ALL)]   # 디스크에 없는 생성 소스
-            selected, unreached = select_variants(list_variant, [deep, lonely], content.parent, [root])
+            selected, unreached = select_variants(list_variant, [deep, lonely], project, [root])
             self.assertEqual([variant.source for variant in selected], ["game/pack/shaders/a.hlsl"])
             self.assertEqual(unreached, [lonely.resolve()])
-            selected, _ = select_variants(list_variant, [header], content.parent, [root])
+            selected, _ = select_variants(list_variant, [header], project, [root])
             self.assertEqual(len(selected), 1)
 
 
@@ -91,8 +92,8 @@ class HeaderProbeTest(unittest.TestCase):
         plan = {**PLAN, ShaderPlanKey.pixelStage: "ps", ShaderPlanKey.stages: {**PLAN[ShaderPlanKey.stages], "ps": {ShaderPlanKey.macro: "SW_SHADER_STAGE_PIXEL", ShaderPlanKey.entry: "PSMain"}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
-            header = write(content / "engine/shaders/a.hlsli", "float f() { return 0; }\n")
-            marked = write(content / "engine/shaders/b.hlsli", "// skip-me — 진입점이 먼저 정의한다\n")
+            header = write(content / "engine/resource/shaders/a.hlsli", "float f() { return 0; }\n")
+            marked = write(content / "engine/resource/shaders/b.hlsli", "// skip-me — 진입점이 먼저 정의한다\n")
             self.assertTrue(is_standalone_header(header, "skip-me"))
             self.assertFalse(is_standalone_header(marked, "skip-me"))
             work = Path(temporary) / "work"
@@ -106,13 +107,13 @@ class HeaderProbeTest(unittest.TestCase):
 
 class MakeCompileCommandTest(unittest.TestCase):
     def test_fxc_and_dxc_take_their_own_flag_form_and_all_define_sources(self) -> None:
-        content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
+        project, root = Path("C:/t"), Path("C:/t") / make_source_disk_path("engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",), ALL)
-        fxc = make_compile_command(PLAN, "dx11", variant, content.parent, [root], Path("fxc.exe"), Path("out.bin"))
+        fxc = make_compile_command(PLAN, "dx11", variant, project, [root], Path("fxc.exe"), Path("out.bin"))
         self.assertEqual(fxc[:8], ["fxc.exe", "/nologo", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"])
         self.assertIn("/E", fxc)
-        self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(content / variant.source)])
-        dxc = make_compile_command(PLAN, "vk", variant, content.parent, [root], Path("dxc.exe"), Path("out.bin"))
+        self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(project / make_source_disk_path(variant.source))])
+        dxc = make_compile_command(PLAN, "vk", variant, project, [root], Path("dxc.exe"), Path("out.bin"))
         for define in ("A=1", "SW_EMU_SLOT_ShadowMap=0", "SW_SHADER_STAGE_VERTEX=1"):
             self.assertEqual(dxc[dxc.index(define) - 1], "-D")
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
@@ -121,9 +122,9 @@ class MakeCompileCommandTest(unittest.TestCase):
 
     def test_format_defines_reach_only_their_format(self) -> None:
         # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
-        content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
+        project, root = Path("C:/t"), Path("C:/t") / make_source_disk_path("engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
-        web = make_compile_command(PLAN, "web", variant, content.parent, [root], Path("dxc.exe"), Path("out.spv"))
+        web = make_compile_command(PLAN, "web", variant, project, [root], Path("dxc.exe"), Path("out.spv"))
         for define in PLAN[ShaderPlanKey.formatDefines]["web"]:
             self.assertEqual(web[web.index(define) - 1], "-D")
 
@@ -132,30 +133,31 @@ class ResultCacheTest(unittest.TestCase):
     @unittest.skipUnless(DXC.is_file(), "본 트리 vcpkg 의 dxc 가 없다")
     def test_second_run_hits_and_read_header_change_or_failure_runs_again(self) -> None:
         """같은 입력은 두 번째에 적중하고, 읽은 include 가 바뀌거나 define 이 바뀌면 다시 돈다. 진 변형은 적지 않아 늘 다시 돈다."""
-        plan = {ShaderPlanKey.includeRoots: ["shaders"], ShaderPlanKey.engineDefines: [], ShaderPlanKey.formatDefines: {"vk": []}, ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [],
+        plan = {ShaderPlanKey.includeRoots: ["engine/shaders"], ShaderPlanKey.engineDefines: [], ShaderPlanKey.formatDefines: {"vk": []}, ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [],
                 ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}}, ShaderPlanKey.formats: {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
-            content = Path(temporary).resolve() / "Content"
+            project = Path(temporary).resolve()
+            shaders = project / make_source_disk_path("engine/shaders")
             write(Path(temporary) / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
-            header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
-            write(content / "shaders/unused.hlsli", "\n")
-            source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
-            variant = ShaderVariant("shaders/a.hlsl", "VSMain", "vs", (), ("vk",))
+            header = write(shaders / "inc.hlsli", "float4 f() { return 1; }\n")
+            write(shaders / "unused.hlsli", "\n")
+            source = write(shaders / "a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
+            variant = ShaderVariant("engine/shaders/a.hlsl", "VSMain", "vs", (), ("vk",))
 
             def run(*list_variant: ShaderVariant) -> tuple[int, str]:
                 with tempfile.TemporaryDirectory() as work, mock.patch("verify.preflight.shader_syntax_check.CACHE_DIR", Path(temporary) / "cache"), \
                      mock.patch("verify.preflight.shader_syntax_check.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
-                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], content.parent, [content / "shaders"], MAIN_ROOT,
+                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], project, [shaders], MAIN_ROOT,
                                                             mock.Mock(preset="Ninja-Release", jobs=2), Path(work))
                 return result, output.getvalue()
 
             self.assertIn("캐시 적중 0/1", run(variant)[1])
             self.assertIn("캐시 적중 1/1", run(variant)[1])
-            write(content / "shaders/unused.hlsli", "// changed\n")
+            write(shaders / "unused.hlsli", "// changed\n")
             self.assertIn("캐시 적중 1/1", run(variant)[1])   # 읽지 않은 파일
             write(header, "float4 f() { return 2; }\n")
             self.assertIn("캐시 적중 0/1", run(variant)[1])   # 읽은 include
-            self.assertIn("캐시 적중 0/1", run(ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ("X=1",), ("vk",)))[1])   # define
+            self.assertIn("캐시 적중 0/1", run(ShaderVariant("engine/shaders/a.hlsl", "VSMain", "vs", ("X=1",), ("vk",)))[1])   # define
             write(source, "float4 VSMain() : SV_Position { return missing; }\n")
             for _ in range(2):
                 result, output = run(variant)

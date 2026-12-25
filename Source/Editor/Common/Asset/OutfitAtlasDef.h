@@ -2,7 +2,7 @@
  * @file OutfitAtlasDef.h
  * @brief 옷차림 아틀라스 임포트 — 부품 메시와 부품 텍스처를 읽어, 텍스처를 한 장에 모으고 UV 를 옮긴 병합 메시(`.mesh`)와 아틀라스 텍스처(DDS)를 씁니다.
  * @details 계산은 엔진의 `OutfitAtlasLayout` · `OutfitAtlasMergeHook` · `OutfitAtlasComposer` · `CharacterMeshUtil::mergeMeshes` 가 하고, 이 파일은 읽기 · 쓰기와 정의 파일만 맡는다.
- *          정의는 임포트 원본이다(`Content_Raw/<도메인>/outfit_atlases/<y>.outfitatlas.xml` → `Content/<도메인>/outfit_atlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportPipeline`)가
+ *          정의는 임포트 원본이다(`Content/<도메인>/raw/outfit_atlases/<y>.outfitatlas.xml` → `Content/<도메인>/resource/outfit_atlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportPipeline`)가
  *          스탬프로 대조하고, 원본 해시에는 정의 글 · 부품 메시 · 맵 원본 이미지 바이트 · 맵의 텍스처 규칙과 굽기 판(`kBakeVersion`)이 든다. 결과 경로는 정의 경로에서 나온다(정의에 적지 않는다).
  *          정의(`*.outfitatlas.xml`)의 예:
  *          @code
@@ -116,7 +116,7 @@ namespace sw::editor
         /** @brief 에셋 경로의 정의 파일을 읽습니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef );
         /**
-         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content_Raw/<x>/outfit_atlases/<y>.outfitatlas.xml` → `Content/<x>/outfit_atlases/<y>.mesh`).
+         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content/<x>/raw/outfit_atlases/<y>.outfitatlas.xml` → `Content/<x>/resource/outfit_atlases/<y>.mesh`).
          *        원본 폴더 아래가 아니거나 접미사가 다르면 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& defFile );

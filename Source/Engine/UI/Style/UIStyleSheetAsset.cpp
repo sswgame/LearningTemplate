@@ -329,7 +329,7 @@ namespace sw
         UIStyleSheetAsset sheet{};
         sheet._path = PathText::normalizePath( path ).str();
         XMLDocument document;
-        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
+        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{

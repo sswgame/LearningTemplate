@@ -243,6 +243,28 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     manager.endPlay();
 }
 
+/** @brief [JRPGGameModeTest] 결함: 상성표에 없는 속성의 보스는 판이 열린 뒤에야 거절되어 목표 자리에서 프레임마다 전투를 다시 열려 했다. 판을 열지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
+{
+    SW_EXPECT_LOG( "JRPG.UnknownElement" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog>
+  <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
+  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20"/>
+  <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
+  <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" element="Gloom" boss="true"/>
+  <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
+</JRPGCatalog>)",
+                                                            "JRPGGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
 /** @brief [JRPGGameModeTest] 유예 걸음 뒤의 걸음이 전투를 열고, 멤버마다 명령 하나 뒤에 라운드가 돌아 이기면 보상을 받고 다시 걷는다 */
 SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards )
 {

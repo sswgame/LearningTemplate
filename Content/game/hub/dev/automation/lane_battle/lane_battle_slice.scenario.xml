@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전 미니게임(lanebattle — Game_LaneBattle 키트)의 한 판 — 밴픽 → 전투 → 웨이브 · 정글이 나옴.
+  플레이어 챔피언은 자동 플레이(gv_hubAutoPlay)라 봇이 몬다. 판의 끝(본진)은 씨앗에 달린 긴 판이라 단위 테스트가 규칙을 보고 여기서는 보지 않는다.
+  감시 값: LaneBattle.Phase(0 밴픽, 1 전투, 2 끝) · .Bans · .Units · .PlayerLevel · .PlayerItems · .Kills
+  실행: App -scenario=dev/game/automation/lane_battle/lane_battle_slice.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_slice" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<Expect watch="Save.Blocked" equals="1"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="1800"/>
+	<ExpectLog id="LaneBattle.DraftFinished" count="1"/>
+	<Expect watch="LaneBattle.Kills" equals="0"/>
+	<!-- 차례 b0 b1 — 봇이 둘 다 금지한다 -->
+	<Expect watch="LaneBattle.Bans" equals="2"/>
+	<!-- 봇은 부활 자리에서 첫 아이템을 산다 -->
+	<WaitUntil watch="LaneBattle.PlayerItems" atLeast="1" timeoutFrames="600"/>
+	<!-- 챔피언 4 · 건물 4 에 웨이브와 정글 몬스터가 더해진다 -->
+	<WaitUntil watch="LaneBattle.Units" atLeast="14" timeoutFrames="1200"/>
+	<WaitUntil watch="LaneBattle.PlayerLevel" atLeast="2" timeoutFrames="6000"/>
+	<!-- 봇끼리의 첫 처치(첫 처치 골드가 붙는 자리) -->
+	<WaitUntil watch="LaneBattle.Kills" atLeast="1" timeoutFrames="18000"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Pass/>
+</Scenario>

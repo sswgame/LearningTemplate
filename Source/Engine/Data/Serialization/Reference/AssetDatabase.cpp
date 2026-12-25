@@ -267,11 +267,6 @@ namespace sw
         return {};
     }
 
-    AbsolutePath AssetIdentityRules::makeImportSourceRoot( const AbsolutePath& contentRoot )
-    {
-        return AssetPaths::joinContentPath( contentRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
-    }
-
     AbsolutePath AssetIdentityRules::makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID )
     {
         return AssetPaths::joinContentPath( contentRoot, sourceID );
@@ -339,8 +334,10 @@ namespace sw
             if ( bFile && bOutput == false )
                 continue;
             // 줄기 끝을 뒤에서부터 옮긴다 — 마지막 조각은 확장자를 뺀 두 줄기(첫 점 앞 · 마지막 점 앞), 그 앞 조각은 폴더 이름도 줄기다.
-            const string sideID = imported.findSideOutput( contentID );
-            for ( size_t segmentEnd = sideID.size(); segmentEnd > 0; )
+            // 도메인 마디는 줄기가 아니다(원본은 도메인 폴더 안에만 있다).
+            const string sideID    = imported.findSideOutput( contentID );
+            const size_t domainEnd = AssetPaths::parseDomain( sideID )._domain.size();
+            for ( size_t segmentEnd = sideID.size(); segmentEnd > domainEnd; )
             {
                 const size_t slash        = sideID.rfind( '/', segmentEnd - 1 );
                 const size_t segmentStart = slash == string::npos ? 0 : slash + 1;
@@ -963,39 +960,27 @@ namespace sw
 
     AssetDatabase AssetDatabase::scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache )
     {
-        using Internal                     = AssetDatabaseInternal;
-        const AbsolutePath            root = contentRoot;
+        using Internal = AssetDatabaseInternal;
         vector<Internal::ScannedFile> listScanned;
-        // 이웃 뿌리의 파일은 그 도메인 id(`raw/…` · `dev/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
-        const auto collectUnder = [&listScanned]( const AbsolutePath& rootPath, string_view domain )
+        if ( FileUtil::isFolder( contentRoot ) == false )
         {
-            return FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, [&rootPath, domain, &listScanned]( const FolderEntry& entry )
-            {
-                if ( entry._bFolder || entry._path.size() <= rootPath.str().size() + 1 )
-                    return true;
-                const string_view relative = string_view( entry._path ).substr( rootPath.str().size() + 1 );
-                // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 `.meta` 째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
-                // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.asset_identity).
-                if ( domain.empty() && AssetPaths::isScratchAssetID( PathText::normalizeSeparators( relative ) ) )
-                    return true;
-                string assetID = domain.empty() ? string( relative ) : PathText::joinPath( domain, relative );
-                listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), FileUtil::toDiskPath( entry._path ), entry._fileStat } );
-                return true;
-            } );
-        };
-        if ( FileUtil::isFolder( root ) == false || collectUnder( root, {} ) == false )
-        {
-            outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, root.str(), {} } );
+            outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, contentRoot.str(), {} } );
             return AssetDatabase{};
         }
-        // 이웃 뿌리(원본 `raw/…` · 개발 전용 `dev/…`)가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
-        const string_view arrSiblingDomain[] = { AssetPaths::getDomainName( AssetDomainRole::ImportSource ), constant::path::kDevelopmentPack };
-        for ( const string_view domain : arrSiblingDomain )
+        // 작업 도메인(시나리오 · 테스트 사본)은 콘텐츠 도메인이 아니라 들지 않는다 — 원본을 `.meta` 째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은 그 안도 보통 에셋으로
+        // 본다(사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다 — editor.asset_identity). 원본 폴더가 없는 체크아웃은 그 정체성이 없을 뿐이고, 있는데 읽지 못하면 결함이다.
+        for ( const string& domain : AssetPaths::collectContentDomains( contentRoot, { ContentRootKind::Authored, ContentRootKind::Source, ContentRootKind::Development } ) )
         {
-            const AbsolutePath sibling = AssetPaths::joinContentPath( root, domain );
-            if ( FileUtil::isFolder( sibling ) && collectUnder( sibling, domain ) == false )
+            const AbsolutePath domainFolder = AssetPaths::joinContentPath( contentRoot, domain );
+            const bool         bListed      = FileUtil::forEachFolderEntry( domainFolder, ScanDepth::Recursive, [&contentRoot, &listScanned]( const FolderEntry& entry )
             {
-                outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sibling.str(), {} } );
+                if ( entry._bFolder == false )
+                    listScanned.push_back( Internal::ScannedFile{ AssetPaths::toContentAssetID( contentRoot, entry._path ), FileUtil::toDiskPath( entry._path ), entry._fileStat } );
+                return true;
+            } );
+            if ( bListed == false )
+            {
+                outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, domainFolder.str(), {} } );
                 return AssetDatabase{};
             }
         }

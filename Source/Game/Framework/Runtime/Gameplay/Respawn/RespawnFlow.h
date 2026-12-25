@@ -158,8 +158,10 @@ namespace sw
         /** @brief 고르기 단계에서 고를 수 있는 지점 id 들(켠 체크포인트, 내 팀 · 모든 팀 스폰 지점)을 @p outListPointID 뒤에 붙입니다. */
         void collectChoices( const RespawnContext& context, vector<hashed_string>& outListPointID ) const;
 
-        RespawnPhase        getPhase() const { return _phase; }
-        bool                isDead() const { return _phase != RespawnPhase::Alive; }
+        RespawnPhase getPhase() const { return _phase; }
+        bool         isDead() const { return _phase != RespawnPhase::Alive; }
+        /** @brief @p frameTime 을 흘려도 아직 대기(`Waiting`)면 true 입니다. 그런 걸음의 `update` 는 @p context 를 보지 않으므로, 스폰 지점을 모으는 값이 큰 쪽은 모으지 않고 빈 세계로 부른다. */
+        [[nodiscard]] bool  isWaitingAfter( GameSeconds frameTime ) const;
         float32             getChoiceRemaining() const { return _choice.getRemaining(); }
         const float3&       getDeathPosition() const { return _deathPosition; }
         const RespawnRules& getRules() const { return _rules; }

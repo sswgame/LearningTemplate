@@ -146,7 +146,7 @@ namespace sw
         return FarmActionResult::Done;
     }
 
-    FarmActionResult FarmField::harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount )
+    FarmActionResult FarmField::harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount, const Inventory* pBag )
     {
         outProduceItem  = hashed_string{};
         outCount        = 0;
@@ -168,6 +168,8 @@ namespace sw
         const CropDef* pCrop = findCropDef( *pTile );
         if ( pCrop == nullptr )
             return FarmActionResult::UnknownSeed;
+        if ( pBag != nullptr && pBag->hasRoomFor( pCrop->_produceItem, pCrop->_harvestCount ) == false )
+            return FarmActionResult::BagFull;
         outProduceItem = pCrop->_produceItem;
         outCount       = pCrop->_harvestCount;
 

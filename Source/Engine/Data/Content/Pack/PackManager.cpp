@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
@@ -29,8 +30,6 @@ namespace sw
     {
         struct PackManagerInternal
         {
-            static constexpr int32 kPriorityStep = 1000; ///< 패치 하나가 올라서는 칸(팩 매니페스트 `mountPriority` 의 도메인 칸과 같은 폭)
-
             /**
              * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
              * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(이름 목록이 필요 없다).
@@ -195,9 +194,9 @@ namespace sw
         // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다. 다 훑지 못하면 아무것도 마운트하지 않는다.
         vector<DiskPath> listRootFile;
         bool             bListed = source.collectFiles( packsFolder, listRootFile );
-        for ( const utf8* pFolder : PackFolderLayout::kArrDomainFolder )
+        for ( const string& folder : AssetPaths::collectReferenceDomains() )
         {
-            const AbsolutePath domainFolder = packsFolder.join( pFolder );
+            const AbsolutePath domainFolder = packsFolder.join( folder );
             if ( bListed && source.isFolder( domainFolder ) )
                 bListed = source.collectFiles( domainFolder, outScan._listDomainFile );
         }
@@ -295,8 +294,9 @@ namespace sw
         const DiskPath folder = packPath.getParent();
         if ( folder.isSamePath( _packsFolder ) || folder.isSamePath( _packsFolder.join( PackFolderLayout::kChunkFolder ) ) )
             return true;
-        return std::any_of( std::begin( PackFolderLayout::kArrDomainFolder ), std::end( PackFolderLayout::kArrDomainFolder ), [this, &folder]( const utf8* pDomainFolder )
-        { return folder.isSamePath( _packsFolder.join( pDomainFolder ) ); } );
+        const vector<string> listDomainFolder = AssetPaths::collectReferenceDomains();
+        return std::any_of( listDomainFolder.begin(), listDomainFolder.end(), [this, &folder]( const string& domainFolder )
+        { return folder.isSamePath( _packsFolder.join( domainFolder ) ); } );
     }
 
     bool PackManager::mountChunkPack( string_view packFileName )
@@ -366,11 +366,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Pack.PatchNoPriority", "Patch pack %# needs an explicit priority above the packs it covers (its file name does not set one) - not mounted", packFilePath.str() );
             return false;
         }
-        // 도메인 팩의 기본 차례는 팩 헤더 칸이다(쿠커가 팩 매니페스트 `mountPriority` 를 적는다). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
+        // 도메인 팩의 기본 차례는 팩 헤더 칸이다(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
         const int32 effectivePriority = priority > 0 ? priority : pReader->getHeader()._mountPriority;
         if ( effectivePriority <= 0 )
         {
-            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') has no mount priority - set mountPriority in its pack manifest and cook it again, or mount it with a priority",
+            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') has no mount priority - list the domain in EngineConfig.json _listAssetSearchPriority and cook it again, or mount it with a priority",
                              packFilePath.str(), mountDomain );
             return false;
         }
@@ -904,7 +904,7 @@ namespace sw
                 priority = mounted._priority > priority ? mounted._priority : priority;
             }
         }
-        priority = ( priority / PackManagerInternal::kPriorityStep + 1 ) * PackManagerInternal::kPriorityStep; // 기본 팩 어느 것보다 높다
+        priority = ( priority / AssetSearchOrder::kStep + 1 ) * AssetSearchOrder::kStep; // 기본 팩 어느 것보다 높다
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
@@ -914,7 +914,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, scan._packsFolder.str() );
                 return false;
             }
-            priority += PackManagerInternal::kPriorityStep; // 뒤 패치가 앞 패치를 덮는다
+            priority += AssetSearchOrder::kStep; // 뒤 패치가 앞 패치를 덮는다
             const PackIndexTrust* pTrust = listTrust.empty() ? nullptr : &listTrust[orderIndex];
             if ( mountPatchPack( packPath, priority, manifest._listRemovedPath, pTrust ) == false )
                 return false;

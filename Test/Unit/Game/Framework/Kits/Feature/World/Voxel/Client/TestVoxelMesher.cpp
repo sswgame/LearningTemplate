@@ -394,7 +394,7 @@ SW_TEST_CASE( VoxelMesherTest, ShaderTileStrideMatchesMesher )
     const AbsolutePath projectRoot = ProcessRoots::get()._project;
     SW_REQUIRE_FALSE( projectRoot.empty() );
     string shaderText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/game/shaders/voxel_craft/voxel_blocks.hlsl" ), shaderText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/game/hub/resource/shaders/voxel_craft/voxel_blocks.hlsl" ), shaderText ).has_value() );
 
     string declaration = "static const float kVoxelTileUVStride = ";
     StringUtil::appendNumber( declaration, VoxelMesher::kTileUVStride, 1 );

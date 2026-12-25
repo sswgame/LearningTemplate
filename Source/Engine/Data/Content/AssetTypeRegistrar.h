@@ -16,7 +16,7 @@ namespace sw
      * @brief `SW_ASSET_TYPE` 가 두는 정적 등록자입니다. 정의는 사본으로 들어, 등록 줄이 더한 경로 규칙 · 로더가 등록자와 수명이 같습니다.
      * @details 올리고 내리는 때는 `StaticRegistrar` 를 따른다. 모듈 이미지의 등록자는 모듈 등록이 붙이고 떼므로, 핫 리로드는 옛 종류를 뗀 뒤 새 종류를 붙인다.
      *          만들 때 바로 올리면 새 이미지의 같은 이름이 거절 목록에 남고, 옛 이미지는 언로드가 미뤄져(`DeferredLibraryUnloadQueue`) 표가 옛 로더를 계속 가리킨다.
-     *          표는 프로세스 값이고 게임 모듈을 올리기 전의 쿠킹(`HeadlessSubsystem::runCookTask`)은 게임 · 키트 종류를 보지 못한다. 쿠킹이 알아야 하는 합성 규칙은 데이터에 둔다(`Content/engine/settings/datacataloginheritance.xml`).
+     *          표는 프로세스 값이고 게임 모듈을 올리기 전의 쿠킹(`HeadlessSubsystem::runCookTask`)은 게임 · 키트 종류를 보지 못한다. 쿠킹이 알아야 하는 합성 규칙은 데이터에 둔다(`Content/engine/resource/settings/datacataloginheritance.xml`).
      */
     class SW_API AssetTypeRegistrar
     {

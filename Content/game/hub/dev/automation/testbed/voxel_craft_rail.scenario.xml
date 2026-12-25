@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 샌드박스의 레일 수레 — 레일 두 칸을 이어 놓고 수레를 놓아 좌클릭으로 걷었다가 다시 놓아 타고, W 로 다음 칸까지 굴린 뒤 내린다. 굽이 · 비탈은 VoxelRailCartTest 가 본다.
+  평평한 시작 땅에서 내려다보면 첫 레일은 앞 칸에, 둘째 레일은 그 레일의 가까운 면 옆 칸에 놓인다.
+  첫 칸에서 B 를 여섯 번 누르면 레일, 둘째 칸에서 한 번 더 누르면 수레가 온다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/voxel_craft_rail.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.voxel_craft_rail" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<MouseDelta x="0" y="300"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.6" timeoutFrames="30"/>
+
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.HeldCount" equals="63" timeoutFrames="30"/>
+	<Press slot="Mouse.Right"/>
+	<WaitUntil watch="Voxel.HeldCount" equals="62" timeoutFrames="40"/>
+	<Release slot="Mouse.Right"/>
+
+	<Tap slot="Key.Digit2" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.CartCount" equals="1" timeoutFrames="30"/>
+
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Voxel.CartCount" equals="0" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.CartCount" equals="1" timeoutFrames="30"/>
+
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.Riding" equals="1" timeoutFrames="30"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Voxel.CartDistance" atLeast="0.9" timeoutFrames="180"/>
+	<Release slot="Key.W"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.Riding" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

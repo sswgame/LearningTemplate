@@ -80,6 +80,15 @@ namespace sw
         return true;
     }
 
+    bool RespawnFlow::isWaitingAfter( GameSeconds frameTime ) const
+    {
+        if ( _phase != RespawnPhase::Waiting )
+            return false;
+        Countdown delay = _delay;
+        (void)delay.update( frameTime );
+        return delay.isActive();
+    }
+
     optional<RespawnResult> RespawnFlow::update( GameSeconds frameTime, const RespawnContext& context )
     {
         if ( _phase == RespawnPhase::Waiting )

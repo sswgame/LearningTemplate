@@ -423,6 +423,75 @@ SW_TEST_CASE( ThemeParkSimulationTest, StaffCleanLitterAndShortenRepair )
     SW_EXPECT_FALSE( run._park.getRides()[0].isBroken() && run._park.getRides()[0]._bMechanicArrived == SW_FALSE );
 }
 
+/** @brief [ThemeParkSimulationTest] 결함: 겹침을 자리로 봐, 입구 한 점에 쌓인 쓰레기 여럿을 청소부 한 명만 맡고 나머지는 섰다. 같은 자리의 쓰레기도 청소부마다 하나씩 맡는다 */
+SW_TEST_CASE( ThemeParkSimulationTest, HandymenShareLitterAtOneSpot )
+{
+    ThemeParkRun run;
+    SW_REQUIRE_TRUE( run._park.initialize( sw::ThemeParkTestRules::make(), run._wallet, run._walkGrid ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    const sw::float3 gate = run._park.getSettings()._gatePosition;
+    const sw::float3 spot = gate + sw::float3{ 10.0f, 0.0f, 0.0f };
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( run._park, "_listLitter" ).assign( 3, spot );
+
+    run._park.update( sw::GameSeconds{ 0.5f } );
+    SW_REQUIRE_EQUAL( size_t( 2 ), run._park.getStaff().size() );
+    SW_EXPECT_TRUE( run._park.getStaff()[0]._position._x > gate._x );
+    SW_EXPECT_TRUE( run._park.getStaff()[1]._position._x > gate._x );
+}
+
+/** @brief [ThemeParkSimulationTest] 결함: 정비공 · 재미꾼 · 사육사가 모두 같은 대상으로 몰렸다. 같은 일을 하는 직원은 서로 다른 놀이기구로 간다 */
+SW_TEST_CASE( ThemeParkSimulationTest, SameRoleStaffSpreadOverRides )
+{
+    sw::ThemeParkRules settings   = sw::ThemeParkTestRules::make();
+    settings._mechanicRepairScale = 1.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide east;
+    east._id       = "east";
+    east._entrance = settings._gatePosition + sw::float3{ 30.0f, 0.0f, 0.0f };
+    sw::ParkRide west;
+    west._id       = "west";
+    west._entrance = settings._gatePosition + sw::float3{ -30.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildExhibit( east, sw::ParkExhibit{}, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.buildExhibit( west, sw::ParkExhibit{}, 0 ) == 1 );
+    for ( sw::ParkRide& ride : sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" ) )
+    {
+        ride._repairTimer.start( sw::Duration::fromSeconds( 1000 ) );
+    }
+    for ( const sw::ParkStaffRole role : { sw::ParkStaffRole::Mechanic, sw::ParkStaffRole::Mechanic, sw::ParkStaffRole::Zookeeper, sw::ParkStaffRole::Zookeeper } )
+    {
+        SW_REQUIRE_TRUE( run._park.hireStaff( role ) );
+    }
+
+    run._park.update( sw::GameSeconds{ 0.5f } );
+    const sw::vector<sw::ParkStaff>& listStaff = run._park.getStaff();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listStaff.size() );
+    SW_EXPECT_TRUE( listStaff[0]._target._x * listStaff[1]._target._x < 0.0f );
+    SW_EXPECT_TRUE( listStaff[2]._target._x * listStaff[3]._target._x < 0.0f );
+}
+
+/** @brief [ThemeParkSimulationTest] 결함: 정비공 없이 끝난 수리가 점검 경과를 0 으로 돌리지 않아 고친 직후 사고 판정에 걸렸다. 수리가 끝나면 점검한 것으로 센다 */
+SW_TEST_CASE( ThemeParkSimulationTest, RepairWithoutMechanicCountsAsInspection )
+{
+    ThemeParkRun run;
+    run._wallet.add( sw::ThemeParkTestRules::make()._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( sw::ThemeParkTestRules::make(), run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id = "wheel";
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    sw::ParkRide& ride    = sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" )[0];
+    ride._sinceInspection = 1000.0f;
+    ride._repairTimer.start( sw::Duration::fromSeconds( 2 ) );
+    run._park.update( sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( ride.isBroken() );
+    SW_EXPECT_TRUE( ride._sinceInspection > 1000.0f );
+    run._park.update( sw::GameSeconds{ 2.0f } );
+    SW_EXPECT_FALSE( ride.isBroken() );
+    SW_EXPECT_TRUE( ride._sinceInspection <= 1.5f );
+}
+
 /** @brief [ThemeParkSimulationTest] 점검 주기를 넘긴 놀이기구는 사고가 나고, 탄 손님은 돌아가며 공원 평가가 깎인다 */
 SW_TEST_CASE( ThemeParkSimulationTest, OverdueRideCrashes )
 {
