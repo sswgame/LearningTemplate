@@ -20,7 +20,7 @@
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
 - `Scripts` 개편(사용자 지적 2026-12-25): 폴더를 나누는 기준을 하나로 정하고, `.py` 파일 수를 줄이고, 같은 일의 함수를 공용으로 모은다. w-cmake · w-sclint · w-scverify 병합 뒤 설계대로 옮긴다.
-- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다.
+- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다. `w-staticaccess` 에서 작업 중.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
 - 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), `TargetMacroCheck.h` 오류 글의 옛 cmake 경로. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다. 셰이더의 낱말(고유 549) · 약어(58) · 꼴 3 곳은 콘텐츠를 옮긴 뒤 고친다. `Scripts/` 의 죽은 코드 · 중복 · 큰 파일 분해와 `Tools/DCC` 파이썬 4 파일도 함께 한다. 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
 
@@ -59,8 +59,8 @@
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
 - 미니게임별 UI 테마 · 픽셀 글꼴(`w-pixelfont`, 머리 4139d211d60): 검토 중. 컴파일 전. 병합 뒤 "픽셀 글꼴" 줄을 지운다.
-- 에디터 도구 다섯(`w-plugins2`, 머리 640db46ec34): 검토 중. 컴파일 전. 남은 몫은 콘텐츠 브라우저 두 번 누르기로 창 열기, `ui_audit` · `undo_coverage` 에 새 창 넣기, 스프라이트 변형의 라벨 빼기.
-- 인구 · 출동 대응 · 색조 표(`w-population`, 머리 4fdd05af3c2): 검토 중. 컴파일 전. 인구 · 출동은 클라이언트에 복제하지 않고 출동 사건은 세이브에 싣지 않는다. 병합 뒤 "젤다 · GTA3 대조에서 들일 것" 줄을 지운다.
+- 에디터 도구 다섯(`w-plugins2`, 머리 42c4aeba0ad): 검토 지적을 고쳤고 병합 대기. 컴파일 전. 남은 몫은 콘텐츠 브라우저 두 번 누르기로 창 열기, `ui_audit` · `undo_coverage` 에 새 창 넣기, 스프라이트 변형의 라벨 빼기.
+- 인구 · 출동 대응 · 색조 표(`w-population`, 머리 637be970bb7): 검토 지적을 고쳤고 병합 대기. 컴파일 전. 인구 · 출동은 클라이언트에 복제하지 않고 출동 사건은 세이브에 싣지 않는다. 병합 뒤 "젤다 · GTA3 대조에서 들일 것" 줄을 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
