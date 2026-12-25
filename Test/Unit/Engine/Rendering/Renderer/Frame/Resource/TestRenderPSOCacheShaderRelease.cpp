@@ -655,6 +655,13 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     SW_EXPECT_EQUAL( kSamePSO, cache.findMaterialPSO( makeVariantKey( 1 ) )._pso );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 2 ) )._state == RenderPSOCache::MaterialPSOState::Failed );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+
+    // 다음 리로드: 되돌리지 않은 변형의 `Failed` 도 지워져 다시 시작할 수 있고, 새 변형이 서면 맡아 둔 옛 PSO 를 놓는다.
+    const RHIPipelineStateHandle kNewPSO{ 93 };
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine/shaders/toon.hlsl" ) );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
+    SW_EXPECT_TRUE( cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kChangedPSO } );
 }
 
 /**
