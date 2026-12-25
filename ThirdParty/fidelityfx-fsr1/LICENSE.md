@@ -1,7 +1,7 @@
 # The MIT License (MIT)
 
 AMD FidelityFX Super Resolution 1 (FSR 1, https://github.com/GPUOpen-Effects/FidelityFX-FSR, v1.20210629).
-The engine port of `ffx_fsr1.h` (EASU and RCAS) lives in `Content/engine/shaders/fsr1.hlsl`.
+The engine port of `ffx_fsr1.h` (EASU and RCAS) lives in the engine shader `fsr1.hlsl`.
 
 Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
 

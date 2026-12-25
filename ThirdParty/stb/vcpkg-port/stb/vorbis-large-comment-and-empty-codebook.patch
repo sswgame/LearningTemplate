@@ -1,0 +1,43 @@
+diff --git a/stb_vorbis.c b/stb_vorbis.c
+index ca371fc..ec021ba 100644
+--- a/stb_vorbis.c
++++ b/stb_vorbis.c
+@@ -695,6 +695,7 @@ typedef struct
+    #endif
+    uint32 *sorted_codewords;
+    int    *sorted_values;
++   int    *sorted_values_decode; // =sorted_values if sorted_entries != 0, else points at sentinel list
+    int     sorted_entries;
+ } Codebook;
+ 
+@@ -1504,7 +1505,8 @@ static int start_page_no_capturepattern(vorb *f)
+    // we want to avid overflows, so this seems like a reasonable limit to enforce.
+    // (we're not worried about someone actually decoding this much data, it's pretty much
+    // only files containing funny values that can trigger this.)
+-   if (loc >= ((uint64)1 << 50)) return error(f, VORBIS_invalid_granule_pos);
++   // (-1 means no packet ends on this page, which is normal for packets longer than one page.)
++   if (loc != ~(uint64)0 && loc >= ((uint64)1 << 50)) return error(f, VORBIS_invalid_granule_pos);
+    // stream serial number -- vorbis doesn't interleave, so discard
+    get32(f);
+    //if (f->serial != get32(f)) return error(f, VORBIS_incorrect_stream_serial_number);
+@@ -1808,7 +1810,7 @@ static int codebook_decode_scalar(vorb *f, Codebook *c)
+ 
+ #define DECODE(var,f,c)                                       \
+    DECODE_RAW(var,f,c)                                        \
+-   if (c->sparse) var = c->sorted_values[var];
++   if (c->sparse) var = c->sorted_values_decode[var];
+ 
+ #ifndef STB_VORBIS_DIVIDES_IN_CODEBOOK
+   #define DECODE_VQ(var,f,c)   DECODE_RAW(var,f,c)
+@@ -3908,7 +3910,11 @@ static int start_decoder(vorb *f)
+          if (c->sorted_values == NULL) return error(f, VORBIS_outofmem);
+          ++c->sorted_values;
+          c->sorted_values[-1] = -1;
++         c->sorted_values_decode = c->sorted_values;
+          compute_sorted_huffman(c, lengths, values);
++      } else {
++         static int sentinel_array[] = { -1 };
++         c->sorted_values_decode = sentinel_array + 1;
+       }
+ 
+       if (c->sparse) {

@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
@@ -46,6 +47,16 @@ class AndroidApkTest(unittest.TestCase):
         self.assertIn('android:value="App"', text)
         self.assertIn('android:version="0x402000"', text)
         self.assertIn('android:hasCode="true"', text)   # classes.dex 의 입력 뷰를 런타임이 연다
+
+    def test_manifest_declares_network_game_and_back_key(self) -> None:
+        """INTERNET 이 없으면 소켓이 열리지 않고, 대상 API 36 은 game 이 아니면 큰 화면의 방향 고정을, 뒤로 가기 콜백을 끄지 않으면 KEYCODE_BACK 을 버린다."""
+        settings = resolve_settings(CONFIG, "Hub", 29, 36, "arm64-v8a", PROJECT_ROOT)
+        manifest = ElementTree.fromstring(render_manifest((PROJECT_ROOT / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings))
+        android = "{http://schemas.android.com/apk/res/android}"
+        self.assertIn("android.permission.INTERNET", [permission.get(android + "name") for permission in manifest.findall("uses-permission")])
+        application = manifest.find("application")
+        self.assertEqual("game", application.get(android + "appCategory"))
+        self.assertEqual("false", application.get(android + "enableOnBackInvokedCallback"))
 
     def test_invalid_values_stop(self) -> None:
         with self.assertRaises(ApkError):
