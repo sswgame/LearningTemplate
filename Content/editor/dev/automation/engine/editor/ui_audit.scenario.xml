@@ -121,7 +121,7 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
 	<EditorWaitStable/>
-	<EditorText value="game/maps/pixel_town/town.tilemap.xml"/>
+	<EditorText value="guid:42c790abb892b36fb39050a5fdcf383a"/>
 	<WaitUntil watch="Editor.AssetKindIconShown" atLeast="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close tile_map"/>

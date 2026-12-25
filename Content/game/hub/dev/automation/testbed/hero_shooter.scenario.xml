@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/testbed/hero_shooter.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.hero_shooter" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/hero_shooter.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:ab1c28a3d5504f24bf7386e59cfcdb2f"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 탱커는 팀에 하나 -->

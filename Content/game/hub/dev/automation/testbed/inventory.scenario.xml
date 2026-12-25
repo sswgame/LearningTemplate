@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.testbed.inventory" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/inventory_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Equipment.BagUsedSlots" target="Player" equals="0"/>

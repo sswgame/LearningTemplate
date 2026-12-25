@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.testbed.postprocess_grading
 -->
 <Scenario name="game.testbed.post_process_grading" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/post_process_volume.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:f9c1c17e7eb6184aca470f1a45f1be4a"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>

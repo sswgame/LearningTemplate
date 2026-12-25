@@ -6,7 +6,7 @@
 
 ```xml
 <Scenario name="engine.debughud" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>     <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다). 에셋은 guid: 로 적는다(dev/editor/maps/fog/fog_showcase.scene.xml) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
@@ -21,6 +21,7 @@
 ```
 
 - 시나리오 이름 · 속성은 단위 테스트 `ScenarioFilesTest` 가 앱을 띄우지 않고 모두 검사한다.
+- 곁 `.meta` 가 있는 에셋은 글 칸(`Launch` · `Variable` · `EditorText` 의 `value`, `DevCommand` 의 `line`, `ExpectLog` 의 `contains`, 감시 값의 `target` · `key`)에도 `guid:<32자>` 로 적는다(린트 `assets` 강제, 경로로 적은 것은 `py -3 -m Scripts asset-ids --rewrite-references` 가 고쳐 쓴다). 작업 사본(`scratch/…`) · 폴더는 경로다([AssetLoading](../../../docs/agents/AssetLoading.md)).
 - 장치 능력이 없어 그 그림을 그리지 않는 백엔드는 `<SkipUnless watch="RHI.MaterialTessellation" reason="…"/>` 로 건너뛴다(감시 값 0 이면 Skipped, 못 읽으면 실패). 예: `automation/displacement`.
 - 키트 · 에디터 확장에 기대는 시나리오는 루트에 `needsModule="Game_EditorPlugin_Admin"`(쉼표로 여럿)을 적는다. 그 모듈이 꺼진 빌드에서는 건너뛰고 정적 검사도 이름을 보지 않는다.
 - 단계 종류는 그 기능의 모듈이 제 .cpp 에서 `SW_AUTOMATION_STEP` 로 등록한다(키트 · 게임 포함). 모듈을 내리면 빠지고 핫 리로드는 같은 이름을 갈아 끼운다.

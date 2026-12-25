@@ -10,7 +10,7 @@
 <Scenario name="editor.material_preview" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_editorWatchAsset" value="dev/editor/automation/engine/editor/material_preview/preview_red.material"/>
+	<Variable name="gv_editorWatchAsset" value="guid:af0cbfba76f03862000d8527b8490cf0"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
@@ -24,7 +24,7 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewRedMinusBlue" atLeast="40"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorWatchAsset" value="dev/editor/automation/engine/editor/material_preview/preview_blue.material"/>
+	<Variable name="gv_editorWatchAsset" value="guid:f4dbd57dd6a079aa89dfc4de0b2f5975"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>

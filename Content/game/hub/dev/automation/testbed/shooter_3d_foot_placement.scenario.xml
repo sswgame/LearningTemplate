@@ -42,6 +42,6 @@
 	<Release slot="Key.W"/>
 	<WaitUntil watch="DeepGround.FootSink" near="0.15" tolerance="0.001" timeoutFrames="80"/>
 	<WaitUntil watch="Rig.Output" target="PlayerBody" key="Feet.pelvis_offset" near="-0.15" tolerance="0.03" timeoutFrames="80"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/snow.vfx.xml" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:ec621ac7a096485c8dc855a2d40cfe1e" atLeast="1"/>
 	<Pass/>
 </Scenario>

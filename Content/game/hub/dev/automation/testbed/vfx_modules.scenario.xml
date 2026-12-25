@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.vfx_modules" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/vfx/vfx_modules.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:d4b2d5522b044d72a110642848d3f128"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="120"/>

@@ -7,7 +7,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/sequencer_playback.scenario.xml -unattended (체인: ctest -R Scenario.editor)
 -->
 <Scenario name="editor.sequencer_playback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/editor/automation/engine/editor/sequencer_keys/sequencer_keys.scene.xml"/>
+	<DevCommand line="scene.open guid:43f676198deadfe8e99ccf29edccdef3"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>

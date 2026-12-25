@@ -10,7 +10,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/wild_west_cell_cutscene.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.wild_west_cell_cutscene" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/wild_west_cell_state/cell_state.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:cd21df3e109e41369a0e320278da65ec"/>
 	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Scene.LoadedCellCount" atLeast="1" timeoutFrames="120"/> <!-- 원점 둘레 셀이 올랐다(셀을 나눠 스트리밍한다) -->

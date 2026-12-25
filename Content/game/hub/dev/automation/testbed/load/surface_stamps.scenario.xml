@@ -8,7 +8,7 @@
   실행: ctest -L load · App -scenario=dev/game/automation/testbed/load/surface_stamps.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.surface_stamps" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/load/surface_stamps/surface_stamps_load.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:89ee83d24e1b41a391840ab4af78757c"/>
 	<Load duration="10"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- 512 개 × 60 프레임 × 4 초 = 12 만여 개 — 프레임마다 모두 찍혔다 -->

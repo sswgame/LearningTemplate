@@ -19,6 +19,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
@@ -41,8 +42,6 @@
 
 namespace sw::editor
 {
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchAsset, "", "감시 값 Editor.ReferenceCount 가 볼 에셋 id (시나리오용)" );
-
     namespace
     {
         struct ContentBrowserPanelInternal
@@ -149,13 +148,16 @@ namespace sw::editor
                 return pPanel->isWaitingForReferenceIndex() ? AutomationReadiness::waiting( 0, "the reference index has not caught up with the last Content/ change" ) : AutomationReadiness::ready();
             }
 
-            /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
+            /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. 변수의 `guid:` 를 풀지 못해도 같습니다. */
             [[nodiscard]] static bool tryGetReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ContentBrowserPanel* pPanel = EditorPanelWatch::findPanel<ContentBrowserPanel, false>();
                 if ( pPanel == nullptr || pPanel->isReferenceIndexCurrent() == false )
                     return false;
-                outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );
+                const optional<string> wanted = findWatchedAssetPath();
+                if ( wanted.has_value() == false )
+                    return false;
+                outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( *wanted ) );
                 return true;
             }
 

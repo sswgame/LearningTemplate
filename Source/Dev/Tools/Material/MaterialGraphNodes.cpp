@@ -160,6 +160,6 @@ namespace sw
     // Custom 은 Body 를 함수 본문으로 펼친다(언리얼 Custom 노드, 유니티 Custom Function 의 String 모드). 본문은 입력 이름과 context(PixelContext)를 읽는다.
     static const MaterialGraphNodeKind sw_materialGraphNode_Custom{ "Custom", "Custom", "", "", "Inputs:string=|Output:string=float3|Body:string=return float3( 1.0f, 1.0f, 1.0f );", "", MaterialGraphNodeRole::Custom };
     // CustomFunction 은 File(shaders 폴더 아래 .hlsli)을 붙여 넣고 Function 을 입력 차례대로 부른다(유니티 Custom Function 의 File 모드).
-    static const MaterialGraphNodeKind sw_materialGraphNode_CustomFunction{ "CustomFunction", "Custom", "", "", "File:string=|Function:string=|Inputs:string=|Output:string=float3", "", MaterialGraphNodeRole::Custom };
+    static const MaterialGraphNodeKind sw_materialGraphNode_CustomFunction{ "CustomFunction", "Custom", "", "", "File:asset=|Function:string=|Inputs:string=|Output:string=float3", "", MaterialGraphNodeRole::Custom };
 } // namespace sw
 // clang-format on

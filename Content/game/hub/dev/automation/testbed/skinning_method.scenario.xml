@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/testbed/skinning_method.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.skinning_method" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/skinning_method.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:c479885fe7d33d79fcbd5f53fc95415e"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="40"/> <!-- 40 프레임 자세(결정적 애니메이션 시각 — 두 장이 같은 자세를 견준다) -->

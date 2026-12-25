@@ -5,10 +5,10 @@
   실행: App -scenario=dev/game/automation/testbed/mod_support_off.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.mod_support_off" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="0" timeoutWall="10"/>
 	<DevCommand line="mod.status"/>
-	<DevCommand line="mod.read dev/game/data/mods/welcome.message.xml &quot;Base game welcome&quot;"/>
+	<DevCommand line="mod.read guid:705e249119fe732188ab9bb2a6b21039 &quot;Base game welcome&quot;"/>
 	<DevCommand line="mod.read mods/demo_lantern/data/lantern.xml" expect="Failed"/>
 	<Pass/>
 </Scenario>

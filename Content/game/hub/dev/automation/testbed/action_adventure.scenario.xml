@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/testbed/action_adventure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.action_adventure" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/action_adventure_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8185b424d6ae49b69346e1988d9b367c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._weaponPhase" is="Held"/>

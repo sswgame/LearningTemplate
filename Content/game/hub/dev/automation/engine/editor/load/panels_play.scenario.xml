@@ -33,7 +33,7 @@
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<!-- 농장 -->
-	<DevCommand line="scene.open game/maps/harvest_valley/farm.scene.xml"/>
+	<DevCommand line="scene.open guid:b9575a0d56eec95a98d8322f327bcf9e"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -57,7 +57,7 @@
 	<!-- 새 씬의 기사(저장하지 않은 씬이라 툴바 Play 가 묻는다) -->
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
-	<DevCommand line="prefab.spawn dev/editor/automation/engine/editor/knight/knight.prefab.xml"/>
+	<DevCommand line="prefab.spawn guid:cf67cf926f671dfcd1472ca4fb611298"/>
 	<EditorWaitStable/>
 	<EditorClick mark="toolbar.play"/>
 	<EditorWaitStable/>

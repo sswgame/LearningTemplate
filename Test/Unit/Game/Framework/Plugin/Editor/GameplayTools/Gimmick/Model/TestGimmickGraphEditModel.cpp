@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickGraphEditModel )
 
@@ -60,6 +61,28 @@ SW_TEST_CASE( GimmickGraphEditModelTest, DuplicateRemapsWiresAfterARemoval )
     SW_EXPECT_EQUAL( listCopy[0], model.getWires()[1]._fromNode );
     SW_EXPECT_EQUAL( listCopy[1], model.getWires()[1]._toNode );
     SW_EXPECT_TRUE( model.getWires()[1]._bInvert );
+}
+
+/** @brief [GimmickGraphEditModelTest] 에셋 매개변수는 경로로 넣어도 정체성 참조로 적히고 경로로 보인다. 풀 수 없는 참조는 적힌 글 그대로 보인다(빈 칸으로 보이면 다음 확정이 지운다) */
+SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAsPath )
+{
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e5" ), "game/x/prefabs/barrel.prefab.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    GimmickNodeRegistry          registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickGraphEditModel  model( registry );
+    const expected<uint32> spawnerID = model.addNode( hashed_string( "Spawner" ) );
+    SW_REQUIRE_TRUE( spawnerID.has_value() );
+    SW_REQUIRE_TRUE( model.setNodeParam( *spawnerID, "maxCount", "3" ) );
+    SW_REQUIRE_TRUE( model.setNodeParam( *spawnerID, "prefab", "game/x/prefabs/barrel.prefab.xml" ) );
+    SW_EXPECT_EQUAL( string( "maxCount=3; prefab=guid:0000000000000000000000000000f1e5" ), model.getNodes()[0]._params );
+
+    const GimmickNodeKind* const pKind = model.findKindByGraphID( *spawnerID );
+    SW_REQUIRE_TRUE( pKind != nullptr );
+    const GimmickParamInfo& prefabInfo = pKind->_listParam[pKind->findParam( hashed_string( "prefab" ) ).value()];
+    SW_EXPECT_EQUAL( string( "game/x/prefabs/barrel.prefab.xml" ), GimmickGraphEditModel::readParam( model.getNodes()[0]._params, prefabInfo ) );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), GimmickGraphEditModel::readParam( "prefab=guid:0000000000000000000000000000dead", prefabInfo ) );
 }
 
 /** @brief [GimmickGraphEditModelTest] 겹친 노드 id 를 읽으면 배선은 첫 노드에 붙는다 */

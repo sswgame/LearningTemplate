@@ -13,6 +13,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -254,11 +255,10 @@ namespace sw::editor
 
     bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
     {
-        const GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_editorWatchAsset" );
-        if ( pInfo == nullptr )
+        const optional<string> wanted = findWatchedAssetPath();
+        if ( wanted.has_value() == false )
             return false;
-        const string wanted = pInfo->getValueAsString();
-        outValue            = wanted.empty() == false && hasDocument( wanted ) ? 1.0 : 0.0;
+        outValue = wanted->empty() == false && hasDocument( *wanted ) ? 1.0 : 0.0;
         return true;
     }
 

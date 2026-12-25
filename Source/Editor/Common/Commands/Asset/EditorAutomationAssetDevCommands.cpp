@@ -198,13 +198,17 @@ namespace sw::editor
              */
             static DevCommandResult runSelectAsset( const vector<string>& listArgument )
             {
-                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( listArgument[0] );
+                const expected<string, DevCommandFailure> readAssetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( readAssetID.has_value() == false )
+                    return DevCommandFailure::make( readAssetID.error() );
+                const string&            assetID  = *readAssetID;
+                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
-                    return DevCommandFailure::makeFormat( "'%#' is not an asset file", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "'%#' is not an asset file", assetID );
                 EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
                 selection.clearObjectSelection();
-                selection.selectAsset( listArgument[0] );
-                return DevCommandReply::okFormat( "selected %#", listArgument[0] );
+                selection.selectAsset( assetID );
+                return DevCommandReply::okFormat( "selected %#", assetID );
             }
 
             /** @brief `scratch/` 아래 id 하나를 받아 그 사본 파일이 없으면 성공입니다 — 옮긴 뒤 저장이 옛 자리에 파일을 되살리지 않았는지 본다(감사 P0-4). */
@@ -445,7 +449,7 @@ namespace sw::editor
                 if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 string path = listArgument[0];
-                // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
+                // 인자는 에셋(`guid:` 참조나 에셋 경로)이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
                 if ( PathText::isAbsolutePath( path ) )
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
@@ -455,6 +459,13 @@ namespace sw::editor
                     path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `automation` 도메인의 id
                     if ( path.empty() )
                         return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
+                }
+                else
+                {
+                    expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                    if ( assetID.has_value() == false )
+                        return DevCommandFailure::make( assetID.error() );
+                    path = std::move( *assetID );
                 }
                 const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), EditorPrefabSpawnDesc{} );
                 if ( pSpawned == nullptr )

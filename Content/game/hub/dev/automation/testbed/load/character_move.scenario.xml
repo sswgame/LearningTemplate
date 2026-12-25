@@ -6,7 +6,7 @@
   실행: ctest -L load (항목 Scenario.testbed.load.charactermove) · App -scenario=dev/game/automation/testbed/load/character_move.scenario.xml -unattended -workers=1|4|8
 -->
 <Scenario name="game.testbed.load.character_move" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/load/character_move/character_move_load.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:a151ca7280eb4a118cef5eab9315acd2"/>
 	<Load duration="15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="TestbedLoad.CrowdCharacters" atLeast="500" timeoutFrames="120"/>

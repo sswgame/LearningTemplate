@@ -27,8 +27,9 @@ namespace sw
                 {MaterialGraphValueKind::Float4, "float4"},
                 {   MaterialGraphValueKind::Any,    "any"},
                 {MaterialGraphValueKind::String, "string"},
+                { MaterialGraphValueKind::Asset,  "asset"},
             };
-            /** @brief 표의 앞 넷(`float` ~ `float4`)만 HLSL 형이다. `any` · `string` 은 그래프 안의 형식이라 HLSL 철자가 없다. */
+            /** @brief 표의 앞 넷(`float` ~ `float4`)만 HLSL 형이다. `any` · `string` · `asset` 은 그래프 안의 형식이라 HLSL 철자가 없다. */
             static constexpr size_t kHLSLTypeRowCount = 4;
 
             /** @brief 정점 단계 입력 표입니다. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다. 표 차례가 시맨틱 차례다. */

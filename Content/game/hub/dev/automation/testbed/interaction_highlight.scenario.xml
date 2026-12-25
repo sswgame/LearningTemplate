@@ -8,7 +8,7 @@
         (ctest 가 <Launch> 를 명령줄로 옮긴다)
 -->
 <Scenario name="game.testbed.interaction_highlight" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/interaction_highlight.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:49bdf4275a3cacc32889ec00e1d89f53"/>
 	<Screenshot file="base.ppm"/>
 
 	<!-- PickCube 앞 — 외곽선 -->

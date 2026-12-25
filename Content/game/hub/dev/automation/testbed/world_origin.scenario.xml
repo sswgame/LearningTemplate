@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.testbed.worldorigin
 -->
 <Scenario name="game.testbed.world_origin" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/data_layer.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:07a9d870c0f31113303f4bc560e417fb"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.WorldOriginX" equals="0"/>
 	<Expect watch="Object.X" target="HouseLeft" equals="-3"/>
@@ -24,7 +24,7 @@
 	<DevCommand line="scene.layer Winter on"/>
 	<WaitUntil watch="Object.Exists" target="Snow" equals="1" timeoutFrames="30"/>
 	<Expect watch="Object.X" target="Snow" equals="-100"/>
-	<DevCommand line="scene.sublevel add Shop dev/game/maps/data_layer_house.scene.xml 0 0 4"/>
+	<DevCommand line="scene.sublevel add Shop guid:4588d06a105a67a9294144c019d3433c 0 0 4"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Object.X" target="Shop/Box" equals="-100"/>
 	<Expect watch="Object.Z" target="Shop/Box" equals="-36"/> <!-- 절대 Z 4 − 원점 40 -->

@@ -14,7 +14,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/preview_swap.scenario.xml -unattended (백엔드 vk · gl 로 시작해도 같다)
 -->
 <Scenario name="editor.preview_swap" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
@@ -24,7 +24,7 @@
 	<Variable name="gv_editorWatchPanel" value="material"/>
 	<!-- ① 문서를 열어 구 미리보기가 그려지게 한 뒤 교체 앞의 타깃을 저장한다 -->
 	<EditorWaitStable/>
-	<Variable name="gv_editorWatchAsset" value="dev/editor/automation/engine/editor/material_preview/preview_red.material"/>
+	<Variable name="gv_editorWatchAsset" value="guid:af0cbfba76f03862000d8527b8490cf0"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>

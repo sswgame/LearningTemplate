@@ -359,12 +359,11 @@ namespace sw::editor
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
-        using Internal                             = EditorAssetIndexInternal;
-        const vector<string>&       listDomain     = AssetReferenceFields::getProjectRules().getDomains();
-        const string_view           guidPrefix     = AssetIndex::kReferencePrefix;
-        const size_t                guidTextLength = guidPrefix.size() + AssetGUID::kTextLength;
-        uint32                      line           = 1;
-        size_t                      offset         = 0;
+        using Internal                         = EditorAssetIndexInternal;
+        const vector<string>&       listDomain = AssetReferenceFields::getProjectRules().getDomains();
+        const string_view           guidPrefix = AssetIndex::kReferencePrefix;
+        uint32                      line       = 1;
+        size_t                      offset     = 0;
         Internal::XMLCommentTracker comment;
         Internal::XMLElementTracker element;
         while ( offset < text.size() )
@@ -380,15 +379,15 @@ namespace sw::editor
             // 참조는 글자 경계에서만 시작한다 — `mygame/x` 의 `game/x` 를 세지 않게.
             const bool        bAtBoundary = offset == 0 || AssetPaths::isAssetIDChar( text[offset - 1] ) == false;
             const string_view rest        = text.substr( offset );
-            const bool        bGUIDText   = bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase ) && offset + guidTextLength <= text.size();
+            const bool        bGUIDText   = bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase );
             if ( bGUIDText )
             {
-                const string_view         guidText = text.substr( offset + guidPrefix.size(), guidTextLength - guidPrefix.size() );
-                const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
+                const string_view         token = AssetIndex::takeReferenceToken( rest );
+                const optional<AssetGUID> guid  = AssetGUID::tryParse( token.substr( guidPrefix.size() ) );
                 if ( guid.has_value() )
                 {
                     outListLink.push_back( Internal::makeLink( AssetIndex::makeReferenceText( *guid ), line, text, offset, comment, element ) );
-                    offset += guidTextLength;
+                    offset += token.size();
                     continue;
                 }
             }

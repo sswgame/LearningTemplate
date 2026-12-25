@@ -23,6 +23,7 @@
 namespace sw
 {
     class SerializeContext;
+    struct AssetReferenceTarget;
 
     /**
      * @class AssetRefBase
@@ -88,6 +89,11 @@ namespace sw
          * @details 모두 없는 종류는 경로로 가를 수 없어 어떤 경로도 받지 않는다(`AssetRef<T>` 는 그런 대상을 컴파일에서 막는다 — `AssetTypeDesc::canIdentifyPath`).
          */
         [[nodiscard]] static bool isPathOfTarget( string_view path, const AssetTypeDesc& type );
+        /**
+         * @brief 참조 글 @p text 를 풀고(`AssetIndex::readReferenceText`) 종류 @p type 의 것인지 봅니다. 빈 글은 종류를 보지 않습니다.
+         * @return 틀린 GUID 글이면 `InvalidArgument`, 색인에 없으면 `NotFound`, 다른 종류면 `Unsupported`(대상은 풀린 경로)입니다.
+         */
+        [[nodiscard]] static expected<AssetReferenceTarget> readTarget( string_view text, const AssetTypeDesc& type );
         /** @brief 값이 대상 종류의 내장 에셋 이름(`Cube`)이나 실행 중 자원의 경로(`rendertarget/…`)면 true 입니다. 파일이 아니므로 캐시 · 쿠킹 · 참조 검사가 파일로 찾지 않는다. */
         [[nodiscard]] bool isBuiltin() const;
 
