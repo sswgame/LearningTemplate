@@ -803,4 +803,33 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     world.spend( kAlice, kBoundBlade, 1 ); // 소각은 된다
 }
 
+/** @brief [TradeLogicTest] 장비 바꿔치기: 상대가 보고 확정한 뒤 상태가 바뀐 장비(마모 · 수리)는 정산하지 않고 거래를 실패로 닫는다. 상대의 재화는 그대로다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentChangedAfterTheOfferIsNotSettled )
+{
+    TradeWorld      world;
+    TradeFixture&   rig   = world._rig;
+    LedgerItemState state = makeSocketedState();
+    state._durability     = 40.0f;
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune" ) == LedgerResult::Ok );
+    const uint64 tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.offer( kAlice, tradeID, kSocketedBlade, 1 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.offer( kBob, tradeID, "cur.gem", 20 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion locked = rig.lock( kBob, tradeID );
+    SW_REQUIRE_TRUE( locked._result == TradeResult::Ok );
+    const TradeCompletion first = rig.confirm( kBob, locked._snapshot );
+
+    state._durability = 1.0f;
+    ServiceTransaction wear;
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( world._database, kAlice, LedgerAssetID::parseOrEmpty( kSocketedBlade ), state, wear ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( world._database.commit( wear ) == ServiceStoreResult::Ok );
+
+    const TradeCompletion failed = rig.confirm( kAlice, first._snapshot );
+    SW_EXPECT_TRUE( failed._result == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( failed._snapshot._state == TradeState::Failed );
+    SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
+    SW_EXPECT_EQUAL( int64( 1 ), world.getBalanceOf( kAlice, kSocketedBlade ) );
+}
+
 SW_TEST_FILE_END()

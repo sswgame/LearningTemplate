@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 
@@ -126,6 +127,23 @@ namespace sw
         int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
     };
 
+    /** @brief 장비 작업장(강화 · 진화 · 내구도)의 운영 값입니다. `_currency` 가 비면(설정에 `_workshop` 이 없으면) 작업장을 열지 않습니다. 강화 · 진화의 재료와 확률은 아이템 카탈로그가 정합니다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API EconomyWorkshopSettings
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _currency{}; ///< 강화 · 수리 값을 치르는 화폐(유료도 가상도 아닌 것 — 강화 표의 `gold` 는 게임 안 통화다)
+        PROPERTY( Min = 0, Max = 1000000 )
+        int64 _repairPrice{ 0 }; ///< 내구도 1 을 채우는 값. 0 이면 공짜다
+        PROPERTY( Min = 0.0 )
+        float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고 한 번이 깎는 상한. 변조한 요청 하나가 장비를 못 쓰게 만들지 못하게 한다
+
+        bool isEnabled() const { return _currency.empty() == false; }
+        /** @brief 모자란 내구도 @p missingDurability 를 채우는 값입니다(내구도를 올림한다). */
+        int64 computeRepairPrice( float32 missingDurability ) const { return static_cast<int64>( MathUtil::ceil( missingDurability ) ) * _repairPrice; }
+    };
+
     /** @brief 경제 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
     REFLECT()
     struct EconomyKitConfig
@@ -164,5 +182,8 @@ namespace sw
         /** @brief 거래소(위탁 판매)입니다. 없으면 거래소를 열지 않습니다. */
         PROPERTY()
         EconomyMarketSettings _market{};
+        /** @brief 장비 작업장입니다. 없으면 강화 · 진화 · 내구도 명령을 받지 않습니다. 있으면 `_itemCatalog` 가 필요합니다. */
+        PROPERTY()
+        EconomyWorkshopSettings _workshop{};
     };
 } // namespace sw

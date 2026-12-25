@@ -133,12 +133,17 @@ namespace sw
 
     void AsymmetricHorrorViewComponent::submitInput( const GameModeInput& input, AsymmetricHorrorGameModeComponent& director ) const
     {
-        const uint32            user = input.getLocalUser(); // 로컬 사용자 n 이 생존자 n 을 잡는다
+        const int32 survivor = static_cast<int32>( input.getLocalUser() ); // 로컬 사용자 n 이 생존자 n 을 잡는다
+        if ( input.isUserPresent() == false )
+        {
+            director.releaseSurvivor( survivor );
+            return;
+        }
         AsymmetricHorrorCommand command;
         command._move          = input.getVector2D( _moveAction );
         command._bUseTriggered = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
         command._bUseHeld      = input.isActionDown( _useAction ) ? SW_TRUE : SW_FALSE;
-        (void)director.submitSurvivorInput( static_cast<int32>( user ), command ); // 생존자보다 많은 사용자의 입력은 쓸 곳이 없다
+        (void)director.submitSurvivorInput( survivor, command ); // 생존자보다 많은 사용자의 입력은 쓸 곳이 없다
     }
 
     void AsymmetricHorrorViewComponent::drawGame( GameObjectManager& manager, const AsymmetricHorrorGameModeComponent& director )

@@ -61,6 +61,8 @@
             "_scopedChatMuteRole": "Support",
             "_operatorMaxGrantAmount": 10000,
             "_superMaxGrantAmount": 1000000,
+            "_operatorMaxEquipmentGrant": 2,
+            "_superMaxEquipmentGrant": 16,
             "_rollbackRole": "Super",
             "_rollbackMaxDays": 30
         },
@@ -102,6 +104,7 @@
             "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
             "_itemCatalog": "guid:4badc0e51625bfd6a27973c9146fa095",
             "_market": { "_scope": "Server", "_worldName": "hub", "_priceCurrency": "cur.gold", "_feePercent": 5, "_minPrice": 1, "_maxPrice": 100000, "_maxListingCount": 10, "_listingDuration": 604800000, "_expirySweepInterval": 60000, "_expirySweepMaxCount": 64 },
+            "_workshop": { "_currency": "cur.gold", "_repairPrice": 1, "_maxWearPerReport": 20 },
             "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 }
         },
         "gameConnect": {

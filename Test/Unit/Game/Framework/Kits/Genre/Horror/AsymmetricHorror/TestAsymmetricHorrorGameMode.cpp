@@ -282,6 +282,40 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
     manager.endPlay();
 }
 
+/** @brief [AsymmetricHorrorGameModeTest] 사람이 떠난 생존자는 받아 둔 이동을 버리고 봇이 이어받아 수리하러 간다. 다시 입력이 오면 사람이 되찾고, 생존자 0 은 넘기지 않는다 */
+SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
+{
+    AsymmetricGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope     scopedScope( bench._scope );
+    AsymmetricHorrorMapLayout stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    stage._listSurvivorStart.push_back( float3{ 10.0f, 0.0f, 10.0f } );
+    GameObjectManager                  manager;
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    AsymmetricHorrorCommand away;
+    away._move = float2{ 1.0f, 0.0f }; // 발전기(1,0,0)에서 멀어진다
+    SW_REQUIRE_TRUE( pDirector->submitSurvivorInput( 1, away ) );
+    AsymmetricGameModeBench::advance( manager, 0.5f );
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    const float32 leftX = pDirector->getMatch().findSurvivor( 1 )->_position._x;
+    SW_EXPECT_TRUE( leftX > 10.0f );
+
+    pDirector->releaseSurvivor( 1 );
+    pDirector->releaseSurvivor( 0 );
+    pDirector->releaseSurvivor( 2 ); // 없는 생존자는 아무 일도 없다
+    SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
+    AsymmetricGameModeBench::advance( manager, 1.0f );
+    SW_EXPECT_TRUE( pDirector->getMatch().findSurvivor( 1 )->_position._x < leftX );
+
+    SW_EXPECT_TRUE( pDirector->submitSurvivorInput( 1, away ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    manager.endPlay();
+}
+
 /** @brief [AsymmetricHorrorGameModeTest] 살인마 봇은 보이는데 닿지 않는 생존자를 쫓으면서 능력을 쓴다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
 {

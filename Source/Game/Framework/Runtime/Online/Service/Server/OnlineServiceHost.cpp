@@ -658,7 +658,7 @@ namespace sw
         if ( windowReply._result == SharedWindowResult::OverLimit )
         {
             BitWriter detail;
-            detail.writeVarUint( static_cast<uint64>( windowReply._retryAfter.toMilliseconds() ) ); // 와이어는 밀리초 정수다
+            OnlineError::writeRetryAfter( detail, windowReply._retryAfter );
             (void)respondError( context._token, OnlineError::kRateLimited, &detail );
             return;
         }

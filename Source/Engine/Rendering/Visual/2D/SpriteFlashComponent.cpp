@@ -13,7 +13,7 @@ namespace sw
     SpriteFlashComponent::SpriteFlashComponent( GameObject& owner )
         : Component{ owner }
         , _bFlashOnBeginPlay{ SW_FALSE }
-        , _bActive{ SW_FALSE }
+        , _bPlaying{ SW_FALSE }
     {
     }
 
@@ -27,23 +27,23 @@ namespace sw
     void SpriteFlashComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _bActive == SW_FALSE )
+        if ( _bPlaying == SW_FALSE )
             return;
         _elapsed += context.getDeltaTime().count();
         applyToSprites();
-        _bActive = getAmount() > 0.0f ? SW_TRUE : SW_FALSE;
+        _bPlaying = getAmount() > 0.0f ? SW_TRUE : SW_FALSE;
     }
 
     void SpriteFlashComponent::flash()
     {
-        _elapsed = 0.0f;
-        _bActive = SW_TRUE;
+        _elapsed  = 0.0f;
+        _bPlaying = SW_TRUE;
         applyToSprites();
     }
 
     float32 SpriteFlashComponent::getAmount() const
     {
-        return _bActive == SW_TRUE ? computeAmount( _elapsed, _duration ) : 0.0f;
+        return _bPlaying == SW_TRUE ? computeAmount( _elapsed, _duration ) : 0.0f;
     }
 
     float32 SpriteFlashComponent::computeAmount( float32 elapsed, Duration duration )

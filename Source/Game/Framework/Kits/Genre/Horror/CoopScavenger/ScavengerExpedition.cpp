@@ -255,7 +255,8 @@ namespace sw
             ScavengerCrewMember* const pListener = player == speaker ? nullptr : findAliveMember( player );
             if ( pListener == nullptr )
                 continue;
-            const optional<int32> distance    = _facility.computeStepDistance( pListener->_areaID, pSpeaker->_areaID );
+            const AreaRoutes      routes      = _facility.computeRoutes( pListener->_areaID );
+            const optional<int32> distance    = routes.findStepCount( pSpeaker->_areaID );
             const bool            bOutOfVoice = distance.has_value() == false || *distance > senses._voiceRange;
             if ( bRadio == false && bOutOfVoice )
                 continue;
@@ -263,7 +264,7 @@ namespace sw
             optional<int32> nearest;
             for ( const hashed_string& areaID : listThreatArea )
             {
-                const optional<int32> separation = _facility.computeStepDistance( pListener->_areaID, areaID );
+                const optional<int32> separation = routes.findStepCount( areaID );
                 if ( separation.has_value() == false )
                     continue;
                 if ( nearest.has_value() && *separation >= *nearest )

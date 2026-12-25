@@ -244,6 +244,11 @@ namespace sw
         uint32 getLocalUserCount() const { return _listUserDevices.empty() ? 1u : static_cast<uint32>( _listUserDevices.size() ); }
         /** @brief 로컬 사용자 @p userIndex 의 입력 맵입니다. 사용자 0 은 늘 통합 맵이고, 열리지 않은 사용자는 nullptr 입니다. */
         InputMap* findUserMap( uint32 userIndex );
+        /**
+         * @brief 로컬 사용자 @p userIndex 가 지금 입력을 낼 장치를 쥐었으면 true 입니다(사용자 0 은 키보드 · 마우스가 있어 늘 true).
+         * @details 짝은 패드가 끊겨도 남아(`openLocalUsers`) 짝만으로는 자리를 비웠는지 모른다. 유니티 `PlayerInput.hasMissingRequiredDevices` 와 같은 물음이다.
+         */
+        [[nodiscard]] bool isLocalUserConnected( uint32 userIndex ) const;
 
         InputGlyphStyle getActiveGlyphStyle() const { return _activeGlyphStyle; }
         void            setActiveGlyphStyle( InputGlyphStyle type );

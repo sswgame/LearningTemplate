@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
@@ -76,6 +77,15 @@ namespace sw
                     if ( bPrice == false || market.makeScopeKey().has_value() == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, an expiry sweep interval and count, and the names its _scope uses", market._priceCurrency } );
                 }
+                const EconomyWorkshopSettings& workshop = kitConfig._workshop;
+                if ( workshop.isEnabled() )
+                {
+                    const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( workshop._currency );
+                    const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false && pPrice->isVirtual() == false;
+                    const bool         bRule  = _pItemCatalog != nullptr && workshop._maxWearPerReport > 0.0f;
+                    if ( bPrice == false || bRule == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "_workshop needs an unpaid, non-virtual _currency of the currency catalog, a positive _maxWearPerReport and the _itemCatalog", workshop._currency } );
+                }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
                 { return validateRefundRetention( *context._pConfig, _receiptProviders.getProviderCount() > 0 ); } );
@@ -99,6 +109,7 @@ namespace sw
                 settings._refundRecovery                  = kitConfig._refundRecovery;
                 settings._stash                           = kitConfig._stash;
                 settings._market                          = kitConfig._market;
+                settings._workshop                        = kitConfig._workshop;
                 settings._pNameIndex                      = interfaces.find<const IAccountNameIndex>(); // 계정 키트(선물 받는 사람을 이름으로 찾는다)
                 EconomyService& service                   = _service.emplace( context._metricRegistry );
                 if ( service.initialize( *context._pStore, settings ) == false )
@@ -113,7 +124,9 @@ namespace sw
                                                         .and_then( [&]
                 { return exposeInterface<const ILedgerPolicy>( context, entry, ledgerPolicy ); } )
                                                         .and_then( [&]
-                { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceListener() ); } );
+                { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceListener() ); } )
+                                                        .and_then( [&]
+                { return ServiceIdempotency::addTTLRule( context, entry ); } ); // 작업장 응답의 멱등 기록
                 if ( exposed.has_value() == false )
                 {
                     stop();
@@ -130,7 +143,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 구매 수 · 창고를 지운다(`EconomyStoreLogic::deleteAccount`) — 계정 잔액은 탈퇴 정리가 원장에서 소각한다. */
+            /** @brief 탈퇴한 계정의 구매 수 · 창고 · 멱등 기록을 지운다(`EconomyStoreLogic::deleteAccount`) — 계정 잔액은 탈퇴 정리가 원장에서 소각한다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */

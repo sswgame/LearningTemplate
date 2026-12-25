@@ -37,6 +37,7 @@ namespace sw
             Duration                    _claimedRetention{};
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
+            uint64                      _issueSeed{ 0 }; ///< 받기가 발행하는 장비 개체의 보안 난수. 저장소 재시도 바깥에서 한 번 뽑는다
             // 아래는 소포가 쓴다. 정책은 복사본이고 포인터는 서버 조립보다 오래 사는 포트다
             MailboxParcelSettings    _parcel{};
             const IAccountNameIndex* _pNameIndex{ nullptr };
@@ -69,6 +70,7 @@ namespace sw
                 claimInput._now                          = input._now;
                 claimInput._claimedRetention             = input._claimedRetention;
                 claimInput._kind                         = request._kind;
+                claimInput._issueSeed                    = input._issueSeed;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, input._policy, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
@@ -76,7 +78,8 @@ namespace sw
 
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& /*request*/, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._policy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._issueSeed, input._maxClaimAllCount, input._maxClaimAllScanCount,
+                                                    input._policy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -318,6 +321,8 @@ namespace sw
         input._claimedRetention     = _settings._claimedRetention;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
+        if constexpr ( std::is_same_v<TMethod, MailboxMethod::Claim> || std::is_same_v<TMethod, MailboxMethod::ClaimAll> )
+            input._issueSeed = SecureRandom::nextUint64();
         if constexpr ( std::is_same_v<TMethod, MailboxMethod::List> )
         {
             if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
