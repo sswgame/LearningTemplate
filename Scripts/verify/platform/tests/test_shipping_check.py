@@ -16,8 +16,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
-from verify.platform import shipping_check  # noqa: E402
-from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, find_root_paths, evaluate_result, find_unlisted_libraries  # noqa: E402
+from verify.platform import shipping_check, shipping_image_scan  # noqa: E402
+from verify.platform.shipping_image_scan import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
+from verify.platform.shipping_result import SmokeResult, evaluate_result  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -131,7 +132,7 @@ class BuildFolderCheckTest(unittest.TestCase):
     def test_skip_build_still_checks_every_shipping_build_folder(self) -> None:
         passed = SmokeResult("run", Path("log"), True, "ok")
         with mock.patch.object(shipping_check, "validate_build_folders", return_value=False) as validate, \
-                mock.patch.object(shipping_check, "validate_absent_names", return_value=[]), \
+                mock.patch.object(shipping_check, "validate_shipping_images", return_value=[]), \
                 mock.patch.object(shipping_check, "validate_redirect_tables", return_value=passed), \
                 mock.patch.object(shipping_check, "evaluate_result", return_value=passed), \
                 mock.patch.object(shipping_check, "report_log_lines"), \
@@ -141,6 +142,28 @@ class BuildFolderCheckTest(unittest.TestCase):
             result = shipping_check.run_shipping_check(Path("."), skip_build=True)
         self.assertNotEqual(result, 0)
         self.assertEqual({call.args[1] for call in validate.call_args_list}, set(shipping_check.SHIPPING_PRESETS))
+
+    def test_shipping_images_read_each_binary_once(self) -> None:
+        """이미지 검사 셋(테스트용 변수 이름 · 개발 등록 이름 · 저장소 경로)은 이미지마다 한 번 읽은 바이트를 함께 본다. 이미지가 없으면 셋 다 진다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            list_binary = [root / "App.exe", root / "Server.exe"]
+            list_binary[0].write_bytes(b"\x00gv_testOnly\x00plain\x00")
+            list_binary[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
+            names = AbsentNames(["gv_testOnly"], ["dev.command"])
+            original_read = Path.read_bytes
+            with mock.patch.object(shipping_image_scan, "collect_absent_names", return_value=names), \
+                    mock.patch.object(shipping_image_scan, "list_shipping_binaries", return_value=list_binary), \
+                    mock.patch.object(Path, "read_bytes", autospec=True, side_effect=original_read) as read:
+                list_result = shipping_image_scan.validate_shipping_images(root)
+                self.assertEqual(read.call_count, len(list_binary))
+                list_binary[1].unlink()
+                list_missing = shipping_image_scan.validate_shipping_images(root)
+        self.assertEqual([(result.name, result.passed) for result in list_result], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
+        self.assertIn("App.exe:gv_testOnly", list_result[0].reason)
+        self.assertIn("Server.exe:dev.command", list_result[1].reason)
+        self.assertIn("Server.exe:", list_result[2].reason)
+        self.assertEqual([(result.passed, result.reason.endswith("is missing")) for result in list_missing], [(False, True)] * 3)
 
 
 if __name__ == "__main__":
