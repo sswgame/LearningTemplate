@@ -86,8 +86,8 @@ namespace sw
         float32 _warpEndSeconds{ 0.0f }; ///< `Warp` 창 끝(역할 클립 시각)
         PROPERTY( Units = m )
         float32 _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
-        PROPERTY( HandRead )
-        PairedAnimationAlign _align{ PairedAnimationAlign::None }; ///< 앵커는 적지 않고 나머지는 꼭 적는다 — `readRole` 이 손으로 읽는다
+        PROPERTY()
+        PairedAnimationAlign _align{ PairedAnimationAlign::None }; ///< 앵커는 적지 않고 나머지는 꼭 적는다(`readRole` 이 적었는지를 본다)
         PROPERTY( Required )
         bool _bRequired{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY()

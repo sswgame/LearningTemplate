@@ -56,25 +56,6 @@ namespace sw
                 if ( value < Duration::zero() )
                     reader.addError( "Character.PairedNegative", node, "attribute '%#' is negative", pName );
             }
-
-            /**
-             * @brief `align` 글(열거자 이름 `None` · `Snap` · `Warp`)을 풉니다. 없거나 모르는 값이면 오류를 남기고 `None` 입니다(읽기는 `finish` 에서 실패한다).
-             * @details 글 그대로 푼다 — 이름으로 읽으면 `None` 이 빈 이름과 같아 "적지 않음"과 가를 수 없다.
-             */
-            static PairedAnimationAlign parseAlign( CharacterDataReader& reader, const XMLNode& node, const PairedAnimationRoleDef& role )
-            {
-                const utf8* pText = XMLFields::findFieldText( node, role, role._align );
-                if ( pText == nullptr )
-                {
-                    reader.addError( "Character.PairedAlignMissing", node, "needs attribute 'align'" );
-                    return PairedAnimationAlign::None;
-                }
-                // 칸 이름 · 모르는 속성은 스키마가 보았다. 여기서는 값의 철자만 푼다
-                if ( const optional<PairedAnimationAlign> align = tryParseEnum<PairedAnimationAlign>( pText ) )
-                    return *align;
-                reader.addError( "Character.PairedAlignInvalid", node, "attribute 'align' must be None, Snap or Warp: '%#'", pText );
-                return PairedAnimationAlign::None;
-            }
         };
     } // namespace
 
@@ -218,12 +199,17 @@ namespace sw
         PairedAnimationDefInternal::validateNonNegative( reader, node, "enterBlend", role._enterBlend );
         PairedAnimationDefInternal::validateNonNegative( reader, node, "exitBlend", role._exitBlend );
 
-        // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
+        // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다). 값의 철자는 스키마가 보았다.
         const bool bHasAlign = XMLFields::findFieldText( node, role, role._align ) != nullptr;
         if ( role._bAnchor && bHasAlign )
+        {
             reader.addError( "Character.PairedAnchorHasAlign", node, "is the anchor and must not have 'align'" );
-        else if ( role._bAnchor == false )
-            role._align = PairedAnimationDefInternal::parseAlign( reader, node, role );
+            role._align = PairedAnimationAlign::None;
+        }
+        else if ( role._bAnchor == false && bHasAlign == false )
+        {
+            reader.addError( "Character.PairedAlignMissing", node, "needs attribute 'align'" );
+        }
 
         const bool bAligned = role._align == PairedAnimationAlign::Snap || role._align == PairedAnimationAlign::Warp;
         if ( bAligned )
