@@ -481,8 +481,11 @@ namespace sw::editor
                     const AbsolutePath path = findCachePath( importer, file, entry._name );
                     if ( path.empty() )
                         return abandon();
-                    const uint8* pBytes = payload.data() + entry._offset;
-                    if ( transaction.setAside( path ) == false || FileUtil::writeFile( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) ).has_value() == false )
+                    // 앞 판을 치운 뒤에도 남은 파일은 사람이 둔 것이다. 덮지 않고 임포트로 넘긴다(이름이 겹쳤으면 임포터가 알린다).
+                    const string_view bytes = text.substr( entry._offset, entry._size );
+                    if ( isForeignFile( file._contentRoot, path ) || AssetImportPipeline::isExtractedSourceTaken( file._contentRoot, path, bytes ) )
+                        return abandon();
+                    if ( transaction.setAside( path ) == false || FileUtil::writeFile( path, bytes ).has_value() == false )
                         return abandon();
                 }
                 for ( const AbsolutePath& oldPath : listOld )
@@ -602,7 +605,7 @@ namespace sw::editor
                             return;
                         }
                         cacheKeyDescription = makeCacheKeyDescription( *_pImporter, file, current._sourceHash, codeDigest );
-                        // 되살린 결과가 다 서지 않았으면(항목에 없는 결과, 예: 모델이 꺼낸 이미지 원본) 임포트한다. 그대로 두면 실행마다 같은 항목을 풀고도 결과가 비어 있다.
+                        // 되살린 결과가 다 서지 않았으면(항목에 없는 결과, 예: 모델이 꺼낸 이미지의 `.meta`) 임포트한다. 그대로 두면 실행마다 같은 항목을 풀고도 결과가 비어 있다.
                         bServedFromCache = restoreFromCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription ) && _pImporter->computeImportedHash( file._importedPath ) != 0;
                     }
                     if ( bServedFromCache == false )
@@ -1476,6 +1479,30 @@ namespace sw::editor
         return guid.has_value() && *guid == AssetGUID::fromName( AssetPaths::toContentAssetID( *contentRoot, sourcePath.str() ) );
     }
 
+    bool AssetImportPipeline::isExtractedSourceTaken( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view bytes )
+    {
+        const string sourceID = AssetPaths::toContentAssetID( contentRoot, sourcePath.str() );
+        if ( AssetIdentityRules::findImportSourceContentID( sourceID ).empty() )
+            return false;
+        for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+        {
+            if ( isUnderSourceFolder( sourceID, imported._folder ) == false )
+                continue;
+            for ( const string& extension : imported._listSourceExtension )
+            {
+                const AbsolutePath sibling = sourcePath.removeExtension().appendSuffix( extension );
+                if ( ( sibling == sourcePath ) == false && FileUtil::isRegularFile( sibling ) )
+                    return true;
+            }
+        }
+        if ( FileUtil::isRegularFile( sourcePath ) )
+        {
+            string existing;
+            return FileUtil::readTextFile( sourcePath, existing ).has_value() == false || string_view{ existing } != bytes;
+        }
+        return FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) ) && isExtractedSource( sourcePath ) == false;
+    }
+
     AbsolutePath AssetImportPipeline::AssetSourcePath::makeOutputDomainFolder() const
     {
         return AssetPaths::joinContentPath( _contentRoot, _domainFolder );
@@ -1523,7 +1550,7 @@ namespace sw::editor
             _listAssetID.emplace_back( reference );
             return;
         }
-        // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋(공유 산출물)만 경로다.
+        // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋만 경로다.
         const optional<AssetGUID> guid = AssetIndex::resolveGUID( reference );
         _listAssetID.push_back( guid.has_value() ? AssetIndex::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
     }

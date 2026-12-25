@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -25,6 +26,7 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
+#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -36,6 +38,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -308,6 +311,31 @@ namespace sw::editor
             }
 
             /**
+             * @brief 옮기는 모델 원본마다 그 모델이 꺼낸 이미지의 옮기기(`ModelImporter::collectImageMoves`)를 @p inoutListMove 끝에 더합니다. 이미 목록에 있는 파일은 더하지 않는다.
+             * @return 이미지 폴더를 훑지 못하면 false 입니다.
+             */
+            [[nodiscard]] static bool appendModelImageMoves( vector<EditorAssetMove>& inoutListMove )
+            {
+                vector<pair<AbsolutePath, AbsolutePath>> listImage;
+                unordered_set<string>                    uniqueSource;
+                for ( const EditorAssetMove& move : inoutListMove )
+                {
+                    uniqueSource.insert( move._sourceAbs.str() );
+                    if ( ModelImporter::collectImageMoves( move._sourceAbs, move._destinationAbs, listImage ) == false )
+                        return false;
+                }
+                for ( const pair<AbsolutePath, AbsolutePath>& image : listImage )
+                {
+                    if ( uniqueSource.insert( image.first.str() ).second == false )
+                        continue;
+                    EditorAssetMove move{ image.first, image.second };
+                    move._bRenewGUID = AssetMeta::isSidecarPath( image.first.str() ) ? SW_TRUE : SW_FALSE;
+                    inoutListMove.push_back( std::move( move ) );
+                }
+                return true;
+            }
+
+            /**
              * @brief 옮기기 목록에 원본 곁 `.meta` 의 옮기기를 더한 목록입니다 — 정체성은 원본과 함께 간다(유니티가 .meta 를 함께 옮기는 것과 같다).
              * @details 폴더 옮기기(`collectFolderMoves`)는 안의 `.meta` 를 이미 들고 있으므로 겹치지 않게 더하지 않는다.
              */
@@ -332,7 +360,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(GUID · 내용 주소 · 임포트 예외는 그대로). 이름이 같으면 더하지 않는다.
+             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
              * @return `.meta` 를 읽지 못하면 false 입니다(`_failure` 에 이유 — 아무것도 옮기지 않는다).
              */
             [[nodiscard]] static bool prepareSidecarRewrites( EditorAssetMovePlan& inoutPlan, vector<PreparedRewrite>& inoutListRewrite )
@@ -354,6 +382,8 @@ namespace sw::editor
                     }
                     const string_view newSourceAbs = AssetMeta::getSourcePath( move._destinationAbs.str() );
                     meta.renameSource( newSourceAbs );
+                    if ( move._bRenewGUID == SW_TRUE )
+                        meta._guid = AssetGUID::fromName( AssetMeta::getSourcePath( move._newID ) ).toString();
                     rewrite._rewrittenText = meta.toXML();
                     if ( rewrite._rewrittenText == rewrite._originalText )
                         continue;
@@ -620,9 +650,15 @@ namespace sw::editor
         }
         const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
         // 옮기기마다 계획한 id 목록을 훑지 않는다(폴더를 옮기면 옮기는 에셋 수의 제곱). 계획 목록의 순서는 그대로다.
-        unordered_set<string>         uniqueOldID;
-        unordered_set<string>         uniqueNewID;
-        const vector<EditorAssetMove> listExpanded = EditorAssetFileCommandsInternal::appendSidecarMoves( listMove );
+        unordered_set<string>   uniqueOldID;
+        unordered_set<string>   uniqueNewID;
+        vector<EditorAssetMove> listWithImage = listMove;
+        if ( EditorAssetFileCommandsInternal::appendModelImageMoves( listWithImage ) == false )
+        {
+            outPlan._failure = "could not list the images extracted from a moved model";
+            return false;
+        }
+        const vector<EditorAssetMove> listExpanded = EditorAssetFileCommandsInternal::appendSidecarMoves( listWithImage );
         for ( const EditorAssetMove& move : listExpanded )
         {
             EditorAssetMove normalized{ move };

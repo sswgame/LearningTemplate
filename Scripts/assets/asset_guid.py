@@ -51,6 +51,7 @@ CONTENT_FOLDER = LAYOUT.root_folder           # 콘텐츠 뿌리. 배포 · 원�
 IMPORT_SOURCE_DOMAIN = LAYOUT.source_domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
+MODEL_FOLDER, TEXTURE_FOLDER = "models", "textures"   # C++ `ModelImporter::kImportFolder` · `TextureImporter::kImportFolder`
 GUID_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
 
@@ -263,9 +264,25 @@ def make_output_guid(source_guid: str, output_name: str) -> str:
     return _make_name_guid(source_guid + output_name)
 
 
+def make_extracted_source_guid(source_id: str) -> str:
+    """모델에서 꺼낸 이미지 원본의 GUID — 자기 id 에서 나온다(C++ `AssetGUID::fromName( 원본 id )`)."""
+    return _make_name_guid(source_id)
+
+
 def is_extracted_source(source_id: str, guid: str) -> bool:
     """모델에서 꺼낸 이미지 원본인가 — GUID 가 자기 id 에서 나왔다(C++ `AssetImportPipeline::isExtractedSource`)."""
-    return guid == _make_name_guid(source_id)
+    return guid == make_extracted_source_guid(source_id)
+
+
+def make_extracted_image_folder(source_id: str, list_imported: tuple[ImportedFolder, ...]) -> str:
+    """모델 원본(`raw/<x>/models/a/b.glb`)이 이미지를 꺼내 두는 폴더(`raw/<x>/textures/a/b`). 모델 원본이 아니면 빈 글 — C++ `ModelImportMaterial::makeRawTextureFolder`."""
+    textures = next((imported for imported in list_imported if imported.folder == TEXTURE_FOLDER), None)
+    for imported in list_imported if textures is not None else ():
+        site = imported.split_source_path(source_id) if imported.folder == MODEL_FOLDER else None
+        extension = next((extension for extension in imported.list_source_extension if site is not None and site[1].endswith(extension)), "")
+        if site is not None and extension and len(site[1]) > len(extension):
+            return textures.make_source_path(site[0], site[1][:-len(extension)])
+    return ""
 
 
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:

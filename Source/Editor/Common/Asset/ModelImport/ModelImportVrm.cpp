@@ -21,6 +21,7 @@
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
@@ -221,13 +222,13 @@ namespace sw::editor
         using Internal = ModelImportVrmInternal;
         if ( result._listSection.empty() )
             return true;
-        const bool bSkinned       = result._bSkinned != SW_FALSE;
-        auto       getAssetPathOf = [&]( string_view extension )
-        { return assetPaths.toAssetID( ModelImportUtil::makeSidePath( sideFolder, stem, extension ) ); };
-        auto getMaterialOf = [&]( const ModelImportSection& section )
-        { return assetPaths.toAssetID( ModelImportMaterial::makeSlotPath( sideFolder, section._fileStem ) ); }; // 구간 머티리얼은 앞에서 썼다(`writeMaterialSections`)
-        const string meshID       = assetPaths.toAssetID( meshPath );
-        const string skeletonPath = assetPaths.toAssetID( ModelImporter::makeImportedSkeletonPath( sideFolder, stem ) );
+        const bool bSkinned    = result._bSkinned != SW_FALSE;
+        const auto toReference = [&assetPaths]( const AbsolutePath& outputPath )
+        { return AssetIndex::makeIndexedReferenceText( ModelImporter::recordOutputIdentity( assetPaths, outputPath ) ); };
+        const auto getSideReferenceOf = [&]( string_view extension )
+        { return toReference( ModelImportUtil::makeSidePath( sideFolder, stem, extension ) ); };
+        const auto getMaterialOf = [&]( const ModelImportSection& section )
+        { return toReference( ModelImportMaterial::makeSlotPath( sideFolder, section._fileStem ) ); }; // 구간 머티리얼은 앞에서 썼다(`writeMaterialSections`)
 
         // 문서 트리로 만들어 엔진 XML 서식으로 저장한다(이스케이프는 문서가 한다) — 저장소의 엔진 형식 파일은 바이트 그대로 왕복해야 한다(XMLAssetMerge).
         // 컴포넌트는 살아 있는 객체로 짓지 않는다: 세터(`setMeshID` · `setRigPath` · `setFacialRigPath`)가 방금 쓴 곁 에셋을 바로 읽어, 임포트가 끝나기 전에 읽기 오류를 남긴다.
@@ -248,11 +249,11 @@ namespace sw::editor
         const string              mainRef   = ComponentStableKey::formatKey( 1 ); // 주 컴포넌트는 목록의 첫 원소다(`appendComponent` 의 지역 id)
         const ModelImportSection& first     = result._listSection.front();
         const XMLNode             mainMesh  = Internal::appendComponent( listComponent, pMainType );
-        mainMesh.setAttribute( "_meshID", string_view{ meshID } );
+        mainMesh.setAttribute( "_meshID", string_view{ toReference( meshPath ) } );
         mainMesh.setAttribute( "_materialPath", string_view{ getMaterialOf( first ) } );
         mainMesh.setAttribute( "_sectionName", string_view{ first._sectionName } );
         if ( bSkinned )
-            mainMesh.setAttribute( "_skeletonPath", string_view{ skeletonPath } );
+            mainMesh.setAttribute( "_skeletonPath", string_view{ toReference( ModelImporter::makeImportedSkeletonPath( sideFolder, stem ) ) } );
         for ( size_t index = 1; index < result._listSection.size(); ++index )
         {
             const ModelImportSection& section     = result._listSection[index];
@@ -262,9 +263,9 @@ namespace sw::editor
             meshSection.setAttribute( "_sectionName", string_view{ section._sectionName } );
         }
         if ( writesFacialRig( result ) )
-            Internal::appendComponent( listComponent, "FacialAnimationComponent" ).setAttribute( "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
+            Internal::appendComponent( listComponent, "FacialAnimationComponent" ).setAttribute( "_facialRigPath", string_view{ getSideReferenceOf( FacialRig::kExtension ) } );
         if ( writesSpringRig( result ) )
-            Internal::appendComponent( listComponent, "PoseModifierComponent" ).setAttribute( "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
+            Internal::appendComponent( listComponent, "PoseModifierComponent" ).setAttribute( "_rigPath", string_view{ getSideReferenceOf( RigAsset::kExtension ) } );
 
         const AbsolutePath prefabPath = ModelImportUtil::makeSidePath( sideFolder, stem, ".prefab.xml" );
         const bool         bWritten   = FileUtil::writeFile( prefabPath, prefabDocument.saveToString() ).has_value();

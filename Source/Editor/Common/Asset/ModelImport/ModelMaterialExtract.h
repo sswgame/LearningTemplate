@@ -29,7 +29,7 @@ namespace sw::editor
     {
         /**
          * @brief 모델 원본 @p sourcePath 의 슬롯을 이름 순으로 모읍니다. 마지막 임포트가 쓴 슬롯 머티리얼과, 서술의 리맵에 오른 슬롯(모델에서 사라졌어도)입니다.
-         * @details VRM 툰 머티리얼처럼 슬롯 파일에 값을 바로 적은 머티리얼은 리맵이 닿지 않아 넣지 않는다.
+         * @details 사람이 둔 머티리얼(곁 `.meta`)은 넣지 않는다.
          * @return 모델 원본 자리가 아니거나 서술 · 슬롯 폴더를 읽지 못하면 오류입니다.
          */
         [[nodiscard]] static expected<vector<ModelMaterialSlot>> collectSlots( const AbsolutePath& sourcePath );

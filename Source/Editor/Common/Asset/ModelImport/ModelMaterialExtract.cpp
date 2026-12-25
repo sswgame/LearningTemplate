@@ -92,7 +92,7 @@ namespace sw::editor
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, meta ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
-        const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ModelImportUtil::kMaterialFolder );
+        const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ".material" );
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
@@ -126,7 +126,7 @@ namespace sw::editor
         stem.appendFormat( "%#_%#", PathText::removeExtension( site->_relativePath ), slot );
         StringBuilder<constant::buffer::kMax256> fileName;
         fileName.appendFormat( "%#.material", ModelImportUtil::makeFileStem( stem.view() ) );
-        return AssetPaths::joinContentPath( site->_contentRoot, site->_domainFolder ).join( ModelImportUtil::kMaterialFolder ).join( fileName.view() );
+        return ModelImporter::makeImportedFormatFolder( site->makeOutputDomainFolder().join( ModelImporter::kImportFolder ), ".material" ).join( fileName.view() );
     }
 
     expected<uint32> ModelMaterialExtract::extract( const AbsolutePath& sourcePath )

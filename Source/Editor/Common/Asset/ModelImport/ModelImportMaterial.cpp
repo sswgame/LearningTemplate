@@ -222,21 +222,9 @@ namespace sw::editor
             {
                 const string       sourceID = AssetPaths::toContentAssetID( contentRoot, rawPath.str() );
                 const AbsolutePath metaPath = AssetMeta::makePath( rawPath );
-                // 확장자만 다른 원본도 같은 DDS 가 된다.
-                bool bTaken = false;
-                AssetIdentityRules::getProjectRules().forEachSourceExtension( TextureImporter::kImportFolder, [&]( string_view extension )
-                {
-                    const AbsolutePath sibling = rawPath.removeExtension().appendSuffix( extension );
-                    bTaken                     = bTaken || ( ( sibling == rawPath ) == false && FileUtil::isRegularFile( sibling ) );
-                } );
-                const bool    bExists = FileUtil::isRegularFile( rawPath );
-                vector<uint8> existing;
-                if ( bExists )
-                    bTaken = bTaken || FileUtil::readFile( rawPath, existing ).has_value() == false || ( existing == bytes ) == false;
-                const bool bHasMeta = FileUtil::isRegularFile( metaPath );
-                if ( bExists == false && bHasMeta )
-                    bTaken = bTaken || AssetImportPipeline::isExtractedSource( rawPath ) == false; // 파일을 저장소 밖에 둔 손 텍스처
-                if ( bTaken )
+                const bool         bExists  = FileUtil::isRegularFile( rawPath );
+                const bool         bHasMeta = FileUtil::isRegularFile( metaPath );
+                if ( AssetImportPipeline::isExtractedSourceTaken( contentRoot, rawPath, string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } ) )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImageNameTaken", "The embedded image would overwrite '%#', which holds another image - rename one of the images in the source", sourceID.c_str() );
                     return ImageWrite::Failed;
@@ -971,7 +959,7 @@ namespace sw::editor
 
     AbsolutePath ModelImportMaterial::makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem )
     {
-        return ModelImportUtil::makeSidePath( ModelImporter::makeImportedFormatFolder( sideFolder, ModelImportUtil::kMaterialFolder ), fileStem, ".material" );
+        return ModelImportUtil::makeSidePath( ModelImporter::makeImportedFormatFolder( sideFolder, ".material" ), fileStem, ".material" );
     }
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )

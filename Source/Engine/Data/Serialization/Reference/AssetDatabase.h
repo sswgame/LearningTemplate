@@ -80,9 +80,11 @@ namespace sw
 
         /**
          * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 @p formatFolder 쪽 자리(`common/materials/a/b`)입니다. `_folder` 아래가 아니면 빈 글입니다.
-         * @details 형식 폴더 안에 다른 형식 폴더를 두지 않는 규칙(FolderLayout 5)의 계산은 이 형식의 세 함수뿐이다(파이썬 `asset_guid.ImportedFolder`).
+         * @details 형식 폴더 안에 다른 형식 폴더를 두지 않는 규칙(FolderLayout 5)의 계산은 이 형식의 함수들뿐이다(파이썬 `asset_guid.ImportedFolder`).
          */
         [[nodiscard]] string makeFormatFolderID( string_view sideFolderID, string_view formatFolder ) const;
+        /** @brief 이름(또는 접미사) @p outputName 의 산출물을 두는 형식 폴더입니다. 원본 줄기 곁에 두는 종류면 빈 글입니다. */
+        [[nodiscard]] string_view findFormatFolder( string_view outputName ) const;
         /** @brief 줄기 꼴 산출물 id(`common/models/a/materials/x.material`)를 놓는 자리(`common/materials/a/x.material`)로 바꿉니다. 형식 폴더로 나누지 않는 산출물은 그대로다. */
         [[nodiscard]] string placeOutput( string_view sideID ) const;
         /**
@@ -110,8 +112,6 @@ namespace sw
         [[nodiscard]] const string* findSourceExtension( ContentRootKind sourceRoot, string_view body ) const;
 
     private:
-        /** @brief 이름 @p outputName 의 산출물을 두는 형식 폴더입니다. 원본 줄기 곁에 두는 종류면 빈 글입니다. */
-        [[nodiscard]] string_view findFormatFolder( string_view outputName ) const;
         /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */
         [[nodiscard]] static bool isUnderFolder( string_view path, string_view folder );
     };

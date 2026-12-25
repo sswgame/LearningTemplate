@@ -367,6 +367,12 @@ namespace sw::editor
          *          임포트가 덮거나 지우지 않는다.
          */
         [[nodiscard]] static bool isExtractedSource( const AbsolutePath& sourcePath );
+        /**
+         * @brief 원본 트리의 @p sourcePath 에 꺼낸 이미지 @p bytes 를 두면 다른 이미지를 덮거나 그 산출물 자리를 다투면 true 입니다. 원본 트리 밖이면 false 입니다.
+         * @details 바이트가 다른 파일, 파일을 저장소 밖에 둔 손 원본(제 GUID 의 `.meta` 만 있다), 확장자만 다른 원본(`bark.tga` 도 `bark.dds` 가 된다)이 그렇다.
+         *          이미지를 꺼내는 두 길(임포터 · DDC 되살리기)이 쓰기 전에 이 함수로 묻는다.
+         */
+        [[nodiscard]] static bool isExtractedSourceTaken( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view bytes );
 
         /**
          * @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다.

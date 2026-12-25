@@ -26,6 +26,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestModelImportOutputs )
 
@@ -134,7 +135,7 @@ SW_TEST_CASE( ModelImportOutputsTest, FormatFoldersMirrorTheModelPath )
 {
     const AbsolutePath root       = test::makeScratchPath( "ModelImportOutputsFolders" ).join( constant::path::kContentFolder );
     const AbsolutePath sideFolder = AssetPaths::joinContentPath( root, "common/models/kaykit/knight" );
-    SW_EXPECT_TRUE( ModelImporter::makeImportedFormatFolder( sideFolder, "animation" ) == AssetPaths::joinContentPath( root, "common/animation/kaykit/knight" ) );
+    SW_EXPECT_TRUE( ModelImporter::makeImportedFormatFolder( sideFolder, ".animclip" ) == AssetPaths::joinContentPath( root, "common/animation/kaykit/knight" ) );
     SW_EXPECT_TRUE( ModelImportMaterial::makeSlotPath( sideFolder, "steel" ) == AssetPaths::joinContentPath( root, "common/materials/kaykit/knight/steel.material" ) );
     SW_EXPECT_TRUE( ModelImporter::makeImportedSkeletonPath( sideFolder, "knight" ) == AssetPaths::joinContentPath( root, "common/rigs/kaykit/knight/knight.skeleton.xml" ) );
 }
@@ -291,6 +292,66 @@ SW_TEST_CASE( ModelImportOutputsTest, ReimportClearsRenamedOutputs )
 
     SW_REQUIRE_TRUE( FileUtil::removeFile( model.makeImagePath( "oak.png" ) ).has_value() );
     SW_EXPECT_FALSE( ModelImporter::hasAllOutputs( model._meshPath ) );
+}
+
+/**
+ * @brief [ModelImportOutputsTest] 첫 임포트의 프리팹이 산출물을 GUID 로 가리키고, 원본의 GUID 가 다르면 원본 해시가 다르다
+ * @details 음성 대조: 색인에 산출물이 없던 첫 임포트는 경로를, 다시 임포트하면 GUID 를 적어 같은 원본의 결과가 갈렸다.
+ */
+SW_TEST_CASE( ModelImportOutputsTest, FirstImportRefersToOutputsByIdentity )
+{
+    using Util = ModelImportOutputsTestUtil;
+    const test::ScopedAssetIndex scopedIndex( AssetIndex{} );
+    const Util::ScratchModel     model{ "firstreference" };
+    SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create() ) );
+    SW_REQUIRE_TRUE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), model._sourcePath, ModelImportRule{}, model._meshPath ) );
+
+    AssetMeta sourceMeta;
+    SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( model._sourcePath, sourceMeta ) );
+    string prefab;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( model._sideFolder.join( "crate.prefab.xml" ), prefab ).has_value() );
+    for ( const utf8* pOutput : { ".mesh", "/materials/wood.material", "/materials/stone.material" } )
+    {
+        const optional<AssetGUID> guid = sourceMeta.findOutputGUID( pOutput );
+        SW_REQUIRE_TRUE( guid.has_value() );
+        SW_EXPECT_TRUE( StringUtil::contains( prefab, AssetIndex::makeReferenceText( *guid ) ) );
+    }
+    SW_EXPECT_FALSE( StringUtil::contains( prefab, "scratch/" ) );
+
+    const expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
+    SW_REQUIRE_TRUE( hashInput.has_value() );
+    AssetImportInputList recorded;
+    const uint64         before = ModelImporter::computeSourceHash( model._sourcePath, ModelImportRule{}, *hashInput, recorded );
+    SW_REQUIRE_TRUE( before != 0 && AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create() ) );
+    SW_EXPECT_TRUE( before != ModelImporter::computeSourceHash( model._sourcePath, ModelImportRule{}, *hashInput, recorded ) );
+}
+
+/**
+ * @brief [ModelImportOutputsTest] 모델 원본을 옮기면 꺼낸 이미지와 그 서술만 새 이미지 폴더로 따라가고 손 텍스처는 남는다
+ */
+SW_TEST_CASE( ModelImportOutputsTest, MovedModelTakesOnlyItsExtractedImages )
+{
+    using Util = ModelImportOutputsTestUtil;
+    const Util::ScratchModel model{ "movemodel" };
+    string                   assetPath;
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureKind::Color, ModelImportMaterial::makeRawTextureFolder( model._sourcePath ), assetPath ) );
+    const AbsolutePath handPath = model.makeImagePath( "hand.png" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( handPath, "hand" ).has_value() && AssetMeta::saveSidecar( handPath, AssetGUID::create() ) );
+
+    const AbsolutePath                       barkPath    = model.makeImagePath( "bark.png" );
+    const AbsolutePath                       newBarkPath = barkPath.getParent().getParent().join( "box/bark.png" );
+    vector<pair<AbsolutePath, AbsolutePath>> listMove;
+    SW_REQUIRE_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "box.gltf" ), listMove ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listMove.size() );
+    SW_EXPECT_TRUE( listMove[0].first == barkPath && listMove[0].second == newBarkPath );
+    SW_EXPECT_TRUE( listMove[1].first == AssetMeta::makePath( barkPath ) && listMove[1].second == AssetMeta::makePath( newBarkPath ) );
+
+    // 모델 곁의 버퍼 · 부가 데이터를 옮기거나 확장자만 바꾸면 이미지 폴더는 그대로다
+    listMove.clear();
+    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath.getParent().join( "crate.bin" ), model._sourcePath.getParent().join( "box.bin" ), listMove ) );
+    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "crate.glb" ), listMove ) );
+    SW_EXPECT_TRUE( listMove.empty() );
 }
 
 /**

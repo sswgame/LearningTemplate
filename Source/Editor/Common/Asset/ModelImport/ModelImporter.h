@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileWritePolicy.h"
@@ -246,12 +247,18 @@ namespace sw::editor
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );
         /**
-         * @brief 옆 폴더 @p sideFolder(`<x>/models/<y>`)의 형식 폴더 @p formatFolder 쪽 자리(`<x>/animation/<y>` · `<x>/materials/<y>` · `<x>/rigs/<y>`, `AssetImportedFolder::makeFormatFolderID`)입니다.
-         *        콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안의 그 이름 폴더다.
+         * @brief 옆 폴더가 @p sideFolder(`<x>/models/<y>`)인 모델의 접미사 @p outputSuffix 산출물을 두는 폴더(`<x>/animation/<y>` · `<x>/materials/<y>` · `<x>/rigs/<y>`)입니다.
+         * @details 종류마다의 폴더는 정체성 규칙(`AssetImportedFolder::_listFormatFolder`)이 정한다. 규칙에 없는 접미사면 옆 폴더, 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안의 그 이름 폴더다.
          */
-        static AbsolutePath makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view formatFolder );
+        static AbsolutePath makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view outputSuffix );
         /** @brief 옆 폴더가 @p sideFolder 인 모델의 스켈레톤 자리(`<x>/rigs/<y>/<@p stem>.skeleton.xml`)입니다. */
         static AbsolutePath makeImportedSkeletonPath( const AbsolutePath& sideFolder, string_view stem );
+        /**
+         * @brief 이 임포트의 산출물 @p outputPath 의 에셋 id 이고, 원본 `.meta` 가 정하는 그 GUID 를 색인에 올립니다(`AssetIndex::record`).
+         * @details 산출물끼리의 참조(프리팹 · 애니메이션 셋 · 부착 메시)는 색인에 GUID 가 있을 때만 GUID 로 적힌다. 파일 감시가 올려 주기를 기다리면 새 모델의 첫 임포트만 경로로 적혔다.
+         *          곁에 `.meta` 가 없는 원본은 정체성이 없어 경로로 남는다(`.meta` 가 생기면 원본 해시가 달라져 다시 임포트한다).
+         */
+        [[nodiscard]] static string recordOutputIdentity( const AssetPaths& assetPaths, const AbsolutePath& outputPath );
         /**
          * @brief 옆 폴더와 형식 폴더(클립 · 머티리얼 · 리그)의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
          * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
@@ -269,6 +276,12 @@ namespace sw::editor
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput );
         /** @brief 머티리얼이 읽는 이 모델의 꺼낸 이미지 원본과 그 서술이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`). */
         [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
+        /**
+         * @brief 모델 원본을 @p oldSourcePath 에서 @p newSourcePath 로 옮길 때 함께 옮길 꺼낸 이미지와 그 `.meta` 의 (옛 자리, 새 자리)를 @p outListMove 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다.
+         * @details 두면 다음 임포트가 새 경로에 새 GUID 로 다시 꺼내 손 데이터의 DDS 참조가 끊긴다. 옮긴 `.meta` 의 GUID 는 부른 쪽이 새 에셋 id 에서 다시 짓는다(`AssetImportPipeline::isExtractedSource` 의 표지).
+         * @return 이미지 폴더를 훑지 못하면 false 입니다. 모델 원본이 아니거나 이미지 폴더가 그대로면 더할 것이 없다(true).
+         */
+        [[nodiscard]] static bool collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outListMove );
         /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
     };
