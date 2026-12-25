@@ -95,17 +95,6 @@ namespace sw
                 const dtStatus status = pathQueue.getRequestStatus( agent.targetPathqRef );
                 return dtStatusSucceed( status ) == false && dtStatusFailed( status ) == false;
             }
-
-            /** @brief 선 표시(`SW_TRUE`)의 수입니다. */
-            static uint32 countFlags( const vector<uint8>& listFlag )
-            {
-                uint32 count = 0;
-                for ( const uint8 bFlag : listFlag )
-                {
-                    count += bFlag;
-                }
-                return count;
-            }
         };
     } // namespace
 
@@ -149,7 +138,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
     };
 
-    /** @brief `dtCrowd::update` 의 에이전트별 단계를 청크로 나눠 작업 풀에 냅니다. 경로 줄의 예산 탐색은 회피 단계와 함께 냅니다. 갱신 하나 동안만 삽니다. */
+    /** @brief `dtCrowd::update` 의 에이전트별 단계를 청크로 나눠 작업 풀에 냅니다. 경로 줄의 예산 탐색은 회피 단계와 함께 냅니다(반복 수가 0 이면 줄을 건드리지 않습니다). 갱신 하나 동안만 삽니다. */
     class DetourNavCrowd::StepRunner final : public dtCrowdStepRunner
     {
     public:
@@ -223,8 +212,9 @@ namespace sw
         int32 runChunksWithPathQueue( uint32 minAgentsPerChunk )
         {
             _chunkCount          = MathUtil::min( static_cast<uint32>( _listScratch.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
-            _pathQueueBlockCount = _chunkCount >= 2 ? 1u : 0u;
-            if ( _pathQueueBlockCount == 0 )
+            const bool bAdvance  = _pathSearchIterations > 0; // `dtPathQueue::update( 0 )` 도 끝난 칸의 수명을 줄이므로 부르지 않는다
+            _pathQueueBlockCount = bAdvance && _chunkCount >= 2 ? 1u : 0u;
+            if ( bAdvance && _pathQueueBlockCount == 0 )
                 advancePathQueue();
             return runBlocks();
         }
@@ -400,14 +390,13 @@ namespace sw
         , _listFailed{}
         , _listTarget{}
         , _listLink{}
-        , _listSearchCarried{}
         , _listPushedPosition{}
         , _listPushed{}
         , _pushedCount{ 0 }
-        , _prepareChunkCount{ 0 }
         , _maxAgentCount{ 0 }
         , _activeAgentCount{ 0 }
         , _pathSearchIterationsPerUpdate{ 0 }
+        , _searchedRevision{ 0 }
         , _bRestartPathSearches{ SW_FALSE }
     {
     }
@@ -425,7 +414,7 @@ namespace sw
         if ( pNavMesh == nullptr || maxAgentCount == 0 )
             return false;
         const uint32 capacity       = MathUtil::min( maxAgentCount, Internal::kInitialAgentCapacity );
-        _pNavMesh                   = pNavMesh;
+        _pNavMesh                   = &navMesh;
         _pCrowd                     = dtAllocCrowd();
         _pQuery                     = dtAllocNavMeshQuery();
         const bool bCrowdInitFailed = _pCrowd == nullptr || _pQuery == nullptr || _pCrowd->init( static_cast<int32>( capacity ), maxAgentRadius, pNavMesh ) == false ||
@@ -446,11 +435,11 @@ namespace sw
         }
         _maxAgentCount                 = maxAgentCount;
         _pathSearchIterationsPerUpdate = static_cast<int32>( navMesh.getAgentType()._pathSearchIterationsPerUpdate ); // PROPERTY 상한(2^20)이 int32 안이다
+        _searchedRevision              = navMesh.getRevision();
         _bRestartPathSearches          = SW_FALSE;
         _listFailed.assign( capacity, SW_FALSE );
         _listTarget.assign( capacity, float3{} );
         _listLink.assign( capacity, LinkTraversal{} );
-        _listSearchCarried.assign( capacity, SW_FALSE );
         _listPushedPosition.assign( capacity, float3{} );
         _listPushed.assign( capacity, SW_FALSE );
         return true;
@@ -472,13 +461,13 @@ namespace sw
         _listFailed.clear();
         _listTarget.clear();
         _listLink.clear();
-        _listSearchCarried.clear();
         _listPushedPosition.clear();
         _listPushed.clear();
         _pushedCount                   = 0;
         _maxAgentCount                 = 0;
         _activeAgentCount              = 0;
         _pathSearchIterationsPerUpdate = 0;
+        _searchedRevision              = 0;
         _bRestartPathSearches          = SW_FALSE;
     }
 
@@ -491,7 +480,7 @@ namespace sw
             _listStepScratch.push_back( StepScratch{ dtAllocNavMeshQuery(), dtAllocObstacleAvoidanceQuery() } );
             const StepScratch& scratch = _listStepScratch.back();
             const bool         bOpened = scratch._pNavQuery != nullptr && scratch._pObstacleQuery != nullptr &&
-                                         dtStatusSucceed( scratch._pNavQuery->init( _pNavMesh, DT_CROWD_MAX_COMMON_NODES ) ) &&
+                                         dtStatusSucceed( scratch._pNavQuery->init( _pNavMesh->getDetourNavMesh(), DT_CROWD_MAX_COMMON_NODES ) ) &&
                                          scratch._pObstacleQuery->init( DT_CROWDAGENT_MAX_NEIGHBOURS, DT_CROWD_MAX_AVOIDANCE_SEGMENTS );
             if ( bOpened )
                 continue;
@@ -519,7 +508,6 @@ namespace sw
         _listFailed.resize( grownCapacity, SW_FALSE );
         _listTarget.resize( grownCapacity, float3{} );
         _listLink.resize( grownCapacity, LinkTraversal{} );
-        _listSearchCarried.resize( grownCapacity, SW_FALSE );
         _listPushedPosition.resize( grownCapacity, float3{} );
         _listPushed.resize( grownCapacity, SW_FALSE );
         return true;
@@ -685,9 +673,10 @@ namespace sw
         const bool bNothingToDo = bTimeStopped && _pushedCount == 0;
         if ( _pCrowd == nullptr || bNothingToDo )
             return;
-        // 준비 단계 — 바깥이 옮긴 자리는 시간이 서 있는 갱신에서도 받는다(받지 않으면 그 자리가 다음 키에 실리지 않는다). 받을 자리가 있으면 질의가 있어 잘게 나눈다.
-        const uint32      minSlotsPerChunk = _pushedCount > 0 ? Internal::kMinAgentsPerChunk : Internal::kMinAgentsPerLightChunk;
-        const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _listStepScratch.size() ), MathUtil::divideAndRoundUp( static_cast<uint32>( _listLink.size() ), minSlotsPerChunk ) );
+        // 준비 단계 — 바깥이 옮긴 자리는 시간이 서 있는 갱신에서도 받는다(받지 않으면 그 자리가 다음 키에 실리지 않는다). 질의는 알린 에이전트만 하므로 청크 수는 칸 수가 아니라 알린 수로 정한다.
+        const uint32      lightChunkCount  = MathUtil::divideAndRoundUp( static_cast<uint32>( _listLink.size() ), Internal::kMinAgentsPerLightChunk );
+        const uint32      pushedChunkCount = MathUtil::divideAndRoundUp( _pushedCount, Internal::kMinAgentsPerChunk );
+        const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _listStepScratch.size() ), MathUtil::max( lightChunkCount, pushedChunkCount ) );
         const PrepareStep prepare{ *_pCrowd, _listStepScratch, span<LinkTraversal>( _listLink ), span<uint8>( _listPushed ), span<const float3>( _listPushedPosition ), chunkCount };
         engine::parallelFor( chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareStep::runChunkRange, &prepare ) );
         _pushedCount = 0;
@@ -695,26 +684,41 @@ namespace sw
             return;
         // Detour 는 줄을 읽기 전용(`getPathQueue`)으로만 내준다. 줄은 군중이 쥔 상수가 아닌 칸이라 const 를 벗겨 돌려도 된다.
         dtPathQueue& pathQueue = *const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
+        // 지난 갱신이 끝낸 탐색은 이번 갱신이 받는다. 그 사이 타일이 바뀌었으면 결과의 폴리곤 참조가 낡아 닿을 길도 `Failed` 로 끝난다 — 기다리는 탐색을 지금 내비메시에서 다시 찾는다.
+        const uint32 revision            = _pNavMesh->getRevision();
+        const bool   bSearchesStale      = revision != _searchedRevision && hasQueuedSearch();
+        int32        avoidanceIterations = _pathSearchIterationsPerUpdate; // 회피 단계와 함께 도는 예산
+        _searchedRevision                = revision;
         if ( _bRestartPathSearches == SW_TRUE )
         {
+            // 끝까지 돌려 다시 세운 차례가 결과에 닿지 않게 한다 — 되돌린 쪽은 에이전트를 다른 번호로 넣을 수 있다.
             _bRestartPathSearches = SW_FALSE;
-            restartQueuedSearches( pathQueue );
-            if ( _pCrowd == nullptr )
-                return; // 줄을 다시 열지 못해 군중을 내렸다
+            restartQueuedSearches( pathQueue, Internal::kPathQueueUnlimitedIterations );
         }
-        StepRunner runner{ _listStepScratch, pathQueue, _pathSearchIterationsPerUpdate };
-        _pCrowd->update( deltaTime, nullptr, &runner );
-        // 본문은 군중(진행이 끝나 읽기만 한다)과 줄(읽기)을 읽고, 자기 칸의 링크 기록과 "탐색이 남았다" 표시에만 쓴다.
-        engine::parallelFor( static_cast<uint32>( _listLink.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> listLink, span<uint8> listCarried )
+        else if ( bSearchesStale )
         {
+            // 이 갱신의 예산을 수확 앞에서 쓴다. 회피 단계까지 미루면 타일이 갱신마다 바뀌는 동안(장애물 캐시 · 스트리밍) 결과를 받기 전에 계속 버린다.
+            // 예산이 노드 풀보다 작아도 풀만큼은 돌려 탐색 하나가 한 갱신에 끝나게 한다. 끊긴 진행은 다음 판에서 버려지기 때문이다.
+            restartQueuedSearches( pathQueue, MathUtil::max( _pathSearchIterationsPerUpdate, Internal::kPathQueueNodeCount ) );
+            avoidanceIterations = 0;
+        }
+        if ( _pCrowd == nullptr )
+            return; // 줄을 다시 열지 못해 군중을 내렸다
+        StepRunner runner{ _listStepScratch, pathQueue, avoidanceIterations };
+        _pCrowd->update( deltaTime, nullptr, &runner );
+        // 본문은 군중(진행이 끝나 읽기만 한다)과 줄(읽기)을 읽고, 자기 칸의 링크 기록에만 쓴다. 남은 탐색 수는 구간 합을 한 번 더한다.
+        atomic<uint32> carriedCount{ 0 };
+        engine::parallelFor( static_cast<uint32>( _listLink.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue, &carriedCount]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> listLink )
+        {
+            uint32 rangeCarriedCount = 0;
             for ( uint32 agentIndex = slotStart; agentIndex < slotEnd; ++agentIndex )
             {
                 LinkTraversal&      traversal = listLink[agentIndex - slotStart];
-                uint8&              bCarried  = listCarried[agentIndex - slotStart];
                 const dtCrowdAgent* pAgent    = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
-                bCarried                      = pAgent->active && DetourNavCrowdInternal::isPathSearchPending( *pAgent, pathQueue ) ? SW_TRUE : SW_FALSE;
                 if ( pAgent->active == false )
                     continue;
+                if ( DetourNavCrowdInternal::isPathSearchPending( *pAgent, pathQueue ) )
+                    ++rangeCarriedCount;
                 if ( pAgent->state != DT_CROWDAGENT_STATE_OFFMESH )
                 {
                     traversal._linkPoly = NavPolyRef::Invalid;
@@ -725,15 +729,28 @@ namespace sw
                     beginLinkTraversal( traversal );
                 traversal._velocity = ( float3( pAgent->npos ) - traversal._previousPosition ) * ( 1.0f / deltaTime );
             }
-        }, span<LinkTraversal>( _listLink ), span<uint8>( _listSearchCarried ) );
+            carriedCount.fetch_add( rangeCarriedCount, std::memory_order_relaxed );
+        }, span<LinkTraversal>( _listLink ) );
         // 0 이 아닌 갱신이 이어지면 예산이 모자란다(시나리오 `nav_path_budget` 가 본다). 이 갱신의 예산까지 돈 뒤에 남은 탐색이다.
-        SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", DetourNavCrowdInternal::countFlags( _listSearchCarried ) );
+        SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", carriedCount.load( std::memory_order_relaxed ) );
     }
 
-    void DetourNavCrowd::restartQueuedSearches( dtPathQueue& pathQueue )
+    bool DetourNavCrowd::hasQueuedSearch() const
+    {
+        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _listLink.size() ); ++agentIndex )
+        {
+            const dtCrowdAgent* pAgent = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
+            if ( pAgent->active && pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
+                return true;
+        }
+        return false;
+    }
+
+    void DetourNavCrowd::restartQueuedSearches( dtPathQueue& pathQueue, int32 iterations )
     {
         using Internal = DetourNavCrowdInternal;
-        if ( pathQueue.init( static_cast<int32>( Internal::kPathCapacity ), Internal::kPathQueueNodeCount, _pNavMesh ) == false )
+        SW_PROFILE_SCOPE( "Task.Navigation.pathQueue" );
+        if ( pathQueue.init( static_cast<int32>( Internal::kPathCapacity ), Internal::kPathQueueNodeCount, _pNavMesh->getDetourNavMesh() ) == false )
         {
             SW_LOG_ERROR_ID( "DetourNavCrowd.PathQueueReopenFailed", "The crowd path queue could not be reopened (out of memory) - the crowd stops and its agents no longer move" );
             shutdown();
@@ -750,7 +767,7 @@ namespace sw
             if ( pAgent->targetPathqRef == DT_PATHQ_INVALID )
                 pAgent->targetState = DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
         } );
-        pathQueue.update( Internal::kPathQueueUnlimitedIterations );
+        pathQueue.update( iterations );
     }
 
     void DetourNavCrowd::restartPathSearches() const
@@ -774,7 +791,7 @@ namespace sw
     void DetourNavCrowd::beginLinkTraversal( LinkTraversal& inoutTraversal ) const
     {
         const bool                 bPending = inoutTraversal._pendingPoly != NavPolyRef::Invalid;
-        const dtOffMeshConnection* pLink    = bPending ? _pNavMesh->getOffMeshConnectionByRef( RecastUtil::toDetourPolyRef( inoutTraversal._pendingPoly ) ) : nullptr;
+        const dtOffMeshConnection* pLink    = bPending ? _pNavMesh->getDetourNavMesh()->getOffMeshConnectionByRef( RecastUtil::toDetourPolyRef( inoutTraversal._pendingPoly ) ) : nullptr;
         if ( pLink == nullptr )
         {
             // 한 갱신 안에서 모퉁이를 찾고 바로 올랐다 — 링크는 모르지만 건너는 중이라는 것은 알린다.
@@ -939,7 +956,7 @@ namespace sw
         AgentState state;
         if ( state.readState( arch ) == false )
             return false;
-        const dtNavMesh& navMesh       = *_pNavMesh;
+        const dtNavMesh& navMesh       = *_pNavMesh->getDetourNavMesh();
         bool             bPolygonKnown = Internal::isKnownPoly( navMesh, state._targetRef ) && Internal::isKnownPoly( navMesh, state._boundaryPoly ) && Internal::isKnownPoly( navMesh, state._animPoly ) &&
                                          Internal::isKnownPoly( navMesh, static_cast<uint64>( state._link._pendingPoly ) ) && Internal::isKnownLinkPoly( navMesh, state._link._linkPoly );
         for ( const AgentState::Corner& corner : state._listCorner )

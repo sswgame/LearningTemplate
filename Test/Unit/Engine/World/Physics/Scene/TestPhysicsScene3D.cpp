@@ -378,20 +378,20 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
 
 /**
  * @brief [PhysicsCharacterTest] 결함: 캐릭터 하나를 지울 때마다 캐릭터끼리 막기의 칸 목록을 한 칸씩 당겨, 지우는 수 × 남은 수만큼 옮겼다(8000 명에서 한 프레임에 수백을 지우면 프레임이 끊긴다)
- *        — 지운 칸은 비워 두었다가 절반 넘게 비면 한 번에 당긴다. 당긴 뒤에도 먼저 만든 캐릭터 · 살아남은 캐릭터 · 새로 만든 캐릭터가 막고, 지운 캐릭터는 막지 않는다
- * @details 막는 캐릭터를 무리보다 먼저 만들어 당길 때 그 칸의 자리가 바뀌게 한다. 무리 64 명 가운데 48 명을 지우면 그 사이에 당기기가 돈다.
+ *        — 지운 칸은 비워 두었다가 절반 넘게 비면 한 번에 당긴다. 당긴 뒤에도 가운데에 만든 캐릭터 · 살아남은 캐릭터 · 새로 만든 캐릭터가 막고, 지운 캐릭터는 막지 않는다
+ * @details 막는 캐릭터를 무리 가운데에 만들어 당길 때 그 칸의 자리가 바뀌게 한다. 무리 64 명 가운데 48 명을 지우면 그 사이에 당기기가 돈다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
 {
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
-    PhysicsCharacterDesc3D             desc;
-    const PhysicsCharacterHandle       walker = pScene->createCharacter( desc );
-    vector<PhysicsCharacterHandle>     listCrowd;
-    constexpr uint32                   kCrowdCount   = 64;
-    constexpr uint32                   kDestroyCount = 48;
-    const auto                         addCrowd      = [&pScene, &desc, &listCrowd]( uint32 firstIndex, uint32 endIndex )
+    PhysicsCharacterDesc3D         desc;
+    const PhysicsCharacterHandle   walker = pScene->createCharacter( desc );
+    vector<PhysicsCharacterHandle> listCrowd;
+    constexpr uint32               kCrowdCount   = 64;
+    constexpr uint32               kDestroyCount = 48;
+    const auto                     addCrowd      = [&pScene, &desc, &listCrowd]( uint32 firstIndex, uint32 endIndex )
     {
         for ( uint32 index = firstIndex; index < endIndex; ++index )
         {
@@ -424,7 +424,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
     {
         pScene->destroyCharacter( listCrowd[index] );
     }
-    SW_EXPECT_TRUE( walk() < blockedX ); // 당긴 뒤에도 먼저 만든 캐릭터가 막는다
+    SW_EXPECT_TRUE( walk() < blockedX ); // 당긴 뒤에도 가운데에 만든 캐릭터가 막는다
 
     pScene->destroyCharacter( blocker );
     SW_EXPECT_TRUE( walk() > 3.5f ); // 지운 캐릭터는 막지 않는다
