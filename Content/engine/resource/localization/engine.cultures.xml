@@ -398,6 +398,7 @@
 			<item>Noto Sans JP</item>
 			<item>Yu Gothic UI</item>
 			<item>Meiryo</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>
@@ -584,6 +585,7 @@
 		<_listFont>
 			<item>Noto Sans SC</item>
 			<item>Microsoft YaHei</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>
@@ -592,6 +594,7 @@
 		<_listFont>
 			<item>Noto Sans TC</item>
 			<item>Microsoft JhengHei</item>
+			<item>Pretendard</item>
 			<item>Noto Sans</item>
 		</_listFont>
 	</CultureInfo>

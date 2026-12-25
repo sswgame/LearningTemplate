@@ -9,6 +9,7 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/TextItemizer.h"
+#include "Engine/Text/TextLayoutEngine.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
@@ -210,8 +211,8 @@ SW_TEST_CASE( FontSubsystemTest, WeightPicksNearestFaceAndMarksFauxBold )
     const sw::FontFallbackChain regularChain = fixture._fontService->getFallbackChain( hangulRegular );
     const sw::FontFallbackChain boldChain    = fixture._fontService->getFallbackChain( hangulBold );
     SW_EXPECT_EQUAL( regularChain._arrFace[0], boldChain._arrFace[0] ); // 한글 가족엔 Regular 하나
-    SW_EXPECT_EQUAL( SW_FALSE, regularChain._bFauxBold );
-    SW_EXPECT_EQUAL( SW_TRUE, boldChain._bFauxBold );
+    SW_EXPECT_EQUAL( SW_FALSE, regularChain._arrFauxBold[0] );
+    SW_EXPECT_EQUAL( SW_TRUE, boldChain._arrFauxBold[0] );
 
     sw::FontDesc latinRegular{};
     latinRegular._family                      = "Latin";
@@ -223,10 +224,81 @@ SW_TEST_CASE( FontSubsystemTest, WeightPicksNearestFaceAndMarksFauxBold )
     const sw::FontFallbackChain latinSemiChain    = fixture._fontService->getFallbackChain( latinSemi );
     const sw::FontFallbackChain latinItalicChain  = fixture._fontService->getFallbackChain( latinItalic );
     SW_EXPECT_NOT_EQUAL( latinRegularChain._arrFace[0], latinSemiChain._arrFace[0] ); // SemiBold(600) 은 Bold(700) 이 더 가깝다
-    SW_EXPECT_EQUAL( SW_FALSE, latinSemiChain._bFauxBold );
+    SW_EXPECT_EQUAL( SW_FALSE, latinSemiChain._arrFauxBold[0] );
     SW_EXPECT_EQUAL( latinRegularChain._arrFace[0], latinItalicChain._arrFace[0] );
-    SW_EXPECT_EQUAL( SW_TRUE, latinItalicChain._bFauxItalic );
+    SW_EXPECT_EQUAL( SW_TRUE, latinItalicChain._arrFauxItalic[0] );
     SW_EXPECT_EQUAL( 3u, fixture._pRasterizer->getLoadCount() ); // 라틴 일반 · 라틴 굵게 · 한글 — 같은 파일은 한 번만 연다
+}
+
+/** @brief [FontSubsystemTest] 가짜 굵게는 글리프가 고른 면마다 정한다 — 굵은 면이 없는 라틴은 켜지고, 굵은 면이 있는 대체 한글은 켜지지 않는다(결함: 진짜 굵은 면을 한 번 더 굵게 그렸다) */
+SW_TEST_CASE( FontSubsystemTest, FauxBoldFollowsTheFaceOfEachGlyph )
+{
+    sw::test::FakeFontSubsystemFixture fixture;
+    FontSubsystemTestUtil::configureLatinHangul( *fixture._pRasterizer );
+    sw::test::FakeFontFaceDesc hangulBold{};
+    hangulBold.addRange( 0xAC00u, 0xD7A3u );
+    fixture._pRasterizer->setFaceConfig( "test/fonts/hangul_bold.ttf", hangulBold );
+    sw::FontCatalogDef catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
+    sw::FontFaceDef    boldFace{};
+    boldFace._path   = "test/fonts/hangul_bold.ttf";
+    boldFace._weight = sw::FontWeight::Bold;
+    catalog._listFamily[1]._listFace.push_back( boldFace );
+    catalog._listGlobalFallbackFamily.push_back( "Hangul" );
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+
+    sw::TextLayoutEngine layout( *fixture._fontService );
+    sw::TextLayoutStyle  style{};
+    style._font._weight = sw::FontWeight::Bold;
+    sw::TextLayoutResult result{};
+    layout.layout( "A\xEA\xB0\x80", style, 0.0f, result ); // A · 가
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) );
+    SW_EXPECT_NOT_EQUAL( result._listGlyph[0]._face, result._listGlyph[1]._face );
+    SW_EXPECT_EQUAL( SW_TRUE, result._listGlyph[0]._bFauxBold );
+    SW_EXPECT_EQUAL( SW_FALSE, result._listGlyph[1]._bFauxBold );
+}
+
+/** @brief [FontSubsystemTest] 일본어 · 중국어 화면은 가나 · 문장부호와 한자를 한 면으로 그린다 — 문화권 목록이 기본 가족의 자리를 정한다. 적지 않은 문화권 · 따로 고른 가족은 맨 앞 그대로다 */
+SW_TEST_CASE( FontSubsystemTest, CultureListPlacesTheDefaultFamily )
+{
+    constexpr const utf8* kDefaultPath = "test/fonts/pretendard.ttf";
+    sw::LocalizationSubsystem localization;
+    SW_REQUIRE_TRUE( localization.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
+
+    sw::test::FakeFontSubsystemFixture fixture( &localization );
+    sw::test::FakeFontFaceDesc         defaultConfig{};
+    defaultConfig.addRange( 0x20u, 0x7Eu ).addRange( 0x3001u, 0x30FFu );
+    fixture._pRasterizer->setFaceConfig( kDefaultPath, defaultConfig );
+    sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Pretendard" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Pretendard", kDefaultPath );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Icons", "test/fonts/icons.ttf" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Noto Sans", "test/fonts/notosans.ttf" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Noto Sans JP", "test/fonts/notosansjp.ttf" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Noto Sans SC", "test/fonts/notosanssc.ttf" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Noto Sans TC", "test/fonts/notosanstc.ttf" );
+    SW_EXPECT_LOG( "Text.FontFamilyMissing" ); // 테스트 카탈로그에 없는 문화권 대체 가족이 한 번씩 경고한다
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+
+    // 영어 목록(Noto Sans …)은 기본 가족을 적지 않으므로 라틴은 기본 가족이 맡고 한자만 넘어간다.
+    uint32                      glyphIndex   = 0;
+    const sw::FontFallbackChain englishChain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFaceID        defaultFace  = fixture._fontService->findFaceForCodepoint( englishChain, 'A', glyphIndex );
+    SW_EXPECT_NOT_EQUAL( defaultFace, fixture._fontService->findFaceForCodepoint( englishChain, 0x65E5u, glyphIndex ) );
+    for ( const utf8* pLanguage : { "ja", "zh", "zh_tw" } )
+    {
+        SW_REQUIRE_TRUE( localization.setCurrentLanguage( pLanguage ) );
+        const sw::FontFallbackChain chain   = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+        const sw::FontFaceID        ideographicFace = fixture._fontService->findFaceForCodepoint( chain, 0x65E5u, glyphIndex ); // 日
+        SW_EXPECT_NOT_EQUAL( defaultFace, ideographicFace );
+        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3042u, glyphIndex ) ); // あ
+        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3002u, glyphIndex ) ); // 。
+    }
+
+    sw::FontDesc icons{};
+    icons._family                         = "Icons";
+    const sw::FontFallbackChain iconChain = fixture._fontService->getFallbackChain( icons );
+    SW_EXPECT_NOT_EQUAL( defaultFace, iconChain._arrFace[0] );
+    SW_EXPECT_EQUAL( iconChain._arrFace[0], fixture._fontService->findFaceForCodepoint( iconChain, 0xE000u, glyphIndex ) );
 }
 
 /** @brief [FontSubsystemTest] 문화권 대체 가족이 사슬에 들어가고, 문화권을 바꾸고 사슬을 비우면 새 문화권의 가족으로 다시 만든다 */

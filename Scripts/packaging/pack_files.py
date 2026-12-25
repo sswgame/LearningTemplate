@@ -1,5 +1,5 @@
 """
-배포 패키지가 담는 팩 파일 고르기. 패키지 만들기(`build-package`, 플랫폼 묶기 `android_apk_builder` · `web_package_builder` 포함)와 배포 확인(`shipping-check` · `web-package-check`)이 함께 쓴다.
+배포 패키지가 담는 팩 파일 · 라이선스 고지 고르기. 패키지 만들기(`build-package`, 플랫폼 묶기 `android_apk_builder` · `web_package_builder` 포함)와 배포 확인(`shipping-check` · `web-package-check`)이 함께 쓴다.
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = _LAYOUT.reference_domains
 #: 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 팩 쿠킹이 늘 팩 폴더에 쓴다(빌드 번호가 없으면 패치를 받지 않는 기록).
 #: 패키지에서 빠지면 나중에 얹는 패치가 설치된 빌드를 몰라 기동이 멈춘다(`PackManager::mountPatchChain`).
 BUILD_RECORD_FILE_NAME = "base.packbuild"
+#: 서드파티 라이선스 고지. 빌드가 `Bin` 에 만들고(cmake/Modules/Build/CookTargets.cmake) 모든 플랫폼의 패키지가 담는다.
+NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 
 
 #: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.
@@ -143,6 +145,14 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
 
 class PackageError(Exception):
     """단계 하나가 실패했다. 메시지가 `[package] FAILED` 줄의 이유다."""
+
+
+def require_notice_file(bin_dir: Path) -> Path:
+    """@p bin_dir 의 서드파티 고지 파일입니다. 없으면 PackageError — 라이선스 전문이 빠진 배포본은 글꼴 · 라이브러리의 배포 조건을 어긴다."""
+    notice = bin_dir / NOTICE_FILE_NAME
+    if notice.is_file() is False:
+        raise PackageError(f"{notice} not found - build the ThirdPartyNotices target first (a package must ship the license texts)")
+    return notice
 
 
 def list_sibling_packs(pack_dir: Path, pack_name: str) -> list[Path]:

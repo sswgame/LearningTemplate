@@ -169,10 +169,11 @@ namespace sw
             static constexpr uint8 kFauxBoldBit   = 1u << 0;
             static constexpr uint8 kFauxItalicBit = 1u << 1;
 
-            static uint8 makeFauxBits( const FontFallbackChain& chain )
+            /** @brief 글리프가 고른 면 @p face 의 가짜 굵게 · 기울임 비트입니다. 대체 면에 진짜 굵은 면이 있으면 켜지지 않는다. */
+            static uint8 makeFauxBits( const FontFallbackChain& chain, FontFaceID face )
             {
-                const uint8 bold   = chain._bFauxBold == SW_TRUE ? kFauxBoldBit : static_cast<uint8>( 0 );
-                const uint8 italic = chain._bFauxItalic == SW_TRUE ? kFauxItalicBit : static_cast<uint8>( 0 );
+                const uint8 bold   = chain.getFauxBold( face ) == SW_TRUE ? kFauxBoldBit : static_cast<uint8>( 0 );
+                const uint8 italic = chain.getFauxItalic( face ) == SW_TRUE ? kFauxItalicBit : static_cast<uint8>( 0 );
                 return static_cast<uint8>( bold | italic );
             }
 
@@ -409,8 +410,8 @@ namespace sw
                             glyph._glyphIndex  = ellipsis._glyphIndex;
                             glyph._cluster     = end < glyphCount ? _listShaped[end]._cluster : textByteCount;
                             glyph._face        = ellipsis._face;
-                            glyph._bFauxBold   = chain._bFauxBold;
-                            glyph._bFauxItalic = chain._bFauxItalic;
+                            glyph._bFauxBold   = chain.getFauxBold( ellipsis._face );
+                            glyph._bFauxItalic = chain.getFauxItalic( ellipsis._face );
                             outResult._listGlyph.push_back( glyph );
                             pen += ellipsis._width;
                             continue;
@@ -539,7 +540,6 @@ namespace sw
         const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
         const float32           fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
         const uint32            colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
-        const uint8             fauxBits     = Internal::makeFauxBits( segmentChain );
         const size_t            firstGlyph   = _listShapedScratch.size();
         TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _listRunScratch );
         const IFontRasterizer& rasterizer = _fontService.getRasterizer();
@@ -553,7 +553,7 @@ namespace sw
         {
             _listSizeScratch.push_back( fontSize );
             _listColorScratch.push_back( colorRGBA );
-            _listFauxScratch.push_back( fauxBits );
+            _listFauxScratch.push_back( Internal::makeFauxBits( segmentChain, _listShapedScratch[index]._face ) );
         }
     }
 

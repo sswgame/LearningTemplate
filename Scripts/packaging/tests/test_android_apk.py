@@ -18,8 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from packaging.android_apk_builder import (  # noqa: E402
     ApkError, JAVA_SOURCE_ROOT, MANIFEST_TEMPLATE_PATH, collect_java_sources, make_d8_command, make_javac_command, read_preset_android, render_manifest,
-    resolve_settings,
+    resolve_settings, stage_assets,
 )
+from packaging.pack_files import NOTICE_FILE_NAME  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PROJECT_ROOT = get_project_root()
@@ -90,6 +91,19 @@ class AndroidApkTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ApkError):
                 collect_java_sources(Path(folder))
+
+    def test_assets_hold_packs_and_the_license_notice(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pack = root / "Bin/Packs/engine/engine.pack"
+            notice = root / "Bin" / NOTICE_FILE_NAME
+            pack.parent.mkdir(parents=True)
+            pack.write_bytes(b"pack")
+            notice.write_bytes(b"notice")
+            assets_dir = root / "assets"
+            stage_assets(assets_dir, root / "Bin/Packs", [pack], notice)
+            self.assertEqual(b"pack", (assets_dir / "Packs/engine/engine.pack").read_bytes())
+            self.assertEqual(b"notice", (assets_dir / NOTICE_FILE_NAME).read_bytes())
 
     def test_java_and_dex_commands(self) -> None:
         android_jar = Path("sdk/platforms/android-36/android.jar")
