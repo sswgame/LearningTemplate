@@ -91,7 +91,7 @@
                         "required": [ "id" ],
                         "additionalProperties": false,
                         "properties": {
-                            "id": { "type": "string" },
+                            "id": { "type": "string", "minLength": 1 },
                             "label": { "type": "string" },
                             "arguments": { "type": "array", "items": { "type": "string" }, "description": "Names of flags already in the catalog." },
                             "table_macro": { "type": "string", "description": "A call of this macro in an argument file is replaced by one flag per row of a JSON table." },
@@ -133,7 +133,7 @@
                             "required": [ "glob" ],
                             "additionalProperties": false,
                             "properties": {
-                                "glob": { "type": "string", "description": "Workspace-relative glob of the candidate files." },
+                                "glob": { "type": "string", "minLength": 1, "description": "Workspace-relative glob of the candidate files." },
                                 "strip_prefix": { "type": "string", "description": "Removed from the start of the file path." },
                                 "prefix": { "type": "string", "description": "Put in front of what is left: the value is prefix + (path - strip_prefix)." }
                             }
@@ -150,7 +150,7 @@
                 "required": [ "name", "arguments" ],
                 "additionalProperties": false,
                 "properties": {
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "minLength": 1 },
                     "description": { "type": "string" },
                     "arguments": { "type": "array", "items": { "type": "string" }, "description": "Command-line texts as they are passed, e.g. \"-key=value\"." },
                     "environment": {

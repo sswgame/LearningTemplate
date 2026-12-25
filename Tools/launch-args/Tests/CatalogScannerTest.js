@@ -119,7 +119,29 @@ test('an empty profile scans nothing and reports no problem', async () => {
 
 test('a broken profile field is reported instead of silently ignored', () => {
     const profile = CatalogProfile.normalizeProfile({ global_variable: { type_map: { foo: 'number' } }, rules: [{ message: 'x' }] });
-    assert.equal(profile.listProblem.length, 2);
+    assert.deepEqual(profile.listProblem, ['global_variable.type_map.foo: must be one of bool, int, float, string, enum', 'rules[0]: "level" is required']);
+    assert.deepEqual(profile.listRule, [], 'the broken rule is dropped');
+});
+
+test('the profile is checked against ProfileSchema.json: a key the schema does not list is a problem', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        $schema: './ProfileSchema.json',
+        name: 7,
+        argument: { empty_string_types: ['OldName'], argument_index: { name: -1 }, exclusive_groups: [{ id: '' }] },
+        global_variable: { macros: ['PLAIN', { name: 'TAGGED', tag: 't' }, { tag: 'no name' }, 3] },
+        mistyped_section: {},
+    });
+    assert.deepEqual(profile.listProblem, [
+        'name: must be a string',
+        'argument.empty_string_types: unknown key',
+        'argument.argument_index.name: must be at least 0',
+        'argument.exclusive_groups[0].id: must not be empty',
+        'global_variable.macros[2]: does not match any allowed form',
+        'global_variable.macros[3]: does not match any allowed form',
+        'mistyped_section: unknown key',
+    ]);
+    assert.deepEqual(profile.globalVariable.listMacro.map((macro) => macro.name), ['PLAIN', 'TAGGED'], 'what is well formed is still read');
+    assert.deepEqual(CatalogProfile.normalizeProfile('not an object').listProblem, [], 'no profile is the empty profile');
 });
 
 test('shared presets are read from the profile; one without a name or arguments is reported', () => {
@@ -131,7 +153,12 @@ test('shared presets are read from the profile; one without a name or arguments 
         ],
     });
     assert.deepEqual(profile.listPreset, [{ name: 'editor', description: 'd', listArgument: ['-EnableEditor'], listEnvironment: [{ name: 'A', value: '1' }] }]);
-    assert.equal(profile.listProblem.length, 2);
+    assert.deepEqual(profile.listProblem, [
+        'presets[0].arguments[1]: must be a string',
+        'presets[0].environment[1]: "name" is required',
+        'presets[1]: "arguments" is required',
+        'presets[2]: "name" is required',
+    ]);
     assert.deepEqual(CatalogProfile.makeEmptyProfile().listPreset, []);
 });
 
