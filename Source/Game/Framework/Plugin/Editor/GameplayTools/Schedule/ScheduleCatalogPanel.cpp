@@ -42,14 +42,15 @@ namespace sw::editor
     class ScheduleCatalogPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize    = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns    = 28.0f;                                    ///< 주인 목록 폭(글자 칸 수)
-        static constexpr float32         kLabelColumns   = 14.0f;                                    ///< 시간축의 루틴 이름 열 폭(글자 칸 수)
-        static constexpr float32         kRoutineLines   = 1.5f;                                     ///< 루틴 행 높이(글자 줄)
-        static constexpr float32         kMapLines       = 14.0f;                                    ///< 장소 지도 높이(줄 수)
-        static constexpr float32         kMapPadRatio    = 0.25f;                                    ///< 지도 가장자리 여유(담는 범위의 긴 변 비)
-        static constexpr float32         kMapMinExtent   = 4.0f;                                     ///< 장소가 하나뿐이어도 보이는 범위의 최소 폭(m)
-        static constexpr float32         kPlaceTextWidth = 24.0f;                                    ///< 활동 · 장소 · 반경 칸의 폭(글자 칸 수)
+        static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32         kListColumns        = 28.0f;                                    ///< 주인 목록 폭(글자 칸 수)
+        static constexpr float32         kLabelColumns       = 14.0f;                                    ///< 시간축의 루틴 이름 열 폭(글자 칸 수)
+        static constexpr float32         kRoutineLines       = 1.5f;                                     ///< 루틴 행 높이(글자 줄)
+        static constexpr float32         kMapLines           = 14.0f;                                    ///< 장소 지도 높이(줄 수)
+        static constexpr float32         kMapPadRatio        = 0.25f;                                    ///< 지도 가장자리 여유(담는 범위의 긴 변 비)
+        static constexpr int32           kRadiusDecimalCount = 2;                                        ///< 반경 칸이 보이는 소수 자리(칸의 `%.2f`)
+        static constexpr float32         kMapMinExtent       = 4.0f;                                     ///< 장소가 하나뿐이어도 보이는 범위의 최소 폭(m)
+        static constexpr float32         kPlaceTextWidth     = 24.0f;                                    ///< 활동 · 장소 · 반경 칸의 폭(글자 칸 수)
 
         /** @brief 시간축에서 칸을 끌어 놓은 결과입니다. 시간축을 다 그린 뒤 명령으로 넘긴다(그리는 중에 행을 다시 짓지 않는다). */
         struct BlockDrag
@@ -406,8 +407,10 @@ namespace sw::editor
         const ScheduleBlockRef block = *_selectedBlock;
         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdScheduleCatalog", "RemoveBlock" ) } ) )
         {
-            reportEdit( _model.removeBlock( block ) );
-            _selectedBlock.reset();
+            const bool bRemoved = _model.removeBlock( block );
+            reportEdit( bRemoved );
+            if ( bRemoved )
+                _selectedBlock.reset();
             return;
         }
         EditorAutomationTags::record( "scheduleCatalog.removeBlock" );
@@ -505,7 +508,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( "radius" );
         EditorChrome::setNextItemWidthColumns( kPlaceTextWidth );
         const bool bRadiusEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##schedulePlaceRadius" ), &radius, 0.0f, 0.0f, "%.2f", ImGuiInputTextFlags_EnterReturnsTrue );
-        if ( bRadiusEntered && radius != selected._radius )
+        if ( bRadiusEntered && ScheduleEditModel::isNewEntry( radius, selected._radius, kRadiusDecimalCount ) )
             reportEdit( _model.setPlaceRadius( _selectedPlace, radius ) );
     }
 } // namespace sw::editor

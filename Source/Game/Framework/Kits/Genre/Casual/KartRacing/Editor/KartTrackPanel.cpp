@@ -586,9 +586,10 @@ namespace sw::editor
         EditorAutomationTags::record( "kartTrack.removeMarker" );
         if ( bRemove && _selectedMarker.has_value() )
         {
-            // 뺀 표지 뒤의 번호가 하나씩 당겨진다 — 고름을 비운다
-            reportEdit( _model.removeMarker( track, *_selectedMarker ) );
-            _selectedMarker.reset();
+            const bool bRemoved = _model.removeMarker( track, *_selectedMarker );
+            reportEdit( bRemoved );
+            if ( bRemoved )
+                _selectedMarker.reset(); // 뺀 표지 뒤의 번호가 하나씩 당겨진다
         }
     }
 } // namespace sw::editor

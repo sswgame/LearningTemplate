@@ -163,8 +163,20 @@ namespace sw::editor
         const MoveElements* pElements = findMoveElements( move );
         if ( pElements == nullptr || hitbox >= pElements->_listHitbox.size() )
             return false;
-        return setAttributes( pElements->_listHitbox[hitbox], { makeNumber( "x", center._x ), makeNumber( "y", center._y ), makeNumber( "w", MathUtil::max( size._x, 0.0f ) ),
-                                                                makeNumber( "h", MathUtil::max( size._y, 0.0f ) ) } );
+        // 바뀐 칸만 적는다 — 가운데만 옮기면 크기 칸은 그대로다
+        const MoveHitbox&              box    = _catalog.getAt( move )._listHitbox[hitbox];
+        const float32                  width  = MathUtil::max( size._x, 0.0f );
+        const float32                  height = MathUtil::max( size._y, 0.0f );
+        vector<CatalogXMLNewAttribute> listAttribute;
+        if ( center._x != box._x )
+            listAttribute.push_back( makeNumber( "x", center._x ) );
+        if ( center._y != box._y )
+            listAttribute.push_back( makeNumber( "y", center._y ) );
+        if ( width != box._width )
+            listAttribute.push_back( makeNumber( "w", width ) );
+        if ( height != box._height )
+            listAttribute.push_back( makeNumber( "h", height ) );
+        return listAttribute.empty() == false && setAttributes( pElements->_listHitbox[hitbox], listAttribute );
     }
 
     bool MoveEditModel::setFrameSpan( int32 element, int32 fromFrame, int32 toFrame )

@@ -92,6 +92,7 @@ SW_TEST_CASE( MoveEditModelTest, HitboxAndCancelEditsFollowTheRuntime )
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_NEAR( 1.4f, model.getCatalog().getAt( 0 )._listHitbox[0]._width, kTolerance );
     SW_REQUIRE_TRUE( modelStack.redo() );
+    SW_EXPECT_FALSE( model.setHitboxRectangle( 0, 0, float2{ 0.75f, 1.575f }, float2{ 1.7f, 0.85f } ) ); // 같은 사각형
 
     // 구간을 적지 않은 히트박스는 지속 구간이다. 적으면 그 구간이고, 끝은 시작 앞으로 가지 않는다.
     SW_EXPECT_EQUAL( 10, model.getCatalog().getAt( 0 )._listHitbox[0]._fromFrame );

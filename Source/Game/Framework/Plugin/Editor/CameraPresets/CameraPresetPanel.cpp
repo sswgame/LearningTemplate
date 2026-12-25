@@ -53,6 +53,8 @@ namespace sw::editor
     private:
         /// @brief 프리셋 목록의 높이(줄 수)입니다.
         static constexpr float32 kListRowCount = 6.0f;
+        /// @brief 시점 수 칸이 보이는 소수 자리입니다(칸의 `%.3f`).
+        static constexpr int32 kViewDecimalCount = 3;
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
@@ -145,6 +147,7 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
+        _model.editSession().editDocument().flushEdit(); // 끝난 편집 구간을 한 단계로 올린다(다른 카탈로그 창은 기반이 부른다)
         beginPreviewFrame();
         drawDocumentOpenBar( "camerapreset" );
 
@@ -226,7 +229,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( number._pAttribute );
             const bool bEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##viewNumber" ), &value, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
             EditorAutomationTags::record( number._pMark );
-            if ( bEntered && value != number._value )
+            if ( bEntered && CameraPresetViewModel::isNewEntry( value, number._value, kViewDecimalCount ) )
             {
                 _model.reportEdit( _model.setViewNumber( number._pAttribute, value ) );
                 return; // 명령이 카탈로그를 다시 읽어 `preset` 이 낡았다 — 남은 칸은 다음 프레임에 그린다
@@ -237,7 +240,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "PivotHeight" ) );
         const bool bHeightEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##viewHeight" ), &entered, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
         EditorAutomationTags::record( "camerapreset.height" );
-        if ( bHeightEntered && entered != height )
+        if ( bHeightEntered && CameraPresetViewModel::isNewEntry( entered, height, kViewDecimalCount ) )
             _model.reportEdit( _model.setViewHeight( entered ) );
     }
 

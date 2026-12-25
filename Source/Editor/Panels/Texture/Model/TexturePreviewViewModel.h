@@ -91,8 +91,8 @@ namespace sw::editor
         void setChannel( RenderTargetChannel channel );
         /** @brief 볼 밉을 고릅니다. 마지막 밉을 넘으면 마지막 밉입니다. */
         void setMip( uint32 mip );
-        /** @brief 이미지와 도는 잡을 놓습니다(에디터 범위가 내려가기 앞). */
-        void shutdown();
+        /** @brief 읽은 바이트 · 푼 밉 · 이미지와 도는 잡을 놓습니다(창이 닫힐 때, 에디터 범위가 내려가기 앞). 연 경로와 채널 · 밉 고름은 남고, 다음 `gather` 가 파일을 다시 읽는다. */
+        void releaseTexture();
 
     private:
         ToolAssetLoadResult readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const override;

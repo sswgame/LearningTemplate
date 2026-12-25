@@ -17,6 +17,12 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 감시 변경 번호가 갖지 않는 값입니다 — 놓은 문서를 다음 갱신이 다시 읽게 한다. */
+        constexpr uint64 kUnseenContentSerial = std::numeric_limits<uint64>::max();
+    } // namespace
+
     TexturePreviewViewModel::TexturePreviewViewModel()
         : _document{}
         , _documentPath{}
@@ -84,10 +90,18 @@ namespace sw::editor
         _bDecodeDirty = SW_TRUE;
     }
 
-    void TexturePreviewViewModel::shutdown()
+    void TexturePreviewViewModel::releaseTexture()
     {
         _decodeJob.discard();
         _image.release();
+        _decodedMip = DecodedTextureMip{};
+        _document._pImage.reset();
+        _document._contentHash   = 0;
+        _document._contentSerial = kUnseenContentSerial;
+        _imageWidth              = 0;
+        _bDecodeDirty            = SW_FALSE;
+        _bImageDirty             = SW_FALSE;
+        _bUndecodable            = SW_FALSE;
     }
 
     uint32 TexturePreviewViewModel::getLastMip() const
@@ -153,9 +167,14 @@ namespace sw::editor
             _imageWidth   = 0;
             _decodedMip   = DecodedTextureMip{};
             if ( _document._pImage != nullptr )
+            {
                 _decodeJob.start<&TexturePreviewViewModel::decodeMip>( "texturePreview.decode", TexturePreviewDecodeInput{ _document._pImage, _mip } );
+            }
             else
+            {
                 _decodeJob.discard();
+                _image.release(); // 보일 텍스처가 없다
+            }
         }
 
         TexturePreviewDecodeResult result{};

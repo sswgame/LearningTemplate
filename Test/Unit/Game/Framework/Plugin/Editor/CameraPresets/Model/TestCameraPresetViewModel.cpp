@@ -166,4 +166,15 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewIsAddedToAPresetWithoutOne )
     SW_EXPECT_NEAR( 2.0f, model.getCatalog().getAt( Util::kBare )._view._offset._y, Util::kTolerance );
 }
 
+/** @brief [CameraPresetViewModelTest] 고치지 않고 Enter 만 친 칸(보인 자리로 잘린 값)은 편집이 아니고, 다른 값은 편집이다 */
+SW_TEST_CASE( CameraPresetViewModelTest, EnterWithoutTypingIsNotAnEdit )
+{
+    constexpr int32 kDecimalCount = 3;
+    SW_EXPECT_FALSE( CameraPresetViewModel::isNewEntry( 1.5f, 1.5f, kDecimalCount ) );
+    SW_EXPECT_FALSE( CameraPresetViewModel::isNewEntry( 0.123f, 0.12345f, kDecimalCount ) );
+    SW_EXPECT_FALSE( CameraPresetViewModel::isNewEntry( 0.062f, 0.0625f, kDecimalCount ) ); // printf 는 가운데 값을 짝수로 맞춘다
+    SW_EXPECT_TRUE( CameraPresetViewModel::isNewEntry( 0.124f, 0.12345f, kDecimalCount ) );
+    SW_EXPECT_TRUE( CameraPresetViewModel::isNewEntry( 2.0f, 1.5f, kDecimalCount ) );
+}
+
 SW_TEST_FILE_END()

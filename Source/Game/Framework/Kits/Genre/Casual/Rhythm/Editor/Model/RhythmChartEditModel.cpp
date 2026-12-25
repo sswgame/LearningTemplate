@@ -160,11 +160,12 @@ namespace sw::editor
                 break;
             }
         }
-        // 바뀐 칸만 적는다 — 탭 노트에 `endBeat` 를 굳히지 않는다
+        // 바뀐 칸만 적는다 — 탭 노트에 `endBeat` 를 굳히지 않는다. `beat` 와 같은 `endBeat` 를 적어 둔 탭 노트는 두 칸이 함께 간다(남으면 끝이 시작보다 앞이라 로더가 거절한다).
+        const bool                     bHasEndBeat = getDocument().getParsed().getElement( row._element ).findAttributeValue( Internal::kEndBeatAttribute ) != nullptr;
         vector<CatalogXMLNewAttribute> listAttribute;
         if ( beat != row._beat )
             listAttribute.push_back( makeNumber( Internal::kBeatAttribute, beat ) );
-        if ( row._bLong && endBeat != row._endBeat )
+        if ( bHasEndBeat && endBeat != row._endBeat )
             listAttribute.push_back( makeNumber( Internal::kEndBeatAttribute, endBeat ) );
         return listAttribute.empty() == false && setAttributes( row._element, listAttribute );
     }

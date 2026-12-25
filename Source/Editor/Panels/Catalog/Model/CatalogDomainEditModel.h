@@ -41,9 +41,16 @@ namespace sw::editor
         void rebuild();
         /**
          * @brief 편집 명령의 결과 @p bEdited 를 상태 줄 · 검증 결과에 남깁니다. 창이 명령을 부른 뒤 그 결과를 넘긴다.
-         * @details 넣었으면 앞 저장의 검증과 상태를 비운다(고친 글은 아직 검증하지 않았다). 넣지 못했으면 문서가 든 이유(로더가 남긴 줄)를 상태 줄에 둔다.
+         * @details 넣었으면 앞 저장의 검증과 상태를 비운다(고친 글은 아직 검증하지 않았다). 넣지 못했으면 문서가 든 이유(로더가 남긴 줄)를 상태 줄로 옮긴다
+         *          — 이유는 한 번만 보고한다. 움직일 것이 없던 다음 명령이 앞 거절의 이유를 다시 적지 않는다.
          */
         void reportEdit( bool bEdited );
+
+        /**
+         * @brief 소수 @p decimalCount 자리로 보인 값 @p current 의 칸에 @p entered 를 확정한 것이 편집이면 true 입니다.
+         * @details 고치지 않고 Enter 만 치면 칸은 보인 글(자리가 잘린 값)을 돌려준다. 그것을 편집으로 받으면 데이터의 소수가 줄어든다.
+         */
+        [[nodiscard]] static bool isNewEntry( float32 entered, float32 current, int32 decimalCount );
 
         /** @brief 이 모델이 고치는 에셋 종류입니다. 창이 받을 경로(`AssetRefBase::isPathOfTarget`)와 저장 뒤 검증의 로더가 이 하나에서 온다. */
         const AssetTypeDesc&      getKind() const { return _kind; }

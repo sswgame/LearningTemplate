@@ -375,9 +375,10 @@ namespace sw::editor
         }
         else if ( bRemove )
         {
-            // 뺀 노트 뒤의 번호가 하나씩 당겨진다 — 고름을 비운다
-            reportEdit( _model.removeNote( *_selectedNote ) );
-            _selectedNote.reset();
+            const bool bRemoved = _model.removeNote( *_selectedNote );
+            reportEdit( bRemoved );
+            if ( bRemoved )
+                _selectedNote.reset(); // 뺀 노트 뒤의 번호가 하나씩 당겨진다
         }
     }
 

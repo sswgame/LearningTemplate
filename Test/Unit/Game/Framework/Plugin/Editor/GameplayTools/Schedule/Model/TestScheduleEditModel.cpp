@@ -127,6 +127,7 @@ SW_TEST_CASE( ScheduleEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
     SW_REQUIRE_TRUE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::Start, -kStep ) );
     SW_EXPECT_EQUAL( 525, model.findBlock( kShortBlock )->_startMinute );
     SW_EXPECT_EQUAL( 545, model.findBlock( kShortBlock )->_endMinute );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "start=\"8:45\" end=\"09:05\"" ) != string::npos ); // 끌지 않은 끝의 표기는 그대로다
 }
 
 // 다른 칸과 겹치게 끄는 편집은 로더가 경고하므로 넣지 않는다 — 문서 · 행은 그대로이고 이유가 남는다.
@@ -141,6 +142,14 @@ SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
     SW_EXPECT_EQUAL( 720, model.findBlock( kMorningBlock )->_endMinute );
     SW_EXPECT_EQUAL( string( kScheduleXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
+
+    // 거절한 이유는 한 번만 보고한다 — 움직일 것이 없던 다음 명령이 낡은 이유를 다시 적지 않는다
+    model.reportEdit( false );
+    SW_EXPECT_FALSE( model.getSession().getStatus().empty() );
+    model.editSession().clearStatus();
+    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 0 ) );
+    model.reportEdit( false );
+    SW_EXPECT_TRUE( model.getSession().getStatus().empty() );
 
     // 거절한 뒤에도 겹치지 않는 편집은 들어간다
     SW_EXPECT_TRUE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 60 ) );

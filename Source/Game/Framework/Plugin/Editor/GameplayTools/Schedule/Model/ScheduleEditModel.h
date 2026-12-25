@@ -120,8 +120,6 @@ namespace sw::editor
         void rebuildRows() override;
         /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
         void collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const;
-        /** @brief 원소 @p element 에 시각 `start` · `end` 를 `H:MM` 으로 적습니다. */
-        [[nodiscard]] bool setBlockTimes( int32 element, int32 startMinute, int32 endMinute );
 
     private:
         ScheduleCatalog          _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본

@@ -204,14 +204,14 @@ namespace sw::editor
                 }
             }
         }
-        const bool bMoved = start != pBlock->_startMinute || end != pBlock->_endMinute;
-        return bMoved && setBlockTimes( pBlock->_element, start, end );
-    }
-
-    bool ScheduleEditModel::setBlockTimes( int32 element, int32 startMinute, int32 endMinute )
-    {
+        // 바뀐 칸만 적는다 — 끌지 않은 끝의 표기(`09:00`)를 다시 쓰지 않는다
         using Internal = ScheduleEditModelInternal;
-        return setAttributes( element, { Internal::makeClock( Internal::kStartAttribute, startMinute ), Internal::makeClock( Internal::kEndAttribute, endMinute ) } );
+        vector<CatalogXMLNewAttribute> listAttribute;
+        if ( start != pBlock->_startMinute )
+            listAttribute.push_back( Internal::makeClock( Internal::kStartAttribute, start ) );
+        if ( end != pBlock->_endMinute )
+            listAttribute.push_back( Internal::makeClock( Internal::kEndAttribute, end ) );
+        return listAttribute.empty() == false && setAttributes( pBlock->_element, listAttribute );
     }
 
     bool ScheduleEditModel::setBlockActivity( const ScheduleBlockRef& block, string_view activity )

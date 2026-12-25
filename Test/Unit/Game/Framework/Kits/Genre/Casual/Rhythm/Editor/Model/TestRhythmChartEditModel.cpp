@@ -137,6 +137,20 @@ SW_TEST_CASE( RhythmChartEditModelTest, EdgesOfANoteShorterThanTheSnapNeverJumpB
     SW_EXPECT_NEAR( 0.375f, model.getNoteRows()[0]._endBeat, kTolerance );
 }
 
+// 끝 박을 시작 박과 같게 적어 둔 탭 노트는 통째로 옮길 때 두 칸이 함께 간다.
+SW_TEST_CASE( RhythmChartEditModelTest, TapNoteWithAnEndBeatMovesWhole )
+{
+    CommandStack         modelStack{ kTestLimit };
+    RhythmChartEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( "<Chart title=\"Tap\" artist=\"SW\" level=\"1\" lanes=\"4\">\n"
+                                 "  <Bpm beat=\"0\" bpm=\"120\"/>\n"
+                                 "  <Note lane=\"1\" beat=\"4\" endBeat=\"4\"/>\n"
+                                 "</Chart>\n" ) );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::Span, 2.0f, kSnapBeats ) );
+    SW_EXPECT_FALSE( model.getNoteRows()[0]._bLong );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "beat=\"6\" endBeat=\"6\"" ) != string::npos );
+}
+
 // 이미 차지한 자리 · 레인 밖 · 음수 박은 로더에 묻지 않고 놓지 않는다. 같은 레인의 롱노트 안으로 옮기는 편집은 로더가 거절해 문서가 그대로다.
 SW_TEST_CASE( RhythmChartEditModelTest, OccupiedAndOverlappingEditsAreRefused )
 {

@@ -37,14 +37,15 @@ namespace sw::editor
     class MoveCatalogPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize     = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns     = 28.0f;                                    ///< 기술 목록 폭(글자 칸 수)
-        static constexpr float32         kLabelColumns    = 12.0f;                                    ///< 프레임 막대의 이름 열 폭(글자 칸 수)
-        static constexpr float64         kViewPadFrames   = 4.0;                                      ///< 막대 오른쪽의 빈 프레임 — 후딜 끝을 늘려 끌 자리
-        static constexpr float32         kCanvasLines     = 16.0f;                                    ///< 히트박스 캔버스 높이(줄 수)
-        static constexpr float32         kCanvasPadRatio  = 0.25f;                                    ///< 캔버스 가장자리 여유(담는 범위의 긴 변 비)
-        static constexpr float32         kCanvasMinExtent = 1.0f;                                     ///< 히트박스가 점처럼 작아도 보이는 범위의 최소 폭(데이터 단위)
-        static constexpr float32         kValuePrecision  = 1000.0f;                                  ///< 끌어 놓은 좌표는 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게)
+        static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32         kListColumns        = 28.0f;                                    ///< 기술 목록 폭(글자 칸 수)
+        static constexpr float32         kLabelColumns       = 12.0f;                                    ///< 프레임 막대의 이름 열 폭(글자 칸 수)
+        static constexpr float64         kViewPadFrames      = 4.0;                                      ///< 막대 오른쪽의 빈 프레임 — 후딜 끝을 늘려 끌 자리
+        static constexpr float32         kCanvasLines        = 16.0f;                                    ///< 히트박스 캔버스 높이(줄 수)
+        static constexpr float32         kCanvasPadRatio     = 0.25f;                                    ///< 캔버스 가장자리 여유(담는 범위의 긴 변 비)
+        static constexpr float32         kCanvasMinExtent    = 1.0f;                                     ///< 히트박스가 점처럼 작아도 보이는 범위의 최소 폭(데이터 단위)
+        static constexpr int32           kDamageDecimalCount = 3;                                        ///< 피해 칸이 보이는 소수 자리(칸의 `%.3f`)
+        static constexpr float32         kValuePrecision     = 1000.0f;                                  ///< 끌어 놓은 좌표는 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게)
 
         /** @brief 프레임 막대에서 구간을 끌어 놓은 결과입니다. 막대를 다 그린 뒤 명령으로 넘긴다(그리는 중에 카탈로그를 다시 읽지 않는다). */
         struct FrameDrag
@@ -406,7 +407,7 @@ namespace sw::editor
         float32 damage = data._damage;
         EditorWidgets::drawPropertyRowLabel( "damage" );
         const bool bDamageEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##moveDamage" ), &damage, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
-        if ( bDamageEntered && damage != data._damage )
+        if ( bDamageEntered && MoveEditModel::isNewEntry( damage, data._damage, kDamageDecimalCount ) )
             reportEdit( _model.setMoveNumber( move, "damage", damage ) );
     }
 

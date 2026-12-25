@@ -174,7 +174,13 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
     SW_EXPECT_EQUAL( DDSFormat::kDXGIFormatBC1Unorm, state._format );
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::kSize ), state._imageWidth );
     SW_EXPECT_TRUE( state._channel == RenderTargetChannel::Red ); // 채널은 보기 설정이라 남는다
-    model.shutdown();
+
+    // 창을 닫으며 놓은 텍스처는 다시 열면(다음 gather) 파일에서 읽는다
+    model.releaseTexture();
+    SW_REQUIRE_TRUE( Util::gatherDecoded( model, state ) );
+    SW_EXPECT_EQUAL( 1u, state._mipCount );
+    SW_EXPECT_TRUE( state._channel == RenderTargetChannel::Red );
+    model.releaseTexture();
 }
 
 /** @brief [TexturePreviewViewModelTest] 아직 없는 DDS 는 빈 문서로 열리고, 깨진 DDS 는 거절되어 앞 텍스처가 남는다 */
@@ -197,7 +203,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, MissingOpensEmptyAndBrokenKeepsTheLas
     model.gather( state );
     SW_EXPECT_EQUAL( 1u, state._mipCount );
     SW_EXPECT_TRUE( StringUtil::endsWith( state._importedPath, "good.dds" ) );
-    model.shutdown();
+    model.releaseTexture();
 }
 
 /** @brief [TexturePreviewViewModelTest] 창은 DDS 와 임포트하는 자리가 있는 원본 이미지만 받는다 */

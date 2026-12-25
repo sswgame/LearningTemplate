@@ -48,6 +48,7 @@ namespace sw::editor
 
     protected:
         void               drawDocumentContent() override;
+        void               onPanelClosed() override;
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
         bool               canSaveDocument() const override { return false; }
         bool               canAcceptDocumentPath( string_view assetPath ) const override { return TexturePreviewViewModel::isTextureDocument( assetPath ); }
@@ -92,8 +93,15 @@ namespace sw::editor
 
     void TexturePreviewPanel::shutdown()
     {
-        _model.shutdown();
+        _model.releaseTexture();
         EditorDocumentPanel::shutdown();
+    }
+
+    void TexturePreviewPanel::onPanelClosed()
+    {
+        _model.releaseTexture(); // 파일 전체와 푼 밉을 들고 있다 — 다시 열면 첫 그리기가 읽는다
+        _viewState = TexturePreviewViewState{};
+        EditorDocumentPanel::onPanelClosed();
     }
 
     void TexturePreviewPanel::drawDocumentContent()
