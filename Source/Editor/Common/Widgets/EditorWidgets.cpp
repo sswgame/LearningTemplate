@@ -1011,6 +1011,7 @@ namespace sw::editor
 
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark, bool bSubmitOnEnter )
     {
+        drawAssetKindIcon( text );
         HintFieldResult  result = drawHintField( pID, text, pHint, nullptr, bSubmitOnEnter );
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
@@ -1025,15 +1026,18 @@ namespace sw::editor
         return result;
     }
 
-    float32 EditorWidgets::drawAssetKindIcon( string_view assetPath )
+    void EditorWidgets::drawAssetKindIcon( string_view assetPath )
     {
+        // 칸 폭은 아이콘을 그리기 전에 잰다 — 글 항목이 부르는 쪽이 건 다음 항목 폭을 쓰고 지운다.
+        const float32     itemWidth = ImGui::CalcItemWidth();
         const utf8* const pKindIcon = EditorThemeUtil::getAssetIconForPath( assetPath );
-        const float32     advance   = ImGui::CalcTextSize( pKindIcon ).x + ImGui::GetStyle().ItemSpacing.x;
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetColorForPath( assetPath ) ), "%s", pKindIcon );
         ImGui::SameLine();
         recordAssetKindIcon( static_cast<uint32>( ImGui::GetFrameCount() ) );
-        return advance;
+        // 입력 칸은 아이콘 몫을 뺀 폭이다. 아이콘보다 좁은 칸이면 빼지 않는다.
+        const float32 fieldWidth = itemWidth - ImGui::CalcTextSize( pKindIcon ).x - ImGui::GetStyle().ItemSpacing.x;
+        ImGui::SetNextItemWidth( fieldWidth > 0.0f ? fieldWidth : itemWidth );
     }
 
     bool EditorWidgets::wasAssetKindIconDrawnRecently()

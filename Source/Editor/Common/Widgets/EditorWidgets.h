@@ -793,6 +793,7 @@ namespace sw::editor
         /**
          * @brief 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어 놓는 경로 칸입니다(`drawHintField` + 끌어 놓기). @p pExpectedExt 에 맞는 애셋만 받습니다(`drawAssetSlot` 과 같은 거르개).
          * @details 끌어 놓기만 받는 `drawAssetSlot` 과 달리 글로 칠 수 있다 — 시나리오가 경로를 치는 칸(골격 · 미리보기 프리팹 · 클립)이 쓴다.
+         *          칸 앞에 그 에셋의 종류 아이콘을 둔다(`drawAssetKindIcon`). 아이콘과 칸을 합친 폭이 부르는 쪽이 건 다음 항목 폭이다.
          *          @p text 자체를 버퍼로 써서 길이 상한이 없다. 고정 버퍼 판은 두지 않는다(긴 경로 · 끌어 놓은 경로가 잘리거나 버려졌다).
          *          @p bSubmitOnEnter 면 Enter 와 끌어 놓기가 `_bSubmitted` 를 켠다. 칸을 떠나도 적용하지 않는 임시 칸(소켓 미리보기 메시)이 쓴다.
          */
@@ -805,11 +806,11 @@ namespace sw::editor
         [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width );
 
         /**
-         * @brief 에셋 경로 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 그리고 같은 줄을 잇습니다(빈 경로 · 모르는 종류는 흐린 파일 아이콘). 쓴 폭(아이콘 + 항목 간격, 화면 px)을 돌려줍니다.
-         * @details 경로를 읽지 않아도 무슨 에셋인지 보이게 한다(언리얼 에셋 칸의 썸네일 자리). 글 항목이 앞서 건 다음 항목 폭을 쓰고 지우므로,
-         *          부르는 쪽은 칸 폭을 이것을 부르기 전에 재고 돌려받은 폭을 뺀다.
+         * @brief 에셋 경로 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 그리고(빈 경로 · 모르는 종류는 흐린 파일 아이콘), 바로 뒤에 그릴 입력 칸의 폭을 아이콘 몫만큼 줄여 겁니다.
+         * @details 경로를 읽지 않아도 무슨 에셋인지 보이게 한다(언리얼 에셋 칸의 썸네일 자리). 부르는 쪽이 건 다음 항목 폭(없으면 기본 폭)을 아이콘과 입력 칸이 나눠 쓰므로 그 줄의 다른 항목 자리는 그대로다.
+         *          입력 칸 폭은 이것을 부르기 전에 건다. `drawAssetPathField` 가 부르므로 그 칸을 쓰는 창은 부르지 않는다 — 입력 칸을 직접 그리는 쪽(속성 칸)만 부른다.
          */
-        static float32 drawAssetKindIcon( string_view assetPath );
+        static void drawAssetKindIcon( string_view assetPath );
         /** @brief 에셋 종류 아이콘(`drawAssetKindIcon`)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetKindIconShown` 이 씁니다. */
         static bool wasAssetKindIconDrawnRecently();
 
