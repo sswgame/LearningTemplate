@@ -20,10 +20,13 @@ from common.cpp_text import strip_code  # noqa: E402
 from common.git import run_git  # noqa: E402
 from lint.rules.cpp_style import cpp_style  # noqa: E402
 from lint.rules.cpp_style.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
-from lint.rules.cpp_style.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
-                                  find_loop_brace_problems, find_range_check_problems, find_statement_end)
-from lint.rules.cpp_style.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
-                                  find_pending_property_ctor_problems, find_property_ctor_problems, inspect_property_ctor_constants, PROPERTY_CTOR_PENDING)
+from lint.class_members import collect_classes  # noqa: E402
+from lint.rules.cpp_style.cpp_style import find_pending_property_ctor_problems  # noqa: E402
+from lint.rules.cpp_style.member_shapes import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
+                                                find_property_ctor_problems, inspect_property_ctor_constants)
+from lint.rules.cpp_style.statement_shapes import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+                                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
+from lint.rules.cpp_style.type_shapes import find_pure_interface_export_problems  # noqa: E402
 
 HEADER = """REFLECT( Category = "Test" )
 class Turret
@@ -193,7 +196,7 @@ PURE_INTERFACE = """namespace sw
 
 
 def _pure_interface_lines(source: str) -> list[int]:
-    return [line for info in collect_classes(strip_code(source)) for line, _ in cpp_style.find_pure_interface_export_problems(info)]
+    return [line for info in collect_classes(strip_code(source)) for line, _ in find_pure_interface_export_problems(info)]
 
 
 class PureInterfaceExportTest(unittest.TestCase):
