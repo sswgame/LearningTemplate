@@ -71,6 +71,7 @@
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
+- 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
