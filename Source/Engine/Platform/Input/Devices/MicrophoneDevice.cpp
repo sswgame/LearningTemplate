@@ -56,14 +56,15 @@ namespace sw
     {
         struct MicrophoneDeviceInternal
         {
-            static constexpr uint32  kSampleRate    = 16000;
-            static constexpr uint32  kBlockSamples  = kSampleRate / 20; ///< 50 ms
-            static constexpr uint32  kBlockCount    = 4;
-            static constexpr float32 kFullScale     = 32768.0f;
-            static constexpr uint16  kChannelCount  = 1;
-            static constexpr uint16  kBitsPerSample = 16;
+            static constexpr uint32  kSampleRate   = 16000;
+            static constexpr uint32  kBlockSamples = kSampleRate / 20; ///< 50 ms
+            static constexpr uint32  kBlockCount   = 4;
+            static constexpr float32 kFullScale    = 32768.0f;
+            static constexpr uint16  kChannelCount = 1;
 
 #if defined( SW_PLATFORM_WINDOWS )
+            static constexpr uint16 kBitsPerSample = 16;
+
             using PFN_Open      = decltype( &::waveInOpen );
             using PFN_Prepare   = decltype( &::waveInPrepareHeader );
             using PFN_Release   = decltype( &::waveInUnprepareHeader );

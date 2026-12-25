@@ -29,6 +29,9 @@ namespace sw::editor
         static constexpr int32 kImGuiMouseBack    = 3;
         static constexpr int32 kImGuiMouseForward = 4;
 
+        /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
+        static unique_ptr<IImGuiPlatformBackend> createX11();
+
         /** @brief 화면 크기 · 모니터 · 프레임 시간 · 창 시스템 입력 · 커서를 이 차례로 갱신합니다. 창이 없으면 하지 않는다. */
         void newFrame() final;
         /** @brief 글 이벤트(`kMessageTextInput`)는 여기서 ImGui 에 넣고, 나머지는 `processPlatformEvent` 로 넘깁니다. */
@@ -51,8 +54,6 @@ namespace sw::editor
 
         /** @brief 지금 ImGui 컨텍스트에 걸린 백엔드입니다(`bindWindow` 가 건다). 걸려 있지 않으면 nullptr 입니다. */
         static ImGuiLinuxPlatformBackendBase* getActive();
-        /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
-        static unique_ptr<IImGuiPlatformBackend> createX11();
 
         /**
          * @brief `PlatformInputEvent::_button` 순서(DOM — 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로)의 단추 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다.

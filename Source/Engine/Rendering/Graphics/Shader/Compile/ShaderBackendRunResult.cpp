@@ -134,8 +134,6 @@ namespace sw
 
             /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
             static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
-            /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
-            static constexpr const utf8* kFxcBackendMacro = "DX11";
             /** @brief 웨이브 연산이 없는 형식(`ShaderTargetFormatInfo::_bNoWaveOperations`)에 컴파일러가 늘 넣는 능력 매크로입니다(값은 1). 셰이더는 API 이름 대신 이 매크로로 가른다. */
             static constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
 
@@ -150,6 +148,9 @@ namespace sw
             static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
 #if defined( SW_PLATFORM_WINDOWS )
+            /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
+            static constexpr const utf8* kFxcBackendMacro = "DX11";
+
             /** @brief FXC 컴파일 플래그 하나와 같은 뜻의 fxc.exe 인자입니다. 플래그는 이 표에서만 만든다. 명령줄 확인(`py -3 -m Scripts shader-syntax-check`)이 같은 표를 읽어야 엔진과 같은 컴파일이 된다. */
             struct FxcFlagArgument
             {

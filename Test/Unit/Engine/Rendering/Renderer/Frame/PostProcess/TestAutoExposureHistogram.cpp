@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 

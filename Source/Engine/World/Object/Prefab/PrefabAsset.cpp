@@ -45,7 +45,6 @@ namespace sw
         struct PrefabAssetInternal
         {
             static constexpr const utf8* kRoot           = "Prefab";
-            static constexpr const utf8* kName           = "name";
             static constexpr const utf8* kGameObject     = "GameObject";
             static constexpr const utf8* kNestedInstance = "PrefabInstance";
             static constexpr const utf8* kBaseName       = "PrefabBase"; ///< 이름 없는 프리팹의 원형 오브젝트 이름입니다(`makeBaseState`).
