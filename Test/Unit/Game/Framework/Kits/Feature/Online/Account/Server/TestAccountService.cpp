@@ -536,7 +536,7 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     const uint64          sessionID = rig._accountService.findSessionID( accountID );
 
     test::OnlineTestFixture& world = *rig._pRig;
-    test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._hub, 2 );
+    test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._broker, 2 );
     other.start();
     const auto pollBoth = [&]()
     { test::OnlineTestUtil::updateAll( { &world._server, &other }, world._clients, test::OnlineTestClock{ kNow }, 12 ); };
