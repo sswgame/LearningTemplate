@@ -61,7 +61,7 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 앞 차례 갈래는 모두 main 에 있다.
+- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구를 고쳐 병합 담당에게 넘김(머리 eb0db29babf).
 - 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
 - 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고쳐 머리 d6a6bd80e7e. `w-contentin` 병합을 기다린다.
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
