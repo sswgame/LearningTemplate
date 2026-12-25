@@ -179,7 +179,7 @@ namespace sw
         _pCatalog = &catalog;
         _settings = settings;
         if ( _settings._clock._listSeason.empty() ) // `WorldClockRules::_listSeason` 의 계약(계절 없음 = 이름 하나)을 시계와 똑같이 따른다
-            _settings._clock._listSeason.push_back( hashed_string( "Default" ) );
+            _settings._clock._listSeason.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
         _minute = absoluteMinute;
         _defaultLocator.initialize( catalog );
         _flagsRevision = _services._pFlags != nullptr ? _services._pFlags->getRevision() : 0;

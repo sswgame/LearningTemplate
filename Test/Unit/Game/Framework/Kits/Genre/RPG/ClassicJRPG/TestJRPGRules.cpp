@@ -685,6 +685,21 @@ SW_TEST_CASE_F( JRPGRulesTest, AimedShotAndUltimateGauge )
 }
 
 /**
+ * @brief [JRPGRulesTest] 조준 사격의 피해 유형은 전투 규칙이 정하고, 그 유형이 약점이면 방패가 깨진다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, ShotDamageTypeComesFromTheRules )
+{
+    _settings._boostMax       = 3;
+    _settings._shotDamageType = "Sword"; // 상성표에서 Steel 에 듣는 유형
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "shelled" ) );
+    SW_REQUIRE_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeShot( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::WeaknessRevealed ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Broken ) );
+}
+
+/**
  * @brief [JRPGRulesTest] 선행 직업: 거치지 않은 직업의 레벨 조건은 못 넘고, 거친 뒤에는 넘는다
  */
 SW_TEST_CASE_F( JRPGRulesTest, ClassRequiresPastClassLevel )

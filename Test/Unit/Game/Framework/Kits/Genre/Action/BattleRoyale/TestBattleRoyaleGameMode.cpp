@@ -59,8 +59,21 @@ namespace
   <Item id="ammo_light" name="Light" maxStack="60" weight="0"/>
   <Item id="ammo_rifle" name="Heavy" maxStack="90" weight="0"/>
   <Item id="br_suppressor" name="Suppressor" weight="0"/>
+  <Item id="br_scope" name="Scope" weight="0"/>
   <Item id="br_frag" name="Frag" weight="0"/>
 </ItemCatalog>)";
+
+    // 60 m 에서 낙차가 보이는 느린 탄과 영점 눈금이 있는 총. 조준경의 자리 이름은 규칙과 상관없다.
+    constexpr const utf8* kBattleRoyaleDropProjectileXML = R"(<ProjectileCatalog>
+  <Projectile id="light" tags="Ammo.RoyaleLight" damage="10" range="100" speed="50"/>
+</ProjectileCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleZeroedWeaponXML = R"xml(<WeaponCatalog>
+  <Attachment id="br_suppressor" slot="Optic"/>
+  <Attachment id="br_scope" slot="Rail" autoZero="true"/>
+  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)" zeroStep="5" zeroMax="60"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)"/>
+</WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
@@ -209,6 +222,26 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
     SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
     SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 먼 사격의 영점은 부착물의 autoZero 가 정하고 자리 이름은 보지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AutoZeroAttachmentZeroesTheLongShot )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    SW_REQUIRE_TRUE( test._projectiles.loadFromDetachedText( kBattleRoyaleDropProjectileXML, "BattleRoyaleGameModeTest" ) );
+    SW_REQUIRE_TRUE( test._weapons.loadFromDetachedText( kBattleRoyaleZeroedWeaponXML, "BattleRoyaleGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "pistol" ), 1 ) );
+    const float32 ironSight = test._pGameMode->getLongShotScale();
+    SW_EXPECT_TRUE( ironSight < 1.0f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
+    SW_EXPECT_NEAR( ironSight, test._pGameMode->getLongShotScale(), 1.0e-4f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    SW_EXPECT_NEAR( 1.0f, test._pGameMode->getLongShotScale(), 1.0e-4f );
     test._manager.endPlay();
 }
 

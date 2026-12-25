@@ -954,8 +954,8 @@ namespace sw
         {
             // 조준경은 거리에 맞춰 영점을 잡는다(총에 영점 눈금이 있을 때).
             const WeaponAttachmentDef* const pAttachment = _pWeaponCatalog->findAttachment( attachmentID );
-            const bool                       bSightSlot  = pAttachment != nullptr && pAttachment->_slot == hashed_string( "Optic" );
-            if ( bSightSlot && zeroStep > 0.0f )
+            const bool                       bAutoZero   = pAttachment != nullptr && pAttachment->_bAutoZero == SW_TRUE;
+            if ( bAutoZero && zeroStep > 0.0f )
                 zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::floor( distance / zeroStep + 0.5f ) * zeroStep );
         }
         float32 scale = BattleRoyaleField::computeBallisticScale( distance, weapon.getShot()._speed, weapon.getShot()._gravityScale, zero, bProne );

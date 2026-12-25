@@ -60,7 +60,8 @@ namespace sw
     } // namespace
 
     WeaponAttachmentDef::WeaponAttachmentDef()
-        : _fitsExpr{}
+        : _bAutoZero{ SW_FALSE }
+        , _fitsExpr{}
         , _listModifier{}
     {
     }
