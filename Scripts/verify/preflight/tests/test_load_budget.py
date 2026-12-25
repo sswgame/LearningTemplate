@@ -12,6 +12,7 @@ import dataclasses
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -27,7 +28,7 @@ from verify.preflight.load_budget import (  # noqa: E402
     make_report_lines,
 )
 from verify.preflight.load_report import (  # noqa: E402
-    ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
+    ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
 )
 
 REPO_ROOT = get_project_root()
@@ -331,6 +332,62 @@ class ReadTest(unittest.TestCase):
                      '<Load frames="900" scales="4,4" scope="GT.A"/>', '<Load frames="900" scales="N" scope="GT.A"/>'):
             with self.subTest(load=load), self.assertRaises(ValueError):
                 read(load)
+
+
+class OnlineDeclarationTest(unittest.TestCase):
+    """온라인 부하 항목의 선언(Test/Integration/CMakeLists.txt)과 시나리오 JSON — 이름 · 인자가 비교기의 약속과 맞고, 어느 규모에서도 도착을 버리지 않는 값이다."""
+
+    def setUp(self) -> None:
+        text = (REPO_ROOT / "Test/Integration/CMakeLists.txt").read_text(encoding="utf-8")
+        list_scenario = re.search(r"foreach\(online_load_scenario IN ITEMS ([^)]+)\)", text)
+        list_scale = re.search(r"foreach\(online_load_clients IN ITEMS ([^)]+)\)", text)
+        assert list_scenario and list_scale, "온라인 부하 항목의 foreach 를 찾지 못했다"
+        self.text = text
+        self.list_scenario = list_scenario.group(1).split()
+        self.list_scale = [int(scale) for scale in list_scale.group(1).split()]
+
+    def test_five_scenarios_at_two_scales(self) -> None:
+        self.assertEqual(sorted(self.list_scenario), ["chat_send_p99", "friend_presence_fanout", "game_udp_session", "ledger_mix", "login_storm"])
+        self.assertEqual(self.list_scale, [100, 400])
+        self.assertIn(ONLINE_TEST_PREFIX + "${online_load_scenario}.x${online_load_clients}", self.text)
+        for argument in ("--clients=${online_load_clients}", "--automation-report", "--max-error-percent=0"):
+            self.assertIn(argument, self.text)
+
+    def test_scenarios_scale_without_dropping_arrivals(self) -> None:
+        for name in self.list_scenario:
+            with self.subTest(scenario=name):
+                scenario = json.loads((REPO_ROOT / f"Source/Programs/OnlineLoadBot/Scenarios/{name}.json").read_text(encoding="utf-8"))
+                load = scenario["_load"]
+                self.assertEqual(load["_clients"], self.list_scale[0], "시나리오의 봇 수가 작은 규모다")
+                rate = scenario.get("_arrivalRatePerSecond")
+                self.assertEqual(rate is not None, scenario["_executor"] == "constant_arrival_rate")
+                if rate is None:
+                    continue
+                self.assertLessEqual(rate * load["_duration"], load["_clients"], "도착이 봇 풀보다 많으면 버린다")
+                for scale in self.list_scale:
+                    self.assertEqual(rate * scale % load["_clients"], 0, "봇은 정수가 아닌 도착률을 거절한다")
+
+    def test_run_length_covers_the_waits(self) -> None:
+        """시한에 끊긴 봇은 오류로 세지 않는다 — 기다림의 합이 길이를 넘으면 항목이 할 일을 다 하지 않고 통과한다."""
+        def sum_wait(steps: list[dict]) -> int:
+            total = 0
+            for step in steps:
+                children = step.get("_listStep", [])
+                if step["_action"] == "pick":
+                    total += max(sum_wait([child]) for child in children)
+                elif step["_action"] == "repeat":
+                    total += step["_count"] * sum_wait(children)
+                elif step["_action"] == "wait":
+                    total += step.get("_maxWait", step["_minWait"])
+                else:
+                    total += step.get("_timeout", 0)
+            return total
+
+        for name in self.list_scenario:
+            with self.subTest(scenario=name):
+                scenario = json.loads((REPO_ROOT / f"Source/Programs/OnlineLoadBot/Scenarios/{name}.json").read_text(encoding="utf-8"))
+                limit = scenario.get("_gracefulStop", scenario["_load"]["_duration"] * 1000)
+                self.assertLess(sum_wait(scenario["_listStep"]), limit)
 
 
 class ReportLinesTest(unittest.TestCase):

@@ -187,6 +187,8 @@ namespace sw
 
         /** @brief 길드 만들기 응답입니다. 이미 든 길드(`AlreadyInGuild`)는 성공으로 센다 — 그 밖의 키트 응답은 `onKitReply` 가 받는다. */
         void onGuildCreated( const OnlineResult<GuildInfoReply>& result );
+        /** @brief 친구 신청 응답입니다. 무작위로 고른 상대가 이미 친구이거나 이미 신청한 사람이면(`AlreadyFriend` · `AlreadyRequested`) 성공으로 센다 — 상한 초과 같은 나머지는 오류다. */
+        void onFriendRequested( const OnlineResult<SocialLinkReply>& result );
 
     private:
         OnlineServiceClient        _client;

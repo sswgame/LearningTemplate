@@ -443,7 +443,7 @@ namespace sw
                     return;
                 }
                 _awaitKind = AwaitKind::Response;
-                callKit<SocialMethod::RequestFriend>( _socialClient, SocialAccountRequest{ pOther->getAccountID() } );
+                (void)_socialClient.call<SocialMethod::RequestFriend>( SocialAccountRequest{ pOther->getAccountID() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriend>, &LoadBot::onFriendRequested, this ) );
                 return;
             }
             default:
@@ -920,5 +920,12 @@ namespace sw
         // 같은 씨앗으로 다시 돌리면(저장소가 남는 PostgreSQL) 게스트 계정이 같아 이미 길드에 있다 — 창고 단계가 그 길드를 쓴다
         const bool bAlreadyIn = result._errorCode == 0 && result._reply._result == SocialResult::AlreadyInGuild;
         finishWithResult( result._errorCode, bAlreadyIn ? uint8{ 0 } : static_cast<uint8>( result._reply._result ) );
+    }
+
+    void LoadBot::onFriendRequested( const OnlineResult<SocialLinkReply>& result )
+    {
+        const SocialResult reply          = result._reply._result;
+        const bool         bAlreadyLinked = result._errorCode == 0 && ( reply == SocialResult::AlreadyFriend || reply == SocialResult::AlreadyRequested );
+        finishWithResult( result._errorCode, bAlreadyLinked ? uint8{ 0 } : static_cast<uint8>( reply ) );
     }
 } // namespace sw

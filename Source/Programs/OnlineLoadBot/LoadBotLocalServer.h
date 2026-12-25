@@ -8,6 +8,8 @@
  *            이 서버를 게임 서버로 디렉터리에 등록해 매칭 배정이 그리로 간다.
  *          - 기동하면 전체 우편(캠페인) 하나를 넣어 봇의 `mailbox_claim_all` 이 원장 발행을 지나게 한다. 끝에 원장 감사(`readLedgerAudit`)와 저장소 커밋 · 충돌 수를 봇이 읽는다(감사 O-12).
  *          - 봇의 `--local-server` 와 CTest `OnlineLoadBot.localServer` 가 쓴다. 실제 서버(`Server`)에 붙이려면 봇의 `--server` 를 쓴다.
+ *          - 시나리오가 게임 UDP 세션(`game_connect`)을 쓰면 `_bGamePort` 로 루프백 게임 포트도 연다(엔진 세션 `NetSessionSubsystem` — 봇 프로세스에는 게임 인스턴스가 없어 다른 주인이 없다).
+ *            평문이고 와이어 내용(복제 스키마 · 콘텐츠 구성)이 비어 있어 봇의 기본 선로 버전과 맞는다. 전용 서버(`Server`)의 게임 포트는 둘 다 섞어 이 길로 재지 못한다.
  *          - 개발 도구용 설정이다: 한 주소에서 오는 봇 수천을 받도록 주소마다 요청 · 로그인 시도 제한을 크게 둔다(값은 `LoadBot.online.json`).
  */
 #pragma once
@@ -43,6 +45,7 @@ namespace sw
         uint64              _serverID{ 1 };           ///< 버스 · 접속 상태 · 디렉터리의 서버 id
         int32               _maxConnections{ 1024 };  ///< 받을 연결 상한(봇 수보다 크게)
         uint16              _port{ 0 };               ///< 0 이면 OS 가 고른다(`getListenPort` 로 읽는다 - 나란히 도는 테스트가 포트를 다투지 않는다)
+        bool                _bGamePort{ false };      ///< 루프백 게임 UDP 포트도 연다(포트는 OS 가 고른다 — `getGamePort`)
     };
 
     /**
@@ -66,6 +69,8 @@ namespace sw
         void update( UnixMilliseconds now );
 
         uint16 getListenPort() const;
+        /** @brief 연 게임 UDP 포트입니다. `_bGamePort` 없이 세웠으면 0 입니다. */
+        uint16 getGamePort() const { return _gamePort; }
 
         /** @brief 저장소를 감사합니다(`runLedgerAudit`). 서버가 서지 않았으면 오류입니다. */
         [[nodiscard]] expected<LedgerAuditReport> readLedgerAudit();
@@ -81,7 +86,12 @@ namespace sw
         static LoadBotServerStats makeServerStats( const ServiceStoreCommitStats& commitStats, const LedgerAuditReport& report );
 
     private:
+        /** @brief 엔진 세션으로 루프백 게임 포트를 엽니다. 다른 주인이 이미 연 세션이면 오류입니다. */
+        [[nodiscard]] expected<void> openGamePort( int32 maxConnections );
+
+    private:
         unique_ptr<MetricRegistry>      _metricRegistry; ///< 봇 서버의 지표다(내보내지 않는다). 런타임보다 먼저 서고 늦게 진다
         unique_ptr<OnlineServerRuntime> _runtime;
+        uint16                          _gamePort; ///< 0 이 아니면 이 객체가 엔진 세션을 열었다 — `shutdown` 이 닫는다
     };
 } // namespace sw

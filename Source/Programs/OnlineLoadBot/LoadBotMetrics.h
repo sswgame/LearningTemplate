@@ -51,6 +51,11 @@ namespace sw
         int64 _commitCount{ 0 }; ///< 저장소 앞의 커밋 수(`ServiceStoreCommitStats`)
         PROPERTY()
         int64 _conflictCount{ 0 }; ///< 그 가운데 버전 충돌 — 서비스가 다시 읽고 다시 했다
+        // 상주 메모리는 프로세스 전체다(봇 로직 · 지표 표본이 같은 프로세스에 산다). 처음은 봇을 만들기 전, 끝은 봇을 지운 뒤에 읽는다. 0 이면 운영체제가 답하지 못했다.
+        PROPERTY()
+        int64 _residentStartBytes{ 0 };
+        PROPERTY()
+        int64 _residentEndBytes{ 0 };
         PROPERTY()
         int32 _assetCount{ 0 }; ///< 감사한 자산 수
         PROPERTY()

@@ -141,8 +141,9 @@ foreach(script_test IN LISTS list_script_test)
 endforeach()
 
 # 온라인 부하 봇의 짧은 시나리오 — 같은 프로세스 서버(`--local-server=0`, OS 가 고른 포트라 나란히 돌아도 다투지 않는다)에 봇 여덟이 붙어
-# 로그인 · 채팅 · 순위와 원장 경로(영수증 · 구매 · 우편 · 점수 · 길드 창고 · 거래)를 한 번씩 돈다. 오류율 · 보고서 쓰기 실패 · 끝의 원장 감사 불균형이 종료 코드다
+# 로그인 · 게임 UDP 세션 · 채팅 · 순위와 원장 경로(영수증 · 구매 · 우편 · 점수 · 길드 창고 · 거래)를 한 번씩 돈다. 오류율 · 보고서 쓰기 실패 · 끝의 원장 감사 불균형이 종료 코드다
 # (값은 Config/Build/ProcessExitCodes.json). 봇 로그는 `-log-file` 로 같은 폴더에 남는다.
+set(list_online_load_test "")
 if(TARGET OnlineLoadBot)
 	set(load_bot_dir "${CMAKE_SOURCE_DIR}/Source/Programs/OnlineLoadBot")
 	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Logs")
@@ -166,6 +167,30 @@ if(TARGET OnlineLoadBot)
 	sw_add_test(OnlineLoadBot.RejectsStoreConfigWithServer LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --store-config=${load_bot_dir}/LoadBot.online.json
 		PROPERTIES PASS_REGULAR_EXPRESSION "--store-config goes with --local-server")
+	sw_add_test(OnlineLoadBot.RejectsZeroClients LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --local-server=0 --online-config=${load_bot_dir}/LoadBot.online.json --clients=0
+		PROPERTIES PASS_REGULAR_EXPRESSION "kMaxBotCount")
+
+	# 온라인 부하(라벨 `load`) — 시나리오마다 봇 수 둘(프로세스 하나씩). 이름 `OnlineLoadBot.load.<시나리오>.x<봇 수>` 와 보고 자리 `Automation/online.<시나리오>/<프로세스>/loadbot.report.json` 은
+	# 부하 예산 비교기(Scripts/verify/preflight/load_report.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
+	# 지연 · 버린 도착 · 규모 사이 증가율은 load 단계의 비교기가 본다. 외부 저장소(`--store-config`)는 띄울 서비스가 있어야 해 여기 없다.
+	foreach(online_load_scenario IN ITEMS login_storm chat_send_p99 friend_presence_fanout ledger_mix game_udp_session)
+		foreach(online_load_clients IN ITEMS 100 400)
+			set(online_load_test OnlineLoadBot.load.${online_load_scenario}.x${online_load_clients})
+			sw_add_test(${online_load_test} LABEL load TIMEOUT 180
+				COMMAND $<TARGET_FILE:OnlineLoadBot>
+					--scenario=${load_bot_dir}/Scenarios/${online_load_scenario}.json
+					--local-server=0
+					--online-config=${load_bot_dir}/LoadBot.online.json
+					--clients=${online_load_clients}
+					--automation-report
+					--max-error-percent=0
+					-unattended
+					-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${online_load_test}.log
+				PROPERTIES RUN_SERIAL TRUE)
+			list(APPEND list_online_load_test ${online_load_test})
+		endforeach()
+	endforeach()
 
 	# 온라인 키트(클라이언트 · 서버 쌍)의 단위 테스트 — 게임이 싣지 않는 키트라 `UnitTests` 에 들지 않을 수 있다. 봇이 키트를 모두 싣으므로 엔진 인자(대시 하나)로
 	# 테스트만 돌린다(`OnlineLoadBot` 의 `runBot` 이 헤드리스 결과로 끝낸다). 테스트가 있는 키트 폴더만 넘긴다(빈 실행은 실패다).
@@ -317,6 +342,9 @@ endforeach()
 set_tests_properties(${list_imported_user_test} PROPERTIES FIXTURES_REQUIRED ImportedAssets)
 if(SW_CPU_HEAVY_TEST AND list_portrait_test)
 	set_tests_properties(${list_portrait_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
+endif()
+if(SW_CPU_HEAVY_TEST AND list_online_load_test)
+	set_tests_properties(${list_online_load_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()
 
 # ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.

@@ -153,6 +153,49 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
     SW_EXPECT_EQUAL( string( "duel" ), scenario->_listStep[2].getParams<LoadBotModeParams>()._mode ); // 로그인 방식 표는 `login` 에만 걸린다
 }
 
+/** @brief [LoadBotScheduleTest] 규모 적용: 도착률 실행기는 봇 수와 도착률이 같은 비율로 바뀐다. 상한은 받고, 범위 밖 봇 수 · 정수가 아닌 도착률은 거절하고 값을 바꾸지 않는다 */
+SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesArrivalRateWithTheBots )
+{
+    expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        R"({ "_load": { "_clients": 100, "_rampUp": 0, "_duration": 20 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStop": 0, "_listStep": [ { "_action": "logout" } ] })" );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    SW_EXPECT_TRUE( scenario->scaleToBotCount( 400 ).has_value() );
+    SW_EXPECT_EQUAL( 400, scenario->_botCount );
+    SW_EXPECT_EQUAL( 20, scenario->_arrivalRatePerSecond );
+    SW_EXPECT_TRUE( scenario->_duration == Duration::fromSeconds( 20 ) );
+    for ( const int32 refusedCount : { -1, 0, 30, LoadBotScenario::kMaxBotCount + 1 } ) // 30 이면 초당 1.5 개다
+    {
+        SW_EXPECT_FALSE_MSG( scenario->scaleToBotCount( refusedCount ).has_value(), to_string( refusedCount ) );
+    }
+    SW_EXPECT_EQUAL( 400, scenario->_botCount );
+    SW_EXPECT_EQUAL( 20, scenario->_arrivalRatePerSecond );
+    SW_EXPECT_TRUE( scenario->scaleToBotCount( LoadBotScenario::kMaxBotCount ).has_value() );
+    SW_EXPECT_EQUAL( 500, scenario->_arrivalRatePerSecond );
+}
+
+/** @brief [LoadBotScheduleTest] 규모 적용: 봇마다 한 바퀴인 실행기는 봇 수만 바뀌고, 시나리오의 `_clients` 도 같은 상한을 지킨다 */
+SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesOnlyTheBotsPerUser )
+{
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    constexpr string_view     kSteps   = R"("_rampUp": 1, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
+    expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 100, )" ).append( kSteps ) );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    SW_EXPECT_TRUE( scenario->scaleToBotCount( 7 ).has_value() );
+    SW_EXPECT_EQUAL( 7, scenario->_botCount );
+    SW_EXPECT_TRUE( scenario->_rampUp == Duration::fromSeconds( 1 ) );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": )" ).append( to_string( LoadBotScenario::kMaxBotCount + 1 ) ).append( ", " ).append( kSteps ) ).has_value() );
+}
+
+/** @brief [LoadBotScheduleTest] `hasAction` 은 `repeat` · `pick` 안의 단계도 본다 — 진입점이 게임 포트를 열지 이것으로 정한다 */
+SW_TEST_CASE( LoadBotScheduleTest, FindsActionsInsideNestedSteps )
+{
+    const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "repeat", "_count": 2, "_listStep": [ { "_action": "pick", "_listStep": [ { "_action": "game_connect", "_weight": 1 } ] } ] } ] })" );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    SW_EXPECT_TRUE( scenario->hasAction( LoadBotAction::GameConnect ) );
+    SW_EXPECT_FALSE( scenario->hasAction( LoadBotAction::GameDisconnect ) );
+}
+
 /** @brief [LoadBotScheduleTest] 도착 시각표: 0 에 첫 도착, 그 뒤 1 / 속도마다 하나, 길이 안의 수(속도 × 길이)를 넘지 않는다 */
 SW_TEST_CASE( LoadBotScheduleTest, ArrivalScheduleFollowsTheRate )
 {

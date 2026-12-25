@@ -189,6 +189,8 @@ namespace sw
                              server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
                              server._negativeEscrowCount, server._unreadableRecordCount );
             text += arrLine;
+            formatTruncated( arrLine, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
+            text += arrLine;
         }
         else
         {
