@@ -151,40 +151,17 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
 
     const UnixMilliseconds claimedExpiry = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
     MailboxSweepStats      stats;
-    MailboxStoreLogic::sweepExpired( database, claimedExpiry - Duration::fromMilliseconds( 1 ), 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry - Duration::fromMilliseconds( 1 ), 16, {}, stats );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
-    MailboxStoreLogic::sweepExpired( database, claimedExpiry, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry, 16, {}, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
-    SW_EXPECT_EQUAL( stats._failedCount, 0 );
+    SW_EXPECT_EQUAL( stats._pass._failedCount, 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 0 );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 12 ) );
     SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 12 ) );
-}
-
-/**
- * @brief [MailboxStoreLogicTest] 만료 색인 머리에 정리할 수 없는 줄(깨진 키)이 상한만큼 있어도 뒤의 만료를 정리하고, 정리할 것이 더 없으면 `_bMore` 를 켜지 않는다
- * @details 변이: 앞 `maxCount` 개만 읽으면(옛 코드) 상한 1 의 회차를 깨진 줄이 채워 받은 우편을 영영 지우지 못하고, 쪽이 가득 찼다며 `_bMore` 로 매 틱 다시 돈다.
- */
-SW_TEST_CASE( MailboxStoreLogicTest, SweepSkipsStuckHeadEntries )
-{
-    MemoryServiceDatabase database;
-    const FixedCapPolicy  policy{ 0 };
-    const string          mailKey = sendReward( database, "reward.stuck", "gold", 5 );
-    SW_REQUIRE_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
-    ServiceTransaction stuck;
-    stuck.put( ServiceMailStore::getExpiryTable(), "-malformed" ); // 저장소 키 글자 가운데 `-` 는 시각 키보다 앞에 놓인다(`ServiceTransaction::isValidKey`)
-    SW_REQUIRE_TRUE( database.commit( stuck ) == ServiceStoreResult::Ok );
-
-    MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 1000 ) + kClaimed, 1, stats );
-    SW_EXPECT_EQUAL( stats._removedCount, 1 );
-    SW_EXPECT_EQUAL( stats._failedCount, 1 );
-    SW_EXPECT_TRUE( stats._bMore == SW_FALSE );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 1 ); // 깨진 줄은 남는다
 }
 
 /** @brief [MailboxStoreLogicTest] 받은 우편을 사용자가 지우면 보관 기간 색인도 함께 지워진다. 보관 기간이 없는 수령은 거절된다(설정 필수 값) */
@@ -277,14 +254,56 @@ SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
     SW_REQUIRE_TRUE( database.commit( deletion ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, stats );
-    SW_EXPECT_EQUAL( 0, stats._failedCount );
+    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, {}, stats );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
     SW_EXPECT_EQUAL( 0, stats._returnedCount );
     SW_EXPECT_EQUAL( 1, stats._discardedCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
     vector<LedgerBalance> listEscrow;
     SW_REQUIRE_TRUE( LedgerStore::listBalances( database, ServiceMailStore::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
+}
+
+/**
+ * @brief [MailboxStoreLogicTest] 만료 색인 머리에 정리할 수 없는 우편이 있어도 다음 묶음이 그 뒤에서 잇고, 한 바퀴에 한 번만 시도해 남긴 수를 센다. 키 형식이 틀린 줄은 지운다
+ * @details 변이: 커서를 넘기지 않으면 묶음 1 이 남은 줄만 되풀이해 받은 우편이 남고, 실패한 시도를 상한에 세지 않으면(옛 코드) 두 번째 묶음이 한 번에 뒤까지 지워 진다.
+ */
+SW_TEST_CASE( MailboxStoreLogicTest, SweepPassContinuesBehindStuckEntries )
+{
+    MemoryServiceDatabase database;
+    const FixedCapPolicy  policy{ 0 };
+    const string          claimed = sendReward( database, "reward.behind", "gold", 5 );
+    SW_REQUIRE_TRUE( claim( database, kRecipient, claimed, policy ) == MailboxResult::Ok );
+    const string stuck = sendFromPlayer( database, kStranger, kRecipient, "player.stuck", 30, kNow + Duration::fromMilliseconds( 500 ) );
+    SW_REQUIRE_TRUE( LedgerStore::burnEscrow( database, ServiceMailStore::makeEscrowHolder( stuck ), "test/burn.", kNow ) == ServiceStoreResult::Ok ); // 맡긴 첨부가 없어 돌려주기가 늘 진다
+    ServiceTransaction malformed;
+    malformed.put( ServiceMailStore::getExpiryTable(), "-malformed" ); // 저장소 키 글자 가운데 `-` 는 시각 키보다 앞에 놓인다(`ServiceTransaction::isValidKey`)
+    SW_REQUIRE_TRUE( database.commit( malformed ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
+
+    const UnixMilliseconds now = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
+    MailboxSweepStats      stats;
+    MailboxStoreLogic::sweepExpired( database, now, 1, {}, stats ); // 틀린 줄만 지운다
+    SW_EXPECT_EQUAL( size_t{ 2 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
+    SW_REQUIRE_TRUE( stats._pass.hasMore() );
+
+    ServiceTTLDuePass pass = stats._pass;
+    MailboxStoreLogic::sweepExpired( database, now, 1, pass, stats ); // 돌려주지 못한 우편 하나로 묶음이 찬다
+    SW_EXPECT_EQUAL( 1, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( 0, stats._removedCount );
+    SW_REQUIRE_TRUE( stats._pass.hasMore() );
+
+    pass = stats._pass;
+    MailboxStoreLogic::sweepExpired( database, now, 2, pass, stats );
+    SW_EXPECT_EQUAL( 1, stats._removedCount );
+    SW_EXPECT_FALSE( stats._pass.hasMore() );
+    SW_EXPECT_EQUAL( 1, stats._pass._failedCount ); // 바퀴 전체의 수다 - 예약 회차가 이것으로 실패를 적는다
+    SW_EXPECT_EQUAL( size_t{ 1 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
+
+    pass = stats._pass;
+    MailboxStoreLogic::sweepExpired( database, now, 2, pass, stats ); // 새 바퀴는 0 부터 센다
+    SW_EXPECT_EQUAL( 1, stats._pass._failedCount );
 }
 
 namespace
@@ -316,7 +335,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, NonTransferablePlayerMailIsNotClaimed )
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ) );
 
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, stats );
+    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, {}, stats );
     SW_EXPECT_EQUAL( 1, stats._returnedCount );
     SW_EXPECT_EQUAL( int64( 30 ), test::LedgerTestUtil::readAccountBalance( database, kStranger, "gold" ) );
 
@@ -618,7 +637,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelReturnGoesBackOnce )
     SW_EXPECT_FALSE( listChange.empty() );
     SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( rig._database, kRecipient, mailKey, kArrived, listChange ).hasError( OnlineError::kNotFound ) );
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( rig._database, kNow + Duration::fromMilliseconds( 200000 ), 16, stats );
+    MailboxStoreLogic::sweepExpired( rig._database, kNow + Duration::fromMilliseconds( 200000 ), 16, {}, stats );
     SW_EXPECT_EQUAL( int64( 94 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) );
 }
 

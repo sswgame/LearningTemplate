@@ -11581,6 +11581,7 @@
     "bPchBaked": "bPCHBaked — 약어는 모두 대문자(NamingCpp)",
     "ModulePchHeaderNotWritten": "ModulePCHHeaderNotWritten — 약어는 모두 대문자(NamingCpp)",
     "pParentLwc": "pParentLWC — 약어는 모두 대문자(NamingCpp)",
+    "_setTicketID": "_uniqueTicketID — 집합 머리말은 unique 다(NamingCpp)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
