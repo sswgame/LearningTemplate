@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 
+#include "Core/Algorithm/CompareUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -29,6 +31,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/PowerArmorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
+#include "Game/Framework/Runtime/World/Query/SpatialLayerUtil.h"
 
 namespace sw
 {
@@ -46,6 +49,8 @@ namespace sw
     {
         const StatefulComponentRegistrar<InfectedComponent> s_threatStateRegistration{ "InfectedComponent" };
 
+        const SpatialGridLayerDesc kInfectedLayer{ "Infected", WorldPlane::XZ, 0 };
+
         struct InfectedComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "THRT", 2 };
@@ -53,6 +58,18 @@ namespace sw
             static constexpr float32    kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
             static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
             static constexpr float32    kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
+            static constexpr size_t     kInlineLampCount = 16;   ///< 눈 둘레의 켜진 등(넘치면 힙으로 간다)
+
+            /** @brief 눈 둘레의 켜진 등 하나입니다. */
+            struct LampCandidate
+            {
+                float3  _position{};
+                uint64  _objectID{ 0 };
+                float32 _distance{ 0.0f };
+                int32   _index{ 0 }; ///< 모은 차례
+            };
+            /** @brief 가까운 순이고, 같은 거리면 나중에 모은 것이 먼저입니다. */
+            using LampOrder = Lexicographic<Ascending<&LampCandidate::_distance>, Descending<&LampCandidate::_index>>;
 
             /** @brief 잡혀 재시도 연출 중인 몸이면 true 입니다. 쫓거나 뱉는 대상이 아니다 — 아니면 되돌린 추격자가 붙들린 몸을 다시 쫓아 제자리를 떠난다. */
             static bool isCaught( const GameObject& object )
@@ -109,10 +126,18 @@ namespace sw
     {
         Component::onRegister( manager );
         (void)InfectedSystem::getOrCreate( manager );
+        SpatialLayerUtil::syncEntry( *this, kInfectedLayer, 0.0f, _spatialEntry );
+    }
+
+    void InfectedComponent::onPostLoad()
+    {
+        Component::onPostLoad();
+        SpatialLayerUtil::syncEntry( *this, kInfectedLayer, 0.0f, _spatialEntry ); // 씬 컴포넌트가 뒤에 붙는 프리팹은 등록 때 자리가 없다
     }
 
     void InfectedComponent::onUnregister( GameObjectManager& manager )
     {
+        SpatialLayerUtil::removeEntry( manager, _spatialEntry );
         InfectedSystem::releaseIfUnused( manager );
         Component::onUnregister( manager );
     }
@@ -188,7 +213,7 @@ namespace sw
                 continue;
             const float4x4 world = pScene->getWorldMatrix();
             // 들어서는 걸음만 밟은 것이다 — 안에 서 있는 동안 횟수를 다 쓰지 않는다.
-            const bool bEntered = pTrap->isTouching( world, from ) == false && pTrap->isTouching( world, to );
+            const bool bEntered = pTrap->isTouching( world, to ) && pTrap->isTouching( world, from ) == false; // 거의 모든 함정이 앞 판정에서 빠진다
             if ( bEntered && pTrap->trigger() )
                 damage( manager, pTrap->getDamage(), pTrap->getLegDamage() );
         }
@@ -267,22 +292,22 @@ namespace sw
         float32     nearest  = _smellRange;
         for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
         {
-            const SceneComponent* pScene   = pNeeds->getOwner().getPrimarySceneComponent();
-            const bool            bNoSmell = pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f;
+            const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr )
+                continue;
+            // 거리를 먼저 본다 — 먼 몸마다 수치와 컴포넌트를 찾지 않는다.
+            const float3  position = pScene->getWorldPosition();
+            const float32 distance = float3::getHorizontalDistance( eye, position );
+            const bool    bNoSmell = distance > nearest || pNeeds->getRatio( _smellNeed ) >= 1.0f;
             if ( bNoSmell || InfectedComponentInternal::isCaught( pNeeds->getOwner() ) )
                 continue;
             const InfectedComponent* pOther = pNeeds->getOwner().getComponent<InfectedComponent>();
             if ( pOther != nullptr && pOther->isDormant() == false )
                 continue; // 이미 감염체인 몸의 피 냄새는 좇지 않는다
-            const float3  position = pScene->getWorldPosition();
-            const float32 distance = float3::getHorizontalDistance( eye, position );
-            if ( distance <= nearest )
-            {
-                pNearest  = &pNeeds->getOwner();
-                nearest   = distance;
-                _goal     = position;
-                _bHasGoal = SW_TRUE;
-            }
+            pNearest  = &pNeeds->getOwner();
+            nearest   = distance;
+            _goal     = position;
+            _bHasGoal = SW_TRUE;
         }
         const bool bReachable = pNearest != nullptr && nearest <= _attackRange &&
                                 ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pNearest->getObjectID() );
@@ -323,15 +348,23 @@ namespace sw
         return bClear ? pObject : nullptr;
     }
 
-    float3 InfectedComponent::pushApart( const GameObjectManager& manager, const float3& next ) const
+    void InfectedComponent::collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outListKey )
+    {
+        SpatialLayerUtil::collectNear( manager, kInfectedLayer, center, radius, outListKey );
+    }
+
+    float3 InfectedComponent::pushApart( const GameObjectManager& manager, const float3& next )
     {
         float3 pushed = next;
         if ( _spacing <= 0.0f )
             return pushed;
-        // shortcut: 감염체 쌍을 모두 본다(300 마리에 9 만 번). 천 마리 무대가 생기면 `SceneSpatialGridSubsystem` 층으로 옮긴다.
-        for ( const InfectedComponent* pOther : manager.getComponentRegistry().getAll<InfectedComponent>() )
+        // 밀린 자리에서 다음 상대를 재므로 처음 자리에서 `_spacing` 밖이던 몸도 밀린 뒤에는 닿을 수 있다 — 두 배로 고른다.
+        collectNear( manager, next, _spacing * 2.0f, _listNearScratch );
+        for ( const Component* pKey : _listNearScratch )
         {
-            const SceneComponent* pScene = pOther == this || pOther->isDead() ? nullptr : pOther->getOwner().getPrimarySceneComponent();
+            const InfectedComponent* pOther = static_cast<const InfectedComponent*>( pKey );
+            const bool               bSkip  = pOther == this || pOther->isDead() || pOther->isPendingDestroy();
+            const SceneComponent*    pScene = bSkip ? nullptr : pOther->getOwner().getPrimarySceneComponent();
             if ( pScene == nullptr )
                 continue;
             const float3  away{ pushed._x - pScene->getWorldPosition()._x, 0.0f, pushed._z - pScene->getWorldPosition()._z };
@@ -363,21 +396,17 @@ namespace sw
     {
         if ( _lightRange <= 0.0f )
             return nullopt;
-        optional<float3> found{};
-        float32          nearest  = _lightRange;
-        const auto       consider = [&]( const LightComponent& light, float32 radius )
+        using Candidate = InfectedComponentInternal::LampCandidate;
+        small_vector<Candidate, InfectedComponentInternal::kInlineLampCount> listLamp;
+        const auto                                                           consider = [&]( const LightComponent& light, float32 radius )
         {
             const bool bLit = light.isPendingDestroy() == false && light.isActiveInHierarchy() && light.getIntensity() > 0.0f && radius > 0.0f;
             if ( bLit == false )
                 return;
             const float3  position = light.getLightPosition();
             const float32 distance = float3::getHorizontalDistance( eye, position );
-            const bool    bSeen    = distance <= nearest && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), light.getOwner().getObjectID() );
-            if ( bSeen )
-            {
-                nearest = distance;
-                found   = position;
-            }
+            if ( distance <= _lightRange )
+                listLamp.push_back( Candidate{ position, light.getOwner().getObjectID(), distance, static_cast<int32>( listLamp.size() ) } );
         };
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
@@ -388,7 +417,14 @@ namespace sw
         {
             consider( *pLight, static_cast<const SpotLightComponent*>( pLight )->getRadius() );
         }
-        return found;
+        // 가까운 것부터 쏘아 처음 보이는 것이 답이다 — 광선은 가린 등의 수에 하나를 더한 만큼만 든다.
+        VectorUtil::sort( listLamp, InfectedComponentInternal::LampOrder{} );
+        for ( const Candidate& lamp : listLamp )
+        {
+            if ( ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, lamp._position, getOwner().getObjectID(), lamp._objectID ) )
+                return lamp._position;
+        }
+        return nullopt;
     }
 
     bool InfectedComponent::isWatched( const GameObjectManager& manager, const float3& eye ) const
