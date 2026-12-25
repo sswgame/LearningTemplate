@@ -25,7 +25,7 @@ namespace sw
 {
     /**
      * @class ActionPlatformerViewComponent
-     * @brief `Move` 축의 가로 값과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
+     * @brief `Move` 두 축과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 대시 · 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
      */
     REFLECT( Category = "ActionPlatformer", DisplayName = "Action Platformer Avatar",
              Tooltip = "Client side of an ActionPlatformer stage: sends input commands to the Action Platformer Game Mode on the same object and draws the stage" )
@@ -53,6 +53,8 @@ namespace sw
         static uint8 getHeld( const GameModeInput& input, const hashed_string& action );
         /** @brief 액션이 지정됐고 이번 프레임에 눌렀으면 SW_TRUE 입니다. */
         static uint8 getTriggered( const GameModeInput& input, const hashed_string& action );
+        /** @brief 이번 프레임에 눌렀으면 @p press 비트, 아니면 0 입니다. */
+        static uint8 getPress( const GameModeInput& input, const hashed_string& action, uint8 press );
         /** @brief 스테이지를 보입니다. 타일 · 플레이어 자리는 절대 자리다. */
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
 
@@ -168,16 +170,14 @@ namespace sw
         ActionPlatformerPlayerCommand command;
         command._move                                            = input.getVector2D( _moveAction );
         command._bJumpHeld                                       = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bDashPressed                                    = getTriggered( input, _dashAction );
         command._bGlideHeld                                      = getHeld( input, _glideAction );
         command._bGrappleHeld                                    = getHeld( input, _grappleAction );
         command._bDrillHeld                                      = getHeld( input, _drillAction );
         command._bFireHeld                                       = getHeld( input, _fireAction );
-        command._bAttackPressed                                  = getTriggered( input, _attackAction );
-        command._bParryPressed                                   = getTriggered( input, _parryAction );
-        command._bSwitchPressed                                  = getTriggered( input, _switchAction );
         command._bAimHeld                                        = getHeld( input, _aimAction );
-        command._bCastPressed                                    = getTriggered( input, _spellAction );
+        command._presses                                         = static_cast<uint8>( getPress( input, _attackAction, ActionPlatformerPress::kAttack ) | getPress( input, _parryAction, ActionPlatformerPress::kParry ) |
+                                                                                       getPress( input, _switchAction, ActionPlatformerPress::kSwitch ) | getPress( input, _spellAction, ActionPlatformerPress::kCast ) |
+                                                                                       getPress( input, _dashAction, ActionPlatformerPress::kDash ) );
         const hashed_string* const arrChoiceAction[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
         for ( int32 slot = 0; slot < kChoiceCount; ++slot )
         {
@@ -196,6 +196,11 @@ namespace sw
     uint8 ActionPlatformerViewComponent::getTriggered( const GameModeInput& input, const hashed_string& action )
     {
         return action.empty() == false && input.wasActionTriggered( action ) ? SW_TRUE : SW_FALSE;
+    }
+
+    uint8 ActionPlatformerViewComponent::getPress( const GameModeInput& input, const hashed_string& action, uint8 press )
+    {
+        return getTriggered( input, action ) == SW_TRUE ? press : uint8{ 0 };
     }
 
     void ActionPlatformerViewComponent::showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager )

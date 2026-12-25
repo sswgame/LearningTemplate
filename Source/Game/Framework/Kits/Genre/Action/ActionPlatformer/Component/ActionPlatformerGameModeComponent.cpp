@@ -290,7 +290,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateCutscene( float32 deltaTime )
     {
-        const bool bSkip = _command._bAttackPressed == SW_TRUE;
+        const bool bSkip = _command.takePress( ActionPlatformerPress::kAttack );
         _command.clearPresses();
         _cutsceneTime += deltaTime;
         if ( bSkip == false && findCutscenePanel().has_value() )
@@ -565,12 +565,9 @@ namespace sw
             updateCutscene( deltaTime );
             return;
         }
-        if ( _command._bCastPressed == SW_TRUE )
-        {
-            _command._bCastPressed = SW_FALSE;
-            if ( isRogue() )
-                castSpell();
-        }
+        const bool bCast = _command.takePress( ActionPlatformerPress::kCast );
+        if ( bCast && isRogue() )
+            castSpell();
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
@@ -582,8 +579,7 @@ namespace sw
 
         ActionMotorInput input;
         input._motor._move         = _command._move;
-        input._motor._bDashPressed = _command._bDashPressed;
-        _command._bDashPressed     = SW_FALSE; // 이번 걸음의 몸이 썼다
+        input._motor._bDashPressed = _command.takePress( ActionPlatformerPress::kDash ) ? SW_TRUE : SW_FALSE;
         input._motor._bJumpHeld    = bJumpHeld ? SW_TRUE : SW_FALSE;
         input._motor._bJumpPressed = bJumpHeld && _bJumpHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
         input._bGlideHeld          = _command._bGlideHeld;
@@ -752,10 +748,9 @@ namespace sw
                 return;
             }
             enemy._position = _hook.getPosition();
-            if ( _command._bAttackPressed == SW_TRUE )
+            if ( _command.takePress( ActionPlatformerPress::kAttack ) )
             {
                 // shortcut: 돌진은 적 앞으로 한 번에 옮기고 지나는 길의 벽은 보지 않는다(끌려온 적과의 사이라 비어 있다). 돌진 연출을 넣으면 몸의 이동 모드로 올린다.
-                _command._bAttackPressed = SW_FALSE;
                 _body.setPosition( ActionGrapplingHook::computeDashPosition( enemy._position, _playerFacing, def ) );
                 SW_LOG_INFO_ID( "ActionPlatformer.HookDash", "[ActionPlatformer] dashed along the chain" );
                 _hook.release();
@@ -841,16 +836,14 @@ namespace sw
     {
         ActionPlatformerCombatSimulation& combat         = *_combat;
         const float2                      playerPosition = _body.getPosition();
-        const bool                        bSwitch        = _command._bSwitchPressed == SW_TRUE && _switchComboID.empty() == false;
+        const bool                        bSwitchPressed = _command.takePress( ActionPlatformerPress::kSwitch );
+        const bool                        bSwitch        = bSwitchPressed && _switchComboID.empty() == false;
         if ( bSwitch )
             (void)combat.switchCombo( combat.getComboID() == _switchComboID ? getActiveComboID() : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
-        _command._bSwitchPressed = SW_FALSE;
-        if ( _command._bAttackPressed == SW_TRUE )
+        if ( _command.takePress( ActionPlatformerPress::kAttack ) )
             combat.pressAttack();
-        if ( _command._bParryPressed == SW_TRUE )
+        if ( _command.takePress( ActionPlatformerPress::kParry ) )
             combat.pressGuard();
-        _command._bAttackPressed = SW_FALSE;
-        _command._bParryPressed  = SW_FALSE;
         if ( _weaponID.empty() == false )
         {
             const bool bFireHeld = _command._bFireHeld == SW_TRUE;

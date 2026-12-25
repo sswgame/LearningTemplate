@@ -22,7 +22,7 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CommandsBeforeTheStageOpensAreRefuse
     ActionPlatformerPlayerCommand command;
     command._move       = float2{ 1.0f, 0.0f };
     command._bJumpHeld  = SW_TRUE;
-    command._bAttackPressed = SW_TRUE;
+    command._presses    = ActionPlatformerPress::kAttack;
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );
     SW_EXPECT_FALSE( pGameMode->killPlayer() );
     SW_EXPECT_EQUAL( 0, pGameMode->getRespawnCount() );
@@ -41,18 +41,20 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CombatWatchesAreEmptyBeforeTheStageO
     SW_EXPECT_TRUE( pGameMode->getMoveMode() == ActionMoveMode::Normal );
 }
 
-/** @brief [ActionPlatformerGameModeTest] 걸음이 쓰기 전에 다음 프레임의 명령이 덮어도 대시 누름은 남고, 누름 비우기는 이동 · 든 상태를 두고 누름만 버린다 */
+/** @brief [ActionPlatformerGameModeTest] 걸음이 쓰기 전에 다음 프레임의 명령이 덮어도 대시 누름은 남고 한 번만 꺼내지며, 누름 비우기는 이동 · 든 상태를 두고 누름만 버린다 */
 SW_TEST_CASE( ActionPlatformerGameModeTest, DashPressSurvivesTheNextFrameAndClearsWithTheOtherPresses )
 {
     ActionPlatformerPlayerCommand queued;
-    queued._bDashPressed = SW_TRUE;
+    queued._presses = ActionPlatformerPress::kDash;
     ActionPlatformerPlayerCommand command;
     command._move      = float2{ 0.0f, 1.0f };
     command._bJumpHeld = SW_TRUE;
     command.mergeQueuedPresses( queued );
-    SW_EXPECT_TRUE( command._bDashPressed == SW_TRUE );
+    SW_EXPECT_TRUE( command.takePress( ActionPlatformerPress::kDash ) );
+    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::kDash ) );
+    command._presses = ActionPlatformerPress::kParry;
     command.clearPresses();
-    SW_EXPECT_TRUE( command._bDashPressed == SW_FALSE );
+    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::kParry ) );
     SW_EXPECT_TRUE( command._bJumpHeld == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, command._move._y );
 }

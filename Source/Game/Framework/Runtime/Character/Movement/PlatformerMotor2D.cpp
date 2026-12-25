@@ -19,6 +19,7 @@ namespace sw
         struct PlatformerMotor2DInternal
         {
             static constexpr float32 kSkin           = 1.0e-3f;     ///< 벽에 붙일 때 남기는 틈
+            static constexpr float32 kGroundProbe    = 0.02f;       ///< 발밑에 바닥이 있는지 보는 깊이
             static constexpr float32 kSlopeSin       = 0.70710678f; ///< 45° 경사의 사인
             static constexpr float32 kSlopeStepSlack = 0.02f;       ///< 경사 끝에서 넘는 높이(몸 반폭)에 더하는 여유(칸 비율) — 빗변에 붙인 발 높이의 부동소수 오차
             static constexpr float32 kSlopeSnapTile  = 0.5f;        ///< 경사 빗변에 붙이는 범위(칸 비율) — 한 걸음(칸의 0.45 이하)보다 넓다
@@ -401,7 +402,8 @@ namespace sw
         const bool bCanDash = _dashCooldown.isActive() == false && _dash.isActive() == false && ( bWasGrounded || _airDashesLeft > 0 );
         if ( input._bDashPressed == SW_FALSE || bCanDash == false )
             return;
-        float2 direction{ moveX, moveY };
+        // 땅에서 아래 성분은 버린다 — 바닥에 막힌 채 대시 시간과 재사용 대기만 쓰게 된다.
+        float2 direction{ moveX, bWasGrounded && moveY < 0.0f ? 0.0f : moveY };
         if ( direction.getLengthSquared() < 0.01f )
             direction = float2{ static_cast<float32>( _facing ), 0.0f };
         direction = direction * ( 1.0f / direction.getLength() );
@@ -526,8 +528,10 @@ namespace sw
         else if ( MathUtil::abs( moveY ) > 0.5f && _dash.isActive() == false )
             _bClimbing = SW_TRUE;
 
-        // 아래와 점프를 함께 누르면 발판 아래로 내려간다.
-        const bool bDropThrough = bWasGrounded && moveY < -0.5f && input._bJumpPressed;
+        // 한 방향 발판만 딛고 서서 아래와 점프를 함께 누르면 발판 아래로 내려간다(벽 바닥에서는 평범한 점프다).
+        const float2 below{ _position._x, _position._y - PlatformerMotor2DInternal::kGroundProbe };
+        const bool   bOnOneWayOnly = isBlocked( map, below, true, _position._y - _settings._halfExtents._y ) && isBlocked( map, below, false, 0.0f ) == false;
+        const bool   bDropThrough  = bWasGrounded && moveY < -0.5f && input._bJumpPressed && bOnOneWayOnly;
         if ( bDropThrough )
         {
             _dropThrough.start( _settings._dropThroughTime );
@@ -588,7 +592,7 @@ namespace sw
         }
         // 위로 움직이지 않는 틱에는 발밑을 한 번 더 보고 서 있는지 정한다.
         const bool bSnapToGround = _bGrounded == SW_FALSE && _velocity._y <= 0.0f && _bClimbing == SW_FALSE &&
-                                   isBlocked( map, float2{ _position._x, _position._y - 0.02f }, true, _position._y - _settings._halfExtents._y );
+                                   isBlocked( map, float2{ _position._x, _position._y - PlatformerMotor2DInternal::kGroundProbe }, true, _position._y - _settings._halfExtents._y );
         if ( bSnapToGround )
             _bGrounded = SW_TRUE;
         if ( _bGrounded && bWasGrounded == false )
