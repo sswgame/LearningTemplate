@@ -142,10 +142,12 @@ namespace
     {
     public:
         sw::vector<uint64> _listBlind{};
+        mutable int32      _queryCount{ 0 };
 
         bool canWitnessSee( const sw::LawWitness& witness, const sw::float3& crimePosition ) const override
         {
             (void)crimePosition;
+            ++_queryCount;
             for ( const uint64 blindID : _listBlind )
             {
                 if ( blindID == witness._id )
@@ -331,6 +333,28 @@ SW_TEST_CASE_F( WesternLawTest, CrimeNumbersAndUnwitnessedCrimes )
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
     SW_EXPECT_EQUAL( 0, _law.getWantedLevel( _region ) );
+}
+
+/**
+ * @brief [WesternLawTest] 결함: 무법자가 자리를 남기려고 목격자마다 시야(레이캐스트)를 한 번 더 돌았다. 범죄 하나가 누가 보았는지까지 답하고 후보마다 많아야 한 번 본다
+ */
+SW_TEST_CASE_F( WesternLawTest, CommitCrimeAnswersWhetherAnyoneSawIt )
+{
+    bool bWitnessed = true;
+    _sight._listBlind.push_back( 9 );
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 9, false ) }, _sight, false, &bWitnessed ) != 0 );
+    SW_EXPECT_FALSE( bWitnessed );
+    SW_EXPECT_EQUAL( 1, _sight._queryCount );
+
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 9, false ), makeWitness( 1, false ) }, _sight, false, &bWitnessed ) != 0 );
+    SW_EXPECT_TRUE( bWitnessed );
+    SW_EXPECT_EQUAL( 3, _sight._queryCount );
+
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 2, true ) }, _sight, false, &bWitnessed ) != 0 ); // 보안관은 일찍 끝나는 길이다
+    SW_EXPECT_TRUE( bWitnessed );
+
+    SW_EXPECT_EQUAL( uint32( 0 ), _law.commitCrime( "nothing", _region, sw::float3{}, { makeWitness( 1, false ) }, _sight, false, &bWitnessed ) );
+    SW_EXPECT_FALSE( bWitnessed ); // 죄가 아니면 본 사람도 없다
 }
 
 /**

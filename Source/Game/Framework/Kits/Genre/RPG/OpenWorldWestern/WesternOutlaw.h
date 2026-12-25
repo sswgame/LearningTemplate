@@ -273,7 +273,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _frameDayCount{ 0 }; ///< 지난 `update` 에서 넘어간 날 수
         PROPERTY( Transient )
-        optional<float3> _sighting{}; ///< 디렉터가 다음에 가져가는 로컬 자리. shortcut: 가져가기 전에 저장하면 그 자리 하나를 잃는다, 디렉터가 받는 즉시 절대 자리로 바꾸게 되면 싣는다
+        optional<float3> _sighting{}; ///< 법이 방금 확인한 로컬 자리. 디렉터가 같은 일감 안에서 가져가 절대 자리로 싣는다(`WesternGameModeComponent::recordSighting`)
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

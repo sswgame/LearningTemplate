@@ -48,7 +48,7 @@ namespace sw
         , _listLawEvent{}
         , _listHonorEvent{}
         , _listWitness{}
-        , _requestedVerb{}
+        , _listRequestedVerb{}
         , _bAutoMountRequested{ SW_FALSE }
         , _bGoodsDirty{ SW_FALSE }
         , _bPossessDirty{ SW_FALSE }
@@ -226,6 +226,7 @@ namespace sw
         deed._position = position;
         LawWitnessComponent::collect( manager, _listWitness );
         const bool bWitnessed = requireOutlaw().performInteraction( deed, _listWitness );
+        recordSighting( manager );
         SW_LOG_INFO_ID( "WesternGameMode.Shoplifted", "[Western] 값을 치르지 않고 가게를 나갔다 - 목격 %#", bWitnessed ? "있음" : "없음" );
     }
 
@@ -324,9 +325,11 @@ namespace sw
         for ( size_t index = 0; index < static_cast<size_t>( SocialVerb::Count ); ++index )
         {
             const SocialVerb verb = static_cast<SocialVerb>( index );
-            if ( pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _arrSocialButton[verb] ) ) == false )
-                continue;
-            _requestedVerb = verb;
+            if ( pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _arrSocialButton[verb] ) ) )
+                _listRequestedVerb.push_back( verb );
+        }
+        if ( _listRequestedVerb.empty() == false )
+        {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.talkToNearest(); } );
         }
@@ -483,20 +486,21 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        WesternOutlaw&         outlaw   = requireOutlaw();
-        const WorldOrigin&     origin   = pManager->getWorldOrigin();
-        const optional<float3> sighting = outlaw.takeSighting();
-        if ( sighting.has_value() )
-        {
-            _lastKnownPosition = origin.toAbsolute( *sighting );
-            _bPositionKnown    = SW_TRUE;
-        }
-        const bool             bAlerted = outlaw.getWantedLevel() > 0 && _bPositionKnown == SW_TRUE;
-        const optional<float3> incident = bAlerted ? optional<float3>{ origin.toLocal( _lastKnownPosition ) } : optional<float3>{};
+        const bool             bAlerted = requireOutlaw().getWantedLevel() > 0 && _bPositionKnown == SW_TRUE;
+        const optional<float3> incident = bAlerted ? optional<float3>{ pManager->getWorldOrigin().toLocal( _lastKnownPosition ) } : optional<float3>{};
         for ( LawResponderComponent* pResponder : pManager->getComponentRegistry().getAll<LawResponderComponent>() )
         {
             pResponder->advance( incident, _frameSeconds );
         }
+    }
+
+    void WesternGameModeComponent::recordSighting( const GameObjectManager& manager )
+    {
+        const optional<float3> sighting = requireOutlaw().takeSighting();
+        if ( sighting.has_value() == false )
+            return;
+        _lastKnownPosition = manager.getWorldOrigin().toAbsolute( *sighting );
+        _bPositionKnown    = SW_TRUE;
     }
 
     void WesternGameModeComponent::raiseSlowAimLevel()
@@ -562,6 +566,7 @@ namespace sw
         const WesternInteractionComponent* pUsed = WesternInteractionComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
         if ( pUsed == nullptr )
             return;
+        recordSighting( *pManager );
         _bGoodsDirty = SW_TRUE;
         SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner().getName().c_str() );
         frightenHorses( *pUsed );
@@ -570,10 +575,11 @@ namespace sw
 
     void WesternGameModeComponent::talkToNearest()
     {
-        GameObjectManager*    pManager = findMutableManager();
-        const SceneComponent* pRoot    = findPlayerScene();
-        const bool            bPlaced  = pManager != nullptr && pRoot != nullptr;
-        if ( bPlaced == false || _requestedVerb.has_value() == false )
+        GameObjectManager*       pManager = findMutableManager();
+        const SceneComponent*    pRoot    = findPlayerScene();
+        const vector<SocialVerb> listVerb = std::move( _listRequestedVerb );
+        _listRequestedVerb.clear();
+        if ( pManager == nullptr || pRoot == nullptr )
             return;
         NearestReachPicker<SocialResponseComponent> picker;
         for ( SocialResponseComponent* pPerson : pManager->getComponentRegistry().getAll<SocialResponseComponent>() )
@@ -583,12 +589,13 @@ namespace sw
                 picker.add( *pPerson, pScene->getWorldPosition(), pPerson->getOwner().getObjectID(), pPerson->getReach() );
         }
         SocialResponseComponent* pNearest = picker.pick( pRoot->getWorldPosition() );
-        if ( pNearest != nullptr )
+        if ( pNearest == nullptr )
+            return;
+        for ( const SocialVerb verb : listVerb )
         {
-            pNearest->respond( *_requestedVerb );
+            pNearest->respond( verb );
             SW_LOG_INFO_ID( "WesternGameMode.Talked", "[Western] '%#' 에게 말을 걸었다 - 기분 %#", pNearest->getOwner().getName().c_str(), pNearest->getMood() );
         }
-        _requestedVerb.reset();
     }
 
     bool WesternGameModeComponent::isShopkeeperServing() const
@@ -615,6 +622,7 @@ namespace sw
         survival.deactivateSlowAim();
         vector<const WesternInteractionComponent*> listUsed;
         WesternInteractionComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
+        recordSighting( *pManager );
         for ( const WesternInteractionComponent* pUsed : listUsed )
         {
             SW_LOG_INFO_ID( "WesternGameMode.SlowAimFired", "[Western] dead eye fired at '%#'", pUsed->getOwner().getName().c_str() );
@@ -727,5 +735,6 @@ namespace sw
         else
             LawWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
         outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _listWitness );
+        recordSighting( *pManager );
     }
 } // namespace sw

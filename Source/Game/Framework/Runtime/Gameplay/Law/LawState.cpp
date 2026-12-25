@@ -65,8 +65,10 @@ namespace sw
     }
 
     uint32 LawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
-                                  const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight, bool bMasked )
+                                  const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight, bool bMasked, bool* pOutWitnessed )
     {
+        if ( pOutWitnessed != nullptr )
+            *pOutWitnessed = false;
         if ( isPunishable( crimeID, regionID ) == false )
             return 0;
         const LawCrimeDef* pCrime     = _pCatalog->findCrime( crimeID );
@@ -77,6 +79,8 @@ namespace sw
             if ( sight.canWitnessSee( witness, position ) == false )
                 continue;
             bWitnessed = true;
+            if ( pOutWitnessed != nullptr )
+                *pOutWitnessed = true;
             PendingReport report;
             report._crimeID    = crimeID;
             report._regionID   = regionID;
