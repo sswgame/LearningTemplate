@@ -40,6 +40,7 @@
 		<EditorPanelTitles _title="Kart Track Editor" _label="Kart Track Editor" _icon="Vehicle" />
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
 		<EditorPanelTitles _title="Leaderboard Editor" _label="Leaderboard Editor" _icon="ListChecks" />
+		<EditorPanelTitles _title="Lens Flare" _label="Lens Flare" _icon="LightPoint" />
 		<EditorPanelTitles _title="Map Check" _label="Map Check" _icon="ListChecks" />
 		<EditorPanelTitles _title="Match Rule Editor" _label="Match Rule Editor" _icon="Users" />
 		<EditorPanelTitles _title="Material" _label="Material" _icon="Material" />

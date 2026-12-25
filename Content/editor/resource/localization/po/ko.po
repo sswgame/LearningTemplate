@@ -2987,6 +2987,36 @@ msgctxt "EdLabel.UnsetAttribute"
 msgid "Unset attribute"
 msgstr "속성 지우기"
 
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.AddElement"
+msgid "Add element"
+msgstr "원소 더하기"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.Element"
+msgid "Selected element"
+msgstr "고른 원소"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.Flare"
+msgid "Whole flare"
+msgstr "플레어 전체"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.NoFileHint"
+msgid "Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light."
+msgstr "Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다."
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.PickElementHint"
+msgid "Pick an element from the list."
+msgstr "목록에서 원소를 고르세요."
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.RemoveElement"
+msgid "Remove element"
+msgstr "원소 빼기"
+
 #: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 msgctxt "EdPhysicsAsset.DuplicateBodyTip"
 msgid "Copy this body below it. The copy needs the name of a bone in the skeleton before it can stand."
@@ -10922,6 +10952,12 @@ msgstr "순위표 편집기"
 msgctxt "Leave the player for the scene view while playing, or take it back"
 msgid "Leave the player for the scene view while playing, or take it back"
 msgstr "플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Lens Flare"
+msgid "Lens Flare"
+msgstr "렌즈 플레어"
 
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml

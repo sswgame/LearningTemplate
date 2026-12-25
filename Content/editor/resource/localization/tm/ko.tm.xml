@@ -119,7 +119,8 @@
 		       text="플레이어가 고를 수 있는 선택지를 추가합니다. 선택지마다 출력 핀이 따로 생깁니다." />
 		<entry source="Add binding from selection" text="선택에서 바인딩 추가" />
 		<entry source="Add cut" text="컷 추가" />
-		<entry source="Add key" text="키 더하기" />
+		<entry source="Add element" text="원소 더하기" />
+		<entry source="Add key" text="키 추가" />
 		<entry source="Add one frame for every grid cell, from the top left."
 		       text="왼쪽 위부터 격자의 칸마다 프레임을 하나씩 더합니다." />
 		<entry source="Add row" text="줄 추가" />
@@ -1113,6 +1114,7 @@
 		<entry source="Left edge of the frame in the atlas, as a fraction of its width (0-1)."
 		       text="아틀라스에서 프레임의 왼쪽 끝 위치로, 너비에 대한 비율(0~1)입니다." />
 		<entry source="Left, top, right, bottom (UI units)" text="왼쪽, 위, 오른쪽, 아래(UI 단위)" />
+		<entry source="Lens Flare" text="렌즈 플레어" />
 		<entry source="Library Parameters and Attenuation" text="라이브러리 파라미터와 감쇠" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Lighting Only" text="조명만" />
@@ -1548,6 +1550,8 @@
 		       text=".vfx.xml 효과를 열어 여기서 재생합니다. 효과 편집은 카탈로그 편집기에서 합니다." />
 		<entry source="Open a haptic effect (*.haptic.xml) with Open... to shape and feel it."
 		       text="Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다." />
+		<entry source="Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light."
+		       text="Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다." />
 		<entry source="Open a material (Open..., Quick Open or a Content Browser double-click) to edit."
 		       text="편집할 머티리얼을 엽니다(Open..., Quick Open 또는 콘텐츠 브라우저에서 더블클릭)." />
 		<entry source="Open a material graph (.matgraph.xml) to edit it"
@@ -1706,6 +1710,7 @@
 		<entry source="Pick a render target on the left." text="왼쪽에서 렌더 타깃을 고릅니다." />
 		<entry source="Pick a settings file on the left" text="왼쪽에서 설정 파일을 고릅니다" />
 		<entry source="Pick an asset" text="에셋을 고릅니다" />
+		<entry source="Pick an element from the list." text="목록에서 원소를 고르세요." />
 		<entry source="Pick an object on the left" text="왼쪽에서 오브젝트를 고릅니다" />
 		<entry source="Pick the level by the screen size of the preview camera (zoom out to see it drop)"
 		       text="미리보기 카메라의 화면 크기로 단계를 고릅니다(멀리 보면 낮아집니다)" />
@@ -1980,6 +1985,7 @@
 		<entry source="Remove Frame" text="프레임 제거" />
 		<entry source="Remove Key" text="키 제거" />
 		<entry source="Remove component" text="컴포넌트 제거" />
+		<entry source="Remove element" text="원소 빼기" />
 		<entry source="Remove every selected key on every channel."
 		       text="모든 채널에서 선택한 키를 모두 지웁니다." />
 		<entry source="Remove from Favorites" text="즐겨찾기에서 제거" />
@@ -2345,6 +2351,7 @@
 		<entry source="Select two or more nodes" text="노드를 둘 이상 고르세요" />
 		<entry source="Selected" text="선택만" />
 		<entry source="Selected Object: {name}" text="선택한 오브젝트: {name}" />
+		<entry source="Selected element" text="고른 원소" />
 		<entry source="Selected key" text="고른 키" />
 		<entry source="Selected object no longer exists." text="선택한 오브젝트가 더 이상 없습니다." />
 		<entry source="Selection" text="선택" />
@@ -2577,7 +2584,7 @@
 		<entry source="Step N" text="N 프레임" />
 		<entry source="Step the preview to the next state by one transition."
 		       text="미리보기를 전이 하나만큼 다음 상태로 넘깁니다." />
-		<entry source="Stop" text="멈추기" />
+		<entry source="Stop" text="정지" />
 		<entry source="Stop Editing" text="편집 끝내기" />
 		<entry source="Stop Preview" text="미리보기 정지" />
 		<entry source="Stop and clear the particles" text="멈추고 입자를 지웁니다" />
@@ -3018,6 +3025,7 @@
 		       text="단추가 읽을 상태 해시 줄: 씬(변환) 또는 키트의 줄 — 파괴 · 롤백(프로세스가 등록한 것은 state.hashnames 가 보여 줍니다)" />
 		<entry source="While paused, advance the preview by one frame"
 		       text="멈춘 동안 미리보기를 한 프레임 나아가게 합니다" />
+		<entry source="Whole flare" text="플레어 전체" />
 		<entry source="Width" text="너비" />
 		<entry source="Width Override" text="너비 덮어쓰기" />
 		<entry source="Window" text="창" />

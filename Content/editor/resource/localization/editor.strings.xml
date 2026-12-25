@@ -2998,6 +2998,37 @@
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdLensFlare.AddElement" source="Add element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Element" source="Selected element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Flare" source="Whole flare">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.NoFileHint"
+		       source="Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.PickElementHint" source="Pick an element from the list.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.RemoveElement" source="Remove element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPhysicsAsset.DuplicateBodyTip"
 		       source="Copy this body below it. The copy needs the name of a bone in the skeleton before it can stand.">
 			<origins>
@@ -11307,6 +11338,11 @@
 		       context="Editor command palette detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lens Flare" source="Lens Flare" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Load Component Preset" source="Load Component Preset" context="Editor command name">
