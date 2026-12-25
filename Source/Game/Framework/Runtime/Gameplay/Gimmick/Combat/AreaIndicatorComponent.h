@@ -70,6 +70,7 @@ namespace sw
         static constexpr uint32 kMaxGroundAttempts = 4;  ///< 바닥을 찾으며 겹쳐 선 대상을 건너뛰는 횟수
         static constexpr uint32 kVerticesPerCell   = 12; ///< 삼각형 둘, 양면
         static constexpr uint32 kVerticesPerRow    = kColumnCount * kVerticesPerCell;
+        static constexpr uint32 kNotShown          = kRowCount + 1; ///< 아직 띠를 쓰지 않았다(`_shownFillRow`)
 
         explicit AreaIndicatorComponent( GameObject& owner );
         ~AreaIndicatorComponent() override = default;
@@ -158,5 +159,7 @@ namespace sw
         float3 _previewOrigin{}; ///< 미리보기 바닥 점을 찾은 때의 자리와 앞 점
         PROPERTY( Transient )
         float3 _previewAhead{};
+        PROPERTY( Transient )
+        uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
     };
 } // namespace sw

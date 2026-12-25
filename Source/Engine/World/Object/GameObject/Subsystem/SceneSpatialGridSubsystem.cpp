@@ -460,6 +460,11 @@ namespace sw
 
     void SceneSpatialGridSubsystem::onWorldOriginShifted( const float3& /*delta*/ ) // 자리는 소스에서 다시 읽는다 — 씬이 루트를 옮기고 트랜스폼을 펼친 뒤 부른다
     {
+        refreshFrontBuffer();
+    }
+
+    void SceneSpatialGridSubsystem::refreshFrontBuffer()
+    {
         waitBackBufferRebuild();
         for ( Layer& layer : _listLayer )
         {

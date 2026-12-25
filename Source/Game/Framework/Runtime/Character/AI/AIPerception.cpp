@@ -52,12 +52,19 @@ namespace sw
         const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::collectStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
         reachThroughLinks( manager, ownTeam, eyePosition, range );
-        // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다
-        VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
+        // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다. 연막 · 소음원을 도는 값이 크므로 거리 · 각만으로 못 느낄 것을 먼저 뺀다(아래 판정과 같은 조건)
+        VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition, &forward]( const AIStimulus& stimulus )
         {
+            const float3& position = stimulus.getPosition();
             if ( stimulus.getKind() == AIStimulusKind::Hearing )
-                return NoiseMaskComponent::isMasked( manager, stimulus.getPosition(), stimulus.getNoiseRadius() );
-            return SmokeCloudComponent::computeTransmittance( manager, eyePosition, stimulus.getPosition() ) < _settings._minSightTransmittance;
+            {
+                const bool bAudible = _bDeafened == SW_FALSE && float3::getDistance( eyePosition, position ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
+                return bAudible == false || NoiseMaskComponent::isMasked( manager, position, stimulus.getNoiseRadius() );
+            }
+            const AIPerceivedTarget* pTarget      = findTarget( stimulus.getID() );
+            const bool               bAlreadySeen = pTarget != nullptr && pTarget->_bSeen != SW_FALSE;
+            const bool               bInView      = _bBlinded == SW_FALSE && canSee( eyePosition, forward, position, nullptr, bAlreadySeen );
+            return bInView == false || SmokeCloudComponent::computeTransmittance( manager, eyePosition, position ) < _settings._minSightTransmittance;
         } );
         sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
     }
@@ -90,12 +97,12 @@ namespace sw
     void AIPerception::reachThroughLinks( const GameObjectManager& manager, uint8 ownTeam, const float3& eyePosition, float32 range )
     {
         const auto listLink = manager.getComponentRegistry().getAll<SceneLinkComponent>();
-        if ( listLink.empty() )
-            return;
+        bool       bAnyOpen = false;
         for ( const SceneLinkComponent* pLink : listLink )
         {
             if ( pLink->getState() != SceneLinkState::Open || pLink->isActiveInHierarchy() == false )
                 continue;
+            bAnyOpen                                   = true;
             const optional<SceneLinkTransform> through = pLink->computeTransform();
             if ( through.has_value() == false || float3::getDistance( eyePosition, through->_entryPosition ) > range )
                 continue;
@@ -103,6 +110,8 @@ namespace sw
             AIStimulusSourceComponent::collectStimuli( manager, ownTeam, through->transformPoint( eyePosition ), range, _settings._hearingScale, _listThroughLink, _listQueryKey );
             _listCandidate.insert( _listCandidate.end(), _listThroughLink.begin(), _listThroughLink.end() );
         }
+        if ( bAnyOpen == false )
+            return; // 링크가 없거나 모두 닫힌 씬은 후보마다 경로를 찾을 까닭이 없다
         for ( AIStimulus& stimulus : _listCandidate )
         {
             const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, eyePosition, stimulus.getPosition() );
@@ -242,8 +251,10 @@ namespace sw
             const float32 distance = offset.getLength();
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pSpot->getRadius() );
             const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalized().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
-            const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner().getObjectID() ) == false;
-            if ( bInCone && bBlocked == false )
+            const bool    bReaches = bInCone && falloff > 0.0f; // 광선은 닿을 수 있는 등에만 쏜다
+            if ( bReaches == false )
+                continue;
+            if ( bOcclusion == false || ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner().getObjectID() ) )
                 exposure += pSpot->getIntensity() * falloff * falloff;
         }
         return exposure;

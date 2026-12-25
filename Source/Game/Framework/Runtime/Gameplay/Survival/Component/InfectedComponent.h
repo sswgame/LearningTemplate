@@ -9,6 +9,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/SlotHandle.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -51,7 +53,13 @@ namespace sw
             _poolCenter += delta;
         }
 
+        void onPostLoad() override;
         void onBeginPlay() override;
+
+        /**
+         * @brief @p center 에서 평면 거리 @p radius 안일 수 있는 감염체(꺼진 것은 뺀다)를 등록 순서로 @p outListKey 에 담습니다. 열쇠는 감염체 자신이고, 거리는 부르는 쪽이 지금 자리로 봅니다.
+         */
+        static void collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outListKey );
 
         /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
         void update( GameObjectManager& manager );
@@ -88,7 +96,7 @@ namespace sw
         /** @brief 변할 몸이면 수치가 다 떨어졌는지 보고 자극 원천의 팀을 옮깁니다. 아직 사람이면 false 입니다. */
         bool updateTurn();
         /** @brief `_spacing` 안의 다른 감염체에게서 밀려난 @p next 입니다. */
-        float3 pushApart( const GameObjectManager& manager, const float3& next ) const;
+        float3 pushApart( const GameObjectManager& manager, const float3& next );
         /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
         optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
@@ -215,5 +223,9 @@ namespace sw
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )
         AIPerception _perception; ///< 감각 기억(싣지 않는다)
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry{}; ///< 감염체 층의 항목
+        PROPERTY( Transient )
+        vector<Component*> _listNearScratch{};
     };
 } // namespace sw
