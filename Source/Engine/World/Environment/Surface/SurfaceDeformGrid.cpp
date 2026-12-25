@@ -38,8 +38,8 @@ namespace sw
             static constexpr float32 kRippleStability = 0.9f;
             /** @brief 고정 시간 하나를 나누는 걸음 수의 상한입니다. 넘겨야 풀리는 속도는 받지 않는다(창 전체가 일렁이면 걸음마다 모든 칸을 돈다). */
             static constexpr uint32 kRippleMaxStepsPerTick = 8;
-            /** @brief 한 프레임에 걷는 고정 시간 수의 상한입니다 — 프레임이 길어도 여기까지만 걷고 남은 시간은 버린다(밀린 걸음이 다음 프레임을 더 길게 만들지 않는다). */
-            static constexpr uint32 kRippleMaxTicksPerAdvance = 4;
+            /** @brief 한 프레임에 걷는 고정 시간 수의 상한입니다(60 fps 에서 8 배속) — 프레임이 길어도 여기까지만 걷고 남은 시간은 버린다(밀린 걸음이 다음 프레임을 더 길게 만들지 않는다). */
+            static constexpr uint32 kRippleMaxTicksPerAdvance = 8;
             /**
              * @brief 이번 · 다음 높이가 모두 이보다 작은 칸(m)은 0 으로 붙인다 — 고리 앞머리의 부동소수 꼬리가 걷는 사각형을 한 걸음에 한 칸씩 넓히지 않게 한다.
              * @details 보이는 문턱보다 훨씬 작아야 한다. 고리 앞의 칸은 여러 걸음에 걸쳐 조금씩 오르므로, 문턱이 크면 오르기 전에 0 으로 붙어 고리가 제자리에 선다.
@@ -53,9 +53,8 @@ namespace sw
             static constexpr float32 kRippleRimWeight = 4.0f;
             /** @brief 창 가장자리에서 물결을 줄이는 띠의 폭(칸)입니다 — 가장자리로 갈수록 높이를 줄여 되튀는 고리를 약하게 한다. */
             static constexpr int32 kRippleEdgeCells = 8;
-            /** @brief 물결 걸음을 작업으로 나누는 행 묶음의 크기와, 나누기 시작하는 묶음 수입니다 — 발걸음 하나의 고리(수십 행)는 나누지 않는다. */
-            static constexpr uint32 kRippleRowsPerBlock       = 16;
-            static constexpr uint32 kRippleParallelBlockCount = 4;
+            /** @brief 물결 걸음을 작업으로 나눌 타일 행 수의 문턱입니다 — 발걸음 하나의 고리(수십 행)는 나누지 않는다. */
+            static constexpr uint32 kRippleParallelTileRowCount = 3;
 
             /** @brief 음수도 내림하는 타일 번호입니다. */
             static int32 toStoredTile( int32 cell )
@@ -407,17 +406,16 @@ namespace sw
         return pressed;
     }
 
-    SurfaceDeformGrid::TexelRect SurfaceDeformGrid::RippleField::advance( float32 deltaTime )
+    void SurfaceDeformGrid::RippleField::advance( float32 deltaTime, span<uint8> dirtyTile, uint32 tileCount )
     {
         using Internal = SurfaceDeformGridInternal;
-        TexelRect changed;
         if ( _activeRect.isEmpty() )
         {
             _timeRemainder = 0.0f; // 잔잔한 동안 흐른 시간은 쌓지 않는다 — 다음 물결이 밀린 걸음을 몰아 걷지 않는다
-            return changed;
+            return;
         }
         if ( deltaTime <= 0.0f )
-            return changed;
+            return;
         _timeRemainder += deltaTime;
         const uint32 tickCount = static_cast<uint32>( MathUtil::min( _timeRemainder / constant::time::kDefaultFixedStepSeconds, static_cast<float32>( Internal::kRippleMaxTicksPerAdvance ) ) );
         _timeRemainder         = MathUtil::min( _timeRemainder - static_cast<float32>( tickCount ) * constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultFixedStepSeconds );
@@ -425,37 +423,39 @@ namespace sw
         {
             if ( _activeRect.isEmpty() )
                 break;
-            changed.merge( step() );
+            step( dirtyTile, tileCount );
         }
-        return changed;
     }
 
-    /** @brief 물결 걸음 한 번의 작업입니다 — 행 묶음을 작업 풀이 나눠 걷고, 묶음마다 모은 일렁이는 사각형과 가장 높은 칸을 잠금 아래에서 합친다(합은 차례와 무관해 결과가 같다). */
+    /** @brief 물결 걸음 한 번의 작업입니다 — 타일 행을 작업 풀이 나눠 걷고, 묶음마다 모은 일렁이는 사각형과 가장 높은 칸을 잠금 아래에서 합친다(합은 차례와 무관해 결과가 같다). */
     struct SurfaceDeformGrid::RippleField::StepJob
     {
         const float32*      _pHeight{ nullptr }; ///< 이번 걸음의 높이 — 걸음 동안 읽기만 한다
-        float32*            _pNext{ nullptr };   ///< 지난 걸음 벌. 제 칸의 지난 값만 읽고 그 자리에 다음 걸음을 쓴다 — 이웃이 낡은 값을 읽지 않고, 행 묶음끼리 겹쳐 쓰지 않는다
+        float32*            _pNext{ nullptr };   ///< 지난 걸음 벌. 제 칸의 지난 값만 읽고 그 자리에 다음 걸음을 쓴다 — 이웃이 낡은 값을 읽지 않고, 작업끼리 겹쳐 쓰지 않는다
         GridTopology        _grid{};
         TexelRect           _rect{}; ///< 걷는 사각형
         float32             _keepScale{ 0.0f };
         float32             _previousScale{ 0.0f };
         float32             _neighborScale{ 0.0f };
+        span<uint8>         _dirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
+        uint32              _tileCount{ 0 };
+        uint32              _firstTileRow{ 0 };
         SpinLock            _lock;
         TexelRect _active   SW_GUARDED_BY( _lock ){};       ///< 걸은 뒤에도 0 이 아닌 칸(이번 · 다음)을 품는 사각형
         float32 _peakHeight SW_GUARDED_BY( _lock ){ 0.0f }; ///< 다음 걸음에서 가장 높은 칸의 크기(m)
 
-        /** @brief 사각형의 행 묶음 [@p startBlock, @p endBlock)(묶음 하나가 `kRippleRowsPerBlock` 행)을 걷습니다(워커). */
-        void stepRowBlocks( uint32 startBlock, uint32 endBlock );
+        /** @brief 사각형의 타일 행 [@p startRow, @p endRow)(`_firstTileRow` 기준)를 걷고, 일렁이는 칸의 타일을 보낼 타일로 적습니다(워커). */
+        void stepTileRows( uint32 startRow, uint32 endRow );
     };
 
-    void SurfaceDeformGrid::RippleField::StepJob::stepRowBlocks( uint32 startBlock, uint32 endBlock )
+    void SurfaceDeformGrid::RippleField::StepJob::stepTileRows( uint32 startRow, uint32 endRow )
     {
         using Internal   = SurfaceDeformGridInternal;
         const int32 last = _grid._width - 1;
         const int32 minX = static_cast<int32>( _rect._minX );
         const int32 maxX = static_cast<int32>( _rect._maxX );
-        const int32 minZ = static_cast<int32>( _rect._minZ + startBlock * Internal::kRippleRowsPerBlock );
-        const int32 maxZ = static_cast<int32>( MathUtil::min( _rect._minZ + endBlock * Internal::kRippleRowsPerBlock, _rect._maxZ ) );
+        const int32 minZ = static_cast<int32>( MathUtil::max( _rect._minZ, ( _firstTileRow + startRow ) * kDirtyTileSize ) );
+        const int32 maxZ = static_cast<int32>( MathUtil::min( _rect._maxZ, ( _firstTileRow + endRow ) * kDirtyTileSize ) );
         // 아직 일렁이는 칸의 범위(끝 포함). 비어 있으면 min > max 다.
         int32   activeMinX = maxX;
         int32   activeMinZ = maxZ;
@@ -464,7 +464,8 @@ namespace sw
         float32 peakHeight = 0.0f;
         for ( int32 z = minZ; z < maxZ; ++z )
         {
-            const int32 edgeZ = MathUtil::min( z, last - z );
+            const int32  edgeZ        = MathUtil::min( z, last - z );
+            const size_t tileRowStart = static_cast<size_t>( static_cast<uint32>( z ) / kDirtyTileSize ) * _tileCount;
             for ( int32 x = minX; x < maxX; ++x )
             {
                 const size_t  offset    = _grid.toOffset( x, z );
@@ -481,11 +482,13 @@ namespace sw
                 _pNext[offset] = next;
                 if ( next == 0.0f && current == 0.0f )
                     continue;
-                peakHeight = MathUtil::max( peakHeight, MathUtil::abs( next ) );
-                activeMinX = MathUtil::min( activeMinX, x );
-                activeMaxX = MathUtil::max( activeMaxX, x );
-                activeMinZ = MathUtil::min( activeMinZ, z );
-                activeMaxZ = MathUtil::max( activeMaxZ, z );
+                const uint32 tileX               = static_cast<uint32>( x ) / kDirtyTileSize;
+                _dirtyTile[tileRowStart + tileX] = SW_TRUE;
+                peakHeight                       = MathUtil::max( peakHeight, MathUtil::abs( next ) );
+                activeMinX                       = MathUtil::min( activeMinX, x );
+                activeMaxX                       = MathUtil::max( activeMaxX, x );
+                activeMinZ                       = MathUtil::min( activeMinZ, z );
+                activeMaxZ                       = MathUtil::max( activeMaxZ, z );
             }
         }
         if ( activeMinX > activeMaxX )
@@ -495,22 +498,26 @@ namespace sw
         _peakHeight = MathUtil::max( _peakHeight, peakHeight );
     }
 
-    SurfaceDeformGrid::TexelRect SurfaceDeformGrid::RippleField::step()
+    void SurfaceDeformGrid::RippleField::step( span<uint8> dirtyTile, uint32 tileCount )
     {
         using Internal = SurfaceDeformGridInternal;
+        // shortcut: 멀리 떨어진 물결 사이의 잔잔한 칸도 걷는다(보내지는 않는다). 걷는 비용이 측정에 보이면 활성 영역도 타일로 든다.
         // 물결은 한 걸음에 한 칸까지 번진다 — 일하는 사각형을 한 칸 넓혀 걷는다. 가장자리 한 줄은 걷지 않아 이웃 읽기가 격자를 벗어나지 않는다.
         const uint32 last = _resolution - 1;
         StepJob      job;
-        job._pHeight            = _listHeight.data();
-        job._pNext              = _listPrevious.data();
-        job._grid               = GridTopology( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
-        job._rect               = TexelRect{ MathUtil::max( _activeRect._minX, 2u ) - 1, MathUtil::max( _activeRect._minZ, 2u ) - 1, MathUtil::min( _activeRect._maxX + 1, last ),
-                                             MathUtil::min( _activeRect._maxZ + 1, last ) };
-        job._keepScale          = _keepScale;
-        job._previousScale      = _previousScale;
-        job._neighborScale      = _neighborScale;
-        const uint32 blockCount = ( job._rect.getHeight() + Internal::kRippleRowsPerBlock - 1 ) / Internal::kRippleRowsPerBlock;
-        engine::parallelFor( blockCount, ParallelSchedule::serialBelow( Internal::kRippleParallelBlockCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepRowBlocks, &job ) );
+        job._pHeight              = _listHeight.data();
+        job._pNext                = _listPrevious.data();
+        job._grid                 = GridTopology( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+        job._rect                 = TexelRect{ MathUtil::max( _activeRect._minX, 2u ) - 1, MathUtil::max( _activeRect._minZ, 2u ) - 1, MathUtil::min( _activeRect._maxX + 1, last ),
+                                               MathUtil::min( _activeRect._maxZ + 1, last ) };
+        job._keepScale            = _keepScale;
+        job._previousScale        = _previousScale;
+        job._neighborScale        = _neighborScale;
+        job._dirtyTile            = dirtyTile;
+        job._tileCount            = tileCount;
+        job._firstTileRow         = job._rect._minZ / kDirtyTileSize;
+        const uint32 tileRowCount = ( job._rect._maxZ - 1 ) / kDirtyTileSize + 1 - job._firstTileRow;
+        engine::parallelFor( tileRowCount, ParallelSchedule::serialBelow( Internal::kRippleParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepTileRows, &job ) );
         std::swap( _listHeight, _listPrevious );
 
         ScopedLock<SpinLock> lock{ job._lock };
@@ -518,7 +525,7 @@ namespace sw
         _activeRect    = job._active;
         if ( _calmStepCount >= Internal::kRippleCalmStepCount )
         {
-            // 보이지 않는 물결만 남았다 — 0 이 아닌 칸은 모두 걸은 사각형 안이라 그 안만 지우면 잔잔한 수면이다.
+            // 보이지 않는 물결만 남았다 — 0 이 아닌 칸은 모두 걸은 사각형 안이라 그 안만 지우면 잔잔한 수면이다. 지우는 칸의 타일은 이 걸음이 이미 적었다.
             for ( uint32 z = job._rect._minZ; z < job._rect._maxZ; ++z )
             {
                 for ( uint32 x = job._rect._minX; x < job._rect._maxX; ++x )
@@ -531,7 +538,6 @@ namespace sw
             _activeRect    = TexelRect{};
             _calmStepCount = 0;
         }
-        return job._rect;
     }
 
     void SurfaceDeformGrid::RippleField::shift( int32 shiftX, int32 shiftZ )
@@ -612,7 +618,7 @@ namespace sw
 
     void SurfaceDeformGrid::advanceRipple( float32 deltaTime )
     {
-        markDirty( _ripple.advance( deltaTime ) );
+        _ripple.advance( deltaTime, span<uint8>( _listDirtyTile ), getTileCount() );
     }
 
     float32 SurfaceDeformGrid::getRippleHeightAt( float32 x, float32 z ) const

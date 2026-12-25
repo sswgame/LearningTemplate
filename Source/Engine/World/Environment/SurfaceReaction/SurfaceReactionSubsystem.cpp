@@ -11,13 +11,18 @@
 
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
+#include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -196,6 +201,64 @@ namespace sw
         }
     }
 
+    void WaterEntryTracker::collect( const GameObjectManager& manager, float32 minSpeed, vector<PhysicsContactEvent3D>& outListEvent )
+    {
+        _uniqueNextAboveWater.clear();
+        const ComponentRegistry& registry = manager.getComponentRegistry();
+        if ( registry.getAll<WaterBodyComponent>().empty() )
+        {
+            _uniqueAboveWater.clear();
+            return;
+        }
+        for ( const RigidBodyComponent* pRigid : registry.getAll<RigidBodyComponent>() )
+        {
+            const bool             bSkip  = pRigid == nullptr || pRigid->isPendingDestroy() || pRigid->isTrigger() || pRigid->isActiveInHierarchy() == false;
+            const IPhysicsScene3D* pScene = bSkip ? nullptr : pRigid->findScene();
+            PhysicsBodyHandle      body{};
+            float3                 position{};
+            quaternion             rotation{};
+            if ( pScene == nullptr || pRigid->tryGetDynamicBodyPose( *pScene, body, position, rotation ) == false )
+                continue;
+            if ( pScene->isBodySleeping( body ) )
+                continue; // 멈춘 바디는 수면을 지나지 않는다 — 깨어난 프레임에 다시 기억한다
+            float32                         surfaceHeight{ 0.0f };
+            float3                          flowVelocity{};
+            const WaterBodyComponent* const pWater = WaterBodyComponent::findSurfaceAt( manager, position._x, position._z, surfaceHeight, flowVelocity );
+            if ( pWater == nullptr )
+                continue;
+            if ( position._y > surfaceHeight )
+            {
+                _uniqueNextAboveWater.insert( body.getPacked() );
+                continue;
+            }
+            const float3  velocity    = pScene->getLinearVelocity( body );
+            const float32 fallSpeed   = -velocity._y;
+            const bool    bCrossed    = _uniqueAboveWater.find( body.getPacked() ) != _uniqueAboveWater.end();
+            const bool    bFastEnough = fallSpeed > 0.0f && fallSpeed >= minSpeed;
+            if ( bCrossed == false || bFastEnough == false )
+                continue;
+            if ( EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( manager, position ), MaskChannel::Underwater ) )
+                continue; // 선체 안처럼 물을 뺀 자리다
+            PhysicsContactEvent3D event;
+            event._bodyB                  = body; // A 는 물이다(바디가 없다)
+            event._point                  = float3{ position._x, surfaceHeight, position._z };
+            event._normal                 = float3{ 0.0f, 1.0f, 0.0f };
+            event._relativeVelocity       = velocity;
+            event._relativeLinearVelocity = velocity;
+            event._surfaceA               = pWater->getSurfaceKind();
+            event._surfaceB               = event._surfaceA;
+            event._impulse                = pScene->getBodyMass( body ) * fallSpeed;
+            outListEvent.push_back( event );
+        }
+        std::swap( _uniqueAboveWater, _uniqueNextAboveWater );
+    }
+
+    void WaterEntryTracker::clear()
+    {
+        _uniqueAboveWater.clear();
+        _uniqueNextAboveWater.clear();
+    }
+
     // 데칼을 세우고 풀의 VFX 오브젝트를 반응 자리로 옮기므로(`VFXEffectPoolSubsystem::play` — 틱 밖이라 바로 돈다) 씬을 고치는 서비스다.
     // `FlushEnd` 끝의 그리기 전 갱신(메시 LOD 사본 · 텍스처 스트리밍 · 오디오)이 씬을 읽어 그 앞 단계에 둔다. 만든 것의 트랜스폼은 같은 프레임의 `FlushEnd` 가 펼친다.
     SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
@@ -207,6 +270,8 @@ namespace sw
         , _pTable{}
         , _mapVoice{}
         , _listRequest{}
+        , _waterEntryTracker{}
+        , _listWaterEntry{}
         , _listDecal{}
         , _lastReactionSound{}
         , _now{ 0.0 }
@@ -232,6 +297,7 @@ namespace sw
             apply( request );
         }
         _listRequest.clear();
+        _waterEntryTracker.clear();
         _listDecal.clear();
         _pTable.reset();
         _lastReactionSound = hashed_string{};
@@ -257,8 +323,12 @@ namespace sw
         const vector<PhysicsContactEvent3D>& listEvent3 = physics.getFrameEvents3D();
         const vector<PhysicsContactEvent2D>& listEvent2 = physics.getFrameEvents2D();
         // 엔진 설정이 없는 씬은 엔진 없이 선 매니저(단위 테스트)다 — 엔진의 설정 파일은 `_rigidBodyReaction` 이 Required 라 값이 빠지면 읽기가 멈춘다.
-        const bool bNothingToDo = _pResolver != nullptr && listEvent3.empty() && listEvent2.empty() && _pResolver->getLoopCount() == 0;
-        if ( _pResolver == nullptr || bNothingToDo )
+        if ( _pResolver == nullptr )
+            return;
+        _listWaterEntry.clear();
+        _waterEntryTracker.collect( _manager, _pResolver->getConfig()._waterEntryMinSpeed, _listWaterEntry );
+        const bool bNothingToDo = listEvent3.empty() && listEvent2.empty() && _listWaterEntry.empty() && _pResolver->getLoopCount() == 0;
+        if ( bNothingToDo )
             return;
         if ( _tableRef == nullptr )
             _tableRef = SurfaceKindCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
@@ -274,6 +344,7 @@ namespace sw
         const hashed_string       unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
         _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, table, unnamedSurface, _now, _listRequest );
         _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, table, unnamedSurface, _now, _listRequest );
+        _pResolver->resolve( span<const PhysicsContactEvent3D>{ _listWaterEntry.data(), _listWaterEntry.size() }, table, table._waterKind, _now, _listRequest );
         for ( const SurfaceReactionRequest& request : _listRequest )
         {
             apply( request );

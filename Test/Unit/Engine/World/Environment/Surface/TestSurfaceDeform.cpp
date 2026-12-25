@@ -573,6 +573,116 @@ SW_TEST_CASE( SurfaceDeformGridTest, RipplePressSpreadsAsARingAndDiesDown )
 }
 
 /**
+ * @brief [SurfaceDeformGridTest] 멀리 떨어진 물결 둘은 제 타일만 보낸다(사이의 잔잔한 타일은 보내지 않는다). 보낸 타일만으로도 텍스처는 잔잔해질 때까지 지금의 물결과 같다
+ * @details 변이: 걸은 사각형을 그대로 보낼 곳으로 적으면 걸음마다 창 전체가 사각형 하나로 나가 첫 단언이 진다.
+ *          지우는 칸의 타일을 빠뜨리면 텍스처에 고리가 남아 마지막 단언이 진다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
+{
+    constexpr float32 kDepthRange = 0.1f;
+    SurfaceDeformGrid grid;
+    grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m, 창 [-2, 2)
+    grid.setRippleMedium( 0.5f, 8.0f );
+    const SurfaceDeformGrid::TexelRect wholeRect{ 0, 0, 128, 128 };
+    vector<uint8>                      listUploaded; // 텍스처가 든 값 — 보낸 사각형만 갈아 쓴다
+    grid.writeTexels( wholeRect, kDepthRange, listUploaded );
+    grid.clearDirtyRect();
+
+    SurfaceRippleDef ripple;
+    ripple._depth  = 0.05f;
+    ripple._radius = 0.3f;
+    SW_REQUIRE_TRUE( grid.applyRipple( ripple, -1.5f, -1.5f ) );
+    SW_REQUIRE_TRUE( grid.applyRipple( ripple, 1.5f, 1.5f ) );
+    vector<SurfaceDeformGrid::TexelRect> listRect;
+    vector<uint8>                        listPart;
+    const auto                           uploadDirty = [&]()
+    {
+        grid.collectDirtyRects( listRect );
+        for ( const SurfaceDeformGrid::TexelRect& rect : listRect )
+        {
+            grid.writeTexels( rect, kDepthRange, listPart );
+            for ( uint32 z = rect._minZ; z < rect._maxZ; ++z )
+            {
+                for ( uint32 x = rect._minX * 4; x < rect._maxX * 4; ++x )
+                {
+                    listUploaded[static_cast<size_t>( z ) * 128 * 4 + x] = listPart[static_cast<size_t>( z - rect._minZ ) * rect.getWidth() * 4 + x - rect._minX * 4];
+                }
+            }
+        }
+        grid.clearDirtyRect();
+    };
+    uploadDirty();
+    grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() ); // 한 걸음에 한 칸 번진다 — 아직 제 타일 안이다
+    uploadDirty();
+
+    uint32 frameCount = 0;
+    while ( grid.countRippleTexels() > 0 && frameCount < 1200 )
+    {
+        grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
+        uploadDirty();
+        ++frameCount;
+    }
+    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    grid.writeTexels( wholeRect, kDepthRange, listPart );
+    SW_EXPECT_TRUE( listUploaded == listPart );
+    grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
+    SW_EXPECT_FALSE( grid.hasDirtyRect() ); // 잔잔한 수면은 보낼 것이 없다
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 물결은 프레임을 어떻게 나눠도 같은 고정 시간 걸음으로 풀고, 아주 긴 프레임은 상한까지만 걷는다(밀린 걸음을 다음 프레임이 갚지 않는다)
+ * @details 창 전체를 덮는 물결이라 타일 행을 작업으로 나눈 걸음과, 한 번에 여러 걸음을 묶은 걸음이 함께 든다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, RippleStepsDoNotDependOnTheFrameLength )
+{
+    constexpr float32 kTick        = constant::time::kDefaultFixedStepSeconds;
+    constexpr uint32  kMaxTicks    = 8; // SurfaceDeformGridInternal::kRippleMaxTicksPerAdvance
+    constexpr float32 kDepthRange  = 0.1f;
+    const auto        pressCenter  = []( SurfaceDeformGrid& grid )
+    {
+        grid.reset( 256, 32.0f, 0.0f, 0.0f ); // 텍셀 0.125 m
+        grid.setRippleMedium( 1.0f, 2.0f );
+        SurfaceRippleDef ripple;
+        ripple._depth  = 0.05f;
+        ripple._radius = 1.0f;
+        for ( const float32 place : { -10.0f, 0.0f, 10.0f } )
+        {
+            SW_EXPECT_TRUE( grid.applyRipple( ripple, place, place ) );
+        }
+    };
+    const auto isSame = []( const SurfaceDeformGrid& lhs, const SurfaceDeformGrid& rhs )
+    {
+        const SurfaceDeformGrid::TexelRect wholeRect{ 0, 0, 256, 256 };
+        vector<uint8>                      listLeft;
+        vector<uint8>                      listRight;
+        lhs.writeTexels( wholeRect, kDepthRange, listLeft );
+        rhs.writeTexels( wholeRect, kDepthRange, listRight );
+        return listLeft == listRight;
+    };
+    SurfaceDeformGrid single;
+    SurfaceDeformGrid paired;
+    SurfaceDeformGrid stalled;
+    pressCenter( single );
+    pressCenter( paired );
+    pressCenter( stalled );
+    SW_EXPECT_TRUE( isSame( single, paired ) );
+    for ( uint32 tick = 0; tick < kMaxTicks; ++tick )
+    {
+        single.advanceRipple( kTick );
+    }
+    SW_EXPECT_FALSE( isSame( single, paired ) );
+    for ( uint32 frame = 0; frame < kMaxTicks / 2; ++frame )
+    {
+        paired.advanceRipple( 2.0f * kTick );
+    }
+    stalled.advanceRipple( 1.0f );
+    SW_EXPECT_TRUE( isSame( single, paired ) );
+    SW_EXPECT_TRUE( isSame( single, stalled ) );
+}
+
+/**
  * @brief [SurfaceDeformGridTest] 물결은 텍스처의 A 채널에 실리고(0.5 가 잔잔한 수면, 범위만큼 눌리면 0), 창을 옮겨도 같은 월드 자리에 남으며, 창 밖으로 나가면 버려진다
  */
 SW_TEST_CASE( SurfaceDeformGridTest, RippleEncodesInAlphaAndMovesWithTheWindow )

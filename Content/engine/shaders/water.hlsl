@@ -217,10 +217,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     surface._albedo = float4( context._user._waterColor.rgb, 1.0f );
     surface._normal = normalize( lerp( context._user._waveNormal, normalize( context._user._waveNormal + rippleNormal - float3( 0.0f, 1.0f, 0.0f ) ), context._user._shading.z ) );
     // 상호작용 물결 — 발 · 탄 · 강체가 수면을 누른 자리의 고리(표면 변형 층의 물결 채널, C++ SurfaceDeformSubsystem::applyRipple)가 노멀을 기울인다. 반사 · 굴절이 그 노멀을 따라 일렁인다.
-    // shortcut: 단계 텍스처 한도 16(웹)은 읽지 않는다 — 물의 픽셀 단계에 남은 칸을 재지 않았다. 쿠킹의 단계 텍스처 검사(validateStageTextureUnitLimit)가 남는다고 하면 푼다.
-#if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
     surface._normal = SurfaceDeformLayer::tiltNormalByRipple( surface._normal, context._worldPosition.xz );
-#endif
     // 비가 오면 물 표면에도 빗방울 링이 돈다(지형 · 환경 표면 웅덩이와 같은 함수 — 물 위는 웅덩이 정도 1). 굴절 오프셋이 노멀을 따라 물 밑이 일렁인다.
     SurfaceFunction::applyRainRipples( surface._normal, context._worldPosition.xz, 1.0f, g_SwMaterialTime, g_MaterialGlobalRain.x * SurfaceFunction::computeRainExposure( context._worldPosition, surface._normal ) );
     surface._roughness = kSurfaceRoughness;

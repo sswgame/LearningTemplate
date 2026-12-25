@@ -219,9 +219,9 @@ namespace sw
         PROPERTY( Min = 0, Max = 67108864, Tooltip = "Memory budget in bytes for trenches that left the deform window; they come back when the window returns (0: drop them)" )
         uint32 _deformStoreByteCount{ 1u << 21 };
         PROPERTY( Min = 0.0, Max = 8.0, Units = "m/s", Tooltip = "Speed the ripples on water spread at (0: no ripples). The texel size limits it: a combination the layer cannot solve is a load error" )
-        float32 _rippleSpeed{ 0.8f };
+        float32 _rippleSpeed{ 0.0f };
         PROPERTY( Min = 0.0, Max = 16.0, Tooltip = "How fast ripples die down, per second: a ring loses 63 % of its height every 2 / value seconds" )
-        float32 _rippleDamping{ 1.2f };
+        float32 _rippleDamping{ 0.0f };
         PROPERTY( Required, Tooltip = "Material parameter collection whose value says how wet the open ground is (the one ground materials bind for rain)" )
         DataPath _wetnessCollection;
         PROPERTY( Required, Tooltip = "Parameter of _wetnessCollection whose x is the ground wetness (0..1)" )

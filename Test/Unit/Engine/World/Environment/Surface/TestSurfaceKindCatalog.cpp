@@ -58,6 +58,35 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
 }
 
 /**
+ * @brief [SurfaceKindTest] 엔진 표의 액체(Water · Sea)는 태그 없는 탄과 떨어진 강체도 튀김과 물결로 받는다. 태그 없는 탄은 수면을 지나가고(결과 Default), 화살은 제 줄이 먼저다
+ * @details 변이: 태그 없는 줄이 빠지면 배포 포탑의 탄이 수면에 아무 흔적도 내지 않고, 태그 줄보다 위에 오면 화살의 물수제비 · 잠김이 사라진다.
+ */
+SW_TEST_CASE( SurfaceKindTest, ShippedWaterRipplesUnderShotsAndBodies )
+{
+    const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const TagContainer noTags;
+    for ( const utf8* pName : { "Water", "Sea" } )
+    {
+        const SurfaceKindDef* const pKind = pTable->findKind( pName );
+        SW_REQUIRE_NOT_NULL( pKind );
+        const SurfaceReactionDef* const pShot = pKind->findReaction( SurfaceEvent::ProjectileHit, false, noTags, SurfaceContact{} );
+        SW_REQUIRE_NOT_NULL( pShot );
+        SW_EXPECT_TRUE( pShot->_result == SurfaceProjectileResult::Default );
+        SW_EXPECT_TRUE( pShot->_ripple.isSet() );
+        SW_EXPECT_TRUE( pShot->_effect.isSet() );
+        const SurfaceReactionDef* const pBody = pKind->findReaction( SurfaceEvent::Impact, false, noTags, SurfaceContact{} );
+        SW_REQUIRE_NOT_NULL( pBody );
+        SW_EXPECT_TRUE( pBody->_ripple.isSet() );
+        SW_EXPECT_TRUE( pBody->_effect.isSet() );
+    }
+    const TagContainer              arrow{ "Ammo.Arrow"_tag };
+    const SurfaceReactionDef* const pArrow = pTable->getWaterKind().findReaction( SurfaceEvent::ProjectileHit, false, arrow, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pArrow );
+    SW_EXPECT_TRUE( pArrow->_result == SurfaceProjectileResult::Sink );
+}
+
+/**
  * @brief [SurfaceKindTest] 같은 흙이라도 땅이 젖으면 젖은 줄이 맞는다 — 마른 땅 · 젖은 줄이 없는 종류는 마른 줄이다(엔진 표의 Mud 와 Ice)
  */
 SW_TEST_CASE( SurfaceKindTest, WetGroundSelectsTheWetResponse )

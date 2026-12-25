@@ -16,6 +16,7 @@
 	  _decal      (탄 맞음 · 충돌만) 면에 세우는 데칼 프리팹, _decalSize 는 한 변. 상한 · 깊이는 EngineConfig _rigidBodyReaction.
 	  Impact · Slide · Roll 은 강체 접촉에서 난다(SurfaceReactionSubsystem — 문턱 · 반복 억제 · 반복 소리 상한도 _rigidBodyReaction). 끌림 · 구름은 강체의 _bNotifyContactStay 를 켠 몸만 내고,
 	              소리 이벤트는 반복이며 파라미터 _speedParameter(접촉 속도 m/s)가 음량 · 음높이를 움직인다.
+	              물 종류의 Impact 는 강체가 _waterEntryMinSpeed 이상으로 떨어져 수면에 든 순간에 난다(물은 바디가 없어 접촉이 아니라 입수를 본다).
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/layers/shooter_3d/surface_reactions).
 	땅의 젖음은 지면 머티리얼이 젖는 바로 그 값이다 — 파라미터 묶음 _wetnessCollection 의 _wetnessParameter x(날씨 Weather.x)와 지형 레이어의 늘 젖음 중 큰 쪽.
 	변형 층은 카메라 앞 _deformExtent m 정사각 창을 _deformResolution 칸(640 / 20 m = 3 cm)으로 나누고 _deformDepthRange m 까지 담는다.
@@ -141,6 +142,13 @@
 					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
 					<_ripple _depth="0.03" _radius="0.25" />
 				</SurfaceReactionDef>
+				<!-- 태그 없는 탄은 수면을 지나가며 튀김과 고리만 남긴다(결과 Default) -->
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.02" _radius="0.2" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="splash" _event="Impact" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.06" _radius="0.4" />
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1">
 					<_ripple _depth="0.04" _radius="0.3" />
 				</SurfaceReactionDef>
@@ -148,6 +156,13 @@
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Sea" _rollingResistance="0.3" _gripScale="0.4" _moveScale="0.6">
 			<_listReaction>
+				<!-- 태그 없는 탄은 수면을 지나가며 튀김과 고리만 남긴다(결과 Default) -->
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.02" _radius="0.2" />
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="splash" _event="Impact" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_ripple _depth="0.06" _radius="0.4" />
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1">
 					<_ripple _depth="0.04" _radius="0.3" />
 				</SurfaceReactionDef>

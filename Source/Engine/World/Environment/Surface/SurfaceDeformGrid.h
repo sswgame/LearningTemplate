@@ -16,6 +16,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -99,7 +100,7 @@ namespace sw
         [[nodiscard]] static bool isRippleMediumStable( float32 texelSize, float32 speed );
         /** @brief 물결 @p def 를 월드 (@p centerX, @p centerZ) 수면에 냅니다 — 가운데가 깊이만큼 눌리고 그 자국이 고리로 퍼진다. 창 밖 칸은 버린다. 누른 칸이 있으면 true 입니다. */
         [[nodiscard]] bool applyRipple( const SurfaceRippleDef& def, float32 centerX, float32 centerZ );
-        /** @brief 물결을 @p deltaTime 만큼 퍼뜨리고 잦아들게 합니다. 물결이 남은 둘레만 걷고, 바뀐 칸은 다시 보낼 칸이 된다. */
+        /** @brief 물결을 @p deltaTime 만큼 퍼뜨리고 잦아들게 합니다. 물결이 남은 둘레만 걷고, 바뀐 칸의 타일만 다시 보낼 타일이 된다. */
         void advanceRipple( float32 deltaTime );
         /** @brief 월드 (@p x, @p z) 가 든 칸의 물결 높이(m, 음수 = 눌림)입니다. 창 밖은 0 이다. */
         float32 getRippleHeightAt( float32 x, float32 z ) const;
@@ -176,7 +177,7 @@ namespace sw
          *          다음 = (4 − 8e) / (μt + 2) × 이번 + (μt − 2) / (μt + 2) × 지난 + 2e / (μt + 2) × 이웃 넷의 합, e = (c t / d)² (c 속도 · t 걸음 · d 칸 크기 · μ 잦아듦).
          *          e 가 1/2 를 넘으면 발산하므로 프레임 시간을 고정 시간으로 끊고 그 안을 조건이 맞는 걸음 수로 나눈다(`computeStepCount`). 프레임 시간이 달라도 같은 걸음으로 푼다.
          *          누르는 모양은 가운데가 꺼지고 둘레가 그만큼 솟아 부피가 0 이다 — 한쪽으로만 누르면 남는 부피가 파도가 아니라 확산으로 퍼져 수면이 오래 꺼진 채 남는다.
-         *          걷는 곳은 0 이 아닌 칸을 품는 사각형 하나다(행 묶음을 작업 풀이 나눠 돈다). 가장 높은 칸이 보이지 않을 만큼 낮은 걸음이 이어지면 통째로 0 으로 돌린다 —
+         *          걷는 곳은 0 이 아닌 칸을 품는 사각형 하나고(타일 행을 작업 풀이 나눠 돈다), 보낼 곳은 그 안에서 일렁이는 칸이 든 타일뿐이다. 가장 높은 칸이 보이지 않을 만큼 낮은 걸음이 이어지면 통째로 0 으로 돌린다 —
          *          물결이 없는 수면은 일하지 않고, 누른 적이 없는 씬은 칸도 잡지 않는다. 창 가장자리 몇 칸은 물결을 줄여 되튀는 고리를 약하게 한다(물 셰이더도 창 가장자리에서 층을 0 으로 줄인다).
          */
         class RippleField
@@ -193,8 +194,8 @@ namespace sw
              * @return 누른 칸의 사각형입니다(꺼져 있거나 닿는 안쪽 칸이 없으면 빈 사각형).
              */
             TexelRect press( float32 cellX, float32 cellZ, float32 radiusCells, float32 depth );
-            /** @brief @p deltaTime 만큼 걷습니다. 값이 바뀌었을 수 있는 칸의 사각형을 돌려줍니다(잔잔하면 빈 사각형). */
-            TexelRect advance( float32 deltaTime );
+            /** @brief @p deltaTime 만큼 걷고, 값이 바뀐 칸의 타일을 @p dirtyTile(한 변 @p tileCount 타일, 행은 z)에 적습니다. */
+            void advance( float32 deltaTime, span<uint8> dirtyTile, uint32 tileCount );
             /** @brief 창이 옮겨 가 옛 칸 (x, z) 가 새 칸 (x − @p shiftX, z − @p shiftZ) 가 되게 내용을 밉니다. 벗어나는 물결은 버린다. */
             void shift( int32 shiftX, int32 shiftZ );
             /** @brief 칸 번호 @p index(행은 z)의 높이(m)입니다. */
@@ -206,8 +207,8 @@ namespace sw
             /** @brief 걸음 한 번의 작업입니다(정의는 .cpp). */
             struct StepJob;
 
-            /** @brief 한 걸음 걷고 걸은 칸의 사각형을 돌려줍니다. */
-            TexelRect step();
+            /** @brief 한 걸음 걷습니다. 인자는 `advance` 와 같다. */
+            void step( span<uint8> dirtyTile, uint32 tileCount );
 
         private:
             vector<float32> _listHeight{};   ///< 이번 걸음의 높이(m). 처음 누를 때 잡는다
