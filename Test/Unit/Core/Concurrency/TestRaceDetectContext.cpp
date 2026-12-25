@@ -304,7 +304,7 @@ SW_TEST_CASE( DataRaceDetectorTest, HostReporterLogsTheMessageCountsAndCallStack
         ScopedLock<mutex> lock{ lineMutex };
         listLine.push_back( entry._message );
     } ) );
-    const RaceDetectContext context;
+    const RaceDetectContext context{};
     pReport( "테스트가 부른 겹침", &context, 2, 1 );
     subscription.reset();
 

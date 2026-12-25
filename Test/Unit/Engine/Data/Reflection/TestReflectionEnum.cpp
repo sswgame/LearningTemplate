@@ -673,7 +673,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
     sw::TypeRegistry&               registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule          scopedModule( "TestValueBinding" );
     const sw::hashed_string         fqn( "swtest::BoundEnum" );
-    const sw::PropertyValueBindings bindings;
+    const sw::PropertyValueBindings bindings{};
     registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", { { "A0", 0 } } ) );
     const sw::EnumInfo* pFirst = registry.findEnum( fqn );
     SW_REQUIRE_NOT_NULL( pFirst );
