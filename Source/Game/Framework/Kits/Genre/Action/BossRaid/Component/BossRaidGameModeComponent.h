@@ -28,6 +28,9 @@
 
 namespace sw
 {
+    struct BossRaidMemberInput;
+    struct BossRaidSnapshot;
+
     /** @brief 준비 화면의 칸 종류입니다. */
     ENUM()
     enum class BossRaidRowKind : uint8
@@ -75,6 +78,24 @@ namespace sw
         void pressIdentity() { _command._bIdentity = true; }
         void pressSummon() { _command._bSummon = true; }
 
+        // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
+        /** @brief 호스트: 지금 판을 @p outSnapshot 의 상태 바이트로 씁니다. 판이 열리지 않았거나 바이트가 상한을 넘으면 false 입니다. */
+        [[nodiscard]] bool tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot );
+        /**
+         * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
+         * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.
+         *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다). 자리를 못 받아 구경하는 사람도 받지 않는다.
+         */
+        [[nodiscard]] bool applyHostSnapshot( const BossRaidSnapshot& snapshot );
+        /** @brief 호스트: 원격 사람의 조작 @p input 을 공격대원 @p memberIndex 에 겁니다. 자동 플레이면 동료 판단에 돌려줍니다. 0 번과 범위 밖은 받지 않습니다. */
+        void applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input );
+        /** @brief 호스트: 원격 사람이 떠난 공격대원을 동료 판단에 돌려줍니다. */
+        void releaseMember( int32 memberIndex ) { _encounter.releaseMember( memberIndex ); }
+        /** @brief 클라이언트: 지금까지 모인 이쪽 조작입니다. 누름은 남아 있으므로 보낸 뒤 `clearMemberPresses` 로 비웁니다. */
+        BossRaidMemberInput makeMemberInput() const;
+        /** @brief 클라이언트: 호스트에 보낸 누름을 비웁니다(이동은 다음 입력까지 남는다). */
+        void clearMemberPresses() { _command.clearPresses(); }
+
         // ---- 읽기 ----
         bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
@@ -84,6 +105,8 @@ namespace sw
         const BossRaidEncounter& getEncounter() const { return _encounter; }
         const BossRaidCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                    getRow() const { return _row; }
+        /** @brief 이 기계의 사람이 맡은 공격대원입니다. 혼자 하는 판과 호스트는 0 이고, 호스트를 따르는 판은 호스트가 준 자리입니다(자리를 못 받았으면 0 번을 본다). */
+        int32 getLocalMember() const { return _localMember; }
         /** @brief 준비 화면의 칸들입니다. */
         vector<BossRaidRow> collectRows() const;
         /** @brief 칸 @p row 의 보일 글입니다. 자리 밖이면 빈 글입니다. */
@@ -111,6 +134,8 @@ namespace sw
         optional<int32> findEnraged() const;
         FUNCTION( Watch = "BossRaid.Rank", Tooltip = "Damage rank of the player, 1 is the highest" )
         optional<int32> findPlayerRank() const;
+        FUNCTION( Watch = "BossRaid.RemoteMembers", Tooltip = "Party members driven by remote people instead of the ally AI" )
+        optional<int32> findRemoteMemberCount() const;
         FUNCTION( Watch = "BossRaid.Tripods", Tooltip = "Skill branch nodes picked" )
         optional<int32> findTripodCount() const;
         FUNCTION( Watch = "BossRaid.Gold", Tooltip = "Gold earned from weekly gate rewards" )
@@ -140,6 +165,8 @@ namespace sw
         void startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
+        /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). */
+        bool serializeRaid( StateIO& io );
 
     private:
         PROPERTY( Category = "Run", DisplayName = "Seed" )
@@ -176,9 +203,15 @@ namespace sw
         PROPERTY( Transient )
         BossRaidCommand _command;
         PROPERTY( Transient )
+        int32 _localMember; ///< `getLocalMember`
+        PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( CustomState )
-        uint8                  _bPreparing : 1;
-        [[maybe_unused]] uint8 _reserved   : 6;
+        uint8 _bPreparing : 1;
+        PROPERTY( Transient )
+        uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
+        PROPERTY( Transient )
+        uint8                  _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
+        [[maybe_unused]] uint8 _reserved   : 4;
     };
 } // namespace sw

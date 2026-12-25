@@ -504,6 +504,45 @@ SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
     SW_EXPECT_TRUE( seats._pGroup->join( 7, 200 ) == optional<uint32>( 1u ) );
 }
 
+/** @brief [CoopGroupComponentTest] 결함: 리슨 호스트의 첫 원격 연결이 호스트의 씬 플레이어가 든 자리 0 에 앉았다. 호스트가 먼저 앉으면 첫 연결은 자리 1 이고, 자리 0 은 이 기계의 조종자만 쥔다 */
+SW_TEST_CASE( CoopGroupComponentTest, HostKeepsItsScenePlayerFromTheFirstConnection )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding serverLink{ manager, NetPeerRole::Server };
+    Util::Seats                   seats = Util::spawn( manager );
+    SW_EXPECT_TRUE( seats._pGroup->joinHost() );
+    SW_EXPECT_TRUE( seats._pGroup->joinHost() ); // 이미 앉았다
+    SW_EXPECT_EQUAL( 1, seats._pGroup->getHumanCount() );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrPlayer[0] );
+
+    SW_EXPECT_TRUE( seats._pGroup->join( 0, 100 ) == optional<uint32>( 1u ) );
+    SW_EXPECT_EQUAL( 2, seats._pGroup->getHumanCount() );
+    SW_EXPECT_NULL( seats._pGroup->findRemoteController( 0 ) ); // 연결의 입력이 호스트의 폰에 닿지 않는다
+    SW_EXPECT_NOT_NULL( seats._pGroup->findRemoteController( 1 ) );
+    SW_EXPECT_FALSE( seats._pGroup->join( 1, 200 ).has_value() ); // 자리가 둘뿐이다
+
+    PartyCommand recruit;
+    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._memberID = hashed_string( "a" );
+    SW_REQUIRE_TRUE( seats._pGroup->findParty( 0 )->execute( recruit ) );
+    seats._pGroup->commandHostParty( PingKind::Move, float3{ 2.0f, 0.0f, 0.0f }, GameObjectHandle{} );
+    SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    seats._pGroup->leave( CoopGroupComponent::kHostConnection ); // 연결 번호가 아니다
+    SW_EXPECT_EQUAL( 2, seats._pGroup->getHumanCount() );
+}
+
+/** @brief [CoopGroupComponentTest] 연결이 먼저 앉은 자리 0 은 호스트가 빼앗지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, HostDoesNotTakeASeatedConnection )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
+    SW_EXPECT_FALSE( seats._pGroup->joinHost() );
+    SW_EXPECT_TRUE( seats._pGroup->findSeatOf( 1 ) == optional<uint32>( 0u ) );
+}
+
 /** @brief [CoopGroupComponentTest] 자리가 비면 AI 조종자가 폰을 맡고, 돌아오면 플레이어가 되찾는다 */
 SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
 {
@@ -612,6 +651,15 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
     SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
+
+    // 주운 사람이 갖는 규칙이어도, 가방에 자리가 있어도 클라이언트는 줍지 않는다 — 서버의 것이 남아 두 번 줍는다
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::Collector );
+    Inventory& bag = arrBag[1]->requireInventory();
+    SW_REQUIRE_TRUE( bag.consumeItem( gem, 1 ) );
+    PickupComponent* const pReplica = spawnPickup( "GemE" );
+    SW_EXPECT_FALSE( pReplica->giveTo( collector ) );
+    SW_EXPECT_TRUE( pReplica->pickUp( bag, DestroyUndo{} ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( bag.getItemCount( gem ) == 0 && pReplica->getItem().isEmpty() == false );
 }
 
 /** @brief [CoopGroupComponentTest] 접속이 세운 둘째 플레이어는 세이브에 실린다. 다른 실행에서 되살려 아무도 앉지 않은 채 다시 저장해도 일지 · 가방이 남고, 돌아온 사람들은 자리 차례로 앉아 새로 세우지 않는다 */

@@ -68,8 +68,10 @@ namespace sw
         void adjustSailTrim( float32 delta );
         /** @brief 원격 선원의 조작을 얹습니다(호스트). 축은 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
         void applyCrewInput( const SeaCrewInput& input );
-        /** @brief 지금까지 모인 이쪽 조작을 꺼내고 한 번짜리 요청을 비웁니다(클라이언트가 호스트에 올릴 때). */
-        SeaCrewInput takeCrewInput();
+        /** @brief 지금까지 모인 이쪽 조작입니다(클라이언트가 호스트에 올릴 때). 한 번짜리 요청은 남아 있으므로 보낸 뒤 `clearCrewRequests` 로 비웁니다. */
+        SeaCrewInput makeCrewInput() const;
+        /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
+        void clearCrewRequests();
 
         // ---- 읽기 ----
         bool                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -153,7 +155,7 @@ namespace sw
         PROPERTY( Transient )
         float2 _crewHelm{}; ///< 원격 선원의 조타. 다음 입력까지 유지
         PROPERTY( Transient )
-        float32 _trimDelta{ 0.0f }; ///< 지난 `takeCrewInput` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
+        float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
         PROPERTY( Transient )
