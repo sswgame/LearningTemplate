@@ -365,8 +365,9 @@ namespace sw
                     if ( bFailedWithoutReport )
                     {
                         ++summary._failedCount;
-                        summary._listStageFailure.push_back( AutomationStageFailure{ firstMissing < listPath.size() ? listPath[firstMissing] : string( "(child)" ), child._backend,
-                                                                                     describeExitCode( *child._exitCode ), "no stage report - the child log has the cause" } );
+                        const bool bStageMissing = firstMissing < listPath.size(); // 보고가 다 있으면 모든 단계가 통과한 뒤 종료 중에 졌다(오류 줄 · 행 · 크래시)
+                        summary._listStageFailure.push_back( AutomationStageFailure{ bStageMissing ? listPath[firstMissing] : string( "(shutdown)" ), child._backend, describeExitCode( *child._exitCode ),
+                                                                                     bStageMissing ? "no stage report - the child log has the cause" : "모든 단계가 통과한 뒤 종료 중에 졌다 - 까닭은 자식 로그에 있다" } );
                     }
                 }
                 return summary;
