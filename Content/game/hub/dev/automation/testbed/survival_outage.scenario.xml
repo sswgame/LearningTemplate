@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  좀비 물결 생존(minigames/survival_horde)의 시야 원뿔 · 자물쇠 따기 · 우울 · 끊기는 전기와 수도 · 전투 건설 · 단서 감각.
+  자리 옮기기 · 기분 낮추기 · 날 건너뛰기는 준비 단계이고, 줍기 · 따기 · 음악 상자는 E 입력으로 판정한다.
+  자물쇠는 맞는 각도가 -20 이라 다섯 번째에 열리고, 네 번째에 따개 하나가 부러진다.
+  실행: App -scenario=dev/game/automation/testbed/survival_outage.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.survival_outage" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+
+	<!-- 시야: 앞의 감염체만 보이고 등 뒤는 숨는다. 옆을 보면 둘 다 숨는다 -->
+	<WaitUntil watch="Vision.HiddenCount" target="Player" equals="1" timeoutFrames="120"/>
+	<DevCommand line="object.turn Player 90"/>
+	<WaitUntil watch="Vision.HiddenCount" target="Player" equals="2" timeoutFrames="30"/>
+
+	<!-- 따개를 줍고 창고 문을 딴다. 안에는 통나무 6 개가 있다 -->
+	<DevCommand line="object.place Player -6 0.05 -7"/>
+	<DevCommand line="object.turn Player -90"/> <!-- 앞의 +90 을 되돌린다(각은 지금 방향에서 도는 양이다) -->
+	<WaitUntil watch="Interaction.Focus" target="Player" is="LockpickPile" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="lockpick" equals="2" timeoutFrames="30"/>
+	<DevCommand line="object.place Player -9 0.05 -7"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="SupplyDoor" timeoutFrames="60"/>
+	<Expect watch="Lock.Open" target="SupplyDoor" equals="0"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Lock.Wear" target="SupplyDoor" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Lock.Wear" target="SupplyDoor" equals="2" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Lock.Wear" target="SupplyDoor" equals="3" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="lockpick" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Lock.Open" target="SupplyDoor" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="wood_log" equals="6" timeoutFrames="30"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="none" timeoutFrames="60"/>
+
+	<!-- 우울: 기분이 바닥이면 느려지고, 전기가 있는 동안 음악 상자가 올린다 -->
+	<Expect watch="Movement.SpeedScale" target="Player" near="1" tolerance="0.001"/>
+	<DevCommand line="needs.set Player mood 0.1"/>
+	<WaitUntil watch="Movement.SpeedScale" target="Player" near="0.85" tolerance="0.001" timeoutFrames="30"/>
+	<Expect watch="Utility.On" target="Shelter" key="power" equals="1"/>
+	<Expect watch="Utility.On" target="Shelter" key="water" equals="1"/>
+	<DevCommand line="object.place Player 6 0.05 -7"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="Jukebox" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Movement.SpeedScale" target="Player" near="1" tolerance="0.001" timeoutFrames="60"/>
+
+	<!-- 닷새를 건너뛰면 전기와 수도가 모두 끊긴다. 음악 상자는 더 고를 수 없다 -->
+	<AdvanceGameTime hours="120"/>
+	<WaitUntil watch="Utility.Day" target="Shelter" atLeast="5" timeoutFrames="30"/>
+	<WaitUntil watch="Utility.On" target="Shelter" key="power" equals="0" timeoutFrames="30"/>
+	<Expect watch="Utility.On" target="Shelter" key="water" equals="0"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="none" timeoutFrames="60"/>
+
+	<!-- 전투 건설: 벽 자리 곁에서 B 한 번에 통나무 2 개로 선다. 단서 감각: Q 를 누른 동안만 둘레의 대상이 드러난다 -->
+	<DevCommand line="object.place Player 1 0.05 0.2"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Build.Count" target="Player" equals="0"/>
+	<Tap slot="Key.B" hold="1"/>
+	<WaitUntil watch="Build.Count" target="Player" equals="1" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="wood_log" equals="4"/>
+	<Press slot="Key.Q"/>
+	<WaitUntil watch="Sense.Marked" target="Player" atLeast="3" timeoutFrames="30"/>
+	<Release slot="Key.Q"/>
+	<WaitUntil watch="Sense.Marked" target="Player" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
@@ -181,7 +182,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 }
 
 /**
- * @brief [PackManagerTest] 기본 우선순위는 팩 헤더 칸(매니페스트 `mountPriority`)이다 — 파일 이름 · 도메인 이름과 상관없고, 밝힌 우선순위가 칸을 이긴다. 패치 팩은 밝혀야 붙는다
+ * @brief [PackManagerTest] 기본 우선순위는 팩 헤더 칸(쿠커가 검색 차례로 적는다 — `AssetSearchOrder`)이다 — 파일 이름 · 도메인 이름과 상관없고, 밝힌 우선순위가 칸을 이긴다. 패치 팩은 밝혀야 붙는다
  * @details 변이: 이름 판정(도메인을 검색 우선순위 토큰과 `_` · `/` 접두로 맞추기, `patch_<토큰>` 파일 이름 +500)으로 돌아가면 우선순위 단언과 패치 FALSE 단언이 진다.
  */
 SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
@@ -217,6 +218,24 @@ SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsKind )
     SW_EXPECT_FALSE( domainWriter.open( root.join( "seasonal.pack" ), domainDesc ).has_value() );
     PackStreamWriter patchWriter;
     SW_EXPECT_FALSE( patchWriter.open( root.join( "fix.pack" ), patchDesc ).has_value() );
+}
+
+/** @brief [PackManagerTest] 팩 우선순위는 검색 목록의 차례다 — 앞이 크고, DLC 는 모두 `dlc` 칸이며, 목록 밖 도메인은 답이 없다. 비었거나 겹치거나 모르는 도메인을 적은 목록은 오류다 */
+SW_TEST_CASE( PackManagerTest, SearchOrderGivesPackPriorities )
+{
+    const expected<AssetSearchOrder> order = AssetSearchOrder::make( { "dlc", "dev/dlc", "game", "common" } );
+    SW_REQUIRE_TRUE( order.has_value() );
+    SW_EXPECT_TRUE( order->findPriority( "dlc/winter" ) == optional<int32>{ AssetSearchOrder::kStep * 4 } );
+    SW_EXPECT_TRUE( order->findPriority( "dev/dlc/winter" ) == optional<int32>{ AssetSearchOrder::kStep * 3 } );
+    SW_EXPECT_TRUE( order->findPriority( "game" ) == optional<int32>{ AssetSearchOrder::kStep * 2 } );
+    SW_EXPECT_TRUE( order->findPriority( "common" ) == optional<int32>{ AssetSearchOrder::kStep } );
+    SW_EXPECT_FALSE( order->findPriority( "engine" ).has_value() );
+    SW_EXPECT_FALSE( order->findPriority( "dev/game" ).has_value() );
+
+    SW_EXPECT_FALSE( AssetSearchOrder::make( vector<string>{} ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "game", "common", "game" } ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "game", "gmae" } ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "dev" } ).has_value() );
 }
 
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.

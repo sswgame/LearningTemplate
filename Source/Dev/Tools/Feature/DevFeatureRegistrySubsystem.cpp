@@ -166,7 +166,7 @@ namespace sw
      */
     SW_MODULE_SUBSYSTEM( Process, DevFeatureRegistrySubsystem, DevFeatureRegistrySubsystem );
 
-    // 리로드 시나리오(`dev/automation/engine/dev_feature_reload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
+    // 리로드 시나리오(`dev/engine/automation/engine/dev_feature_reload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
     SW_AUTOMATION_WATCH( devFeatureAttached, "DevFeature.Attached", "Dev features attached now (a feature whose attach failed is not counted)",
                          &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
     SW_AUTOMATION_WATCH( devFeatureHeldTokens, "DevFeature.HeldTokens", "Release tokens the attached dev features hold (0 once they all detached)",

@@ -124,7 +124,7 @@ class CollectTest(unittest.TestCase):
 
 
 class RepositoryTableTest(unittest.TestCase):
-    """저장소의 예산 표가 Content_Dev 의 부하 시나리오 · 엔진 설정 태그와 맞는가. 시나리오를 더하거나 지우고 표를 고치지 않으면 여기서 진다."""
+    """저장소의 예산 표가 개발 전용 콘텐츠의 부하 시나리오 · 엔진 설정 태그와 맞는가. 시나리오를 더하거나 지우고 표를 고치지 않으면 여기서 진다."""
 
     def test_table_rows_match_load_scenarios(self) -> None:
         table = require_table(REPO_ROOT / BUDGETS_PATH)

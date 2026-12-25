@@ -21,7 +21,7 @@ from refactor.reflection_schema import Field, Schema, make_serialized_name
 
 #: 리플렉션 데이터 문서. `Test/` 는 이전 대상이지만 이름 검사 대상은 아니다(일부러 깨진 픽스처가 있다).
 DATA_SUFFIXES = (".xml", ".material", ".json")
-DATA_ROOTS = ("Content/", "Content_Dev/", "Config/", "Test/")
+DATA_ROOTS = ("Content/", "Config/", "Test/")
 #: 손 읽기 원소의 읽기를 판정할 때 보는 코드.
 READER_SUFFIXES = (".h", ".cpp", ".xxx", ".inl")
 #: 파이썬 도구도 읽는 설정. 키를 조립해 읽는 것이 있어 형식이 안 정해진 원소의 `_` 이름은 읽는 곳을 판정할 수 없다.

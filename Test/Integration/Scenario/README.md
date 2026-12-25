@@ -1,12 +1,12 @@
 # Test/Integration/Scenario — 시나리오
 
-그림 · 입력 · 씬이 돌아야 하는 확인은 `Content_Dev/automation/<묶음>/*.scenario.xml` 시나리오다. 단계는 적은 순서대로 돌고, 이미지는 백엔드별 골든과 견준다. 이 폴더는 시나리오를 CTest 항목으로 올린다. 단위 테스트는 [Test/Integration/README](../README.md), 지킬 규칙은 [Testing](../../../docs/agents/Testing.md), 실패 추적은 스킬 `scenario-debug`.
+그림 · 입력 · 씬이 돌아야 하는 확인은 `Content/<도메인>/dev/automation/<묶음>/*.scenario.xml` 시나리오다(에셋 id 는 `dev/<도메인>/automation/…`). 단계는 적은 순서대로 돌고, 이미지는 백엔드별 골든과 견준다. 이 폴더는 시나리오를 CTest 항목으로 올린다. 단위 테스트는 [Test/Integration/README](../README.md), 지킬 규칙은 [Testing](../../../docs/agents/Testing.md), 실패 추적은 스킬 `scenario-debug`.
 
 ## 형식
 
 ```xml
 <Scenario name="engine.debughud" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/maps/fog/fog_showcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
+	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
@@ -57,7 +57,7 @@
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
-- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
+- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ## 이미지 골든
 
@@ -91,17 +91,17 @@
 
 | 항목 | 무엇 |
 |---|---|
-| `Scenario.<게임>` | `Content_Dev/automation/<묶음>/*.scenario.xml` 모두와 `dev/automation/engine/` · `dev/automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
+| `Scenario.<게임>` | 도메인마다 `automation/<묶음>/*.scenario.xml` 모두와 `automation/engine/` · `automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
 | `Scenario.<게임>.<묶음>` | `Config/Verify/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
-| `Scenario.<게임>.showcase` | 묶음의 `showcase/`(골든 `Fixtures/golden/dev/automation/<묶음>/showcase/`) |
+| `Scenario.<게임>.showcase` | 묶음의 `showcase/`(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
 | `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
-| `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `dev/automation/engine/editor/` 바로 아래 체인 |
-| `Scenario.editor.statedir.<묶음>` | `dev/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
-| `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `dev/automation/engine/[editor/]load/` — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
+| `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `automation/engine/editor/` 바로 아래 체인 |
+| `Scenario.editor.statedir.<묶음>` | `dev/editor/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
+| `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `automation/engine/[editor/]load/` — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.

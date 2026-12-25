@@ -59,13 +59,13 @@ SW_TEST_CASE( OutfitAtlasDefTest, ImportedPathComesFromTheDefPath )
 {
     const AbsolutePath root        = FileUtil::getCurrentPath();
     const AbsolutePath contentRoot = root.join( "Content" );
-    SW_EXPECT_EQUAL( contentRoot.join( "game/x/outfit_atlases/knight.mesh" ).str(), OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content_Raw/game/x/outfit_atlases/knight.outfitatlas.xml" ) ).str() );
-    SW_EXPECT_EQUAL( contentRoot.join( "game/x/outfit_atlases/sub/knight.mesh" ).str(), OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content_Raw/game/x/outfit_atlases/sub/knight.outfitatlas.xml" ) ).str() );
-    SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content_Raw/game/x/atlas/knight.outfitatlas.xml" ) ).empty() );
-    SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content_Raw/game/x/outfit_atlases/knight.xml" ) ).empty() );
-    // 맵 아틀라스는 메시 옆 폴더 안이다 — 원본 트리(`Content_Raw`)에 닿지 않고, 일괄 임포트의 고아 거두기가 옆 폴더째 지운다.
-    SW_EXPECT_EQUAL( root.join( "Content/game/x/outfit_atlases/knight/basecolor.dds" ).str(),
-                     OutfitAtlasDef::makeMapTexturePath( root.join( "Content/game/x/outfit_atlases/knight.mesh" ), hashed_string( "BaseColor" ) ).str() );
+    SW_EXPECT_EQUAL( contentRoot.join( "game/hub/resource/x/outfit_atlases/knight.mesh" ).str(), OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content/game/hub/raw/x/outfit_atlases/knight.outfitatlas.xml" ) ).str() );
+    SW_EXPECT_EQUAL( contentRoot.join( "game/hub/resource/x/outfit_atlases/sub/knight.mesh" ).str(), OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content/game/hub/raw/x/outfit_atlases/sub/knight.outfitatlas.xml" ) ).str() );
+    SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content/game/hub/raw/x/atlas/knight.outfitatlas.xml" ) ).empty() );
+    SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( contentRoot, root.join( "Content/game/hub/raw/x/outfit_atlases/knight.xml" ) ).empty() );
+    // 맵 아틀라스는 메시 옆 폴더 안이다 — 원본 폴더(`raw`)에 닿지 않고, 일괄 임포트의 고아 거두기가 옆 폴더째 지운다.
+    SW_EXPECT_EQUAL( root.join( "Content/game/hub/resource/x/outfit_atlases/knight/basecolor.dds" ).str(),
+                     OutfitAtlasDef::makeMapTexturePath( root.join( "Content/game/hub/resource/x/outfit_atlases/knight.mesh" ), hashed_string( "BaseColor" ) ).str() );
 }
 
 /**

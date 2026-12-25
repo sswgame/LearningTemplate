@@ -31,7 +31,7 @@ from common import project_constants
 from common.project_paths import CODE_ROOTS, is_test_path
 from common import cpp_text
 from common.cpp_text import CPP_TOKEN, is_reflection_input
-from common.golden_names import ASSET_ROOTS, SCENARIO_WATCH_USE
+from common.golden_names import LAYOUT, SCENARIO_WATCH_USE
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
@@ -41,7 +41,6 @@ RULE_ID = "feature-refs"
 SECTIONS = ("_folders", "_components", "_watches", "_devCommands", "_logIDs")
 CPP_EXTENSIONS = (".h", ".cpp", ".inl", ".xxx")
 CONTENT_EXTENSIONS = (".xml", ".json")
-CONTENT_PREFIXES = tuple(content_root.folder + "/" for content_root in ASSET_ROOTS)
 SCRIPT_EXTENSIONS = (".py", ".cmake", ".sh", ".txt")
 
 CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\s*(?:public|private|protected)\s+([\w:]+)', re.M)
@@ -79,7 +78,7 @@ def _classify_path(relative: str) -> str | None:
         return "dict_test_code"
     if relative.startswith(CODE_ROOTS) and suffix in CPP_EXTENSIONS:
         return "dict_header"
-    if relative.startswith(CONTENT_PREFIXES) and suffix in CONTENT_EXTENSIONS:
+    if suffix in CONTENT_EXTENSIONS and LAYOUT.is_asset_path(relative):
         return "dict_content"
     if relative.startswith(("Scripts/", "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs/feature_refs.py":
         return "dict_script"

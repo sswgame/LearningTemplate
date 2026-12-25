@@ -67,7 +67,7 @@ namespace sw
     void AIStimulusSourceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        addToIndex( manager );
+        addToIndex();
     }
 
     void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
@@ -87,11 +87,11 @@ namespace sw
             if ( pTarget == nullptr )
                 return;
             component.removeFromIndex( *pTarget );
-            component.addToIndex( *pTarget );
+            component.addToIndex();
         } );
     }
 
-    void AIStimulusSourceComponent::addToIndex( GameObjectManager& manager )
+    void AIStimulusSourceComponent::addToIndex()
     {
         // 위치가 없는 원천(씬 컴포넌트 없음)은 색인에 오르지 않는다.
         if ( findOwnerScene() == nullptr )

@@ -9,7 +9,7 @@ Scripts/lint/rules/code_patterns/code_patterns.py
 - `mutableStatics`: 주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)와 문맥 없이 닿는 단일체 창구(`static T& get()` · `template <T> T& f()`)
 - `threadOwners`: 표준 · OS 함수로 스레드를 바로 만드는 파일(엔진 스레드는 ThreadCreationKey 가 막는다)
 - `platformChains`: 빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬
-- `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_roots` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
+- `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_kindFolders` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
 
   py -3 -m Scripts lint code-patterns [--self-check]
 """

@@ -111,7 +111,7 @@ namespace sw::editor
          */
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
         /**
-         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content_Raw/common`).
+         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content/common/raw`).
          *        그런 조상이 없으면 원본의 폴더다(`../` 를 받지 않는다).
          */
         [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& sourcePath );
@@ -122,7 +122,7 @@ namespace sw::editor
         [[nodiscard]] static bool areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath );
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
-         * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
+         * @details 텍스처 원본 폴더(`Content/<x>/raw/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
          * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
          */
         [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );

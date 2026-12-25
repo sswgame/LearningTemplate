@@ -37,7 +37,7 @@ class JsonDuplicateKeysRule(LintRule):
     group = "모양"
     blocks = "JSON 객체의 중복 키(엔진 JSON 읽기가 거절한다)"
     why_not_type = "JSON 파일 글이 곧 데이터다 — 엔진 읽기만 중복을 거절하고 표준 파이썬 읽기는 조용히 넘긴다"
-    roots = ("Config/", "Content/", "Content_Dev/", "Source/", RULE_FOLDER)
+    roots = ("Config/", "Content/", "Source/", RULE_FOLDER)
     suffixes = (".json",)
     caches_inspect = True
 

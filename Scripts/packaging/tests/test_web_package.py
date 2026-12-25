@@ -75,7 +75,7 @@ class WebPackageTest(unittest.TestCase):
         self.assertEqual(1, len(evaluate_run("run3", silent)))  # 워클릿이 링을 당기지 않으면 진다
 
     def test_scenario_page_passes_arguments_and_exit_code_decides(self) -> None:
-        scenario = "dev/automation/testbed/web/dom_input.scenario.xml"
+        scenario = "dev/game/automation/testbed/web/dom_input.scenario.xml"
         self.assertTrue((PROJECT_ROOT / make_scenario_path(scenario)).is_file())
         with tempfile.TemporaryDirectory() as folder:
             write_scenario_page(Path(folder), "Hub", scenario)

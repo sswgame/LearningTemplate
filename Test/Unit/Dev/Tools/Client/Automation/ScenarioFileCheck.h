@@ -23,20 +23,20 @@
 namespace sw::test
 {
     /**
-     * @brief 엔진 밖의 자동화 묶음마다(`dev/automation/<묶음>`) 그 아래 @p subFolder 의 에셋 폴더 id 입니다. 콘텐츠 루트는 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다.
+     * @brief 도메인 @p domain 의 자동화 묶음마다(`dev/<도메인>/automation/<묶음>`) 그 아래 @p subFolder 의 에셋 폴더 id 입니다. 콘텐츠 루트는 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다.
      * @details 이름으로 지은 폴더는 묶음을 나눈 뒤 없는 자리를 가리켰고, 그 폴더를 `(void)` 로 본 검사는 아무것도 보지 않고 통과했다. 폴더 목록을 못 읽으면 테스트 실패다.
      */
-    inline vector<string> listGameAutomationFolders( const AbsolutePath& contentRoot, string_view subFolder )
+    inline vector<string> listAutomationFolders( const AbsolutePath& contentRoot, string_view domain, string_view subFolder )
     {
-        const string_view    automationID = "dev/automation";
+        StringBuilder<constant::buffer::kMax64> automationID;
+        automationID.appendFormat( "dev/%#/automation", domain );
         vector<AbsolutePath> listDiskFolder;
-        SW_EXPECT_TRUE( FileUtil::collectFolders( AssetPaths::joinContentPath( contentRoot, automationID ), listDiskFolder, ScanDepth::TopOnly ) );
+        SW_EXPECT_TRUE( FileUtil::collectFolders( AssetPaths::joinContentPath( contentRoot, automationID.view() ), listDiskFolder, ScanDepth::TopOnly ) );
         vector<string> listFolder;
         for ( const AbsolutePath& diskFolder : listDiskFolder )
         {
             const string folderID = AssetPaths::toContentAssetID( contentRoot, diskFolder.str() );
-            if ( PathText::getFileNamePart( folderID ) != "engine" )
-                listFolder.push_back( subFolder.empty() ? folderID : PathText::joinPath( folderID, subFolder ) );
+            listFolder.push_back( subFolder.empty() ? folderID : PathText::joinPath( folderID, subFolder ) );
         }
         return listFolder;
     }
