@@ -750,7 +750,7 @@
 		</entry>
 		<entry key="settings.category.debug" source="Debug" context="Options menu label" maxLength="32">
 			<origins>
-				<item>engine/settings/debughud.settings.xml</item>
+				<item>engine/settings/debug_hud.settings.xml</item>
 			</origins>
 		</entry>
 		<entry key="settings.category.display" source="Display" context="Options menu label" maxLength="32">

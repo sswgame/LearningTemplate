@@ -118,7 +118,7 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _windowTitel=\"typo\"" ), "unknown key" ) );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _bUIPauseMenu=\"true\"" ), "old pause switch" ) );                               // 일시정지 메뉴는 문서 칸 하나로 켠다
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipeline/forward/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipelines/forward/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature>" ), "feature typo" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );

@@ -116,7 +116,7 @@
 	<DevCommand line="panel.expectUndoRoundTrip data_table"/>
 	<DevCommand line="panel.focus collision_responses"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/undocoveragephysics/physicssettings.xml"/>
+	<DevCommand line="asset.openScratch scratch/undocoveragephysics/physics_settings.xml"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip collision_responses"/>
 	<DevCommand line="panel.focus tileset_editor"/>

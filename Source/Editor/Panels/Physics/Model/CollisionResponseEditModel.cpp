@@ -112,7 +112,7 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::applyText( string_view text )
     {
-        // 읽지 못하면 acceptText 가 원문 · 표를 그대로 둔다. 빈 표로 갈면 저장이 physicssettings.xml 을 비운다.
+        // 읽지 못하면 acceptText 가 원문 · 표를 그대로 둔다. 빈 표로 갈면 저장이 physics_settings.xml 을 비운다.
         if ( acceptText( string( text ) ) )
             return true;
         SW_LOG_ERROR_ID( "CollisionResponseEditModel.UndoSnapshotUnreadable", "Collision response undo snapshot could not be read - the table was left as it is" );

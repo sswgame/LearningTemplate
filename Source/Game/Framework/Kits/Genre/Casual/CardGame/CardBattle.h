@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "cards", Required )
-        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`datacatalogreferences.xml`)가 본다
+        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
     };
 
     /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */

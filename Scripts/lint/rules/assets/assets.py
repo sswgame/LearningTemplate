@@ -337,7 +337,6 @@ class PlacementPart(RulePart):
         assert len(_find_game_list_problems(["Config/Game/Hub.json", "Content/game/other/resource/a.xml"])) == 2
 
 
-SETTINGS_PREFIX = "Content/engine/resource/settings/"   # 설정 표 — 파일 이름이 코드의 표 이름이다
 JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누므로 `SHORT_WORDS` 만 본다
 SHORT_WORDS = ("ui", "2d", "3d")
 
@@ -353,7 +352,7 @@ def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.
     곁 `.meta` @p meta_path 의 에셋 이름에서 붙여 쓴 토막들. `.meta` 가 있는 것만 보면 임포트 산출물이 빠진다 — 산출물 이름은 원본이 정한다.
     형식 접미사(첫 `.` 뒤)는 이름이 아니다.
     """
-    if not meta_path.endswith(META_EXTENSION) or meta_path.startswith(SETTINGS_PREFIX):
+    if not meta_path.endswith(META_EXTENSION):
         return []
     list_segment = meta_path.split("/")[1:]
     list_segment[-1] = list_segment[-1].split(".", 1)[0]
@@ -363,7 +362,7 @@ def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.
 
 def _make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
     """이름 표의 (나누는 데 쓰는 낱말, 그대로 낱말인 것). `_scopedWords` 는 뒤에만 넣는다 — 빠지면 `footprint` 를 `foot` + `print` 로 붙여 썼다고 보고,
-    나누는 낱말에 넣으면 `physicssettings` 같은 지금 이름까지 새로 걸린다."""
+    나누는 낱말에 넣으면 한 낱말인 지금 이름까지 새로 걸린다."""
     set_word = {word for key, list_word in table["_words"].items() if key != "_comment" for word in list_word}
     return set_word, set_word | {word for word in table["_scopedWords"] if word != "_comment"}
 
@@ -389,7 +388,7 @@ class SnakeCasePart(RulePart):
         joined = _make_joined_pattern(set_word)
         map_expected = {"Content/common/raw/models/commontree_1.gltf.meta": ["commontree"], "Content/game/hub/resource/hubmatch/abilitygate3d.scene.xml.meta": ["hubmatch", "abilitygate3d"],
                         "Content/common/raw/models/common_tree_1.gltf.meta": [], "Content/game/hub/resource/data/a.datagate.xml.meta": [], "Content/common/resource/models/commontree_1/commontree_1.prefab.xml": [],
-                        "Content/engine/resource/settings/hubmatch.xml.meta": [], "Content/game/hub/resource/data/breakpoint.xml.meta": []}
+                        "Content/engine/resource/settings/hubmatch.xml.meta": ["hubmatch"], "Content/game/hub/resource/data/breakpoint.xml.meta": []}
         found = {path: _find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
         assert found == map_expected, found
 
@@ -462,7 +461,7 @@ class LayerPart(RulePart):
             assert find_problem(source, target) is not None, (source, target)
 
 
-CATALOG_TABLE_FILE = "Content/engine/resource/settings/datacatalogreferences.xml"
+CATALOG_TABLE_FILE = "Content/engine/resource/settings/data_catalog_references.xml"
 CATALOG_ROOT = re.compile(r'kXMLRootName\s*=\s*"(\w+)"')
 
 

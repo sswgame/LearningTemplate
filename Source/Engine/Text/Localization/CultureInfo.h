@@ -128,7 +128,7 @@ namespace sw
      * @struct CultureInfo
      * @brief 문화권 하나의 형식 데이터입니다. 표의 `<CultureInfo>` 한 장을 부모(`_base`)와 합친 뒤 리플렉션 XML 직렬화로 읽은 값입니다.
      * @details 이 구조체의 `PROPERTY` 가 곧 스키마다 — 칸 목록을 파서가 따로 알지 않는다. 부모 병합은 카탈로그 항목 상속(`DataCatalogInheritance`,
-     *          규칙 줄은 `datacataloginheritance.xml` 의 `CultureTable`)이 읽기 전에 끝내므로, 읽는 쪽에는 부모가 없다. 그래서 `Required` 가
+     *          규칙 줄은 `data_catalog_inheritance.xml` 의 `CultureTable`)이 읽기 전에 끝내므로, 읽는 쪽에는 부모가 없다. 그래서 `Required` 가
      *          "사슬의 뿌리가 꼭 적는 칸" 이다(자식은 뿌리에서 물려받아 늘 채워진다). 생성자의 초기값은 표 밖에서 만드는 `CultureInfo{}`(불변 문화권)의 값이고,
      *          표 읽기는 그 값으로 빈 칸을 메우지 않는다(필수 칸이 빠지면 오류).
      *          복수형 규칙은 범주 키워드 → CLDR 규칙 글의 맵으로 읽고 `PluralRuleSet` 으로 컴파일한다(`_pluralRuleSet`).

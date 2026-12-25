@@ -192,7 +192,7 @@
         "sounds": "효과음 원본",
         "music": "음악 원본",
         "fonts": "글꼴 원본",
-        "pipeline": "렌더 파이프라인 에셋(<이름>_pipeline.xml)",
+        "pipelines": "렌더 파이프라인 에셋(<이름>_pipeline.xml)",
         "navigation": "내비게이션 설정",
         "theme": "편집기 테마",
         "panels": "편집기 패널 배치"

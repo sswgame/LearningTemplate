@@ -344,7 +344,7 @@ namespace sw
                 }
             }
 
-            /** @brief 1) 렌더 파이프라인 XML(`pipeline` 폴더)의 패스마다 셰이더 요청을 더하고, 씬 메시 패스는 머티리얼과 곱할 목록에 넣습니다. */
+            /** @brief 1) 렌더 파이프라인 XML(`pipelines` 폴더)의 패스마다 셰이더 요청을 더하고, 씬 메시 패스는 머티리얼과 곱할 목록에 넣습니다. */
             [[nodiscard]] static bool collectPipelinePassRequests( const AbsolutePath& rootDir, const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outListMeshPass,
                                                                    RequestList& outListRequest )
             {

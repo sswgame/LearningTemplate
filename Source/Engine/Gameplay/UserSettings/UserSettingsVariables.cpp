@@ -38,4 +38,4 @@ namespace sw
     }
 } // namespace sw
 
-// 개발 도구: 스키마는 `engine/settings/debughud.settings.xml` 이며 Dev 만 읽는다.
+// 개발 도구: 스키마는 `engine/settings/debug_hud.settings.xml` 이며 Dev 만 읽는다.

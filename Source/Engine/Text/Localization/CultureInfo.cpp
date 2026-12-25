@@ -571,7 +571,7 @@ namespace sw
 
     expected<void> CultureTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        // 문화권의 부모 병합은 카탈로그 항목 상속이다(`datacataloginheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
+        // 문화권의 부모 병합은 카탈로그 항목 상속이다(`data_catalog_inheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
         if ( document.parseData( xmlText, sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );

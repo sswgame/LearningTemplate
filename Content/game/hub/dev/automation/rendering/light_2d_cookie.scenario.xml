@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.rendering.light_2d_cookie" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/game/maps/rendering/render_test_2d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="engine/pipeline/forward/forward_2d_pipeline.xml"/>
+	<Launch variable="gv_renderPipeline" value="engine/pipelines/forward/forward_2d_pipeline.xml"/>
 	<Screenshot file="cookie_left.ppm"/>
 	<DevCommand line="teleport CookieLight 4.5 0 0"/>
 	<DevCommand line="teleport PlainLight -4.5 0 0"/>

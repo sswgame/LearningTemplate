@@ -49,7 +49,7 @@ namespace
 {
     struct CatalogTestUtil
     {
-        /** @brief 규칙 표(`datacataloginheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
+        /** @brief 규칙 표(`data_catalog_inheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
         static constexpr const utf8* kItems = "<?xml version=\"1.0\"?>\n"
                                               "<!-- 머리 <주석> -->\n"
                                               "<ItemCatalog version=\"2\">\n"

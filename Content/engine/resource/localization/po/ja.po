@@ -810,7 +810,7 @@ msgstr "操作"
 
 #. Context: Options menu label
 #. Max length: 32
-#: engine/settings/debughud.settings.xml
+#: engine/settings/debug_hud.settings.xml
 msgctxt "settings.category.debug"
 msgid "Debug"
 msgstr "デバッグ"

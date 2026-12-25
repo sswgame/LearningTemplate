@@ -8,7 +8,7 @@
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.
  *   - 검색 루트는 설정 목록(`EngineConfig._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
  *   - 키(소문자 정규형)는 두 종류입니다.
- *     - 팩 상대 키: `pipeline/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
+ *     - 팩 상대 키: `pipelines/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
  *     - 전역 ID: 도메인으로 시작하는 `engine/...`, `game/...`, `dev/game/...`, `dlc/<이름>/...` 는 그 도메인 루트만 봅니다.
  *   - 없으면 빈 문자열을 반환합니다. Content/ 에 붙여 억지로 성공시키지 않습니다.
  *   - 비교와 맵 키에는 PathText::normalizePath(전체 경로)를 씁니다.

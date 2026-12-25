@@ -8,7 +8,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `<도메인>/pipeline/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정 |
+| `<도메인>/pipelines/**/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정 |
 | `engine/render/*.renderfeature.xml` (`RenderFeatureDesc`) | 여러 파이프라인이 함께 쓰는 묶음(`_listRenderFeatureRef`) |
 | `engine/render/blend_presets/default.blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |

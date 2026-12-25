@@ -51,7 +51,7 @@ namespace sw
         /**
          * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
          * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
-         *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipeline/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
+         *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipelines/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
         SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
         /**

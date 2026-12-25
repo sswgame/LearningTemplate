@@ -252,14 +252,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
   <Reference owner="Pick" attribute="catalog" defaultAttribute="id" target="Catalog" targetKey="root" file="table"/>
 </Catalog></DataCatalogReferenceTable>)",
                                                  "table" ) );
-    SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/datacatalogreferences.xml">
+    SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
   <Pick id="a" catalog="JRPGCatalog"/>
   <Pick id="ConquestCatalog"/>
 </Picker>)" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<Picker><Pick id="a" catalog="NoSuchCatalog"/></Picker>)" ) ); // 파일을 적지 않은 루트는 읽는 코드가 막는다
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( validateText( rules, R"(<Picker table="engine/settings/datacatalogreferences.xml">
+    SW_EXPECT_FALSE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
   <Pick id="a" catalog="NoSuchCatalog"/>
   <Pick id="NoSuchEither"/>
 </Picker>)" ) );

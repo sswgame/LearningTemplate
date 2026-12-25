@@ -490,7 +490,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/catalogs/engine.defaultassets.xml" ) );
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/physics/physicssettings.xml" ) );
+    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/physics/physics_settings.xml" ) );
 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
@@ -590,7 +590,7 @@ SW_TEST_CASE( PackReachabilityTest, EngineConfigRenderPipelinesAreRoots )
         SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, pipeline ) );
     }
 
-    files._listConfigRoot.push_back( "engine/pipeline/gonepipeline.xml" );
+    files._listConfigRoot.push_back( "engine/pipelines/gonepipeline.xml" );
     SW_EXPECT_LOG( "PackReachability.MissingReference" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
 }

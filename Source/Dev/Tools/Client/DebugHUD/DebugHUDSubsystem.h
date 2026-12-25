@@ -35,7 +35,7 @@ namespace sw
     /**
      * @class DebugHUDSubsystem
      * @brief 디버그 HUD 를 제어하는 컨트롤러입니다. 마스터 단축키, 켜짐 상태, HUD 화면과 설정 창을 관리합니다(언리얼의 `stat`, Godot 의 디버그 모니터에 해당).
-     * @details 상태는 사용자 설정(`engine/settings/debughud.settings.xml`의 `debug.hud`, `debug.hudSections`, `debug.hudCorner`, `debug.hudOpacity`)이고
+     * @details 상태는 사용자 설정(`engine/settings/debug_hud.settings.xml`의 `debug.hud`, `debug.hudSections`, `debug.hudCorner`, `debug.hudOpacity`)이고
      *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
      *
      *          - HUD 화면은 게임 UI 스택 밖의 개발 화면(`DevOverlayScreensSubsystem`)이라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
@@ -128,7 +128,7 @@ namespace sw
         static const utf8* getCornerName( UICorner corner );
 
     private:
-        /** @brief 사용자 설정 id 와 그 설정이 대상으로 삼는 전역 변수입니다(스키마 `debughud.settings.xml` 의 짝을 한 곳에 둔다). */
+        /** @brief 사용자 설정 id 와 그 설정이 대상으로 삼는 전역 변수입니다(스키마 `debug_hud.settings.xml` 의 짝을 한 곳에 둔다). */
         struct SettingTarget
         {
             const utf8* _pSettingID;

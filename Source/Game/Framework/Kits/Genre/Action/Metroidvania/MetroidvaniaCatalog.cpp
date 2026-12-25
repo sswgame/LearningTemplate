@@ -106,7 +106,7 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
             Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
             Element::of<&MetroidvaniaCatalog::_siteCatalog>( "Site" ),
-            // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
+            // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/data_catalog_references.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
             Element::of<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
             // 문장 → 도구, 지점 → 의뢰 · 도전, 의뢰 · 도전 → 적 연결은 판을 열 때 `validatePlacement` 가 본다.

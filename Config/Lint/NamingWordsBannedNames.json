@@ -7957,7 +7957,7 @@
     "s_arrFixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
     "FixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
     "isGradientChannel": "CatalogCurve::_gradientChannel — 채널은 `REFLECT( Meta = \"ColorGradient\" )` 형식의 칸 선언 차례다. 원소 이름(`_red` …)으로 짐작하지 않는다",
-    "isIDColumn": "CatalogInheritanceView::findKeyAttribute — 열쇠 칸은 규칙 표(datacataloginheritance.xml)의 선언이다. 칸 이름(`id` · `_id`)으로 짐작하지 않는다",
+    "isIDColumn": "CatalogInheritanceView::findKeyAttribute — 열쇠 칸은 규칙 표(data_catalog_inheritance.xml)의 선언이다. 칸 이름(`id` · `_id`)으로 짐작하지 않는다",
     "isNameColumn": "CatalogInheritanceView::findKeyAttribute — 겹치지 않게 채우는 칸은 선언한 열쇠 하나다. 이름 칸은 겹쳐도 된다",
     "isPaddingMember": "shaderslot::isMaterialPaddingField — 채움 칸은 binding.hlsli 의 SW_MATERIAL_PADDING( n ) 선언이고 앞말은 C++ 상수 하나(kMaterialPaddingFieldPrefix)가 셰이더에 내려준다",
     "isTextureIndexMember": "Material::matchPropertiesToSchema — 텍스처 칸은 .material 의 type 선언이 정하고 셰이더 칸이 스칼라 uint 인지 대조한다. 이름 끝(Map)으로 짐작하지 않는다",

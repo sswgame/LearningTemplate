@@ -8,7 +8,7 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<!-- 에뮬 백엔드(DX11 · OpenGL · WebGPU)는 입력 · 기록을 머티리얼 칸 띠에 걸어 같은 그림을 낸다 -->
-	<Variable name="gv_renderPipeline" value="dev/engine/pipeline/fullscreen_pass_pipeline.xml"/>
+	<Variable name="gv_renderPipeline" value="dev/engine/pipelines/fullscreen_pass_pipeline.xml"/>
 	<WaitRenderStable/>
 	<Screenshot file="fullscreentrail.ppm"/>
 	<ExpectImage file="fullscreentrail.ppm" golden="fullscreentrail"/>

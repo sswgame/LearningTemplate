@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         /** @brief 설정 테이블의 기본값입니다. */
-        static constexpr const utf8* kSettingsPath = "engine/physics/physicssettings.xml";
+        static constexpr const utf8* kSettingsPath = "engine/physics/physics_settings.xml";
 
         PhysicsSubsystem();
         ~PhysicsSubsystem() override;
@@ -70,7 +70,7 @@ namespace sw
         [[nodiscard]] bool setSettings( const PhysicsSettings& settings );
 
         /**
-         * @brief 설정된 3D 중력(m/s²)을 반환합니다. 엔진 서비스가 묶여 있으면 이 서비스의 설정 테이블(`physicssettings.xml`)을, 없으면(도구나 서비스 없는 테스트) 설정 테이블 기본값을 씁니다.
+         * @brief 설정된 3D 중력(m/s²)을 반환합니다. 엔진 서비스가 묶여 있으면 이 서비스의 설정 테이블(`physics_settings.xml`)을, 없으면(도구나 서비스 없는 테스트) 설정 테이블 기본값을 씁니다.
          * @details 물리 바깥에서 중력을 쓰는 계산(탄도, 파괴 하중, 코스터, 파도 분산, 스프링 체인)은 값을 따로 적지 않고 이 함수 하나를 읽는다
          *          (언리얼의 `UWorld::GetGravityZ` 가 프로젝트 물리 설정 한 곳을 읽는 것과 같다).
          */

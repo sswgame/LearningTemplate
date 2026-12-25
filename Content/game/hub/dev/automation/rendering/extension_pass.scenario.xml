@@ -2,13 +2,13 @@
 <!--
   모듈 렌더 확장(ExtensionRenderPass M3 · M4) — 게임 모듈(HubGame)이 등록한 확장(`TestbedRenderDemo`)의 두 패스가 파이프라인에 끼는지 본다:
   `Testbed.DrawDemo` 가 큐브 셋을 장면에 그리고, `Testbed.TintDemo` 가 장면 색 위에 붉은 막(비율 0.15)을 블렌드한다. 두 셰이더는 파이프라인
-  `dev/engine/pipeline/extension_pass_pipeline.xml` 의 `_listExtensionShader` 가 선언한다(선언하지 않은 파이프라인에서는 확장이 쉰다).
+  `dev/engine/pipelines/extension_pass_pipeline.xml` 의 `_listExtensionShader` 가 선언한다(선언하지 않은 파이프라인에서는 확장이 쉰다).
   틴트가 없는 그림은 배경이 푸르스름해 빨강 평균이 파랑 평균보다 낮다 — 틴트가 돌았다면 그 차이가 올라간다.
   실행: App -scenario=dev/game/automation/rendering/extension_pass.scenario.xml -unattended -gv_firstScene=… -gv_renderPipeline=…(<Launch> 줄, ctest 가 붙인다)
 -->
 <Scenario name="game.rendering.extension_pass" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/game/maps/rendering/render_test_3d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="dev/engine/pipeline/extension_pass_pipeline.xml"/>
+	<Launch variable="gv_renderPipeline" value="dev/engine/pipelines/extension_pass_pipeline.xml"/>
 	<Screenshot file="extensionpass.ppm"/>
 	<ExpectImage file="extensionpass.ppm" golden="extensionpass"/>
 	<ExpectLog id="RenderExtension.Failed" count="0"/>

@@ -1,6 +1,6 @@
 <!--
 	후처리 출력 사슬(톤맵 앞 머티리얼 → 톤맵 → 톤맵 대신 머티리얼 → 톤맵 뒤 머티리얼 → Present → Canvas)의 공용 선언. forward_pipeline.xml 과 deferred_pipeline.xml 이 `_base` 로 물려받고,
-	제 입력 · 셰이더 · 퍼뮤테이션만 덮은 뒤 `_after` 로 자기 패스 뒤에 놓는다(그 파일 `_listPass` 끝). 혼자서는 파이프라인이 아니라 pipeline/ 폴더 밖에 둔다.
+	제 입력 · 셰이더 · 퍼뮤테이션만 덮은 뒤 `_after` 로 자기 패스 뒤에 놓는다(그 파일 `_listPass` 끝). 혼자서는 파이프라인이 아니라 pipelines/ 폴더 밖에 둔다.
 	언리얼 PostProcessing 의 블렌더블 위치(Before/After/Replacing Tonemap)와 같이 세 자리를 모든 게임용 파이프라인이 갖는다.
 -->
 <RenderPipelineDesc _name="PostOutputPipelineBase">

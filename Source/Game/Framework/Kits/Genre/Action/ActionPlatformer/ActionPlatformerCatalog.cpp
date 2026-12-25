@@ -318,7 +318,7 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
             bValid = false;
         }
-        // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
+        // 시작 · 이어지는 상태 이름은 참조 표(`data_catalog_references.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( pattern, context, _patternCatalog );

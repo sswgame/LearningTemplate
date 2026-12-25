@@ -48,7 +48,7 @@
 #include <utility>
 
 // HUD 는 Shipping 에 없는 개발 도구라 상태 변수도 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
-// 이 변수를 대상으로 하는 설정 스키마(`debughud.settings.xml`)는 개발 도구 기동만 읽는다(`DevToolsHostSubsystem`).
+// 이 변수를 대상으로 하는 설정 스키마(`debug_hud.settings.xml`)는 개발 도구 기동만 읽는다(`DevToolsHostSubsystem`).
 SW_TEST_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
 SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
 SW_TEST_GLOBAL_VARIABLE( int32, gv_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );

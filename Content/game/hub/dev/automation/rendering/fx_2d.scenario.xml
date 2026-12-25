@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.rendering.fx_2d" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/game/maps/rendering/fx_2d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="engine/pipeline/forward/forward_2d_pipeline.xml"/>
+	<Launch variable="gv_renderPipeline" value="engine/pipelines/forward/forward_2d_pipeline.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
