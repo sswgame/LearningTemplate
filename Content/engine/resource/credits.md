@@ -23,7 +23,7 @@
 | `textures/test/checker.dds` · `textures/test/pixel_stripes.dds` | 이 저장소에서 만든 테스트 패턴(체커 · 줄무늬 — 커밋 `6361d2d54` · `bb857b284`) | 이 저장소 |
 
 - 내려받은 묶음의 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0)"). 파일 이름은 원본의 공백을 소문자 `_` 로 바꾼 것이다(바이트는 그대로).
-- 저장소에는 라틴(Kenney) · 한글(Pretendard) 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한자 · 가나 · 아랍 문자는 OS 시스템 글꼴로 대체한다. 넣지 않은 한글 글꼴과 까닭은 `Content/common/resource/asset_sources.md` 에 있다.
+- 저장소에는 라틴(Kenney) · 한글(Pretendard) 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한자 · 아랍 문자는 OS 시스템 글꼴로 대체한다. 넣지 않은 한글 글꼴과 까닭은 `Content/common/resource/asset_sources.md` 에 있다.
 - 이 문서는 빌드가 `THIRD_PARTY_NOTICES.txt` 에 붙인다(`Scripts/generators/third_party_notices.py`). 라이선스 전문을 여기서 지우면 배포물의 고지가 빠진다.
 - ambientCG 는 라이선스 페이지 원문으로 CC0 인지 확인했다("Creative Commons CC0 1.0 Universal License").
 - Poly Haven 은 라이선스 페이지(<https://polyhaven.com/license>) 원문으로 CC0 인지 확인했다("Our assets are all licensed as CC0" · "You do not need to give credit or attribution when using them" · "You can redistribute them").
