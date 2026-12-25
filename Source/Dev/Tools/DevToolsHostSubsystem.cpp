@@ -115,11 +115,8 @@ namespace sw
 
         struct DevToolsHostSubsystemInternal
         {
-            /** @brief 클라이언트 전용 소스가 건 창구의 칸입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getClientSlot, IDevToolsClientSubsystem, "DevToolsClientSubsystem" )
-
-                /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::registerLeakBaselineDetailQuery`). */
-                static LeakSpanDetail queryLeakBaselineDetail()
+            /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::registerLeakBaselineDetailQuery`). */
+            static LeakSpanDetail queryLeakBaselineDetail()
             { return gv_leakWindowFullStacks ? LeakSpanDetail::FullStacks : LeakSpanDetail::TagTotals; }
 
             /** @brief `-gv_dumpReflection` 요청이 있으면 그 이름들의 등록 내용을 로그로 남기고 요청을 비웁니다. */
@@ -140,6 +137,9 @@ namespace sw
                 }
                 gv_dumpReflection.set( {} ); // 한 번만
             }
+
+            /** @brief 클라이언트 전용 소스가 건 창구의 칸입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
+            static SW_DEFINE_REGISTRATION_SLOT( getClientSlot, IDevToolsClientSubsystem, "DevToolsClientSubsystem" )
         };
     } // namespace
 
