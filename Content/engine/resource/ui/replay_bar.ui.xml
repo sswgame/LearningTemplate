@@ -19,8 +19,13 @@
 				<_background _color="0,0,0,0.6" _cornerRadius="8,8,8,8" />
 				<BoxPanel _orientation="Vertical" _spacing="8">
 					<BoxPanel _spacing="12">
-						<ButtonWidget _name="StepBack" _command="Replay.StepBack">
-							<TextWidget _text="-1s" />
+						<ButtonWidget _name="StepBack" _accessibleName="-1s" _command="Replay.StepBack">
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE000;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="-1s" />
+							</BoxPanel>
 						</ButtonWidget>
 						<ButtonWidget _name="PlayPause" _command="Replay.TogglePause">
 							<TextWidget _name="PlayPauseLabel" _text="Pause" />
@@ -34,19 +39,34 @@
 						<TextWidget _name="TimeText">
 							<_slot _widthOverride="140" _verticalAlignment="Center" />
 						</TextWidget>
-						<ButtonWidget _name="FreeCamera" _command="Replay.FreeCamera">
-							<TextWidget _text="Free camera" />
+						<ButtonWidget _name="FreeCamera" _accessibleName="Free camera" _command="Replay.FreeCamera">
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE001;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Free camera" />
+							</BoxPanel>
 						</ButtonWidget>
-						<ButtonWidget _name="Close" _command="Replay.Close">
-							<TextWidget _text="Close" />
+						<ButtonWidget _name="Close" _accessibleName="Close" _command="Replay.Close">
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE003;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Close" />
+							</BoxPanel>
 						</ButtonWidget>
 					</BoxPanel>
 					<BoxPanel _spacing="12">
 						<TextInputWidget _name="FilePath" _hintText="Replay file (.swreplay, absolute path)">
 							<_slot _sizeRule="Fill" _verticalAlignment="Center" />
 						</TextInputWidget>
-						<ButtonWidget _name="Load" _command="Replay.Load">
-							<TextWidget _text="Load" />
+						<ButtonWidget _name="Load" _accessibleName="Load" _command="Replay.Load">
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE002;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Load" />
+							</BoxPanel>
 						</ButtonWidget>
 					</BoxPanel>
 				</BoxPanel>
