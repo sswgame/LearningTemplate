@@ -1386,7 +1386,7 @@ SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
     SW_EXPECT_TRUE( listChild[0]._kind == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
 
     // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
-    sw::vector<sw::NamedTextEntrySubject> listField;
+    sw::vector<sw::NamedText> listField;
     listField.push_back( row._listArgument[0] );
     listField.push_back( row._listArgument[1] );
     sw::ValidationContext context( "Row" );

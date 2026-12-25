@@ -268,6 +268,32 @@ namespace sw
                 return bRead;
             }
 
+            /** @brief 목록 칸의 줄 하나(@p _row)를 새 원소에 읽는 채우기입니다(`ISequenceContainerWrapper::appendElement`). 읽는 데 드는 값이 델리게이트 버퍼보다 커 구조체로 둔다. */
+            struct ElementRowReader
+            {
+                const XMLNode&          _row;
+                const PropertyInfo&     _prop;
+                const SerializeContext& _serializeContext;
+                ValidationContext&      _context;
+                const TypeInfo*         _pElementType;
+                const utf8*             _pRowName;
+                bool                    _bFilled; ///< 채우기를 부르지 않고 지면 담을 자리가 없는 줄이다(고정 배열 · 링)
+
+                [[nodiscard]] bool fillElement( void* pElement )
+                {
+                    _bFilled = true;
+                    if ( _pElementType != nullptr )
+                        return readElementStruct( _row, pElement, nullptr, *_pElementType, _serializeContext, _context );
+                    const string_view text = StringUtil::trim( _row.getText() );
+                    // 빈 줄은 값을 적다 만 것이다. 글 줄에 속성을 적으면 아무도 읽지 않는다.
+                    const bool bPlainText = text.empty() == false && _row.getFirstAttribute().isValid() == false;
+                    if ( bPlainText && readListElement( _prop, nullptr, pElement, text, _serializeContext ) )
+                        return true;
+                    _context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> cannot be read as %#", _pRowName, text, _pRowName, _prop._container._elementTypeName.c_str() );
+                    return false;
+                }
+            };
+
             /** @brief @p parent 아래 이름이 @p pRowName 인 원소마다 목록 칸의 원소 하나를 읽습니다(적은 줄로 바뀐다). 읽지 못한 줄도 자리는 남긴다 — 순번이 파일과 같아야 오류를 찾는다. */
             [[nodiscard]] static bool readElementRows( const XMLNode& parent, const utf8* pRowName, const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance,
                                                        const SerializeContext& serializeContext, ValidationContext& context )
@@ -279,21 +305,9 @@ namespace sw
                 sequence.clear( pContainer );
                 for ( const XMLNode row : parent.children( pRowName ) )
                 {
-                    bool       bFilled = false; // 채우기를 부르지 않고 지면 담을 자리가 없는 줄이다(고정 배열 · 링)
-                    const bool bRead   = sequence.appendElement( pContainer, rowIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
-                    {
-                        bFilled = true;
-                        if ( pElementType != nullptr )
-                            return readElementStruct( row, pElement, nullptr, *pElementType, serializeContext, context );
-                        const string_view text = StringUtil::trim( row.getText() );
-                        // 빈 줄은 값을 적다 만 것이다. 글 줄에 속성을 적으면 아무도 읽지 않는다.
-                        const bool bPlainText = text.empty() == false && row.getFirstAttribute().isValid() == false;
-                        if ( bPlainText && readListElement( prop, nullptr, pElement, text, serializeContext ) )
-                            return true;
-                        context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> cannot be read as %#", pRowName, text, pRowName, prop._container._elementTypeName.c_str() );
-                        return false;
-                    } ) );
-                    if ( bFilled == false )
+                    ElementRowReader reader{ row, prop, serializeContext, context, pElementType, pRowName, false };
+                    const bool       bRead = sequence.appendElement( pContainer, rowIndex, SW_DELEGATE_METHOD( ElementFillDelegate, &ElementRowReader::fillElement, &reader ) );
+                    if ( reader._bFilled == false )
                         context.addError( "XMLFields.TooManyElements", "<%#> has more <%#> than %# holds", parent.getName(), pRowName, prop._name.c_str() );
                     bOk = bRead && bOk;
                     ++rowIndex;

@@ -9,7 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -37,7 +36,7 @@ namespace sw
         /** @brief XML 견본 @p pXML 을 읽어 쓴 원소는 견본과 꼴이 같고(적은 칸이 빠지지도 늘지도 않는다), 그 글을 다시 읽어 쓰면 글까지 같은지 봅니다. */
         static void expectXMLSurvivesRewrite( const utf8* pTypeName, const utf8* pXML )
         {
-            const TypeInfo* const pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
+            const TypeInfo* const pType = TypeRegistry::getBound().findType( hashed_string( pTypeName ) );
             SW_REQUIRE_TRUE_MSG( pType != nullptr, pTypeName );
             XMLDocument sample;
             SW_REQUIRE_TRUE_MSG( sample.parse( pXML ), pTypeName );
@@ -59,7 +58,7 @@ namespace sw
          */
         static void expectJSONSurvivesRewrite( const utf8* pTypeName, const utf8* pJSON )
         {
-            const TypeInfo* const pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
+            const TypeInfo* const pType = TypeRegistry::getBound().findType( hashed_string( pTypeName ) );
             SW_REQUIRE_TRUE_MSG( pType != nullptr, pTypeName );
             JSONDocument sample;
             SW_REQUIRE_TRUE_MSG( sample.parse( pJSON, pTypeName ), pTypeName );
@@ -80,7 +79,7 @@ namespace sw
             vector<string> listPart;
             for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
-                listPart.push_back( string( "@" ) + attribute.getName() );
+                listPart.push_back( string( "@" ).append( attribute.getName() ) );
             }
             if ( StringUtil::trim( node.getText() ).empty() == false )
                 listPart.push_back( "#text" );
@@ -90,7 +89,7 @@ namespace sw
                     listPart.push_back( describeShape( child ) );
             }
             VectorUtil::sort( listPart );
-            return string( "<" ) + node.getName() + " " + StringUtil::join( listPart, " " ) + ">";
+            return string( "<" ).append( node.getName() ).append( " " ).append( StringUtil::join( listPart, " " ) ).append( ">" );
         }
 
         /** @brief @p node 를 형식 @p typeInfo 로 읽어 새 원소에 다시 쓴 문서의 글입니다. 쓴 원소의 꼴은 @p outShape 입니다. */
@@ -120,10 +119,10 @@ namespace sw
             {
                 for ( const string& key : value.getMemberNames() )
                 {
-                    listPart.push_back( key + ":" + describeValue( value.get( key ) ) );
+                    listPart.push_back( string( key ).append( ":" ).append( describeValue( value.get( key ) ) ) );
                 }
                 VectorUtil::sort( listPart );
-                return string( "{" ) + StringUtil::join( listPart, " " ) + "}";
+                return string( "{" ).append( StringUtil::join( listPart, " " ) ).append( "}" );
             }
             if ( value.isArray() == false )
                 return value.asString();
@@ -131,7 +130,7 @@ namespace sw
             {
                 listPart.push_back( describeValue( value.at( index ) ) );
             }
-            return string( "[" ) + StringUtil::join( listPart, " " ) + "]";
+            return string( "[" ).append( StringUtil::join( listPart, " " ) ).append( "]" );
         }
 
         /** @brief @p object 를 형식 @p typeInfo 로 읽어 다시 쓴 글을 저작 파일의 꼴로 @p outDocument 에 넣습니다. 실패하면 단언으로 알리고 빈 객체입니다. */

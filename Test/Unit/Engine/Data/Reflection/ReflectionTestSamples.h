@@ -24,6 +24,7 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Data/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -1323,18 +1324,6 @@ namespace sw
         vector<hashed_string> _listMark{};
     };
 
-    /** @brief 열린 이름 목록의 이름 · 글 원소 샘플입니다(`XMLFields::readNamedValues` 가 받는 꼴). */
-    REFLECT()
-    struct NamedTextEntrySubject
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.KindKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
     REFLECT()
     struct KindKeyedRowSubject
@@ -1344,7 +1333,7 @@ namespace sw
         PROPERTY( Required )
         string _kind{};
         PROPERTY( ExtraAttributes )
-        vector<NamedTextEntrySubject> _listArgument{};
+        vector<NamedText> _listArgument{};
     };
 
     /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */

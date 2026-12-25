@@ -241,7 +241,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid", "생성 경로 칸 표 %#: 주인 '%#' 에 빈 칸 이름이 있다", path.str(), owner._owner );
                 return false;
             }
-            _uniqueField.insert( owner._listField.begin(), owner._listField.end() );
+            for ( string& field : owner._listField )
+            {
+                (void)_uniqueField.insert( std::move( field ) );
+            }
             listWriteTargetField.insert( listWriteTargetField.end(), owner._listWriteTargetField.begin(), owner._listWriteTargetField.end() );
         }
         _listWriteTargetField = std::move( listWriteTargetField );

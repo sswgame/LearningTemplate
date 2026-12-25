@@ -9,7 +9,7 @@ SW_TEST_FILE_BEGIN( TestConfigText )
 
 namespace
 {
-    constexpr const sw::utf8* kConfigText = R"({ "_window": { "_width": 640 }, "_mapKit": { "account": { "_listSeed": [ { "_name": "a" } ] } }, "_title": "T" })";
+    constexpr const utf8* kConfigText = R"({ "_window": { "_width": 640 }, "_mapKit": { "account": { "_listSeed": [ { "_name": "a" } ] } }, "_title": "T" })";
 }
 
 /** @brief [ConfigTextTest] 섹션은 객체 하나이고, 점 경로는 안쪽의 객체 · 배열 · 스칼라를 글로 준다 */
