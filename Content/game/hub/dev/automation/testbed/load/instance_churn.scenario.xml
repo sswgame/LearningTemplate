@@ -15,6 +15,7 @@
 	<!-- 측정 경로를 탔는지 스스로 본다 — 드나드는 큐브 10 개가 오브젝트로 서 있다. 드나들기를 멈추고 세어 두고, 창이 끝난 뒤 같은 수로 돌아오는지 본다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="10" timeoutFrames="60"/>
+	<WaitUntil watch="Scene.PrimitiveCount" atLeast="{scale}" timeoutFrames="60"/>
 	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<AdvanceSimulation frames="2"/>
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
@@ -23,4 +24,5 @@
 	<AdvanceSimulation frames="960" render="true"/>
 	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<Expect watch="Scene.PrimitiveCount" atLeast="{scale}"/>
 </Scenario>

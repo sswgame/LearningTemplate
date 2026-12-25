@@ -1,7 +1,7 @@
 /**
  * @file UIWatches.cpp
  * @brief 자동화 시나리오의 UI 감시 값과 `UILayoutDump`(위젯 사각형을 파일에 쓴다) 단계를 정의합니다.
- *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지,
+ *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 글 위젯 수 ·게임 시간 정지,
  *        화면 마커 · 미룬 글리프 · 뷰포트(안전 영역 · 크기 · 터치 칸) · 자막 · HUD 숨김.
  * @details UI 단언은 `<Expect watch="UI.ActiveScreen" isAsset="guid:…"/>` · `<Expect watch="UI.FocusedWidget" is="이름"/>` 처럼 감시 값 단계 하나로 한다
  *          (언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` 처럼 읽을 값과 연산을 인자로 받는다).
@@ -228,11 +228,24 @@ namespace sw
                 return count;
             }
 
+            /** @brief @p widget 아래(자기 포함)의 글 위젯을 셉니다. 스크롤 밖 · 숨긴 것도 셉니다. */
+            static uint32 countTextWidgets( const Widget& widget )
+            {
+                uint32 count = castTo<TextWidget>( &widget ) != nullptr ? 1u : 0u;
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    count += countTextWidgets( *child );
+                }
+                return count;
+            }
+
             /**
-             * @brief 감시 값 `UI.TextOverflowCount` 입니다. 게임 화면(개발 겹치기 · 닫는 중 · 레이어로 숨긴 화면 제외)에서 글이 제 칸을 넘은 글 위젯 수입니다.
-             * @details 안전 영역 · 글자 배율 · 의사 현지화(`qps-ploc` — 글이 30~40 % 길어진다)를 걸고 0 을 단언한다. 언리얼 위젯 리플렉터의 잘림 표시 · 유니티 UI Toolkit 의 넘침 검사 자리다.
+             * @brief 게임 화면(개발 겹치기 · 닫는 중 · 레이어로 숨긴 화면 제외)마다 뿌리 위젯을 @p kCount 로 세어 더하는 감시 값입니다.
+             * @details `UI.TextOverflowCount` 는 안전 영역 · 글자 배율 · 의사 현지화(`qps-ploc` — 글이 30~40 % 길어진다)를 걸고 0 을 단언한다. 언리얼 위젯 리플렉터의 잘림 표시 · 유니티 UI Toolkit 의 넘침 검사 자리다.
+             *          `UI.TextWidgetCount` 는 위젯 부하가 요청한 수만큼 섰는지 본다.
              */
-            [[nodiscard]] static bool tryGetTextOverflowCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            template <uint32 ( *kCount )( const Widget& )>
+            [[nodiscard]] static bool tryGetGameScreenCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
@@ -242,7 +255,7 @@ namespace sw
                 {
                     const bool bSkipped = screen->isClosing() || screen->isHiddenByLayer() || screen->getTree().getRoot() == nullptr;
                     if ( bSkipped == false )
-                        count += countTextOverflow( *screen->getTree().getRoot() );
+                        count += kCount( *screen->getTree().getRoot() );
                 }
                 outValue.setNumber( count );
                 return true;
@@ -428,7 +441,9 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
                                &UIWatchesInternal::tryGetGlyphStyle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIWatchesInternal::tryGetTextOverflowCount, false, false, Render );
+                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextOverflow>, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiTextWidgetCount, "UI.TextWidgetCount", "Text widgets on game screens, including scrolled-out and hidden ones",
+                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextWidgets>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_AUTOMATION_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, Start );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}, Render );

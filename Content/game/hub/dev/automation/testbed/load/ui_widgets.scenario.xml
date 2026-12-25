@@ -15,10 +15,12 @@
 	<Load frames="900" scales="25,100" scope="Job.UI.Paint,GT.UI.Layout,GT.UI.Markers,RT.Canvas.Upload,GPU.Canvas"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*20}" timeoutFrames="600"/>
+	<WaitUntil watch="UI.TextWidgetCount" atLeast="{scale*100}" timeoutFrames="60"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<Store watch="Memory.LiveBytes" key="UI" as="uiBytes"/>
 	<Variable name="gv_stressTestUiWidgets" value="0"/>
 	<AdvanceSimulation frames="10" render="true"/>
+	<Expect watch="UI.TextWidgetCount" atMost="{scale*50}"/>
 	<Variable name="gv_stressTestUiWidgets" value="{scale*100}"/>
 	<AdvanceSimulation frames="10" render="true"/>
 	<!-- shortcut: 1 MB 는 실측 전 값, 통합이 처음 잰 흔들림으로 좁힌다 -->
@@ -26,4 +28,5 @@
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
 	<Expect watch="Scene.ObjectCount" atLeast="{scale*20}"/>
+	<Expect watch="UI.TextWidgetCount" atLeast="{scale*100}"/>
 </Scenario>

@@ -18,5 +18,5 @@
 	<AdvanceSimulation frames="960" render="true"/>
 	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
-	<Expect watch="Animation.SkeletalMeshes" atLeast="{scale}"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="60"/>
 </Scenario>
