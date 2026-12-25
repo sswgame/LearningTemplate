@@ -34,8 +34,6 @@ namespace sw::editor
          *          원본 트리의 `<도메인>/<형식 폴더>/imported` 자리는 이 자리와 겹치므로 두지 않는다.
          */
         static constexpr string_view kStoreFolderName = "imported";
-        /** @brief 저장소가 있는 형식 폴더입니다(`<도메인>/<형식 폴더>/imported`). `makeStorePath` 의 kind 는 이 가운데 하나다. */
-        static constexpr string_view kArrStoreKind[] = { "animation", "materials", "rigs" };
 
         /** @brief 결과 바이트와 설정 글로 키(소문자 16 자리 16 진수)를 만듭니다. 설정 글이 다르면 다른 키이고, 설정 글이 비면 바이트의 `Hash::compute` 값 그대로입니다(커밋한 내용 주소 원본의 이름). */
         [[nodiscard]] static string makeKey( const void* pBytes, size_t byteCount, string_view paramsText );

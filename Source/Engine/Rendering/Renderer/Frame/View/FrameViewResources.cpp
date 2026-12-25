@@ -30,6 +30,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -516,7 +517,8 @@ namespace sw
         const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( getAttachmentNames()._gbufferAlbedo );
+        static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( s_albedoName );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );

@@ -11,6 +11,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -98,7 +99,7 @@ namespace sw
         MeshComponent* const pMesh = pDistortion->addComponent<MeshComponent>();
         if ( pMesh != nullptr )
         {
-            pMesh->setMeshID( "Sphere" );
+            pMesh->setMeshID( MeshAssetFormat::kBuiltinSphere );
             pMesh->setMaterialPath( _distortionMaterialPath );
             PrimitiveRenderFlags flags = pMesh->getRenderFlags();
             flags._bCastShadow         = false;

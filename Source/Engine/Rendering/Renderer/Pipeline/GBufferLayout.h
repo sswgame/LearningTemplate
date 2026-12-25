@@ -83,9 +83,14 @@ namespace sw
         /** @brief 화면 속도 첨부의 MRT 슬롯입니다. 포워드 불투명 패스도 같은 첨부 · 포맷을 둘째 컬러 출력으로 쓴다. */
         static constexpr uint32 kVelocitySlot = 3;
 
+        /** @brief 알베도 첨부의 이름입니다. 조명 타일 분류가 이 첨부의 크기를 읽는다. */
+        static constexpr const utf8* kAlbedoName = "GBufferAlbedo";
+        /** @brief 장면 색 첨부의 이름입니다. 디퍼드 조명 결과가 쌓이는 첨부라 반사 프로브 캡처가 이것을 읽는다. */
+        static constexpr const utf8* kLitColorName = "LitColor";
+
         // clang-format off
         static constexpr GBufferAttachmentDesc kArrAttachment[kAttachmentCount] = {
-            { "GBufferAlbedo",   EngineTextureRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { kAlbedoName,       EngineTextureRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Albedo R", GBufferChannelKind::Unorm }, { "Albedo G", GBufferChannelKind::Unorm }, { "Albedo B", GBufferChannelKind::Unorm }, { "Shading model", GBufferChannelKind::ShadingModel } }, 4, SW_FALSE },
             { "GBufferNormal",   EngineTextureRole::GBufferNormal,   RHIFormat::R16G16_SNORM,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Normal u", GBufferChannelKind::OctahedralU }, { "Normal v", GBufferChannelKind::OctahedralV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
@@ -95,7 +100,7 @@ namespace sw
               { { "Velocity u", GBufferChannelKind::VelocityU }, { "Velocity v", GBufferChannelKind::VelocityV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
             { "GBufferCustomData", EngineTextureRole::GBufferCustomData, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Custom r (per shading model)", GBufferChannelKind::Unorm }, { "Custom g", GBufferChannelKind::Unorm }, { "Custom b", GBufferChannelKind::Unorm }, { "Custom a", GBufferChannelKind::Unorm } }, 4, SW_FALSE },
-            { "LitColor",        EngineTextureRole::SourceColor,     RHIFormat::R16G16B16A16_FLOAT, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { kLitColorName,     EngineTextureRole::SourceColor,     RHIFormat::R16G16B16A16_FLOAT, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Scene R (emissive + lit)", GBufferChannelKind::Float }, { "Scene G", GBufferChannelKind::Float }, { "Scene B", GBufferChannelKind::Float }, { "", GBufferChannelKind::Unused } }, 3, SW_TRUE },
         };
         // clang-format on

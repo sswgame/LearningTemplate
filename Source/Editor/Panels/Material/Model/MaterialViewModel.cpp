@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -144,7 +145,7 @@ namespace sw::editor
         GameObject*    pSubject = editor::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
-            pMesh->setMeshID( "Sphere" );
+            pMesh->setMeshID( MeshAssetFormat::kBuiltinSphere );
         _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewMaterialPath.clear(); // 새 씬의 구에는 아직 머티리얼이 없다
     }

@@ -33,6 +33,7 @@ namespace sw
         EmissiveColor,     ///< 발광 색
         EmissiveStrength,  ///< 발광 세기
         EmissiveMap,       ///< 발광 텍스처
+        Tint,              ///< 기본색에 곱하는 색(식생 · 임포스터 — 식생 레이어의 색)
         Count,
     };
 
@@ -60,6 +61,7 @@ namespace sw
             {    MaterialStandardProperty::EmissiveColor,     "_emissiveColor"},
             { MaterialStandardProperty::EmissiveStrength,  "_emissiveStrength"},
             {      MaterialStandardProperty::EmissiveMap,       "_emissiveMap"},
+            {             MaterialStandardProperty::Tint,              "_tint"},
         } );
     };
 } // namespace sw

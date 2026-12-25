@@ -795,13 +795,17 @@ namespace sw
         /// @brief 엔진 예약 CB 이름입니다(리플렉션 매칭 키).
         namespace cbname
         {
-            inline constexpr const utf8* kPass      = "PassCB";
-            inline constexpr const utf8* kView      = "ViewCB";
-            inline constexpr const utf8* kFrame     = "FrameCB";
-            inline constexpr const utf8* kMaterial  = "MaterialCB";
-            inline constexpr const utf8* kCull      = "CullParams";
-            inline constexpr const utf8* kAnimation = "AnimationParams"; ///< instance_animation.hlsl 의 컴퓨트 CB(b0)
-            inline constexpr const utf8* kSort      = "SortParams";      ///< instance_sort.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kPass        = "PassCB";
+            inline constexpr const utf8* kView        = "ViewCB";
+            inline constexpr const utf8* kFrame       = "FrameCB";
+            inline constexpr const utf8* kMaterial    = "MaterialCB";
+            inline constexpr const utf8* kCull        = "CullParams";
+            inline constexpr const utf8* kAnimation   = "AnimationParams"; ///< instance_animation.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kSort        = "SortParams";      ///< instance_sort.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kMorph       = "MorphParams";
+            inline constexpr const utf8* kSkin        = "SkinParams";
+            inline constexpr const utf8* kStrandHair  = "StrandHairParams";
+            inline constexpr const utf8* kMeshletCull = "MeshletCullParams";
             /// @brief SW_ROOT_CONSTANTS_BEGIN/END 가 선언하는 루트/푸시 상수 블록입니다(DX12 b0 space2, Vulkan 푸시 상수, DX11 과 GL 의 b2).
             inline constexpr const utf8* kRootConstants = "SwRootConstants";
         } // namespace cbname
@@ -1083,10 +1087,10 @@ namespace sw
             { cbname::kCull, sizeof( shadermath::GPUCullParams ) },
             { cbname::kAnimation, sizeof( shadermath::GPUAnimationParams ) },
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
-            { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
-            { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
-            { "StrandHairParams", sizeof( shadermath::GPUStrandHairParams ) },
-            { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
+            { cbname::kMorph, sizeof( shadermath::GPUMorphParams ) },
+            { cbname::kSkin, sizeof( shadermath::GPUSkinParams ) },
+            { cbname::kStrandHair, sizeof( shadermath::GPUStrandHairParams ) },
+            { cbname::kMeshletCull, sizeof( shadermath::GPUMeshletCullParams ) },
             { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
             { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },

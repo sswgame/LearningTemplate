@@ -584,7 +584,7 @@ namespace sw
         };
 
         /** @brief 내장 도형 표입니다. 이름과 생성 식은 `SW_BUILTIN_MESH_LIST` 한 벌에서 온다. */
-#define SW_BUILTIN_MESH_SHAPE( name, createExpression ) PrimitiveShape{ name, []() -> shared_ptr<Mesh> { return createExpression; } },
+#define SW_BUILTIN_MESH_SHAPE( name, createExpression ) PrimitiveShape{ MeshAssetFormat::kBuiltin##name, []() -> shared_ptr<Mesh> { return createExpression; } },
         constexpr PrimitiveShape kArrPrimitiveShape[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_SHAPE ) };
 #undef SW_BUILTIN_MESH_SHAPE
 

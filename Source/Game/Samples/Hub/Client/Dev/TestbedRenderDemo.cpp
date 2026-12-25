@@ -5,6 +5,8 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
 // 렌더러 헤더를 쓰는 시연이라 클라이언트 전용 소스(`Client/`)다 — 전용 서버는 짓지 않는다.
@@ -19,7 +21,7 @@ namespace sw
         ExtensionDrawElement makeCube( float32 x, float32 y, float32 z, const float4& color, uint32 instanceCount )
         {
             ExtensionDrawElement element;
-            element._mesh           = hashed_string( "Cube" ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
+            element._mesh           = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
             element._world          = float4x4::makeTranslation( x, y, z );
             element._instanceCount  = instanceCount;
             element._arrConstant[0] = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다

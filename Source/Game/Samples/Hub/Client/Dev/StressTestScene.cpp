@@ -26,6 +26,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
@@ -74,7 +75,8 @@ namespace sw
          * @note 큐브가 첫 번째여야 합니다. `-gv_stressTestMeshShapes=1`(기본값)일 때 큐브만 그려야
          *       기존 측정과 스크린샷을 비교할 수 있습니다.
          */
-        constexpr const utf8* kArrBenchShape[] = { "Cube", "Sphere", "Cylinder", "Capsule", "Cone" };
+        constexpr string_view kArrBenchShape[] = { MeshAssetFormat::kBuiltinCube, MeshAssetFormat::kBuiltinSphere, MeshAssetFormat::kBuiltinCylinder, MeshAssetFormat::kBuiltinCapsule,
+                                                   MeshAssetFormat::kBuiltinCone };
 
         struct StressTestSceneInternal
         {
@@ -602,11 +604,11 @@ namespace sw
         _listMeshVariant.reserve( variantCount );
         for ( uint32 variantIndex = 0; variantIndex < variantCount; ++variantIndex )
         {
-            const utf8*      pShapeID = kArrBenchShape[variantIndex % shapeCount];
-            shared_ptr<Mesh> variant  = PrimitiveMeshBuilder::createPrimitive( pShapeID, PrimitiveVertexColor::Diagnostic );
+            const string_view shapeID = kArrBenchShape[variantIndex % shapeCount];
+            shared_ptr<Mesh>  variant = PrimitiveMeshBuilder::createPrimitive( shapeID, PrimitiveVertexColor::Diagnostic );
             if ( variant == nullptr )
             {
-                SW_LOG_ERROR_ID( "StressTestScene.FailedCreateShape", "[Bench] Failed to create shape '%#'.", pShapeID );
+                SW_LOG_ERROR_ID( "StressTestScene.FailedCreateShape", "[Bench] Failed to create shape '%#'.", shapeID );
                 return false;
             }
             // GPU 모프는 옵트인입니다. 유니티의 vertexBufferTarget 옵트인에 해당합니다. 켠 메시만 풀에 들어갑니다.
@@ -1849,7 +1851,7 @@ namespace sw
         MeshComponent* pVisual = pSlope->addComponent<MeshComponent>();
         if ( pVisual != nullptr )
         {
-            pVisual->setMesh( PrimitiveMeshBuilder::createPrimitive( "Cube" ) );
+            pVisual->setMesh( PrimitiveMeshBuilder::createPrimitive( MeshAssetFormat::kBuiltinCube ) );
             pVisual->setMaterial( pScene->getMaterial() );
             pVisual->setLocalPosition( slopeCenter );
             pVisual->setLocalRotation( slopeRotation );
@@ -1867,7 +1869,7 @@ namespace sw
         MeshComponent* pBall = pLook->addComponent<MeshComponent>();
         if ( pBall == nullptr )
             return;
-        pBall->setMesh( PrimitiveMeshBuilder::createPrimitive( "Sphere" ) );
+        pBall->setMesh( PrimitiveMeshBuilder::createPrimitive( MeshAssetFormat::kBuiltinSphere ) );
         pBall->setMaterial( pScene->getMaterial() );
         pBall->setLocalScale( float3{ _settings._rigLookTargetScale } );
         pBall->setLocalPosition( _settings._rigLookTargetStart );

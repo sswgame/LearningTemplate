@@ -10,6 +10,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,10 +23,9 @@ namespace sw
     {
         struct PaintColorComponentInternal
         {
-            static constexpr const utf8* kAlbedoParameter = "_albedoMap";
-            static constexpr size_t      kBytesPerPixel   = 4; ///< RGBA8
-            static constexpr uint8       kOpaque          = 255;
-            static constexpr uint32      kOriginPixel     = 0;
+            static constexpr size_t kBytesPerPixel = 4; ///< RGBA8
+            static constexpr uint8  kOpaque        = 255;
+            static constexpr uint32 kOriginPixel   = 0;
 
             static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); }
 
@@ -153,7 +153,7 @@ namespace sw
         MaterialInstance* const pInstance = pMesh != nullptr ? pMesh->getOrCreateMaterialInstance() : nullptr;
         if ( pInstance == nullptr )
             return;
-        const hashed_string albedo( PaintColorComponentInternal::kAlbedoParameter );
+        const hashed_string albedo = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap );
         if ( _listStroke.empty() )
         {
             // 같은 값이면 인스턴스가 다시 올리지 않는다.

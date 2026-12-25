@@ -17,6 +17,7 @@
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -102,7 +103,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "NetSimulationSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", netObjectID );
                         return;
                     }
-                    pMesh->setMeshID( "Cube" );
+                    pMesh->setMeshID( MeshAssetFormat::kBuiltinCube );
                     pMesh->setHighlight( InstanceHighlightStyle::Outline, pickColor( netObjectID ) );
                 }
                 SceneComponent* pScene = pObject->getPrimarySceneComponent();
