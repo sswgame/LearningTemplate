@@ -444,6 +444,8 @@ namespace sw::editor
     class ScopedEditorTab;
     class ScopedEditorStyle;
 
+    struct EditorStyleTextWrap;
+
     /** @brief 에디터 창이 함께 쓰는 위젯 입구입니다. 색 타입은 Core 의 `Color` 이고, 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)입니다. */
     class SW_EDITOR_API EditorWidgets
     {
@@ -520,8 +522,8 @@ namespace sw::editor
          * @param pActionLabel 다음 할 일 단추 이름표입니다. 비어 있으면 안내만 그리고 false 입니다.
          */
         [[nodiscard]] static bool drawEmptyState( const utf8* pIcon, const utf8* pText, const utf8* pActionLabel );
-        /** @brief 큰 그림을 곁들인 빈 상태 안내(`drawEmptyState`)를 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.EmptyStateIconShown` 이 씁니다. */
-        static bool wasEmptyStateIconDrawnRecently();
+        /** @brief 큰 그림을 곁들인 빈 상태 안내(`drawEmptyState`)를 창 @p windowID(`EditorPanel::getWindowID`) 안에 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.EmptyStateIconShown` 이 씁니다. */
+        static bool wasEmptyStateIconDrawnRecently( uint32 windowID );
         /**
          * @brief 접힌 채로 시작하는 "고급" 절의 머리글을 그립니다. 펼쳐졌으면 true 이고, 그때만 고급 항목을 그립니다(짝 함수 없음).
          * @details 자주 쓰지 않는 설정을 기본 화면에서 걷어 내는 공용 입구다 — 언리얼 Details 패널의 Advanced 접기 · 유니티 Inspector 의 접힌 Debug 와 같다.
@@ -811,7 +813,7 @@ namespace sw::editor
          *          입력 칸 폭은 이것을 부르기 전에 건다. `drawAssetPathField` 가 부르므로 그 칸을 쓰는 창은 부르지 않는다 — 입력 칸을 직접 그리는 쪽(속성 칸)만 부른다.
          */
         static void drawAssetKindIcon( string_view assetPath );
-        /** @brief 에셋 종류 아이콘(`drawAssetKindIcon`)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetKindIconShown` 이 씁니다. */
+        /** @brief 아는 종류의 아이콘(`drawAssetKindIcon` — 빈 경로 · 모르는 종류의 파일 아이콘은 세지 않는다)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetKindIconShown` 이 씁니다. */
         static bool wasAssetKindIconDrawnRecently();
 
         /**
@@ -894,6 +896,8 @@ namespace sw::editor
         [[nodiscard]] static bool isTooltipHovered();
         /** @brief 호버 판정 없이 이번 프레임에 글 툴팁을 띄웁니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 씁니다(`ImGui::SetTooltip` 자리). */
         static void showTooltip( string_view text );
+        /** @brief 툴팁 글이 줄을 바꾸는 폭입니다(테마 `Layout.TooltipWrapEm`). 툴팁을 직접 꾸미는 쪽도 이것을 `ScopedEditorStyle` 에 넘겨 모든 에디터 툴팁이 같은 폭이다. */
+        [[nodiscard]] static EditorStyleTextWrap makeTooltipWrap();
 
         /**
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
@@ -971,13 +975,13 @@ namespace sw::editor
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();
-        /** @brief 큰 그림을 곁들인 빈 상태 안내를 그린 ImGui 프레임 @p frame 을 적습니다. */
-        static void recordEmptyStateIcon( uint32 frame );
-        /** @brief 큰 그림을 곁들인 빈 상태 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
-        static uint32 getEmptyStateIconFrame();
-        /** @brief 에셋 종류 아이콘을 그린 ImGui 프레임 @p frame 을 적습니다. */
+        /** @brief 큰 그림을 곁들인 빈 상태 안내를 창 @p windowID 안에 그린 ImGui 프레임 @p frame 을 적습니다. */
+        static void recordEmptyStateIcon( uint32 windowID, uint32 frame );
+        /** @brief 큰 그림을 곁들인 빈 상태 안내를 창 @p windowID 안에 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        static uint32 getEmptyStateIconFrame( uint32 windowID );
+        /** @brief 아는 에셋 종류의 아이콘을 그린 ImGui 프레임 @p frame 을 적습니다. */
         static void recordAssetKindIcon( uint32 frame );
-        /** @brief 에셋 종류 아이콘을 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        /** @brief 아는 에셋 종류의 아이콘을 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getAssetKindIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );

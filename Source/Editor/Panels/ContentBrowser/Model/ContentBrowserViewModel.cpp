@@ -464,7 +464,7 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryKind`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
             const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )

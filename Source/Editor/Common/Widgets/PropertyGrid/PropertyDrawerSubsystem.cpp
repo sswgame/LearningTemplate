@@ -241,7 +241,7 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( EditorThemeUtil::makeStableLabel( SW_EDITOR_ICON( "Close" ), "clear" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                         action = AssetFieldAction::Cleared;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }

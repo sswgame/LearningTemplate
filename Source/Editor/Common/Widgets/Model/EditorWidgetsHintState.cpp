@@ -19,14 +19,16 @@ namespace sw::editor
         return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
     }
 
-    void EditorWidgets::recordEmptyStateIcon( uint32 frame )
+    void EditorWidgets::recordEmptyStateIcon( uint32 windowID, uint32 frame )
     {
-        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrame = frame;
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame[windowID] = frame;
     }
 
-    uint32 EditorWidgets::getEmptyStateIconFrame()
+    uint32 EditorWidgets::getEmptyStateIconFrame( uint32 windowID )
     {
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrame;
+        const unordered_map<uint32, uint32>& mapFrame = getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame;
+        const auto                           itFrame  = mapFrame.find( windowID );
+        return itFrame != mapFrame.end() ? itFrame->second : 0;
     }
 
     void EditorWidgets::recordAssetKindIcon( uint32 frame )

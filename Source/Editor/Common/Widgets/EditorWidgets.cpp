@@ -24,6 +24,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
@@ -261,7 +262,7 @@ namespace sw::editor
                     return;
                 if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
                 {
-                    const ScopedEditorStyle wrap( tooltipWrap() );
+                    const ScopedEditorStyle wrap( EditorWidgets::makeTooltipWrap() );
                     if ( bHasText )
                         ImGui::TextUnformatted( pText );
                     if ( bHasDetail )
@@ -308,12 +309,6 @@ namespace sw::editor
                     ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), widthOrWeight, static_cast<ImGuiID>( column._userID ) );
                 }
                 return true;
-            }
-
-            /** @brief 툴팁 글이 줄을 바꾸는 폭입니다(테마 `Layout.TooltipWrapEm`). 모든 에디터 툴팁이 같은 폭이다. */
-            static EditorStyleTextWrap tooltipWrap()
-            {
-                return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
             }
         };
     } // namespace
@@ -731,7 +726,7 @@ namespace sw::editor
         {
             if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
             {
-                const ScopedEditorStyle wrap( EditorWidgetsInternal::tooltipWrap() );
+                const ScopedEditorStyle wrap( makeTooltipWrap() );
                 if ( bClipped )
                     ImGui::TextUnformatted( pText );
                 if ( StringUtil::isNullOrEmpty( pTooltip ) == false )
@@ -766,7 +761,7 @@ namespace sw::editor
             drawEmptyHint( pText );
             return bHasAction && drawButton( { EditorButtonKind::Text, pActionLabel } );
         }
-        recordEmptyStateIcon( static_cast<uint32>( ImGui::GetFrameCount() ) );
+        recordEmptyStateIcon( static_cast<uint32>( ImGui::GetCurrentWindow()->RootWindow->ID ), static_cast<uint32>( ImGui::GetFrameCount() ) ); // 안내가 자식 창 안에 있어도 패널 창으로 적는다
 
         const float32 wrapWidth   = MathUtil::min( avail.x, EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) );
         const ImVec2  textSize    = ImGui::CalcTextSize( pText, nullptr, false, wrapWidth );
@@ -793,9 +788,9 @@ namespace sw::editor
         return drawButton( { EditorButtonKind::Text, pActionLabel } );
     }
 
-    bool EditorWidgets::wasEmptyStateIconDrawnRecently()
+    bool EditorWidgets::wasEmptyStateIconDrawnRecently( uint32 windowID )
     {
-        const uint32 frame = getEmptyStateIconFrame();
+        const uint32 frame = getEmptyStateIconFrame( windowID );
         return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
@@ -1026,15 +1021,22 @@ namespace sw::editor
         return result;
     }
 
+    EditorStyleTextWrap EditorWidgets::makeTooltipWrap()
+    {
+        return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
+    }
+
     void EditorWidgets::drawAssetKindIcon( string_view assetPath )
     {
         // 칸 폭은 아이콘을 그리기 전에 잰다 — 글 항목이 부르는 쪽이 건 다음 항목 폭을 쓰고 지운다.
-        const float32     itemWidth = ImGui::CalcItemWidth();
-        const utf8* const pKindIcon = EditorThemeUtil::getAssetIconForPath( assetPath );
+        const float32                            itemWidth = ImGui::CalcItemWidth();
+        const EditorAssetTypeRegistration* const pKind     = EditorAssetTypeRegistry::findKindInfoForPath( assetPath );
+        const utf8* const                        pKindIcon = EditorThemeUtil::getAssetTypeIcon( pKind );
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetColorForPath( assetPath ) ), "%s", pKindIcon );
+        ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetTypeColor( pKind ) ), "%s", pKindIcon );
         ImGui::SameLine();
-        recordAssetKindIcon( static_cast<uint32>( ImGui::GetFrameCount() ) );
+        if ( pKind != nullptr )
+            recordAssetKindIcon( static_cast<uint32>( ImGui::GetFrameCount() ) ); // 빈 칸 · 모르는 종류의 파일 아이콘은 종류를 보인 것이 아니다
         // 입력 칸은 아이콘 몫을 뺀 폭이다. 아이콘보다 좁은 칸이면 빼지 않는다.
         const float32 fieldWidth = itemWidth - ImGui::CalcTextSize( pKindIcon ).x - ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetNextItemWidth( fieldWidth > 0.0f ? fieldWidth : itemWidth );
@@ -1254,7 +1256,7 @@ namespace sw::editor
             return;
         if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
         {
-            const ScopedEditorStyle wrap( EditorWidgetsInternal::tooltipWrap() );
+            const ScopedEditorStyle wrap( makeTooltipWrap() );
             ImGui::TextUnformatted( text.data(), text.data() + text.size() );
         }
     }

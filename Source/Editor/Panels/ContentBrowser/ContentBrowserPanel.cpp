@@ -58,17 +58,32 @@ namespace sw::editor
             /** @brief 옮기기 확인 모달의 팝업 이름입니다. */
             static constexpr const utf8* kMoveConfirmPopupName = "Move Assets##ConfirmMoveAssets";
 
-            static ImVec4 colorForAsset( string_view path, bool bIsFolder = false )
+            /** @brief 항목 하나의 종류와 그 종류를 보이는 아이콘 · 색 · 이름입니다. */
+            struct EntryKind
             {
-                return EditorColorUtil::toImVec4( EditorThemeUtil::getAssetColorForPath( path, bIsFolder ) );
-            }
+                const IEditorAssetTypeActions* _pActions{ nullptr }; ///< 폴더 · 모르는 종류 · 동작이 없는 종류면 nullptr
+                const utf8*                    _pIcon{ nullptr };
+                const utf8*                    _pLabel{ nullptr };
+                Color                          _color{};
+            };
 
-            static const utf8* typeLabel( string_view path, bool bIsFolder )
+            /** @brief 항목의 종류를 한 번 찾아 냅니다. 폴더 자리로 가르는 규칙(원본 폴더 · 음성 폴더)이 있어 파일 이름이 아니라 에셋 id 로 찾는다. */
+            static EntryKind findEntryKind( const ContentBrowserViewModel::AssetEntry& entry )
             {
-                if ( bIsFolder )
-                    return "Folder";
-                const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findKindInfoForPath( path );
-                return pInfo != nullptr ? pInfo->_pBrowserLabel : "File";
+                EntryKind kind;
+                if ( entry._bIsFolder )
+                {
+                    kind._pIcon  = EditorThemeUtil::getFolderIcon();
+                    kind._pLabel = "Folder";
+                    kind._color  = EditorThemeUtil::getFolderColor();
+                    return kind;
+                }
+                const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findKindInfoForPath( entry._relativePath );
+                kind._pActions                           = pInfo != nullptr ? pInfo->_pActions : nullptr;
+                kind._pIcon                              = EditorThemeUtil::getAssetTypeIcon( pInfo );
+                kind._pLabel                             = pInfo != nullptr ? pInfo->_pBrowserLabel : "File";
+                kind._color                              = EditorThemeUtil::getAssetTypeColor( pInfo );
+                return kind;
             }
 
             /** @brief 참조 찾기 결과 창의 팝업 이름입니다. */
@@ -83,6 +98,8 @@ namespace sw::editor
             static constexpr float32 kRoundImageRadiusRatio = 0.42f;
             /** @brief 썸네일 아래 가장자리의 종류 색 띠 두께입니다. */
             static constexpr EditorPx kTypeStripThickness{ 2.0f };
+            /** @brief 카드 썸네일의 모서리 둥글기(px)입니다. 바탕 · 종류 색 띠 · 테두리가 같은 모서리를 쓴다. */
+            static constexpr float32 kThumbnailRounding = 4.0f;
             /** @brief 항목 툴팁에 보이는 미리보기 이미지의 긴 변입니다. */
             static constexpr EditorPx kTooltipPreviewSide{ 160.0f };
 
@@ -190,9 +207,8 @@ namespace sw::editor
         const ImVec2 maxVector{ maxPosition._x, maxPosition._y };
 
         // 카드 썸네일 배경
-        pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), 4.0f );
+        pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), ContentBrowserPanelInternal::kThumbnailRounding );
 
-        const utf8* pPath = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
         if ( entry._bIsFolder )
         {
             drawFolderThumbnail( pDrawList, minPosition, maxPosition );
@@ -201,9 +217,10 @@ namespace sw::editor
         {
             // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처 · 머티리얼 · 스프라이트 클립 …)는 썸네일 캐시의 이미지가 우선한다.
             // 둘 다 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
-            const IEditorAssetTypeActions* pActions     = EditorAssetTypeRegistry::findActionsForPath( pPath );
-            bool                           bDrawn       = false;
-            const string*                  pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+            const ContentBrowserPanelInternal::EntryKind kind         = ContentBrowserPanelInternal::findEntryKind( entry );
+            const IEditorAssetTypeActions* const         pActions     = kind._pActions;
+            bool                                         bDrawn       = false;
+            const string*                                pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
             if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
             {
                 float32 aspect     = 1.0f;
@@ -221,17 +238,19 @@ namespace sw::editor
                 bDrawn = pActions->drawThumbnail( pDrawList, minPosition, maxPosition );
             if ( bDrawn == false )
             {
-                EditorThemeUtil::drawCenteredGlyph( pDrawList, minPosition, maxPosition, EditorThemeUtil::getAssetIconForPath( entry._name ),
-                                                    EditorThemeUtil::getAssetColorForPath( entry._name ), ContentBrowserPanelInternal::kFallbackGlyphSizeRatio );
+                EditorThemeUtil::drawCenteredGlyph( pDrawList, minPosition, maxPosition, kind._pIcon, kind._color, ContentBrowserPanelInternal::kFallbackGlyphSizeRatio );
                 ++_fallbackGlyphCount;
             }
             // 종류 색 띠 — 썸네일 아래 가장자리. 그림 썸네일(텍스처 · 머티리얼)에서도 종류를 색으로 읽는다(언리얼 콘텐츠 브라우저의 종류 색 줄).
+            // 카드와 같은 둥근 사각형을 띠 영역으로 잘라 그린다 — 띠만 각진 사각형으로 그리면 카드의 둥근 아래 모서리 밖으로 나온다.
             const float32 stripTop = maxPosition._y - ContentBrowserPanelInternal::kTypeStripThickness.toScreen();
-            pDrawList->AddRectFilled( ImVec2{ minPosition._x, stripTop }, maxVector, EditorColorUtil::toImU32( EditorThemeUtil::getAssetColorForPath( entry._name ) ) );
+            pDrawList->PushClipRect( ImVec2{ minPosition._x, stripTop }, maxVector, true );
+            pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( kind._color ), ContentBrowserPanelInternal::kThumbnailRounding );
+            pDrawList->PopClipRect();
         }
 
         // 안쪽 테두리
-        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), ContentBrowserPanelInternal::kThumbnailRounding );
     }
 
     const string& ContentBrowserPanel::acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
@@ -300,7 +319,7 @@ namespace sw::editor
         const ContentBrowserViewModel::SourceControlBadge badge = ContentBrowserViewModel::getSourceControlBadge( entry );
         if ( badge == ContentBrowserViewModel::SourceControlBadge::None )
             return;
-        // 잠금은 누가 걸었든 주황 자물쇠로, 읽기 전용(잠그기 전)은 회색 자물쇠로 그린다. 바로 아래 버튼의 툴팁이 이유를 설명한다.
+        // 잠금은 누가 걸었든 주황 자물쇠로, 읽기 전용(잠그기 전)은 회색 자물쇠로 그린다. 이유는 항목 툴팁(`drawEntryTooltip`)이 설명한다.
         const bool   bLocked  = badge == ContentBrowserViewModel::SourceControlBadge::Locked;
         const ImU32  color    = bLocked ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Warning" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) );
         const ImVec2 textSize = ImGui::CalcTextSize( SW_EDITOR_ICON( "Lock" ) );
@@ -319,9 +338,8 @@ namespace sw::editor
             return;
 
         // 그림이 있는 종류는 타일보다 크게 보인다. 타일이 이미 읽은 그림을 쓰고, 아직 읽는 중이면 글만 먼저 뜬다.
-        const utf8*                    pPath        = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
-        const IEditorAssetTypeActions* pActions     = entry._bIsFolder ? nullptr : EditorAssetTypeRegistry::findActionsForPath( pPath );
-        const string*                  pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+        const ContentBrowserPanelInternal::EntryKind kind         = ContentBrowserPanelInternal::findEntryKind( entry );
+        const string*                                pPreviewPath = kind._pActions != nullptr ? &acquirePreviewPath( *kind._pActions, entry ) : nullptr;
         if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
         {
             float32     aspect     = 1.0f;
@@ -335,10 +353,9 @@ namespace sw::editor
             }
         }
 
-        const ScopedEditorStyle wrap( EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) } );
+        const ScopedEditorStyle wrap( EditorWidgets::makeTooltipWrap() );
         ImGui::TextUnformatted( entry._name.c_str() );
-        ImGui::TextColored( ContentBrowserPanelInternal::colorForAsset( entry._name, entry._bIsFolder ), "%s  %s", EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsFolder ),
-                            ContentBrowserPanelInternal::typeLabel( entry._name, entry._bIsFolder ) );
+        ImGui::TextColored( EditorColorUtil::toImVec4( kind._color ), "%s  %s", kind._pIcon, kind._pLabel );
         ImGui::TextDisabled( "%s", entry._relativePath.c_str() );
         // 이유 글은 잠금 소유자 서식을 짓는 문자열이라 툴팁이 뜰 때만 만든다(표지는 카드마다 프레임마다 그린다). 표지가 없으면 빈 글이다.
         const string status = ContentBrowserViewModel::describeSourceControlStatus( entry );
@@ -1402,17 +1419,16 @@ namespace sw::editor
 
                     const bool bEntrySelected = _model.isSelected( entry, false );
                     ImGui::TableSetColumnIndex( 0 );
-                    const utf8*                             pAssetIcon = EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsFolder );
-                    const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsFolder );
-                    const bool                              bHasBadge  = ContentBrowserViewModel::getSourceControlBadge( entry ) != ContentBrowserViewModel::SourceControlBadge::None;
-                    fixed_string<constant::buffer::kMax256> nameWithIcon;
-                    formatTruncated( nameWithIcon, "%#  %#%#%#", pAssetIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
+                    const ContentBrowserPanelInternal::EntryKind kind      = ContentBrowserPanelInternal::findEntryKind( entry );
+                    const bool                                   bHasBadge = ContentBrowserViewModel::getSourceControlBadge( entry ) != ContentBrowserViewModel::SourceControlBadge::None;
+                    fixed_string<constant::buffer::kMax256>      nameWithIcon;
+                    formatTruncated( nameWithIcon, "%#  %#%#%#", kind._pIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
                     // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
                     drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
                     const auto drawNameRow = [&]()
                     {
                         const ScopedEditorStyle textColor{
-                            { ImGuiCol_Text, assetColor }
+                            { ImGuiCol_Text, kind._color }
                         };
                         return EditorWidgets::drawSelectable( { nameWithIcon.c_str(), bEntrySelected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
                     };
@@ -1434,8 +1450,7 @@ namespace sw::editor
                     }
 
                     ImGui::TableSetColumnIndex( 1 );
-                    ImGui::TextColored( ContentBrowserPanelInternal::colorForAsset( entry._name, entry._bIsFolder ),
-                                        "%s", ContentBrowserPanelInternal::typeLabel( entry._name, entry._bIsFolder ) );
+                    ImGui::TextColored( EditorColorUtil::toImVec4( kind._color ), "%s", kind._pLabel );
 
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextUnformatted( entry._relativePath.c_str() );

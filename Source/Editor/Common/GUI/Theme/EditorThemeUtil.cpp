@@ -239,20 +239,6 @@ namespace sw::editor
                 pColors[ImGuiCol_TableRowBg]        = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ), 0.0f );
                 pColors[ImGuiCol_TableRowBgAlt]     = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ) );
             }
-
-            /** @brief 종류 등록의 아이콘입니다. 종류가 없으면 일반 파일 아이콘입니다. */
-            static const utf8* getIconOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
-            }
-
-            /** @brief 종류 등록의 테마 색(키는 등록 줄이 든다)입니다. 종류가 없으면 흐린 글자 색입니다. */
-            static Color getColorOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                if ( pRegistration == nullptr )
-                    return SW_THEME_COLOR( "Base", "TextMuted" );
-                return EditorThemeUtil::findColor( pRegistration->_colorKey );
-            }
         };
     } // namespace
 
@@ -549,26 +535,36 @@ namespace sw::editor
 
     const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetType& kind )
     {
-        return EditorThemeUtilInternal::getIconOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfo( kind ) );
     }
 
     Color EditorThemeUtil::getAssetTypeColor( const EditorAssetType& kind )
     {
-        return EditorThemeUtilInternal::getColorOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfo( kind ) );
+    }
+
+    const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
+    }
+
+    Color EditorThemeUtil::getAssetTypeColor( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? findColor( pRegistration->_colorKey ) : SW_THEME_COLOR( "Base", "TextMuted" );
     }
 
     const utf8* EditorThemeUtil::getAssetIconForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
-        return EditorThemeUtilInternal::getIconOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return getFolderColor();
-        return EditorThemeUtilInternal::getColorOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )

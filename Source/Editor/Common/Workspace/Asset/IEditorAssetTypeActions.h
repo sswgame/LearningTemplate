@@ -64,8 +64,8 @@ namespace sw::editor
     enum class EditorThumbnailImage : uint8
     {
         None,         ///< 이미지가 없다 — 종류 그림(`drawThumbnail`)이나 종류 아이콘을 그린다
-        ColorTexture, ///< 이 에셋(과 `_base` 로 이은 부모)이 적은 텍스처 가운데 색 그림을 그대로 그린다(스프라이트 클립의 시트 · 타일 세트의 아틀라스)
-        MaterialBall, ///< `ColorTexture` 와 같은 그림을 공 모양으로 그린다(머티리얼의 알베도)
+        ColorTexture, ///< 이 에셋이 처음 적은 텍스처를 그대로 그린다(스프라이트 클립의 시트 · 타일 세트의 아틀라스)
+        MaterialBall, ///< 머티리얼이 기본색 칸(`MaterialStandardProperty` 의 `AlbedoMap` · `BaseColorMap`)에 적은 텍스처를 공 모양으로 그린다
     };
 
     /** @brief 썸네일만 정하는 종류의 동작입니다(오디오 · 머티리얼 · 셰이더 · 스프라이트 클립 · 타일 세트). 그리기 함수와 이미지 고르기 가운데 필요한 것만 준다. 나머지 동작은 일반 동작으로 넘어간다. */
@@ -81,17 +81,10 @@ namespace sw::editor
         {
         }
 
-        bool   drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override { return _pfnDraw != nullptr && _pfnDraw( pDrawList, minPosition, maxPosition ); }
+        bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override { return _pfnDraw != nullptr && _pfnDraw( pDrawList, minPosition, maxPosition ); }
+        /** @brief `EditorThumbnailImage` 가 정한 텍스처의 미리보기 경로입니다. 이 파일이 그 텍스처를 적지 않았으면 `_base` 로 이은 부모를 따라가고, 거기에도 없으면 빈 글입니다. */
         string findImagePreviewPath( string_view path, const EditorAssetIndex& index ) const override;
         bool   isImagePreviewRound() const override { return _image == EditorThumbnailImage::MaterialBall; }
-
-        /**
-         * @brief 에셋 @p assetID 가 적은 텍스처 가운데 색 그림의 미리보기 경로입니다. 그 파일에 색 그림이 없으면 `_base` 로 이은 부모를 따라간다. 색인이 아직 없거나 찾지 못하면 빈 글입니다.
-         * @details 색인은 참조의 대상과 줄만 안다(어느 칸인지 모른다). 그래서 파일 이름의 낱말로 고른다 — 색 낱말(albedo · color · diffuse …)이 있는 텍스처가 먼저이고,
-         *          색이 아닌 채널(normal · orm · roughness · mask …)은 고르지 않으며, 그 밖은 적힌 차례다.
-         *          shortcut: 이름이 관례를 따르지 않는 알베도는 놓치거나 다른 맵을 고른다, 썸네일을 미리보기 씬으로 렌더하게 되면 지운다.
-         */
-        [[nodiscard]] static string findColorTexturePreview( const EditorAssetIndex& index, string_view assetID );
 
     private:
         DrawFunction         _pfnDraw;

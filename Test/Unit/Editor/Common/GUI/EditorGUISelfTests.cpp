@@ -12,6 +12,7 @@
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
@@ -246,6 +247,40 @@ namespace sw::editor
                 const float32 expectedWidth = ImGui::GetContentRegionAvail().x - 1.0f;
                 (void)context.expect( EditorSelfTestProbe::isNear( ImGui::CalcItemWidth(), expectedWidth, 1.0f ), "the value does not fill the rest of the row" );
                 ImGui::TextUnformatted( "value" );
+                ImGui::End();
+                return test::TestStep::Done;
+            }
+
+            // 경로 칸의 아이콘 기록(감시 값 `Editor.AssetKindIconShown`)은 아는 종류만 센다 — 빈 칸의 일반 파일 아이콘도 세던 때는 빈 Startup Scene 칸만 보고 ui_audit 이 통과했다.
+            static test::TestStep runAssetKindIconCountsKnownKinds( test::TestStepContext& context )
+            {
+                EditorSelfTestProbe::beginProbeWindow();
+                const bool bDrawnElsewhere = EditorWidgets::wasAssetKindIconDrawnRecently(); // 열려 있는 다른 패널의 경로 칸
+                EditorWidgets::drawAssetKindIcon( {} );
+                ImGui::NewLine();
+                EditorWidgets::drawAssetKindIcon( "common/a.no_such_extension" );
+                ImGui::NewLine();
+                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
+                EditorWidgets::drawAssetKindIcon( "engine/materials/bench_textured.material" );
+                ImGui::NewLine();
+                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
+                ImGui::End();
+                return test::TestStep::Done;
+            }
+
+            // 빈 상태 그림의 기록(감시 값 `Editor.EmptyStateIconShown`)은 그린 창에만 남는다 — 자식 창 안에 그려도 그 패널 창이고, 다른 창은 아니다.
+            static test::TestStep runEmptyStateIconBelongsToItsWindow( test::TestStepContext& context )
+            {
+                EditorSelfTestProbe::beginProbeWindow();
+                const uint32 windowID = EditorChrome::getCurrentWindowID();
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID ) == false, "the probe window already has an empty-state icon" );
+                {
+                    const float32           side  = ImGui::GetTextLineHeightWithSpacing() * 16.0f; // 그림을 두는 넉넉한 영역 — 프로브 창은 px 고정이라 UI 배율이 크면 모자란다
+                    const ScopedEditorChild child = EditorWidgets::beginChild( "##emptyStateProbe", EditorSize::measured( side, side ) );
+                    (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "File" ), "empty", nullptr );
+                }
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID ), "the empty-state icon inside a child window was not recorded for its panel window" );
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID + 1 ) == false, "the empty-state icon counts for another window" );
                 ImGui::End();
                 return test::TestStep::Done;
             }
@@ -500,6 +535,8 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorGUISelfTestsInternal::runHelpMarkerDrawsTheMarker )
     SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorGUISelfTestsInternal::runPropertyRowPlacesTheValueColumn )
     SW_EDITOR_SELF_TEST( widgets, idScopeKeepsUpperBits, &EditorGUISelfTestsInternal::runIDScopeKeepsUpperBits )
+    SW_EDITOR_SELF_TEST( widgets, assetKindIconCountsKnownKinds, &EditorGUISelfTestsInternal::runAssetKindIconCountsKnownKinds )
+    SW_EDITOR_SELF_TEST( widgets, emptyStateIconBelongsToItsWindow, &EditorGUISelfTestsInternal::runEmptyStateIconBelongsToItsWindow )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
     SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )
