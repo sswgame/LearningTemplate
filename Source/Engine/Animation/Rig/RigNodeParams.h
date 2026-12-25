@@ -1,9 +1,8 @@
 /**
  * @file RigNodeParams.h
  * @brief 리그 파일(`*.rig.xml`)의 원소마다 받는 칸입니다 — 에셋 루트 · 대상 · 노드 공통 키 · 노드 종류마다의 키와 그 목록 원소(`<item>`).
- * @details `RigXMLReader::readProperties` 가 이 스키마로 속성을 읽는다. 칸의 초기값이 "적지 않음" 값이고, 범위는 PROPERTY( Min · Max ) 가 정본이다.
- *          이름 목록(`<bones><item>…`)과 객체 목록(`<feet>` 등)은 자식 요소라 `PROPERTY( HandRead )` 칸이다 — 이름 목록은 `RigXMLReader::readNameList` 가 그 칸을 채우고,
- *          객체 목록 칸은 이름 · 원소 형식의 선언이며 노드가 자기 실행 형식으로 푼다(그 칸은 빈 채다). 파일 키는 밑줄 이름이라 칸마다 `Name` 을 적는다.
+ * @details 칸의 초기값이 "적지 않음" 값이고, 필수 · 범위 · 비면 안 되는 목록은 PROPERTY 가 정본이다. 노드 구조체는 공통 키(`RigNodeCommonParams`)를 물려받아 원소 하나를 한 번에 읽는다(`RigNode::readParams`).
+ *          파일 키는 밑줄 이름이라 칸마다 `Name` 을 적는다.
  *          도 단위로 적는 스칼라 각은 `Radians` 칸이라 읽는 입구가 라디안으로 담는다(파일 글은 도). 오일러 각은 `EulerAngles` 칸이고 노드가 쿼터니언으로 옮긴다.
  *          언리얼 애님 노드의 UPROPERTY 파라미터 구조체 자리다 — 키 · 기본값 · 범위를 한 곳에 둔다.
  */
@@ -24,43 +23,17 @@
 
 namespace sw
 {
-    /** @brief 에셋 루트(`<Rig planar>`)의 칸입니다. */
+    /** @brief 에셋 루트(`<RigAsset planar>`)의 칸과 자식 원소 이름입니다. `nodes` 의 줄은 종류마다 칸이 달라 `RigAsset` 이 종류를 고른 뒤 그 종류의 구조체로 읽는다. */
     REFLECT()
     struct SW_API RigAssetRootParams
     {
         REFLECT_BODY();
 
+        static constexpr const utf8* kTargetsElement = "targets";
+        static constexpr const utf8* kNodesElement   = "nodes";
+
         PROPERTY( Name = "planar" )
         bool _bPlanar{ SW_FALSE };
-        PROPERTY( HandRead, Name = "targets" )
-        vector<string> _listTarget{}; ///< 원소는 `RigTargetDef` · `RigTargetParams`(RigNode.h 가 이 헤더를 include 해 형식을 적지 못한다)
-        PROPERTY( HandRead, Name = "nodes" )
-        vector<string> _listNode{}; ///< 원소의 칸은 노드 종류마다 다르다
-    };
-
-    /**
-     * @brief 대상(`<targets><item …/>`)에서 변환해 담는 칸입니다(오일러 → 쿼터니언, 광선 방향 정규화). 이름 · 따르는 곳 칸은 `RigTargetDef` 의 PROPERTY 다.
-     * @details `bone` · `socket` · `object` · `trace_from` 중 하나만 적는다(`RigAsset::parseTarget` 이 본다).
-     */
-    REFLECT()
-    struct SW_API RigTargetParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "translation", Units = m )
-        float3 _translation{};
-        PROPERTY( Name = "rotation" )
-        EulerAngles _rotation{};
-        PROPERTY( Name = "trace_from" )
-        hashed_string _traceFrom{};
-        PROPERTY( Name = "trace_direction" )
-        float3 _traceDirection{};
-        PROPERTY( Name = "trace_distance", Min = 0.0, Units = m )
-        float32 _traceDistance{ 0.0f };
-        PROPERTY( Name = "surface_offset", Units = m )
-        float32 _surfaceOffset{ 0.0f };
-        PROPERTY( Name = "blend_speed", Min = 0.0 )
-        float32 _blendSpeed{ 0.0f };
     };
 
     /** @brief 노드 종류 칸입니다. 에셋이 이 값으로 노드를 만든 뒤 나머지 칸을 읽는다. */
@@ -73,9 +46,9 @@ namespace sw
         hashed_string _type{};
     };
 
-    /** @brief 모든 노드가 받는 공통 키입니다(`RigNode::parseCommon`). `type` 은 에셋이 노드를 만들 때 따로 읽는다. */
+    /** @brief 모든 노드가 받는 공통 키입니다. 노드 종류마다의 구조체가 물려받는다. */
     REFLECT()
-    struct SW_API RigNodeCommonParams
+    struct SW_API RigNodeCommonParams : public RigNodeTypeParams
     {
         REFLECT_BODY();
 
@@ -98,7 +71,7 @@ namespace sw
 
     /** @brief 위치 · 회전 제약(`Position` · `Rotation`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigConstraintParams
+    struct SW_API RigConstraintParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -124,7 +97,7 @@ namespace sw
 
     /** @brief 부모 바꾸기(`ParentSwitch`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigParentSwitchParams
+    struct SW_API RigParentSwitchParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -134,13 +107,13 @@ namespace sw
         uint32 _initial{ 0 };
         PROPERTY( Name = "settle", Min = 0.0, Units = s )
         Duration _settleTime{};
-        PROPERTY( HandRead, Name = "parents" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "parents" )
         vector<hashed_string> _listParent{};
     };
 
     /** @brief 거리 제한(`Distance`)의 칸입니다. `min <= max` 는 노드가 본다. */
     REFLECT()
-    struct SW_API RigDistanceParams
+    struct SW_API RigDistanceParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -156,7 +129,7 @@ namespace sw
 
     /** @brief 회전 범위 제한(`LimitRotation`)의 칸입니다. 각은 [피치, 요, 롤] 도 단위다. */
     REFLECT()
-    struct SW_API RigLimitRotationParams
+    struct SW_API RigLimitRotationParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -182,7 +155,7 @@ namespace sw
 
     /** @brief 트위스트 분배(`TwistDistribution`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigTwistDistributionParams
+    struct SW_API RigTwistDistributionParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -190,13 +163,13 @@ namespace sw
         hashed_string _source{};
         PROPERTY( Name = "axis" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
         vector<RigBoneWeightParams> _listBone{};
     };
 
     /** @brief 본 스케일(`ScaleBone`)의 칸입니다. 성분이 음수가 아닌지는 노드가 본다. */
     REFLECT()
-    struct SW_API RigScaleBoneParams
+    struct SW_API RigScaleBoneParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -210,7 +183,7 @@ namespace sw
 
     /** @brief 2 본 IK(`TwoBoneIK`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigTwoBoneIKParams
+    struct SW_API RigTwoBoneIKParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -254,7 +227,7 @@ namespace sw
 
     /** @brief 사슬 IK(`FABRIKChain`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigChainIKParams
+    struct SW_API RigChainIKParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -266,9 +239,9 @@ namespace sw
         float32 _tolerance{ RigChainSettings{}._tolerance };
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
         vector<hashed_string> _listBone{};
-        PROPERTY( HandRead, Name = "limits" )
+        PROPERTY( ChildElement, Name = "limits" )
         vector<RigJointLimitParams> _listLimit{};
     };
 
@@ -301,7 +274,7 @@ namespace sw
 
     /** @brief 조준(`Aim`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigAimParams
+    struct SW_API RigAimParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -316,7 +289,7 @@ namespace sw
         /** @brief 켜면 `aim_axis` 는 레퍼런스 포즈의 모델 공간 방향이다(캐릭터 앞 +Z) — 본 로컬 축을 모르는 임포트 리그(UBC · Mixamo)도 같은 데이터로 쓴다. 묶을 때 본 로컬로 바꾼다. */
         PROPERTY( Name = "aim_axis_in_model" )
         bool _bAimAxisInModel{ false };
-        PROPERTY( HandRead, Name = "chain" )
+        PROPERTY( ChildElement, Name = "chain" )
         vector<RigAimChainParams> _listChain{};
     };
 
@@ -336,7 +309,7 @@ namespace sw
 
     /** @brief 발 디딤(`FootPlacement`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigFootPlacementParams
+    struct SW_API RigFootPlacementParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -359,13 +332,13 @@ namespace sw
         /** @brief 눈 · 모래 속(`RigCharacterInput::getHighStep`)에서 든 발을 애니메이션 든 높이의 몇 배 더 올릴지입니다. 0 이면 걸음 모양을 바꾸지 않는다. */
         PROPERTY( Name = "high_step_gain", Min = 0.0 )
         float32 _highStepGain{ 1.0f };
-        PROPERTY( HandRead, Name = "feet" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "feet" )
         vector<RigLegParams> _listFoot{};
     };
 
     /** @brief 보폭 워핑(`StrideWarping`)의 칸입니다. 모두 필수다. `0 < min_scale <= max_scale` 은 노드가 본다. */
     REFLECT()
-    struct SW_API RigStrideWarpingParams
+    struct SW_API RigStrideWarpingParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -377,7 +350,7 @@ namespace sw
         float32 _maxScale{ 0.0f };
         PROPERTY( Name = "max_pelvis_drop", Required, Min = 0.0, Units = m )
         float32 _maxPelvisDrop{ 0.0f };
-        PROPERTY( HandRead, Name = "feet" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "feet" )
         vector<RigLegParams> _listFoot{};
     };
 
@@ -393,13 +366,13 @@ namespace sw
         float32 _weight{ 1.0f };
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
         vector<hashed_string> _listBone{};
     };
 
     /** @brief 전신 IK(`FullBodyIK`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigFullBodyIKParams
+    struct SW_API RigFullBodyIKParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -409,7 +382,7 @@ namespace sw
         float32 _maxPelvisOffset{ 0.0f };
         PROPERTY( Name = "pelvis_iterations", Min = 1 )
         uint32 _pelvisIterations{ 4 };
-        PROPERTY( HandRead, Name = "chains" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "chains" )
         vector<RigFullBodyChainParams> _listChain{};
         PROPERTY( Name = "iterations", Min = 1 )
         uint32 _iterations{ RigChainSettings{}._iterationCount };
@@ -419,16 +392,34 @@ namespace sw
 
     // ---- 2 차 동작 노드(`RigSecondaryNodes`)
 
-    /** @brief 스프링 충돌체(`<colliders><item …/>`)가 붙을 곳입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). 모양 칸은 `RigSpringCollider` 의 PROPERTY 다. */
+    /** @brief 스프링 충돌체(`<colliders><item …/>`)의 모양과 붙을 곳입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). */
     REFLECT()
-    struct SW_API RigSpringColliderParams
+    struct SW_API RigSpringColliderParams : public RigSpringCollider
     {
         REFLECT_BODY();
 
         PROPERTY( Name = "bone" )
-        hashed_string _bone{};
+        hashed_string _boneName{};
         PROPERTY( Name = "target" )
-        hashed_string _target{};
+        hashed_string _targetName{};
+    };
+
+    /** @brief 입자 하나의 물성(`<joints><item …/>`)입니다. 적지 않은 칸은 사슬 값이라 `optional` 이다(노드가 `RigSpringParticleSettings` 로 채운다). */
+    REFLECT()
+    struct SW_API RigSpringJointParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "gravity" )
+        optional<float3> _gravity{};
+        PROPERTY( Name = "stiffness", Min = 0.0, Max = 1.0, Units = ratio )
+        optional<float32> _stiffness{};
+        PROPERTY( Name = "axis_pull", Min = 0.0, Units = "m/s" )
+        optional<float32> _axisPull{};
+        PROPERTY( Name = "damping", Min = 0.0, Max = 1.0, Units = ratio )
+        optional<float32> _damping{};
+        PROPERTY( Name = "radius", Min = 0.0, Units = m )
+        optional<float32> _radius{};
     };
 
     /**
@@ -436,7 +427,7 @@ namespace sw
      * @details `gravity` 는 적었는지가 뜻(월드 중력 덮어쓰기)이라 `optional` 칸이다.
      */
     REFLECT()
-    struct SW_API RigSpringChainParams
+    struct SW_API RigSpringChainParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -445,17 +436,17 @@ namespace sw
         /** @brief 적으면 월드 중력 대신 이 값(덮어쓰기), 없으면 월드 중력 × `gravity_scale` 입니다. */
         PROPERTY( Name = "gravity" )
         optional<float3> _gravity{};
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
         vector<hashed_string> _listBone{};
-        PROPERTY( HandRead, Name = "colliders" )
+        PROPERTY( ChildElement, Name = "colliders" )
         vector<RigSpringColliderParams> _listCollider{};
-        PROPERTY( HandRead, Name = "joints" )
-        vector<RigSpringParticleSettings> _listJoint{};
+        PROPERTY( ChildElement, Name = "joints" )
+        vector<RigSpringJointParams> _listJoint{};
     };
 
     /** @brief 지글 노드(`type="Jiggle"`)의 속성 칸입니다. */
     REFLECT()
-    struct SW_API RigJiggleNodeParams
+    struct SW_API RigJiggleNodeParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -463,7 +454,7 @@ namespace sw
         hashed_string _group{};
         PROPERTY( Name = "use_shared_colliders" )
         bool _bUseSharedColliders{ false };
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
         vector<hashed_string> _listBone{};
     };
 
@@ -503,15 +494,15 @@ namespace sw
         hashed_string _name{};
         PROPERTY( Name = "rotation", Required )
         EulerAngles _rotation{};
-        PROPERTY( HandRead, Name = "morphs" )
+        PROPERTY( ChildElement, Name = "morphs" )
         vector<RigDriverMorphParams> _listMorph{};
-        PROPERTY( HandRead, Name = "bones" )
+        PROPERTY( ChildElement, Name = "bones" )
         vector<RigCorrectiveBoneParams> _listBone{};
     };
 
     /** @brief 포즈 구동(`PoseDriver`)의 칸입니다. */
     REFLECT()
-    struct SW_API RigPoseDriverParams
+    struct SW_API RigPoseDriverParams : public RigNodeCommonParams
     {
         REFLECT_BODY();
 
@@ -522,7 +513,7 @@ namespace sw
         /** @brief 이보다 작은 포즈 가중치는 0 으로 둔다(언리얼 RBF WeightThreshold) — 가우스 핵은 먼 포즈도 0 이 아니라 모든 포즈의 보정을 늘 내던 것을 막는다. */
         PROPERTY( Name = "weight_threshold", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _weightThreshold{ 0.001f };
-        PROPERTY( HandRead, Name = "poses" )
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "poses" )
         vector<RigDriverPoseParams> _listPose{};
     };
 } // namespace sw

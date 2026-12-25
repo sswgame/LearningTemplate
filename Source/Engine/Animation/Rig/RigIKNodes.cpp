@@ -15,8 +15,7 @@
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,57 +40,34 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [settings, bOk]           = reader.readProperties<RigSpringSettings>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
-                auto [params, bParamsRead]     = reader.readProperties<RigSpringChainParams>();
+                // 한 원소에 사슬 칸과 물성 칸이 함께 있다 — 서로의 이름을 넘긴다.
+                const bool bParamsRead         = readParams( element, issues, _params, &XMLFields::isFieldName<RigSpringSettings> );
+                auto [settings, bSettingsRead] = XMLFields::readProperties<RigSpringSettings>( element, issues, &XMLFields::isFieldName<RigSpringChainParams> );
                 _settings                      = settings;
-                _params                        = params;
-                bOk                            = reader.readNameList( _params, _params._listBone, Requirement::Required ) && bParamsRead && bOk;
-                _settings._bUseGravityOverride = params._gravity.has_value() ? SW_TRUE : SW_FALSE;
-                _settings._gravityOverride     = float3{};
-                if ( params._gravity.has_value() )
-                    _settings._gravityOverride = *params._gravity;
-                const RigXMLList colliders = reader.readArray( _params, _params._listCollider, Requirement::Optional );
-                for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
+                if ( bParamsRead == false || bSettingsRead == false )
+                    return false;
+                _settings._bUseGravityOverride = _params._gravity.has_value() ? SW_TRUE : SW_FALSE;
+                _settings._gravityOverride     = _params._gravity.value_or( float3{} );
+                for ( const RigSpringColliderParams& collider : _params._listCollider )
                 {
-                    RigXMLReader colliderReader( colliders.at( index ), reader.getIssues() );
-                    auto [colliderParams, bColliderRead] = colliderReader.readProperties<RigSpringColliderParams>();
-                    auto [collider, bShapeRead]          = colliderReader.readProperties<RigSpringCollider>();
-                    bOk                                  = colliderReader.finish() && bColliderRead && bShapeRead;
-                    const NamedCollider namedCollider{ collider, colliderParams._bone, colliderParams._target };
-                    if ( bOk && namedCollider._boneName.empty() == namedCollider._targetName.empty() )
-                    {
-                        reader.fail( "a spring collider needs exactly one of 'bone' or 'target'" );
-                        return false;
-                    }
-                    _listNamedCollider.push_back( namedCollider );
+                    if ( collider._boneName.empty() == collider._targetName.empty() )
+                        return failParse( issues, "a spring collider needs exactly one of 'bone' or 'target'" );
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
-                const RigXMLList joints = reader.readArray( _params, _params._listJoint, Requirement::Optional );
                 _settings._listParticle.clear();
-                for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
+                for ( const RigSpringJointParams& joint : _params._listJoint )
                 {
-                    RigXMLReader jointReader( joints.at( index ), reader.getIssues() );
                     // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
-                    RigSpringParticleSettings particle{ _settings._gravityOverride, _settings._stiffness, _settings._axisPull, _settings._damping, _settings._particleRadius };
-                    bOk = jointReader.overlayProperties( particle );
-                    bOk = jointReader.finish() && bOk;
-                    _settings._listParticle.push_back( particle );
+                    _settings._listParticle.push_back( RigSpringParticleSettings{ joint._gravity.value_or( _settings._gravityOverride ), joint._stiffness.value_or( _settings._stiffness ),
+                                                                                  joint._axisPull.value_or( _settings._axisPull ), joint._damping.value_or( _settings._damping ),
+                                                                                  joint._radius.value_or( _settings._particleRadius ) } );
                 }
-                if ( bOk && _params._listBone.size() < 2 )
-                {
-                    reader.fail( "'bones' needs at least two bones" );
-                    return false;
-                }
+                if ( _params._listBone.size() < 2 )
+                    return failParse( issues, "'bones' needs at least two bones" );
                 const bool bJointCountMismatch = _settings._listParticle.empty() == false && _settings._listParticle.size() + 1 != _params._listBone.size();
-                if ( bOk && bJointCountMismatch )
-                {
-                    reader.fail( "'joints' needs one entry per bone after the first" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                return bJointCountMismatch == false || failParse( issues, "'joints' needs one entry per bone after the first" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -100,17 +76,17 @@ namespace sw
                     return false;
                 _listCollider.clear();
                 _listTargetCollider.clear();
-                for ( const NamedCollider& namedCollider : _listNamedCollider )
+                for ( const RigSpringColliderParams& namedCollider : _params._listCollider )
                 {
                     if ( namedCollider._targetName.empty() == false )
                     {
-                        TargetCollider targetCollider{ namedCollider._collider, 0 };
+                        TargetCollider targetCollider{ namedCollider, 0 };
                         if ( context.tryGetTarget( namedCollider._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
                     }
-                    RigSpringCollider collider = namedCollider._collider;
+                    RigSpringCollider collider = namedCollider;
                     if ( context.findBone( namedCollider._boneName, collider._bone ) == false )
                         return false;
                     _listCollider.push_back( collider );
@@ -194,12 +170,6 @@ namespace sw
 
         private:
             RigSpringChainParams _params{}; ///< 물성 밖의 파일 칸(RigNodeParams.h). 물성은 `_settings`(RigSpringSettings 의 PROPERTY)다
-            struct NamedCollider
-            {
-                RigSpringCollider _collider{};
-                hashed_string     _boneName{};
-                hashed_string     _targetName{};
-            };
             /** @brief 리그 목표에 붙은 충돌체입니다. 점은 목표 공간이다. */
             struct TargetCollider
             {
@@ -208,7 +178,6 @@ namespace sw
             };
 
             vector<uint32>            _listBone{};
-            vector<NamedCollider>     _listNamedCollider{};
             vector<RigSpringCollider> _listCollider{};
             vector<TargetCollider>    _listTargetCollider{}; ///< 리그 목표(다른 유닛의 본)에 붙은 충돌체
             vector<RigSpringCollider> _listScratchCollider{};
@@ -292,53 +261,32 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigPoseDriverNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigPoseDriverParams>(); // 1..180 도는 PROPERTY 가 본다
-                _params                = params;
-                _radius                = _params._radius.radians();
-                const RigXMLList poses = reader.readArray( _params, _params._listPose, Requirement::Required );
-                for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
+                _radius = _params._radius.radians();
+                for ( const RigDriverPoseParams& poseParams : _params._listPose )
                 {
-                    RigXMLReader poseReader( poses.at( index ), reader.getIssues() );
-                    auto [poseParams, bPoseRead] = poseReader.readProperties<RigDriverPoseParams>();
-                    bOk                          = bPoseRead;
-                    DriverPose pose{};
-                    pose._name              = poseParams._name;
-                    pose._rotation          = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
-                    const RigXMLList morphs = poseReader.readArray( poseParams, poseParams._listMorph, Requirement::Optional );
-                    for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
+                    DriverPose& pose = _listPose.emplace_back();
+                    pose._name       = poseParams._name;
+                    pose._rotation   = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
+                    for ( const RigDriverMorphParams& morphParams : poseParams._listMorph )
                     {
-                        RigXMLReader morphReader( morphs.at( morphIndex ), reader.getIssues() );
-                        auto [morphProperties, bMorphRead] = morphReader.readProperties<RigDriverMorphParams>();
-                        bOk                                = morphReader.finish() && bMorphRead;
                         RigNamedWeight morph{};
-                        morph._name   = morphProperties._morph;
-                        morph._weight = morphProperties._weight;
+                        morph._name   = morphParams._morph;
+                        morph._weight = morphParams._weight;
                         pose._listMorph.push_back( morph );
                     }
-                    const RigXMLList bones = poseReader.readArray( poseParams, poseParams._listBone, Requirement::Optional );
-                    for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
+                    for ( const RigCorrectiveBoneParams& boneParams : poseParams._listBone )
                     {
-                        RigXMLReader boneReader( bones.at( boneIndex ), reader.getIssues() );
-                        auto [boneProperties, bBoneRead] = boneReader.readProperties<RigCorrectiveBoneParams>();
-                        bOk                              = boneReader.finish() && bBoneRead;
-                        CorrectiveBone corrective{};
-                        corrective._name        = boneProperties._bone;
-                        corrective._rotation    = quaternion::makeFromYawPitchRoll( boneProperties._rotation.radians() );
-                        corrective._translation = boneProperties._translation;
-                        pose._listBone.push_back( corrective );
+                        CorrectiveBone& corrective = pose._listBone.emplace_back();
+                        corrective._name           = boneParams._bone;
+                        corrective._rotation       = quaternion::makeFromYawPitchRoll( boneParams._rotation.radians() );
+                        corrective._translation    = boneParams._translation;
                     }
-                    bOk = poseReader.finish() && bOk;
-                    _listPose.push_back( pose );
                 }
-                if ( bOk && _listPose.empty() )
-                {
-                    reader.fail( "'poses' must not be empty" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                return true;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -457,8 +405,7 @@ namespace sw
             static constexpr float32 kMaxLegExtension = 0.995f;
 
             /**
-             * @brief 사슬의 관절 제한을 읽습니다. 형식은 `[{ "bone", "type": "Cone"|"Hinge", "swing_degrees", "twist_degrees", "axis", "min_degrees", "max_degrees" }]` 입니다.
-             * @details 본 이름은 바인딩할 때 사슬 인덱스로 바꾼다(여기서는 이름과 값만 읽는다).
+             * @brief 본 이름이 붙은 관절 제한입니다. 이름은 바인딩할 때 사슬 인덱스로 바꾼다.
              */
             struct NamedJointLimit
             {
@@ -466,26 +413,15 @@ namespace sw
                 RigJointLimit _limit{};
             };
 
-            [[nodiscard]] static bool parseLimits( RigXMLReader& reader, const RigChainIKParams& chainParams, vector<NamedJointLimit>& outListNamedLimit )
+            /** @brief 읽은 관절 제한 칸을 실행 값으로 옮깁니다. */
+            [[nodiscard]] static bool parseLimits( const vector<RigJointLimitParams>& listLimit, ValidationContext& issues, vector<NamedJointLimit>& outListNamedLimit )
             {
-                const RigXMLList limits = reader.readArray( chainParams, chainParams._listLimit, Requirement::Optional );
-                if ( reader.isOk() == false )
-                    return false;
-                for ( size_t index = 0; limits.isValid() && index < limits.size(); ++index )
+                for ( const RigJointLimitParams& params : listLimit )
                 {
-                    RigXMLReader limitReader( limits.at( index ), reader.getIssues() );
-                    auto [params, bOk] = limitReader.readProperties<RigJointLimitParams>();
-                    bOk                = limitReader.finish() && bOk;
-                    if ( bOk == false || params._type == RigJointLimitKind::None )
-                    {
-                        reader.fail( "malformed limit (type is Cone or Hinge)" );
-                        return false;
-                    }
+                    if ( params._type == RigJointLimitKind::None )
+                        return RigNode::failParse( issues, "malformed limit (type is Cone or Hinge)" );
                     if ( params._maxAngle < params._minAngle )
-                    {
-                        reader.fail( "limit 'min_degrees' must not be above 'max_degrees'" );
-                        return false;
-                    }
+                        return RigNode::failParse( issues, "limit 'min_degrees' must not be above 'max_degrees'" );
                     NamedJointLimit namedLimit{};
                     namedLimit._bone              = params._bone;
                     namedLimit._limit._type       = params._type;
@@ -531,29 +467,17 @@ namespace sw
                 }
             };
 
-            /** @brief 다리 목록(`feet`)을 읽습니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. 비면 실패입니다. */
-            template <typename TParams, typename TFoot>
-            [[nodiscard]] static bool parseLegs( RigXMLReader& reader, const TParams& params, vector<TFoot>& outListFoot )
+            /** @brief 다리 목록(`feet`)의 본 이름을 옮깁니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. */
+            template <typename TFoot>
+            static void appendLegs( const vector<RigLegParams>& listLeg, vector<TFoot>& outListFoot )
             {
-                const RigXMLList feet = reader.readArray( params, params._listFoot, Requirement::Required );
-                bool             bOk  = reader.isOk();
-                for ( size_t index = 0; bOk && feet.isValid() && index < feet.size(); ++index )
+                for ( const RigLegParams& leg : listLeg )
                 {
-                    RigXMLReader footReader( feet.at( index ), reader.getIssues() );
-                    auto [leg, bLegRead] = footReader.readProperties<RigLegParams>();
-                    bOk                  = footReader.finish() && bLegRead;
-                    TFoot foot{};
+                    TFoot& foot    = outListFoot.emplace_back();
                     foot._rootName = leg._root;
                     foot._midName  = leg._mid;
                     foot._endName  = leg._end;
-                    outListFoot.push_back( foot );
                 }
-                if ( bOk && outListFoot.empty() )
-                {
-                    reader.fail( "'feet' must not be empty" );
-                    return false;
-                }
-                return bOk;
             }
 
             /** @brief 제한 이름을 사슬 인덱스로 옮기고, 레퍼런스 회전과 본 축(본에서 다음 사슬 본으로 가는 방향, 본 자기 공간)을 채웁니다. */
@@ -626,19 +550,12 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
                 // 위치 · 회전 고르기는 변환 복사만 받는다 — 위치 · 회전 제약은 공통 칸만 읽는다(그 키를 적으면 모르는 키다).
                 if ( _mode != Mode::CopyTransform )
-                {
-                    auto [params, bOk]                           = reader.readProperties<RigConstraintParams>();
-                    static_cast<RigConstraintParams&>( _params ) = params;
-                    return bOk;
-                }
-                auto [params, bOk] = reader.readProperties<RigCopyTransformParams>();
-                _params            = params;
-                if ( bOk == false )
+                    return readParams( element, issues, static_cast<RigConstraintParams&>( _params ) );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
                 _bPosition = _params._bPosition ? SW_TRUE : SW_FALSE;
                 _bRotation = _params._bRotation ? SW_TRUE : SW_FALSE;
@@ -696,19 +613,12 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bRead] = reader.readProperties<RigParentSwitchParams>();
-                _params              = params;
-                const bool bOk       = bRead && reader.readNameList( _params, _params._listParent, Requirement::Required );
-                if ( bOk && _params._initial >= _params._listParent.size() )
-                {
-                    reader.fail( "'initial' is out of range of 'parents'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
                 _activeParent = _params._initial;
-                return bOk;
+                return _params._initial < _params._listParent.size() || failParse( issues, "'initial' is out of range of 'parents'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -800,17 +710,11 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigDistanceNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                const auto [params, bOk] = reader.readProperties<RigDistanceParams>(); // 음수 아님은 PROPERTY( Min ) 가 본다
-                _params                  = params;
-                if ( bOk && _params._max < _params._min )
-                {
-                    reader.fail( "'min' must not be above 'max'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk;
+                return _params._min <= _params._max || failParse( issues, "'min' must not be above 'max'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
@@ -845,21 +749,15 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigLimitRotationNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigLimitRotationParams>();
-                _params            = params;
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
                 // 축마다 [min, max] 로 자른다 — 거꾸로 적은 축은 MathUtil::clamp 가 한쪽 끝으로 붙여 본이 그 각에 굳는다.
                 const float3 low            = _params._min.radians();
                 const float3 high           = _params._max.radians();
                 const bool   bInvertedRange = high._x < low._x || high._y < low._y || high._z < low._z;
-                if ( bOk && bInvertedRange )
-                {
-                    reader.fail( "'min_degrees' must not be above 'max_degrees' on any axis" );
-                    return false;
-                }
-                return bOk;
+                return bInvertedRange == false || failParse( issues, "'min_degrees' must not be above 'max_degrees' on any axis" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -901,30 +799,18 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwistDistributionNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigTwistDistributionParams>();
-                _params                = params;
-                _axis                  = _params._axis.normalized();
-                const RigXMLList bones = reader.readArray( _params, _params._listBone, Requirement::Required );
-                for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
-                {
-                    RigXMLReader entryReader( bones.at( index ), reader.getIssues() );
-                    auto [entryParams, bEntryRead] = entryReader.readProperties<RigBoneWeightParams>();
-                    bOk                            = entryReader.finish() && bEntryRead;
-                    TwistBone entry{};
-                    entry._name   = entryParams._bone;
-                    entry._weight = entryParams._weight;
-                    _listTwist.push_back( entry );
-                }
-                const bool bTwistMissing = _listTwist.empty() || _axis.getLengthSquared() < 0.5f;
-                if ( bOk && bTwistMissing )
-                {
-                    reader.fail( "'bones' must not be empty and 'axis' must not be zero" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
+                _axis = _params._axis.normalized();
+                for ( const RigBoneWeightParams& entryParams : _params._listBone )
+                {
+                    TwistBone& entry = _listTwist.emplace_back();
+                    entry._name      = entryParams._bone;
+                    entry._weight    = entryParams._weight;
                 }
-                return bOk && reader.isOk();
+                return _axis.getLengthSquared() >= 0.5f || failParse( issues, "'axis' must not be zero" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -998,18 +884,12 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigScaleBoneNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                const auto [params, bOk]  = reader.readProperties<RigScaleBoneParams>();
-                _params                   = params;
-                const bool bNegativeScale = _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f;
-                if ( bOk && bNegativeScale )
-                {
-                    reader.fail( "'scale' must not be negative" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk;
+                const bool bNegativeScale = _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f;
+                return bNegativeScale == false || failParse( issues, "'scale' must not be negative" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ); }
@@ -1040,15 +920,13 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwoBoneIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigTwoBoneIKParams>();
-                _params            = params;
-                _limb._rootName    = _params._root;
-                _limb._midName     = _params._mid;
-                _limb._endName     = _params._end;
-                return bOk;
+                const bool bRead = readParams( element, issues, _params );
+                _limb._rootName  = _params._root;
+                _limb._midName   = _params._mid;
+                _limb._endName   = _params._end;
+                return bRead;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1135,40 +1013,19 @@ namespace sw
 
             unique_ptr<RigNode> clone() const override { return make_unique<RigChainIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
                 // 한 관절의 회전 상한은 CCD 만 받는다 — FABRIK 은 사슬 공통 칸만 읽는다(그 키를 적으면 모르는 키다).
-                bool bOk = false;
-                if ( _bFABRIK == SW_TRUE )
-                {
-                    auto [params, bRead]                      = reader.readProperties<RigChainIKParams>();
-                    static_cast<RigChainIKParams&>( _params ) = params;
-                    bOk                                       = bRead;
-                }
-                else
-                {
-                    auto [params, bRead] = reader.readProperties<RigCCDChainParams>();
-                    _params              = params;
-                    bOk                  = bRead;
-                }
+                const bool bRead = _bFABRIK == SW_TRUE ? readParams( element, issues, static_cast<RigChainIKParams&>( _params ) ) : readParams( element, issues, _params );
+                if ( bRead == false || RigIKNodesInternal::parseLimits( _params._listLimit, issues, _listNamedLimit ) == false )
+                    return false;
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
                 _settings._maxStepAngle   = _params._maxStep.radians();
-                bOk                       = reader.readNameList( _params, _params._listBone, Requirement::Required ) && bOk;
-                bOk                       = bOk && RigIKNodesInternal::parseLimits( reader, _params, _listNamedLimit );
-                if ( bOk && _params._listBone.size() < 2 )
-                {
-                    reader.fail( "'bones' needs at least two bones" );
-                    return false;
-                }
+                if ( _params._listBone.size() < 2 )
+                    return failParse( issues, "'bones' needs at least two bones" );
                 const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _params._listBone.size() > RigIKSolver::kMaxChainBone;
-                if ( bOk && bFABRIKTooLong )
-                {
-                    reader.fail( "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
-                    return false;
-                }
-                return bOk;
+                return bFABRIKTooLong == false || failParse( issues, "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1214,31 +1071,20 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigAimNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigAimParams>(); // 0..180 도는 PROPERTY 가 본다
-                _params                = params;
-                _maxAngle              = _params._maxAngle.radians();
-                _aimAxis               = _params._aimAxis.normalized();
-                const RigXMLList chain = reader.readArray( _params, _params._listChain, Requirement::Optional );
-                for ( size_t index = 0; bOk && chain.isValid() && index < chain.size(); ++index )
-                {
-                    RigXMLReader entryReader( chain.at( index ), reader.getIssues() );
-                    auto [entryParams, bEntryRead] = entryReader.readProperties<RigAimChainParams>();
-                    bOk                            = entryReader.finish() && bEntryRead;
-                    ChainEntry entry{};
-                    entry._name     = entryParams._bone;
-                    entry._weight   = entryParams._weight;
-                    entry._maxAngle = entryParams._maxAngle.radians();
-                    _listChain.push_back( entry );
-                }
-                if ( bOk && _aimAxis.getLengthSquared() < 0.5f )
-                {
-                    reader.fail( "'aim_axis' must not be zero" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
+                _maxAngle = _params._maxAngle.radians();
+                _aimAxis  = _params._aimAxis.normalized();
+                for ( const RigAimChainParams& entryParams : _params._listChain )
+                {
+                    ChainEntry& entry = _listChain.emplace_back();
+                    entry._name       = entryParams._bone;
+                    entry._weight     = entryParams._weight;
+                    entry._maxAngle   = entryParams._maxAngle.radians();
                 }
-                return bOk && reader.isOk();
+                return _aimAxis.getLengthSquared() >= 0.5f || failParse( issues, "'aim_axis' must not be zero" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1328,14 +1174,12 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigFootPlacementNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigFootPlacementParams>();
-                _params            = params;
-                _maxAlignAngle     = _params._maxAlignAngle.radians();
-                bOk                = RigIKNodesInternal::parseLegs( reader, _params, _listFoot ) && bOk;
-                return bOk && reader.isOk();
+                const bool bRead = readParams( element, issues, _params );
+                _maxAlignAngle   = _params._maxAlignAngle.radians();
+                RigIKNodesInternal::appendLegs( _params._listFoot, _listFoot );
+                return bRead;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1619,19 +1463,13 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigStrideWarpingNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]          = reader.readProperties<RigStrideWarpingParams>(); // 골반 내림 >= 0 은 PROPERTY 가 본다
-                _params                     = params;
-                bOk                         = RigIKNodesInternal::parseLegs( reader, _params, _listFoot ) && bOk;
-                const bool bScaleRangeValid = 0.0f < _params._minScale && _params._minScale <= _params._maxScale;
-                if ( bOk && bScaleRangeValid == false )
-                {
-                    reader.fail( "'min_scale' must be above 0 and not above 'max_scale'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk && reader.isOk();
+                RigIKNodesInternal::appendLegs( _params._listFoot, _listFoot );
+                const bool bScaleRangeValid = 0.0f < _params._minScale && _params._minScale <= _params._maxScale;
+                return bScaleRangeValid || failParse( issues, "'min_scale' must be above 0 and not above 'max_scale'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1751,43 +1589,25 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigFullBodyIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]        = reader.readProperties<RigFullBodyIKParams>(); // 골반 오프셋 >= 0 은 PROPERTY 가 본다
-                _params                   = params;
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
-                const RigXMLList chains   = reader.readArray( _params, _params._listChain, Requirement::Required );
-                for ( size_t index = 0; bOk && chains.isValid() && index < chains.size(); ++index )
+                for ( const RigFullBodyChainParams& chainParams : _params._listChain )
                 {
-                    RigXMLReader chainReader( chains.at( index ), reader.getIssues() );
-                    auto [chainParams, bChainRead] = chainReader.readProperties<RigFullBodyChainParams>();
-                    Chain chain{};
-                    bOk                   = chainReader.readNameList( chainParams, chainParams._listBone, Requirement::Required ) && bChainRead;
-                    bOk                   = chainReader.finish() && bOk;
+                    if ( chainParams._listBone.size() < 2 )
+                        return failParse( issues, "each chain needs at least two 'bones'" );
+                    if ( chainParams._listBone.size() > RigIKSolver::kMaxChainBone )
+                        return failParse( issues, "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
+                    Chain& chain          = _listChain.emplace_back();
                     chain._listBoneName   = chainParams._listBone;
                     chain._targetName     = chainParams._target;
                     chain._pelvisWeight   = chainParams._weight;
                     chain._bMatchRotation = chainParams._bMatchRotation ? SW_TRUE : SW_FALSE;
-                    if ( bOk && chain._listBoneName.size() < 2 )
-                    {
-                        reader.fail( "each chain needs at least two 'bones'" );
-                        return false;
-                    }
-                    if ( bOk && chain._listBoneName.size() > RigIKSolver::kMaxChainBone )
-                    {
-                        reader.fail( "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
-                        return false;
-                    }
-                    _listChain.push_back( std::move( chain ) );
                 }
-                if ( bOk && _listChain.empty() )
-                {
-                    reader.fail( "'chains' must not be empty" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                return true;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override

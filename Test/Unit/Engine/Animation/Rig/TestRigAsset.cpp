@@ -68,10 +68,10 @@ namespace
     }
 } // namespace
 
-/** @brief [RigAssetTest] 모르는 키는 칸 읽기가 아니라 리더의 `finish` 가 한 번 낸다 */
+/** @brief [RigAssetTest] 노드 종류의 구조체에 없는 키는 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsUnknownKey )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip" typo="1" />)" ) );
 }
 
@@ -87,21 +87,22 @@ SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 /** @brief [RigAssetTest] 공통 키의 범위(가중치 0..1)는 PROPERTY 가 본다 */
 SW_TEST_CASE( RigAssetTest, RejectsWeightOutOfRange )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" weight="1.5" root="a" mid="b" end="c" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 필수 칸이 빠지면 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsMissingRequiredField )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 위치 제약은 변환 복사의 `position` 키를 받지 않는다(모드에 없는 키) */
 SW_TEST_CASE( RigAssetTest, RejectsKeyOutsideMode )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="Position" name="Follow" bone="weapon" target="Grip" position="false" />)" ) );
 }
 
@@ -116,7 +117,7 @@ SW_TEST_CASE( RigAssetTest, LimitRotationRejectsInvertedAxis )
 /** @brief [RigAssetTest] 열거 칸은 이름으로 읽는다 — 모르는 이름은 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsUnknownEnumName )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones>
         <colliders><item bone="spine" shape="Box" radius="0.1" /></colliders></item>)" ) );
