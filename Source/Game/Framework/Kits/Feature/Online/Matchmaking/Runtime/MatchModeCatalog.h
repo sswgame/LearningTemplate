@@ -1,7 +1,7 @@
 /**
  * @file MatchModeCatalog.h
- * @brief 매칭 모드 정의 데이터입니다. 서버 조립이 기동 때 읽어 매칭 대기열에 넘깁니다.
- * @details 형식은 다음과 같습니다. 속성을 빼면 `MatchModeDef` 의 기본값입니다. 속성은 `MatchModeDef` 스키마로 읽고 모르는 속성 · 범위 밖 값은 그 모드를 넣지 않는 오류입니다. id 형식은 대기열이 등록할 때 봅니다.
+ * @brief 매칭 모드 정의 데이터입니다. 서버 조립이 기동 때 읽어 매칭 대기열에 넘기고, 에디터의 매칭 규칙 창이 같은 읽기로 고친 글을 검증합니다.
+ * @details 형식은 다음과 같습니다. 속성을 빼면 `MatchModeDef` 의 기본값입니다. 속성은 `MatchModeDef` 스키마로 읽습니다. 모르는 속성, 규칙(`MatchModeDef::describeRuleErrors`)을 어긴 모드, 겹친 id 가 있으면 파일째 받지 않습니다.
  * @code
  *     <MatchModeCatalog>
  *         <Mode id="duo" teamCount="2" teamSize="2" serverKind="game" regionRelax="30000" maxWait="120000" matchTimeLimit="1800000"
@@ -20,6 +20,7 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
 namespace sw
@@ -30,7 +31,7 @@ namespace sw
      * @class MatchModeCatalog
      * @brief 매칭 모드 정의 모음입니다. 읽은 뒤에는 바꾸지 않습니다.
      */
-    class SW_KIT_SERVER_API MatchModeCatalog : public XMLCatalog<MatchModeCatalog>
+    class SW_KIT_API MatchModeCatalog : public XMLCatalog<MatchModeCatalog>
     {
         friend class XMLCatalog<MatchModeCatalog>;
 
@@ -42,7 +43,7 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `MatchModeCatalog.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "MatchModeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        const vector<MatchModeDef>& getModes() const { return _listMode; }
+        const vector<MatchModeDef>& getModes() const { return _modeCatalog.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "MatchModeCatalog";
@@ -51,9 +52,9 @@ namespace sw
         [[nodiscard]] bool loadMode( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<MatchModeDef> _listMode{};
+        GameCatalog<MatchModeDef, GameCatalogNoBase, &MatchModeDef::_modeID> _modeCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MatchModeCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_SERVER_API_EXTERN_TEMPLATE, MatchModeCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, MatchModeCatalog );
 } // namespace sw

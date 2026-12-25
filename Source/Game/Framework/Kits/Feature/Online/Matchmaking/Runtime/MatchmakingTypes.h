@@ -69,7 +69,7 @@ namespace sw
     };
 
     /**
-     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 `Matchmaker::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
+     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 데이터 읽기와 `Matchmaker::initialize` 가 오류로 거절합니다(`describeRuleErrors`).
      * @details 예전에는 팀 수와 팀 인원을 조용히 1 ~ 16 으로 맞췄다(폴백 금지 원칙). `Max` 는 `MatchmakingLimit` 상수 이름이라 상한과 어긋나지 않는다.
      */
     REFLECT()
@@ -110,6 +110,16 @@ namespace sw
         PROPERTY()
         AssetRef<ContentRuleCatalog> _roomRules;      ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
         vector<ContentRuleDef>       _listRoomRule{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
+
+        /**
+         * @brief 모드가 어긴 규칙(id 형식, 선언된 범위, 정원을 넘는 시작 인원)을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.
+         * @details 데이터 읽기(`MatchModeCatalog`)와 대기열(`Matchmaker::initialize`)이 함께 부른다. 에디터 창은 데이터 읽기를 거쳐 같은 까닭을 보인다.
+         */
+        [[nodiscard]] string describeRuleErrors() const;
+        /** @brief 경기 하나의 정원(팀 수 × 팀 인원)입니다. */
+        int32 computeMatchCapacity() const { return _teamCount * _teamSize; }
+        /** @brief @p waited 만큼 기다린 티켓의 실력 허용 범위입니다. 온전한 초마다 넓어지고 `_maxRatingWindow` 에서 멈춥니다. */
+        int32 computeRatingWindow( Duration waited ) const;
     };
 
     /** @brief 티켓에 포함된 한 사람입니다. */

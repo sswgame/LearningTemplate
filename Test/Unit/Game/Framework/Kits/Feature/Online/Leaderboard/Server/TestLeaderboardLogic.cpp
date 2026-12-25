@@ -334,6 +334,8 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
 /** @brief [LeaderboardLogicTest] 규칙에 맞지 않는 보드 · 업적은 등록하지 않는다 — 통계에 연결된 Sum 보드는 누적값을 또 더하므로 거절한다 */
 SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
 {
+    SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
+    SW_EXPECT_LOG( "LeaderboardLogic.AchievementRefused" );
     LeaderboardWorld  world;
     LeaderboardLogic& service = world._rig._service;
 
@@ -1012,6 +1014,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SettlementJobIDRejectsDottedBoardID )
     SW_EXPECT_FALSE( ServiceKeySegment::tryMake( "a/b" ).has_value() );
     SW_EXPECT_FALSE( ServiceKeySegment::tryMake( "" ).has_value() );
     SW_EXPECT_TRUE( ServiceKeySegment::tryMake( "a_b" ).has_value() );
+    SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
     LeaderboardLogic logic;
     LeaderboardDef   dotted;
     dotted._boardID = "a.b";
@@ -1294,7 +1297,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
     board._bClientSubmit = true;
     board._listSeason.push_back( season );
     {
-        SW_EXPECT_LOG( "LeaderboardLogic.ClientSubmitBoardHasReward" );
+        SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
         SW_EXPECT_FALSE( rig._service.registerBoard( board ) );
     }
 
