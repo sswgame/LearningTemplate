@@ -119,35 +119,33 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] bindless 번호 칸 매크로의 값(셰이더 필드 이름)마다 바인더의 대조(tryParseBindlessIndexField)가 그 매크로를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
- * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 매크로로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 매크로 값의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
+ * @brief [ShaderEngineDefinesTest] bindless 번호 칸의 셰이더 필드 이름마다 바인더의 대조(tryParseBindlessIndexField)가 그 필드를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
+ * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 표로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 필드 이름의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
 {
     using Source = shaderslot::BindlessIndexField::Source;
     vector<ShaderMacroDefine> listDefine;
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
-    const auto expectDeclared = [&listDefine]( string_view macroName, Source source, uint32 ordinal )
+    const auto expectDeclared = []( string_view fieldName, Source source, uint32 ordinal )
     {
-        string fieldName;
-        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, string( macroName ).c_str(), fieldName ) );
         shaderslot::BindlessIndexField field{};
-        SW_REQUIRE_TRUE( shaderslot::tryParseBindlessIndexField( string_view( fieldName ), field ) );
+        SW_REQUIRE_TRUE( shaderslot::tryParseBindlessIndexField( fieldName, field ) );
         SW_EXPECT_TRUE( field._source == source );
         SW_EXPECT_EQUAL( ordinal, field._ordinal );
     };
-    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-    {
-        StringBuilder<constant::buffer::kMax64> macroName;
-        macroName.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, static_cast<uint32>( role ) );
-        expectDeclared( macroName.view(), Source::EngineTexture, static_cast<uint32>( role ) );
-    }
+    // binding.hlsli 가 역할 목록으로 펴는 필드 이름 그대로다(`g_<역할>Index`)
+#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEX0 );
+    SW_ENGINE_TEXTURE_ROLES( SW_TEST_ENGINE_TEXTURE_FIELD )
+#undef SW_TEST_ENGINE_TEXTURE_FIELD
     for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
     {
         StringBuilder<constant::buffer::kMax64> macroName;
         macroName.append( shaderslot::kBufferIndexMacroPrefix );
         macroName.append( shaderslot::kEngineStructuredBufferNames[buffer] );
-        expectDeclared( macroName.view(), Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) );
+        string fieldName;
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, string( macroName.view() ).c_str(), fieldName ) );
+        expectDeclared( fieldName, Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) );
     }
     // binding.hlsli 가 적는 철자다 — 매크로 이름은 선언 이름을 다듬지 않고 붙인다(앞말을 떼어 지으면 셰이더의 `#error` 가 뜬다).
     string instancesField;

@@ -18,6 +18,7 @@
 #define SW_ENGINE_COMMON_HLSLI
 
 #include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
 // 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CAT( t, slot ) ) 에 리터럴만 넘길 수
@@ -219,18 +220,18 @@ void storageBarrierWithGroupSync()
         SamplerState samplerName : register( SW_CAT( s, slot ) )
 #endif
 
-// 엔진 텍스처 칸 ordinal(리터럴 0..SW_ENGINE_TEXTURE_COUNT-1)의 이름 · 샘플러 · 선언(에뮬 — binding.hlsli 11-2). HLSL 레지스터는 SW_SLOT_ENGINE_TEX<n>(DX11),
-// GL 텍스처 유닛은 레지스터 번호 그대로다(binding_slots.hlsli 2). DX11 은 짝 샘플러 없이 정적 세트의 엔진 텍스처 샘플러로 읽는다.
-#define SW_ENGINE_TEXTURE( ordinal ) SW_CAT( g_SwEngineTex, ordinal )
+// 엔진 텍스처 역할의 이름 · 샘플러 · 선언(에뮬 — binding_texture.hlsli 11-2). SW_DECLARE_ENGINE_TEXTURE 는 목록 SW_ENGINE_TEXTURE_ROLES 에 넘기는 꼴이라 세미콜론까지 낸다.
+// slot 은 목록의 숫자 그대로 HLSL 레지스터이자 GL 텍스처 유닛이다. DX11 · WebGPU 는 짝 샘플러 없이 정적 세트의 엔진 텍스처 샘플러로 읽는다.
+#define SW_ENGINE_TEXTURE( role ) g_SwEngineTex##role
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
-    #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( SW_ENGINE_TEXTURE( ordinal ), Sampler )
-    #define SW_DECLARE_ENGINE_TEXTURE( ordinal )                                                                                                                                                             \
-        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] Texture2D    SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) ); \
-        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] SamplerState SW_ENGINE_SAMPLER( ordinal ) : register( SW_CAT( s, ordinal ) )
+    #define SW_ENGINE_SAMPLER( role ) g_SwEngineTex##role##Sampler
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot )                                                                           \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    SW_ENGINE_TEXTURE( role ) : register( t##slot ); \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState SW_ENGINE_SAMPLER( role ) : register( s##slot );
 #else
-    #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
-    #define SW_DECLARE_ENGINE_TEXTURE( ordinal ) \
-        Texture2D SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) )
+    #define SW_ENGINE_SAMPLER( role ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot ) \
+        Texture2D SW_ENGINE_TEXTURE( role ) : register( t##slot );
 #endif
 
 // ------------------------------------------------------------------------------

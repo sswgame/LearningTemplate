@@ -17,7 +17,7 @@
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
  *   t0 space1 / u0 space1 bindless 텍스처 배열(DX12), Vulkan 은 set 1 binding 0..3 — 5 절
  *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10) · 볼륨 안개(11) · 패스별 입력 행 · 식 상수(12).
- *   에뮬 슬롯(엔진 텍스처 t32..t63 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
+ *   에뮬 슬롯(엔진 텍스처 t32.. · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
  *
  * 모델 (언리얼 GPUScene 식): 셰이더 선언은 네 백엔드에서 **같다** — register(b#/t#/u#) 하나로 쓰고, 백엔드는
  * 그 번호를 각자의 방식으로 건다. 드로우마다 바뀌는 데이터는 바인딩을 갈아 끼우지 않고 **큰 버퍼에서 인덱스로 읽는다**
@@ -31,7 +31,7 @@
  *   │ PassCB / 컴퓨트 CB │ b0           │ 루트 CBV            │ UBO  binding 0      │ UBO 0            │
  *   │ MaterialCB (픽스처)│ b1           │ 루트 CBV            │ UBO  binding 1      │ UBO 1            │
  *   │ ViewCB · FrameCB   │ b3 · b4      │ 루트 CBV            │ UBO  binding 3 · 4  │ UBO 3 · 4        │
- *   │ 엔진 텍스처 칸     │ t32..t63(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..63│
+ *   │ 엔진 텍스처 칸     │ t32..(에뮬)  │ (없음)              │ (없음)              │ 텍스처 유닛 32.. │
  *   │ 인스턴스 구조버퍼  │ t4           │ t 테이블            │ SSBO binding 16+4   │ SSBO 4           │
  *   │ 머티리얼 데이터    │ t5           │ t 테이블            │ SSBO binding 16+5   │ SSBO 5           │
  *   │ 머티리얼 텍스처    │ t16..t31(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 16..31│
@@ -85,45 +85,11 @@
 //    띠는 Vulkan t 밴드(t0..t15)까지 자랄 수 있다. t16..t31 — 머티리얼 텍스처(에뮬, DX11 · GL 만). 밴드 뒤라 DX12 테이블 · Vulkan t 밴드에 들지 않는다.
 // ------------------------------------------------------------------------------
 
-// 엔진 텍스처 칸(에뮬 — DX11 · GL 만). 패스가 이름으로 거는 엔진 텍스처(PassCB g_<이름>Index — 풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 사본 · 쿠키 · 노출)는
-// **역할 하나가 칸 하나**다 — 칸을 나눠 쓰면 한 패스가 같은 칸의 두 역할을 함께 읽을 때 하나가 빠지고, 선언 밖에서 거는 텍스처(쿠키 · 노출)는
-// 로드 검증으로도 막을 수 없었다. 칸 순서는 C++ 열거 EngineTextureRole 하나가 정한다(컴파일러가 SW_EMU_SLOT_<이름> 으로 넣는다).
+// 엔진 텍스처 역할의 첫 칸(에뮬 — DX11 · GL · WebGPU). 역할마다의 칸은 목록 engine_texture_roles.hlsli 하나가 정한다(이 파일은 함수형 매크로를 두지 않아 목록이 따로 있다).
 // HLSL 레지스터는 DX11 t32..(SRV 128 칸 — t 띠 · 머티리얼 칸 위), GL 텍스처 유닛은 레지스터 번호 그대로 32..(머티리얼 16..31 과 같은 규칙 —
-// 유닛 번호는 결합 유닛 수 안이면 되고 프래그먼트 한도 32 는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다). 레지스터는 리터럴이라 칸마다 적는다.
-// DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 텍스처 유닛은 레지스터 번호 그대로이고 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
-#define SW_SLOT_ENGINE_TEX0     32
-#define SW_SLOT_ENGINE_TEX1     33
-#define SW_SLOT_ENGINE_TEX2     34
-#define SW_SLOT_ENGINE_TEX3     35
-#define SW_SLOT_ENGINE_TEX4     36
-#define SW_SLOT_ENGINE_TEX5     37
-#define SW_SLOT_ENGINE_TEX6     38
-#define SW_SLOT_ENGINE_TEX7     39
-#define SW_SLOT_ENGINE_TEX8     40
-#define SW_SLOT_ENGINE_TEX9     41
-#define SW_SLOT_ENGINE_TEX10    42
-#define SW_SLOT_ENGINE_TEX11    43
-#define SW_SLOT_ENGINE_TEX12    44
-#define SW_SLOT_ENGINE_TEX13    45
-#define SW_SLOT_ENGINE_TEX14    46
-#define SW_SLOT_ENGINE_TEX15    47
-#define SW_SLOT_ENGINE_TEX16    48
-#define SW_SLOT_ENGINE_TEX17    49
-#define SW_SLOT_ENGINE_TEX18    50
-#define SW_SLOT_ENGINE_TEX19    51
-#define SW_SLOT_ENGINE_TEX20    52
-#define SW_SLOT_ENGINE_TEX21    53
-#define SW_SLOT_ENGINE_TEX22    54
-#define SW_SLOT_ENGINE_TEX23    55
-#define SW_SLOT_ENGINE_TEX24    56
-#define SW_SLOT_ENGINE_TEX25    57
-#define SW_SLOT_ENGINE_TEX26    58
-#define SW_SLOT_ENGINE_TEX27    59
-#define SW_SLOT_ENGINE_TEX28    60
-#define SW_SLOT_ENGINE_TEX29    61
-#define SW_SLOT_ENGINE_TEX30    62
-#define SW_SLOT_ENGINE_TEX31    63
-#define SW_ENGINE_TEXTURE_COUNT 32
+// 유닛 번호는 결합 유닛 수 안이면 되고 프래그먼트 한도 32 는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다).
+// DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 은 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
+#define SW_SLOT_ENGINE_TEX0 32
 
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
 #define SW_SLOT_INSTANCE_SRV 4

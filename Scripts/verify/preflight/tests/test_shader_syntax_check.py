@@ -30,7 +30,7 @@ DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
     ShaderPlanKey.includeRoots: ["engine/shaders"],
-    ShaderPlanKey.engineDefines: ["SW_EMU_SLOT_ShadowMap=0"],
+    ShaderPlanKey.engineDefines: ["SW_MATERIAL_PADDING_FIELD=_swPad"],
     ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}, "cs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_COMPUTE", ShaderPlanKey.entry: "CSMain"}},
     ShaderPlanKey.formats: {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
                 "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]},
@@ -114,7 +114,7 @@ class MakeCompileCommandTest(unittest.TestCase):
         self.assertIn("/E", fxc)
         self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(project / make_source_disk_path(variant.source))])
         dxc = make_compile_command(PLAN, "vk", variant, project, [root], Path("dxc.exe"), Path("out.bin"))
-        for define in ("A=1", "SW_EMU_SLOT_ShadowMap=0", "SW_SHADER_STAGE_VERTEX=1"):
+        for define in ("A=1", "SW_MATERIAL_PADDING_FIELD=_swPad", "SW_SHADER_STAGE_VERTEX=1"):
             self.assertEqual(dxc[dxc.index(define) - 1], "-D")
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
         self.assertNotIn("/nologo", dxc)
