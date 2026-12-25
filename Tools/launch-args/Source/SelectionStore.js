@@ -2,8 +2,8 @@
 
 /**
  * @file SelectionStore.js
- * @brief 꺼 둔 항목의 값 · 사용자 인자 순서 · 프리셋을 `.vscode/launchArgs.json` 에 둡니다.
- * @details CMake Tools 설정(`cmake.debugConfig.args`)에는 **켜진 것만** 들어가므로, 껐다 켤 때 복원할 값과 프리셋은 여기 둡니다.
+ * @brief 꺼 둔 항목의 값 · 사용자 인자 순서 · 프리셋 · 최근 값을 `.vscode/launchArgs.json` 에 둡니다.
+ * @details CMake Tools 설정(`cmake.debugConfig.args`)에는 **켜진 것만** 들어가므로, 껐다 켤 때 복원할 값과 프리셋 · 최근 값은 여기 둡니다.
  *          `.vscode/*` 는 `.gitignore` 로 빠져 있어 PC 마다 따로입니다. JSON 키는 저장소 규칙대로 snake_case 입니다.
  *          읽지 못한 파일은 덮어쓰지 않고 `.bad-<시각>.json` 으로 옮겨 두고 알립니다(프리셋을 조용히 잃지 않게).
  *          vscode 를 모르는 순수 모듈입니다.
@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const LaunchArgumentUtil = require('./LaunchArgumentUtil');
+const RecentValue = require('./RecentValue');
 
 /** @brief 저장소 루트 기준 상태 파일 경로입니다. */
 const kStateRelativePath = '.vscode/launchArgs.json';
@@ -93,6 +94,8 @@ class SelectionStore {
         this._selection = LaunchArgumentUtil.makeEmptySelection();
         /** @brief 프리셋 목록입니다: `[{ name, createdAt, selection }]`(만든 순서). */
         this._listPreset = [];
+        /** @brief 항목마다 최근에 넘긴 값입니다(`RecentValue` 의 표). */
+        this._mapRecentValue = new Map();
     }
 
     /**
@@ -132,6 +135,13 @@ class SelectionStore {
                     this._listPreset.push({ name: item.name, createdAt: String(item.created_at === undefined ? '' : item.created_at), selection: readSelectionJsonInternal(item.selection) });
             }
         }
+        this._mapRecentValue = new Map();
+        if (isPlainObjectInternal(json.recent_value)) {
+            for (const [key, listValue] of Object.entries(json.recent_value)) {
+                if (Array.isArray(listValue))
+                    this._mapRecentValue.set(key, listValue.filter((value) => typeof value === 'string').slice(0, RecentValue.kMaxRecentValueCount));
+            }
+        }
         return '';
     }
 
@@ -142,6 +152,7 @@ class SelectionStore {
             format_version: kFormatVersion,
             selection: makeSelectionJsonInternal(this._selection),
             preset: this._listPreset.map((preset) => ({ name: preset.name, created_at: preset.createdAt, selection: makeSelectionJsonInternal(preset.selection) })),
+            recent_value: Object.fromEntries(this._mapRecentValue),
         };
         await fs.promises.mkdir(path.dirname(this._filePath), { recursive: true });
         const temporaryPath = `${this._filePath}.tmp`;
@@ -154,6 +165,20 @@ class SelectionStore {
         await fs.promises.rm(this._filePath, { force: true });
         this._selection = LaunchArgumentUtil.makeEmptySelection();
         this._listPreset = [];
+        this._mapRecentValue = new Map();
+    }
+
+    /**
+     * @brief 지금 넘어가는 값을 최근 값으로 적습니다(실행 · 디버그를 시작할 때). 파일에는 다음 `save` 가 씁니다.
+     * @return 표가 바뀌었으면 true 입니다.
+     */
+    recordRecentValues(catalog, selection, options) {
+        return RecentValue.recordRecentValues(this._mapRecentValue, catalog, selection, options);
+    }
+
+    /** @brief 최근 값 표의 사본입니다(키 → 값 글 배열, 앞이 최근). */
+    getRecentValueMap() {
+        return new Map(Array.from(this._mapRecentValue, ([key, listValue]) => [key, listValue.slice()]));
     }
 
     /** @brief 마지막으로 읽거나 쓴 선택의 사본입니다. */

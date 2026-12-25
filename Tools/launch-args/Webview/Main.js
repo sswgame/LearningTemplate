@@ -21,6 +21,11 @@
         return document.getElementById(id);
     }
 
+    /** @brief 사용자가 지금 이 칸에 치고 있는지 묻습니다. 포커스가 웹뷰 밖(명령 팔레트)에 있으면 `activeElement` 로 남아 있어도 치는 중이 아닙니다. */
+    function isEditing(input) {
+        return document.hasFocus() && document.activeElement === input;
+    }
+
     /** @brief 요소를 만들고 클래스 · 글을 붙입니다. */
     function createElement(tagName, className, text) {
         const element = document.createElement(tagName);
@@ -34,6 +39,11 @@
     /** @brief 확장으로 의도 하나를 보냅니다. */
     function postIntent(type, payload) {
         vscodeApi.postMessage({ type, ...payload });
+    }
+
+    /** @brief 확장의 명령(package.json `contributes.commands`)을 부릅니다. */
+    function postCommand(commandId, listArgument) {
+        vscodeApi.postMessage({ type: 'command', id: commandId, listArgument });
     }
 
     /**
@@ -77,10 +87,9 @@
                 }
             });
 
-            findElement('copyButton').addEventListener('click', () => postIntent('copyCommandLine', {}));
-            findElement('debugButton').addEventListener('click', () => postIntent('debug', {}));
-            findElement('runButton').addEventListener('click', () => postIntent('run', {}));
-            findElement('disableAllButton').addEventListener('click', () => postIntent('disableAll', {}));
+            // 단추는 확장의 명령을 부른다 — `data-command` 에 명령 id 를 적으면 걸린다(명령 팔레트와 같은 명령).
+            for (const button of document.querySelectorAll('[data-command]'))
+                button.addEventListener('click', () => postCommand(button.dataset.command, []));
 
             const addCustom = () => {
                 const input = findElement('customInput');
@@ -115,7 +124,7 @@
                 const input = findElement('presetNameInput');
                 if (input.value.trim() === '')
                     return;
-                postIntent('savePreset', { name: input.value });
+                postCommand('launchArgs.savePreset', [input.value]);
                 input.value = '';
             };
             findElement('presetSaveButton').addEventListener('click', savePreset);
@@ -310,6 +319,14 @@
             return listPart.length > 1 ? `${moduleLabel} · ${listPart[1]}` : moduleLabel;
         }
 
+        /** @brief 그 항목의 값을 파일에서 고를 수 있는지(프로필 `value_sources`) 묻습니다. */
+        _hasValueSource(kind, name) {
+            if (this._state === null || this._state.profile === undefined)
+                return false;
+            const listName = kind === 'globalVariable' ? this._state.profile.listValueSourceGlobalVariable : this._state.profile.listValueSourceArgument;
+            return listName.includes(name);
+        }
+
         /** @brief 프로필 명령줄 모양의 플래그 글입니다. */
         _makeFlagText(key) {
             const commandLine = this._state !== null && this._state.profile !== undefined ? this._state.profile.commandLine : { prefix: '-', separator: '=' };
@@ -346,7 +363,7 @@
             }
             row.appendChild(head);
 
-            const record = { kind, element: row, checkbox, entry, editor: null, resetButton: null, noteElement: null, bUnknown };
+            const record = { kind, element: row, checkbox, entry, editor: null, recentList: null, resetButton: null, noteElement: null, bUnknown };
             const intentType = kind === 'globalVariable' ? 'setGlobalVariable' : 'setArgument';
             checkbox.addEventListener('change', () => postIntent(intentType, { name: entry.name, bEnabled: checkbox.checked }));
             if (bUnknown === false)
@@ -366,6 +383,19 @@
                 });
                 record.editor.addEventListener('change', sendValue);
                 editorRow.appendChild(record.editor);
+                if (record.editor.tagName === 'INPUT') {
+                    // 최근에 넘긴 값을 글 칸의 제안 목록으로 보인다(확장이 실행 · 디버그 때 적는다).
+                    record.recentList = createElement('datalist');
+                    record.recentList.id = `recent:${rowKey}`;
+                    record.editor.setAttribute('list', record.recentList.id);
+                    editorRow.appendChild(record.recentList);
+                }
+                if (bUnknown === false && this._hasValueSource(kind, entry.name)) {
+                    const pickButton = createElement('button', 'icon-button', '고르기…');
+                    pickButton.title = '값을 작업 폴더의 파일에서 고릅니다(프로필 value_sources)';
+                    pickButton.addEventListener('click', () => postCommand('launchArgs.pickValue', [kind, entry.name]));
+                    editorRow.appendChild(pickButton);
+                }
                 if (bUnknown === false) {
                     record.resetButton = createElement('button', 'icon-button', '↺');
                     record.resetButton.title = '기본값으로';
@@ -453,10 +483,18 @@
                 record.checkbox.checked = bEnabled;
                 record.element.classList.toggle('enabled', bEnabled);
                 const value = selected !== undefined ? selected.value : this._makeInitialValue(record);
-                if (record.editor !== null && document.activeElement !== record.editor && this._mapInputTimer.has(rowKey) === false) {
+                if (record.editor !== null && isEditing(record.editor) === false && this._mapInputTimer.has(rowKey) === false) {
                     if (record.editor.tagName === 'SELECT' && Array.from(record.editor.options).some((option) => option.value === value) === false)
                         record.editor.appendChild(new Option(value, value));
                     record.editor.value = value;
+                }
+                if (record.recentList !== null) {
+                    const listRecent = state.mapRecentValue[`${record.kind}:${record.entry.name}`] || [];
+                    const recentSignature = listRecent.join('\n');
+                    if (record.recentList.dataset.signature !== recentSignature) {
+                        record.recentList.replaceChildren(...listRecent.map((recentValue) => new Option(recentValue, recentValue)));
+                        record.recentList.dataset.signature = recentSignature;
+                    }
                 }
                 const issueKey = record.kind === 'globalVariable' ? `gv:${record.entry.name}` : `arg:${record.entry.name}`;
                 const issueText = bEnabled ? mapIssue.get(issueKey) : undefined;
@@ -630,8 +668,8 @@
                 issueList.appendChild(createElement('div', 'note error', `${issue.message} — 넣지 않음`));
             findElement('powerShellNote').hidden = state.bPowerShellSplit === false;
 
-            for (const id of ['debugButton', 'runButton', 'disableAllButton', 'copyButton'])
-                findElement(id).disabled = state.bInitialized === false;
+            for (const button of document.querySelectorAll('[data-command]'))
+                button.disabled = state.bInitialized === false;
         }
 
         /** @brief 카탈로그가 비었을 때 왜 비었는지 보입니다. */
@@ -724,7 +762,7 @@
                 const item = listItem[index];
                 record.checkbox.checked = item.bEnabled;
                 for (const binding of record.listInput) {
-                    if (document.activeElement !== binding.input)
+                    if (isEditing(binding.input) === false)
                         binding.input.value = item[binding.field];
                 }
             }
@@ -788,16 +826,26 @@
                 const row = createElement('div', 'preset-row');
                 const head = createElement('div', 'preset-head');
                 const name = createElement('span', 'preset-name', preset.name);
-                name.title = preset.createdAt;
+                name.title = preset.bShared ? preset.description : preset.createdAt;
                 const loadButton = createElement('button', 'icon-button', '불러오기');
-                const overwriteButton = createElement('button', 'icon-button', '덮어쓰기');
-                overwriteButton.title = '지금 선택으로 덮어씁니다';
-                const deleteButton = createElement('button', 'icon-button', '지우기');
-                loadButton.addEventListener('click', () => postIntent('loadPreset', { name: preset.name }));
-                overwriteButton.addEventListener('click', () => postIntent('savePreset', { name: preset.name }));
-                deleteButton.addEventListener('click', () => postIntent('deletePreset', { name: preset.name }));
-                head.append(name, createElement('span', 'badge', `${preset.argumentCount}`), createElement('span', 'spacer'), loadButton, overwriteButton, deleteButton);
+                loadButton.addEventListener('click', () => postCommand('launchArgs.loadPreset', [preset.name, preset.bShared]));
+                head.append(name, createElement('span', 'badge', `${preset.argumentCount}`));
+                if (preset.bShared) {
+                    // 공유 프리셋은 프로필 파일(저장소)에 있다 — 여기서는 불러오기만 한다.
+                    const sharedBadge = createElement('span', 'badge tag', '공유');
+                    sharedBadge.title = '프로필(launchArgs.catalog)의 presets — 저장소와 함께 갑니다';
+                    head.append(sharedBadge, createElement('span', 'spacer'), loadButton);
+                } else {
+                    const overwriteButton = createElement('button', 'icon-button', '덮어쓰기');
+                    overwriteButton.title = '지금 선택으로 덮어씁니다';
+                    const deleteButton = createElement('button', 'icon-button', '지우기');
+                    overwriteButton.addEventListener('click', () => postCommand('launchArgs.savePreset', [preset.name]));
+                    deleteButton.addEventListener('click', () => postCommand('launchArgs.deletePreset', [preset.name]));
+                    head.append(createElement('span', 'spacer'), loadButton, overwriteButton, deleteButton);
+                }
                 row.append(head, createElement('div', 'preset-text', preset.shellText === '' ? '(인자 없음)' : preset.shellText));
+                if (preset.bShared && preset.description !== '')
+                    row.appendChild(createElement('div', 'hint', preset.description));
                 container.appendChild(row);
             }
         }
