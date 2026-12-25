@@ -55,6 +55,10 @@ option(SW_ENABLE_XTEST "리눅스 클라이언트에 XTest 입력 주입기를 �
 option(SW_BUILD_UNUSED_KITS "활성 게임이 쓰지 않는 장르 키트도 빌드(끄면 게임 의존으로 닿는 키트만)" OFF)
 option(SW_ENABLE_PCH "빌드 속도 단축을 위한 프리컴파일드 헤더(PCH) 사용" ON)
 
+# 배포 빌드가 팩을 굽는가. 끄면 호스트 개발 빌드(SW_HOST_BUILD_DIR)를 요구하지 않고 CookAssets 를 만들지 않는다 — 다른 기계에서 구운 팩을 받는
+# `build-package --packs` 가 끈다(ARM64 서버 장비, docs/agents/Platform.md). 교차 빌드는 호스트의 ReflectionParser 가 들어 끌 수 없다. 개발 구성은 이 값을 보지 않는다.
+option(SW_COOK_PACKS "배포 빌드가 호스트 개발 빌드로 팩을 굽는다 — 끄면 build-package --packs 로 받은 팩만 담는다" ON)
+
 option(SW_ENABLE_SANITIZER "Address/UB Sanitizer 컴파일러 플래그 모듈 활성화" OFF)
 
 # 어떤 새니타이저인가. address(ASan+UBSan, 기본) 와 thread(TSan)는 함께 켤 수 없다 — 런타임이 서로 다른 섀도 메모리를 쓴다.

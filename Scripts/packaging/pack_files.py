@@ -27,6 +27,8 @@ LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = _LAYOUT.reference_domains
 #: 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 팩 쿠킹이 늘 팩 폴더에 쓴다(빌드 번호가 없으면 패치를 받지 않는 기록).
 #: 패키지에서 빠지면 나중에 얹는 패치가 설치된 빌드를 몰라 기동이 멈춘다(`PackManager::mountPatchChain`).
 BUILD_RECORD_FILE_NAME = "base.packbuild"
+#: 서버 패키지의 팩을 구운 커밋과 플랫폼을 적은 한 줄(`<커밋> <플랫폼>`). 다른 기계가 그 팩을 받을 때(`build-package --packs`) 제 체크아웃과 견준다. 런타임은 읽지 않는다.
+COOK_RECORD_FILE_NAME = "cook.record"
 
 
 #: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.

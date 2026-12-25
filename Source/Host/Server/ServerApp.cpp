@@ -738,16 +738,19 @@ namespace sw
         ServerApp  server{};
         const bool bStarted   = server.initialize( argc, pArgv );
         const bool bCheckOnly = server._configMode == WriteMode::CheckOnly;
+        // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
+        const ProcessExitCode startFailure = bCheckOnly ? ProcessExitCode::LoadError : ProcessExitCode::InitializationFailed;
+        ProcessExitCode       exitCode     = bStarted ? ProcessExitCode::Passed : startFailure;
         if ( bStarted && bCheckOnly == false )
         {
             // 헤드리스 작업(쿠킹)은 설정 없이 끝나 루프를 돌지 않는다. 선 서버가 아니라서 RUNNING 을 알리지 않는다.
             if ( pfnOnReady != nullptr && server._bReady == SW_TRUE )
                 pfnOnReady( static_cast<uint32>( server._pServerConfig->getStopTimeout().toMilliseconds() ) );
             server.run();
+            // 엔진 · 게임이 건 종료 요청의 코드(리플레이가 갈라짐 10 · 못 읽음 11)를 App 과 같이 내기 전에 읽는다. 요청이 없었으면 0 이다.
+            exitCode = server._launch.getEngine().getExitCode();
         }
         server.shutdown();
-        if ( bCheckOnly ) // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
-            return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::LoadError );
-        return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::InitializationFailed );
+        return static_cast<int32>( exitCode );
     }
 } // namespace sw

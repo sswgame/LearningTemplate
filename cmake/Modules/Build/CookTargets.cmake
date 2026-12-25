@@ -64,7 +64,9 @@ function(sw_cook_command_prefix_internal COOKER_DIR OUT_VAR)
 		-- PARENT_SCOPE)
 endfunction()
 
-if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
+if(SW_SHIPPING_BUILD AND NOT SW_COOK_PACKS)
+	sw_log(Cook STATUS "Packs are not cooked by this build (SW_COOK_PACKS=OFF) - build-package --packs brings them")
+elseif(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	# 교차 빌드(Android · 웹)의 App 은 이 기계에서 돌지 않고 배포 구성에는 쿠커가 없다 — 호스트 개발 빌드의 App(서버 타깃은 Server)이 굽는다(cmake/Modules/Build/HostTools.cmake).
 	# 팩 내용은 다른 배포 대상과 같다. 대상마다 다른 것은 셋뿐이다:
 	#   - 셰이더 바이너리: 이 빌드의 배포 백엔드(SW_SHIPPING_RHI_BACKEND — Android Vulkan, 웹 WebGPU)를 명령줄 이름(CookContract.json command_line_name)으로 넘긴다.
@@ -123,7 +125,9 @@ endif()
 unset(cook_host_name)
 unset(format_release_check)
 unset(cook_prefix)
-set_target_properties(CookAssets PROPERTIES FOLDER "Engine/Scripts")
+if(TARGET CookAssets)
+	set_target_properties(CookAssets PROPERTIES FOLDER "Engine/Scripts")
+endif()
 
 # 서드파티 고지 — 배포물(Bin · Shipping 패키지)에 함께 놓는다. vcpkg 설치 트리의 `share/<포트>/copyright` 를 이 매니페스트가
 # 끌어오는 포트만 모아 쓴다(소스 트리 밖 설치 트리를 읽기 전용으로 빌려 쓸 수 있어 트리 전체가 아니다 — VcpkgInstallPolicy.cmake). 포트가 바뀌면 status 가 바뀌어 다시 만든다.

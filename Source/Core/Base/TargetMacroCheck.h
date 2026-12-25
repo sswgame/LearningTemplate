@@ -65,6 +65,11 @@
     #error "SW_ARM64 is defined but the compiler does not target AArch64 (_M_ARM64 / __aarch64__)."
 #endif
 
+// `char`(utf8)는 모든 대상에서 부호가 있다. AArch64 Linux · Android 의 기본은 부호 없음이라 컴파일 옵션으로 맞춘다. 갈리면 0x80 이상 바이트의 비교 · 넓히기가 대상마다 달라진다.
+#if defined( __CHAR_UNSIGNED__ )
+    #error "char must be signed on every target (-fsigned-char, cmake/Toolchain/Architecture.cmake via sw_global_options)."
+#endif
+
 // ------------------------------------------------------------------------------
 // 3) 컴파일러 — Clang(clang-cl 포함) / MSVC(cl.exe) / GCC 중 정확히 하나
 // ------------------------------------------------------------------------------

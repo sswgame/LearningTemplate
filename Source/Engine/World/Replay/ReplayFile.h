@@ -87,7 +87,8 @@ namespace sw
         /**
          * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. @p expectedBuildID 가 있으면 빌드 id 가 그 값과 같아야 받습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
          * @details 빌드 id 를 대조하지 않는 쪽(`nullopt`)은 원시 입력(QA 선택 트랙)과 의도 트랙만 다른 폰에 틀어 주는 쪽(기록 조종자 에셋 · `intent.play`)이다. 둘 다 시뮬레이션 코드가
-         *          바뀐 빌드에서도 뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 빌드 id 를 넘긴다.
+         *          바뀐 빌드에서도 뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 배포에서 빌드 id 를 넘기고,
+         *          개발 구성은 넘기지 않고 경고한 뒤 튼다(`IReplayOtherBuildHook` — 다른 CPU · CRT 빌드와의 결정성 대조).
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.
          */
         [[nodiscard]] bool read( const uint8* pData, size_t byteCount, optional<uint64> expectedBuildID, string_view sourceName );

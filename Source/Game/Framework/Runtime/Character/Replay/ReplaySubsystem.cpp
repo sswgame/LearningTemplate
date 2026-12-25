@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
+#include "Game/Framework/Runtime/Character/Replay/IReplayOtherBuildHook.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
@@ -535,9 +536,18 @@ namespace sw
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
             return unexpected( Error{ ErrorKind::Unsupported, "this build has no build id to check the replay against" } );
-        ReplayFile file;
-        if ( file.readFile( path, *buildID ) == false )
+        // 창구가 없으면(배포) 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
+        const IReplayOtherBuildHook* const pOtherBuildHook = IReplayOtherBuildHook::find();
+        const bool                         bReadOtherBuild = pOtherBuildHook != nullptr && pOtherBuildHook->shouldReadOtherBuild();
+        const optional<uint64>             expectedBuildID = bReadOtherBuild ? optional<uint64>{} : buildID;
+        ReplayFile                         file;
+        if ( file.readFile( path, expectedBuildID ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
+        if ( file.getBuildID() != *buildID )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.OtherBuild", "Replay '%#' was recorded by build %# and this build is %# - a divergence may come from code changes between the two builds", path.c_str(),
+                               file.getBuildID(), *buildID );
+        }
         return file;
     }
 

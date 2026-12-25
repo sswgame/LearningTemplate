@@ -223,7 +223,7 @@
     {
       "name": "Linux-Shipping-Server",
       "displayName": "Linux Ninja Shipping - Dedicated Server (Clang)",
-      "description": "Linux 전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일) — Ninja-Shipping-Server 의 Linux 짝(x64 · ARM64 장비 공용). 팩은 호스트 개발 빌드 build/Linux-Release-Server 의 Server 가 굽는다(먼저 구성해 둔다 — 서버 팩은 텍스처 · 셰이더 · 오디오를 빼 GPU 도구가 들지 않는다). `python3 Scripts build-package --target Server` 가 짓고 `server-image` 가 묶는다",
+      "description": "Linux 전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일) — Ninja-Shipping-Server 의 Linux 짝(x64 · ARM64 장비 공용). 팩은 호스트 개발 빌드 build/Linux-Release-Server 의 Server 가 굽는다(먼저 구성해 둔다 — 서버 팩은 텍스처 · 셰이더 · 오디오를 빼 GPU 도구가 들지 않는다). ARM64 장비는 x64 Linux 가 구운 팩을 `--packs` 로 받아 호스트 빌드 없이 짓는다. `python3 Scripts build-package --target Server` 가 짓고 `server-image` 가 묶는다",
       "inherits": [
         "base-linux",
         "base-shipping"

@@ -68,7 +68,7 @@ SW_REGISTER_ARGUMENT( UNATTENDED, false, "unattended" )
 // 작업 풀의 워커 수(범위는 파일 끝 범위 표) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
 SW_REGISTER_ARGUMENT( WORKERS, 0, "workers" )
 
-// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
+// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 잘린 파일과 배포 구성에서 다른 빌드가 기록한 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다. 개발 구성은 다른 빌드의 기록을 경고하고 튼다(x64 기록을 ARM64 서버에서 대조, 언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
 SW_REGISTER_ARGUMENT( REPLAY, CommandLineDiskPath{}, "replay" )
 // 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
 SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath::makeOutput( "Replays" ), "replayRecord" )

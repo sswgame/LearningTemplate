@@ -113,7 +113,7 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 산출물 폴더 기준 @p file 을 이 빌드의 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
+            /** @brief 산출물 폴더 기준 @p file 을 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
             static bool readReplay( IAutomationStepContext& context, const AutomationStep& step, string_view file, ReplayFile& outFile )
             {
                 expected<ReplayFile> read = ReplaySubsystem::readFile( context.resolveOutputPath( file ) );

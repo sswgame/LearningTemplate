@@ -154,7 +154,8 @@ namespace sw
         bool isKillcam() const { return _pRecording != nullptr && _pPlayback != nullptr; }
 
         /**
-         * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.diff` 가 쓴다.
+         * @brief 디스크의 `.swreplay` 를 읽고 기록한 빌드 id 를 이 빌드와 대조합니다(`ReplayFile::read`). 명령줄 `-replay` · 재생 막대의 불러오기 · 시나리오 단계 · 개발 명령 `replay.diff` 가 쓴다.
+         * @details 배포는 다른 빌드의 기록을 거절하고, 개발 구성은 경고를 남기고 받는다(`IReplayOtherBuildHook`). 받은 기록은 재생기가 틱마다 상태 해시로 검증한다.
          * @return 파일을 못 읽었거나, 이 빌드에 빌드 id 가 없거나, 파일이 거절되면(까닭은 로그) 실패입니다.
          */
         [[nodiscard]] static expected<ReplayFile> readFile( const AbsolutePath& path );
