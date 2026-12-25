@@ -128,11 +128,11 @@ namespace sw::editor
             /** @brief 미리보기 뷰포트의 오빗 거리입니다. 미리보기 시나리오가 휠 줌(`EditorWheel`)을 단언하는 데 쓴다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPreviewOrbitDistance( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const CharacterEditorPanel* pPanel = EditorPanelWatch::findPanel<CharacterEditorPanel, false>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getOrbitDistance() );
-                return true;
+                return EditorPanelWatch::readPanel<CharacterEditorPanel, false>( [&outValue]( const CharacterEditorPanel& panel )
+                {
+                    outValue = static_cast<float64>( panel.getPreviewViewport().getOrbitDistance() );
+                    return true;
+                } );
             }
 
             static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)

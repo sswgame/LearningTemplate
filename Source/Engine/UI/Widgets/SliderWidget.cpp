@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
@@ -49,9 +50,9 @@ namespace sw
     SliderWidget::SliderWidget()
         : Widget{}
         , _onValueChanged{}
-        , _trackColor{ UIWidgetSkin::get()._slider._trackColor }
-        , _fillColor{ UIWidgetSkin::get()._slider._fillColor }
-        , _thumbColor{ UIWidgetSkin::get()._slider._thumbColor }
+        , _trackColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._trackColor }
+        , _fillColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._fillColor }
+        , _thumbColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._thumbColor }
     {
     }
 
@@ -144,7 +145,7 @@ namespace sw
         float2 local{};
         if ( getGeometry().inverseTransformPoint( screenPoint, local ) == false )
             return _value;
-        const float32 thumbSize = UIWidgetSkin::get()._slider._thumbSize;
+        const float32 thumbSize = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._thumbSize;
         const float32 usable    = MathUtil::max( 1.0f, getGeometry()._size._x - thumbSize );
         float32       fraction  = MathUtil::saturate( ( local._x - thumbSize * 0.5f ) / usable );
         if ( isRightToLeft() )
@@ -204,12 +205,12 @@ namespace sw
 
     float2 SliderWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        return UIWidgetSkin::get()._slider._size;
+        return engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._size;
     }
 
     void SliderWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        const UIWidgetSkin::Slider& skin     = UIWidgetSkin::get()._slider;
+        const UIWidgetSkin::Slider& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider;
         const float2&               size     = getGeometry()._size;
         const bool                  bOn      = isEnabledInHierarchy();
         const float32               half     = skin._thumbSize * 0.5f;
@@ -239,8 +240,8 @@ namespace sw
 
     ProgressBarWidget::ProgressBarWidget()
         : Widget{}
-        , _fillColor{ UIWidgetSkin::get()._progressBar._fillColor }
-        , _backgroundColor{ UIWidgetSkin::get()._progressBar._backgroundColor }
+        , _fillColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._fillColor }
+        , _backgroundColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._backgroundColor }
     {
     }
 
@@ -290,13 +291,13 @@ namespace sw
 
     float2 ProgressBarWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        return UIWidgetSkin::get()._progressBar._size;
+        return engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._size;
     }
 
     void ProgressBarWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
         const float2& size   = getGeometry()._size;
-        const float32 radius = MathUtil::min( UIWidgetSkin::get()._progressBar._cornerRadius, size._y * 0.5f );
+        const float32 radius = MathUtil::min( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._cornerRadius, size._y * 0.5f );
         CanvasBrush   background{};
         background._color        = _backgroundColor;
         background._cornerRadius = float4{ radius, radius, radius, radius };

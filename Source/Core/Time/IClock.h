@@ -44,7 +44,8 @@ namespace sw
         MonotonicNanoseconds now() const noexcept override;
 
         /**
-         * @brief 상태 없는 운영 시계 하나입니다. 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)와 실제 스레드 · 장치를 기다리는 시한이 빌린다.
+         * @brief 상태 없는 운영 시계 하나입니다. 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)와 실제 스레드 · 장치를 기다리는 시한이 `IClock&` 로 빌린다.
+         *        시각만 읽는 자리는 `MonotonicClock::now()`, 그 헤더를 볼 수 없는 게임 코드는 `SystemMonotonicClock{}.now()` 다.
          * @details 상수 객체라 가변 전역(감춘 싱글턴)이 아니다. 함수 정적이라 다른 정적 객체의 생성자가 먼저 불러도 이미 만들어져 있다.
          */
         static const SystemMonotonicClock& get() noexcept;

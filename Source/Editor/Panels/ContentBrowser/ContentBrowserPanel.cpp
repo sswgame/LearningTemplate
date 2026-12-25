@@ -97,7 +97,8 @@ namespace sw::editor
              */
             static AutomationReadiness getReferenceIndexReadiness()
             {
-                const ContentBrowserPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<ContentBrowserPanel>();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const ContentBrowserPanel* const            pPanel  = pPanels != nullptr ? pPanels->findPanel<ContentBrowserPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pPanel->isWaitingForReferenceIndex() ? AutomationReadiness::waiting( 0, "the reference index has not caught up with the last Content/ change" ) : AutomationReadiness::ready();
@@ -106,18 +107,21 @@ namespace sw::editor
             /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
             [[nodiscard]] static bool tryGetReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = EditorPanelWatch::findPanel<ContentBrowserPanel, false>();
-                if ( pPanel == nullptr || pPanel->isReferenceIndexCurrent() == false )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );
-                return true;
+                return EditorPanelWatch::readPanel<ContentBrowserPanel, false>( [&outValue]( const ContentBrowserPanel& panel )
+                {
+                    if ( panel.isReferenceIndexCurrent() == false )
+                        return false;
+                    outValue = static_cast<float64>( panel.getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );
+                    return true;
+                } );
             }
 
             /** @brief 선택 밖 항목에서 메뉴를 열면 그 항목만 고릅니다(R2). */
             static void selectOnlyAsset( uint64 assetID )
             {
-                ContentBrowserPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                const AbsolutePath   path   = ContentBrowserViewModel::findPayloadAssetFile( assetID );
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                ContentBrowserPanel* const                  pPanel  = pPanels != nullptr ? pPanels->findPanel<ContentBrowserPanel>() : nullptr;
+                const AbsolutePath                          path    = ContentBrowserViewModel::findPayloadAssetFile( assetID );
                 if ( pPanel != nullptr && path.empty() == false )
                     pPanel->selectAssetPath( path );
             }

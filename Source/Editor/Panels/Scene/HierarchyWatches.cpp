@@ -24,22 +24,22 @@ namespace sw::editor
         /** @brief `gv_editorWatchHierarchyObject` 오브젝트가 오브젝트 행 사이에서 몇 번째인지입니다(0 부터). 행에 없거나 없는 이름이면 -1 이고, 계층 창이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const HierarchyPanel* pPanel = EditorPanelWatch::findPanel<HierarchyPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            const optional<uint32> rowIndex = pPanel->getViewModel().findObjectRowIndexByName( gv_editorWatchHierarchyObject.get().c_str() );
-            outValue                        = rowIndex.has_value() ? static_cast<float64>( *rowIndex ) : -1.0;
-            return true;
+            return EditorPanelWatch::readPanel<HierarchyPanel, false>( [&outValue]( const HierarchyPanel& panel )
+            {
+                const optional<uint32> rowIndex = panel.getViewModel().findObjectRowIndexByName( gv_editorWatchHierarchyObject.get().c_str() );
+                outValue                        = rowIndex.has_value() ? static_cast<float64>( *rowIndex ) : -1.0;
+                return true;
+            } );
         }
 
         /** @brief 행 모델을 다시 지은 횟수입니다(감시 값 `Editor.HierarchyRowRebuildCount`). 구조가 그대로인 프레임에는 오르지 않아야 한다. */
         [[nodiscard]] bool tryGetHierarchyRowRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const HierarchyPanel* pPanel = EditorPanelWatch::findPanel<HierarchyPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getViewModel().getRebuildCount() );
-            return true;
+            return EditorPanelWatch::readPanel<HierarchyPanel, false>( [&outValue]( const HierarchyPanel& panel )
+            {
+                outValue = static_cast<float64>( panel.getViewModel().getRebuildCount() );
+                return true;
+            } );
         }
 
         /** @brief `-gv_editorWatchObject` 이름의 오브젝트가 Hierarchy 행에 그리는 아이콘의 코드 포인트입니다. 그 이름의 오브젝트가 없으면 값을 내지 않습니다. */

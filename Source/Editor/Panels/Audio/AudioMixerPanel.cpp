@@ -62,7 +62,8 @@ namespace sw::editor
         template <auto TField>
         [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AudioMixerPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<AudioMixerPanel>();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const AudioMixerPanel* const                pPanel  = pPanels != nullptr ? pPanels->findPanel<AudioMixerPanel>() : nullptr;
             if ( pPanel == nullptr )
                 return false;
             outValue = static_cast<float64>( pPanel->_model.getWatchValues().*TField );

@@ -41,20 +41,10 @@ namespace sw::editor
     {
     }
 
-    PrefabEditorPanel* PrefabEditorPanel::findWindow()
-    {
-        return getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
-    }
-
-    PrefabEditorPanel* PrefabEditorPanel::findIsolatingWindow()
-    {
-        PrefabEditorPanel* pWindow = findWindow();
-        return ( pWindow != nullptr && pWindow->isOpen() && pWindow->isIsolating() ) ? pWindow : nullptr;
-    }
-
     bool PrefabEditorPanel::openWindow( string_view prefabPath )
     {
-        return findWindow() != nullptr && PrefabEditorViewModel::requestOpenWindow( prefabPath, kPanelID );
+        const PrefabEditorPanel* const pWindow = getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
+        return pWindow != nullptr && PrefabEditorViewModel::requestOpenWindow( prefabPath, kPanelID );
     }
 
     void PrefabEditorPanel::populatePreviewScene( Scene& /*scene*/ )

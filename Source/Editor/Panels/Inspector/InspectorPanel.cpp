@@ -38,12 +38,14 @@ namespace sw::editor
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
             {
-                return EditorPanelCollectionSubsystem::findPanelInEditorScope<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                return pPanels != nullptr && pPanels->findPanel<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
             }
 
             static void drawPresetsSubmenu( const EditorCommandTarget& target )
             {
-                InspectorPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<InspectorPanel>();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                InspectorPanel* const                       pPanel  = pPanels != nullptr ? pPanels->findPanel<InspectorPanel>() : nullptr;
                 if ( pPanel != nullptr )
                     pPanel->drawComponentPresetItems( target );
             }

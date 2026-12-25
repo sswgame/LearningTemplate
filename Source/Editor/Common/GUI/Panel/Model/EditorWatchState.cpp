@@ -31,14 +31,9 @@ namespace sw::editor
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
 
-    EditorPanelCollectionSubsystem* findWatchPanelManager()
-    {
-        return editor::findSubsystem<EditorPanelCollectionSubsystem>();
-    }
-
     const EditorPanel* findWatchedPanel()
     {
-        const EditorPanelCollectionSubsystem* pPanels = findWatchPanelManager();
+        const EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
     }
 

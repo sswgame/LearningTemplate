@@ -145,11 +145,6 @@ namespace sw
     {
     }
 
-    DevToolsHostSubsystem& DevToolsHostSubsystem::getRunning()
-    {
-        return engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
-    }
-
     bool DevToolsHostSubsystem::playSessionInput( InputSubsystem& input, const AbsolutePath& filePath )
     {
         if ( _sessionInput.loadFromFile( filePath ) == false )
