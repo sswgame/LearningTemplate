@@ -64,6 +64,7 @@
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" />
+		<EditorPanelTitles _title="Texture Preview" _label="Texture Preview" />
 		<EditorPanelTitles _title="Tile Map Tool" _label="Tile Map Tool" />
 		<EditorPanelTitles _title="Tile Set Editor" _label="Tile Set Editor" />
 		<EditorPanelTitles _title="UI Preview" _label="UI Preview" />

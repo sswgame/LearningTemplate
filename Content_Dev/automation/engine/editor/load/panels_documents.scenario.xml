@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  편집기 부하 시나리오 — 문서 패널 25 개(panels8000 이 밟지 않는 것). 문서는 원본을 베낀 사본(scratch)이나 빠른 열기로 연다.
+  편집기 부하 시나리오 — 문서 패널 26 개(panels8000 이 밟지 않는 것). 문서는 원본을 베낀 사본(scratch)이나 빠른 열기로 연다.
   패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
   tileset_edit 의 맵은 scratch/tilesetedit 의 타일셋을 가리켜 사본 폴더 이름이 정해져 있다.
   실행: ctest -L load (항목 Scenario.engine.editor.load.panelsdocuments) · App -EnableEditor -scenario=dev/automation/engine/editor/load/panels_documents.scenario.xml -unattended
@@ -22,6 +22,7 @@
 	<Scratch from="engine/physics/samples" as="scratch/panelsloadragdoll"/>
 	<Scratch from="dev/automation/engine/editor/anim_graph_edit" as="scratch/panelsloadanimgraph"/>
 	<Scratch from="dev/automation/engine/editor/ui_preview" as="scratch/panelsloaduipreview"/>
+	<Scratch from="editor/textures" as="scratch/panelsloadtexture"/>
 	<Scratch from="dev/automation/engine/editor/ability_catalog" as="scratch/panelsloadabilitycatalog"/>
 	<AllowLog id="XMLCatalog.UnknownReference" reason="원본 abilities.xml 에 패널의 문제 칸을 보이려 일부러 둔 풀리지 않은 참조(GA_Missing)"/>
 	<Load duration="90"/>
@@ -223,6 +224,13 @@
 	<EditorWaitStable/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close mesh_preview"/>
+	<EditorWaitStable/>
+	<!-- texture_preview -->
+	<DevCommand line="asset.openScratch scratch/panelsloadtexture/splash.dds"/>
+	<WaitUntil watch="Editor.TexturePreviewImageWidth" atLeast="1" timeoutWall="30"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close texture_preview"/>
 	<EditorWaitStable/>
 	<!-- animation_clip_preview -->
 	<DevCommand line="panel.focus animation_clip_preview"/>

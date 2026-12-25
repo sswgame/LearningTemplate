@@ -59,6 +59,7 @@ namespace sw::editor
         MaterialGraph,
         VFXPreview,
         MeshPreview,
+        TexturePreview,
         AnimationClipPreview,
         RagdollPreview,
         CollisionResponse,

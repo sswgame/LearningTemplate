@@ -815,6 +815,12 @@
 		<entry key="EdFormat.Target" text="대상: {target}" sourceHash="6f9f507fbc585cb9" />
 		<entry key="EdFormat.Targets" text="대상 {targetCount}개" sourceHash="6d7abe1c3681e83a" />
 		<entry key="EdFormat.Tests" text="테스트 {registryCount}개" sourceHash="15e9ee588c95b3da" />
+		<entry key="EdFormat.TextureInfo"
+		       text="{format}  ·  {width}x{height}  ·  밉 {mipCount}개  ·  {bytes}"
+		       sourceHash="abab085daf61f30b" />
+		<entry key="EdFormat.TextureLayers"
+		       text="층 {layerCount}개, 깊이 {depth} - 첫 장을 보입니다"
+		       sourceHash="f71a8b0fa416e7ae" />
 		<entry key="EdFormat.TheFileIsNot"
 		       text="올바른 XML 파일이 아닙니다: {error}"
 		       sourceHash="4597171a7781bef6" />
@@ -871,6 +877,7 @@
 		<entry key="EdLabel.CopyValue" text="값 복사" sourceHash="5899dbc9c6094f85" />
 		<entry key="EdLabel.CopyVisibleLines" text="보이는 줄 복사" sourceHash="52077621fa7648c1" />
 		<entry key="EdLabel.CreateVariant" text="변형" sourceHash="bcabce7030eb33c6" />
+		<entry key="EdLabel.DecodingTexture" text="텍스처를 푸는 중..." sourceHash="e500db308645e66e" />
 		<entry key="EdLabel.DeleteKey" text="키 지우기" sourceHash="b213ea15eedd28c5" />
 		<entry key="EdLabel.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
 		<entry key="EdLabel.EnableDetailedCallStackTrackingHighOverhead"
@@ -912,6 +919,9 @@
 		<entry key="EdLabel.OpenAPrefabWithOpenAbove"
 		       text="위의 Open... 으로 프리팹을 엽니다"
 		       sourceHash="bceed2a41c03152b" />
+		<entry key="EdLabel.OpenATextureToLookAtIt"
+		       text="텍스처를 열면 채널과 밉을 볼 수 있습니다"
+		       sourceHash="35b8e95377e61b10" />
 		<entry key="EdLabel.OpenAVfxXmlEffectToPlayIt"
 		       text=".vfx.xml 효과를 열어 여기서 재생합니다. 효과 편집은 카탈로그 편집기에서 합니다."
 		       sourceHash="ca5231337fb4ef7e" />
@@ -1188,6 +1198,12 @@
 		<entry key="EdStatus.SpriteClipAtlasFromTexture"
 		       text="포커스한 텍스처를 아틀라스로 씁니다"
 		       sourceHash="3c8214cc46c731a6" />
+		<entry key="EdStatus.TextureNotImported"
+		       text="이 원본 이미지는 아직 임포트되지 않았습니다"
+		       sourceHash="b7cf5aa83e64e58e" />
+		<entry key="EdStatus.TextureReadFailed"
+		       text="텍스처를 읽지 못했습니다 - 로그를 보세요"
+		       sourceHash="c99a10d9f52f82a9" />
 		<entry key="EdStatus.ToolDocumentNoFile" text="아직 {kind} 파일이 없습니다" sourceHash="706f7187194f7890" />
 		<entry key="EdStatus.ToolDocumentNoFileAt"
 		       text="아직 파일이 없습니다: {path}"
@@ -1547,6 +1563,9 @@
 		<entry key="EdTip.ReadTheEffectFileAgainAfterSaving"
 		       text="효과 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)"
 		       sourceHash="28d97c89a2a93383" />
+		<entry key="EdTip.ReadTheImportedTextureAgain"
+		       text="임포트한 텍스처 파일을 다시 읽습니다"
+		       sourceHash="aa99f629f7a181bd" />
 		<entry key="EdTip.ReadTheMeshFileAgainAfterImporting"
 		       text="메시 파일을 다시 읽습니다(모델 원본을 가져온 뒤)"
 		       sourceHash="66e84fe01fad286a" />
@@ -1559,6 +1578,9 @@
 		<entry key="EdTip.SetsEveryValueToItsDefaultThe"
 		       text="모든 값을 기본으로 합니다. 파일에는 기본과 다른 값만 남습니다"
 		       sourceHash="54fbe7a709585767" />
+		<entry key="EdTip.ShowOneTextureChannelAsGray"
+		       text="색 그대로 보거나 채널 하나를 회색으로 봅니다"
+		       sourceHash="c45686136359d62d" />
 		<entry key="EdTip.SoloOnlyThisBusItsAncestorsAnd"
 		       text="단독 — 이 버스와 그 위 · 아래 버스만 들립니다"
 		       sourceHash="c0cb425b43671466" />
@@ -4403,6 +4425,7 @@
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />
+		<entry key="Texture Preview" text="텍스처 미리보기" sourceHash="504d7d2690d8aad8" />
 		<entry key="Textures" text="텍스처" sourceHash="06eaee20d025f545" />
 		<entry key="Theme &amp; Look and Feel..." text="테마 · 모양..." sourceHash="118e3cb7b4f93874" />
 		<entry key="Tile Map Tool" text="타일 맵 도구" sourceHash="5f89ed1b3d4f9fa3" />

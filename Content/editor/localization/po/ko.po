@@ -2399,6 +2399,16 @@ msgctxt "EdFormat.Tests"
 msgid "{registryCount, plural, one {# test} other {# tests}}"
 msgstr "테스트 {registryCount}개"
 
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdFormat.TextureInfo"
+msgid "{format}  ·  {width}x{height}  ·  {mipCount} mips  ·  {bytes}"
+msgstr "{format}  ·  {width}x{height}  ·  밉 {mipCount}개  ·  {bytes}"
+
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdFormat.TextureLayers"
+msgid "{layerCount} layers, depth {depth} - the first one is shown"
+msgstr "층 {layerCount}개, 깊이 {depth} - 첫 장을 보입니다"
+
 #: Source/Editor/Panels/Catalog/CatalogPanel.cpp
 msgctxt "EdFormat.TheFileIsNot"
 msgid "The file is not valid XML: {error}"
@@ -2592,6 +2602,11 @@ msgctxt "EdLabel.CreateVariant"
 msgid "Variant"
 msgstr "변형"
 
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdLabel.DecodingTexture"
+msgid "Decoding the texture..."
+msgstr "텍스처를 푸는 중..."
+
 #: Source/Editor/Common/Widgets/EditorCurveEditorState.cpp
 msgctxt "EdLabel.DeleteKey"
 msgid "Delete Key"
@@ -2718,6 +2733,11 @@ msgstr ".physics.xml 물리 에셋을 열고 몸 프리팹을 골라 여기서 �
 msgctxt "EdLabel.OpenAPrefabWithOpenAbove"
 msgid "Open a prefab with Open... above"
 msgstr "위의 Open... 으로 프리팹을 엽니다"
+
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdLabel.OpenATextureToLookAtIt"
+msgid "Open a texture to look at its channels and mips"
+msgstr "텍스처를 열면 채널과 밉을 볼 수 있습니다"
 
 #: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
 msgctxt "EdLabel.OpenAVfxXmlEffectToPlayIt"
@@ -3500,6 +3520,16 @@ msgstr "읽기 전용 — 고치기 전에 체크아웃(잠금)하세요"
 msgctxt "EdStatus.SpriteClipAtlasFromTexture"
 msgid "Atlas from focused texture"
 msgstr "포커스한 텍스처를 아틀라스로 씁니다"
+
+#: Source/Editor/Panels/Texture/Model/TexturePreviewViewModel.cpp
+msgctxt "EdStatus.TextureNotImported"
+msgid "This source image is not imported yet"
+msgstr "이 원본 이미지는 아직 임포트되지 않았습니다"
+
+#: Source/Editor/Panels/Texture/Model/TexturePreviewViewModel.cpp
+msgctxt "EdStatus.TextureReadFailed"
+msgid "The texture could not be read - see the log"
+msgstr "텍스처를 읽지 못했습니다 - 로그를 보세요"
 
 #: Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.ToolDocumentNoFile"
@@ -4706,6 +4736,11 @@ msgctxt "EdTip.ReadTheEffectFileAgainAfterSaving"
 msgid "Read the effect file again (after saving it in the Catalog Editor)"
 msgstr "효과 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)"
 
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdTip.ReadTheImportedTextureAgain"
+msgid "Read the imported texture file again"
+msgstr "임포트한 텍스처 파일을 다시 읽습니다"
+
 #: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
 msgctxt "EdTip.ReadTheMeshFileAgainAfterImporting"
 msgid "Read the mesh file again (after importing the model source)"
@@ -4725,6 +4760,11 @@ msgstr "선택한 위젯과 그 자식을 지웁니다(실행 취소로 되돌�
 msgctxt "EdTip.SetsEveryValueToItsDefaultThe"
 msgid "Sets every value to its default. The file keeps only values that differ from the defaults"
 msgstr "모든 값을 기본으로 합니다. 파일에는 기본과 다른 값만 남습니다"
+
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
+msgctxt "EdTip.ShowOneTextureChannelAsGray"
+msgid "Show the color, or one channel as gray"
+msgstr "색 그대로 보거나 채널 하나를 회색으로 봅니다"
 
 #: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdTip.SoloOnlyThisBusItsAncestorsAnd"
@@ -8305,6 +8345,7 @@ msgid "Show this value range as black to white instead of 0..1 (for depth, inste
 msgstr "0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다."
 
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
 msgctxt "EditorRenderTarget.FormatNotReadable"
 msgid "This format cannot be read back."
 msgstr "이 포맷은 다시 읽어 올 수 없습니다."
@@ -8355,6 +8396,7 @@ msgid "Convert stored depth back to view distance using Near/Far. Perspective de
 msgstr "Near/Far 로 저장된 깊이를 뷰 거리로 되돌립니다. 원근 깊이는 1 근처에 몰려 있어 그대로 보면 거의 흰색입니다."
 
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+#: Source/Editor/Panels/Texture/TexturePreviewPanel.cpp
 msgctxt "EditorRenderTarget.MipLabel"
 msgid "Mip"
 msgstr "밉"
@@ -11587,6 +11629,12 @@ msgstr "스트리밍 셀"
 msgctxt "Test Runner"
 msgid "Test Runner"
 msgstr "테스트 실행기"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Texture Preview"
+msgid "Texture Preview"
+msgstr "텍스처 미리보기"
 
 #. Context: ContentBrowserFavorite._label
 #: editor/panels/content_browser.favorites.xml
