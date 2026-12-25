@@ -6,12 +6,10 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 범위형식 줄이기(사용자 지적 2026-12-26, 갈래 `w-scopes`): 한 곳에서만 쓰는 단순 `Scoped…` 형식을 범용 `ScopeExit` · 값 가드로 바꾸고, 작은 `Scoped*` 파일을 주인 헤더로 합친다.
 - 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
 - 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 - 이름만 보고 역할을 알 수 없는 형식 · 파일(사용자 지적 2026-12-26, 갈래 `w-typenames`): `InboxHub`(주제 발행 · 구독), `PathText`(`PathUtil`), `AsyncLoadSlot`(`AsyncResult`), `ConsumerLock`(잠금이 아닌 단일 소비자 표). `Source` 공개 이름 전수를 표로 만든다.
-- 필요 이유가 없는 작은 형식(사용자 지적 2026-12-26, 갈래 `w-scopes`): `SeqlockCell` · `ShardedCounter` · `ConsumerLock` 의 유지 · 삭제를 근거로 정한다(`ShardedCounter<T>` 는 `Source` 사용처 0).
 - 린트 시간을 줄인다(사용자 지시 2026-12-26, 갈래 `w-linttime`).
 - 임포트 결과의 `imported` 공유 저장소와 해시 이름을 없앤다(사용자 결정 2026-12-26, 갈래 `w-flatimport`): 다른 것은 원본(모델)별 폴더로 나누고 읽을 수 있는 이름을 쓴다. 클립 · 리그 · 머티리얼 · 꺼낸 이미지가 대상이다. 내용 키 · 안 쓰는 파일 지우기 · 정체성 건너뛰기 예외를 지우고, 같은 원본 안에서 이름이 겹치면 임포트 오류다. 배치는 텍스처와 같이 `raw/` 경로를 비춘다(사용자 지적 2026-12-26). 커밋 dd405c99d48 은 해시 이름을 남겨 다시 고친다.
 - 에디터 3D 렌더 썸네일(머티리얼 · 메시 · 프리팹)과 HDRI · 미리 보기 모델: 렌더한 그림을 썸네일 텍스처로 올리는 길을 만든다(아이콘 · 2D 썸네일은 w-editorux).
@@ -70,7 +68,8 @@
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 중. `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
 - 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
 - 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 중. 통합 때 한글 골든을 다시 기록한다.
-- Kenney 글꼴 라이선스(사용자 결정 필요, 배포 전): `kenney_future*.ttf` 의 name 표는 CC BY-SA 3.0, `credits.md` 는 CC0 로 적혀 있다.
+- Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
+- 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토 중.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
