@@ -12,6 +12,7 @@
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Module/HotReload/DeferredLibraryUnloadQueue.h"
+#include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleDependencyOrder.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
@@ -323,6 +324,59 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
     SW_EXPECT_EQUAL( sw::string( expectedTarget.view() ), gameTarget );
     SW_EXPECT_EQUAL( sw::string( "EditorAll" ), sw::ModuleCompiler::resolveBuildTarget( "EditorAll" ) );
     SW_EXPECT_TRUE( sw::ModuleCompiler::resolveBuildTarget( "" ).empty() );
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 이 프로세스의 빌드가 성공으로 끝나면 바깥 빌드의 스탬프와 같은 신호(다시 쓴 모듈을 모두 견줘라)가 한 번 나온다 — 빌드 대상이 모듈 이름이 아니어도 같다
+ * @details 결함: 성공한 빌드가 청한 이름 하나만 예약했다. 모듈이 아닌 대상(`EditorAll` — 에디터의 Compile Editor)은 표에 없어 아무것도 올리지 않았고,
+ *          대상과 함께 다시 링크된 의존 모듈(게임이 쓰는 키트)은 옛 이미지로 남았다. 대상 하나의 빌드는 스탬프(전체 빌드의 끝)도 쓰지 않는다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, FinishedBuildReportsRebuiltModulesOnce )
+{
+    FileChangeWatcher fileWatch;
+    ModuleBuildWatch  buildWatch( fileWatch );
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady ); // 끝난 빌드가 없다
+
+    buildWatch.notifyBuildStarted();
+    ModuleBuildPoll buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bInProgress );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+
+    buildWatch.notifyBuildFinished( true, "EditorAll" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_TRUE( buildPoll._bSucceeded );
+    SW_EXPECT_EQUAL( string( "EditorAll" ), buildPoll._finishedModuleName );
+    SW_EXPECT_TRUE( buildPoll._bRebuiltModulesReady );
+    SW_EXPECT_TRUE( buildWatch.takeBuildFinishedTime() != MonotonicNanoseconds::min() ); // 대기 구간의 시작도 함께 남는다
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                           // 빌드 하나에 한 번이다
+
+    // 진 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있다 — 신호를 내지 않는다.
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( false, "SWGame" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_FALSE( buildPoll._bSucceeded );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+}
+
+/** @brief [ModuleHotReloadLogicTest] 끝난 빌드를 꺼내기 전에 다음 빌드가 시작됐으면 다시 쓴 모듈의 신호는 그 빌드가 끝난 뒤에 나온다(쓰는 도중의 모듈을 올리지 않는다) */
+SW_TEST_CASE( ModuleHotReloadLogicTest, RebuiltModulesWaitForTheRunningBuild )
+{
+    FileChangeWatcher fileWatch;
+    ModuleBuildWatch  buildWatch( fileWatch );
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    buildWatch.notifyBuildStarted();
+    ModuleBuildPoll buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_TRUE( buildPoll._bInProgress );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bRebuiltModulesReady );
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady ); // 두 빌드의 몫이 한 번으로 접힌다
 }
 
 SW_TEST_FILE_END()

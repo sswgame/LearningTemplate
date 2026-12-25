@@ -18,7 +18,7 @@ namespace sw
         , _buildMutex{}
         , _buildEvent{}
         , _buildFinished{ MonotonicNanoseconds::min() }
-        , _bOutsideBuildPending{ SW_FALSE }
+        , _bRebuiltModulesPending{ SW_FALSE }
         , _bModuleFolderChanged{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -57,8 +57,8 @@ namespace sw
             string currentToken;
             if ( readBuildToken( _buildMarkerPath, currentToken ) && currentToken != _seenBuildToken )
             {
-                _seenBuildToken       = std::move( currentToken );
-                _bOutsideBuildPending = SW_TRUE;
+                _seenBuildToken         = std::move( currentToken );
+                _bRebuiltModulesPending = SW_TRUE;
                 recordBuildFinished();
             }
         }
@@ -85,12 +85,16 @@ namespace sw
             result._bSucceeded         = event._bSucceeded;
             result._finishedModuleName = std::move( event._moduleName );
             if ( event._bSucceeded )
+            {
                 recordBuildFinished(); // 대기 구간의 시작(디바운스 · 리로드 잡음을 지나 연쇄가 시작할 때까지)
+                // 바깥 빌드의 스탬프와 같은 길로 넘긴다 — 꺼내기 전에 다음 빌드가 시작됐으면 그 빌드가 끝난 뒤다(쓰는 도중의 모듈을 올리지 않는다).
+                _bRebuiltModulesPending = SW_TRUE;
+            }
         }
-        if ( _bOutsideBuildPending == SW_TRUE && event._bInProgress == false )
+        if ( _bRebuiltModulesPending == SW_TRUE && event._bInProgress == false )
         {
-            _bOutsideBuildPending      = SW_FALSE;
-            result._bOutsideBuildReady = true;
+            _bRebuiltModulesPending      = SW_FALSE;
+            result._bRebuiltModulesReady = true;
         }
         return result;
     }
