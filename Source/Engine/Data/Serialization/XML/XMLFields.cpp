@@ -544,8 +544,13 @@ namespace sw
         const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
         {
             const PropertyListView listField = pElementType->getProperties();
-            return PropertySerializer::applyPropertyText( listField[0], MutableObjectAddress{ pElement }, name, context ) &&
-                   PropertySerializer::applyPropertyText( listField[1], MutableObjectAddress{ pElement }, value, context );
+            if ( PropertySerializer::applyPropertyText( listField[0], MutableObjectAddress{ pElement }, name, context ) == false )
+                return false;
+            if ( listField[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false )
+                return PropertySerializer::applyPropertyText( listField[1], MutableObjectAddress{ pElement }, value, context );
+            // 원문 칸은 글 처리기를 거치지 않는다. 글 처리기는 바깥 따옴표를 벗겨 `"true"` 와 `true` 가 같아진다(칸은 `string` 이다 — 파서가 본다).
+            *static_cast<string*>( listField[1].getRawPointer( pElement ) ) = string( value );
+            return true;
         } ) );
         // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
         if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
