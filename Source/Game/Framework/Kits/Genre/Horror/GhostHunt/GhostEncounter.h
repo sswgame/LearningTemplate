@@ -124,7 +124,8 @@ namespace sw
         /** @brief 서지 게이지가 찼으면 한 번에 큰 피해를 줍니다. 흡입 중이 아니거나 덜 찼으면 false 를 반환합니다. */
         bool triggerSurge();
         /** @brief 청소기 강화 단계를 정합니다(없는 단계는 마지막 단계로 자릅니다). */
-        void setVacuumStage( int32 stage );
+        void  setVacuumStage( int32 stage );
+        int32 getVacuumStage() const { return _vacuumStage; }
         /** @brief 시간을 진행합니다. 숨음, 나타남, 공격, 기절 시간과 흡입 중 도망 방향 바꾸기를 처리합니다. */
         void update( GameSeconds frameTime );
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
@@ -141,8 +142,10 @@ namespace sw
         const vector<GhostInstance>& getGhosts() const { return _listGhost; }
         int32                        countRemaining() const;
         uint32                       getSuctionTarget() const { return _suctionTarget; }
-        float32                      getSurgeGauge() const { return _surgeGauge; }
-        float32                      computeVacuumPower() const;
+        /** @brief 스트로브를 모은 시간(초)입니다. 카탈로그의 `strobeCharge` 에 닿으면 다 모였습니다. */
+        float32 getStrobeCharge() const { return _strobeCharge; }
+        float32 getSurgeGauge() const { return _surgeGauge; }
+        float32 computeVacuumPower() const;
 
     private:
         GhostEncounter( const GhostCatalog& catalog, uint32 seed );

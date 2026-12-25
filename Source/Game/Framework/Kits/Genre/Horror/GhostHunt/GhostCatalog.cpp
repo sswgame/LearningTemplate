@@ -52,6 +52,12 @@ namespace sw
             context.addError( "GhostCatalog.VacuumNeedsStages", "<Vacuum> needs stages=\"...\"" );
             return false;
         }
+        const bool bCostsMismatched = vacuum._listStageCost.empty() == false && vacuum._listStageCost.size() + 1 != vacuum._listStagePower.size();
+        if ( bCostsMismatched )
+        {
+            context.addError( "GhostCatalog.VacuumStageCostCount", "<Vacuum> has %# stages but %# stageCosts (one less than the stages, or none)", vacuum._listStagePower.size(), vacuum._listStageCost.size() );
+            return false;
+        }
         _vacuum = vacuum;
         return true;
     }

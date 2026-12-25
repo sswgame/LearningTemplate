@@ -127,6 +127,25 @@ namespace sw
         bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
         FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
         optional<bool> findSucking() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::isSucking ); }
+        FUNCTION( Watch = "GhostHunt.GhostState", Tooltip = "GhostState name of the first ghost left in the room; absent when none is left" )
+        optional<GhostState> findGhostState() const;
+        FUNCTION( Watch = "GhostHunt.GhostHealth", Tooltip = "Health of the first ghost left in the room; absent when none is left" )
+        optional<float32> findGhostHealth() const;
+        float32           getStrobeCharge() const { return requireMansion().getEncounter().getStrobeCharge(); }
+        FUNCTION( Watch = "GhostHunt.StrobeCharge", Tooltip = "Seconds the strobe has charged" )
+        optional<float32> findStrobeCharge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getStrobeCharge ); }
+        float32           getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
+        FUNCTION( Watch = "GhostHunt.SurgeGauge", Tooltip = "Surge gauge of the vacuum (0 to 1)" )
+        optional<float32> findSurgeGauge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getSurgeGauge ); }
+        int32             getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
+        FUNCTION( Watch = "GhostHunt.VacuumStage", Tooltip = "Upgrade stage of the vacuum (0 at the start)" )
+        optional<int32> findVacuumStage() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getVacuumStage ); }
+        int32           countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
+        FUNCTION( Watch = "GhostHunt.BooCaught", Tooltip = "Hiding ghosts caught" )
+        optional<int32> findCaughtHidingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countCaughtHidingGhosts ); }
+
+        // ---- 판 만들기(시나리오 · 개발 명령) ----
+        [[nodiscard]] FUNCTION( DevCommand = "ghosthunt.hurt", Tooltip = "Take health from the player" ) bool hurtPlayer( float32 damage );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -152,10 +171,12 @@ namespace sw
         void applyTools( const GhostHuntCommand& command, GameSeconds frameTime );
         /** @brief 청소기 — 기절한 유령을 빨아들이거나(줄다리기) 들킨 부를 깎습니다. */
         void applyVacuum( const GhostHuntCommand& command, GameSeconds frameTime );
-        /** @brief 쓰기 — 서지 게이지가 찼으면 터뜨리고, 아니면 곁의 가구를 뒤집니다. */
+        /** @brief 쓰기 — 서지 게이지가 찼으면 터뜨리고, 아니면 곁의 가구를 뒤지거나 작업대에서 청소기를 강화합니다. */
         void use();
         /** @brief 나타난 유령을 플레이어 쪽으로 다가오게 합니다. */
         void moveGhosts( float32 deltaTime );
+        /** @brief 지금 방에서 잡히지 않은 첫 유령입니다. 판을 열기 전이거나 없으면 null 입니다. */
+        const GhostInstance* findFirstGhost() const;
         /** @brief 이벤트를 피해 · 로그 · 결과로 옮깁니다. */
         void settle();
 

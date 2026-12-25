@@ -52,6 +52,8 @@ namespace sw
 
         PROPERTY( Name = "stages", Min = 0 )
         vector<float32> _listStagePower{ 10.0f }; ///< 강화 단계마다의 초당 피해이다(0단계부터 · `stages="10 16 24"`)
+        PROPERTY( Name = "stageCosts", Min = 0 )
+        vector<int32> _listStageCost{}; ///< 작업대에서 다음 단계를 사는 값(카탈로그 통화)이다. 0단계에서 1단계로 가는 값부터 적고, 비우면 강화를 팔지 않는다
         PROPERTY( Min = 0.1 )
         float32 _range{ 4.0f }; ///< 기절한 유령을 빨아들이기 시작할 수 있는 거리
         PROPERTY( Min = -1.0, Max = 1.0 )
@@ -136,6 +138,8 @@ namespace sw
         hashed_string _lootTable{};
         PROPERTY( Name = "search" )
         vector<GhostSearchMode> _listSearch{ GhostSearchMode::Vacuum, GhostSearchMode::Shake }; ///< 뒤질 수 있는 방법이다. 적지 않으면 둘 다 된다
+        PROPERTY( Name = "workbench" )
+        bool _bWorkbench{ false }; ///< 뒤지는 가구가 아니라 청소기 강화를 사는 작업대이다. 부가 숨지 않는다
 
         bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _listSearch, mode ); }
     };
