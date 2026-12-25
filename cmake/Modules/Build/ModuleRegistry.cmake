@@ -139,6 +139,6 @@ function(sw_require_dynamic_module_registry)
 		sw_log(Build FATAL_ERROR
 			"동적 모듈이 레지스트리에 없습니다: ${list_missing}
 "
-			"  동적 모듈은 sw_add_module_library(cmake/Modules/Build/ModuleTargets.cmake)로 만드세요 — 그 함수가 매니페스트 종류로 등록합니다.")
+			"  동적 모듈은 sw_add_module_library(cmake/Modules/Build/ModuleLibrary.cmake)로 만드세요 — 그 함수가 매니페스트 종류로 등록합니다.")
 	endif()
 endfunction()

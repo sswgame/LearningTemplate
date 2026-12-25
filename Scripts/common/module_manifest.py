@@ -21,6 +21,7 @@ from .project_paths import list_files_under
 from .script_read_keys import ModuleManifestKey, ScriptMember
 
 MANIFEST_SUFFIX = ".module.json"
+DEFAULT_VERSION = "1.0.0"   # `_version` 을 적지 않은 모듈의 판. 의존의 `_minVersion` 이 묻는 판을 올릴 때만 적는다
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
 MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", ModuleManifestKey._listModuleOverride)
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
@@ -135,7 +136,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     for key in data:
         if key not in MANIFEST_KEYS:
             raise ConfigError(path, f"모르는 키 '{key}'")
-    version = data.get("_version")
+    version = data.get("_version", DEFAULT_VERSION)
     if not isinstance(version, str) or VERSION.fullmatch(version) is None:
         raise ConfigError(path, "_version 은 'major.minor.patch' 다")
     kind = data.get("_kind")

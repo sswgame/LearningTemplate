@@ -6,18 +6,16 @@
 # 입력: APP · DDC_DIR · REQUEST_DIR · LOG_DIR(모두 절대 경로).
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
+sw_require_script_args(SCRIPT RunShaderWarm NON_EMPTY APP DDC_DIR REQUEST_DIR LOG_DIR)
 file(REMOVE_RECURSE "${DDC_DIR}" "${REQUEST_DIR}")
 # 머리 줄 + 요청 한 줄(형식 폴더 · 스테이지 태그 · 소스 · 진입점 · 의존 키 — 탭으로 가른다). 형식은 ShaderRequestLog.h 의 설명이다.
 # 의존 키는 진 컴파일을 낡음으로 가를 때만 쓴다. 이 요청은 컴파일이 이겨야 하므로 모르는 키(0)를 적는다.
 file(WRITE "${REQUEST_DIR}/warm.shaderrequests" "SW shader request log 2\ndx12\tcs\tengine/shaders/gpu_nan_check.hlsl\tCSMain\t#0000000000000000\n")
 foreach(pass first second)
+	sw_run_app_step(ShaderCacheSubsystem.warm.${pass} ARGS --cook-shaders "-shader-request-dir=${REQUEST_DIR}" "-ddc-dir=${DDC_DIR}")
 	set(log_path "${LOG_DIR}/ShaderCacheSubsystem.warm.${pass}.log")
-	execute_process(
-		COMMAND "${APP}" --cook-shaders "-shader-request-dir=${REQUEST_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_path}"
-		RESULT_VARIABLE exit_code)
-	if(NOT exit_code EQUAL 0)
-		sw_log(Test FATAL_ERROR "the ${pass} shader warm-up exited ${exit_code} - see ${log_path}")
-	endif()
 	file(STRINGS "${log_path}" list_compiled_line REGEX "ShaderCompiler\\.CompiledOnCacheMiss")
 	file(STRINGS "${log_path}" list_warmed_line REGEX "ShaderRequestLog\\.Warmed")
 	if(NOT list_warmed_line)

@@ -141,9 +141,7 @@ class PlatformSdk:
         emsdk_home = f"${{sourceDir}}/{self.require('emsdk_tools_subdir')}"
         list_expected = [
             ("Android-Shipping", "environment", "ANDROID_NDK_HOME", ndk_home),
-            ("Android-Shipping", "cacheVariables", "VCPKG_CHAINLOAD_TOOLCHAIN_FILE", f"{ndk_home}/build/cmake/android.toolchain.cmake"),
             ("Web-Shipping", "environment", "EMSDK", emsdk_home),
-            ("Web-Shipping", "cacheVariables", "VCPKG_CHAINLOAD_TOOLCHAIN_FILE", f"{emsdk_home}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"),
         ]
         list_mismatch = []
         for preset_name, section, key, expected in list_expected:

@@ -161,7 +161,7 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 		sw_log(Build FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): list ${code_target} in SW_ENGINE_LIBRARY_NAMES (cmake/Modules/Build/ModuleOutputs.cmake) - its output folder and stale-output cleanup come from that list")
 	endif()
 	sw_add_bin_library(${code_target} SHARED ${ARG_UNPARSED_ARGUMENTS})
-	sw_set_module_bin_output(${code_target} ${code_target})
+	sw_set_module_bin_output(${code_target})
 	set_property(GLOBAL APPEND PROPERTY SW_EXECUTABLE_TARGETS ${code_target}) # 배포 링크 검사의 뿌리는 코드를 든 이미지다
 
 	set(SW_HOST_CODE_IMAGE_NAME "${code_target}${CMAKE_SHARED_LIBRARY_SUFFIX}")

@@ -1,6 +1,5 @@
 {
     "_name": "Game_Client_SeaVoyage",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "항해 키트(클라이언트) — 걷기 · 조타 · 포격 · 닻 · 잠수 입력을 디렉터 명령으로 바꾸고 갑판 위의 사람 · 포탄 · 항적 · 지점 · HUD 를 보이며 카메라를 배에 얹는다. 규칙 · 디렉터는 Game_SeaVoyage",
     "_listDependency": [
@@ -17,6 +16,5 @@
     ],
     "_listTarget": [
         "Client"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

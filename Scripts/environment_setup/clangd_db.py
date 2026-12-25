@@ -11,6 +11,7 @@ clangd 가 읽는 컴파일 DB(`build/compile_commands.json`, `.clangd` 의 `Com
 원본이 DB 에 없는 헤더는 clangd 가 같은 이름의 .cpp 에서 명령을 고른다.
 
 VS Code 는 CMake Tools 의 `cmake.postConfigureTask` 가 구성이 끝날 때마다 고른 프리셋으로 부른다(.vscode/settings.json · tasks.json).
+명령줄 구성은 Ninja-Debug 의 전체 빌드가 DB 가 바뀐 때만 부른다(cmake/Modules/Build/ClangdDatabase.cmake).
 CMake Tools 의 `cmake.copyCompileCommands` 는 묶음 DB 를 그대로 복사해 쓰지 않는다.
 
 워크트리는 구성하지 않아 DB 가 없고, 그 안의 `.clangd` 가 `build` 를 가리켜 clangd 가 기본 명령으로 읽다 오류를 쏟았다.

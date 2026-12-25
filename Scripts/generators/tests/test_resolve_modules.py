@@ -16,13 +16,15 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.module_manifest import ModuleManifest, find_folder_problem, read_module_manifests  # noqa: E402
+from common.config_file import ConfigError  # noqa: E402
+from common.module_manifest import DEFAULT_VERSION, ModuleManifest, find_folder_problem, read_module_manifest, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules  # noqa: E402
@@ -193,7 +195,30 @@ class ModuleFolderRuleTest(unittest.TestCase):
                 self.assertIsNotNone(find_folder_problem(name, kind, folder))
 
 
+class ManifestDefaultTest(unittest.TestCase):
+    def test_version_and_enabled_are_optional_and_still_checked(self) -> None:
+        words = {"KINDS": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev"]}
+        with tempfile.TemporaryDirectory() as folder:
+            source_dir = Path(folder)
+            path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"
+            path.parent.mkdir(parents=True)
+            data = {"_name": "Game_Rhythm", "_kind": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
+            path.write_text(json.dumps(data), encoding="utf-8")
+            manifest = read_module_manifest(path, source_dir, words)
+            self.assertEqual((manifest.version, manifest.enabled_by_default), (DEFAULT_VERSION, True))
+            path.write_text(json.dumps(data | {"_version": "2.1.0", "_bEnabledByDefault": False}), encoding="utf-8")
+            manifest = read_module_manifest(path, source_dir, words)
+            self.assertEqual((manifest.version, manifest.enabled_by_default), ("2.1.0", False))
+            path.write_text(json.dumps(data | {"_version": "2"}), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigError, "_version"):
+                read_module_manifest(path, source_dir, words)
+
+
 class RepositoryManifestTest(unittest.TestCase):
+    def test_module_folder_is_written_from_the_cmake_root(self) -> None:
+        text = make_cmake_text(ModuleTableTest.MANIFESTS, resolve_build_modules(ModuleTableTest.MANIFESTS, DEV_CLIENT))
+        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_Base_DIR "${CMAKE_SOURCE_DIR}/Source/Base")', text)
+
     def test_repository_resolves_for_the_dev_game_build(self) -> None:
         list_manifest = read_module_manifests(get_project_root() / "Source")
         resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))

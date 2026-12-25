@@ -35,8 +35,8 @@ class NewOnlineKitTest(unittest.TestCase):
 
     def test_the_file_list(self) -> None:
         self.assertEqual(sorted(self._files), sorted([
-            f"Runtime/Game_{NAME}.module.json", "Runtime/CMakeLists.txt", f"Runtime/{NAME}Protocol.h", f"Runtime/{NAME}Protocol.cpp", f"Runtime/{NAME}Client.h",
-            f"Server/Game_Server_{NAME}.module.json", "Server/CMakeLists.txt", f"Server/{NAME}Service.h", f"Server/{NAME}Service.cpp",
+            f"Runtime/Game_{NAME}.module.json", f"Runtime/{NAME}Protocol.h", f"Runtime/{NAME}Protocol.cpp", f"Runtime/{NAME}Client.h",
+            f"Server/Game_Server_{NAME}.module.json", f"Server/{NAME}Service.h", f"Server/{NAME}Service.cpp",
             f"Server/{NAME}OnlineServerKit.cpp", f"Server/Tests/Test{NAME}Service.cpp"]))
 
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
@@ -45,8 +45,6 @@ class NewOnlineKitTest(unittest.TestCase):
         self.assertEqual((shared["_name"], shared["_kind"], shared["_listTarget"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
         self.assertEqual((server["_name"], server["_kind"], server["_listTarget"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
         self.assertEqual([row["_name"] for row in server["_listDependency"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
-        self.assertIn("sw_add_game_framework_kit()", self._files["Runtime/CMakeLists.txt"])
-        self.assertIn("sw_add_game_framework_kit()", self._files["Server/CMakeLists.txt"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),

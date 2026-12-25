@@ -20,13 +20,13 @@ function(sw_require_reflection_parser_internal TARGET_NAME)
 	endif()
 endfunction()
 
-# 현재 소스 폴더를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
+# 폴더 SOURCE_DIR 를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
 # .cpp 도 입력이다. 다른 파일이 쓰지 않는 형식은 헤더 없이 .cpp 하나에 두고, 그 .cpp 가 끝에서 자기 산출물(`<이름>.cpp.gen.inl`)을 include 한다
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
 # ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
-function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
+function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME SOURCE_DIR EXCLUDE_REGEX)
 	sw_log(Reflection VERBOSE "No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
-	sw_get_reflection_input_globs(list_input_glob "${CMAKE_CURRENT_SOURCE_DIR}")
+	sw_get_reflection_input_globs(list_input_glob "${SOURCE_DIR}")
 	sw_glob_source_tree(list_candidate_header RECURSE ${list_input_glob})
 	foreach(scan_dir IN LISTS ARGN)
 		sw_get_reflection_input_globs(list_scan_glob "${scan_dir}")
@@ -75,9 +75,6 @@ function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_N
 	set(${OUT_INTERMEDIATE} "${SW_INTERMEDIATE_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
 endfunction()
 
-# 파서 인자(`sw_add_reflection_step` 의 ARG_* 와 경로 변수를 읽는다 — 그 함수에서만 부른다).
-# 파서에 넘길 빌드 대상 인자(`--target-arg`) — 타깃 매크로(플랫폼 · 아키텍처 · 클라이언트/서버 코드)와, 교차 빌드면 트리플 · sysroot · 시스템 헤더.
-# 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
 # 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 컴파일러 · 판 · 대상 · sysroot 가 같으면 한 번(캐시 변수).
 # 열쇠 없이 한 번만 물으면 NDK · emsdk 를 올려도 옛 판의 헤더 폴더를 파서에 넘겼다.
 function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
@@ -127,6 +124,8 @@ function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
 	set(${OUT_AFTER} "${SW_CROSS_SYSTEM_INCLUDES_AFTER}" PARENT_SCOPE)
 endfunction()
 
+# 파서에 넘길 빌드 대상 인자(`--target-arg`) — 타깃 매크로(플랫폼 · 아키텍처 · 클라이언트/서버 코드)와, 교차 빌드면 트리플 · sysroot · 시스템 헤더.
+# 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
 function(sw_collect_reflection_target_args OUT_VAR)
 	set(list_arg "")
 	foreach(flag_lib IN ITEMS sw_global_options ${SW_FLAG_LIBRARIES})
@@ -179,16 +178,15 @@ function(sw_collect_reflection_target_args OUT_VAR)
 	set(${OUT_VAR} ${list_arg} PARENT_SCOPE)
 endfunction()
 
-function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
+# 파서 명령줄 인자(입력 헤더 ARGN · 산출 폴더 둘 · 런타임 모듈 이름 · 빌드 대상)를 OUT_VAR 에. MODULE_LOCAL 이 참이면 타입이 모듈 경계를 넘지 않는 타깃이다.
+function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME MODULE MODULE_LOCAL OUT_DIR INTERMEDIATE_DIR)
 	set(parser_args "")
 
-	foreach(header IN LISTS ARG_HEADERS)
+	foreach(header IN LISTS ARGN)
 		list(APPEND parser_args "--input" "${header}")
 	endforeach()
 
-	list(APPEND parser_args "--output" "${out_dir}" "--intermediate" "${intermediate_dir}")
-
-	list(APPEND parser_args "--module" "${ARG_MODULE}")
+	list(APPEND parser_args "--output" "${OUT_DIR}" "--intermediate" "${INTERMEDIATE_DIR}" "--module" "${MODULE}")
 	sw_collect_reflection_target_args(list_target_arg)
 	if(NOT list_target_arg)
 		sw_log(Reflection FATAL_ERROR "no target macros found on sw_global_options / SW_FLAG_LIBRARIES (${TARGET_NAME})")
@@ -202,7 +200,7 @@ function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
 	# 실행 파일과 게임 모듈의 타입은 모듈 경계를 넘지 않는다. 그래서 생성기가 서버 버스 본문 타입(`kBusVersion`)에 내보내기 매크로를 요구하지 않게 알린다.
 	# 그 밖의 라이브러리(Base · 키트, STATIC 배포 포함)는 늘 검사한다. 정적 배포에서도 같은 헤더가 DLL 빌드로 쓰이기 때문이다.
 	get_target_property(target_type ${TARGET_NAME} TYPE)
-	if(ARG_MODULE_LOCAL OR target_type STREQUAL "EXECUTABLE")
+	if(MODULE_LOCAL OR target_type STREQUAL "EXECUTABLE")
 		list(APPEND parser_args "--module-local")
 	endif()
 
@@ -366,11 +364,12 @@ endfunction()
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
 # MODULE(필수): 타입이 오르는 런타임 모듈 이름 — 런타임이 이 이름으로 타입을 올리고 내린다. 경로 글자로 추측하지 않는다(타입 → 모듈 판정은 여기 하나).
+# SOURCE_DIR: 자동 훑기의 폴더(기본 CMAKE_CURRENT_SOURCE_DIR — 모듈 라이브러리는 모듈 폴더를 준다).
 # SCAN_DIRS: 자동 훑기에 더할 다른 소스 폴더다. 그 폴더의 헤더 산출물은 이 타깃이 컴파일한다(Engine 이 Foundation 의 반사 헤더를 맡는다).
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
@@ -379,8 +378,11 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
 
+	if(NOT ARG_SOURCE_DIR)
+		set(ARG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+	endif()
 	if(NOT ARG_HEADERS)
-		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
+		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_SOURCE_DIR}" "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
 
 		if(NOT ARG_HEADERS)
 			sw_log(Reflection VERBOSE "Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
@@ -403,7 +405,7 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME})
+	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME} "${ARG_MODULE}" "${ARG_MODULE_LOCAL}" "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
 	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
 	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.

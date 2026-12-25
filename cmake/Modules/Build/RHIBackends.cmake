@@ -61,3 +61,27 @@ function(sw_resolve_shipping_rhi_backend TEXT OUT_VAR)
 	endif()
 	set(${OUT_VAR} ${backend_name} PARENT_SCOPE)
 endfunction()
+
+# RHI 그래픽스 백엔드 MODULE — 표(CookContract.json rhi_backends)의 이름 하나를 받는다. Dev 만 짓는다(배포는 Source/Engine/CMakeLists.txt 가
+# 백엔드 하나를 Engine 에 넣는다).
+function(sw_add_rhi_backend_module BACKEND_NAME)
+	set(module_name ${SW_RHI_BACKEND_${BACKEND_NAME}_MODULE})
+	sw_get_rhi_backend_sources(${BACKEND_NAME} list_device_source)
+	sw_get_rhi_backend_entry_source(${BACKEND_NAME} entry_source)
+	sw_skip_inactive_module(${module_name} skip)
+	if(skip)
+		# 장치 소스는 모듈 폴더 밖(Graphics/RHI/<폴더>)에 있다 — 그것도 이 구성이 짓지 않는다.
+		sw_declare_excluded_sources(${list_device_source})
+		return()
+	endif()
+	sw_add_module_library(${module_name}
+		DEV_TYPE MODULE
+		EXPORTS MODULE
+		LOG_TAG "RHI"
+		FOLDER "Source/Engine/Rendering/Graphics/RHI"
+		SOURCES "${entry_source}" ${list_device_source}
+		LINK_PRIVATE Engine ${SW_RHI_BACKEND_${BACKEND_NAME}_GRAPHICS_LIBS} sw_third_party_includes
+		DEFINITIONS SW_ENGINE_INTERNAL
+		NO_REFLECTION
+	)
+endfunction()

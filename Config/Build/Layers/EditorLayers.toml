@@ -111,7 +111,7 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Common/Input/EditorAutomationInput.cpp" = "자동화 입력을 ImGuiIO 에 넣는 어댑터(EditorInputGUI 와 같은 자리)이고 표식 · 대기 입력을 자기 서브시스템(EditorAutomationInputSubsystem)이 든다"
 "Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 
-# 에디터 확장 모듈(`sw_add_editor_extension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
+# 에디터 확장 모듈(종류 `EditorExtension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.
 [extensionViewExempt]
 "Game/Framework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
@@ -137,7 +137,7 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,
-# 아래 표의 층만 빠진다(새 층은 표에 오르기 전까지 가드를 받는다). 확장 모듈(`sw_add_editor_extension`)은 자기 모듈의 `Model` 폴더 밖 헤더가 View 헤더다.
+# 아래 표의 층만 빠진다(새 층은 표에 오르기 전까지 가드를 받는다). 확장 모듈(종류 `EditorExtension`)은 자기 모듈의 `Model` 폴더 밖 헤더가 View 헤더다.
 # 린트 `layers` 가 Model 파일이 이 헤더와 ImGui 계열 헤더에 닿는지 본다.
 # 같은 층 패널 헤더는 층 가드에 걸리지 않는다. 패널에 바라는 일은 요청 큐 · ViewModel 명령으로 보낸다.
 # 유니티 UI Toolkit 바인딩처럼 ViewModel 은 View 를 모른다(언리얼 Slate 에는 이 경계가 없다).

@@ -73,7 +73,7 @@ target_link_libraries(OnlineLoadBotCore
 		${load_bot_kit}
 		sw_global_options
 )
-# 봇 실행 파일이 올리는 모듈이라 엔진 ABI 도장이 있어야 한다(모듈 로더가 올리기 전에 대조한다). sw_add_module 을 거치지 않아 여기서 붙인다.
+# 봇 실행 파일이 올리는 모듈이라 엔진 ABI 도장이 있어야 한다(모듈 로더가 올리기 전에 대조한다). sw_add_module_library 를 거치지 않아 여기서 붙인다.
 sw_add_module_engine_abi_digest(OnlineLoadBotCore)
 sw_set_target_identity(OnlineLoadBotCore LOG_TAG OnlineLoadBot)
 sw_configure_dll_exports(OnlineLoadBotCore SHARED MODULE_SHARED)
@@ -84,7 +84,7 @@ sw_add_reflection_step(OnlineLoadBotCore
 	MODULE OnlineLoadBotCore
 )
 set_target_properties(OnlineLoadBotCore PROPERTIES FOLDER "Source/Programs")
-sw_set_module_bin_output(OnlineLoadBotCore OnlineLoadBotCore) # `Bin/Modules` — 매니페스트가 없는 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)
+sw_set_module_bin_output(OnlineLoadBotCore) # `Bin/Modules` — 매니페스트가 없는 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)
 
 # 봇 모듈의 의존. 올리는 순서는 매니페스트의 의존이 정한다.
 set_property(GLOBAL PROPERTY SW_LOADBOT_KITS ${load_bot_kit}) # 온라인 키트 단위 테스트(`UnitTests.OnlineKits`, Test/Integration/CMakeLists.txt)가 테스트가 있는 이 키트들의 폴더를 넘긴다

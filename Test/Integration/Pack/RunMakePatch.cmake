@@ -5,18 +5,13 @@
 #   3) 자식 역할 `PackPatchCommandLineTest.CheckPatch` 가 패치를 이전 빌드 폴더에 얹어 런타임 적용 길(서명 확인 → 마운트)로 새 빌드의 내용과 견준다.
 # 입력: APP · WORK_DIR · LOG_DIR(절대 경로).
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunMakePatch NON_EMPTY APP WORK_DIR LOG_DIR)
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}" "${LOG_DIR}")
 
-function(sw_run_make_patch_step_internal step_name)
-	execute_process(COMMAND "${APP}" ${ARGN} -unattended "-log-file=${LOG_DIR}/Pack.MakePatch.${step_name}.log" RESULT_VARIABLE exit_code)
-	if(NOT exit_code EQUAL 0)
-		sw_log(Test FATAL_ERROR "${step_name} exited ${exit_code} - see ${LOG_DIR}/Pack.MakePatch.${step_name}.log")
-	endif()
-endfunction()
-
-sw_run_make_patch_step_internal(inputs --test --test-child-role=PackPatchCommandLineTest.WriteInputs "--test-child-arg=${WORK_DIR}")
-sw_run_make_patch_step_internal(make -make-patch "-pack-dir=${WORK_DIR}/new" "-patch-base=${WORK_DIR}/old/base.packbuild" -pack-build=2 "-patch-dir=${WORK_DIR}/out"
+sw_run_app_step(Pack.MakePatch.inputs ARGS --test --test-child-role=PackPatchCommandLineTest.WriteInputs "--test-child-arg=${WORK_DIR}")
+sw_run_app_step(Pack.MakePatch.make ARGS -make-patch "-pack-dir=${WORK_DIR}/new" "-patch-base=${WORK_DIR}/old/base.packbuild" -pack-build=2 "-patch-dir=${WORK_DIR}/out"
 	"-patch-sign-key=${WORK_DIR}/signing.pem")
-sw_run_make_patch_step_internal(check --test --test-child-role=PackPatchCommandLineTest.CheckPatch "--test-child-arg=${WORK_DIR}")
+sw_run_app_step(Pack.MakePatch.check ARGS --test --test-child-role=PackPatchCommandLineTest.CheckPatch "--test-child-arg=${WORK_DIR}")

@@ -5,10 +5,6 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
 
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-	return()
-endif()
-
 add_library(sw_compiler_clang INTERFACE)
 
 # ------------------------------------------------------------------------------
@@ -97,7 +93,7 @@ target_compile_options(sw_compiler_clang INTERFACE
 	-fno-pch-timestamp
 )
 
-# 부동소수점 축약(a * b + c 를 FMA 한 번으로 합치기)은 모든 TU 에서 끈다. Release 의 Haswell 수준(X64.cmake) · arm64 는 합치고 Debug 는 합치지 않아,
+# 부동소수점 축약(a * b + c 를 FMA 한 번으로 합치기)은 모든 TU 에서 끈다. Release 의 Haswell 수준(Architecture.cmake) · arm64 는 합치고 Debug 는 합치지 않아,
 # 입력만 주고받는 롤백 · 파괴 · 락스텝의 비트가 구성 · 플랫폼마다 갈린다. 파일 표로 고르면 새 시뮬레이션 파일 · 헤더 인라인이 조용히 빠진다(유니티 Burst 도 결정성 모드를 모듈 통째로 건다).
 if(MSVC)
 	# clang-cl — MSVC 호환 드라이버
@@ -182,7 +178,7 @@ if(MSVC)
 		$<$<CONFIG:Release>:/OPT:REF> # 미참조 함수 및 데이터 제거
 	)
 	# 배포만 같은 기계어 함수를 합친다(/OPT:ICF — 링크가 모든 함수 내용을 견주어 느리다). 개발 Release 는 증분 되풀이가 일이라 ICF 를 빼고
-	# 형식 레코드를 해시로 합친다(/DEBUG:GHASH — Debug 와 같다). 언리얼도 Shipping 이 아니면 ICF 를 끈다. LTO 를 배포에만 둔 것과 같은 결정(OutputLayout.cmake).
+	# 형식 레코드를 해시로 합친다(/DEBUG:GHASH — Debug 와 같다). 언리얼도 Shipping 이 아니면 ICF 를 끈다. LTO 를 배포에만 둔 것과 같은 결정(BuildOptions.cmake 의 SW_SHIPPING_LTO).
 	if(SW_SHIPPING_BUILD)
 		target_link_options(sw_compiler_clang INTERFACE $<$<CONFIG:Release>:/DEBUG:FULL> $<$<CONFIG:Release>:/OPT:ICF>)
 	else()
