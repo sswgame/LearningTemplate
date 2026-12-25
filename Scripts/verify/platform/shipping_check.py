@@ -11,7 +11,7 @@ Scripts/verify/platform/shipping_check.py
 | --- | --- | --- |
 | `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
-| `Ninja-Shipping-Server` | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |
 | `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
@@ -58,7 +58,7 @@ from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
 from common.http_server import free_port
 from common.exit_code import ExitCode
-from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
+from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
 from common.script_read_keys import ScriptMember
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
@@ -358,7 +358,7 @@ def _is_server_ready(port: int) -> bool:
 
 def run_server(project_root: Path) -> SmokeResult:
     """배포 서버를 띄우고, 준비(`/readyz` 200)가 되면 종료 신호를 보내 정상 종료를 본다."""
-    preset = SHIPPING_SERVER_PRESET
+    preset = HOST_SHIPPING_SERVER_PRESET
     log_path = _make_log_path(project_root, preset, "Server")
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
@@ -598,7 +598,7 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
     # 리플레이 넷은 이 차례로 돈다 — 녹화 줄이 쓴 파일을 뒤 셋이 읽는다.
-    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
+    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, HOST_SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
                 (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
                 (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
     if skip_build is False:

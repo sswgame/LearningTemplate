@@ -4,6 +4,8 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
 - `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
   프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
+- `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
+  arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
 - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
 - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성만 좁게 묶는다.
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
@@ -147,6 +149,37 @@ class TargetPlatformTest(unittest.TestCase):
         self.assertTrue(triplets)
         found = _target_platforms([("", triplet, "Windows") for triplet in triplets] + [("", "", host) for host in ("Windows", "Linux")])
         self.assertEqual({row.split("|")[0] for row in found}, set(PLATFORM_NAMES))   # 표의 이름은 매니페스트 · 모듈 해석이 쓰는 플랫폼 낱말과 같다
+
+
+class LinuxTripletTest(unittest.TestCase):
+    def test_x64_bytes_are_unchanged_and_arm64_has_one_flag(self) -> None:
+        """x64-linux 트리플릿은 바이트가 바뀌면 포트를 모두 다시 지어 글자째 고정한다. arm64-linux 는 같은 줄에 FMA 축약 끄기만 더한다(포트의 끝 비트가 x64 와 같게)."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            # Windows 호스트의 갈래는 포트 도구(고정 LLVM 키트 · 매니페스트 도구)가 있어야 지나간다 — 빈 파일로 둔다
+            (folder / "llvm" / "bin").mkdir(parents=True)
+            for tool in ("clang-cl", "lld-link", "llvm-lib", "llvm-rc"):
+                (folder / "llvm" / "bin" / f"{tool}.exe").touch()
+            (folder / "mt.exe").touch()
+            _run_cmake_script("\n".join([
+                f'set(SW_INTERMEDIATE_DIR "{folder.as_posix()}")',
+                f'set(SW_TOOLCHAIN_LLVM_PATH "{(folder / "llvm").as_posix()}")',
+                f'set(SW_TOOLCHAIN_MANIFEST_TOOL_PATH "{(folder / "mt.exe").as_posix()}")',
+                f'set(SW_VCPKG_ROOT "{folder.as_posix()}")',
+                f'include("{(PROJECT_ROOT / "cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake").as_posix()}")',
+                "sw_write_vcpkg_overlay_triplets(triplet_dir)",
+            ]) + "\n")
+            # 줄끝은 호스트의 것이다(CMake 가 Windows 에서 CRLF 로 쓴다) — 호스트마다 늘 같으므로 글자만 견준다
+            x64 = (folder / "vcpkg_triplets" / "x64-linux.cmake").read_bytes().replace(b"\r\n", b"\n")
+            arm64 = (folder / "vcpkg_triplets" / "arm64-linux.cmake").read_bytes().replace(b"\r\n", b"\n")
+            android = (folder / "vcpkg_triplets" / "arm64-android.cmake").read_text(encoding="utf-8")
+        # Android 는 vcpkg 기본 triplet 을 읽고 두 언어에 FMA 축약 끄기를 건다
+        self.assertIn('include("${VCPKG_ROOT_DIR}/triplets/arm64-android.cmake")', android)
+        self.assertEqual(android.count(' -ffp-contract=off")'), 2)
+        flags = b'"-fmacro-prefix-map=${VCPKG_ROOT_DIR}/="'
+        self.assertEqual(x64, b"set(VCPKG_CMAKE_SYSTEM_NAME Linux)\nset(VCPKG_TARGET_ARCHITECTURE x64)\nset(VCPKG_CRT_LINKAGE dynamic)\nset(VCPKG_LIBRARY_LINKAGE static)\n"
+                              b"set(VCPKG_C_FLAGS " + flags + b")\nset(VCPKG_CXX_FLAGS " + flags + b")\n")
+        self.assertEqual(arm64, x64.replace(b"ARCHITECTURE x64", b"ARCHITECTURE arm64").replace(b'/="', b'/= -ffp-contract=off"'))
 
 
 def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
