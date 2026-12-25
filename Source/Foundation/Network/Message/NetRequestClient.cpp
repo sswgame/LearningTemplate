@@ -12,12 +12,12 @@
 namespace sw
 {
     NetRequestClient::NetRequestClient()
-        : NetRequestClient{ SystemMonotonicClock::get() }
+        : NetRequestClient{ ClockReference::realTime() }
     {
     }
 
-    NetRequestClient::NetRequestClient( const IClock& clock )
-        : _pClock{ &clock }
+    NetRequestClient::NetRequestClient( ClockReference clock )
+        : _clock{ clock }
         , _mutex{}
         , _mapPending{}
         , _writer{ BitWriter::makeSecret() }
@@ -70,7 +70,7 @@ namespace sw
         pending._onResponse        = std::move( onResponse );
         pending._handle            = handle;
         pending._method            = method;
-        pending._deadline          = _pClock->now() + params._timeout;
+        pending._deadline          = _clock.now() + params._timeout;
         NetRequestStatus failure   = NetRequestStatus::Ok;
         uint64           requestID = 0;
         Pending          failed; // 보내지 못한 요청만 여기로 옮긴다. `pending` 은 표나 이곳 중 한 곳으로만 옮기고 다시 읽지 않는다
@@ -197,7 +197,7 @@ namespace sw
 
     void NetRequestClient::update()
     {
-        const MonotonicNanoseconds now = _pClock->now();
+        const MonotonicNanoseconds now = _clock.now();
         completeWhere( [now]( const Pending& pending )
         { return pending._deadline <= now; }, NetRequestStatus::DeadlineExceeded );
     }

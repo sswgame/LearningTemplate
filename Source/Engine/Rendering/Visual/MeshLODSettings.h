@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
     /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나, 기동이 읽는다 — `EngineDefaultSettings`). */
     REFLECT()
@@ -40,6 +41,6 @@ namespace sw
          */
         float32 computeErrorNDC() const { return 2.0f * _maxErrorPixels / _referenceViewHeight; }
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_meshLODSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(값이 없으면 단계 · 컬링이 정해지지 않는다). */
-        static const MeshLODSettings& getDefault();
+        static const MeshLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
     };
 } // namespace sw

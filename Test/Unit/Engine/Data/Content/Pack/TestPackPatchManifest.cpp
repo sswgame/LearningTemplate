@@ -12,11 +12,12 @@
 #include "Engine/Data/Content/Pack/PackReader.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 #include <type_traits>
-#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestPackPatchManifest )
 
@@ -88,7 +89,8 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
     SW_EXPECT_TRUE( packs.unmountPack( packPath ) );
 
@@ -125,7 +127,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     // 페이로드는 오프셋 0 부터다 — 그 자리의 항목(경로 해시 순 첫 항목)의 첫 블록을 바꾼다.
     SW_REQUIRE_TRUE( Util::writeFlippedByte( packPath, 0 ) );
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     string        tamperedPath;
     string        intactPath;
     PackFileEntry entry;
@@ -177,7 +179,8 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     scan._listDomainFile.push_back( enginePack );
     // 서명 채널은 서명 없는 청크 목록을 담은 폴더를 마운트하지 않는다.
     {
-        PackManager packs;
+        const DiskContentFileSource diskSource;
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
         SW_EXPECT_FALSE( packs.mountPackFolder( scan ).has_value() );
@@ -185,7 +188,8 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     }
     // 가짜 제공자는 목록 서명을 확인하지 못한다. 목록은 신뢰를 걸기 전에 읽고 청크 마운트만 서명 채널로 본다(목록 서명은 `PackPatchCommandLineTest.CheckPatch` 가 실제 키로 본다).
     {
-        PackManager packs;
+        const DiskContentFileSource diskSource;
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_FALSE( packs.hasFile( "game/data/test/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
@@ -199,7 +203,8 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     const PackHeader header = Util::readHeader( chunkPath );
     SW_REQUIRE_TRUE( Util::writeFlippedByte( chunkPath, header._stringPoolOffset + 1 ) );
     {
-        PackManager packs;
+        const DiskContentFileSource diskSource;
+        PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackReader.IndexDigestMismatch" );
@@ -221,7 +226,8 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
 {
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
     const AbsolutePath packPath = test::makeScratchPath( "patch_4.pack" );
-    PackManager        packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     vector<uint8>      bytes;
     {
         test::FakeNetSecurityProvider provider;
@@ -253,9 +259,9 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
     PackReader           reader;
-    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     PackReader blocker;
-    SW_REQUIRE_TRUE( blocker.open( packPath ) );
+    SW_REQUIRE_TRUE( blocker.open( DiskContentFileSource{}, packPath ) );
 
     AsyncFileIODesc desc;
     desc._backendKind           = AsyncIOBackendKind::ThreadPool;
@@ -321,7 +327,8 @@ SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
     const PackIndexTrust firstTrust{ first, *written->_indexDigest };
     const PackIndexTrust secondTrust{ second, *written->_indexDigest };
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &firstTrust ) );
     SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
     first.retire();
@@ -397,7 +404,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte );
     const PackIndexTrust trust{ provider, indexDigest };
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( reader.readFile( entryPath, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) == payload );

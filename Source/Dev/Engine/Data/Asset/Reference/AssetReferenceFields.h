@@ -30,6 +30,7 @@
 
 namespace sw
 {
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
 
     /** @brief 참조를 담는 글의 문법입니다. 파일 종류로 고른다(`.json` → JSON, 테스트 CMake → CMake, 나머지 글 에셋 → XML). */
@@ -207,9 +208,9 @@ namespace sw
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
         /**
          * @brief 이 프로젝트의 칸 목록입니다(`ProcessRoots::_project`). 소스 트리에서 뜬 프로세스의 기동이 읽어 두고 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
-         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다. `AssetIdentityProjectRules::get` 과 같은 꼴이다.
+         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
          */
-        [[nodiscard]] static const AssetReferenceFields& getProjectRules();
+        [[nodiscard]] static const AssetReferenceFields& getLoaded( const EngineDefaultAssetsSubsystem& startup );
 
         /** @brief 참조 경로의 첫 마디(`engine` · `common` · `dlc` · `dev` · 작업 도메인, `/` 없음)입니다. */
         const vector<string>& getDomains() const { return _listDomain; }

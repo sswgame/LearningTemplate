@@ -15,17 +15,17 @@
 namespace sw::editor
 {
     ProfilerCaptureViewModel::ProfilerCaptureViewModel()
-        : ProfilerCaptureViewModel{ SystemMonotonicClock::get() }
+        : ProfilerCaptureViewModel{ ClockReference::realTime() }
     {
     }
 
-    ProfilerCaptureViewModel::ProfilerCaptureViewModel( const IClock& clock )
+    ProfilerCaptureViewModel::ProfilerCaptureViewModel( ClockReference clock )
         : _scopeHistory{}
         , _rowQuery{}
         , _builtQuery{}
         , _listRow{}
         , _builtFrameCount{ 0 }
-        , _pClock{ &clock }
+        , _clock{ clock }
         , _builtTime{}
         , _spikeThresholdMs{ 33.3f }
         , _bCollect{ SW_TRUE }
@@ -112,7 +112,7 @@ namespace sw::editor
         if ( string_view{ _rowQuery._filterText } != filterText )
             _rowQuery._filterText = string{ filterText };
         const uint64               frameCount = _scopeHistory.getCapturedFrameCount();
-        const MonotonicNanoseconds now        = _pClock->now();
+        const MonotonicNanoseconds now        = _clock.now();
         const bool                 bSameQuery = _bRowsStale == SW_FALSE && _builtQuery == _rowQuery;
         const bool                 bWaiting   = _bCapturePaused == SW_FALSE && now - _builtTime < kRowRefreshInterval;
         const bool                 bKeepRows  = bSameQuery && ( _builtFrameCount == frameCount || bWaiting );

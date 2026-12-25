@@ -16,7 +16,8 @@ namespace sw
     /**
      * @brief 게임 하나의 자동 플레이 등록 줄입니다. 문자열 · 값은 등록한 이미지(게임 모듈)의 정적 저장소에 있습니다.
      * @details 켜짐 상태는 그 게임의 전역 변수(`-gv_<게임>AutoPlay`) 하나에 있습니다 — 명령줄 · 전역 변수 패널 · 콘솔 · 툴바가 모두 같은 값을
-     *          바꾸므로 어긋날 자리가 없습니다.
+     *          바꾸므로 어긋날 자리가 없습니다. 게임 코드는 이것을 부르지 않고 런타임 칸 `IGameAutoplayQuery` 를 읽습니다. 모듈을 내리면(핫 리로드) 등록도 빠지고,
+     *          이름(전역 변수 이름)이 같은 다른 등록은 거절합니다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 겹치지 않는다).
      */
     struct GameAutoplayRegistration
     {
@@ -29,32 +30,15 @@ namespace sw
 
         const utf8* getEntryName() const { return _pVariableName; }
         bool        isEntryValid() const { return _pValue != nullptr; }
+        /** @brief 자동 플레이가 켜져 있으면 true 입니다. */
+        [[nodiscard]] SW_DEV_ENGINE_API bool isEnabled() const;
+        /** @brief 켜거나 끕니다. 전역 변수 표를 거쳐 값을 써 변경 콜백 · 패널이 같이 따릅니다(표에 없으면 값에 바로 씁니다). */
+        SW_DEV_ENGINE_API void setEnabled( bool bOn ) const;
         /**
          * @brief 등록 목록입니다(등록 순서 · 이름은 전역 변수 이름). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
-         *        게임 스레드에서만 만진다.
+         *        게임 스레드에서만 만진다. 지금 쓰는 등록은 마지막 것(`findLast`)이고, 자동 플레이가 없는 게임이면 비어 있다(테스트 게임은 한 번에 하나다).
          */
         SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
-    };
-
-    /**
-     * @class GameAutoplay
-     * @brief 지금 올라온 게임의 자동 플레이 스위치입니다. 게임 코드는 이것을 부르지 않고 런타임 칸 `IGameAutoplayQuery` 를 읽습니다.
-     * @details 등록은 게임 `Dev/` .cpp 의 `SW_GAME_AUTOPLAY` 한 줄이고, 모듈을 내리면(핫 리로드) 등록도 빠집니다. 레지스트리는 EngineDev 에 있습니다. 둘 이상이
-     *          등록돼 있으면 마지막 것을 씁니다(테스트 게임은 한 번에 하나다). 이름(전역 변수 이름)이 같은 다른 등록은 거절합니다(핫 리로드는
-     *          옛 이미지를 뗀 뒤 새 이미지를 붙여 겹치지 않는다). 게임 스레드에서만 씁니다.
-     */
-    class GameAutoplay : public NamedEntryRegistry<GameAutoplayRegistration>
-    {
-    public:
-        /** @brief 지금 쓰는 등록입니다. 자동 플레이가 없는 게임이면 nullptr 입니다. */
-        SW_DEV_ENGINE_API static const GameAutoplayRegistration* findActive();
-        /** @brief 자동 플레이가 켜져 있으면 true 입니다(등록이 없으면 false). */
-        SW_DEV_ENGINE_API static bool isEnabled();
-        /**
-         * @brief 켜거나 끕니다. 전역 변수 표를 거쳐 값을 써 변경 콜백 · 패널이 같이 따릅니다(표가 없으면 값에 바로 씁니다).
-         * @return 등록이 없으면 false
-         */
-        SW_DEV_ENGINE_API static bool setEnabled( bool bOn );
     };
 
     /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

@@ -10,6 +10,8 @@
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 
+#include "Foundation/File/IContentFileSource.h"
+
 namespace
 {
     /** @brief 이 프로세스의 입력 파일 경로입니다 — 여러 퍼저 작업(`-jobs`)이 같은 파일을 쓰지 않게 pid 를 넣는다. */
@@ -31,7 +33,7 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     if ( sw::FileUtil::writeFile( path, pData, size ).has_value() == false )
         std::abort(); // 입력을 못 쓰면 퍼징이 아무것도 보지 않는다 — 조용히 넘어가지 않는다
     sw::PackReader reader;
-    if ( reader.open( path ) == false )
+    if ( reader.open( sw::DiskContentFileSource{}, path ) == false )
         return 0;
     // 색인이 받아들여졌으면 항목마다 읽어 압축 해제 · CRC 갈래까지 지난다.
     sw::vector<sw::string> listPath;

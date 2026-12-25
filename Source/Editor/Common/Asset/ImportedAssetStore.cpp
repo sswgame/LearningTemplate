@@ -19,12 +19,13 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PathRemovalKind.h"
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -41,7 +42,7 @@ namespace sw::editor
             /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/extracted/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
-                const AssetIdentityRules&               rules = AssetIdentityProjectRules::get();
+                const AssetIdentityRules&               rules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
                 const string_view           ending = endingBuilder.view();

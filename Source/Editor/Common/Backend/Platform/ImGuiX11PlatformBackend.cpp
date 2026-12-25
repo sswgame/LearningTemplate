@@ -285,14 +285,11 @@ namespace sw::editor
         /** @brief 창 관리자 힌트로 옮기는 뷰포트 깃발입니다. */
         static constexpr ImGuiViewportFlags kHintFlags = ImGuiViewportFlags_NoDecoration | ImGuiViewportFlags_NoTaskBarIcon | ImGuiViewportFlags_TopMost;
 
-        /** @brief 지금 걸린 X11 백엔드입니다. 뷰포트 콜백은 이 백엔드만 걸어 다른 종류일 수 없다. */
-        static ImGuiX11PlatformBackend* getActive() { return static_cast<ImGuiX11PlatformBackend*>( ImGuiLinuxPlatformBackendBase::getActive() ); }
-
         /** @brief ImGui 뷰포트 콜백입니다. 지금 걸린 백엔드의 @p pfnMethod 를 부르고, 걸린 백엔드가 없으면 기본값(void 는 아무것도)입니다. 콜백 형식에서 반환 · 인자 형식을 추론한다. */
         template <auto pfnMethod, typename TResult, typename... TArgs>
         static TResult forwardToActive( TArgs... args )
         {
-            ImGuiX11PlatformBackend* const pActive = getActive();
+            ImGuiX11PlatformBackend* const pActive = static_cast<ImGuiX11PlatformBackend*>( getActive() ); // 이 콜백은 X11 백엔드만 걸어 다른 종류일 수 없다
             if constexpr ( std::is_void_v<TResult> )
             {
                 if ( pActive != nullptr )

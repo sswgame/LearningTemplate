@@ -29,8 +29,8 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ContentRoot" );
 
-        /** @brief 크래시 서브시스템은 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). */
-        explicit ContentRootSubsystem( CrashHandlerSubsystem& crashHandler );
+        /** @brief 크래시 서브시스템은 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). @p pFileSource 는 호스트가 넘긴 콘텐츠 소스이고 nullptr 이면 플랫폼 기본이다(`AssetPaths::getFileSource`). */
+        ContentRootSubsystem( CrashHandlerSubsystem& crashHandler, const IContentFileSource* pFileSource );
 
         ContentRootSubsystem( const ContentRootSubsystem& )            = delete;
         ContentRootSubsystem& operator=( const ContentRootSubsystem& ) = delete;
@@ -53,6 +53,7 @@ namespace sw
         AssetPaths             _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
         AssetTags              _assetTags;        ///< 에셋 조건 태그
         /** @brief 뗀 디스크 도메인의 합성 기록을 지우는 구독입니다. 경로(콘텐츠 층)는 합성 기록(직렬화 층)을 모르므로 둘을 가진 이 객체가 잇는다. 두 객체보다 늦게 서고 먼저 걷힌다. */
-        Subscription _domainUnmountedSubscription;
+        Subscription                       _domainUnmountedSubscription;
+        AssetPaths::FileSourceSubscription _fileSourceSubscription; ///< 호스트의 콘텐츠 소스를 건 구독. `_assetPaths` 보다 먼저 걷힌다
     };
 } // namespace sw

@@ -878,7 +878,7 @@ namespace sw
         const Atom            utf8String = XInternAtom( pDisplay, "UTF8_STRING", 0 );
         const Atom            property   = XInternAtom( pDisplay, "SW_CLIPBOARD", 0 );
         const X11SelectionKey request{ clipboard, utf8String, property };
-        const Deadline        deadline = Deadline::after( SystemMonotonicClock::get(), kClipboardTransferTimeout );
+        const Deadline        deadline = Deadline::after( ClockReference::realTime(), kClipboardTransferTimeout );
         XConvertSelection( pDisplay, clipboard, utf8String, property, win, CurrentTime );
         XFlush( pDisplay );
         XEvent     reply{};
@@ -959,7 +959,7 @@ namespace sw
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
-        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle ) );
+        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( ClockReference::realTime(), kClipboardIncrIdle ) );
         return true;
     }
 
@@ -990,7 +990,7 @@ namespace sw
             XFlush( pDisplay );
             transfer._offset += chunkBytes;
             transfer._bFinished = chunkBytes == 0; // 길이 0 조각이 끝 신호다
-            transfer._deadline  = Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle );
+            transfer._deadline  = Deadline::after( ClockReference::realTime(), kClipboardIncrIdle );
             return true;
         }
         return false;

@@ -2,7 +2,7 @@
  * @file AnnotationLookup.h
  * @brief 애노테이션 철자의 토큰을 필드 표(`PredefinedAnnotationField.xxx`)로 Parsed* 필드에 넣습니다. 소스 글을 다시 읽지 않습니다.
  * @details `.xxx` 한 줄이 필드 하나의 적용 · 코드젠 · 검증을 모두 정합니다. 스코프(REFLECT · ENUM · PROPERTY · FUNCTION)마다 표가 하나 있고,
- *          수집 DTO 타입으로 꺼냅니다(`getAnnotationScope<ParsedPropertyInfo>()`). 토큰을 넣는 쪽(`AnnotationLookup::apply`)과 생성 코드를 쓰는 쪽
+ *          수집 DTO 타입이 고릅니다(표는 AnnotationLookup.cpp 안에 있다). 토큰을 넣는 쪽(`AnnotationLookup::apply`)과 생성 코드를 쓰는 쪽
  *          (`CodeGenerator`)이 같은 표를 돌고, 둘 다 필드 이름을 손으로 들지 않습니다. 그래서 `.xxx` 한 줄과 DTO 멤버만 더하면 읽기와 코드젠이
  *          함께 따라옵니다(코드젠이 필드를 손으로 나열하면 파서는 값을 읽고 코드젠은 아무 말 없이 버린다).
  *          커서에서 철자를 찾는 일은 `CursorReader` 가 한다. 이 머리는 libclang 을 읽지 않는다(Emit 이 함께 읽는다).
@@ -11,10 +11,11 @@
 #include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 namespace sw
 {
+    struct ReflectAnnotationDesc;
+
     /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` · `_<x>` 의 X). */
     struct AnnotationOutput
     {
@@ -93,21 +94,6 @@ namespace sw
         }
     };
 
-    /** @brief 수집 DTO 타입의 스코프를 돌려줍니다. 네 DTO 에 대해서만 정의됩니다. */
-    template <typename TParsed>
-    const AnnotationScope<TParsed>& getAnnotationScope();
-
-    template <>
-    const AnnotationScope<ParsedTypeInfo>& getAnnotationScope<ParsedTypeInfo>();
-    template <>
-    const AnnotationScope<ParsedEnumInfo>& getAnnotationScope<ParsedEnumInfo>();
-    template <>
-    const AnnotationScope<ParsedPropertyInfo>& getAnnotationScope<ParsedPropertyInfo>();
-    template <>
-    const AnnotationScope<ParsedFunctionInfo>& getAnnotationScope<ParsedFunctionInfo>();
-    template <>
-    const AnnotationScope<ParsedEnumeratorInfo>& getAnnotationScope<ParsedEnumeratorInfo>();
-
     // ------------------------------------------------------------------------------
     // 3) 넣기 · 검증 — 표를 도는 일
     // ------------------------------------------------------------------------------
@@ -141,13 +127,7 @@ namespace sw
          * @return 모르는 토큰이 없으면 true
          */
         template <typename TParsed>
-        [[nodiscard]] static bool applyAnnotation( const string_view spelling, TParsed& target, const string_view owner, const string_view site )
-        {
-            vector<string> listUnknownToken;
-            apply( spelling, target, listUnknownToken );
-            reportUnknownTokens( *getAnnotationScope<TParsed>()._pDesc, owner, site, listUnknownToken );
-            return listUnknownToken.empty();
-        }
+        [[nodiscard]] static bool applyAnnotation( string_view spelling, TParsed& target, string_view owner, string_view site );
 
         /** @brief 이벤트 필드의 PROPERTY 가 받는 필드인지 봅니다 — 표에서 Display 인 PROPERTY 줄과 이름(`Name`)입니다. */
         static bool canAcceptOnEvent( string_view propertyFieldID );
@@ -155,7 +135,7 @@ namespace sw
         static string makeEventFieldList();
 
     private:
-        /** @brief 모르는 토큰을 알립니다. 템플릿 `applyAnnotation` 이 불러 헤더에 남는다. */
+        /** @brief 모르는 토큰을 알립니다. */
         static void reportUnknownTokens( const ReflectAnnotationDesc& desc, string_view owner, string_view site, const vector<string>& listUnknownToken );
     };
 
@@ -165,6 +145,11 @@ namespace sw
     extern template void             AnnotationLookup::apply<ParsedPropertyInfo>( string_view, ParsedPropertyInfo&, vector<string>& );
     extern template void             AnnotationLookup::apply<ParsedFunctionInfo>( string_view, ParsedFunctionInfo&, vector<string>& );
     extern template void             AnnotationLookup::apply<ParsedEnumeratorInfo>( string_view, ParsedEnumeratorInfo&, vector<string>& );
+    extern template bool             AnnotationLookup::applyAnnotation<ParsedTypeInfo>( string_view, ParsedTypeInfo&, string_view, string_view );
+    extern template bool             AnnotationLookup::applyAnnotation<ParsedEnumInfo>( string_view, ParsedEnumInfo&, string_view, string_view );
+    extern template bool             AnnotationLookup::applyAnnotation<ParsedPropertyInfo>( string_view, ParsedPropertyInfo&, string_view, string_view );
+    extern template bool             AnnotationLookup::applyAnnotation<ParsedFunctionInfo>( string_view, ParsedFunctionInfo&, string_view, string_view );
+    extern template bool             AnnotationLookup::applyAnnotation<ParsedEnumeratorInfo>( string_view, ParsedEnumeratorInfo&, string_view, string_view );
     extern template AnnotationOutput AnnotationOutput::collectRuntime<ParsedPropertyInfo>( const ParsedPropertyInfo& );
     extern template AnnotationOutput AnnotationOutput::collectRuntime<ParsedFunctionInfo>( const ParsedFunctionInfo& );
     extern template AnnotationOutput AnnotationOutput::collectEditor<ParsedTypeInfo>( const ParsedTypeInfo& );

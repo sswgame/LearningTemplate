@@ -15,6 +15,7 @@
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -558,7 +559,7 @@ namespace sw
                 radius = MathUtil::max( radius, ( float3{ bone._41, bone._42, bone._43 } - center ).getLength() );
             }
         }
-        setBoundsRadius( radius * MeshLODSettings::getDefault()._skinnedBoundsScale ); // 포즈가 레퍼런스 밖으로 정점을 옮겨도 컬링에 잘리지 않게
+        setBoundsRadius( radius * MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale ); // 포즈가 레퍼런스 밖으로 정점을 옮겨도 컬링에 잘리지 않게
     }
 
     void SkeletalMeshComponent::refreshDrawnSkinSlot()

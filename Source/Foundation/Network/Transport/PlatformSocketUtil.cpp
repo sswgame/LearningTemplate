@@ -51,7 +51,7 @@ namespace sw
             /** @brief `poll` 을 신호(EINTR)에 끊기면 남은 시한으로 다시 부릅니다. @p timeoutMilli 가 음수면 시한 없음이다. */
             static int32 pollUntilDeadline( pollfd* pEntries, nfds_t count, int32 timeoutMilli )
             {
-                const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilli ) );
+                const Deadline deadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( timeoutMilli ) );
                 int32          wait     = timeoutMilli;
                 for ( ;; )
                 {

@@ -17,6 +17,7 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
@@ -178,7 +179,7 @@ namespace sw
         vector<Placed> listPlaced;
         {
             PackReader reader; // 이 블록을 나가며 닫는다 — 바꿔 끼울 때 앞 팩을 쥐고 있지 않게
-            if ( reader.open( _desc._previousPackPath ) == false )
+            if ( reader.open( DiskContentFileSource{}, _desc._previousPackPath ) == false )
             {
                 SW_LOG_WARNING_ID( "PackWriter.PackLayoutPreviousPack", "Pack layout: previous pack '%#' could not be opened - the slot layout starts without it", _desc._previousPackPath.str() );
                 return {};

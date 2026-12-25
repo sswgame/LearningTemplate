@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/MemoryProfilerTestAccess.h"
 
 namespace sw
 {
@@ -834,7 +835,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
  */
 SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
 
     runStageLifetimeCycle( kLeakProbeStageCount ); // 워밍업
@@ -863,7 +864,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
  */
 SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::MemoryProfilerTestAccess::findActive();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true );
@@ -1453,7 +1454,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
     listTask.push_back( before );
-    const sw::Deadline checkDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), kWaitTimeout );
+    const sw::Deadline checkDeadline = sw::Deadline::after( sw::ClockReference::realTime(), kWaitTimeout );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 

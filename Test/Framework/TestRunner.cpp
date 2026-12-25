@@ -781,7 +781,7 @@ namespace sw::test
         }
         // 출력을 읽는 이 스레드는 자식이 말없이 멈추면 깨지 않는다 — 감시 스레드가 시한에 죽인다(`terminate` 는 다른 스레드가 읽는 중에도 안전한 계약).
         atomic<bool>   bTimedOut{ false };
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         thread         watchThread( ThreadTestAccess::getKey(), "TestWatchdog", [&process, &bTimedOut, deadline]( const StopToken& stopToken )
                 {
             while ( stopToken.isStopRequested() == false )

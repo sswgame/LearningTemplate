@@ -134,9 +134,9 @@ namespace sw
         }
     }
 
-    AssetManager::AssetManager()
+    AssetManager::AssetManager( const IContentFileSource& fileSource )
         : _listOwnedAssetCache{}
-        , _pPackManager{ make_unique<PackManager>() }
+        , _pPackManager{ make_unique<PackManager>( fileSource ) }
         , _pPackChunks{}
         , _listBuiltInAssetCache{}
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
@@ -210,7 +210,7 @@ namespace sw
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         // 서명 채널은 청크 목록의 서명도 본다(`mountPackFolder`). 목록이 청크의 색인 요약을 정하므로 패치 목록과 같은 키로 묶는다.
         PackFolderScan packFolder;
-        if ( PackFolderScan::readFolder( ProcessRoots::get()._packs, packFolder ) == false )
+        if ( PackFolderScan::readFolder( _pPackManager->getFileSource(), ProcessRoots::get()._packs, packFolder ) == false )
             return false;
         // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
         packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );
@@ -237,7 +237,7 @@ namespace sw
                 return false;
             }
         }
-        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
+        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), ClockReference::realTime() );
         return true;
     }
 
@@ -650,7 +650,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
     SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>();
+        AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>( scope.get<AssetPaths>().getFileSource() );
         (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
 
         // 게임 인스턴스가 끝나면 캐시에 든 에셋의 런타임 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌리는 짝이다. 캐시 객체는 다음 인스턴스도 그대로 받으므로

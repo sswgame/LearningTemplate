@@ -194,7 +194,7 @@ namespace sw
         const string& getSourcePath() const { return _sourcePath; }
         /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 에셋(`<씬>.navmesh`)을 찾지 않고 이것을 씁니다. */
         void setCookedAsset( shared_ptr<const NavMeshAsset> pAsset ) { _pCookedAsset = std::move( pAsset ); }
-        /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getDefault`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
+        /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getLoaded`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
         void setSettings( const NavMeshSettings& settings );
         /** @brief 설정 표입니다(덮지 않았으면 엔진 기본 표). */
         const NavMeshSettings& getSettings();

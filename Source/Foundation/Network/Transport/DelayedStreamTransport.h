@@ -19,13 +19,13 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {
-    class IClock;
 
     class SW_API DelayedStreamTransport final : public StreamTransportDecorator
     {
@@ -34,7 +34,7 @@ namespace sw
          * @param pInner 감쌀 전송(소유권을 받는다). @param sendDelay 보내는 바이트마다 거는 지연(음수는 0).
          * @param clock 지연 시각을 재는 시계(빌려 쓰므로 이 전송보다 오래 산다). 운영은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 손으로 민다.
          */
-        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock );
+        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, ClockReference clock );
         ~DelayedStreamTransport() override;
 
         // 덮어쓰지 않은 함수(listen · connect · setReceivePaused · getRemoteAddress · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
@@ -60,7 +60,7 @@ namespace sw
 
     private:
         Duration           _delay;
-        const IClock&      _clock;
+        ClockReference     _clock;
         mutex              _mutex;
         deque<DelayedItem> _listItem;       ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
         int64              _queuedBytes;    ///< `_listItem` 의 바이트 합(`_mutex` 아래)

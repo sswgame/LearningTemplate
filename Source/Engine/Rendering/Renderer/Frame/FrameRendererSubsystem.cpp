@@ -9,6 +9,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -245,8 +246,10 @@ namespace sw
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
         // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
+        // 파이프라인 읽기는 엔진 기본 에셋(디퍼드 경로)과 블렌드 프리셋 표(`RenderBlendPresetTable::find`)를 찾는다 — 둘 다 EngineDefaultAssets 가 읽는다.
         // RHI 는 공장이 받아 의존이 적힌다(`ScopedEngineSubsystemFactory::get`).
-        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
+                                                          TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

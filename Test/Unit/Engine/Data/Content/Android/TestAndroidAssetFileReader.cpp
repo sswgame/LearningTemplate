@@ -1,9 +1,12 @@
-// AndroidAssetFileReader(Android) — 앱이 기동할 때 건 묶음 소스로 APK 안의 팩을 나열하고 구간으로 읽는다. 경로 옮기기 · 가짜 묶음은 TestBundledContentFileSource 가 데스크톱에서 본다.
+// AndroidAssetFileReader(Android) — 앱이 기동할 때 넘긴 묶음 소스로 APK 안의 팩을 나열하고 구간으로 읽는다. 경로 옮기기 · 가짜 묶음은 TestBundledContentFileSource 가 데스크톱에서 본다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
 #include "Core/File/ByteRange.h"
 #include "Core/File/ProcessRoots.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
@@ -16,7 +19,7 @@ using namespace sw;
 /** @brief [AndroidAssetFileReaderTest] APK 의 팩은 압축 없이 들어 있어 파일 기준 위치로 읽히고, 파일 끝을 넘는 구간과 없는 이름은 진다 */
 SW_TEST_CASE( AndroidAssetFileReaderTest, PacksInTheAPKAreListedAndReadByRange )
 {
-    const IContentFileSource& source      = IContentFileSource::getCurrent();
+    const IContentFileSource& source      = engine::getSubsystem<AssetPaths>().getFileSource();
     const AbsolutePath&       packsFolder = ProcessRoots::get()._packs;
     vector<DiskPath>          listPack;
     SW_REQUIRE_TRUE( source.collectFiles( packsFolder, listPack ) );

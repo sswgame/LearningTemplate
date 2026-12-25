@@ -150,7 +150,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         saveAll();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain );
         while ( _profiles.getPendingCount() > 0 && deadline.isExpired() == false )
         {
             if ( _profiles.waitCompletions( deadline ) == false )

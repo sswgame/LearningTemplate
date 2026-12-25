@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/System/Config/GameAutoplay.h"
@@ -175,14 +176,14 @@ namespace sw::editor
             /** @brief 게임이 자동 플레이를 등록했으면(`SW_GAME_AUTOPLAY`) 켜고 끄는 단추를 그립니다. */
             static void drawAutoplayButton( EditorPlayToolbarViewModel& model )
             {
-                const GameAutoplayRegistration* pActive = GameAutoplay::findActive();
+                const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
                 if ( pActive == nullptr )
                     return;
                 ImGui::SameLine();
-                const bool bOn = GameAutoplay::isEnabled();
+                const bool bOn = pActive->isEnabled();
                 if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), bOn } ) )
-                    (void)GameAutoplay::setEnabled( bOn == false ); // 등록은 위에서 확인했다
-                if ( EditorWidgets::isTooltipHovered() )            // 글은 머문 프레임에만 짓는다
+                    pActive->setEnabled( bOn == false );
+                if ( EditorWidgets::isTooltipHovered() ) // 글은 머문 프레임에만 짓는다
                 {
                     const string tooltip = SW_LOCKEYFORMAT( "EdCommon", "AutoplayToggle", TextArgumentList().addText( "game", pActive->_pGameName ).addText( "description", pActive->_pDescription ).addText( "variable", pActive->_pVariableName ) );
                     EditorWidgets::drawTooltip( tooltip.c_str() );
@@ -265,7 +266,7 @@ namespace sw::editor
                 EditorAutomationTags::record( "toolbar.overflow" );
                 // 접힌 펼침 안의 단추도 내놓은 것이다 — 기본 배율(모니터 DPI)이 크면 세션 옵션이 펼침에 들어 자체 테스트가 "단추 없음" 으로 졌다.
                 if ( firstOverflow <= static_cast<size_t>( Section::SessionParams ) )
-                    model.editUIState()._bAutoplayOffered = GameAutoplay::findActive() != nullptr ? SW_TRUE : SW_FALSE;
+                    model.editUIState()._bAutoplayOffered = GameAutoplayRegistration::getEntries().getCount() != 0 ? SW_TRUE : SW_FALSE;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ToolbarOverflow" ) );
                 const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( kOverflowPopupID );
                 if ( popupScope.isOpen() == false )

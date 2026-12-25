@@ -47,9 +47,9 @@
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
@@ -1381,7 +1381,7 @@ namespace sw::editor
     {
         const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
         const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
-        const string                 folderID    = sideID.empty() ? string{} : AssetIdentityProjectRules::get().makeFormatFolderID( sideID );
+        const string                 folderID    = sideID.empty() ? string{} : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().makeFormatFolderID( sideID );
         return folderID.empty() ? sideFolder.join( ModelImportUtil::kMaterialFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
     }
 

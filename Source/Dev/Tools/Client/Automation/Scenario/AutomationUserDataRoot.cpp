@@ -260,7 +260,7 @@ namespace sw
         if ( _nextPlatformStat.has_value() == false || _nextPlatformStat->isExpired() )
         {
             _bPlatformFolderChanged = UserDataFolderStat::take( _platformFolder ) != _platformStartStat;
-            _nextPlatformStat       = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 1 ) );
+            _nextPlatformStat       = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 1 ) );
         }
         return _bPlatformFolderChanged;
     }

@@ -41,7 +41,7 @@ namespace sw::editor
         /** @brief 실제 단조 시계로 잽니다. */
         ProfilerPerformanceViewModel();
         /** @brief @p clock 으로 잽니다. 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        explicit ProfilerPerformanceViewModel( const IClock& clock );
+        explicit ProfilerPerformanceViewModel( ClockReference clock );
 
         /** @brief 지난 호출 뒤의 벽시계 경과를 한 칸 기록하고 통계를 돌려줍니다. Performance 탭을 그릴 때마다 부릅니다. 경과가 `kMaxSampleGap` 을 넘으면 기록하지 않습니다. */
         ProfilerFrameTimeStats sampleFrame();
@@ -57,8 +57,8 @@ namespace sw::editor
 
     private:
         RingBuffer<float32, kRingDynamicCapacity> _ringFrameTime;
-        const IClock*                             _pClock;         ///< 프레임 비용을 재는 시계. 빌려 쓴다
-        MonotonicNanoseconds                      _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_pClock`)
+        ClockReference                            _clock;          ///< 프레임 비용을 재는 시계
+        MonotonicNanoseconds                      _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_clock`)
         EditorAssetKindCountJob                   _kindCountJob;
         EditorAssetKindCounts                     _kindCounts;
         uint8                                     _bCatalogDirty : 1;

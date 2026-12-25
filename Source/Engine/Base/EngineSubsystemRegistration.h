@@ -123,10 +123,13 @@ namespace sw::engine
         SubsystemSlotVisibility                _visibility;                  ///< 헤더의 칸 선언이 정한 게임 모듈 노출
         const EngineSubsystemSlotRegistration* _pNext;                       ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                         Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 목록에 다는 일뿐이다(`StaticRegistrarSite`)
+        EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
+                                         Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 사슬에 다는 일뿐이다(`StaticRegistrarSite`)
         EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
         EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
+
+        /** @brief 엔진 이미지의 칸 등록 사슬입니다(`SW_ENGINE_SUBSYSTEM_SLOT` 이 단다). 읽는 쪽은 엔진이 든 `EngineRegistrationList` 하나다. */
+        static RegistrationChain<const EngineSubsystemSlotRegistration>& getChain();
     };
 
     /**
@@ -143,10 +146,13 @@ namespace sw::engine
         SubsystemHostMask                  _host;       ///< 이 서브시스템이 서는 호스트(등록 줄 형식의 `kSubsystemHost` — `EngineSubsystemHostOf`). 겹치지 않는 호스트에서는 공장을 부르지 않는다
         const EngineSubsystemRegistration* _pNext;      ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
+        EngineSubsystemRegistration( RegistrationChain<const EngineSubsystemRegistration>& chain, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
                                      SubsystemHostMask host ) noexcept;
         EngineSubsystemRegistration( const EngineSubsystemRegistration& )            = delete;
         EngineSubsystemRegistration& operator=( const EngineSubsystemRegistration& ) = delete;
+
+        /** @brief 엔진 이미지의 공장 등록 사슬입니다(`SW_ENGINE_SUBSYSTEM` 이 단다). 읽는 쪽은 엔진이 든 `EngineRegistrationList` 하나다. */
+        static RegistrationChain<const EngineSubsystemRegistration>& getChain();
     };
 
     /**
@@ -201,7 +207,7 @@ namespace sw::engine
         T& get() const
         {
             requireDependency( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
-            return getSubsystemFrom<T>( _scope );
+            return getSubsystemFrom<T>( &_scope );
         }
         /** @brief `get` 의 판정만 합니다(멈추지 않는다). 순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입이면 오류입니다. */
         template <class T>
@@ -226,24 +232,21 @@ namespace sw::engine
 
     /**
      * @class EngineRegistrationList
-     * @brief 등록 목록입니다. 엔진은 이미지 하나의 전역 목록(`getGlobal`)만 쓰고, 테스트는 자기 목록에 자기 등록을 달아 같은 규칙을 시험한다.
+     * @brief 등록 목록입니다. 등록자가 정적 초기화 때 단 사슬 둘을 읽고, 칸을 묶은 범위를 든다. `Engine` 이 엔진 이미지의 사슬로 하나를 들고, 테스트는 자기 사슬에 자기 등록을 달아 같은 규칙을 시험한다.
      * @details 엔진 이미지 안에서만 등록한다(개발은 DLL 이라 오브젝트가 모두 들어가고, 배포 정적 링크는 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
      */
     class SW_API EngineRegistrationList
     {
     public:
-        /** @brief 상수 초기화입니다(`getGlobal` 의 함수 정적이 정적 등록자보다 늦게 서도 빈 사슬로 서 있다). */
-        constexpr EngineRegistrationList()
-            : _slotChain{}
-            , _subsystemChain{}
+        /** @brief 사슬은 목록보다 오래 살아야 합니다(엔진 이미지의 사슬은 프로세스 수명이다). */
+        EngineRegistrationList( const RegistrationChain<const EngineSubsystemSlotRegistration>& slotChain, const RegistrationChain<const EngineSubsystemRegistration>& subsystemChain )
+            : _slotChain{ slotChain }
+            , _subsystemChain{ subsystemChain }
             , _pLinkedScope{ nullptr }
         {
         }
         EngineRegistrationList( const EngineRegistrationList& )            = delete;
         EngineRegistrationList& operator=( const EngineRegistrationList& ) = delete;
-
-        /** @brief 엔진 이미지의 목록입니다(등록 매크로가 단다). 처음 부를 때 만든다 — 정적 등록자의 초기화 순서에 기대지 않는다. */
-        static EngineRegistrationList& getGlobal() noexcept;
 
         /**
          * @brief @p subsystems(부모 범위까지)에서 칸마다 그 타입을 한 번 찾아 둡니다.
@@ -282,12 +285,9 @@ namespace sw::engine
         [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
 
     private:
-        friend struct EngineSubsystemSlotRegistration;
-        friend struct EngineSubsystemRegistration;
-
-        RegistrationChain<const EngineSubsystemSlotRegistration> _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
-        RegistrationChain<const EngineSubsystemRegistration>     _subsystemChain; ///< 공장 등록(나중에 단 것이 앞)
-        const ISubsystemLocator*                                 _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
+        const RegistrationChain<const EngineSubsystemSlotRegistration>& _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
+        const RegistrationChain<const EngineSubsystemRegistration>&     _subsystemChain; ///< 공장 등록(나중에 단 것이 앞)
+        const ISubsystemLocator*                                        _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
     };
 
     /** @brief 등록 줄이 쓰는 타입별 함수입니다. */
@@ -360,7 +360,7 @@ namespace sw::engine
     SubsystemSlot                                              Type::s_subsystemSlot{ nullptr, nullptr }; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
     static const ::sw::engine::EngineSubsystemSlotRegistration s_engineSubsystemSlotRegistration_##Type                                                                                                  \
     {                                                                                                                                                                                                    \
-        ::sw::engine::EngineRegistrationList::getGlobal(), SubsystemSlotOf<Type>::kTypeName, ::sw::Hash::computeTypeKey<Type>(), SubsystemSlotOf<Type>::getSlot(),                                       \
+        ::sw::engine::EngineSubsystemSlotRegistration::getChain(), SubsystemSlotOf<Type>::kTypeName, ::sw::Hash::computeTypeKey<Type>(), SubsystemSlotOf<Type>::getSlot(),                               \
             &::sw::engine::EngineRegistrationOps<Type>::registerBorrowed, SubsystemSlotOf<Type>::kRequirement, SubsystemSlotOf<Type>::kVisibility                                                        \
     }
 
@@ -377,7 +377,7 @@ namespace sw::engine
                    #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" ); \
     static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                 \
     {                                                                                                                                                                           \
-        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                \
+        ::sw::engine::EngineSubsystemRegistration::getChain(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                            \
             ::sw::engine::makeEngineSubsystemFactory<Type>( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
     }
 // NOLINTEND(bugprone-macro-parentheses)

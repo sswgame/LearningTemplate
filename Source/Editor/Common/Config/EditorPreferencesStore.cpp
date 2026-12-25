@@ -73,7 +73,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorPreferences.EditorPreferencesUnknownKey", "Editor preferences: unknown key '%#.%#' skipped", sectionID.c_str(), key.c_str() );
                 }
                 if ( registration._pfnOnChanged != nullptr )
-                    registration._pfnOnChanged();
+                    registration._pfnOnChanged( registration );
             }
         };
     } // namespace
@@ -256,7 +256,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorPreferences.ResetSectionCouldNot", "Reset Section could not restore %#.%#", pType->_name.c_str(), prop._name.c_str() );
         }
         if ( registration._pfnOnChanged != nullptr )
-            registration._pfnOnChanged();
+            registration._pfnOnChanged( registration );
     }
 
     uint32 EditorPreferencesStore::countSavedKeys( const AbsolutePath& filePath )
@@ -278,25 +278,30 @@ namespace sw::editor
         return EditorPaths::resolveEditorStateFile( kFileName );
     }
 
-    EditorUserFileResult EditorPreferencesStore::open()
-    {
-        return loadAll( getDefaultFilePath() );
-    }
-
-    void EditorPreferencesStore::close()
-    {
-        (void)saveAll( getDefaultFilePath() ); // 실패는 saveAll 이 경고로 알린다
-    }
-
     bool EditorPreferencesStore::saveOpened()
     {
-        // 열린 동안은 에디터 범위가 선 동안이다 — 환경설정은 컨텍스트 안의 UI 만 고친다. 정적 깃발을 두지 않는다: 모듈이 내려가는 정적 해제 · 셸이 컨텍스트를 내린 뒤의 부름은 쓰지 않는다.
-        if ( editor::findEditorScope() == nullptr ) // 에디터 범위가 건 서비스 범위 — 이 층(tier 0)은 컨텍스트 타입을 볼 수 없다
-            return true;
-        return saveAll( getDefaultFilePath() );
+        // 선택 조회(②): 모듈이 내려가는 정적 해제 · 셸이 범위를 내린 뒤 · 셸 없는 테스트의 부름은 쓰지 않는다.
+        const EditorPreferencesFile* const pPreferences = findInEditorScope<EditorPreferencesFile>();
+        return pPreferences == nullptr || pPreferences->save();
     }
 
-    const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType )
+    EditorPreferencesFile::EditorPreferencesFile()
+        : _filePath{}
+    {
+    }
+
+    EditorUserFileResult EditorPreferencesFile::open()
+    {
+        _filePath = EditorPreferencesStore::getDefaultFilePath();
+        return EditorPreferencesStore::loadAll( _filePath );
+    }
+
+    bool EditorPreferencesFile::save() const
+    {
+        return _filePath.empty() || EditorPreferencesStore::saveAll( _filePath );
+    }
+
+    const EditorPreferencesRegistration& EditorPreferencesFile::getPreferencesRegistration( const TypeInfo* pType )
     {
         using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )

@@ -65,7 +65,7 @@ namespace sw::editor
             EditorPlacementQuery query;
             query._pPhysics      = _pDragPhysics.get();
             query._pManager      = pManager;
-            query._maxDistance   = getPreferences<EditorViewportPreferences>()._placementMaxDistance;
+            query._maxDistance   = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementMaxDistance;
             query._snapStep      = snapStep;
             query._viewDimension = dimension;
             outGhost._bFound     = EditorAssetPlacement::findSurface( query, *pRay, outGhost._hit );
@@ -86,7 +86,7 @@ namespace sw::editor
         if ( ghost._bFound == false )
         {
             SW_LOG_WARNING_ID( "EditorViewportAssetPlacement.NoSurface", "'%#' was not placed - no surface under the cursor within %# m (aim at an object, a collider or the ground plane)",
-                               assetPath.c_str(), getPreferences<EditorViewportPreferences>()._placementMaxDistance );
+                               assetPath.c_str(), getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementMaxDistance );
             return EditorPlacementDropResult::Refused;
         }
         GameObjectManager* pManager = editor::getActiveObjectManager();

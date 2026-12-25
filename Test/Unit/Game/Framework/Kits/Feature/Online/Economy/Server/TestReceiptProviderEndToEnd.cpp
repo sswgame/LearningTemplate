@@ -62,7 +62,8 @@ namespace
     struct FakeStoreEndpoint
     {
         unique_ptr<ITLSContext> _tlsContext{};
-        HTTPServer              _server{ SystemMonotonicClock::get() }; ///< 실제 소켓 · TLS 를 기다린다
+        SystemMonotonicClock    _clock{}; ///< 실제 소켓 · TLS 를 기다린다. `_server` 가 빌리므로 먼저 선언한다
+        HTTPServer              _server{ _clock };
         string                  _trustFile{};
         string                  _appleTransaction{};
         vector<string>          _listSteamKey{};

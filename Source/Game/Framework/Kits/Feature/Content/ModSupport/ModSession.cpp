@@ -614,7 +614,7 @@ namespace sw
         }
 
         PackReader reader;
-        if ( reader.open( packPath ) == false )
+        if ( reader.open( game::getSubsystem<AssetPaths>().getFileSource(), packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;

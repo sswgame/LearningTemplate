@@ -5,9 +5,11 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -264,7 +266,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, SkinnedBoundsCoverTheReferenceBones )
     SW_REQUIRE_TRUE( pUnit != nullptr );
     pUnit->setSkinSourceMesh( SkeletonBoneLODTestUtil::makeMesh() ); // 정점은 원점에서 몇 m 안이다
     pUnit->setSkeleton( skeleton );
-    SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getDefault()._skinnedBoundsScale );
+    SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale );
 }
 
 SW_TEST_FILE_END()

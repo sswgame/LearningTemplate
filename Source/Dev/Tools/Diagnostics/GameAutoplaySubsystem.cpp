@@ -1,12 +1,13 @@
 /**
  * @file GameAutoplaySubsystem.cpp
  * @brief 게임 자동 플레이의 개발 쪽 — 콘솔 `autoplay` 와 런타임 칸 `IGameAutoplayQuery` 를 채우는 서브시스템입니다.
- * @details 등록 틀(`SW_GAME_AUTOPLAY` · `GameAutoplay`)은 게임 `Dev/` 가 쓰므로 EngineDev(`Dev/Engine/System/Config/GameAutoplay.h`)에 있고, 켜는 장치만 개발 도구다(배포 구성은 짓지 않는다 —
+ * @details 등록 틀(`SW_GAME_AUTOPLAY` · `GameAutoplayRegistration`)은 게임 `Dev/` 가 쓰므로 EngineDev(`Dev/Engine/System/Config/GameAutoplay.h`)에 있고, 켜는 장치만 개발 도구다(배포 구성은 짓지 않는다 —
  *          칸이 비어 게임 모드는 씬 데이터만 본다). 언리얼 치트 매니저(배포본에 없음)와 같은 갈림.
  */
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -25,7 +26,7 @@ namespace sw
         {
             static DevCommandResult runAutoplay( const vector<string>& listArgument )
             {
-                const GameAutoplayRegistration* pActive = GameAutoplay::findActive();
+                const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
                 if ( pActive == nullptr )
                     return DevCommandFailure::make( "this game has no autoplay (SW_GAME_AUTOPLAY)" );
                 if ( listArgument.size() == 1 )
@@ -33,9 +34,9 @@ namespace sw
                     bool bOn{ false };
                     if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
                         return DevCommandFailure::invalidArguments();
-                    (void)GameAutoplay::setEnabled( bOn ); // 위에서 등록을 확인했다
+                    pActive->setEnabled( bOn );
                 }
-                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isEnabled() ? "on" : "off", pActive->_pVariableName );
+                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, pActive->isEnabled() ? "on" : "off", pActive->_pVariableName );
             }
         };
     } // namespace
@@ -47,7 +48,11 @@ namespace sw
     class GameAutoplayQuery final : public IGameAutoplayQuery
     {
     public:
-        [[nodiscard]] bool isGameAutoplayOn() const override { return GameAutoplay::isEnabled(); }
+        [[nodiscard]] bool isGameAutoplayOn() const override
+        {
+            const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
+            return pActive != nullptr && pActive->isEnabled();
+        }
     };
 
     /**

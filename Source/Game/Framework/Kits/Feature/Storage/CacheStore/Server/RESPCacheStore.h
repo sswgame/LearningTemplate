@@ -24,6 +24,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
@@ -35,7 +36,6 @@
 
 namespace sw
 {
-    class IClock;
 
     /**
      * @brief RESP 구현의 설정입니다.
@@ -62,7 +62,7 @@ namespace sw
          * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `SystemMonotonicClock`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
          *              저장소보다 오래 살아야 한다(참조만 들고 있다).
          */
-        explicit RESPCacheStore( const IClock& clock );
+        explicit RESPCacheStore( ClockReference clock );
         ~RESPCacheStore() override;
 
         /**
@@ -141,7 +141,7 @@ namespace sw
         optional<RESPCommand> makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock&                               _clock;
+        ClockReference                              _clock;
         StreamHandlerRelay<RESPCacheStore>          _streamEvents; ///< 전송에 넘기는 처리기(`initialize`). 전송보다 먼저 선언해 나중에 사라진다
         OnceInit<RESPCacheStoreDesc>                _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;

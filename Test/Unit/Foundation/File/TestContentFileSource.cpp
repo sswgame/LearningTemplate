@@ -124,19 +124,6 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
     }
 }
 
-/** @brief [ContentFileSourceTest] 건 소스가 지금 소스이고, 구독이 사라지면 플랫폼 기본으로 돌아갑니다. 걸린 칸에 다시 걸면 덮어쓰지 않습니다. */
-SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
-{
-    const IContentFileSource&     platformSource = IContentFileSource::getCurrent();
-    const MemoryContentFileSource source         = Util::makeSource();
-    {
-        const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &source );
-        SW_EXPECT_TRUE( binding.isActive() );
-        SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( makeRootedPath( "packs/a.pack" ) ) );
-    }
-    SW_EXPECT_TRUE( &IContentFileSource::getCurrent() == &platformSource );
-}
-
 /** @brief [ContentFileSourceTest] 메모리 · 디스크 소스의 구간 읽기가 통째 읽기의 같은 자리와 바이트까지 같고, 끝을 넘으면 `OutOfRange` 다(밉 범위 읽기 — MR-1). */
 SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 {

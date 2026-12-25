@@ -58,7 +58,8 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
     },
                                           { { "engine/textures/a.txt", "new" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( base, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( patch, 100, { "engine/textures/b.txt" } ) );
 
@@ -79,7 +80,8 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
                                                                  { "maps/snow.txt", "snow" }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
@@ -96,7 +98,8 @@ SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
                                                               { "models/a.mesh", "mesh" }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( game, 1 ) );
     SW_EXPECT_EQUAL( string( "map" ), Internal::read( packs, "game/x/maps/a.txt" ) );
     SW_EXPECT_EQUAL( string( "mesh" ), Internal::read( packs, "game/x/models/a.mesh" ) );
@@ -122,7 +125,8 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
                                           { { "engine/a.txt", "b" } } ) );
 
     SW_EXPECT_LOG( "Pack.MountDomainMismatch" );
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.mountPatchPack( domain, 100, {} ) );
     SW_EXPECT_FALSE( packs.mountPack( patch, 1 ) );
 }
@@ -144,10 +148,9 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     MemoryContentFileSource memorySource;
     const AbsolutePath      fetchedFolder = test::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
     memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
-    const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &memorySource );
-    PackManager                                   packs;
-    PackFolderScan                                folder;
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
+    PackManager    packs{ memorySource };
+    PackFolderScan folder;
+    SW_EXPECT_TRUE( PackFolderScan::readFolder( memorySource, fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     // 신뢰 키처럼 설치본이 넣은 것만 받는 값은 팩 폴더 바로 아래 · 도메인 폴더 · `chunks/` 의 팩만 설치 팩으로 본다.
     SW_EXPECT_TRUE( packs.isInstalledPackPath( fetchedFolder.join( "engine" ).join( "engine.pack" ) ) );
@@ -169,9 +172,10 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
                                                                                                      { "data/a.txt", "a" }
     } ) );
 
-    PackManager    packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( root, folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, root, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
@@ -196,7 +200,8 @@ SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
     SW_REQUIRE_TRUE( PackTestUtil::writePack( extra, extraDesc, { { "a.txt", vector<uint8>{ 'a' } } } ) );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( patch, {}, { { "game/hub/b.txt", "b" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( extra ) );
     SW_EXPECT_EQUAL( int32{ 2500 }, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPack( extra, 7 ) ); // 같은 팩을 밝힌 우선순위로 다시 붙이면 바꿔 끼운다
@@ -249,7 +254,8 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     },
                                           { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/data/hub/welcome.xml", "modded" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 0, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPatchPack( mod, 3000, {} ) );
@@ -283,7 +289,8 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
                                                              { "maps/gold.txt", vector<uint8>{ 'g', 'o', 'l', 'd' } }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     {
         SW_EXPECT_LOG( "PackManager.NoDLCValidator" );
         SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
@@ -322,7 +329,8 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
                                                                    { "maps/a.txt", "again" }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( first, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPack( second, 1 ) );
     SW_EXPECT_EQUAL( string( "a" ), Internal::read( packs, "game/split/maps/a.txt" ) );

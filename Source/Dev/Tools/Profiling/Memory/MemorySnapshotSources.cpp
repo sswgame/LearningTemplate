@@ -287,7 +287,7 @@ namespace sw
     MemorySnapshotSources MemorySnapshotSources::collectEngineSources( uint32 allocationSiteLimit )
     {
         MemorySnapshotSources sources{};
-        sources._pProfiler           = MemoryProfiler::getActive();
+        sources._pProfiler           = engine::findSubsystem<MemoryProfiler>();
         sources._allocationSiteLimit = allocationSiteLimit;
         CacheStats::collect( sources._listCacheStats );
         const AssetManager* pAssets = engine::findSubsystem<AssetManager>();

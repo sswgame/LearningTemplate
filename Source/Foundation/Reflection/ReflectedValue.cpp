@@ -721,8 +721,8 @@ namespace sw
                     parseTextAsNumber();
                 return _bText || _bNumber;
             }
-            const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( in._typeName );
-            if ( pEnumInfo == nullptr || in._value.getStoredSize() != pEnumInfo->_size )
+            const EnumInfo* const pEnumInfo = in.findStoredEnum();
+            if ( pEnumInfo == nullptr )
                 return false;
             const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPointer() );
             setNumber( static_cast<float64>( raw ), true, raw );
@@ -821,6 +821,12 @@ namespace sw
         return pRow->_pConvertSource( source, outValue );
     }
 
+    const EnumInfo* ReflectedValue::findStoredEnum() const
+    {
+        const EnumInfo* const pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
+        return pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size ? pEnumInfo : nullptr;
+    }
+
     bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
         const EnumInfo* pTarget = TypeRegistry::getBound().findEnum( enumTypeName );
@@ -829,8 +835,7 @@ namespace sw
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
         if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
-            const EnumInfo* pSource = TypeRegistry::getBound().findEnum( _typeName );
-            if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
+            if ( findStoredEnum() != pTarget )
                 return false;
             outValue = pTarget->readValueFromMemory( _value.getRawPointer() );
             return true;
@@ -846,8 +851,8 @@ namespace sw
         const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
             return pRow->_pFormat( _value.getRawPointer() );
-        const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
-        if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
+        const EnumInfo* const pEnumInfo = findStoredEnum();
+        if ( pEnumInfo != nullptr )
         {
             const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );
             const utf8* pName = pEnumInfo->getCStringByValue( raw );

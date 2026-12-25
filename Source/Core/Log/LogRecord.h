@@ -46,8 +46,8 @@ namespace sw
          */
         SW_API int32 formatTag( utf8* pOutBuffer, int32 capacity ) const;
 
-        /** @brief 이 스레드의 문맥입니다(없으면 빈 문맥). */
-        SW_API static const LogContext& getCurrent();
+        /** @brief 이 스레드의 문맥을 복사해 돌려줍니다(없으면 빈 문맥). 바꾸는 길은 `ScopedLogContext` 하나다. */
+        SW_API static LogContext getCurrent();
     };
 
     /** @class ScopedLogContext @brief 사는 동안 이 스레드의 문맥을 바꾸고, 사라질 때 앞의 문맥으로 되돌립니다. */

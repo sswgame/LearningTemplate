@@ -109,7 +109,7 @@ namespace
             (void)test::waitUntil( [this, &bot]()
             {
                 _session.update();
-                bot.update( SystemMonotonicClock::get().now() );
+                bot.update( SystemMonotonicClock{}.now() );
                 return bot.getState() != LoadBotGameSession::State::Connecting;
             } ); // 시한이 지나면 `Connecting` 그대로라 부르는 쪽의 단언이 진다
             return bot.getState();

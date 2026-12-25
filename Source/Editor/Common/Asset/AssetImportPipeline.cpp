@@ -26,8 +26,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/PathRemovalKind.h"
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIDKey.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -117,7 +117,7 @@ namespace sw::editor
              */
             static bool isPackedSourceFolder( string_view folderName )
             {
-                return ContainerUtil::containsIf( AssetIdentityProjectRules::get()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
+                return ContainerUtil::containsIf( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
                 { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 
@@ -381,7 +381,7 @@ namespace sw::editor
             /** @brief @p path 가 제 산출물이 아닌 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
             static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
             {
-                return AssetIdentityProjectRules::get().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
+                return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
             }
 
             /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. 공유 저장소 파일은 덮지 않고(`writeIfAbsent`) 지우지도 않아 뺀다. */
@@ -859,7 +859,7 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     return;
                 }
-                const AssetIdentityRules& rules = AssetIdentityProjectRules::get();
+                const AssetIdentityRules& rules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 const AssetIDKey          sourceKey{ PathText::normalizeSeparators( file._assetPath ) };
                 vector<AbsolutePath>      listImported;
                 importer.collectImportedFiles( file._importedPath, listImported );

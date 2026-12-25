@@ -856,7 +856,7 @@ namespace sw
         }
         else
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), State::kShutdownTimeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), State::kShutdownTimeout );
             while ( state._table.getOpenCount() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweep );

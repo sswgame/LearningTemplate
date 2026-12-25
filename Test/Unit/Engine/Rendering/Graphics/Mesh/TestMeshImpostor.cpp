@@ -4,12 +4,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "shared/impostor_math.hlsli"
 
@@ -257,7 +258,7 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
     const vector<string> listSourceID{ "raw/common/models/tree.gltf" };
     const vector<string> listOutputID{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
     vector<size_t>       listSourceIndex;
-    AssetIdentityProjectRules::get().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+    engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
     SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );

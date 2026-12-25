@@ -13,8 +13,8 @@
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -152,7 +152,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "가닥 그룸"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::GroomImport ); }
-            bool         isSourceFile( string_view path ) const override { return AssetIdentityProjectRules::get().isImportSource( StrandGroomImporter::kImportFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( StrandGroomImporter::kImportFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, StrandGroomImporter::kImportFolder, StrandGroomAsset::kExtension );
@@ -246,7 +246,7 @@ namespace sw::editor
 
     bool StrandGroomImporter::isRawGroomPath( string_view path )
     {
-        return AssetIdentityProjectRules::get().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void StrandGroomImporter::importChangedSources( AssetSourceBatch& batch )

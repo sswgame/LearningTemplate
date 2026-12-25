@@ -10,13 +10,15 @@
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
 
@@ -24,7 +26,7 @@ using namespace sw;
 
 /**
  * @brief [AssetReferenceFieldsTest] 소스 트리 기동이 EngineDev 의 참조 칸 표(`ProjectDevSettings`)도 읽어 두어, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
- * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getProjectRules` 가 디스크를 읽으면 진다.
+ * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getLoaded` 가 디스크를 읽으면 진다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
 {
@@ -32,7 +34,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
     const test::ScopedAssertCapture capture;
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
+        SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

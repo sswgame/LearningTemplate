@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -86,7 +87,7 @@ namespace sw::editor
 
     void EditorViewportAssetPlacement::updateDragYaw()
     {
-        const float32 step = getPreferences<EditorViewportPreferences>()._placementRotateStep.radians();
+        const float32 step = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementRotateStep.radians();
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotate ) )
             _stats._yaw = EditorPlacementDrag::stepYaw( _stats._yaw, step, 1 );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotateBack ) )

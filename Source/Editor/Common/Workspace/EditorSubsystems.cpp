@@ -67,13 +67,10 @@ namespace sw::editor
         s_pHostSubsystems = nullptr;
     }
 
-    namespace internal
+    const ISubsystemLocator* findHostSubsystems()
     {
-        const ISubsystemLocator* findHostSubsystems()
-        {
-            return s_pHostSubsystems;
-        }
-    } // namespace internal
+        return s_pHostSubsystems;
+    }
 
     Scene* getActiveScene()
     {

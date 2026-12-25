@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Config/EditorUserFile.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
@@ -42,9 +43,9 @@ namespace sw::editor
 
         const utf8* _pLabel;
         const TypeInfo* ( *_pfnGetType )();
-        void*       _pInstance;    ///< 지금 값. 소유자(`EditorPreferencesRegistrar`)의 멤버다. 페이지 방식(`SW_EDITOR_PREFERENCES_PAGE`)은 nullptr 이다
-        const void* _pDefault;     ///< 기본값. 위와 같이 소유자의 멤버이고 페이지 방식은 nullptr 이다
-        void ( *_pfnOnChanged )(); ///< 값이 바뀐 뒤에 호출한다. 창에서 고쳤거나, 파일을 다시 읽었거나, 섹션을 되돌렸을 때다. nullptr 이면 호출하지 않는다
+        void*       _pInstance;                                                       ///< 지금 값. 소유자(`EditorPreferencesRegistrar`)의 멤버다. 페이지 방식(`SW_EDITOR_PREFERENCES_PAGE`)은 nullptr 이다
+        const void* _pDefault;                                                        ///< 기본값. 위와 같이 소유자의 멤버이고 페이지 방식은 nullptr 이다
+        void ( *_pfnOnChanged )( const EditorPreferencesRegistration& registration ); ///< 값이 바뀐 뒤에 바뀐 항목으로 호출한다(파일을 여는 때는 에디터 범위가 없다). 창에서 고쳤거나, 파일을 다시 읽었거나, 섹션을 되돌렸을 때다. nullptr 이면 호출하지 않는다
         /**
          * @brief 리플렉션 구조체가 아닌 페이지를 그리는 함수입니다(`SW_EDITOR_PREFERENCES_PAGE`). 이 페이지는 타입이 없어(`_pfnGetType` 이 nullptr) 이 파일에 저장하지 않습니다.
          *        값의 주인이 따로 있기 때문입니다. 예를 들어 디버그 HUD 는 엔진 사용자 설정이 주인입니다. nullptr 이면 리플렉션 그리드를 그립니다.
@@ -75,7 +76,7 @@ namespace sw::editor
     class EditorPreferencesRegistrar
     {
     public:
-        EditorPreferencesRegistrar( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )() ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
+        EditorPreferencesRegistrar( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )( const EditorPreferencesRegistration& ) ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
             : _instance{
         }
             , _default{}
@@ -128,38 +129,51 @@ namespace sw::editor
         static uint32 countSavedKeys( const AbsolutePath& filePath );
         /** @brief 저장 파일 경로를 반환합니다. 에디터 상태 폴더의 `EditorPreferences.json` 입니다. */
         static AbsolutePath getDefaultFilePath();
-        /**
-         * @brief 에디터의 환경설정 파일(`getDefaultFilePath`)을 엽니다 — 읽어 입히고(`loadAll`), 닫을 때까지 `saveOpened` 가 그 파일에 씁니다. 에디터 기동이 한 번 부릅니다.
-         * @details 헤드리스 도구와 테스트는 이 파일을 열지 않으므로 환경설정을 쓰지 않는다. 저장은 에디터 범위가 살아 있을 때만 한다.
-         */
-        [[nodiscard]] static EditorUserFileResult open();
-        /** @brief 마지막으로 쓰고 닫습니다. `saveOpened` 는 에디터 범위가 선 동안만 쓴다(모듈이 내려갈 때 등은 아무것도 쓰지 않는다). 에디터 종료가 서비스가 서 있는 동안 부릅니다. */
-        static void close();
-        /** @brief 열려 있으면 그 파일에 모두 씁니다(`saveAll`). 열려 있지 않으면 쓰지 않고 true 입니다. 실패는 경고로 알리고 false 입니다. */
+        /** @brief 에디터 범위에 연 환경설정(`EditorPreferencesFile`)이 있으면 모두 씁니다. 없으면(셸 없는 테스트 · 모듈이 내려갈 때) 쓰지 않고 true 입니다. 실패는 경고로 알리고 false 입니다. */
         static bool saveOpened();
         /** @brief 저장 파일 이름입니다. */
         static constexpr const utf8* kFileName = "EditorPreferences.json";
     };
 
-    /** @brief 그 타입으로 등록된 값 있는 섹션의 항목입니다. 등록되지 않았으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다(조용히 기본값으로 가지 않는다). */
-    SW_EDITOR_API const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType );
-
     /**
-     * @brief 섹션 `TSettings` 의 현재 값을 반환합니다. 그 섹션이 등록되어 있어야 합니다.
-     * @details 확장 모듈이 다른 모듈의 섹션을 읽을 때도 이 함수를 쓴다. 값은 등록한 DLL 의 소유자(`EditorPreferencesRegistrar`)가 든다 — 그 모듈이 내려가면 사라지므로 참조를 오래 들지 않는다.
+     * @class EditorPreferencesFile
+     * @brief 에디터가 연 환경설정입니다. 셸(`ImGuiEditor`)이 들고 에디터 범위에 빌려 겁니다 — 섹션 값은 `getInEditorScope<EditorPreferencesFile>().get<T>()` 로 읽습니다.
+     * @details 값은 섹션을 등록한 DLL 의 소유자(`EditorPreferencesRegistrar`)가 들지만, 파일 값을 입히기 전에는 기본값이다. 그래서 연 파일을 거쳐야만 읽는다.
+     *          범위가 서기 전의 기동 단계(글꼴)는 셸이 값을 인자로 넘긴다.
      */
-    template <typename TSettings>
-    const TSettings& getPreferences()
+    class SW_EDITOR_API EditorPreferencesFile
     {
-        return *static_cast<const TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
-    }
+    public:
+        EditorPreferencesFile();
 
-    /** @brief 섹션 `TSettings` 의 값을 고칠 수 있게 반환합니다. 고친 뒤 저장은 부른 쪽이 합니다(`EditorPreferencesStore::saveAll`). */
-    template <typename TSettings>
-    TSettings& editPreferences()
-    {
-        return *static_cast<TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
-    }
+        /** @brief 에디터의 환경설정 파일(`EditorPreferencesStore::getDefaultFilePath`)을 읽어 입힙니다(`loadAll`). 에디터 기동이 한 번 부릅니다. */
+        [[nodiscard]] EditorUserFileResult open();
+        /** @brief 연 파일에 모두 씁니다(`EditorPreferencesStore::saveAll`). 열지 않았으면 쓰지 않고 true 입니다. 실패는 경고로 알리고 false 입니다. */
+        bool save() const;
+
+        /**
+         * @brief 섹션 `TSettings` 의 현재 값입니다. 그 섹션이 등록되어 있어야 합니다.
+         * @details 확장 모듈이 다른 모듈의 섹션을 읽을 때도 이 함수를 쓴다. 등록한 모듈이 내려가면 값이 사라지므로 참조를 오래 들지 않는다.
+         */
+        template <typename TSettings>
+        const TSettings& get() const
+        {
+            return *static_cast<const TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
+        }
+
+        /** @brief 섹션 `TSettings` 의 값을 고칠 수 있게 돌려줍니다. 고친 뒤 저장은 부른 쪽이 합니다(`save`). */
+        template <typename TSettings>
+        TSettings& edit()
+        {
+            return *static_cast<TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
+        }
+
+    private:
+        /** @brief 그 타입으로 등록된 값 있는 섹션의 항목입니다. 등록되지 않았으면 부른 쪽의 잘못이라 모든 구성에서 멈춥니다(조용히 기본값으로 가지 않는다). */
+        static const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType );
+
+        AbsolutePath _filePath; ///< 연 파일. 열지 않았으면 비어 있다
+    };
 } // namespace sw::editor
 
 /**

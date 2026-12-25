@@ -121,9 +121,9 @@ namespace sw
         CookJobInternal::_t_pCurrent = _pOuter;
     }
 
-    CookJob* CookJob::findCurrent()
+    bool CookJob::isInsideJob()
     {
-        return CookJobInternal::_t_pCurrent;
+        return CookJobInternal::_t_pCurrent != nullptr;
     }
 
     expected<optional<uint64>> CookInput::computeCurrentHash() const
@@ -323,9 +323,9 @@ namespace sw
         }
     }
 
-    void CookJob::replayInputs( const vector<CookInput>& listInput )
+    void CookJob::replayInputs( span<const CookInput> listInput )
     {
-        CookJob* const pJob = findCurrent();
+        CookJob* const pJob = CookJobInternal::_t_pCurrent;
         if ( pJob == nullptr )
             return;
         for ( const CookInput& input : listInput )

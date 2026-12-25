@@ -28,6 +28,7 @@
 #include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -866,7 +867,7 @@ namespace sw
                 if ( configText.has_value() == false )
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
-                for ( const AssetImportedFolder& imported : AssetIdentityProjectRules::get()._listImportedFolder )
+                for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
                 {
                     canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
                     for ( const string& suffix : imported._listOutputSuffix )
@@ -1772,7 +1773,7 @@ namespace sw
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
         // 임포트 원본은 도메인의 `raw` 폴더라 훑지 않는다. 배포 폴더에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
-        for ( const AssetImportedFolder& imported : AssetIdentityProjectRules::get()._listImportedFolder )
+        for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
         {
             if ( imported.isExcludedFromPack( normalized ) )
                 return false;

@@ -52,6 +52,7 @@
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
 | "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(결정적 실행이면 스스로 무제한) | `FrameTimeBudget`(`fromDuration`, 마이크로초 정수 설정 · 전역 변수는 `fromMicroseconds`, 쓴 시간은 `start` · `stop` 사이), 개수 상한은 `FrameCountLimit::fromCount` | Engine/Base/FrameTimeBudget.h | `fromDuration( Duration::fromMicroseconds( static_cast<int64>( x ) ) )` 사본, 쓰는 곳마다 결정적 실행 깃발을 읽어 예산 끄기 |
 | 열쇠마다 벽시계 기한 하나(거래 시한 · 재접속 유예 · 티켓 시한 · 접속 상태 연장 · 실패한 읽기 재시도)를 들고 틱마다 기한이 된 것만 처리 | `DeadlineQueue<TKey>`(`set( 열쇠, now, 대기 )` · `setDeadline( 열쇠, 기한 )` · `erase` · `takeDue( now, 받을 목록, 묶음 상한 )`, 기한이 같으면 적은 차례). 결과가 다른 기한 둘은 큐 둘로 나눈다(`MatchQueueLogic` 의 Timeout · Cancelled). 벽시계가 되돌아가면 `set` 으로 적은 줄은 저마다의 대기를 그 시각부터 다시 센다. 기한을 저장소가 판정하는 줄(거래의 마지막 변경 시각 + 시한)은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 | Core/Container/DeadlineQueue.h | `unordered_map<열쇠, UnixMilliseconds>` 를 틱마다 훑기, 그 맵 옆에 손으로 든 가장 이른 기한 칸(`_nextDeadline`) · 쓴 순서 `deque` 와 옛 줄 판정, 쓰는 곳마다 `now < _now` 로 되돌아간 시계 보기, 기한이 저장소에 있는 줄을 `set` 으로 적기 |
+| 시각을 읽을 시계를 받아 든다(테스트는 `ManualClock` 을 빌려주고 운영은 실제 단조 시계) | `ClockReference`(`IClock` 에서 바로 변환, 실제 시계는 `ClockReference::realTime()`), 시한은 `Deadline::after( 시계, 길이 )` | Core/Time/IClock.h | 운영 시계 객체를 돌려주는 정적 접근자, `const IClock*` 칸과 nullptr 이면 실제 시계로 가는 갈래 사본 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 
 ## 글
@@ -297,7 +298,7 @@
 
 | 합치지 않은 것 | 근거 |
 | --- | --- |
-| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 범위 정책 템플릿 하나로 | 범위마다 가상 계약(에디터 `resetToFreshEditor` · 씬 틱과 기여 · 게임 인스턴스 `kSimulationState` 표지)이 달라 정책 인자로 묶어도 범위마다 다른 형식이 남는다(언리얼도 범위마다 기반 하나, 범위 찾기는 이미 `SubsystemLookup<TLookup>`) |
+| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 범위 정책 템플릿 하나로 | 범위마다 가상 계약(에디터 `resetToFreshEditor` · 씬 틱과 기여 · 게임 인스턴스 `kSimulationState` 표지)이 달라 정책 인자로 묶어도 범위마다 다른 형식이 남는다(언리얼도 범위마다 기반 하나, 범위 찾기는 이미 `findSubsystemFrom<T>( 지금 범위, 호스트 )` 하나) |
 | 씬 서브시스템 `onSceneCleared` 의 빈 기본값 | 빈 기본값이면 씬 객체 핸들 · 캐시를 든 새 서브시스템이 비우기를 잊어도 컴파일되어 앞 씬의 상태가 다음 씬으로 샌다(근거는 `ISceneSubsystem::onSceneCleared` 주석, `resetToFreshEditor` 와 같다) |
 | 키트 프로토콜 등록 항목 `kOnlineEntry`(키트 11 개)를 매크로 · 생성으로 | 정의는 모듈 이미지 하나에만 있어야 하고(`DuplicateNamePolicy::Fatal`) 템플릿 `OnlineProtocolService` · `OnlineProtocolClient` 가 `TProtocol::kOnlineEntry` 로 찾으므로, 매크로는 손 줄 둘을 다른 줄 둘로 바꿀 뿐이다(두 줄은 이미 `create_online_kit` 가 만든다) |
 | 구현이 하나인 Dev 인터페이스(`IAutomationRuntime` · `IAutomationLogCounter` · `IAutomationStepContext` · `IShaderCookProvider` · `IDevToolsClientSubsystem` · `IDevConsoleView`)를 구체 형식으로 | 모두 DLL 경계(EngineDev → DevTools, 공용 → 클라이언트)를 넘고 구현이 경계 위쪽에 있어, 구체 형식으로 줄이면 아래 층이 위 층을 include 한다 |

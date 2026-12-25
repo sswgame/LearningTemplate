@@ -123,7 +123,7 @@ namespace sw
             unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop ) override
             {
                 // 에디터 호스트 모듈은 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
-                IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find();
+                IDevToolsClientSubsystem* const pClientSubsystem = _pDevTools->findClientSubsystem();
                 if ( pClientSubsystem == nullptr )
                 {
                     SW_LOG_ERROR_ID( "DevToolsModule.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
@@ -200,7 +200,7 @@ namespace sw
             HostTaskResult runAfterHostSubsystems( const CommandLine& commandLine ) override
             {
                 // 지금은 초상화 굽기 하나다. 렌더러가 없는 전용 서버에는 클라이언트 부분이 없다.
-                IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find();
+                IDevToolsClientSubsystem* const pClientSubsystem = _pDevTools->findClientSubsystem();
                 return pClientSubsystem != nullptr ? pClientSubsystem->runPortraitBake( *_pEngine, commandLine ) : HostTaskResult::NotRequested;
             }
 

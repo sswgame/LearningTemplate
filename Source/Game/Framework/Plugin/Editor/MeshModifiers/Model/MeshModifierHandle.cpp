@@ -411,7 +411,7 @@ namespace sw::editor
 
         /**
          * @class MeshModifiersVisualizerSubsystem
-         * @brief 화면 도구의 끌기 상태 · 지난 모으기의 공간 정보 · 프레임 재사용 버퍼입니다(확장이 기여하는 에디터 서브시스템 — `SW_EDITOR_SUBSYSTEM`). 에디터 범위마다 하나이고 모듈이 내려가면 함께 사라집니다.
+         * @brief 화면 도구의 끌기 상태 · 지난 모으기의 공간 정보입니다(확장이 기여하는 에디터 서브시스템 — `SW_EDITOR_SUBSYSTEM`). 에디터 범위마다 하나이고 모듈이 내려가면 함께 사라집니다.
          * @details 모으기와 적용은 같은 프레임의 화면 도구 안에서 잇따라 돈다 — 적용은 모으기가 남긴 공간 정보(`_frame` · `_pointSet`)를 쓴다(그 사이 씬이 바뀌지 않는다).
          */
         class MeshModifiersVisualizerSubsystem final : public EditorSubsystem
@@ -424,7 +424,6 @@ namespace sw::editor
                 : _drag{}
                 , _frame{}
                 , _pointSet{}
-                , _state{}
                 , _bFrameValid{ SW_FALSE }
             {
             }
@@ -464,15 +463,10 @@ namespace sw::editor
             }
 
             /** @brief 고른 모디파이어의 범위 · 손잡이 · 제어점을 값으로 모읍니다. 공간 정보는 이어지는 적용이 쓰도록 남긴다. */
-            const MeshModifierHandleViewState& gather()
+            void gather( MeshModifierHandleViewState& outState )
             {
-                using Internal                        = MeshModifierHandleInternal;
-                MeshModifierHandleViewState& outState = _state;
-                outState._listRange.clear();
-                outState._listHandle.clear();
-                outState._listPoint.clear();
-                outState._bAvailable        = false;
-                outState._bPointSet         = false;
+                using Internal              = MeshModifierHandleInternal;
+                outState                    = MeshModifierHandleViewState{};
                 outState._bDragging         = _drag.isDragging();
                 outState._active            = _drag.getHandle();
                 outState._dragModifierIndex = _drag.getModifierIndex();
@@ -482,12 +476,12 @@ namespace sw::editor
                 if ( pSession != nullptr )
                     pSession->flushEdit(); // 놓은 프레임에 위젯이 아직 활성이었으면 여기서 올린다
                 if ( hasLiveTarget( pSession ) == false )
-                    return outState;
+                    return;
                 MeshModifierEditorSubsystem& session   = *pSession;
                 MeshModifier*                pModifier = session.getStack().findModifier( session.getSelectedIndex() );
                 _frame                                 = ModifierViewFrame{};
                 if ( pModifier == nullptr || _frame.build( session, *pModifier ) == false )
-                    return outState;
+                    return;
                 _bFrameValid = SW_TRUE;
 
                 // 주축 선(기존 표시)과 범위
@@ -520,7 +514,6 @@ namespace sw::editor
                 outState._selectedPoint   = selectedPoint;
                 outState._bPointSet       = _pointSet.isValid();
                 outState._bAvailable      = true;
-                return outState;
             }
 
             /** @brief 명령들을 차례로 적용합니다. 공간 정보가 없으면(대상이 없다) 놓기만 한다. */
@@ -552,11 +545,10 @@ namespace sw::editor
             }
 
         private:
-            ModifierHandleDrag          _drag;
-            ModifierViewFrame           _frame;           ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
-            ModifierPointSet            _pointSet;        ///< 지난 모으기의 제어점 월드 목록
-            MeshModifierHandleViewState _state;           ///< 지난 모으기 값(프레임마다 다시 채우는 버퍼 — 화면 도구가 읽는다)
-            uint8                       _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
+            ModifierHandleDrag _drag;
+            ModifierViewFrame  _frame;           ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
+            ModifierPointSet   _pointSet;        ///< 지난 모으기의 제어점 월드 목록
+            uint8              _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
         };
     } // namespace
 
@@ -594,9 +586,9 @@ namespace sw::editor
             outPoint = ModifierGizmoMath::findPointOnRay( ray._origin, ray._direction, _listPoint, _pointPickRadius );
     }
 
-    const MeshModifierHandleViewState& MeshModifierHandleViewState::gather()
+    void MeshModifierHandleViewState::gather( MeshModifierHandleViewState& outState )
     {
-        return getSubsystem<MeshModifiersVisualizerSubsystem>().gather();
+        getSubsystem<MeshModifiersVisualizerSubsystem>().gather( outState );
     }
 
     bool MeshModifierHandleCommand::step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand )

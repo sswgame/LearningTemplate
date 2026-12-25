@@ -16,6 +16,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -1118,7 +1119,7 @@ namespace sw
     {
         using Internal = FoliageComponentInternal;
         // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
-        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getDefault()._refineHysteresis : 0.0f;
+        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis : 0.0f;
         for ( Cell& cell : _listCell )
         {
             const FoliageLayer& layer    = _listLayer[cell._layerIndex];
