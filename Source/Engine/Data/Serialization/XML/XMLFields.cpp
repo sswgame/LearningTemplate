@@ -210,6 +210,29 @@ namespace sw
                 return listProperty.size() == 1 && isElementField( listProperty[0] ) == false ? &listProperty[0] : nullptr;
             }
 
+            /** @brief 범위 위반 글 @p listRangeError 를 원소 @p pElement 의 오류로 적습니다. 위반이 없으면 true 입니다. */
+            [[nodiscard]] static bool reportRangeErrors( const vector<string>& listRangeError, const TypeInfo& typeInfo, const utf8* pElement, ValidationContext& context )
+            {
+                for ( const string& rangeError : listRangeError )
+                {
+                    // 바이너리 · JSON 의 읽기 공통 끝과 같은 id 로도 적는다(범위 밖 값은 형식마다 같은 id 로 찾는다).
+                    context.addError( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
+                    context.addError( "XMLFields.ValueOutOfRange", "<%#> %#", pElement, rangeError.c_str() );
+                }
+                return listRangeError.empty();
+            }
+
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)를 돌려 문제를 원소 @p pElement 의 오류로 적습니다. 문제가 없으면 true 입니다. */
+            [[nodiscard]] static bool reportReadCheck( const TypeInfo& typeInfo, const void* pInstance, const utf8* pElement, ValidationContext& context )
+            {
+                const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
+                for ( const ValidationIssue& issue : readCheck.getIssues() )
+                {
+                    context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
+                }
+                return readCheck.getIssues().empty();
+            }
+
             /** @brief 원소 하나를 구조체 하나로 읽습니다. @p pDefaults 가 nullptr 이면 적지 않은 칸은 지금 값이다. 받는 자식이 없는 형식이면 모든 자식 원소가 오류다. */
             [[nodiscard]] static bool readElementStruct( const XMLNode& node, void* pStruct, const void* pDefaults, const TypeInfo& typeInfo, const SerializeContext& serializeContext, ValidationContext& context )
             {
@@ -221,13 +244,23 @@ namespace sw
                     bRead = readAttributeText( *pTextField, pStruct, text, serializeContext );
                     if ( bRead == false )
                         context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> cannot be read as %#", node.getName(), text, node.getName(), typeInfo._name.c_str() );
+                    // 글로 적은 값도 속성으로 적은 값과 같은 검사를 받는다.
+                    vector<string> listRangeError;
+                    PropertyConstraints::collectPropertyRangeErrors( *pTextField, ObjectAddress{ pStruct }, string(), listRangeError );
+                    bRead = reportRangeErrors( listRangeError, typeInfo, node.getName(), context ) && bRead;
+                    bRead = reportReadCheck( typeInfo, pStruct, node.getName(), context ) && bRead;
                 }
                 else
                 {
+                    const bool bTextUnread = text.empty() == false && ContainerUtil::containsIf( typeInfo.getProperties(), []( const PropertyInfo& prop )
+                    { return prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ); } ) == false;
+                    if ( bTextUnread )
+                        context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> has text that no field of %# reads", node.getName(), text, node.getName(), typeInfo._name.c_str() );
                     bRead = pDefaults != nullptr ? XMLFields::readProperties( node, pStruct, pDefaults, typeInfo, context ) : XMLFields::overlayProperties( node, pStruct, typeInfo, context );
                     // 자식 원소 칸이 있는 형식은 칸 읽기가 이미 보았다.
                     if ( hasElementField( typeInfo ) == false )
                         bRead = XMLFields::hasOnlyFieldChildren( node, typeInfo, context ) && bRead;
+                    bRead = bRead && bTextUnread == false;
                 }
                 if ( bRead )
                     SerializePostReadEntry::apply( typeInfo._fullyQualifiedName.view(), pStruct );
@@ -799,21 +832,10 @@ namespace sw
             if ( listWritten[propIndex] != 0 && bReadByRow == false )
                 PropertyConstraints::collectPropertyRangeErrors( listProperty[propIndex], ObjectAddress{ pInstance }, string(), listRangeError );
         }
-        for ( const string& rangeError : listRangeError )
-        {
-            // 바이너리 · JSON 의 읽기 공통 끝과 같은 id 로도 적는다(범위 밖 값은 형식마다 같은 id 로 찾는다).
-            context.addError( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
-            context.addError( "XMLFields.ValueOutOfRange", "<%#> %#", pElement, rangeError.c_str() );
-            bOk = false;
-        }
+        bOk = Internal::reportRangeErrors( listRangeError, typeInfo, pElement, context ) && bOk;
 
         // 5) 읽기 검사(`REFLECT( ReadValidate )`)는 세 직렬화기의 읽기 끝처럼 여기서도 돈다. 행동 트리 동작 칸(`task="flag.set" flag="…"`)의 이름 대조가 이 길이다.
-        const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
-        for ( const ValidationIssue& issue : readCheck.getIssues() )
-        {
-            context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
-            bOk = false;
-        }
+        bOk = Internal::reportReadCheck( typeInfo, pInstance, pElement, context ) && bOk;
         if ( pOutWritten != nullptr )
             pOutWritten->_listWritten = std::move( listWritten );
         return bOk;

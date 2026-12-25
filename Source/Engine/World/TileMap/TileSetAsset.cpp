@@ -88,7 +88,7 @@ namespace sw
                 return string( arrText, 11 );
             }
 
-            /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`parseVisual` 의 짝). */
+            /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`makeVisual` 의 짝). */
             static void writeVisual( const XMLNode& node, const TileVisual& visual )
             {
                 const TileVisualParams shape{};
@@ -346,7 +346,7 @@ namespace sw
     string TileSetContent::saveToString() const
     {
         using Internal = TileSetAssetInternal;
-        // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 손 읽기라 손으로 쓴다.
+        // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 셀 수가 `cell` · `frames` 가운데 하나를 고르므로 `writeVisual` 이 쓴다.
         XMLDocument       doc;
         const XMLNode     root = doc.appendRoot( "TileSet" );
         TileSetRootParams rootParams;

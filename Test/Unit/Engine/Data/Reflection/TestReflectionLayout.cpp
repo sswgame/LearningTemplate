@@ -1229,6 +1229,8 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
         {                R"(<Row><source name="a"><extra/></source></Row>)",               "Xml.UnknownElement" },
         {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
         {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
+        {                                 R"(<Row><level>11</level></Row>)",      "XMLFields.ValueOutOfRange" }, // 글로 적은 값도 범위를 본다
+        {                       R"(<Row><source name="a">extra</source></Row>)",      "XMLFields.ValueUnreadable" }, // 읽는 칸이 없는 글
         {                                             R"(<Row><marks/></Row>)",          "XMLFields.EmptyList" },
     };
     for ( const BadCase& bad : kArrBad )

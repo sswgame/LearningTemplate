@@ -42,6 +42,12 @@ namespace sw
         [[maybe_unused]] uint16         _padding;
 
         ParsedContainerNode() noexcept;
+
+        /**
+         * @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받거나 자식 원소의 줄로 적을 수 있는 모양입니다.
+         * @details 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
+         */
+        bool isFlatOrderedSequence() const;
     };
 
     /** @brief 열거형 안의 개별 enumerator 입니다. 표시 메타는 열거자 뒤의 `ENUMERATOR( … )`(언리얼 `UMETA`)에서 읽습니다. */

@@ -1275,6 +1275,16 @@ namespace sw
         vector<float32> _listWeight{};
     };
 
+    /** @brief 범위가 있는 칸 하나뿐인 줄 샘플입니다(`<level>3</level>`). */
+    REFLECT()
+    struct ElementRangedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 10 )
+        int32 _level{ 1 };
+    };
+
     /** @brief 자식 원소를 가진 줄 샘플입니다(줄 안의 줄). */
     REFLECT()
     struct ElementRowSubject
@@ -1307,6 +1317,8 @@ namespace sw
         vector<ElementTextRowSubject> _listFrame{};
         PROPERTY( RepeatedElement, Name = "clip" )
         vector<ElementRowSubject> _listClip{};
+        PROPERTY( RepeatedElement, Name = "level" )
+        vector<ElementRangedRowSubject> _listLevel{};
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
         vector<hashed_string> _listMark{};
     };

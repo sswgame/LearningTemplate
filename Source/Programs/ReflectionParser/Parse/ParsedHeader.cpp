@@ -72,6 +72,11 @@ namespace sw
     {
     }
 
+    bool ParsedContainerNode::isFlatOrderedSequence() const
+    {
+        return _bIsContainer == SW_TRUE && _containerKind == ContainerKind::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
+    }
+
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
         : _name{}
         , _value{ 0 }

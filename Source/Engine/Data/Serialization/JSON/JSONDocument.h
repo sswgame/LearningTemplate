@@ -183,6 +183,7 @@ namespace sw
         /**
          * @brief 한 줄 글입니다. 실패하지 않습니다 — 잘못된 UTF-8 은 U+FFFD 로 바꿉니다(`JSONWriter` 와 같은 규칙).
          * @details 바꿔 써도 되는 곳(로그 · 오류 세부 · 구조화 로그 줄 · 텔레메트리)만 쓴다. 다시 읽어 값으로 쓰는 저장 · 전송은 `dump` 다.
+         *          크래시 매니페스트의 원문 칸(`context` · `system` · `files`)만 저장에도 쓴다 — 죽은 실행이 남긴 글의 깨진 바이트 하나로 묶음을 잃지 않는다.
          */
         string describe() const;
         /** @brief 다른 핸들의 값을 이 노드에 복사합니다. */

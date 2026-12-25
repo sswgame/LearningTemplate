@@ -181,17 +181,25 @@ namespace sw
                                         owner );
                 bValid = false;
             }
-            if ( prop._bExtraAttributes == SW_TRUE && prop._container._bIsContainer == SW_FALSE )
+            // 줄을 자리 순서로 채우는 칸은 한 겹 순서 있는 목록뿐이다 — 집합 · 맵 · 중첩 목록은 읽기가 받을 시퀀스가 없다.
+            const bool bOrderedList = prop._container.isFlatOrderedSequence();
+            if ( prop._bExtraAttributes == SW_TRUE && bOrderedList == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExtraAttributesNotList", type._site, "PROPERTY( ExtraAttributes ) on '%#' - the field must be a list of structs (name, value).", owner );
                 bValid = false;
             }
-            if ( prop._bRepeatedElement == SW_TRUE && prop._container._bIsContainer == SW_FALSE )
+            const bool bUnorderedContainer = prop._container._bIsContainer == SW_TRUE && bOrderedList == false;
+            if ( prop._bChildElement == SW_TRUE && bUnorderedContainer )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYChildElementNotList", type._site, "PROPERTY( ChildElement ) on '%#' - a set, a map or a nested container has no rows. Use a struct, an optional struct or an ordered list.", owner );
+                bValid = false;
+            }
+            if ( prop._bRepeatedElement == SW_TRUE && bOrderedList == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepeatedElementNotList", type._site, "PROPERTY( RepeatedElement ) on '%#' - the field must be a list. Write ChildElement for one struct.", owner );
                 bValid = false;
             }
-            if ( prop._bNonEmpty == SW_TRUE && prop._container._bIsContainer == SW_FALSE )
+            if ( prop._bNonEmpty == SW_TRUE && bOrderedList == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyNotList", type._site, "PROPERTY( NonEmpty ) on '%#' - the field must be a list. Write Required for one value.", owner );
                 bValid = false;
