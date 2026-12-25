@@ -187,14 +187,14 @@ namespace sw
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                DevToolsHostSubsystem::getRunning().startSessionInputRecording( static_cast<uint32>( frameCount ) );
+                engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>().startSessionInputRecording( static_cast<uint32>( frameCount ) );
                 return DevCommandReply::okFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
-                DevToolsHostSubsystem& host = DevToolsHostSubsystem::getRunning();
+                DevToolsHostSubsystem& host = engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
                 host.stopSessionInputRecording();
                 return DevCommandReply::okFormat( "bugreport.input.stop -> %# frames", host.getSessionInput().getFrameCount() );
             }
@@ -205,7 +205,7 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                DevToolsHostSubsystem& host   = DevToolsHostSubsystem::getRunning();
+                DevToolsHostSubsystem& host   = engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
                 const AbsolutePath     folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )

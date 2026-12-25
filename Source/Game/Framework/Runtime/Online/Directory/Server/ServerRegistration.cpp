@@ -9,13 +9,12 @@
 
 namespace sw
 {
-    // 휘발 저장소는 서버 전용(Cache/Server/)이라 기록 값을 짓고 읽는 정의는 공용 ServerRecord.cpp 가 아닌 서버 TU 에 둔다(클라이언트 빌드 게이트).
-    bool ServerRecord::tryMakeValue( const ServerStatus& status, CacheValue& outValue )
+    bool ServerRegistration::tryMakeValue( const ServerStatus& status, CacheValue& outValue )
     {
         return CacheRecordTable<ServerStatus>{}.tryMakeValue( status, outValue );
     }
 
-    bool ServerRecord::decode( const CacheReply& reply, ServerStatus& outStatus )
+    bool ServerRegistration::decode( const CacheReply& reply, ServerStatus& outStatus )
     {
         ServerStatus status;
         const bool   bReadable = CacheRecordTable<ServerStatus>{}.decode( reply, status ) && status._state != ServerState::Count;
@@ -37,7 +36,7 @@ namespace sw
     {
         const bool bNamesOk   = ServerRecord::isValidName( descriptor._kind ) && ServerRecord::isValidName( descriptor._region );
         const bool bAddressOk = descriptor._address.size() <= static_cast<size_t>( ServerRecord::kMaxAddressSize );
-        // 읽는 쪽(`ServerRecord::decode`)과 같은 규칙이다. 밖이면 모든 읽는 쪽이 기록을 거절해 서버가 목록에서 조용히 빠진다.
+        // 읽는 쪽(`decode`)과 같은 규칙이다. 밖이면 모든 읽는 쪽이 기록을 거절해 서버가 목록에서 조용히 빠진다.
         const bool bPortsOk           = ServerDescriptor::isValidPortRange( descriptor._port, descriptor._portCount );
         const bool bInvalidDescriptor = pRouter == nullptr || descriptor._serverID == 0 || bNamesOk == false || bAddressOk == false || bPortsOk == false;
         if ( bInvalidDescriptor )
@@ -109,7 +108,7 @@ namespace sw
         _status._heartbeat                 = now;
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
-        if ( ServerRecord::tryMakeValue( _status, value ) )
+        if ( tryMakeValue( _status, value ) )
             _pRouter->submit( CacheRequest::makeSet( ServerRecord::RecordKey{ descriptor._serverID }.view(), std::move( value ), kRecordTTL ) );
         _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ),
                                                       now.toSeconds() ) );

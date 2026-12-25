@@ -300,6 +300,41 @@ SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnec
 }
 
 /**
+ * @brief [StreamTransportTest] 접속이 들어오는 도중에 내려도 플랫폼 전송은 연 연결을 모두 닫고 돌아온다
+ * @details 수락은 멈춤 깃발을 읽은 뒤에 연결을 표에 올린다. `shutdown` 이 그 연결을 세지 못하면 소켓 · 칸이 새며 닫힘 콜백이 빠지고(열린 수와 닫힌 수가 다르다),
+ *          아무도 닫지 않으면 IOCP 는 시한 뒤 Error 로그(`IocpStreamTransportShutdownTimedOut`)를 남겨 지고 epoll 은 합류에서 멈춘다.
+ *          두 스레드의 순서에 달린 틈이라 I/O 스레드 둘로 여러 판을 돌린다(고침 없이도 판마다 지지는 않는다).
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformShutdownDuringAcceptsClosesEveryOpenedConnection )
+{
+    constexpr int32     kRoundCount   = 20;
+    constexpr int32     kConnectCount = 24;
+    StreamTransportDesc settings;
+    settings._ioThreadCount = 2;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        test::StreamTestRecorder     serverRecorder; // 전송보다 먼저 선언 — 전송이 먼저 죽으며 닫힘을 알린다
+        test::StreamTestRecorder     clientRecorder;
+        unique_ptr<IStreamTransport> server = StreamTransportFactory::createPlatformTransport();
+        unique_ptr<IStreamTransport> client = StreamTransportFactory::createPlatformTransport();
+        SW_REQUIRE_TRUE( server->initialize( &serverRecorder, settings ) );
+        SW_REQUIRE_TRUE( client->initialize( &clientRecorder, settings ) );
+        SW_REQUIRE_TRUE( server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const NetAddress serverAddress = NetAddress::makeLoopback( server->getListenPort() );
+        for ( int32 index = 0; index < kConnectCount; ++index )
+        {
+            (void)client->connect( serverAddress );
+        }
+        // 첫 연결이 열린 때 내린다 — 나머지 수락이 돌아오는 도중이다.
+        SW_REQUIRE_TRUE( test::waitUntil( [&serverRecorder]()
+        { return serverRecorder.getOpenedCount() > 0; } ) );
+        server->shutdown();
+        SW_EXPECT_EQUAL( serverRecorder.getOpenedCount(), serverRecorder.getClosedCount() );
+        client->shutdown();
+    }
+}
+
+/**
  * @brief [StreamTransportTest] PROXY 장식자 뒤에서는 주소당 상한을 머리가 알려 준 원래 주소로 센다 — 같은 원래 주소의 둘째 연결은 위로 알리지 않고 닫고, 다른 원래 주소는 연다.
  * @details 세 연결 모두 같은 프록시 주소(127.0.0.1)에서 오므로 상한 1 을 프록시 주소로 셌다면 둘째부터 막혔다.
  */

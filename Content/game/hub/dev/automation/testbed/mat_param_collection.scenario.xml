@@ -5,13 +5,13 @@
   실행: ctest -R Scenario.game.testbed.matparamcollection (Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.testbed.mat_param_collection" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/mat_param_collection.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:116e9ff13121e955b7b21737fd2c6904"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="matparam_before.ppm"/>
-	<DevCommand line="matparam dev/game/materials/mat_params/world.matparams.xml WorldTint 0.1 0.2 0.9 1"/>
+	<DevCommand line="matparam guid:f86795fce96284b1e6c06badd9b71f0f WorldTint 0.1 0.2 0.9 1"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="matparam_after.ppm"/>
 	<ExpectImagesDiffer first="matparam_before.ppm" second="matparam_after.ppm" region="0.2,0.3,0.45,0.7" minDiffering="0.2"/>

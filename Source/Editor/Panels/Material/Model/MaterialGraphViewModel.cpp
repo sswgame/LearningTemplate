@@ -23,6 +23,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -40,6 +41,14 @@ namespace sw::editor
                 const MaterialGraphNodeKind* const pKind  = MaterialGraphNodeRegistry::find( node._kind );
                 const bool                         bGraph = pKind != nullptr && ( pKind->getRole() == MaterialGraphNodeRole::Subgraph || pKind->getRole() == MaterialGraphNodeRole::Layer );
                 return bGraph ? node._subgraph.assign( path ) : node._texture.assign( TextureImporter::resolveTextureAsset( path ) );
+            }
+
+            /** @brief 노드 종류가 @p name 을 에셋 설정으로 선언했으면 true 입니다(`CustomFunction` 의 `File`). */
+            [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeDef& node, string_view name )
+            {
+                const MaterialGraphNodeKind* const    pKind = MaterialGraphNodeRegistry::find( node._kind );
+                const MaterialGraphSettingInfo* const pInfo = pKind != nullptr ? pKind->findSetting( name ) : nullptr;
+                return pInfo != nullptr && pInfo->_type == MaterialGraphValueKind::Asset;
             }
         };
     } // namespace
@@ -394,26 +403,32 @@ namespace sw::editor
 
     string MaterialGraphViewModel::readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const
     {
-        const MaterialGraphValue* pValue = _graph._listNode[nodeIndex].findValue( name );
-        return pValue != nullptr ? pValue->_value : string{ defaultText };
+        const MaterialGraphNodeDef& node   = _graph._listNode[nodeIndex];
+        const MaterialGraphValue*   pValue = node.findValue( name );
+        const string                text   = pValue != nullptr ? pValue->_value : string{ defaultText };
+        if ( MaterialGraphViewModelInternal::isAssetValue( node, name ) == false )
+            return text;
+        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text ); // 칸 값은 참조 하나다
+        return target.has_value() ? target->_path : text;
     }
 
     void MaterialGraphViewModel::setValue( uint32 nodeIndex, string_view name, string_view text )
     {
-        MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
-        bool                  bSet = false;
+        MaterialGraphNodeDef& node    = _graph._listNode[nodeIndex];
+        const string          written = MaterialGraphViewModelInternal::isAssetValue( node, name ) ? AssetIndex::makeIndexedReferenceText( text ) : string{ text };
+        bool                  bSet    = false;
         for ( MaterialGraphValue& value : node._listValue )
         {
             if ( value._name != name )
                 continue;
-            value._value = string{ text };
+            value._value = written;
             bSet         = true;
         }
         if ( bSet == false )
         {
             MaterialGraphValue value;
             value._name  = string{ name };
-            value._value = string{ text };
+            value._value = written;
             node._listValue.push_back( std::move( value ) );
         }
         rebuildNodePins( nodeIndex ); // 하위 그래프 입력 노드의 `Type` · `Name` 이 그 노드의 핀을 바꾼다(핀은 노드 정의 하나로 정해진다)

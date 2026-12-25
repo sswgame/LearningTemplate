@@ -1,7 +1,7 @@
 /**
  * @file ParkExhibit.h
  * @brief 동물 우리(주 타이쿤의 적합도 · 번식 · 탈출)의 상태입니다.
- * @details 규칙을 돌리는 것은 `ThemeParkSimulation` 입니다(`ThemeParkSimulationOperations.cpp`).
+ * @details 규칙을 돌리는 것은 `ThemeParkSimulation` 입니다(`ThemeParkSimulation.cpp` 의 운영 구역).
  */
 #pragma once
 #include "Core/Base/Constants.h"

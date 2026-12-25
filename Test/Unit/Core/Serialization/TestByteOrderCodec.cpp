@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
 #include <type_traits>
 
 SW_TEST_FILE_BEGIN( TestByteOrderCodec )
@@ -57,6 +58,14 @@ SW_TEST_CASE( ByteOrderCodecTest, SignedValuesRoundTrip )
     uint8 arrByte[8] = {};
     ByteOrderCodec::writeInt64( arrByte, -1234567890123ll );
     SW_EXPECT_EQUAL( -1234567890123ll, ByteReader( arrByte, sizeof( arrByte ) ).readInt64() );
+
+    constexpr int64 kLowest = std::numeric_limits<int64>::min(); // 부호 비트 하나만 선 값
+    vector<uint8>   appendedBytes;
+    ByteOrderCodec::appendInt64( appendedBytes, kLowest );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 8 ), appendedBytes.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x00 ), appendedBytes[0] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x80 ), appendedBytes[7] );
+    SW_EXPECT_EQUAL( kLowest, ByteReader( appendedBytes.data(), appendedBytes.size() ).readInt64() );
 }
 
 SW_TEST_CASE( ByteOrderCodecTest, BigEndianPutsHighByteFirst )

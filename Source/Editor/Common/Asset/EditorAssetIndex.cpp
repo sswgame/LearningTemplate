@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_set.h"
@@ -66,18 +67,91 @@ namespace sw::editor
             };
 
             /**
-             * @brief @p offset 에서 시작하는 값이 `_base="` 칸의 값이면 true 입니다.
-             * @details 항목 상속의 `_base="game/x/items.xml#id"` 도 경로 글자가 `#` 에서 끊겨 파일만 대상이 된다. XML 주석에 적은 `_base="…"` 는 참조가 아니다.
+             * @brief 참조가 적힌 XML 원소의 `name` 속성을 찾습니다. 원소마다 여는 태그를 앞으로 한 번만 읽으므로 글이 길거나 XML 이 아니어도(JSON · HLSL) 거슬러 훑지 않는다.
+             * @details 엔진의 칸 훑기(`AssetReferenceFields::extract`)는 값이 적힌 속성 이름(`assetPath`)을 내고 원소의 `name` 은 내지 않아 여기서 읽는다.
              */
-            static bool isBaseAttributeValue( string_view text, size_t offset, XMLCommentTracker& inoutComment )
+            struct XMLElementTracker
+            {
+                static constexpr string_view kNameAttribute = "name";
+
+                size_t      _begin{ string_view::npos }; ///< 지금까지 본 마지막 `<`
+                size_t      _end{ 0 };                   ///< 읽은 여는 태그에서 마지막 속성이 끝나는 자리. `_begin` 보다 크지 않으면 아직 읽지 않았다
+                string_view _name;
+
+                void open( size_t position )
+                {
+                    _begin = position;
+                    _end   = 0;
+                    _name  = {};
+                }
+
+                /** @brief @p offset 의 글이 지금 원소의 속성 값 안이면 그 원소의 `name` 값, 아니면 빈 글입니다. `name` 은 @p offset 앞에도 뒤에도 올 수 있다. */
+                [[nodiscard]] string_view acquireName( string_view text, size_t offset )
+                {
+                    if ( _begin == string_view::npos )
+                        return {};
+                    if ( _end <= _begin )
+                        readAttributes( text );
+                    return offset < _end ? _name : string_view{};
+                }
+
+            private:
+                static size_t skipSpace( string_view text, size_t position )
+                {
+                    while ( position < text.size() && CharUtil::isJSONSpace( text[position] ) )
+                    {
+                        ++position;
+                    }
+                    return position;
+                }
+
+                static size_t skipName( string_view text, size_t position )
+                {
+                    while ( position < text.size() && CharUtil::isXMLNameByte( text[position] ) )
+                    {
+                        ++position;
+                    }
+                    return position;
+                }
+
+                /** @brief 여는 태그의 `이름="값"` 을 차례로 읽습니다. 속성 꼴이 아닌 곳(태그 끝 · 깨진 글)에서 멈춘다. */
+                void readAttributes( string_view text )
+                {
+                    size_t position = skipName( text, _begin + 1 );
+                    _end            = position;
+                    while ( true )
+                    {
+                        const size_t      nameBegin = skipSpace( text, position );
+                        const size_t      nameEnd   = skipName( text, nameBegin );
+                        const string_view name      = text.substr( nameBegin, nameEnd - nameBegin );
+                        const size_t      equals    = skipSpace( text, nameEnd );
+                        const bool        bAssigned = equals < text.size() && text[equals] == '=';
+                        if ( name.empty() || bAssigned == false )
+                            return;
+                        const size_t quote   = skipSpace( text, equals + 1 );
+                        const bool   bQuoted = quote < text.size() && ( text[quote] == '"' || text[quote] == '\'' );
+                        const size_t close   = bQuoted ? text.find( text[quote], quote + 1 ) : string_view::npos;
+                        if ( close == string_view::npos )
+                            return;
+                        if ( name == kNameAttribute )
+                            _name = text.substr( quote + 1, close - quote - 1 );
+                        position = close + 1;
+                        _end     = position;
+                    }
+                }
+            };
+
+            /**
+             * @brief @p offset 에서 시작하는 값이 `_base="` 칸의 값이면 true 입니다. 주석 안인지는 부르는 쪽이 본다.
+             * @details 항목 상속의 `_base="game/x/items.xml#id"` 도 경로 글자가 `#` 에서 끊겨 파일만 대상이 된다.
+             */
+            static bool isBaseAttributeValue( string_view text, size_t offset )
             {
                 const bool bAfterQuote = offset != 0 && ( text[offset - 1] == '"' || text[offset - 1] == '\'' );
                 if ( bAfterQuote == false )
                     return false;
                 const auto isSeparator = []( utf8 character )
                 { return character == '=' || character == ' ' || character == '\t'; };
-                if ( inoutComment.advanceTo( text, offset ) )
-                    return false;
                 const string_view name{ DataInheritance::kBaseAttribute };
                 size_t            end = offset - 1;
                 while ( end > 0 && isSeparator( text[end - 1] ) )
@@ -87,6 +161,19 @@ namespace sw::editor
                 if ( end < name.size() || text.substr( end - name.size(), name.size() ) != name )
                     return false;
                 return end == name.size() || AssetPaths::isAssetIDChar( text[end - name.size() - 1] ) == false;
+            }
+
+            /** @brief @p offset 에 적힌 참조의 줄을 짓습니다. 주석에 적은 `_base` · 칸 이름은 세지 않는다. 참조 차례대로 부른다(두 추적기는 앞으로만 간다). */
+            static EditorAssetLink makeLink( string&& target, uint32 line, string_view text, size_t offset, XMLCommentTracker& inoutComment, XMLElementTracker& inoutElement )
+            {
+                EditorAssetLink link;
+                link._target = std::move( target );
+                link._line   = line;
+                if ( inoutComment.advanceTo( text, offset ) )
+                    return link;
+                link._bInlined = isBaseAttributeValue( text, offset );
+                link._slotName = string( inoutElement.acquireName( text, offset ) );
+                return link;
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
@@ -139,6 +226,11 @@ namespace sw::editor
                         }
                     }
                 }
+            }
+
+            static EditorAssetReference makeReference( const string& referrerID, const string& targetID, const EditorAssetLink& link )
+            {
+                return EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( link._target ), link._slotName };
             }
 
             static bool lessByReferrerLine( const EditorAssetReference& left, const EditorAssetReference& right )
@@ -208,6 +300,7 @@ namespace sw::editor
                     writer.writeString( link._target );
                     writer.writeUint32( link._line );
                     writer.writeUint8( link._bInlined ? uint8{ 1 } : uint8{ 0 } );
+                    writer.writeString( link._slotName );
                 }
                 return bytes;
             }
@@ -215,8 +308,8 @@ namespace sw::editor
             /** @brief `encodeContent` 의 짝입니다. 곁 서술의 도장이 다르거나 바이트가 그 꼴이 아니면 없음입니다. */
             [[nodiscard]] static optional<EditorAssetContent> decodeContent( const vector<uint8>& bytes, const FileStat& sidecarStat )
             {
-                /** @brief 참조 줄 하나의 최소 바이트입니다(빈 글 길이 4 + 줄 4 + 깃발 1). */
-                constexpr size_t   kMinLinkBytes = 9;
+                /** @brief 참조 줄 하나의 최소 바이트입니다(빈 글 길이 4 + 줄 4 + 깃발 1 + 빈 글 길이 4). */
+                constexpr size_t   kMinLinkBytes = 13;
                 ByteReader         reader{ bytes.data(), bytes.size() };
                 const uint64       sidecarSize = reader.readUint64();
                 const uint64       sidecarTime = reader.readUint64();
@@ -227,6 +320,7 @@ namespace sw::editor
                     outLink._target   = reader.readString();
                     outLink._line     = reader.readUint32();
                     outLink._bInlined = reader.readUint8() != 0;
+                    outLink._slotName = reader.readString();
                 } );
                 const bool         bFullyRead = bLinks && reader.isFullyRead();
                 if ( bFullyRead == false || FileStat{ sidecarSize, sidecarTime } != sidecarStat )
@@ -265,13 +359,13 @@ namespace sw::editor
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
-        using Internal                             = EditorAssetIndexInternal;
-        const vector<string>&       listDomain     = AssetReferenceFields::getProjectRules().getDomains();
-        const string_view           guidPrefix     = AssetIndex::kReferencePrefix;
-        const size_t                guidTextLength = guidPrefix.size() + AssetGUID::kTextLength;
-        uint32                      line           = 1;
-        size_t                      offset         = 0;
+        using Internal                         = EditorAssetIndexInternal;
+        const vector<string>&       listDomain = AssetReferenceFields::getProjectRules().getDomains();
+        const string_view           guidPrefix = AssetIndex::kReferencePrefix;
+        uint32                      line       = 1;
+        size_t                      offset     = 0;
         Internal::XMLCommentTracker comment;
+        Internal::XMLElementTracker element;
         while ( offset < text.size() )
         {
             if ( text[offset] == '\n' )
@@ -280,18 +374,20 @@ namespace sw::editor
                 ++offset;
                 continue;
             }
+            if ( text[offset] == '<' )
+                element.open( offset );
             // 참조는 글자 경계에서만 시작한다 — `mygame/x` 의 `game/x` 를 세지 않게.
             const bool        bAtBoundary = offset == 0 || AssetPaths::isAssetIDChar( text[offset - 1] ) == false;
             const string_view rest        = text.substr( offset );
-            const bool        bGUIDText   = bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase ) && offset + guidTextLength <= text.size();
+            const bool        bGUIDText   = bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase );
             if ( bGUIDText )
             {
-                const string_view         guidText = text.substr( offset + guidPrefix.size(), guidTextLength - guidPrefix.size() );
-                const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
+                const string_view         token = AssetIndex::takeReferenceToken( rest );
+                const optional<AssetGUID> guid  = AssetGUID::tryParse( token.substr( guidPrefix.size() ) );
                 if ( guid.has_value() )
                 {
-                    outListLink.push_back( EditorAssetLink{ AssetIndex::makeReferenceText( *guid ), line, Internal::isBaseAttributeValue( text, offset, comment ) } );
-                    offset += guidTextLength;
+                    outListLink.push_back( Internal::makeLink( AssetIndex::makeReferenceText( *guid ), line, text, offset, comment, element ) );
+                    offset += token.size();
                     continue;
                 }
             }
@@ -306,7 +402,7 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outListLink.push_back( EditorAssetLink{ PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset, comment ) } );
+            outListLink.push_back( Internal::makeLink( PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, text, offset, comment, element ) );
             offset = endOffset;
         }
     }
@@ -596,7 +692,7 @@ namespace sw::editor
         outListReference.clear();
         const string targetID = PathText::normalizePath( targetPath ).str();
         EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&outListReference, &targetID]( const string& referrerID, const EditorAssetLink& link )
-        { outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( link._target ) } ); } );
+        { outListReference.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) ); } );
         VectorUtil::sort( outListReference, &EditorAssetIndexInternal::lessByReferrerLine );
     }
 
@@ -619,7 +715,7 @@ namespace sw::editor
                 targetID = *path;
             }
             if ( ContainerUtil::contains( _data._mapEntry, targetID ) )
-                outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( link._target ) } );
+                outListReference.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) );
         }
     }
 

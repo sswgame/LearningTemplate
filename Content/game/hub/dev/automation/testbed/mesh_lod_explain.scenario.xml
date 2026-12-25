@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/mesh_lod_explain.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.mesh_lod_explain" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/cinematic.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:9ed884025342bcf9f10c420fc31983f6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Mesh.LODIndex" target="BoxLeft" equals="0" timeoutFrames="10"/>
 	<!-- 단계가 하나인 메시는 single, 지금 단계는 0 -->

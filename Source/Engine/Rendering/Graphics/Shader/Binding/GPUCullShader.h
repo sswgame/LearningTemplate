@@ -191,6 +191,25 @@ namespace sw
         } );
     };
 
+    /** @brief water/water_ripple_simulate.hlsl — 출력 텍스처는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
+    struct WaterRippleSimulateShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            Sources,
+            Previous,
+            State,
+            Count
+        };
+        static constexpr ComputeRWTextureSlot kOutputSlot = ComputeRWTextureSlot::Slot0;
+        static constexpr auto                 kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            { Sources,  { "g_WaterRippleSources", computeshader::Kind::Buffer }},
+            {Previous, { "g_WaterRipplePrevious", computeshader::Kind::Buffer }},
+            {   State,     { "g_WaterRippleStateRW", computeshader::Kind::UAV }},
+        } );
+    };
+
     /** @brief light_grid.hlsl */
     struct LightGridShader
     {

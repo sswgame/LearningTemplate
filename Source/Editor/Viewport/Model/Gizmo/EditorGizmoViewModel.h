@@ -14,7 +14,16 @@
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
+#include "Engine/Platform/Input/RawInputEvent.h"
+
 #include "Foundation/Object/GameObjectHandle.h"
+
+namespace sw
+{
+    struct Ray;
+
+    class Scene;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -98,6 +107,16 @@ namespace sw::editor
 
         /** @brief @p selection 의 기즈모 대상 · 조작 설정 · 편집 허용을 @p outState 에 모읍니다. 선택 · 구조 · 트랜스폼이 그대로면 지난 대상을 둡니다. 부르는 쪽이 먼저 씬 변환을 이번 프레임 값으로 맞춘다(`flushSceneTransforms`). */
         static void gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState );
+        /**
+         * @brief 미리보기 창의 선택 @p selection 이 미리보기 씬 @p pScene 에 묶였으면 씬 변환을 이번 프레임 값으로 맞추고 기즈모 대상을 @p outState 에 모읍니다(`gather`).
+         * @return 묶이지 않았거나 씬 · 오브젝트 매니저가 없으면 false 이고 @p outState 는 그대로입니다.
+         */
+        [[nodiscard]] static bool gatherPreview( const EditorSelectionSubsystem& selection, Scene* pScene, EditorGizmoViewState& outState );
+        /**
+         * @brief 미리보기 창 선택 @p selection 의 씬에서 @p ray 가 처음 맞는 오브젝트를 그 선택에 @p mode 로 놓습니다. 빈 곳이면 `Replace` 만 선택을 비운다.
+         * @details 메인 뷰포트의 피킹(`EditorViewportPicker`)은 메인 선택에 놓는다. 창은 자기 씬 · 자기 선택에만 놓는다(언리얼 애셋 에디터 뷰포트는 툴킷의 선택에 놓는다).
+         */
+        static void pickIntoPreviewSelection( EditorSelectionSubsystem& selection, const Ray& ray, SelectionMode mode );
         /**
          * @brief 기즈모가 보낸 명령들을 차례로 적용합니다. 지난 명령의 선택과 다른 @p selection 이면 앞 드래그를 그 선택의 범위에 먼저 정리한다.
          * @details @p selection 은 이 객체보다 오래 살거나 그 전에 `endDrag` 가 불려야 한다(미리보기 창은 기즈모와 선택을 함께 가진다).

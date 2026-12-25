@@ -148,7 +148,7 @@ namespace sw
         vector<string> _listCMakeFile;
         PROPERTY( Required )
         vector<string> _listCMakeArgument;
-        /** @brief `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value` — 값이 전역 변수라 형식이 없다)입니다. */
+        /** @brief `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 참조(`guid:` · 경로)를 담는 속성(시나리오 `Launch.value` — 값이 전역 변수라 형식이 없다)입니다. */
         PROPERTY( Required )
         vector<string> _listTagAttribute;
         /** @brief 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴(`Config/Engine/<이름>.json`)입니다. 설정의 경로가 옛 자리를 가리키면 콘텐츠와 같은 판정으로 잡는다. */
@@ -180,7 +180,7 @@ namespace sw
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
         /**
          * @brief 이 프로젝트의 칸 목록입니다(`ProcessRoots::_project`). 소스 트리에서 뜬 프로세스의 기동이 읽어 두고 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
-         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다. `AssetIdentityRules::getProjectRules` 와 같은 꼴이다.
+         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다. `AssetIdentityProjectRules::get` 과 같은 꼴이다.
          */
         [[nodiscard]] static const AssetReferenceFields& getProjectRules();
 
@@ -257,9 +257,8 @@ namespace sw
         [[nodiscard]] bool loadGeneratedProperties( const AbsolutePath& projectRoot );
         /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
         bool isTagAttribute( string_view tag, string_view attribute ) const;
-        /** @brief 값을 낱말로 갈라 참조를 더합니다. @p bFreeText 면(명령 글 · 전역 변수 값 — `_listTagAttribute`) 도메인 경로만 본다 — 그 안의 `guid:` 는 실행 중에 생기는 에셋일 수 있다(파이썬 도구와 같은 규칙). */
-        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference,
-                           bool bFreeText = false ) const;
+        /** @brief 값을 낱말로 갈라 참조(도메인 경로 · `guid:` 참조)를 더합니다. 글 칸(`_listTagAttribute`)도 같은 규칙이다 — 낱말이 `guid:` 면 받는 쪽이 푸는 참조다. */
+        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
         void extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
         void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
         void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;

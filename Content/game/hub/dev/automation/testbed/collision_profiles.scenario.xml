@@ -6,7 +6,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/collision_profiles.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.collision_profiles" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/collision_profiles.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:58514b2c976a44f493e91eaea073f4c5"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Physics.TraceDistance" target="Eye" key="Camera" near="7.5" tolerance="0.05"/>
 	<Expect watch="Physics.TraceDistance" target="Eye" key="Visibility" near="2.5" tolerance="0.05"/>

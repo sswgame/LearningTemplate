@@ -196,6 +196,11 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/System/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/System/Config/TestGlobalVariableMacro.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Test\\Framework\\TestRunner.cpp" ) );
+    // 소스 뿌리(`Source/` · `Test/{Unit,Framework,Integration}/`)가 경로에 없으면 폴백 없이 거짓이다 — 뿌리 없는 `Dev/` · `Unit/` 를 개발 · 테스트 소스로 읽지 않는다.
+    static_assert( isDevelopmentSourcePath( "Dev/Tools/Network/NetEmulationSubsystem.cpp" ) == false );
+    static_assert( isDevFolderSourcePath( "Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) == false );
+    static_assert( isTestSourcePath( "Unit/Engine/Audio/TestMixer.cpp" ) == false );
+    static_assert( isTestSourcePath( "D:\\Repo\\Test\\Integration\\Fuzz\\FuzzEngineScope.cpp" ) );
 
     static_assert( isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
     static_assert( isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\System\\Console\\X.cpp" ) );

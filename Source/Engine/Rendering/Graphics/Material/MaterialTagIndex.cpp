@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -74,7 +75,7 @@ namespace sw
             [[nodiscard]] static expected<vector<MaterialTagEntry>> makeDomainEntriesFromSource( const string& domain )
             {
                 // 임포트 산출물 머티리얼(모델 머티리얼)도 같은 도메인 폴더에 있어 팩과 같은 줄이 나온다.
-                const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
+                const AssetIdentityRules& rules = AssetIdentityProjectRules::get(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
                 vector<MaterialTagEntry>  listEntry;
                 vector<DiskPath>          listDomainFolder;
                 engine::getSubsystem<AssetPaths>().collectLooseFolders( domain, listDomainFolder ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)

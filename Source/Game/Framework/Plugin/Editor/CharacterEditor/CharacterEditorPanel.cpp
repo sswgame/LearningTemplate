@@ -1,30 +1,37 @@
-// 캐릭터 편집 창의 그리기 · 입력입니다(MVVM View 쪽). 문서 · 미리보기 씬 동기화 · 썸네일 · 감시 값은 `Model/CharacterEditorPanelScene.cpp` 다.
 #include "pch.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/Ray.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
+#include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
@@ -32,6 +39,8 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
@@ -119,11 +128,24 @@ namespace sw::editor
             /** @brief 미리보기 뷰포트의 오빗 거리입니다. 미리보기 시나리오가 휠 줌(`EditorWheel`)을 단언하는 데 쓴다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPreviewOrbitDistance( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const CharacterEditorPanel* pPanel = EditorPanelWatch::findPanel<CharacterEditorPanel, false>();
+                return EditorPanelWatch::readPanel<CharacterEditorPanel, false>( [&outValue]( const CharacterEditorPanel& panel )
+                {
+                    outValue = static_cast<float64>( panel.getPreviewViewport().getOrbitDistance() );
+                    return true;
+                } );
+            }
+
+            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kPreviewFrameRadius = 1.4f;                                     ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
+
+            /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
+            [[nodiscard]] static AutomationReadiness readThumbnailCapture()
+            {
+                const EditorPanelCollectionSubsystem* pManager = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const CharacterEditorPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getOrbitDistance() );
-                return true;
+                    return AutomationReadiness::notApplicable();
+                return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
             }
         };
     } // namespace
@@ -131,7 +153,7 @@ namespace sw::editor
     EditInteraction CharacterEditorPanel::readEditInteraction() const
     {
         // 위젯 끌기 · 기즈모 끌기 · 몸 표면 층 끌기 가운데 하나라도 쥐고 있으면 편집이 한 구간이다
-        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging() || _bBodyPickDrag == SW_TRUE;
+        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging() || _preview.isPickDragging();
         return bHolding ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
@@ -141,10 +163,10 @@ namespace sw::editor
         _document.flushEdits(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다
         _document.ensurePackData();
         if ( _document.getPaths()._rigPath.empty() )
-            _bRigPreview = SW_FALSE; // 리그가 없는 게임으로 바뀌면 켜 둔 단추도 내린다
+            _preview.setRigPreviewEnabled( false ); // 리그가 없는 게임으로 바뀌면 켜 둔 단추도 내린다
         beginPreviewFrame();
         updateFocusedDocument();
-        pollThumbnailCapture();
+        _preview.pollThumbnailCapture();
         if ( _document.getPackDataState() == PackDataState::Ready )
             ensureDocumentLoaded(); // 팩 데이터가 경로 칸을 채운 뒤에 읽는다
         if ( _document.getPackDataState() == PackDataState::Missing )
@@ -208,14 +230,20 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "LoadTheAppearanceDataAppearanceTabToDress" ) );
             return;
         }
-        syncPreviewBody();
-        gatherPreview();
-        const PreviewViewState& preview = _previewState;
+        Scene* const pScene = getPreviewScene();
+        _preview.syncPreviewBody( pScene, _bCustomizationActive == SW_TRUE );
+        _preview.gatherPreview( pScene );
+        const CharacterPreviewViewState& preview = _preview.getState();
+        _published._previewPickVertexCount       = preview._pickVertexCount;
+        _published._previewAssembleCount         = preview._assembleCount;
+        _published._clipPlaying                  = preview._bClipPlaying ? 1u : 0u;
         if ( preview._bHasAnimator )
             drawAnimationControls();
         if ( _document.getPaths()._rigPath.empty() == false )
         {
-            EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ) }, _bRigPreview );
+            bool bRigPreview = _preview.isRigPreviewEnabled();
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &bRigPreview } ) )
+                _preview.setRigPreviewEnabled( bRigPreview );
             EditorAutomationTags::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
@@ -225,7 +253,8 @@ namespace sw::editor
         // 뷰포트가 남은 높이를 모두 차지하면 슬라이더가 늘 접힌 아래로 밀려 스크롤 없이는 닿지 못한다 — 펼쳐졌을 때는 아래 몇 줄 자리를 남긴다.
         const float32 reserve        = _bCustomizationOpen ? CharacterEditorPanelInternal::kCustomizationReserve.toScreen() : 0.0f;
         const float32 viewportHeight = available._y - reserve;
-        syncPreviewGizmo();
+        _preview.syncPreviewGizmo( pScene, getPreviewSelection() );
+        _published._socketGizmoPlaced = _preview.isGizmoPlaced() ? 1u : 0u;
         drawPreviewViewport( float2{ available._x, viewportHeight > minHeight ? viewportHeight : minHeight }, _gizmo.hasMouse() );
         _gizmo.draw( *this );
         recordGizmoMark();
@@ -257,7 +286,7 @@ namespace sw::editor
     void CharacterEditorPanel::recordGizmoMark()
     {
         // 시나리오가 기즈모 가운데(화면 평면 이동 손잡이)를 끌 수 있게 표시 오브젝트의 화면 자리를 적는다.
-        if ( EditorAutomationTags::isEnabled() == false || _bGizmoPlaced == SW_FALSE )
+        if ( EditorAutomationTags::isEnabled() == false || _preview.isGizmoPlaced() == false )
             return;
         const EditorPreviewViewport& viewport = getPreviewViewport();
         const float2                 position = viewport.getImagePosition();
@@ -268,7 +297,7 @@ namespace sw::editor
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
         ImVec2 screen{};
-        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, _placedGizmoWorld.getTranslation(), position, size, screen ) == false )
+        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, _preview.getGizmoPosition(), position, size, screen ) == false )
             return;
         const float32 half = ImGui::GetFontSize() * 0.25f;
         EditorAutomationTags::recordRect( "charactereditor.gizmoCenter", float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
@@ -304,7 +333,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( clip.empty() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
             {
-                if ( playPreviewClip() )
+                if ( _preview.playPreviewClip( getPreviewScene(), _bClipLoop == SW_TRUE ) )
                     _document.clearStatus();
                 else
                     _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdClipPlayFailed" ) );
@@ -312,7 +341,7 @@ namespace sw::editor
             EditorAutomationTags::record( "charactereditor.playClip" );
         }
         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
-            stopPreviewClip();
+            _preview.stopPreviewClip( getPreviewScene() );
     }
 
     void CharacterEditorPanel::drawFileRow()
@@ -548,8 +577,8 @@ namespace sw::editor
     {
         // MVVM: 그리기마다 한 번 모으고(ViewModel), 상태만 읽어 그리며, 바꿀 때는 이름 붙은 명령을 부른다.
         AppearanceEditModel& appearance = _document.getAppearanceModel();
-        gatherBodyTab();
-        const BodyCustomizationViewState& state = _bodyState;
+        _preview.gatherBodyTab( getPreviewScene() );
+        const BodyCustomizationViewState& state = _preview.getBodyState();
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
         _published._bodyDataDirty           = _document.isBodyDataUnsaved() ? 1u : 0u;
         _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
@@ -680,23 +709,26 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "DyeSectionsEmpty" ) );
             return;
         }
-        bool bPickingSections = _bBodyPicking == SW_TRUE && _bodyPickLayer == constant::invalid_index::kUint32;
+        bool bPickingSections = _preview.isPicking() && _preview.isPlacingLayer() == false;
         if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections } ) )
         {
-            _bBodyPicking  = bPickingSections ? SW_TRUE : SW_FALSE;
-            _bodyPickLayer = constant::invalid_index::kUint32;
+            if ( bPickingSections )
+                _preview.startSectionPicking();
+            else
+                _preview.stopPicking();
         }
         EditorAutomationTags::record( "charactereditor.body.pickSection" );
         ImGui::SameLine();
-        const utf8* pDriveLabel = _bodyHighlightDrive < state._listDrive.size() ? state._listDrive[_bodyHighlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
+        const uint32 highlightDrive = _preview.getHighlightDrive();
+        const utf8*  pDriveLabel    = highlightDrive < state._listDrive.size() ? state._listDrive[highlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
-            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), _bodyHighlightDrive >= state._listDrive.size() } ) )
-                _bodyHighlightDrive = constant::invalid_index::kUint32;
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), highlightDrive >= state._listDrive.size() } ) )
+                _preview.setHighlightDrive( constant::invalid_index::kUint32 );
             for ( uint32 drive = 0; drive < static_cast<uint32>( state._listDrive.size() ); ++drive )
             {
-                if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == _bodyHighlightDrive } ) )
-                    _bodyHighlightDrive = drive;
+                if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == highlightDrive } ) )
+                    _preview.setHighlightDrive( drive );
                 if ( drive == 0 )
                     EditorAutomationTags::record( "charactereditor.body.highlight.first" );
             }
@@ -718,8 +750,8 @@ namespace sw::editor
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             // 강조는 데이터 선택이다 — 강조색은 고른 줄 · 드라이브가 고른 구간에만(앱 화면 규칙).
-            if ( EditorWidgets::drawSelectable( { row._section.c_str(), _bodySelectedSection == index || row._bHighlighted == SW_TRUE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowOverlap } ) )
-                _bodySelectedSection = index;
+            if ( EditorWidgets::drawSelectable( { row._section.c_str(), _preview.getSelectedSection() == index || row._bHighlighted == SW_TRUE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowOverlap } ) )
+                _preview.selectSection( index );
             ImGui::TableNextColumn();
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( visuals.isOpen() == false );
@@ -888,39 +920,40 @@ namespace sw::editor
         const float2                 position = viewport.getImagePosition();
         const float2                 size     = viewport.getImageSize();
         const bool                   bNoImage = size._x <= 0.0f || size._y <= 0.0f;
-        if ( bNoImage || _previewState._bHasBody == false )
+        if ( bNoImage || _preview.getState()._bHasBody == false )
             return;
         float4x4 viewProjection{};
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
-        (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _previewState._listPickLine );
-        dropStalePickLayer();
-        if ( _bBodyPicking == SW_FALSE )
+        (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _preview.getState()._listPickLine );
+        _preview.dropStalePickLayer();
+        if ( _preview.isPicking() == false )
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "PickActiveHint" ) );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "PickCancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
-            _bBodyPicking = SW_FALSE;
+            _preview.stopPicking();
             return;
         }
-        const EditorPointerState pointer       = EditorInputGUI::getPointerState();
-        const float2&            mouse         = pointer._position;
-        const bool               bInsideImage  = mouse._x >= position._x && mouse._y >= position._y && mouse._x < position._x + size._x && mouse._y < position._y + size._y;
-        const bool               bDown         = pointer.isDown( EditorMouseButton::Left );
-        const bool               bPress        = bInsideImage && bDown && _gizmo.hasMouse() == false;
-        const bool               bPlacingLayer = _bodyPickLayer != constant::invalid_index::kUint32;
+        const EditorPointerState pointer      = EditorInputGUI::getPointerState();
+        const float2&            mouse        = pointer._position;
+        const bool               bInsideImage = mouse._x >= position._x && mouse._y >= position._y && mouse._x < position._x + size._x && mouse._y < position._y + size._y;
+        const bool               bDown        = pointer.isDown( EditorMouseButton::Left );
+        const bool               bPress       = bInsideImage && bDown && _gizmo.hasMouse() == false;
         // 구간 고르기는 누른 프레임 한 번, 층 배치는 누른 동안 계속 따라간다.
-        const bool bPickFrame = bPlacingLayer || pointer.wasPressed( EditorMouseButton::Left );
+        const bool bPickFrame = _preview.isPlacingLayer() || pointer.wasPressed( EditorMouseButton::Left );
         if ( bPress == false || bPickFrame == false )
         {
-            if ( _bBodyPickDrag == SW_TRUE && bDown == false )
-                _bBodyPickDrag = SW_FALSE; // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
+            if ( bDown == false )
+                _preview.endPickDrag(); // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
             return;
         }
         Ray ray{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), position, size, ray ) )
-            pickBodySurface( ray );
+        if ( EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), position, size, ray ) == false )
+            return;
+        _preview.pickBodySurface( getPreviewScene(), ray );
+        _published._bodyPickCount = _preview.getPickCount();
     }
 
     void CharacterEditorPanel::drawSkinLayerRows( const BodyCustomizationViewState& state )
@@ -953,7 +986,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SkinLayersEmpty" ) );
             return;
         }
-        dropStalePickLayer();
+        _preview.dropStalePickLayer();
         // 목록 뒤가 위다 — 위층부터 그려 위가 위에 보이게 한다.
         for ( size_t reverse = state._listLayer.size(); reverse > 0; --reverse )
         {
@@ -1007,12 +1040,13 @@ namespace sw::editor
             if ( row._bPlaceable == SW_TRUE )
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
-                const bool bPlacing = _bBodyPicking == SW_TRUE && _bodyPickLayer == index;
+                const bool bPlacing = _preview.isPlacingLayerAt( index );
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, EditorWidth::measured( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x ) } ) )
                 {
-                    _bBodyPicking    = bPlacing ? SW_FALSE : SW_TRUE;
-                    _bodyPickLayer   = bPlacing ? constant::invalid_index::kUint32 : index;
-                    _bodyPickLayerID = bPlacing ? hashed_string{} : value._layer;
+                    if ( bPlacing )
+                        _preview.stopPicking();
+                    else
+                        _preview.startLayerPlacing( index, value._layer );
                 }
                 if ( index == 0 || reverse == state._listLayer.size() )
                     EditorAutomationTags::record( "charactereditor.body.placeLayer" );
@@ -1050,17 +1084,17 @@ namespace sw::editor
         }
         // 미리보기 단추는 몸만 바꾼다(기록 없음) — 맞음은 지글, 울기 · 침은 체액 방아쇠, 지우기는 화장 번짐.
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
-            postBodyPreview( { PreviewAction::Hit, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Hit, {}, SW_FALSE } );
         EditorAutomationTags::record( "charactereditor.body.hit" );
         for ( const hashed_string& trigger : state._listFluidTrigger )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
-                postBodyPreview( { PreviewAction::Fluid, trigger, SW_FALSE } );
+                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Fluid, trigger, SW_FALSE } );
         }
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ClearSmears" ) } ) )
-            postBodyPreview( { PreviewAction::ClearSmears, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ClearSmears, {}, SW_FALSE } );
         // 동작 태그 시험(달리기 · 공격) — 몸에 태그를 켜 지글 동작 배율을 걸고, 켠 동안 걸음 간격마다 착지 충격을 준다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ActionTagTest" ) );
         bool bAnyActive = false;
@@ -1075,12 +1109,12 @@ namespace sw::editor
                 bToggled = EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##tag", &bActive } );
             }
             if ( bToggled )
-                postBodyPreview( { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
+                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             bAnyActive = bAnyActive || bActive;
         }
         EditorAutomationTags::record( "charactereditor.body.actionTest" );
         if ( _bodyStepTimer.updateRepeat( RealSeconds{ ImGui::GetIO().DeltaTime }, BodyCustomizationViewModel::kPreviewStepSeconds, bAnyActive ) )
-            postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Step, {}, SW_FALSE } );
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {
             const auto drawValue = []( const utf8* pLabel, float32 value )
@@ -1404,7 +1438,7 @@ namespace sw::editor
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
-                saveThumbnail();
+                _preview.saveThumbnail( getPreviewViewport() );
         }
         EditorAutomationTags::record( "charactereditor.saveThumbnail" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StoresThePreviewTabSPictureIn" ) );
@@ -1481,4 +1515,108 @@ namespace sw::editor
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::WatchValues::_clipPlaying, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewViewportOrbitDistance, "Editor.PreviewViewportOrbitDistance",
                          "Orbit distance of the Character Editor preview viewport camera (wheel zoom shrinks it)", &CharacterEditorPanelInternal::readPreviewOrbitDistance, Simulation );
+
+    SW_EDITOR_PANEL( CharacterEditorPanel, CharacterEditorPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+
+    SW_AUTOMATION_BLOCKER( characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelInternal::readThumbnailCapture, Finish );
+
+    CharacterEditorPanel::CharacterEditorPanel()
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, CharacterEditorPanelInternal::kInitialSize }
+        , _document{ getAssetWriter(), getDocumentCommandStack(), SW_DELEGATE_LAMBDA( CharacterEditorViewModel::InteractionDelegate, [this]()
+    { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다(읽기 함수는 그리기 때만 부른다 — 기즈모 멤버는 그때 섰다)
+        , _preview{ _document }
+        , _newName{}
+        , _renameBuffer{}
+        , _bClipLoop{ SW_TRUE }
+        , _bCustomizationOpen{ SW_TRUE }
+        , _bCustomizationActive{ SW_FALSE }
+        , _gizmo{}
+        , _published{}
+        , _bodyStepTimer{}
+    {
+    }
+
+    bool CharacterEditorPanel::saveDocument( AssetWriter& writer )
+    {
+        return _document.saveFiles( writer ); // 실패 까닭은 상태 줄에 남는다
+    }
+
+    void CharacterEditorPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    {
+        vector<string> listAssetID;
+        _document.collectFilesToSave( listAssetID );
+        for ( const string& assetID : listAssetID )
+        {
+            appendFileToSave( assetID, outListPath );
+        }
+    }
+
+    bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const
+    {
+        // 파일의 미저장은 파일마다의 저장 지점으로 본다(창 스택은 파일 여럿이 나눠 쓴다).
+        return _document.isUnsaved() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
+    }
+
+    void CharacterEditorPanel::syncDocumentDirty()
+    {
+        if ( _document.isUnsaved() == false )
+            clearDocumentDirty();
+    }
+
+    bool CharacterEditorPanel::canAcceptDocumentPath( string_view assetPath ) const
+    {
+        return AssetRefBase::isPathOfTarget( assetPath, SocketSet::kAssetType );
+    }
+
+    string CharacterEditorPanel::getSaveAssetPath() const
+    {
+        return _document.isSocketsUnsaved() ? string{ _document.getPaths()._socketPath.c_str() } : string{ getLoadedAssetPath() };
+    }
+
+    void CharacterEditorPanel::onAssetMoved( string_view oldPath, string_view newPath )
+    {
+        _document.moveSocketFile( oldPath, newPath );
+    }
+
+    ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
+    {
+        _document.ensureKindTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다
+    }
+
+    string CharacterEditorPanel::getDefaultDocumentPath() const
+    {
+        return string{ _document.getPaths()._socketPath.c_str() }; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
+    }
+
+    ScenePreviewPolicy CharacterEditorPanel::getPreviewPolicy() const
+    {
+        ScenePreviewPolicy policy = EditorPreviewPanel::getPreviewPolicy();
+        policy._bPlay             = true; // 몸의 애니메이터 · 외형 조립은 게임과 같이 onBeginPlay 와 틱으로 돈다(언리얼 FPreviewScene)
+        return policy;
+    }
+
+    void CharacterEditorPanel::populatePreviewScene( Scene& /*scene*/ )
+    {
+        _preview.resetSceneObjects(); // 몸은 외형 데이터를 읽은 뒤에 세운다(`syncPreviewBody`)
+    }
+
+    void CharacterEditorPanel::revertDocument()
+    {
+        _document.revert();
+    }
+
+    bool CharacterEditorPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    {
+        outCenter = float3{ 0.0f, 1.0f, 0.0f };
+        outRadius = CharacterEditorPanelInternal::kPreviewFrameRadius;
+        return true;
+    }
+
+    void CharacterEditorPanel::onPanelClosed()
+    {
+        // 닫힌 창은 모으기가 돌지 않는다 — 표면이 쥔 `Keep` 메시를 여기서 놓는다
+        _preview.releasePickSurfaces();
+        EditorPreviewPanel::onPanelClosed();
+    }
 } // namespace sw::editor

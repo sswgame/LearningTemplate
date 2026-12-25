@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.game.testbed.fx_2d
 -->
 <Scenario name="game.testbed.fx_2d" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/fx_2d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="engine/pipeline/forward/forward_2d_pipeline.xml"/>
+	<Launch variable="gv_firstScene" value="guid:5dd5e18d800f2fe4e5672a00654da912"/>
+	<Launch variable="gv_renderPipeline" value="guid:02a562e6e59b3c6cd8979d8055990a7a"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

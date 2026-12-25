@@ -323,6 +323,15 @@ function normalizeTypeName(typeText) {
     return typeText.replace(/\s+/g, '').replace(/^::/, '');
 }
 
+/**
+ * @brief 소스에 적힌 타입 이름이 프로필에 적은 타입을 가리키는지 묻습니다.
+ * @details 이름공간 안의 소스는 앞 이름공간을 떼고 적습니다(`namespace sw` 안의 `GlobalString` = `sw::GlobalString`).
+ *          그래서 같은 글이거나, 프로필 이름이 `::` + 적힌 이름으로 끝나면 같은 타입입니다.
+ */
+function isSameTypeName(writtenName, declaredName) {
+    return writtenName === declaredName || declaredName.endsWith(`::${writtenName}`);
+}
+
 module.exports = {
     LiteralKind,
     blankComments,
@@ -333,4 +342,5 @@ module.exports = {
     parseStringLiteralSequence,
     parseLiteral,
     normalizeTypeName,
+    isSameTypeName,
 };

@@ -9,7 +9,7 @@
  *          결과는 이진 형식(int8, int4, int2, bytea, text)으로 받고, bytea 매개변수도 이진으로 보낸다.
  *          SQLSTATE 로 제약 위반(23505), 직렬화 실패(40001, 40P01), 연결 끊김(08xxx)을 구분한다.
  *          연결마다 `SET TIME ZONE 'UTC'` 를 실행하고 서버 알림(NOTICE)은 버린다.
- *          드라이버는 레지스트리 등록(`SQLDriverRegistration`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
+ *          드라이버는 레지스트리 등록(`OwnedSQLDriverRegistration`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
  */
 #include "pch.h"
 
@@ -254,17 +254,9 @@ namespace sw
         };
 
     public:
-        static PostgresDriver& getInstance();
-
         const utf8*                          getName() const override { return "postgres"; }
         expected<unique_ptr<ISQLConnection>> openConnection( string_view connection, string_view secret ) override;
     };
-
-    PostgresDriver& PostgresDriver::getInstance()
-    {
-        static PostgresDriver s_driver;
-        return s_driver;
-    }
 
     expected<unique_ptr<ISQLConnection>> PostgresDriver::openConnection( string_view connection, string_view secret )
     {
@@ -305,5 +297,5 @@ namespace sw
     }
 
     // 모듈이 로드되면 이 드라이버를 레지스트리에 올리고, 언로드되면 내린다.
-    const SQLDriverRegistration s_postgresDriverRegistration{ PostgresDriver::getInstance() };
+    const OwnedSQLDriverRegistration<PostgresDriver> s_postgresDriverRegistration{};
 } // namespace sw

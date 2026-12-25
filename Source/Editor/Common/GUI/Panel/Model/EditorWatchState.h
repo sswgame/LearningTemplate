@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Engine/Data/Content/GlobalAssetPath.h"
+
 namespace sw
 {
     struct float3;
@@ -21,7 +23,6 @@ namespace sw
 namespace sw::editor
 {
     class EditorPanel;
-    class EditorPanelCollectionSubsystem;
 
     /** @brief 감시 값 `Editor.VisualizerOn` 이 볼 뷰포트 시각화 id 입니다. */
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchVisualizer );
@@ -33,12 +34,11 @@ namespace sw::editor
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchOverlay );
     /** @brief 감시 값 `Editor.SelectedProperty` 계열이 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty );
+    /** @brief 에셋을 받는 감시 값(`Editor.ReferenceCount` · 미리보기 창의 `…DocumentIsWatchAsset`)이 볼 에셋입니다(`guid:` 참조나 에셋 id). */
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset );
+    /** @brief `gv_editorWatchAsset` 의 지금 경로입니다(빈 변수는 빈 글). `guid:` 를 풀지 못하면 값마다 한 번 오류를 남기고 없음입니다 — 감시 값은 값을 내지 않는다(0 을 기대하는 단계가 통과하지 않게). */
+    [[nodiscard]] SW_EDITOR_API optional<string> findWatchedAssetPath();
 
-    /**
-     * @brief 감시 값이 패널을 찾을 패널 관리자입니다. 에디터 범위에 없으면(에디터를 켜지 않은 실행) nullptr 이고 감시 값은 값을 내지 않는다. 패널 View 의 감시 값이 작업 공간 헤더를 보지 않게 한다.
-     * @details 패널 감시 매크로(`EditorPanelWatch.h`)도 이 길로 찾는다. 게임 플러그인의 에디터 패널도 그 매크로를 쓰므로 내보낸다.
-     */
-    [[nodiscard]] SW_EDITOR_API EditorPanelCollectionSubsystem* findWatchPanelManager();
     /** @brief `gv_editorWatchPanel` id 의 패널입니다. 에디터 범위에 없거나 그 id 의 패널이 없으면 nullptr 입니다. */
     [[nodiscard]] const EditorPanel* findWatchedPanel();
     /** @brief 메인 씬에서 고른 첫 오브젝트입니다. 고른 것이 없거나 에디터 범위에 없으면 nullptr 입니다. */

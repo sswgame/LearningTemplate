@@ -322,23 +322,6 @@ namespace sw
                 atomic<uint32>               _refCount;
             };
 
-            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
-            static void* loadDXCCreateInstance()
-            {
-                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
-                DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
-                if ( library.isValid() == false )
-                    return nullptr;
-                void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
-                if ( pCreateInstance == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "ShaderCompiler.LoadedButDxcCreateInstanceNot", "%# loaded but DxcCreateInstance not found", libraryPath.c_str() );
-                    return nullptr;
-                }
-                (void)library.leakForProcessLifetime(); // 함수 정적(`findDXCCreateInstance`)이 주소를 프로세스 끝까지 쥔다
-                return pCreateInstance;
-            }
-
             /**
              * @brief SPIR-V 타깃 하나의 DXC 인자(타깃 판 · HLSL 판 · 레지스터 종류별 시프트)입니다. 타깃마다 정적 하나를 만들어 넣는 글이 정적 수명이다.
              * @details 세 타깃 모두 `-fvk-use-dx-layout` 으로 cbuffer · StructuredBuffer 를 DX 와 같은 규칙으로 패킹한다. 머티리얼 데이터 원소(g_SwMaterials)를
@@ -838,16 +821,6 @@ namespace sw
         return ShaderCompilerBackendInternal::runDXC( *this, step, inoutText, outResult );
 #else
         return ShaderBackendRunResult::NoOutput;
-#endif
-    }
-
-    void* ShaderCompiler::findDXCCreateInstance()
-    {
-#if defined( SW_HAS_DXC_API )
-        static void* const s_pCreateInstance = ShaderCompilerBackendInternal::loadDXCCreateInstance();
-        return s_pCreateInstance;
-#else
-        return nullptr;
 #endif
     }
 } // namespace sw

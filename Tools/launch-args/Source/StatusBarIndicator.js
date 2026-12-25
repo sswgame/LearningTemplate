@@ -9,21 +9,21 @@
 
 const vscode = require('vscode');
 
-/** @brief 누르면 여는 웹뷰 view id 의 focus 명령입니다(package.json `launchArgsView`). */
-const kFocusViewCommand = 'launchArgsView.focus';
-
 /**
  * @brief 상태 표시줄 항목 하나입니다. 컨트롤러의 화면 상태가 바뀔 때마다 글을 고칩니다.
  */
 class StatusBarIndicator {
-    /** @param controller `LaunchArgumentController` 입니다. */
-    constructor(controller) {
+    /**
+     * @param controller `LaunchArgumentController` 입니다.
+     * @param viewId 누르면 여는 웹뷰 뷰의 id 입니다(VS Code 가 뷰마다 `<id>.focus` 명령을 만든다).
+     */
+    constructor(controller, viewId) {
         /** @brief 컨트롤러입니다. */
         this._controller = controller;
         /** @brief 상태 표시줄 항목입니다. CMake Tools 항목 근처(왼쪽)에 둡니다. */
         this._item = vscode.window.createStatusBarItem('launchArgs.summary', vscode.StatusBarAlignment.Left, 0);
         this._item.name = 'Launch Args';
-        this._item.command = kFocusViewCommand;
+        this._item.command = `${viewId}.focus`;
         /** @brief 컨트롤러 구독입니다. */
         this._subscription = controller.onDidChangeView(() => this.refresh());
         this.refresh();

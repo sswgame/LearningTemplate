@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -13,7 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/BusyTimeAccumulator.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
@@ -50,6 +51,14 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h" // 전경 가져오기(`bringToForeground`)의 Win32 창 함수
+#elif defined( SW_PLATFORM_POSIX )
+// 전경 가져오기는 Windows 에만 구현이 있다.
+#else
+    #error "Unsupported platform"
+#endif
 
 // AutomationStepTimeline
 namespace sw
@@ -275,7 +284,8 @@ namespace sw
             const Scene* pActive = sceneManager.getActiveScene();
             if ( pActive == nullptr )
                 return true; // 게임이 기동하며 연 씬이 아직 서는 중이다 — 선 뒤에 그 씬인지 본다
-            if ( pActive->getSourcePath() == _startScenePath )
+            // 색인이 푼 경로(`guid:` 로 적은 `<Launch>`)와 씬이 든 경로는 철자(대소문자 · 구분자)가 다를 수 있다.
+            if ( PathText::isSameAssetID( pActive->getSourcePath(), _startScenePath ) )
             {
                 _startScenePath.clear();
                 return false;
@@ -367,6 +377,36 @@ namespace sw
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
         return engine::findActiveObjectManager();
+    }
+
+    bool AutomationRunner::bringToForeground()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const HWND           hwnd    = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        if ( hwnd == nullptr )
+            return false;
+        // 최소화된 창도 전경(활성)일 수 있다 — 그때는 클라이언트가 없어 커서를 가둘 수 없으므로 먼저 복원한다.
+        if ( IsIconic( hwnd ) != FALSE )
+            ShowWindow( hwnd, SW_RESTORE );
+        if ( GetForegroundWindow() == hwnd )
+            return true;
+        // 전경 스레드의 입력 큐에 잠깐 붙어 `SetForegroundWindow` 의 전경 잠금을 넘는다(키 입력을 흉내 내지 않는다).
+        // 다른 프로세스가 전경이면 `SetForegroundWindow` 만으로는 거절되고 작업 표시줄만 깜박인다(다른 작업자의 App 창이 떠 있는 기계).
+        const HWND  foreground       = GetForegroundWindow();
+        const DWORD foregroundThread = foreground != nullptr ? GetWindowThreadProcessId( foreground, nullptr ) : 0;
+        const DWORD thisThread       = GetCurrentThreadId();
+        const bool  bAttach          = foregroundThread != 0 && foregroundThread != thisThread && AttachThreadInput( thisThread, foregroundThread, TRUE ) != FALSE;
+        BringWindowToTop( hwnd );
+        SetForegroundWindow( hwnd );
+        if ( bAttach )
+            AttachThreadInput( thisThread, foregroundThread, FALSE );
+        return GetForegroundWindow() == hwnd;
+#elif defined( SW_PLATFORM_POSIX )
+        return false;
+#else
+    #error "Unsupported platform"
+#endif
     }
 
     void AutomationRunner::onFrameBegin( InputSubsystem& input )
@@ -561,7 +601,7 @@ namespace sw
                     break;
                 }
             }
-            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < SystemMonotonicClock::get().now();
+            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < MonotonicClock::now();
             if ( bExitDeadlineExceeded )
                 finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window was asked to close but the loop kept running past ExpectExitWithin", {} ) );
             // 단계 시점(`_frameIndex`)은 붙잡은 프레임(`WaitUntil` · 입력 대상 자리 잡기 · 씬 로드 …)에 서 있다(뒤 단계가 그만큼 밀린다). 프레임 시한도 이 축으로 본다 —
@@ -644,11 +684,11 @@ namespace sw
 
     void AutomationRunner::markWallStart()
     {
-        _run._wallStart    = SystemMonotonicClock::get().now();
+        _run._wallStart    = MonotonicClock::now();
         _run._lastFrameEnd = _run._wallStart;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
         _run._pCompileBusy       = &engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator();
-        _run._compileBusyAtStart = _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() );
+        _run._compileBusyAtStart = _run._pCompileBusy->getBusy( MonotonicClock::now() );
         _startedUnixMs           = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
@@ -675,7 +715,7 @@ namespace sw
             else
                 kind = bStepRan ? AutomationFrameKind::StepRan : AutomationFrameKind::ScheduledWait;
         }
-        const MonotonicNanoseconds now       = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now       = MonotonicClock::now();
         const Duration             frameTime = now - _run._lastFrameEnd;
         _wallProfile.recordFrame( kind, frameTime );
         if ( kind == AutomationFrameKind::StepRan )
@@ -853,7 +893,7 @@ namespace sw
 
     MonotonicNanoseconds AutomationRunner::readNowWithoutCompile() const
     {
-        const MonotonicNanoseconds now = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now = MonotonicClock::now();
         if ( _run._pCompileBusy == nullptr )
             return now;
         return now - _run._pCompileBusy->getBusy( now );
@@ -861,7 +901,7 @@ namespace sw
 
     Duration AutomationRunner::readElapsedWithoutCompile() const
     {
-        const MonotonicNanoseconds now     = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now     = MonotonicClock::now();
         const Duration             elapsed = now - _run._wallStart;
         if ( _run._pCompileBusy == nullptr )
             return elapsed;
@@ -982,7 +1022,7 @@ namespace sw
         {
             if ( _run._exitDeadline.has_value() )
             {
-                const MonotonicNanoseconds  now          = SystemMonotonicClock::get().now();
+                const MonotonicNanoseconds  now          = MonotonicClock::now();
                 const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
@@ -1360,7 +1400,7 @@ namespace sw
         if ( _bEnded == SW_TRUE )
             return;
         _bEnded       = SW_TRUE;
-        _run._wallEnd = SystemMonotonicClock::get().now();
+        _run._wallEnd = MonotonicClock::now();
         _run._pHeldStepState.reset(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 지운다(대기 함수 밖이라 바로 지운다)
         _run.clearHeldStepState();
         (void)restoreFilesNow(); // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다

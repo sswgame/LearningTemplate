@@ -14,7 +14,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open game/maps/harvest_valley/farm.scene.xml"/>
+	<DevCommand line="scene.open guid:b9575a0d56eec95a98d8322f327bcf9e"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 

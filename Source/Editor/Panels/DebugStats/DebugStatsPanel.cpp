@@ -50,7 +50,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState, ImGui::GetIO().DeltaTime );
         if ( _viewState._listSection.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
+            drawEmptyState( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
             return;
         }
         drawSectionCombo();

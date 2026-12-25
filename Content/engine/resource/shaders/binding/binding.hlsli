@@ -362,6 +362,10 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
     float4 g_FogInscatter;
     // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
     float4 g_SurfaceDeformParams;
+    // 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli) — (창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1) · (상태 텍스처의 bindless 번호를 실수로, 텍셀 크기 m, 0, 0).
+    // w 가 0 이면 층이 없다. 엔진 텍스처 역할 칸이 가득 차 번호를 상수로 싣는다 — 네이티브 bindless 백엔드만 켠다.
+    float4 g_WaterRippleParams;
+    float4 g_WaterRippleControl;
     // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
     float4 g_MaterialGlobalWeather;     // x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/weather.matparams.xml 의 Weather
     float4 g_MaterialGlobalRain;        // x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) — 같은 묶음의 Rain

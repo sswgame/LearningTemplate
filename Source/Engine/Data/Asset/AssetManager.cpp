@@ -18,6 +18,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
@@ -571,7 +572,7 @@ namespace sw
             // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetIndex::record` · `move`, 에디터의 파일 감시).
             const ProcessRoots& roots = ProcessRoots::get();
             AssetIdentityRules  rules;
-            if ( rules.load( roots._project ) == false )
+            if ( AssetIdentityProjectRules::load( roots._project, rules ) == false )
                 return false;
             // 기동마다 모든 머리 글 · `.meta` 를 열지 않는다 — 크기 · 시각이 그대로인 파일은 지난 훑기의 줄을 쓴다(언리얼 `CachedAssetRegistry.bin`).
             AssetScanCache       cache{ AssetDatabase::kScanPayloadVersion };

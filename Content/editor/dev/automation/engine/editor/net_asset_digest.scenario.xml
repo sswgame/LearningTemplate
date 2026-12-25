@@ -13,7 +13,7 @@
 <Scenario name="editor.net_asset_digest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<AllowLog id="Server.ServerBehindDroppedTicks" reason="전용 서버는 백엔드 넷 · 클라이언트와 함께 같은 기계에서 돌아 부하가 걸린 틱이 늦을 수 있다(netplay 와 같은 까닭)"/>
 	<WaitUntil watch="Editor.NetPlayProcessCount" equals="0" timeoutFrames="60"/>
-	<DevCommand line="netplay.start dedicated 1 scene=dev/editor/automation/testbed/asset_condition/asset_condition.scene.xml"/>
+	<DevCommand line="netplay.start dedicated 1 scene=guid:04cc7d81aad95e7138d35f3416cdc082"/>
 	<WaitUntil watch="Editor.NetPlayProcessCount" equals="2" timeoutFrames="60"/>
 	<DevCommand line="netplay.wait 1 120"/>
 	<WaitUntil watch="Editor.NetPlayConnectedClients" equals="1" timeoutFrames="60"/>

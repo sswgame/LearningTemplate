@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/parallax_flat.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:add6e451f09535347e58655a574add4b"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>

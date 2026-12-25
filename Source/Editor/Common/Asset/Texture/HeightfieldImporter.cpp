@@ -16,6 +16,7 @@
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
@@ -197,7 +198,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceHeightfield( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        if ( AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) == false )
+        if ( AssetIdentityProjectRules::get().isImportSource( kImportFolder, path ) == false )
             return false;
         const string stem{ PathText::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
@@ -258,7 +259,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return AssetIdentityProjectRules::get().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )

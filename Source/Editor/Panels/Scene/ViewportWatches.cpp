@@ -33,7 +33,8 @@ namespace sw::editor
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
-            const SceneViewPanel* pPanel = EditorPanelWatch::findPanel<SceneViewPanel, false>();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const SceneViewPanel* const                 pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
 

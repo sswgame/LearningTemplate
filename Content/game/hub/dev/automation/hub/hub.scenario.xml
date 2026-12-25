@@ -14,7 +14,7 @@
   실행: App -scenario=dev/game/automation/hub/hub.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hub.hub" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/hub/hub.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="TomeBoard" key="MeshComponent._meshID" isAsset="guid:d1c604a7f6c47cf2cce00c745c9b04fd"/>
 	<Expect watch="Object.Property" target="ArcadeGate" key="MeshComponent._meshID" isAsset="guid:5a485fd676fa5d3fd8c9c9b6ce521b35"/>

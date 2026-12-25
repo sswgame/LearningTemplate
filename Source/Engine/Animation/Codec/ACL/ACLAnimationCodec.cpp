@@ -89,12 +89,6 @@ namespace sw
         }
     } // namespace
 
-    const ACLAnimationCodec& ACLAnimationCodec::getInstance()
-    {
-        static const ACLAnimationCodec s_codec;
-        return s_codec;
-    }
-
     bool ACLAnimationCodec::compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const
     {
         outBytes.clear();

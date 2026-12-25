@@ -22,6 +22,7 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -52,7 +53,7 @@ namespace sw
                 }
                 bool              bWritten   = false;
                 const string_view identityID = StringUtil::endsWith( assetID, kShaderSuffix ) ? string_view{} : assetID;
-                if ( AssetIdentityRules::getProjectRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
+                if ( AssetIdentityProjectRules::get().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
                     return false; // 까닭은 쓰기가 남겼다
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
@@ -153,7 +154,7 @@ namespace sw
                     return true;
                 }
                 AssetIdentityRules rules;
-                return rules.load( ProcessRoots::get()._project ) && rules.assignNewIdentity( *diskPath, shaderPath );
+                return AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) && rules.assignNewIdentity( *diskPath, shaderPath );
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`moveStaleMeta`). */

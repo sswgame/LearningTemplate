@@ -1,11 +1,11 @@
-// 뷰포트 입력 오버레이의 Model 쪽(ImGui 없음) — 설정 서브시스템 등록과 입력 값 모으기. 그리기는 `ViewportInputOverlay.cpp`(MVVM View)이고 이 값만 본다.
 #include "pch.h"
+
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"

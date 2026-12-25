@@ -152,7 +152,7 @@ namespace sw::editor
         if ( _viewState._listRow.empty() && _viewState._listDocumentRow.empty() )
         {
             // 빈 칸은 틀을 두고 왜 비었는지 한 문장으로 말한다
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAutosave", "NothingToRecover" ) );
+            drawEmptyState( SW_LOCKEY( "EditorAutosave", "NothingToRecover" ) );
             return;
         }
         ImGui::TextWrapped( "%s", SW_LOCKEY( "EditorAutosave", "RecoveryIntro" ) );

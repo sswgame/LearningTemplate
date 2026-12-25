@@ -110,7 +110,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
     test::FakeBindlessFactory device;
     TextureCache&             textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-    MaterialCache* const      pCache   = MaterialCache::findBound();
+    MaterialCache* const      pCache   = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
     SW_REQUIRE_NOT_NULL( pCache );
     const Util::ScopedCacheDevice bound{ textures, device }; // 아래 핸들 · 머티리얼보다 먼저 만들어 나중에 정리한다
 

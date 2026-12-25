@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Viewport/EditorViewportCamera.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 
 #include "Framework/TestCaseRegistration.h"
 

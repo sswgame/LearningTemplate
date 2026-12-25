@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
+#include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
@@ -357,7 +358,7 @@ namespace
         void         onReply( const CacheReply& reply )
         {
             ++_replyCount;
-            SW_EXPECT_TRUE( ServerRecord::decode( reply, _status ) );
+            SW_EXPECT_TRUE( ServerRegistration::decode( reply, _status ) );
         }
     };
 

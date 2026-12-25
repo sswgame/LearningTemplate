@@ -2,6 +2,7 @@
 
 #include "Core/Event/EventDispatcherSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Log/Logger.h"
 
 #include <thread>
@@ -34,8 +35,8 @@ namespace sw
     EventDispatcherSubsystem::~EventDispatcherSubsystem()
     {
         // 큐에 남은 이벤트도 파괴해야 한다. 아레나를 그냥 놓으면 멤버가 가진 힙 메모리가 샌다.
-        // 파괴되는 객체라 잠금을 다툴 상대가 없다. `_queueSpinLock` 없이 부르는 유일한 곳이다.
-        removeQueuedEvents();
+        // 파괴되는 객체라 잠금을 다툴 상대가 없다. `_queueSpinLock` 없이 떼어 내는 유일한 곳이다.
+        destroyEvents( detachQueuedEvents() );
     }
 
     void EventDispatcherSubsystem::attachBusThread()
@@ -62,21 +63,35 @@ namespace sw
 #endif
     }
 
-    void EventDispatcherSubsystem::removeQueuedEvents()
+    EventBase* EventDispatcherSubsystem::detachQueuedEvents()
+    {
+        // 채널 사슬을 하나로 이어 넘긴다. 버리는 쪽은 차례를 보지 않는다.
+        EventBase* pHead = nullptr;
+        EventBase* pTail = nullptr;
+        for ( auto& [channel, list] : _mapChannelQueue )
+        {
+            if ( list._pHead == nullptr )
+                continue;
+            if ( pTail != nullptr )
+                pTail->_next = list._pHead;
+            else
+                pHead = list._pHead;
+            pTail = list._pTail;
+            list  = ChannelEventList{};
+        }
+        return pHead;
+    }
+
+    void EventDispatcherSubsystem::destroyEvents( EventBase* pHead )
     {
         // 이벤트는 프레임 아레나에 placement new 로 올라간다. 아레나를 되감으면 메모리만 돌아올 뿐 소멸자는 불리지
         // 않으므로, `sw::string` 같은 멤버가 가진 힙 메모리는 그대로 남는다(게임플레이 이벤트는 대부분 문자열을 가진다).
-        // `processEvents` 는 브로드캐스트 뒤에, `clear()` 와 소멸자도 이 일을 한다.
-        for ( auto& [channel, list] : _mapChannelQueue )
+        // `processEvents` 는 브로드캐스트 뒤에, `discardQueuedEvents` · `clear()` · 소멸자는 여기서 이 일을 한다.
+        while ( pHead != nullptr )
         {
-            EventBase* pCurrent = list._pHead;
-            list                = ChannelEventList{};
-            while ( pCurrent != nullptr )
-            {
-                EventBase* pNext = pCurrent->_next;
-                pCurrent->~EventBase();
-                pCurrent = pNext;
-            }
+            EventBase* pNext = pHead->_next;
+            pHead->~EventBase();
+            pHead = pNext;
         }
     }
 
@@ -161,10 +176,14 @@ namespace sw
         assertBusThread();
         shared_ptr<ChannelMulticast> pMulticast;
         {
+            // 찾기만 한다. 구독자가 없는 (채널, 타입)에 발행할 때마다 빈 칸을 만들면 표가 발행한 이름 수만큼 자란다.
             ScopedLock<SpinLock> lock{ _busSpinLock };
-            pMulticast = getOrCreateChannelLocked( channel, type );
+            const auto           iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, type } );
+            if ( iter != _mapChannelDispatchTable.end() )
+                pMulticast = iter->second;
         }
-        pMulticast->broadcast( eventRef );
+        if ( pMulticast != nullptr )
+            pMulticast->broadcast( eventRef );
     }
 
     shared_ptr<EventDispatcherSubsystem::ChannelMulticast> EventDispatcherSubsystem::getOrCreateChannelLocked( hashed_string channel, EventTypeID type )
@@ -195,8 +214,14 @@ namespace sw
     void EventDispatcherSubsystem::discardQueuedEvents()
     {
         assertBusThread();
-        ScopedLock<SpinLock> lock{ _queueSpinLock };
-        removeQueuedEvents();
+        EventBase* pHead = nullptr;
+        {
+            ScopedLock<SpinLock> lock{ _queueSpinLock };
+            pHead = detachQueuedEvents();
+        }
+        // 소멸자는 잠금 밖에서 부른다. 이벤트의 소멸자가 다시 `push` 하면 재귀하지 않는 `_queueSpinLock` 에서 멈춘다.
+        // 떼어 낸 이벤트가 든 아레나는 다음 `processEvents` 가 칸을 바꾼 뒤에야 되감기므로(버스 스레드) 그동안 메모리는 그대로다.
+        destroyEvents( pHead );
     }
 
     const utf8* EventDispatcherSubsystem::findGameInstanceStateName() const
@@ -228,15 +253,27 @@ namespace sw
 
         BLOCK( "Clear Event Queues" )
         {
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
-            removeQueuedEvents();
-            _mapChannelQueue.clear();
-            for ( uint32 allocIndex = 0; allocIndex < 2; ++allocIndex )
+            EventBase* pHead = nullptr;
             {
-                _arrListOverflowAllocation[allocIndex].clear();
+                ScopedLock<SpinLock> lock{ _queueSpinLock };
+                pHead = detachQueuedEvents();
             }
-            _arrFrameAllocator[0].clear();
-            _arrFrameAllocator[1].clear();
+            destroyEvents( pHead ); // 잠금 밖에서(`discardQueuedEvents` 와 같은 까닭)
+
+            ScopedLock<SpinLock> lock{ _queueSpinLock };
+            // 소멸자나 다른 스레드가 그 사이에 넣은 이벤트가 있으면 그것이 든 아레나를 풀 수 없다. 그 이벤트는 큐에 남고 아레나는 다음 `processEvents` 가 되감는다.
+            const bool bHasQueuedEvent = ContainerUtil::containsIf( _mapChannelQueue, []( const auto& entry )
+            { return entry.second._pHead != nullptr; } );
+            if ( bHasQueuedEvent == false )
+            {
+                _mapChannelQueue.clear();
+                for ( uint32 allocIndex = 0; allocIndex < 2; ++allocIndex )
+                {
+                    _arrListOverflowAllocation[allocIndex].clear();
+                }
+                _arrFrameAllocator[0].clear();
+                _arrFrameAllocator[1].clear();
+            }
         }
     }
 } // namespace sw

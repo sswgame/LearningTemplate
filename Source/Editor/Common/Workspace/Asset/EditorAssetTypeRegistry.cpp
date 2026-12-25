@@ -10,6 +10,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -61,7 +62,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    AssetIdentityRules::getProjectRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    AssetIdentityProjectRules::get().forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )

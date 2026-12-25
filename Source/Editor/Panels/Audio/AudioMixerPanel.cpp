@@ -62,7 +62,8 @@ namespace sw::editor
         template <auto TField>
         [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AudioMixerPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<AudioMixerPanel>();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const AudioMixerPanel* const                pPanel  = pPanels != nullptr ? pPanels->findPanel<AudioMixerPanel>() : nullptr;
             if ( pPanel == nullptr )
                 return false;
             outValue = static_cast<float64>( pPanel->_model.getWatchValues().*TField );
@@ -202,12 +203,12 @@ namespace sw::editor
         const AudioMixerStatus status = _model.refresh(); // 서비스 · 엔진은 ViewModel 이 찾는다 — 이 창은 값과 명령만 본다
         if ( status == AudioMixerStatus::ServiceStopped )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "TheAudioServiceIsNotRunning" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "TheAudioServiceIsNotRunning" ) );
             return;
         }
         if ( status == AudioMixerStatus::NoMixerGraph )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoMixerGraphHasBeenPublishedYet" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "NoMixerGraphHasBeenPublishedYet" ) );
             return;
         }
 

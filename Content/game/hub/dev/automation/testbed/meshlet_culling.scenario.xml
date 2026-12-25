@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.meshlet_culling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/meshlet_ground.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:2f3c4fb44201a78125b9e3e6b42aaf94"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Launch variable="gv_meshletCulling" value="true"/>

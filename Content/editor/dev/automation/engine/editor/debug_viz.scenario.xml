@@ -11,7 +11,7 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/debug_viz.scene.xml"/>
+	<DevCommand line="scene.open guid:7b3e9c1a4d2f48e6b5a0c8d17f6e2a94"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<DevCommand line="camera.set 0 10 -14 30 0"/>

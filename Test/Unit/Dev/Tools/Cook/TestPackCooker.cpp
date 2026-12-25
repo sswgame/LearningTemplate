@@ -13,6 +13,7 @@
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/PackConfig.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
@@ -133,7 +134,7 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {
     const PackConfig config;
-    for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+    for ( const AssetImportedFolder& imported : AssetIdentityProjectRules::get()._listImportedFolder )
     {
         StringBuilder<constant::buffer::kMax128> path;
         if ( imported._bPackedSource )

@@ -372,6 +372,10 @@ namespace sw
         uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
         /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
         uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
+        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 네이티브 bindless 가 없으면 0 입니다. */
+        uint32 getPublishedWaterRippleSources() const { return _publishedWaterRippleSources.load(); }
+        /** @brief 이번 게임 인스턴스에서 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
+        const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -410,7 +414,7 @@ namespace sw
          */
         void resetViewTargets();
         /**
-         * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
+         * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정 · 물 잔물결 걸음)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
          * @details 카운터는 원자라 게임 스레드에서 부릅니다. 부르는 쪽이 받은 패킷을 먼저 끝내 앞 인스턴스의 프레임이 뒤에 더하지 않게 합니다.
          *          시나리오 중간에도 불리는 `resetViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
          */
@@ -664,6 +668,7 @@ namespace sw
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
         atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
+        atomic<uint32> _publishedWaterRippleSources;    ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`)
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };

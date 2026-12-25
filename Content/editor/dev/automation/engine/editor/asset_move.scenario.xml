@@ -120,8 +120,8 @@
 	<WaitUntil watch="Editor.SceneDirty" equals="0" timeoutFrames="60"/>
 	<DevCommand line="asset.expectScratchMissing scratch/assetmove/asset_move.scene.xml"/>
 	<DevCommand line="asset.expectScratchContains scratch/assetmove/renamed.scene.xml PointLightComponent"/>
-	<!-- 씬은 에셋을 식별자로 적는다 — 옮긴 probe.material 의 식별자(사본 id 에서 나와 실행마다 같다) -->
-	<DevCommand line="asset.expectScratchContains scratch/assetmove/renamed.scene.xml guid:e23a2c3a524210f2a3de5c881d20a844"/>
+	<!-- 씬은 에셋을 식별자로 적는다 — 옮긴 probe.material 의 식별자(사본 id 에서 나와 실행마다 같다). 참조 머리 없이 32 자만 적는다: 글 칸의 참조 낱말은 검사 · 쿠킹이 따라가는데 이 식별자는 실행 중에 생기는 사본의 것이다 -->
+	<DevCommand line="asset.expectScratchContains scratch/assetmove/renamed.scene.xml e23a2c3a524210f2a3de5c881d20a844"/>
 	<!-- ⑤ 플레이 중에는 옮기지 않는다 — Stop 이 되돌릴 롤백 스냅샷은 옛 id 를 든다. Stop 뒤의 편집 씬은 미저장이 아니다 -->
 	<EditorWaitStable/>
 	<DevCommand line="play"/>

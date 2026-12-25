@@ -198,10 +198,13 @@ namespace sw
         void assertBusThread() const;
 
         /**
-         * @brief 큐에 남은 이벤트의 소멸자를 부릅니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
-         * @details 아레나를 되감으면 메모리만 돌아올 뿐이고, 소멸자는 여기서만 불립니다.
+         * @brief 큐에 남은 이벤트를 채널 큐에서 떼어 사슬 하나(`EventBase::_next`)로 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
+         * @details 소멸자는 여기서 부르지 않는다 — 떼어 낸 쪽이 잠금을 놓은 뒤 `destroyEvents` 로 부른다(소멸자가 다시 `push` 해도 잠금을 다시 잡지 않는다).
          */
-        void removeQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
+        [[nodiscard]] EventBase* detachQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
+
+        /** @brief 사슬 @p pHead 의 이벤트마다 소멸자를 부릅니다. 아레나를 되감으면 메모리만 돌아올 뿐이라 소멸자는 따로 불러야 한다. 잠금 밖에서 부릅니다. */
+        static void destroyEvents( EventBase* pHead );
 
         /** @brief 구독 표의 키(채널, 이벤트 타입)입니다. 해시는 `DefaultHash` 가 `computeHash` 로 고른다. */
         struct ChannelTypeKey

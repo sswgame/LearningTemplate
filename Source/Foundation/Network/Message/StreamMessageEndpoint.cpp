@@ -2,7 +2,7 @@
 
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 
-#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SecretBuffer.h"
@@ -68,17 +68,19 @@ namespace sw
         NetAddress              _remote{};
         StreamConnectionHandle  _handle{};
         atomic<int64>           _roundTripNanoseconds{ constant::invalid_index::kInt64 };
-        atomic<int32>           _pendingBytes{ 0 };                      ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
-        StreamCloseReason       _errorReason{ StreamCloseReason::None }; ///< 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
-        StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
-        atomic<bool>            _bOpenAnnounced{ false };    ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        MonotonicNanoseconds    _streamOpenedTime{};         ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
-        TokenBucket             _pingBucket{};               ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼(I/O 스레드, 연결 잠금 안)
-        atomic<int32>           _outstandingPingCount{ 0 };  ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
-        uint8                   _bReceivePaused{ SW_FALSE }; ///< 읽기를 멈췄다. 디코더에 자르지 않은 프레임이 남아 있을 수 있다(`poll` 이 이어 자른다)
-        uint8                   _bLocalClosing{ SW_FALSE };  ///< 이쪽이 우아하게 닫는 중이다. 전송은 상대의 FIN 까지 계속 읽으므로 읽기를 멈출 수 없다
-        uint8                   _bDetached{ SW_FALSE };      ///< `shutdown` 이 표에서 뗐다(연결 잠금 안에서 쓴다). 켜진 뒤로는 설정 · 전송을 짚지 않는다
-        uint8                   _bClosedQueued{ SW_FALSE };  ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 `_inboxMutex` 안에서만 읽고 쓴다
+        atomic<int32>           _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
+        /// 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
+        /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
+        atomic<StreamCloseReason> _errorReason{ StreamCloseReason::None };
+        StreamOpenOrigin          _origin{ StreamOpenOrigin::Connected };
+        atomic<bool>              _bOpenAnnounced{ false };    ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
+        MonotonicNanoseconds      _streamOpenedTime{};         ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
+        TokenBucket               _pingBucket{};               ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼(I/O 스레드, 연결 잠금 안)
+        atomic<int32>             _outstandingPingCount{ 0 };  ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
+        uint8                     _bReceivePaused{ SW_FALSE }; ///< 읽기를 멈췄다. 디코더에 자르지 않은 프레임이 남아 있을 수 있다(`poll` 이 이어 자른다)
+        uint8                     _bLocalClosing{ SW_FALSE };  ///< 이쪽이 우아하게 닫는 중이다. 전송은 상대의 FIN 까지 계속 읽으므로 읽기를 멈출 수 없다
+        uint8                     _bDetached{ SW_FALSE };      ///< `shutdown` 이 표에서 뗐다(연결 잠금 안에서 쓴다). 켜진 뒤로는 설정 · 전송을 짚지 않는다
+        uint8                     _bClosedQueued{ SW_FALSE };  ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 `_inboxMutex` 안에서만 읽고 쓴다
 
         explicit Connection( int32 maxBodySize )
             : _decoder{ maxBodySize }
@@ -102,7 +104,7 @@ namespace sw
     StreamMessageEndpoint::StreamMessageEndpoint()
         : _tableMutex{}
         , _mapConnection{}
-        , _listUnopened{}
+        , _mapUnopened{}
         , _inboxMutex{}
         , _listInbox{}
         , _inboxBytes{}
@@ -137,7 +139,7 @@ namespace sw
             ScopedLock<mutex> lock{ _tableMutex };
             mapConnection = std::move( _mapConnection );
             _mapConnection.clear();
-            _listUnopened.clear();
+            _mapUnopened.clear();
         }
         // 다른 스레드의 `sendFrame` 이 표에서 찾은 연결을 쥐고 설정 · 전송을 읽는 중일 수 있다. 연결 잠금을 잡아 그 보내기가 끝나기를 기다리고 떼어 둔다 —
         // 잠금을 늦게 잡은 보내기는 뗀 것을 보고 Closed 로 돌아간다. 그 뒤에야 설정 · 전송을 놓는다.
@@ -153,7 +155,9 @@ namespace sw
             StreamLimit::releaseScratch( _inboxBytes );
         }
         _totalPendingBytes.store( 0, std::memory_order_relaxed );
+        // `poll` 과 겹쳐 부르지 않는다(설정 · 전송을 놓는다) — poll 스레드 전용 칸도 여기서 처음으로 돌린다.
         _mapLastPingTime.clear();
+        _nextSweepTime = MonotonicNanoseconds{};
         ScopedLock<mutex> lock{ _tableMutex };
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
@@ -225,7 +229,7 @@ namespace sw
             ScopedLock<mutex> lock{ _tableMutex };
             _mapConnection.insert( handle, connection );
             if ( _settings->_handshakeTimeout > Duration::zero() )
-                _listUnopened.push_back( connection ); // poll 의 핸드셰이크 시한이 이 목록만 훑는다
+                _mapUnopened[handle.getPacked()] = connection; // poll 의 핸드셰이크 시한이 이 표만 훑는다
         }
         const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
         ScopedLock<mutex>       lock{ connection->_mutex };
@@ -430,13 +434,10 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _tableMutex };
             connection = _mapConnection.take( handle );
-            if ( connection != nullptr )
-            {
-                VectorUtil::removeIf( _listUnopened, [&connection]( const shared_ptr<Connection>& pending )
-                { return pending == connection; } );
-            }
+            _mapUnopened.erase( handle.getPacked() ); // 핸들로 바로 뺀다 — 목록을 훑으면 한꺼번에 끊길 때 연결 수의 제곱이다
         }
-        const StreamCloseReason finalReason = connection != nullptr && connection->_errorReason != StreamCloseReason::None ? connection->_errorReason : reason;
+        const StreamCloseReason errorReason = connection != nullptr ? connection->_errorReason.load( std::memory_order_acquire ) : StreamCloseReason::None;
+        const StreamCloseReason finalReason = errorReason != StreamCloseReason::None ? errorReason : reason;
         (void)pushEvent( connection.get(), Event{ {}, handle, 0, 0, finalReason, StreamFrameKind::Message, EndpointEventKind::Closed }, nullptr, 0 ); // 전송은 닫힘을 한 번만 알린다
     }
 
@@ -630,11 +631,11 @@ namespace sw
             const Duration                 limit = _settings->_handshakeTimeout;
             vector<shared_ptr<Connection>> listConnection;
             {
-                // 열림을 알리지 않은 연결만 훑는다(`_listUnopened`). 알린 것은 여기서 뺀다.
+                // 열림을 알리지 않은 연결만 훑는다(`_mapUnopened`). 알린 것은 여기서 뺀다.
                 ScopedLock<mutex> lock{ _tableMutex };
-                VectorUtil::removeIf( _listUnopened, []( const shared_ptr<Connection>& pending )
-                { return pending->_bOpenAnnounced.load( std::memory_order_acquire ); } );
-                for ( const shared_ptr<Connection>& connection : _listUnopened )
+                ContainerUtil::removeIf( _mapUnopened, []( const auto& entry )
+                { return entry.second->_bOpenAnnounced.load( std::memory_order_acquire ); } );
+                for ( [[maybe_unused]] const auto& [packed, connection] : _mapUnopened )
                 {
                     if ( now - connection->_streamOpenedTime > limit )
                         listConnection.push_back( connection ); // 오래된 것만 — 닫기 전에 연결 잠금 안에서 한 번 더 본다

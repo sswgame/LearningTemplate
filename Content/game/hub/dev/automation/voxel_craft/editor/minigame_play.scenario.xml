@@ -6,7 +6,7 @@
 -->
 <Scenario name="editor.minigame_play" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
-	<DevCommand line="scene.open game/maps/voxel_craft/island.scene.xml"/>
+	<DevCommand line="scene.open guid:feafd225e659cb5347214199397b981d"/>
 	<EditorWaitStable/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<DevCommand line="play"/>

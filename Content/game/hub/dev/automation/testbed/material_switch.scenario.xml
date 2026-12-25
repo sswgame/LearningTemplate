@@ -9,11 +9,11 @@
   실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.testbed.material_switch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/toon_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="materialswitch_on.ppm"/>
-	<DevCommand line="matfind keyword MATERIAL_SURFACE_MODEL_TOON dev/game/materials/toon_showcase_toon.material"/> <!-- 태그 색인(MaterialTagIndex) — 읽지 않은 머티리얼도 드는 질의에 툰 구가 든다 -->
-	<DevCommand line="matswitch dev/game/materials/toon_showcase_toon.material Outline 0"/>
+	<DevCommand line="matfind keyword MATERIAL_SURFACE_MODEL_TOON guid:79b3c3894614cf93ad65e9c8600b588f"/> <!-- 태그 색인(MaterialTagIndex) — 읽지 않은 머티리얼도 드는 질의에 툰 구가 든다 -->
+	<DevCommand line="matswitch guid:79b3c3894614cf93ad65e9c8600b588f Outline 0"/>
 	<AdvanceSimulation frames="1"/> <!-- 다음 단계를 다음 프레임에(프레임 경계 — 그리지 않는 프레임 없음) -->
 	<Expect watch="Assets.Pending" equals="0"/>
 	<AdvanceSimulation frames="1"/> <!-- 다음 단계를 다음 프레임에(프레임 경계 — 그리지 않는 프레임 없음) -->

@@ -963,7 +963,7 @@ namespace sw
             }
             case ReadResult::Missing:
             {
-                return AssetIdentityRules::getProjectRules().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
+                return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
             }
             case ReadResult::Invalid:
             {
@@ -977,7 +977,7 @@ namespace sw
         const AssetTagSet tags       = pTagOverride != nullptr ? engineTags.captureWith( *pTagOverride ) : engineTags.capture();
         if ( restoreConditions( text, sourceText, absPath.str(), tags, restoredText ) == false )
             return false;
-        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, restoredText );
+        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, restoredText );
     }
 
     expected<void> AssetComposer::validateDeltaReadsBack( const string& deltaText, const string_view fullText, const string_view baseID, const AssetRereadFunction& reread )

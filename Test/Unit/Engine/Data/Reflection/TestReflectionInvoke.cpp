@@ -10,6 +10,7 @@
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
@@ -214,6 +215,29 @@ SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )
     const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( sw::ReflectionInvoke::callByName( *pType, &subject, "noSuchFunction", {} ) == sw::ReflectCallResult::NotBound );
+}
+
+/**
+ * @brief [ReflectionInvokeTest] 글 인자의 앞 몇 개를 건너뛰고 부른다 — 건너뛸 수가 글 수와 같으면 인자 없이, 더 크면 단언하고 인자 없이 부른다(감사 AD)
+ * @details 건너뛸 수가 글 수보다 클 때 뺄셈이 감겨 `reserve` 가 터무니없는 크기를 잡았다.
+ */
+SW_TEST_CASE( ReflectionInvokeTest, CallWithTextSkipsLeadingTexts )
+{
+    sw::InvokeDemoSubject   subject;
+    const sw::FunctionInfo* pDescribe = findInvokeDemoMethod( "describe" );
+    SW_REQUIRE_NOT_NULL( pDescribe );
+
+    sw::ReflectedValue result;
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pDescribe, &subject, { "object", "life" }, &result, 1 ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "life:100" ), result.toText() );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pDescribe, &subject, { "object" }, &result, 1 ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "hp:100" ), result.toText() ); // 넘길 글이 없어 기본 인자로 찬다
+
+    const sw::test::ScopedAssertCapture capture;
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pDescribe, &subject, { "object" }, &result, 5 ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "hp:100" ), result.toText() );
+    if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
 
 /**

@@ -973,4 +973,20 @@ namespace sw::editor
         _bNeedsContentFit = SW_FALSE;
     }
 
+    // 복사 버퍼 — `EditorWidgetStateSubsystem` 이 든다
+    void EditorNodeGraph::storeClipboard( string_view kind, string text )
+    {
+        EditorGraphClipboard& clipboard = getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
+        clipboard._kind                 = string{ kind };
+        clipboard._text                 = std::move( text );
+    }
+
+    bool EditorNodeGraph::tryGetClipboard( string_view kind, string& outText )
+    {
+        const EditorGraphClipboard& clipboard = getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
+        if ( clipboard._text.empty() || string_view{ clipboard._kind } != kind )
+            return false;
+        outText = clipboard._text;
+        return true;
+    }
 } // namespace sw::editor

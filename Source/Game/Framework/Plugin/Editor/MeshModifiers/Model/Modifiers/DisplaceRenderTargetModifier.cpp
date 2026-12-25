@@ -12,6 +12,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
@@ -30,7 +31,7 @@ namespace sw::editor
             static string makeTextureAssetFilter()
             {
                 string filter{ TextureImporter::kImportedExtension };
-                AssetIdentityRules::getProjectRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
+                AssetIdentityProjectRules::get().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
                 {
                     filter += ',';
                     filter += extension;
