@@ -61,15 +61,15 @@ namespace sw
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrFoldNumber[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
-            /** @brief f32 · i32 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
+            /** @brief f32 · i32 · angle 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
             static void hashCombineComponents( Hasher& inoutBuilder, const ReflectBuiltinLayout layout, const uint8 count, const void* pValue )
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    if ( layout == ReflectBuiltinLayout::Float32 )
-                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
-                    else
+                    if ( layout == ReflectBuiltinLayout::Int32 )
                         inoutBuilder.add( static_cast<const int32*>( pValue )[index] );
+                    else
+                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
                 }
             }
 
@@ -116,12 +116,12 @@ namespace sw
                         }
                         case ReflectBuiltinLayout::Float32:
                         case ReflectBuiltinLayout::Int32:
+                        case ReflectBuiltinLayout::Angle:
                         {
                             hashCombineComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         }
-                        case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
-                        case ReflectBuiltinLayout::Ticks:
+                        case ReflectBuiltinLayout::Ticks: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
                         {
                             return false;
                         }

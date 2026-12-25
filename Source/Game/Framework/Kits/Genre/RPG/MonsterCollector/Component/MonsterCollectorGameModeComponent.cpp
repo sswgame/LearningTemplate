@@ -19,8 +19,8 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM", 4 };
-            static constexpr uint32     kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
+            static constexpr StateFormatDesc kStateFormat{ "MCGM" };
+            static constexpr uint32          kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
         };
     } // namespace
 

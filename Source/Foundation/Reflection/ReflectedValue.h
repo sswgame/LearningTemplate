@@ -70,7 +70,7 @@ namespace sw
                    builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
         }
 
-        /** @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 는 Layout 으로, none 은 손 처리기로. State 가 아닌 줄은 참이다. `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다. */
+        /** @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 · angle 은 Layout 으로, none 은 손 처리기로. State 가 아닌 줄은 참이다. `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다. */
         static constexpr bool isStateCarried( const ReflectBuiltinIndex builtinIndex )
         {
             const ReflectBuiltinTraits traits = get( builtinIndex );
@@ -81,11 +81,11 @@ namespace sw
                 case ReflectBuiltinLayout::Number:
                 case ReflectBuiltinLayout::Float32:
                 case ReflectBuiltinLayout::Int32:
+                case ReflectBuiltinLayout::Angle:
                     return true;
                 case ReflectBuiltinLayout::None:
                     return hasStateHandHandler( builtinIndex );
-                case ReflectBuiltinLayout::Angle: // 각은 State 가 아니다 — 달려면 상태 직렬화 · 해시에 각 칸을 더한다
-                case ReflectBuiltinLayout::Ticks: // 시각도 State 가 아니다(Duration 과 같다)
+                case ReflectBuiltinLayout::Ticks: // 시각은 State 가 아니다 — 달려면 상태 직렬화 · 해시에 시각 칸을 더한다
                     break;
             }
             return false;

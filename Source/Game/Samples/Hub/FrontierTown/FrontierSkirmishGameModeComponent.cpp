@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "FTSK", 7 };
+        static constexpr StateFormatDesc kStateFormat{ "FTSK" };
 
         explicit FrontierSkirmishGameModeComponent( GameObject& owner );
         ~FrontierSkirmishGameModeComponent() override;

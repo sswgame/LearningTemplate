@@ -54,9 +54,9 @@ namespace sw
     /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(상태 상한). */
     struct HideSeekNetState
     {
-        static constexpr FormatDesc kFormat{ "HSNT" };
-        static constexpr uint32     kMaxPlayers    = 16;
-        static constexpr uint32     kMaxCloneTotal = 48;
+        static constexpr StateFormatDesc kFormat{ "HSNT" };
+        static constexpr uint32          kMaxPlayers    = 16;
+        static constexpr uint32          kMaxCloneTotal = 48;
 
         vector<HideSeekNetBody> _listPlayer{};
         vector<HideSeekNetBody> _listClone{};
@@ -88,7 +88,7 @@ namespace sw
     /** @brief 몸 하나의 바탕색과 붓 자국입니다. 바뀔 때만 보냅니다. */
     struct HideSeekNetPaint
     {
-        static constexpr FormatDesc kFormat{ "HSPT" };
+        static constexpr StateFormatDesc kFormat{ "HSPT" };
 
         vector<PaintStroke> _listStroke{};
         float3              _base{ 1.0f, 1.0f, 1.0f };

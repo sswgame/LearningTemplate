@@ -107,7 +107,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "GROW", 1 };
+        static constexpr StateFormatDesc kStateFormat{ "GROW" };
 
         PROPERTY( RuntimeState )
         LevelProgress _level{};

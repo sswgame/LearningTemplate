@@ -47,7 +47,7 @@ namespace sw
             _step      = MathUtil::max( tolerance, _step * 0.5f ); // 창(폭 2·tolerance)을 건너뛰지 않는 걸음까지만 줄인다
         }
         _lastRatio = ratio;
-        _angle     = MathUtil::clamp( _angle + _direction * _step, -kAngleLimit, kAngleLimit );
+        _angle     = Radians::fromRadians( MathUtil::clamp( ( _angle + _direction * _step ).radians(), -kAngleLimit.radians(), kAngleLimit.radians() ) );
         ++_wear;
         if ( _wear < pickDurability )
             return false;

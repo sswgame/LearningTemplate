@@ -36,8 +36,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "ESTM" };
-        static constexpr int32      kNeverTimed = -1;
+        static constexpr StateFormatDesc kStateFormat{ "ESTM" };
+        static constexpr int32           kNeverTimed = -1;
 
         explicit EstateGameModeComponent( GameObject& owner );
         ~EstateGameModeComponent() override;

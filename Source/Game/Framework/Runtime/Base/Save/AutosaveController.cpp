@@ -35,8 +35,8 @@ namespace sw
     {
         struct AutosaveControllerInternal
         {
-            static constexpr FormatDesc  kInfoFormat{ "ASAV" };
-            static constexpr const utf8* kInfoExtension = ".info";
+            static constexpr StateFormatDesc kInfoFormat{ "ASAV" };
+            static constexpr const utf8*     kInfoExtension = ".info";
         };
     } // namespace
 

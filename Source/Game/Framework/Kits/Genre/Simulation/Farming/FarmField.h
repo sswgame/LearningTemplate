@@ -33,7 +33,7 @@ namespace sw
     class SW_KIT_API FarmShippingBin
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "FSHP" };
+        static constexpr StateFormatDesc kStateFormat{ "FSHP" };
 
         FarmShippingBin();
 
@@ -124,7 +124,7 @@ namespace sw
     class SW_KIT_API FarmField
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "FFLD" };
+        static constexpr StateFormatDesc kStateFormat{ "FFLD" };
 
         /** @brief 크기를 정하고 모든 타일을 갈지 않은 빈 땅으로 둡니다(음수 크기는 타일 0 개). */
         FarmField( int32 width, int32 height, const CropCatalog& catalog );

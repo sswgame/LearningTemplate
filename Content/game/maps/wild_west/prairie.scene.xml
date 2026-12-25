@@ -109,6 +109,7 @@
 					<WalletComponent _localID="5291973908594363156" _componentName="WalletComponent" _bActive="true" />
 					<ReputationComponent _localID="8045878249316176025" _componentName="ReputationComponent" _bActive="true" />
 					<InventoryComponent _localID="6105517398214400001" _componentName="InventoryComponent" _bActive="true" _openSlotCount="16" />
+					<HubServerBagComponent _localID="6208417593021874427" _componentName="HubServerBagComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

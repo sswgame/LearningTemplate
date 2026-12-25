@@ -48,11 +48,11 @@ namespace sw
 
         struct InfectedComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "THRT", 2 };
-            static constexpr float32    kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
-            static constexpr float32    kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
-            static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
-            static constexpr float32    kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
+            static constexpr StateFormatDesc kStateFormat{ "THRT" };
+            static constexpr float32         kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
+            static constexpr float32         kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
+            static constexpr uint32          kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
+            static constexpr float32         kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
 
             /** @brief 잡혀 재시도 연출 중인 몸이면 true 입니다. 쫓거나 뱉는 대상이 아니다 — 아니면 되돌린 추격자가 붙들린 몸을 다시 쫓아 제자리를 떠난다. */
             static bool isCaught( const GameObject& object )

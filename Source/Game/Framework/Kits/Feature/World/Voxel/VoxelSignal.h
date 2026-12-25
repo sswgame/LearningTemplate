@@ -36,7 +36,7 @@ namespace sw
     class SW_KIT_API VoxelSignal
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXSG" };
+        static constexpr StateFormatDesc kStateFormat{ "VXSG" };
 
         VoxelSignal();
 

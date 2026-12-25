@@ -19,9 +19,9 @@ namespace sw
     {
         struct SurvivorsGameModeComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "SVRN" };
-            static constexpr const utf8* kProgressFile = "survivors.progress";
-            static constexpr Duration    kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
+            static constexpr StateFormatDesc kStateFormat{ "SVRN" };
+            static constexpr const utf8*     kProgressFile = "survivors.progress";
+            static constexpr Duration        kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
         };
     } // namespace
 

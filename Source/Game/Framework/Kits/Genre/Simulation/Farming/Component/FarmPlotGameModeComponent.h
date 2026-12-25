@@ -43,7 +43,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "MVFM" };
+        static constexpr StateFormatDesc kStateFormat{ "MVFM" };
 
         explicit FarmPlotGameModeComponent( GameObject& owner );
         ~FarmPlotGameModeComponent() override;

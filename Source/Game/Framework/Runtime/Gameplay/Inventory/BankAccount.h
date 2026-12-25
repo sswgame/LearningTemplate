@@ -47,7 +47,7 @@ namespace sw
     class SW_GAME_API BankAccount
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "BANK" };
+        static constexpr StateFormatDesc kStateFormat{ "BANK" };
         /** @brief 만분율의 분모입니다. */
         static constexpr int64 kRateScale = 10000;
 

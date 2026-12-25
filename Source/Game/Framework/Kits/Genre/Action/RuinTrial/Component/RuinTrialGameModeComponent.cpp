@@ -17,8 +17,8 @@ namespace sw
     {
         struct RuinTrialGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RUTR" };
-            static constexpr float32    kPercent = 100.0f;
+            static constexpr StateFormatDesc kStateFormat{ "RUTR" };
+            static constexpr float32         kPercent = 100.0f;
 
             template <typename T>
             static optional<T> when( bool bCondition, T value )

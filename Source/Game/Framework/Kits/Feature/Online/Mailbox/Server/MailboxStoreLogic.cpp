@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxKitConfig.h"
@@ -126,6 +127,15 @@ namespace sw
                 { return ledgerPolicy.isTransferable( attachment._assetID.getText() ) == false; } );
             }
 
+            /**
+             * @brief 장비를 발행하는 수령이 이미 끝난 다른 수령의 분개와 부딪혔으면 true 입니다.
+             * @details 요청마다 난수가 달라 같은 우편의 두 번째 수령은 다리(개체 id)가 다르고, 원장은 재생이 아니라 `JournalKeyReused` 로 답한다. 받은 것은 앞의 개체다.
+             */
+            static bool isIssuedByAnotherClaim( LedgerResult result, const LedgerTransferRequest& request )
+            {
+                return result == LedgerResult::JournalKeyReused && request._listMintItem.empty() == false;
+            }
+
             static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy,
                                                        MailboxClaimReply& outReply )
             {
@@ -152,16 +162,20 @@ namespace sw
                     request._instigatorKind = LedgerInstigatorKind::Player;
                     if ( ServiceMailStore::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
                         return toResult( LedgerResult::Invalid );
+                    if ( request.issueInstances( ledgerPolicy, input._issueSeed ) == false )
+                        return toResult( LedgerResult::Invalid );
                     ServiceTransaction   transaction;
                     LedgerTransferResult serviceResult;
                     const LedgerResult   staged = LedgerStore::stageTransfer( attempt, request, transaction, serviceResult );
+                    if ( isIssuedByAnotherClaim( staged, request ) )
+                        return MailboxResult::AlreadyClaimed; // 분개 키가 캠페인 + 계정이다
                     if ( staged != LedgerResult::Ok )
                         return toResult( staged );
                     if ( serviceResult._bReplayed == SW_TRUE )
                         return MailboxResult::AlreadyClaimed;
                     transaction.put( ServiceMailCampaign::getClaimTable(), claimKey.view(), ServiceRecord::kAbsentVersion );
                     const LedgerResult committed = LedgerStore::commitTransfer( attempt, transaction, request, serviceResult );
-                    if ( committed == LedgerResult::Conflict )
+                    if ( committed == LedgerResult::Conflict || isIssuedByAnotherClaim( committed, request ) )
                         return nullopt;
                     if ( committed != LedgerResult::Ok )
                         return toCommitResult( committed );
@@ -174,7 +188,7 @@ namespace sw
             }
 
             /** @brief 모두 받기의 우편 하나입니다. 받을 수 있으면 받고 @p inoutFirstFailure 에 첫 실패를 남깁니다. */
-            static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention,
+            static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, uint64 issueSeed,
                                   const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
             {
                 ServiceMailRecord mail;
@@ -188,6 +202,7 @@ namespace sw
                 input._accountID                         = accountID;
                 input._now                               = now;
                 input._claimedRetention                  = claimedRetention;
+                input._issueSeed                         = issueSeed;
                 const MailboxServiceResult result        = MailboxStoreLogic::claim( connection, input, ledgerPolicy, inoutReply );
                 const bool                 bFirstFailure = result != MailboxResult::Ok && result != MailboxResult::AlreadyClaimed && inoutFirstFailure == MailboxResult::Ok;
                 if ( bFirstFailure )
@@ -412,7 +427,11 @@ namespace sw
                 const LedgerAssetAmount& due = mail._message._feeDue;
                 if ( due._amount > 0 ) // 착불 요금은 첨부와 같은 분개로 낸다(금화를 받아 그 금화로 내도 순변화로 맞는다)
                     request.addPosting( LedgerHolder::makeAccount( input._accountID ), LedgerHolder::makeSink(), due._assetID, due._amount );
+                if ( request.issueInstances( ledgerPolicy, input._issueSeed ) == false )
+                    return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
                 const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, serviceResult );
+                if ( MailboxStoreLogicInternal::isIssuedByAnotherClaim( staged, request ) )
+                    return nullopt; // 우편을 읽은 뒤 다른 요청이 받았다. 다음 시도가 받은 우편으로 답한다
                 if ( staged != LedgerResult::Ok )
                 {
                     const bool bFeeShort = due._amount > 0 && serviceResult._failedPostingIndex == static_cast<int32>( request._listPosting.size() ) - 1;
@@ -439,8 +458,8 @@ namespace sw
             if ( bHasAttachment )
             {
                 const LedgerResult committed = LedgerStore::commitTransfer( attempt, transaction, request, serviceResult );
-                if ( committed == LedgerResult::Conflict )
-                    return nullopt; // 그사이 읽음 표시 등으로 버전이 바뀌었다
+                if ( committed == LedgerResult::Conflict || MailboxStoreLogicInternal::isIssuedByAnotherClaim( committed, request ) )
+                    return nullopt; // 그사이 읽음 표시 등으로 버전이 바뀌었거나 다른 요청이 받았다
                 if ( committed != LedgerResult::Ok )
                     return MailboxStoreLogicInternal::toCommitResult( committed );
                 MailboxStoreLogicInternal::collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
@@ -457,8 +476,8 @@ namespace sw
         } );
     }
 
-    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
-                                                      const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
+    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, uint64 issueSeed, int32 maxClaimCount,
+                                                      int32 maxScanCount, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         outReply                           = MailboxClaimReply{};
         MailboxServiceResult  firstFailure = MailboxResult::Ok;
@@ -480,7 +499,8 @@ namespace sw
                     break;
                 }
                 ++scannedCount;
-                MailboxStoreLogicInternal::claimOne( connection, record, accountID, now, claimedRetention, ledgerPolicy, outReply, firstFailure );
+                const uint64 mailSeed = issueSeed != 0 ? RandomMix::mix64( issueSeed + static_cast<uint64>( scannedCount ) ) : 0; // 우편끼리 같은 개체 id 를 내지 않는다
+                MailboxStoreLogicInternal::claimOne( connection, record, accountID, now, claimedRetention, mailSeed, ledgerPolicy, outReply, firstFailure );
             }
             if ( outReply._bMoreRemaining == SW_TRUE || page.hasMore() == false )
                 break;

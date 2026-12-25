@@ -27,6 +27,7 @@
 
 namespace sw
 {
+    class AreaGraph;
     class GameFlags;
     class XMLNode;
 
@@ -114,6 +115,36 @@ namespace sw
     };
 
     /**
+     * @class AreaRoutes
+     * @brief 한 방에서 지금 지날 수 있는 연결로 닿는 모든 방까지의 가장 짧은 길입니다(`AreaGraph::computeRoutes`).
+     * @details 목표가 여럿이면 한 번 만들어 모두에 묻는다(목표마다 `tryGetPath` 를 부르면 그래프를 목표 수만큼 훑는다). 그래프를 빌리므로 지역 변수로만 쓴다.
+     */
+    class SW_GAME_API AreaRoutes
+    {
+        friend class AreaGraph;
+
+    public:
+        /** @brief @p toID 까지 지나는 연결 수입니다(출발한 방이면 0). 길이 없으면 값이 없습니다. */
+        [[nodiscard]] optional<int32> findStepCount( const hashed_string& toID ) const;
+        /** @brief @p toID 로 가는 길의 다음 방입니다. 길이 없거나 이미 그곳이면 빈 이름입니다. */
+        hashed_string findNextArea( const hashed_string& toID ) const;
+
+    private:
+        explicit AreaRoutes( const AreaGraph& graph )
+            : _pGraph{ &graph }
+        {
+        }
+
+        /** @brief 닿는 방의 번호입니다. 모르는 방이거나 길이 없으면 값이 없습니다. */
+        [[nodiscard]] optional<int32> findReachedIndex( const hashed_string& toID ) const;
+
+    private:
+        const AreaGraph* _pGraph;
+        vector<int32>    _listStep{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::invalid_index::kInt32`)
+        vector<int32>    _listParent{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::invalid_index::kInt32`)
+    };
+
+    /**
      * @class AreaGraph
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.
      * @code
@@ -127,6 +158,7 @@ namespace sw
     class SW_GAME_API AreaGraph : public XMLCatalog<AreaGraph>
     {
         friend class XMLCatalog<AreaGraph>;
+        friend class AreaRoutes;
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AreaGraph>` 가 접미사로 가른다. */
@@ -175,6 +207,8 @@ namespace sw
          * @param outListArea 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
          */
         [[nodiscard]] bool tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
+        /** @brief @p fromID 에서 지금 지날 수 있는 연결로 닿는 모든 방까지의 길을 한 번에 찾습니다. 모르는 방이면 어디에도 닿지 않습니다. */
+        AreaRoutes computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const;
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
         float32 computeExplorationRatio() const;
 

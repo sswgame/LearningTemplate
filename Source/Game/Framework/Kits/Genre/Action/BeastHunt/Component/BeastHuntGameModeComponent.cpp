@@ -20,9 +20,9 @@ namespace sw
     {
         struct BeastHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "BHNT" };
-            static constexpr float32     kPercent  = 100.0f;
-            static constexpr const utf8* kCampFile = "beasthunt.camp"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr StateFormatDesc kStateFormat{ "BHNT" };
+            static constexpr float32         kPercent  = 100.0f;
+            static constexpr const utf8*     kCampFile = "beasthunt.camp"; ///< 플랫폼 클라우드 저장의 파일 이름
 
             static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
         };

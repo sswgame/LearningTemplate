@@ -8,6 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -681,6 +682,25 @@ namespace sw
         return read;
     }
 
+    ServiceStoreResult LedgerStore::stageItemState( IServiceStoreConnection& connection, const uint64 accountID, const LedgerAssetID& assetID, const LedgerItemState& state,
+                                                    ServiceTransaction& inoutTransaction )
+    {
+        LedgerItemRecord         record;
+        uint64                   version = ServiceRecord::kAbsentVersion;
+        const ServiceStoreResult read    = getItemTable().read( connection, assetID.getText(), record, &version );
+        if ( read != ServiceStoreResult::Ok )
+            return read;
+        if ( state.isValid() == false || record._ownerID != accountID )
+            return ServiceStoreResult::Invalid;
+        const int32 transferLeft    = record._state._transferLeft;
+        const uint8 bBound          = record._state._bBound;
+        record._state               = state;
+        record._state._transferLeft = transferLeft;
+        record._state._bBound       = bBound;
+        inoutTransaction.put( getItemTable(), assetID.getText(), record, version );
+        return ServiceStoreResult::Ok;
+    }
+
     const ServiceRecordTable<LedgerCarryRecord>& LedgerStore::getCarryTable()
     {
         static const ServiceRecordTable<LedgerCarryRecord> s_table{ "ledger_carry" };
@@ -1056,6 +1076,8 @@ namespace sw
             return LedgerRevertBlockReason::Rollback;
         if ( entry._reason == "account.delete" )
             return LedgerRevertBlockReason::AccountDeletion;
+        if ( StringUtil::startsWith( entry._reason, kWorkshopReasonPrefix ) )
+            return LedgerRevertBlockReason::ItemInstance;
         for ( const LedgerPosting& posting : entry._listPosting )
         {
             if ( posting._from._kind == LedgerHolderKind::Escrow || posting._to._kind == LedgerHolderKind::Escrow )

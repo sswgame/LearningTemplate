@@ -34,11 +34,11 @@ namespace sw
     class SW_KIT_API VoxelFluid
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXFL" };
-        static constexpr uint8      kWaterReach      = 7;    ///< 원천에서 옆으로 번지는 칸 수
-        static constexpr uint8      kLavaReach       = 3;    ///< 용암이 옆으로 번지는 칸 수
-        static constexpr uint32     kLavaStepPeriod  = 6;    ///< 용암은 이 걸음마다 한 번 흐른다
-        static constexpr uint32     kMaxCellsPerStep = 2048; ///< 한 걸음의 상한. 넘은 칸은 다음 걸음이다
+        static constexpr StateFormatDesc kStateFormat{ "VXFL" };
+        static constexpr uint8           kWaterReach      = 7;    ///< 원천에서 옆으로 번지는 칸 수
+        static constexpr uint8           kLavaReach       = 3;    ///< 용암이 옆으로 번지는 칸 수
+        static constexpr uint32          kLavaStepPeriod  = 6;    ///< 용암은 이 걸음마다 한 번 흐른다
+        static constexpr uint32          kMaxCellsPerStep = 2048; ///< 한 걸음의 상한. 넘은 칸은 다음 걸음이다
 
         VoxelFluid();
 

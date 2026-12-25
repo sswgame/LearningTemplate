@@ -35,7 +35,7 @@ namespace sw
     {
         struct SequencePlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SEQP", 2 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`). 2: 되돌릴 값이 float64
+            static constexpr StateFormatDesc kStateFormat{ "SEQP" };
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
             static constexpr const utf8* kCutsceneLayer     = "Cutscene";
             static constexpr const utf8* kSkipAction        = "Cutscene.Skip";

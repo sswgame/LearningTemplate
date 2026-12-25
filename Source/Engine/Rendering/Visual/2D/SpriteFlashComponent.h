@@ -57,7 +57,7 @@ namespace sw
         PROPERTY( Category = "Flash", DisplayName = "Flash On Begin Play", Tooltip = "Flash when play starts" )
         uint8 _bFlashOnBeginPlay : 1;
         PROPERTY( Transient )
-        uint8 _bActive : 1;
+        uint8 _bPlaying : 1;
         PROPERTY( Transient )
         float32 _elapsed{ 0.0f };
     };

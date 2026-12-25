@@ -235,7 +235,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const FormatDesc& format )
+    void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const StateFormatDesc& format )
     {
         Vector     linear      = getLocalLinearVelocity(); // 싣는 값은 오브젝트 시간의 속도다 — 읽은 뒤의 배속이 다시 곱해진다
         Angular    angular     = getLocalAngularVelocity();

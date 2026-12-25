@@ -86,6 +86,7 @@
 					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
+					<HubServerBagComponent _localID="6208417593021874425" _componentName="HubServerBagComponent" _bActive="true" />
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
 					<CheckpointRetryComponent _localID="8802144070180031002" />
 					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />

@@ -14,7 +14,7 @@ namespace sw
     {
         struct AreaSurvivalGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "AREA", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "AREA" };
         };
     } // namespace
 

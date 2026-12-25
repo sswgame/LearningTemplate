@@ -179,6 +179,34 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
 }
 
+/** @brief [GameModeViewTest] 사용자가 장치를 쥐었는지는 누름 액션과 칸이 갈려 의도에 적히고, 파일을 거친 재생이 같은 답을 낸다 */
+SW_TEST_CASE( GameModeViewTest, UserPresenceIsRecordedNextToTheHeldActions )
+{
+    CursorCommandWorld  world;
+    const hashed_string use( "Use" );
+    for ( const bool bPresent : { true, false } )
+    {
+        ControlIntent source;
+        source.setButton( 0, bPresent ); // 처음 읽은 누름 = 칸 0
+        source.setButton( 1, bPresent == false );
+        ControlIntent       recorded;
+        const GameModeInput input( source, recorded, nullptr, world._manager, 1 );
+        SW_EXPECT_EQUAL( bPresent, input.isUserPresent() );
+        SW_EXPECT_EQUAL( bPresent == false, input.isActionDown( use ) );
+        SW_EXPECT_EQUAL( bPresent, input.isUserPresent() ); // 다시 물어도 같은 칸이다
+
+        BitWriter writer;
+        SW_REQUIRE_TRUE( recorded.write( writer ) );
+        BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+        ControlIntent replayed;
+        SW_REQUIRE_TRUE( replayed.read( reader ) );
+        ControlIntent       answered;
+        const GameModeInput playback( replayed, answered, nullptr, world._manager, 1 );
+        SW_EXPECT_EQUAL( bPresent, playback.isUserPresent() );
+        SW_EXPECT_EQUAL( bPresent == false, playback.isActionDown( use ) );
+    }
+}
+
 /** @brief [GameModeViewTest] 발동 액션이 누름 비트 수(32)보다 많아도(RTS 45) 칸을 받고, 그 칸의 발동이 파일을 거쳐 같은 답을 낸다 */
 SW_TEST_CASE( GameModeViewTest, MoreEventActionsThanButtonBitsKeepTheirSlots )
 {

@@ -73,7 +73,11 @@ namespace sw
         float32 _detailSampleDistance{ 6.0f };
         PROPERTY( Min = 0.0, Max = 100.0, Tooltip = "Height detail error in cell heights" )
         float32 _detailSampleMaxError{ 1.0f };
-        PROPERTY( Min = 1, Max = 8192, Tooltip = "Agents one crowd of this type holds" )
+        /**
+         * @brief 이 종류의 군중이 받는 에이전트 수의 상한입니다. 칸은 든 만큼만 잡으므로(`DetourNavCrowd::reserveAgentSlots`) 크게 두어도 메모리가 늘지 않는다.
+         * @details 언리얼 `UCrowdManager::MaxAgents` 자리다. 폭주한 스폰을 막는 값이고, 넘은 에이전트는 경고를 남기고 서 있는다.
+         */
+        PROPERTY( Min = 1, Max = 65536, Tooltip = "Most agents one crowd of this type accepts; memory grows only with the agents in use" )
         uint32 _maxCrowdAgentCount{ 512 };
         /**
          * @brief 군중 갱신 하나가 경로 줄(Detour `dtPathQueue`)에 주는 탐색 반복 수입니다. 남은 탐색은 다음 갱신이 잇는다.

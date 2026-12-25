@@ -35,7 +35,7 @@ namespace sw
     {
         struct ShooterEnemyComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SENM" }; ///< 적 상태 코덱(`serializeState`)
+            static constexpr StateFormatDesc kStateFormat{ "SENM" }; ///< 적 상태 코덱(`serializeState`)
 
             /** @brief 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)입니다. 적마다 프레임마다 쓰므로 한 번만 intern 한다. */
             static const hashed_string& getAttackButtonName()

@@ -246,10 +246,7 @@ namespace sw
     {
         if ( fromID == toID )
             return 0;
-        vector<hashed_string> listArea;
-        if ( _graph.tryGetPath( fromID, toID, getFlags(), listArea ) == false )
-            return nullopt;
-        return static_cast<int32>( listArea.size() ) - 1; // 길의 첫 방은 출발지다
+        return computeRoutes( fromID ).findStepCount( toID );
     }
 
     float2 ScavengerFacility::computeDirection( const hashed_string& fromID, const hashed_string& toID ) const

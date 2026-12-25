@@ -41,7 +41,7 @@ namespace sw
     {
         struct TurretComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TURT", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "TURT" };
 
             /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getDamageKind()

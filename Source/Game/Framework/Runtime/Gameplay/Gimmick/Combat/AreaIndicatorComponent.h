@@ -139,8 +139,8 @@ namespace sw
         uint8 _bHostile : 1;
         PROPERTY( Category = "Area", DisplayName = "Activate On Begin Play" )
         uint8 _bActivateOnBeginPlay : 1;
-        PROPERTY( RuntimeState, Category = "Area", DisplayName = "Active", Tooltip = "Runtime" )
-        uint8                  _bActive  : 1;
+        PROPERTY( RuntimeState, Category = "Area", DisplayName = "Playing", Tooltip = "Runtime: the area is filling and hits when full" )
+        uint8                  _bPlaying : 1;
         [[maybe_unused]] uint8 _reserved : 5;
 
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Elapsed", Tooltip = "Runtime", Units = s )
