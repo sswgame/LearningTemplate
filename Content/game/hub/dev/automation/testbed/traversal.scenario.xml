@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   3D 이동 방식(maps/traversal). 플레이어를 키로 움직인다(Move W/A/S/D · Jump Space · Sprint LeftShift · 로프 Q · 슬라이드 LeftControl · 보드 V).
-  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지 ⑧ 윈치로 상자 끌기(H) ⑨ 머리 위 레일 타기.
+  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지 ⑧ 윈치로 상자 끌기(H) ⑨ 머리 위 레일 타기 ⑩ 모래 비탈 ⑪ 갈고리(당겨 붙기 F).
   감시 값 Traversal.Mode · Speed · TrickCount 로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/traversal.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.traversal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -157,5 +157,15 @@
 	<DevCommand line="object.place Player -72 3.9 -4"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Slide" timeoutFrames="180"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="600"/>
+
+	<!-- ⑪ 갈고리(당겨 붙기, F) — 높은 담(TallWall, 윗면 4 m) 앞 5 m 에서 걸면 윗면 아래 0.7 m 로 끌려가 그 위로 올라선다(세키로의 갈고리) -->
+	<DevCommand line="object.place Player 20 0.05 1"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="120"/>
+	<Tap slot="Key.F" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Zip" timeoutFrames="20"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Mantle" timeoutFrames="120"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Y" target="Player" atLeast="3.9" timeoutFrames="120"/>
+	<Expect watch="Object.Z" target="Player" atLeast="6"/>
 	<Pass/>
 </Scenario>

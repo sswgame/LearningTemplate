@@ -174,6 +174,8 @@ namespace sw
         float32 _releaseBoost{ 4.0f }; ///< 점프로 놓거나 당겨 붙기 중 점프할 때 더하는 위 속도
         PROPERTY( DisplayName = "Zip Speed", Min = 0.0, Units = "m/s" )
         float32 _zipSpeed{ 22.0f };
+        PROPERTY( DisplayName = "Zip Ledge Reach", Tooltip = "After a zip, a standable top at most this far above the anchor is climbed onto (Sekiro grapple onto roofs and branches); 0 always lets go", Min = 0.0, Units = "m" )
+        float32 _zipLedgeReach{ 1.0f };
 
         PROPERTY( DisplayName = "Wall Run Speed", Min = 0.0, Units = "m/s" )
         float32 _wallRunSpeed{ 7.5f };

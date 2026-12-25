@@ -21,6 +21,32 @@ namespace sw
             static constexpr const utf8*     kIntensityParameter = "hero.intensity";
             static constexpr int32           kPointsPerTier      = 100;
             static constexpr float32         kPercent            = 100.0f;
+            static constexpr int32           kMaxMusicIntensity  = 3; ///< 격전 — 음악 데이터의 곡선이 0..3 을 쓴다
+            /** @brief 전투 강도 신호의 이름입니다. 씬 데이터(`_listIntensitySignal`)가 같은 이름으로 배율 · 종류를 정합니다. */
+            static constexpr const utf8* kHitSignal       = "hit";
+            static constexpr const utf8* kExecutionSignal = "execution";
+            static constexpr const utf8* kEventSignal     = "event";
+            static constexpr const utf8* kDownedSignal    = "downed";
+
+            static const utf8* describeLife( LifeState state )
+            {
+                switch ( state )
+                {
+                    case LifeState::Downed:
+                    {
+                        return "downed";
+                    }
+                    case LifeState::Dead:
+                    {
+                        return "dead";
+                    }
+                    case LifeState::Alive:
+                    {
+                        break;
+                    }
+                }
+                return "alive";
+            }
 
             static const utf8* describePhase( PublicEventPhase phase )
             {
@@ -46,6 +72,7 @@ namespace sw
                 return "idle";
             }
         };
+        using Internal = HeroShooterDemoComponentInternal;
     } // namespace
 
     HeroShooterDemoComponent::HeroShooterDemoComponent( GameObject& owner )
@@ -70,11 +97,44 @@ namespace sw
         }
         if ( _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 `GameSpeedControl` 이 남긴다
+        // 신호는 씬 데이터의 목록에서 온다(정의 형식은 프로필의 `<Signal>` 을 손으로 읽어 신호 칸이 없다). 코드가 넣는 네 신호가 모두 있어야 한다
+        _intensityRules._listSignal = _listIntensitySignal;
+        for ( const utf8* const pSignal : { Internal::kHitSignal, Internal::kExecutionSignal, Internal::kEventSignal, Internal::kDownedSignal } )
+        {
+            if ( _intensityRules.findSignalIndex( hashed_string( pSignal ) ).has_value() )
+                continue;
+            SW_LOG_ERROR_ID( "FeatureDemo.HeroShooterNoIntensitySignal", "히어로 슈터 시연의 전투 강도 신호 '%#' 가 _listIntensitySignal 에 없다", pSignal );
+            return false;
+        }
+        _combat.initialize( &_intensityRules );
+        if ( _bossHealth.initialize( _bossHealthRules ) == false )
+            return false; // 까닭은 `HealthStateMachine` 이 남긴다
+        _bossStrike.reset( _bossStrikeRules );
+        _executionCount = 0;
+        _listHeroHealth.clear();
+        _listReviveCharge.assign( static_cast<size_t>( _seatCount ), 0 );
+        for ( int32 seatIndex = 0; seatIndex < _seatCount; ++seatIndex )
+        {
+            HealthStateMachine health;
+            if ( health.initialize( _heroHealthRules ) == false )
+                return false;
+            _listHeroHealth.push_back( health );
+        }
         _progress.advanceDay( _liveRules, _seasonDay );
         if ( _music.empty() == false )
             (void)GameSound::playAdaptiveMusic( _music.getAssetID() ); // 오디오 창구가 없는 구성(전용 서버)은 소리 없이 돈다
         refreshState();
         return true;
+    }
+
+    void HeroShooterDemoComponent::onGameStarted()
+    {
+        for ( HealthStateMachine& health : _listHeroHealth )
+        {
+            if ( health.replaceSettings( _heroHealthRules ) == false )
+                SW_LOG_ERROR_ID( "FeatureDemo.HeroShooterHealthRejected", "히어로 슈터 시연이 되살린 영웅 체력이 데이터의 설정(_heroHealthRules)과 맞지 않는다" );
+        }
+        refreshState();
     }
 
     void HeroShooterDemoComponent::updateGame( GameSeconds frameTime )
@@ -101,6 +161,13 @@ namespace sw
         };
         if ( StrangerBond::findPartner( _bondRules, float3{}, listCandidate ).has_value() )
             _bond.update( _bondRules, _strangerDistance, scaled );
+        _bossHealth.update( scaled );
+        for ( HealthStateMachine& health : _listHeroHealth )
+        {
+            health.update( scaled );
+        }
+        grantReviveRewards();
+        _combat.update( scaled.count() );
         grantEventReward();
         refreshState();
     }
@@ -115,7 +182,87 @@ namespace sw
     void HeroShooterDemoComponent::hitEnemy( int32 seatIndex, int32 hitCount )
     {
         _roster.addHits( _rosterRules, seatIndex, hitCount );
+        (void)_combat.addSignal( hashed_string( Internal::kHitSignal ), static_cast<float32>( hitCount ) );
         refreshState();
+    }
+
+    void HeroShooterDemoComponent::strikeBoss( int32 seatIndex, float32 damage, float32 poiseDamage )
+    {
+        if ( _bossHealth.isAlive() == false )
+            return;
+        StrikeAttack attack;
+        attack._damage                 = damage;
+        attack._poiseDamage            = poiseDamage;
+        const StrikeResult       plan  = _bossStrike.plan( _bossStrikeRules, _bossHealth, attack );
+        const HealthDamageResult dealt = _bossHealth.applyDamage( plan._damage, plan._poiseDamage, optional<int32>{ seatIndex } );
+        (void)_bossStrike.record( _bossStrikeRules, plan, attack, dealt._healthDamage ); // 부위가 없는 보스라 새로 생길 일이 없다
+        hitEnemy( seatIndex, 1 );
+    }
+
+    bool HeroShooterDemoComponent::executeBoss( int32 seatIndex )
+    {
+        if ( _bossStrike.tryExecute( _bossStrikeRules, _bossHealth, optional<int32>{ seatIndex } ) == false )
+            return false;
+        ++_executionCount;
+        _roster.addHits( _rosterRules, seatIndex, _executionUltimateHits );
+        if ( isValidSeat( seatIndex ) )
+        {
+            int32& marks = _listReviveCharge[static_cast<size_t>( seatIndex )];
+            marks        = MathUtil::min( marks + 1, _maxReviveCharges ); // 세키로: 처치가 회생 표식을 채운다
+        }
+        (void)_combat.addSignal( hashed_string( Internal::kExecutionSignal ), 1.0f );
+        refreshState();
+        return true;
+    }
+
+    void HeroShooterDemoComponent::downHero( int32 seatIndex )
+    {
+        if ( isValidSeat( seatIndex ) == false )
+            return;
+        HealthStateMachine& health = _listHeroHealth[static_cast<size_t>( seatIndex )];
+        (void)health.applyDamage( health.getHealth() + health.getShield() );
+        refreshState();
+    }
+
+    bool HeroShooterDemoComponent::reviveHero( int32 reviverSeat, int32 targetSeat )
+    {
+        if ( isValidSeat( reviverSeat ) == false || isValidSeat( targetSeat ) == false )
+            return false;
+        HealthStateMachine& health = _listHeroHealth[static_cast<size_t>( targetSeat )];
+        if ( health.isDowned() == false )
+            return false;
+        if ( reviverSeat == targetSeat )
+        {
+            // 세키로의 회생: 남의 손 없이 표식 하나를 쓰고 그 자리에서 일어난다
+            int32& marks = _listReviveCharge[static_cast<size_t>( targetSeat )];
+            if ( marks <= 0 )
+                return false;
+            --marks;
+            health.respawn();
+        }
+        else
+        {
+            // 쓰러진 사람은 남을 일으키지 못한다. 부활은 `_reviveTime` 에 걸쳐 끝난다(`updateGame`)
+            if ( _listHeroHealth[static_cast<size_t>( reviverSeat )].isAlive() == false || health.startRevive( reviverSeat ) == false )
+                return false;
+        }
+        refreshState();
+        return true;
+    }
+
+    void HeroShooterDemoComponent::grantReviveRewards()
+    {
+        vector<HealthEvent> listEvent;
+        for ( HealthStateMachine& health : _listHeroHealth )
+        {
+            health.pollEvents( listEvent );
+        }
+        for ( const HealthEvent& event : listEvent )
+        {
+            if ( event._type == HealthEventKind::Revived && event._instigatorID.has_value() )
+                _roster.addHits( _rosterRules, *event._instigatorID, _reviveUltimateHits );
+        }
+        _bossHealth.discardEvents(); // 보스의 알림은 쓰지 않는다 — 쌓이지 않게 버린다
     }
 
     bool HeroShooterDemoComponent::useUltimate( int32 seatIndex )
@@ -191,7 +338,7 @@ namespace sw
         if ( _bRewardGranted == SW_TRUE || _publicEvent.getPhase() != PublicEventPhase::Succeeded )
             return;
         _bRewardGranted = SW_TRUE;
-        _progress.addSeasonPoints( _liveRules, _publicEvent.computeRewardTier( _eventRules, 0 ) * HeroShooterDemoComponentInternal::kPointsPerTier );
+        _progress.addSeasonPoints( _liveRules, _publicEvent.computeRewardTier( _eventRules, 0 ) * Internal::kPointsPerTier );
     }
 
     void HeroShooterDemoComponent::refreshState()
@@ -200,13 +347,13 @@ namespace sw
         for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
         {
             const HeroSeat* pSeat   = _roster.findSeat( seatIndex );
-            const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * HeroShooterDemoComponentInternal::kPercent;
+            const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * Internal::kPercent;
             seats.appendFormat( "%#%#:%#", seatIndex > 0 ? " " : "", pSeat->_hero.empty() ? "-" : pSeat->_hero.c_str(), static_cast<int32>( percent + 0.5f ) );
         }
         _heroText = seats.toString();
 
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%# %# tier %#", HeroShooterDemoComponentInternal::describePhase( _publicEvent.getPhase() ), _publicEvent.getProgress(),
+        text.appendFormat( "%# %# tier %#", Internal::describePhase( _publicEvent.getPhase() ), _publicEvent.getProgress(),
                            _publicEvent.computeRewardTier( _eventRules, 0 ) );
         _eventText = text.toString();
 
@@ -222,16 +369,41 @@ namespace sw
         season.appendFormat( "rank %# %#", _progress.getSeasonRank( _liveRules ), _seasonReward.empty() ? "-" : _seasonReward.c_str() );
         _seasonText = season.toString();
 
-        const int32 intensity = _publicEvent.getPhase() == PublicEventPhase::Running ? 1 : 0;
+        StringBuilder<constant::buffer::kMax128> boss;
+        if ( _bossHealth.isAlive() )
+        {
+            boss.appendFormat( "%# hp %# posture %# deathblows %#", _bossHealth.isPoiseBroken() ? "broken" : "alive", static_cast<int32>( _bossHealth.getHealth() ), static_cast<int32>( _bossHealth.getPoise() ),
+                               _executionCount );
+        }
+        else
+        {
+            boss.appendFormat( "dead deathblows %#", _executionCount );
+        }
+        _bossText = boss.toString();
+
+        StringBuilder<constant::buffer::kMax256> life;
+        bool                                     bAnyDowned = false;
+        for ( size_t seat = 0; seat < _listHeroHealth.size(); ++seat )
+        {
+            life.appendFormat( "%#%#:%#", seat > 0 ? " " : "", Internal::describeLife( _listHeroHealth[seat].getState() ), _listReviveCharge[seat] );
+            bAnyDowned = bAnyDowned || _listHeroHealth[seat].isDowned();
+        }
+        _lifeText = life.toString();
+
+        // 이벤트가 도는 동안과 누가 쓰러져 있는 동안은 강도의 바닥이 올라간다. 타격 · 일격 처치는 한 번에 올렸다가 식는다(신호는 시작할 때 확인했다)
+        (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == PublicEventPhase::Running ? 1.0f : 0.0f );
+        (void)_combat.setSignal( hashed_string( Internal::kDownedSignal ), bAnyDowned ? 1.0f : 0.0f );
+        // 둠의 겹 음악 갈래: 탐색 0 · 산발 1 · 중간 2 · 격전 3. 음악은 단계가 바뀔 때만 파라미터를 받는다
+        const int32 intensity = MathUtil::clamp( static_cast<int32>( _combat.getIntensity() + MathUtil::kLooseEpsilon ), 0, Internal::kMaxMusicIntensity );
         if ( intensity != _musicIntensity )
         {
             _musicIntensity = intensity;
-            GameSound::setParameter( hashed_string( HeroShooterDemoComponentInternal::kIntensityParameter ), static_cast<float32>( intensity ) );
+            GameSound::setParameter( hashed_string( Internal::kIntensityParameter ), static_cast<float32>( intensity ) );
         }
     }
 
     void HeroShooterDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( HeroShooterDemoComponentInternal::kStateFormat ); // 상태는 상태 칸이라 `reflectedAs` 가 싣는다
+        io.header( Internal::kStateFormat ); // 상태는 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw

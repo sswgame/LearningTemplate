@@ -1,5 +1,6 @@
 <Scene formatVersion="0" name="HeroShooter">
-	<!-- 히어로 슈터 시연 시나리오(automation/testbed/hero_shooter)의 무대 — 영웅 셋(탱커 둘 · 지원 하나, 탱커는 팀에 하나), 공동 이벤트 목표 10, 시즌 30 일. -->
+	<!-- 히어로 슈터 시연 시나리오(automation/testbed/hero_shooter)의 무대 — 영웅 셋(탱커 둘 · 지원 하나, 탱커는 팀에 하나), 공동 이벤트 목표 10, 시즌 30 일,
+	     체간 일격을 두 번 받는 레이드 보스와 쓰러지면 일으켜야 하는 영웅, 전투 강도에 따르는 겹 음악. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -21,7 +22,7 @@
 		<node id="3" name="HeroDemo">
 			<GameObject _schemaVersion="0" _name="HeroDemo" _bActive="true">
 				<_listComponent>
-					<HeroShooterDemoComponent _localID="5093817264100117001" _seasonDay="5" _seatCount="2" _music="guid:6f437449e89f41918fdb9f6b90c298a7">
+					<HeroShooterDemoComponent _localID="5093817264100117001" _seasonDay="5" _seatCount="2" _music="guid:6f437449e89f41918fdb9f6b90c298a7" _executionUltimateHits="2" _reviveUltimateHits="1" _maxReviveCharges="1">
 						<_rosterRules _ultimateKeptOnSwap="0.3" _bUniqueHero="true">
 							<_listHero>
 								<HeroDef _id="anvil" _role="tank">
@@ -53,6 +54,19 @@
 								<item>title</item>
 							</_listSeasonReward>
 						</_liveRules>
+						<!-- 레이드 보스: 체간(poise) 30 이 무너지면 5 초 동안 일격 처치가 열리고, 표식 둘째에서 죽는다(세키로) -->
+						<_bossHealthRules _maxHealth="300" _poiseMax="30" _poiseRegenRate="0" _poiseBreakDuration="5" />
+						<_bossStrikeRules _executionMarks="2" />
+						<!-- 영웅: 쓰러지면 누운 채 기다리고(출혈 없음) 동료가 0.5 초에 일으킨다 -->
+						<_heroHealthRules _maxHealth="100" _bDownedEnabled="1" _bleedoutRate="0" _reviveTime="0.5" _reviveHealthRatio="0.3" />
+						<!-- 전투 강도(음악의 hero.intensity): 타격 · 일격 처치는 한 번에 올렸다가 0.3 초 뒤부터 초당 6 씩 식고, 이벤트 · 쓰러진 영웅은 바닥을 올린다 -->
+						<_intensityRules _max="3" _decayPerSecond="6" _decayDelay="0.3" />
+						<_listIntensitySignal>
+							<AIDirectorSignalDef _id="hit" _scale="0.5" _kind="Impulse" _bCombat="true" />
+							<AIDirectorSignalDef _id="execution" _scale="3" _kind="Impulse" _bCombat="true" />
+							<AIDirectorSignalDef _id="event" _scale="1" _kind="Level" _bCombat="false" />
+							<AIDirectorSignalDef _id="downed" _scale="2" _kind="Level" _bCombat="false" />
+						</_listIntensitySignal>
 					</HeroShooterDemoComponent>
 				</_listComponent>
 			</GameObject>
