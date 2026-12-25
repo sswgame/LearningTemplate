@@ -78,19 +78,20 @@
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 필수 2 건을 고치는 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
 - 린트 시간 개편(`w-linttime`, 머리 79fdc301e8a): 색인을 sqlite 하나로. 검토 지적을 고쳐 병합 중.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토 지적을 고쳐 병합 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
-- 데이터 접근 · 이름 하드코딩(`w-hardcode`, 머리 63bd88c337c): 경로 · 이름 · 아이디를 고치고 검토 중. 컴파일 전이고, 데이터의 이름이 틀리면 시작 · 로드가 실패하는 모드가 늘었다. `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)은 남았다.
+- 데이터 접근 · 이름 하드코딩(`w-hardcode`, 머리 94ff6c6db70): 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전이고, 데이터의 이름이 틀리면 시작 · 로드가 실패하는 모드가 늘었다. `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)은 남았다.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
 - w-accessors 6ea546761a6: 검토 지적 반영, 병합 담당에게 넘김. 컴파일 확인 전. 예외 표는 16줄 남음.
 - w-plugins f0695507ad6: 검토 지적을 고쳐 병합 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
 - w-arm64 56dc1fcaee7: 검토 지적 반영, 병합 담당에게 넘김. main 과 네 파일 충돌. ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
 - 폴링 거절 보강(`w-hookpoll`, 머리 0f615e37732): 병합 대기. `sleep N` 만 따로 부르고 다음 호출에서 읽는 꼴, `bash -c` 안의 명령은 못 잡는다.
-- `imported` · 해시 이름 제거(`w-flatimport`, 머리 e4e3fdc7aa6): 검토 중. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
+- `imported` · 해시 이름 제거(`w-flatimport`, 머리 d0eb16c7361): 검토 지적 반영, 병합 담당에게 넘김. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
 - 낚시 판정 합치기(`w-fishing`, 머리 60491d87e15): 검토 승인, 병합 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
 - 남의 cpp 에 든 멤버 옮기기(`w-onecpp`, 머리 6770184e6ec): 병합 대기. NEXT 의 나머지 대상은 12-25 커밋으로 이미 cpp 하나였고, 병합 뒤 그 줄을 지운다.
 - 액션 플랫포머 대시 · 세로 입력 · 한 방향 발판(`w-dashinput`, 머리 e9c982052e4): 검토 지적을 고쳐 병합 중. 시나리오 거리 문턱은 계산값이라 통합에서 돌려 본다.
 - 항해 CPU 항적 옮기기(`w-wake`, 머리 f7b248bfc01): 검토 중. DX11 · GL · WebGPU 에서 항적이 사라지는 것을 풀기 전에는 합치지 않는다. 병합 뒤 항해 항적 문장만 지운다.
 - 규약위반 정리(`w-cppconv`, 03f50c67e09 위 커밋 6 개, 785 파일): 검토 중. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
 - 레이드 협동의 픽업 결함 둘(`w-raidcoop`, 머리 9848332fb75): 검토 중. 사람 협동 복제는 이미 main 에 있었다. 병합 뒤 "히어로 슈터 나머지" 줄을 지운다.
+- 미니게임 공통 선행(`w-minicommon`, 머리 27281ac857c): 검토 중. 컴파일 전. `w-contentin` · `w-minigames` 와 `ActionPlatformerCatalog.cpp` 가 충돌한다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
@@ -139,6 +140,7 @@
 
 ## 7. Linux
 
+- 리눅스에서만 드러나는 빌드 결함을 Windows 에서 먼저 막는다(사용자 지적 2026-12-26, 같은 모양이 되풀이된다): `FUNCTION` · `PROPERTY` 앞뒤의 `[[nodiscard]]` 순서는 커밋 린트로, 유니티 빌드가 가리는 빠진 include 는 유니티를 끈 컴파일을 통합에 넣는 비용을 재서 정한다. `w-linuxbuild` 병합 뒤.
 - `.linux` 골든을 다시 뜬다(빈 장면까지 거의 모두 100 % 차이, 기록 없는 골든 30 개 남짓). WSL D3D12 드라이버가 바뀐 뒤 GL 체인 editor.flowterrain 이 `libd3d12core.so` 안에서 죽는 것도 본다.
 - `linux-verify` 를 돌리고 진 것을 고친다: sequencercuts · sequencerkeys `SequencerUnboundCount`(`--gpu software chain editor`), netresourcedigest, 에디터 체인 약 18 단계(입력 초점), themepark 체인 멈춤, lavapipe `blendEnable` + `R16G16_SNORM`(재현 안 되면 지운다), `editor.screenrectview`(사진 앞 대기를 정착 조건으로). `scenario_bisect.py --golden-coverage` 로 빈 골든을 채운다. Android · Linux · Web 오디오 백엔드 3 TU 의 include, ATSPI, PlatformFileUtil, autoplay cctv `.vk.linux` 골든을 본다.
 - 흔들리는 게임 골든은 다시 지면 단계 · 백엔드 · 직전 `Assets.Pending` 을 커밋 본문에 적고 원인을 고친다.
