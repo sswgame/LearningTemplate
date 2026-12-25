@@ -124,6 +124,11 @@ namespace sw
         [[nodiscard]] optional<int32> findSideIndex( AccountID accountID ) const;
         bool                          isClosed() const { return _state == TradeState::Settled || _state == TradeState::Failed || _state == TradeState::Cancelled; }
         bool                          isBothConfirmed() const { return _arrSide[0]._bConfirmed == SW_TRUE && _arrSide[1]._bConfirmed == SW_TRUE; }
+        /**
+         * @brief 이 스냅샷이 들고 있던 @p held 를 대신해도 되는가입니다. 같은 거래면 갱신 시각이, 다른 거래면 만든 시각이 뒤지지 않아야 합니다.
+         * @details 한 계정은 거래를 하나만 하므로(`AlreadyTrading` · `PeerBusy`) 먼저 만든 거래의 소식은 이미 끝난 거래의 늦은 답 · 알림이다.
+         */
+        [[nodiscard]] bool canReplace( const TradeSnapshot& held ) const { return _tradeID == held._tradeID ? _updated >= held._updated : _created >= held._created; }
         /** @brief 닫힌 거래에 보내는 확정의 결과입니다. 정산했으면 Ok, 정산 실패는 그 까닭의 공통 범주(잔액 · 상한 · 상대 탈퇴는 `kNotFound`), 그 밖의 닫힘은 WrongState 입니다. */
         [[nodiscard]] TradeServiceResult getConfirmResult() const;
     };

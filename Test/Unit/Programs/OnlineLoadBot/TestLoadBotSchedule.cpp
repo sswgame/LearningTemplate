@@ -156,7 +156,7 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
 }
 
 /**
- * @brief [LoadBotScheduleTest] 저장소의 봇 시나리오(`Source/Programs/OnlineLoadBot/Scenarios/*.json`)가 모두 읽힌다
+ * @brief [LoadBotScheduleTest] 저장소의 봇 시나리오(`Source/Programs/OnlineLoadBot/Scenarios` 폴더의 json)가 모두 읽힌다
  * @details CTest `OnlineLoadBot.localServer` 는 smoke.json 하나만 돌린다. 나머지는 읽기 형식(동작 이름 · 칸)이 바뀌어도 손으로 부하를 돌릴 때에야 깨진 것을 알았다.
  */
 SW_TEST_CASE( LoadBotScheduleTest, EveryShippedScenarioLoads )
