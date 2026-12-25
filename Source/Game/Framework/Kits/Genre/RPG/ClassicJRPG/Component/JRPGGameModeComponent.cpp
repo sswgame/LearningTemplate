@@ -27,6 +27,7 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "JRGM" };
             static constexpr const utf8*     kProgressFile          = "classic_jrpg.story";
             static constexpr const utf8*     kDungeonAllowance      = "jrpg_dungeon";
+            static constexpr const utf8*     kFieldGoldClaim        = "jrpg_field_gold"; ///< 필드 커맨드 돈의 받기 이름
             static constexpr int64           kMillisecondsPerSecond = 1000;
 
             static int64 computeUnixSeconds() { return WallClock::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
@@ -304,7 +305,11 @@ namespace sw
         if ( pNearest->_item.empty() == false && _bag->addItem( pNearest->_item.key(), 1 ) != 1 )
             return false; // 가방이 차면 다음에 다시 묻는다
         if ( pNearest->_gold > 0 )
+        {
             _wallet.add( Wallet::getDefaultCurrency(), pNearest->_gold );
+            _runFieldGold += pNearest->_gold;
+            _progress._fieldGold += pNearest->_gold;
+        }
         finishFieldCommand( *pNearest );
         return true;
     }
@@ -524,6 +529,7 @@ namespace sw
             return false;
         _judge.setWindows( _listTimingWindow );
         _wallet.clear();
+        _runFieldGold = 0;
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
         _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
@@ -1054,7 +1060,8 @@ namespace sw
     void JRPGGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchResult() != MatchResult::Lose )
-            MinigameResultValue::addMoney( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold );
+            MinigameResultValue::addMoney( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold - _runFieldGold );
+        MinigameResultValue::addCumulative( outListValue, hashed_string( JRPGGameModeComponentInternal::kFieldGoldClaim ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
     }
 
     void JRPGGameModeComponent::serializeGameState( StateIO& io )

@@ -31,5 +31,7 @@
 	<Expect watch="Adventure.OrbReward" is="HeartContainer"/>
 	<Action name="Velmora.OrbReward"/>
 	<WaitUntil watch="Adventure.OrbReward" is="StaminaVessel" timeoutFrames="10"/>
+	<Tap slot="Gamepad.Back" hold="1"/> <!-- 패드로도 바뀐다 -->
+	<WaitUntil watch="Adventure.OrbReward" is="HeartContainer" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

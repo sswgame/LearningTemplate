@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -636,6 +637,14 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_EXPECT_EQUAL( 13, fixture._pGameMode->getGold() );        // 시작 5 + 겨루기 3 + 보상 5
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
+    // 결함: 등지기의 돈은 계정에 한 번뿐인데 판의 돈에 섞여, 지거나 저장 전에 끝나면 사라졌다. 번 돈(겨루기 3)과 따로 합으로 낸다.
+    vector<MinigameResultValue> listValue;
+    fixture._pGameMode->collectExtraResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_TRUE( listValue[0]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 3 }, listValue[0]._amount );
+    SW_EXPECT_FALSE( listValue[1]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 5 }, listValue[1]._amount );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
     SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );
