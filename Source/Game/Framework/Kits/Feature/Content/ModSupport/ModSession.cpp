@@ -39,7 +39,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
@@ -615,7 +614,7 @@ namespace sw
         }
 
         PackReader reader;
-        if ( reader.open( DiskContentFileSource{}, packPath ) == false )
+        if ( reader.open( game::getSubsystem<AssetPaths>().getFileSource(), packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;

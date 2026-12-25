@@ -606,11 +606,12 @@ namespace sw::editor
     bool ImGuiEditor::initializeEditorScope()
     {
         _editorScope = make_unique<SubsystemCollection>();
-        // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
+        // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름). 글꼴 구성은 테마의 크기 바꾸기와 패널이 읽는다.
         // 내리는 것은 `shutdownEditorScope` 다.
         [[maybe_unused]] const bool bShellBound = _editorScope->registerBorrowed( _preferences.get() ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
                                                   _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
-                                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
+                                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) ) &&
+                                                  _editorScope->registerBorrowed( static_cast<const EditorFontSetup*>( &_fontSetup ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
         // 어느 서브시스템이 있는지는 조립점이 정한다. 셸은 범위와 생명 주기만 안다.
         EditorBuiltinSubsystems::install( *_editorScope );

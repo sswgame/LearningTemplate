@@ -80,7 +80,6 @@ namespace sw::editor
         const bool bFontMissing = basePath.empty() || monoPath.empty() || koreanPath.empty() || kanaPath.empty() || iconPath.empty();
         if ( bFontMissing )
             return false;
-        ImGui::GetIO().UserData = this; // 이 컨텍스트의 글꼴 구성 — 패널의 고정폭 글꼴 · 테마의 크기 바꾸기가 찾는다
         if ( readEmRatio( fonts, basePath, _baseEmRatio ) == false || readEmRatio( fonts, monoPath, _monoEmRatio ) == false )
             return false;
         const float32 baseSize = fontSize * _baseEmRatio;
@@ -164,32 +163,17 @@ namespace sw::editor
     {
     }
 
-    EditorFontSetup::~EditorFontSetup()
+    float32 EditorFontSetup::toBaseFontSize( float32 emSize ) const
     {
-        if ( ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData == this )
-            ImGui::GetIO().UserData = nullptr;
+        SW_ASSERT( _baseEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
+        return emSize * _baseEmRatio;
     }
 
-    const EditorFontSetup& EditorFontSetup::getActive()
+    EditorStyleFont EditorFontSetup::getMonoFont() const
     {
-        const EditorFontSetup* const pActive = static_cast<const EditorFontSetup*>( ImGui::GetIO().UserData );
-        SW_ASSERT( pActive != nullptr ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
-        return *pActive;
-    }
-
-    float32 EditorFontSetup::toBaseFontSize( float32 emSize )
-    {
-        const float32 ratio = getActive()._baseEmRatio;
-        SW_ASSERT( ratio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
-        return emSize * ratio;
-    }
-
-    EditorStyleFont EditorFontSetup::getMonoFont()
-    {
-        const EditorFontSetup& fontState = getActive();
-        SW_ASSERT( fontState._monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
+        SW_ASSERT( _monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
         // 지금 크기(본문 글꼴 단위)를 em 으로 되돌려 고정폭 글꼴 단위로 다시 곱한다 — 두 글꼴의 em 이 같아진다.
-        return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[fontState._monoFontIndex], ImGui::GetStyle().FontSizeBase / fontState._baseEmRatio * fontState._monoEmRatio };
+        return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[_monoFontIndex], ImGui::GetStyle().FontSizeBase / _baseEmRatio * _monoEmRatio };
     }
 
     DiskPath EditorFontSetup::findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName )

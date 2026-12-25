@@ -166,7 +166,7 @@ namespace sw::editor
         unique_ptr<EditorPreferencesFile>    _preferences; ///< 연 사용자 환경설정 — 에디터 데이터 단계가 열고, 범위에 빌려 건다
         unique_ptr<EditorToolDefaults>       _editorToolDefaults;
         unique_ptr<EditorIconGlyphTable>     _pIconGlyphTable;     ///< 아이콘 이름 → 코드포인트(글꼴과 짝) — 에디터 데이터 단계가 읽어 `EditorIconGlyphTable` 에 게시한다
-        EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 이 컨텍스트에 건다(`ImGuiIO::UserData`)
+        EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 에디터 범위에 빌려 건다
         unique_ptr<EditorDefaultAssets>      _defaultAssets;       ///< 에디터 기본 에셋 표
         unique_ptr<EditorComponentIconTable> _pComponentIconTable; ///< 컴포넌트 아이콘 표(Category → 아이콘 · 색 이름)
         /// @brief 에디터 범위입니다. 에디터 서브시스템(`EditorSubsystem`)을 소유하고 의존 순서로 세우고 역순으로 내린다(언리얼 `UEditorEngine` 의 서브시스템 컬렉션 자리). 단계 `EditorScope` 가 만들고 지운다.

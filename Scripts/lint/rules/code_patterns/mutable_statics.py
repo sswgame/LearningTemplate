@@ -21,9 +21,13 @@ const 라도 호출로 짓는 값은 본다. 함수 안 `static const T s = f()`
 정적 접근자(단일체 창구)도 본다. 값을 서비스 범위 · 저장소에 두면 위 검사는 비켜 가지만, 문맥 없이 어디서나 닿는 창구는 싱글턴과 같다 — 누가 쓰는지, 언제 사라지는지
 서명에 보이지 않는다(에디터에 `static X& get()` 여섯과 `getEditorState<T>()` 형식 서른여섯이 그렇게 쌓였다). 이름이 아니라 모양을 본다. 인자가 없는 것만이다.
 - 자기 형식의 가변 참조를 돌려주는 정적 멤버: 이름과 무관하다(`static T& get()` · `instance()` · `anything()`).
-- 자기 형식의 const 참조(헤더만) · 포인터 · 스마트 포인터를 돌려주는 정적 멤버: 상수 값(`getDefault` · `getEmpty`)과 공장(`create`)이 같은 모양이라 `SINGLETON_NAME` 이름만 본다.
+- 자기 형식의 const 참조를 돌려주는 정적 멤버(헤더만): 상수 값(`getDefault` · `getEmpty` · `none`, `CONSTANT_NAME`)이 아니면 이름과 무관하다. const 라도 지금 걸린 값을 어디서나 읽는 창구다.
+- 자기 형식의 포인터 · 스마트 포인터를 돌려주는 정적 멤버: 공장(`create`)이 같은 모양이라 `SINGLETON_NAME` 이름만 본다.
   `…Subsystem` 의 포인터는 이름과 무관하게 본다. 서브시스템은 `findSubsystem<T>()` · `findInEditorScope<T>()` 하나로 찾는다.
-- 형식 인자 하나로 값을 얻는 정적 · 자유 함수 템플릿 `template <typename T> T& f()`: 아무 형식이나 대면 전역 값이 생기는 저장소의 창구다.
+- 남의 형식의 참조 · 포인터를 돌려주는 정적 멤버(헤더만): `SINGLETON_NAME` 이름만 본다(`ASettings::get()` 이 `const BSettings&` 를 준다 — 자기 형식만 보던 검사를 비켜 갔다). constexpr 표와 글 포인터는 상수 값이다.
+- 형식 인자가 든 형식의 참조 · 포인터를 돌려주는 정적 · 자유 함수 템플릿 `template <typename T> T& f()` · `const Wrapper<T>& f()`: 아무 형식이나 대면 전역 값이 생기는 저장소의 창구다.
+접근 구역은 가리지 않는다(자기 형식을 숨은 구역에서 내주어도 저장소는 문맥 없이 닿는다). 남의 형식을 돌려주는 모양만 public 구역에서 본다 — 닫힌 구역의 그 모양은 에디터 ViewModel 의 찾기 도우미(EditorUI.md)다.
+정적 등록 칸의 확장점 `static I* find()` 는 자기 층 아래의 서비스 범위가 없는 자리라 이름 `find` 의 포인터는 보지 않는다.
 소유 범위의 찾기 창구와 프로세스 바닥만 예외 표 `_staticAccessors`(`경로|형식::함수`, 자유 함수는 `경로|함수`)에 까닭과 함께 둔다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -51,13 +55,15 @@ INIT_LIST_HEAD = re.compile(r"\)\s*:\s*[\w:]+\s*[({]")
 LEADING_MACRO = re.compile(r"^(?:[A-Z][A-Z0-9_]+\s*\((?:[^()]|\([^()]*\))*\)\s*)+")
 LEADING_ATTRIBUTE = re.compile(r"^(?:\[\[[^\[\]]*\]\]\s*)+")  # `[[maybe_unused]] static …` 도 같은 선언이다. 떼지 않으면 `static` · `const` 로 시작하는 꼴만 보는 검사를 비켜 간다
 SKIP_HEAD = re.compile(r"^(using|typedef|template|friend|extern|namespace|class|struct|union|enum|return|operator)\b")
-CLASS_NAME = re.compile(r"\b(?:class|struct|union)\s+(?:alignas\s*\([^()]*\)\s*)?((?:\w+\s+)*?)(\w+)\s*(?:final\b)?\s*(?::(?!:)|$)")
+CLASS_NAME = re.compile(r"\b(class|struct|union)\s+(?:alignas\s*\([^()]*\)\s*)?((?:\w+\s+)*?)(\w+)\s*(?:final\b)?\s*(?::(?!:)|$)")
 ACCESSOR_HEAD = re.compile(r"^(?P<returned>.*[\w>&*\s])\b(?P<name>\w+)\s*\(\s*\)\s*(?:noexcept\b)?\s*$")
 ACCESSOR_TEMPLATE = re.compile(r"^template\s*<(?P<parameters>[^<>]*)>\s*(?P<rest>.*)$")
 # 단일체 창구의 이름. 상수 값과 공장이 같은 모양인 자리(const 참조 · 포인터)에서만 쓴다
 SINGLETON_NAME = re.compile(r"^(?:get|find|instance|shared|global|singleton)$|(?:Instance|Shared|Global|Singleton|Active|Current|Bound|Running|Listening)$")
 POINTER_FIND_NAME = re.compile(r"^find$")  # `static T* find()` 는 정적 등록 칸(I…Hook)의 찾기와 같은 모양이라 서브시스템만 본다
 FACTORY_NAME = re.compile(r"^(?:create|make|acquire|load)")
+CONSTANT_NAME = re.compile(r"^(?:none|null|identity|(?:get)?(?:Default|Empty|Builtin|BuiltIn|None|Null|Invalid|Identity)\w*|of)$")  # 자기 형식의 const 참조로 돌려주는 상수 값의 이름
+ACCESS_LABEL = re.compile(r"\b(public|private|protected)\s*:(?!:)")
 HEADER_SUFFIXES = (".h", ".inl")
 WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 · 클래스 정적 멤버 동적 초기화"}
 
@@ -243,11 +249,20 @@ def _class_name_of(head: str) -> str:
     while re.search(r"<[^<>]*>", flat):
         flat = re.sub(r"<[^<>]*>", "", flat)
     m = CLASS_NAME.search(flat.split(";")[-1])
-    return m.group(2) if m else ""
+    return m.group(3) if m else ""
+
+
+def _has_private_default(head: str) -> bool:
+    """클래스 블록의 기본 접근 구역이 private 이면(`class`) true 입니다."""
+    flat = " ".join(head.split())
+    while re.search(r"<[^<>]*>", flat):
+        flat = re.sub(r"<[^<>]*>", "", flat)
+    m = CLASS_NAME.search(flat.split(";")[-1])
+    return m is not None and m.group(1) == "class"
 
 
 def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
-    """인자 없는 선언 · 정의 머리 @p statement 가 단일체 창구면 (모양, 함수 이름), 아니면 빈 글 둘입니다. 모양은 own · own-const · keyed 입니다. @p owner 는 감싼 형식의 이름(이름공간이면 빈 글)."""
+    """인자 없는 선언 · 정의 머리 @p statement 가 단일체 창구면 (모양, 함수 이름), 아니면 빈 글 둘입니다. 모양은 own · own-const · keyed · foreign 입니다. @p owner 는 감싼 형식의 이름(이름공간이면 빈 글)."""
     none = ("", "")
     m = ACCESSOR_HEAD.match(re.sub(r"\[\[[^\[\]]*\]\]", " ", " ".join(statement.split())))
     if m is None:
@@ -261,11 +276,12 @@ def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     if "=" in returned:
         return none
     is_static = re.search(r"\bstatic\b", returned) is not None
+    is_constexpr = re.search(r"\bconstexpr\b", returned) is not None
     returned = re.sub(r"\b(?:static|inline|constexpr|[A-Z][A-Z0-9_]*_(?:API|INLINE))\b", " ", returned)
     returned = re.sub(r"\s*([&*<>])\s*", r"\1", " ".join(returned.split()))
     if owner != "" and not is_static:
         return none
-    if FACTORY_NAME.search(name) is None and any(re.fullmatch(rf"(?:const )?{parameter}[&*]", returned) for parameter in list_parameter):
+    if FACTORY_NAME.search(name) is None and any(re.search(rf"\b{parameter}\b.*[&*]$", returned) for parameter in list_parameter):
         return "keyed", name
     if owner == "":
         return none
@@ -273,43 +289,50 @@ def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     if re.fullmatch(rf"{own}&", returned):
         return "own", name
     if re.fullmatch(rf"const {own}&", returned):
-        return ("own-const", name) if SINGLETON_NAME.search(name) else none
+        return ("own-const", name) if CONSTANT_NAME.search(name) is None else none
     if re.fullmatch(rf"(?:const )?{own}\*|(?:\w+::)*(?:unique|shared|weak)_ptr<(?:const )?{own}>", returned) and FACTORY_NAME.search(name) is None:
         if owner.endswith("Subsystem") or (SINGLETON_NAME.search(name) and POINTER_FIND_NAME.search(name) is None):
             return "own", name
+        return none
+    # 남의 형식을 돌려주는 창구. 글 · 바이트 포인터는 상수 값이다
+    if not is_constexpr and SINGLETON_NAME.search(name) and POINTER_FIND_NAME.search(name) is None and re.search(r"(?:[&*]|_ptr<.*>)$", returned) and re.search(r"\b(?:utf8|char|void|byte)\*$", returned) is None:
+        return "foreign", name
     return none
 
 
 def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
     """단일체 창구인 정적 접근자를 (줄, 모양, `형식::함수`, 문장) 으로 돌려줍니다. 함수 몸 안은 보지 않습니다 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글입니다."""
-    stack: list[tuple[str, str]] = []   # (블록 종류, 형식 이름)
+    stack: list[tuple[str, str, bool]] = []   # (블록 종류, 형식 이름, 지금 접근 구역이 public 인가)
     found: list[tuple[int, str, str, str]] = []
     last = 0
     for m in re.finditer(r"[{};]", code):
         ch = m.group(0)
         segment = code[last:m.start()]
         last = m.end()
+        list_label = ACCESS_LABEL.findall(segment) if stack and stack[-1][0] == "class" else []
+        if list_label:
+            stack[-1] = (*stack[-1][:2], list_label[-1] == "public")
         if ch == "}":
             if stack:
                 stack.pop()
             continue
-        if any(kind == "other" for kind, _ in stack):
+        if any(kind == "other" for kind, _, _ in stack):
             if ch == "{":
-                stack.append(("other", ""))
+                stack.append(("other", "", True))
             continue
         statement = re.sub(r"^\s*(?:(?:public|private|protected)\s*:\s*)+", "", segment).strip()
         owner = stack[-1][1] if stack else ""
         shape, name = _classify_accessor(statement, owner)
-        if shape != "":
+        if shape != "" and (shape != "foreign" or all(is_public for _, _, is_public in stack)):
             offset = m.start() - len(segment) + segment.rfind(name)
             found.append((get_line_of(code, offset), shape, f"{owner}::{name}" if owner else name, " ".join(statement.split())[:160]))
         if ch == "{":
             if NAMESPACE_HEAD.search(statement):
-                stack.append(("namespace", ""))
+                stack.append(("namespace", "", True))
             elif CLASS_HEAD.search(statement) and not ENUM_HEAD.search(statement) and _class_name_of(statement):
-                stack.append(("class", _class_name_of(statement)))
+                stack.append(("class", _class_name_of(statement), not _has_private_default(statement)))
             else:
-                stack.append(("other", ""))
+                stack.append(("other", "", True))
     return found
 
 
@@ -350,7 +373,7 @@ class MutableStaticsPart(RulePart):
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
         list_macro = [] if file.path in MACRO_ALLOWED_FILES else _find_macro_statics(file.text)
         list_accessor = [(line, "accessor", name, statement) for line, shape, name, statement in _find_static_accessors(file.code)
-                         if shape != "own-const" or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
+                         if shape not in ("own-const", "foreign") or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
         return _find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
@@ -428,13 +451,19 @@ class MutableStaticsPart(RulePart):
         assert accessors("namespace n { class SW_API A final : public B { public: static A& get(); }; }") == [("own", "A::get")]
         assert accessors("struct A { [[nodiscard]] static A& anything() { return g(); } };") == [("own", "A::anything")]
         assert accessors("template <typename T> class A { static A& instance(); static A<T>& shared() noexcept; };") == [("own", "A::instance"), ("own", "A::shared")]
-        assert accessors("class A { static const A& get(); static const A& getActive(); static const A& getDefault(); };") == [("own-const", "A::get"), ("own-const", "A::getActive")]
-        assert accessors("class A { static A* getInstance(); static unique_ptr<A> create(); static shared_ptr<A> shared(); static A* find(); static A* parse(); };") == [("own", "A::getInstance"), ("own", "A::shared")]
-        assert accessors("class ASubsystem { static ASubsystem* find(); static unique_ptr<ASubsystem> createNull(); };") == [("own", "ASubsystem::find")]
-        assert accessors("class A { A& get(); static A& at( int i ); static B& getB(); static List<const A>& getEntries(); A& operator=( const A& ) = delete; static A f(); };") == []
+        assert accessors("struct A { static const A& get(); static const A& gather(); static const A& getDefault(); static const A& none(); };") == [("own-const", "A::get"), ("own-const", "A::gather")]
+        assert accessors("struct A { static A* getInstance(); static unique_ptr<A> create(); static shared_ptr<A> shared(); static A* find(); static A* parse(); };") == [("own", "A::getInstance"), ("own", "A::shared")]
+        assert accessors("struct ASubsystem { static ASubsystem* find(); static unique_ptr<ASubsystem> createNull(); };") == [("own", "ASubsystem::find")]
+        assert accessors("struct A { A& get(); static A& at( int i ); static B& getB(); static List<const A>& getEntries(); A& operator=( const A& ) = delete; static A f(); };") == []
         assert accessors("namespace n { template <typename TState> TState& getEditorState() { return g<TState>(); } }") == [("keyed", "getEditorState")]
         assert accessors("struct W { template <typename T, bool bOpen = true> static const T* findPanel(); };") == [("keyed", "W::findPanel")]
         assert accessors("struct L { template <class T> static T* find(); template <class T> T& get() const; template <class T> static T* create(); };") == [("keyed", "L::find")]
+        assert accessors("template <typename T> const W<T>& getScope(); struct L { template <typename T> static W<T>* findScope(); };") == [("keyed", "getScope"), ("keyed", "L::findScope")]
+        # 남의 형식을 돌려주는 창구 · 접근 구역
+        assert accessors("struct A { static const B& get(); static B* findActive(); static shared_ptr<const B> getShared(); };") == [("foreign", "A::get"), ("foreign", "A::findActive"), ("foreign", "A::getShared")]
+        assert accessors("struct A { static B* find(); static B getCurrent(); static const utf8* getActive(); static constexpr const B& get(); static const vector<B>& getEntries(); };") == []
+        assert accessors("class A { static A& get(); public: static A& shared(); protected: static const B& getCurrent(); };") == [("own", "A::get"), ("own", "A::shared")]
+        assert accessors("class A { struct B { static X& get(); }; public: struct C { static X& get(); }; };") == [("foreign", "C::get")]
         assert accessors("template <typename T, bool bOpen = true> T parse(); template <typename T> vector<T>& f( int a ); void g() { struct A { static A& get(); }; }") == []
         table = ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={"Source/A.h|A::get": "까닭"})
         problems = _find_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)

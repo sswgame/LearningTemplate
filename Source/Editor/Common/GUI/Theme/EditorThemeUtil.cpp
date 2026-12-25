@@ -157,7 +157,7 @@ namespace sw::editor
                 if ( dpiScale != 1.0f )
                     style.ScaleAllSizes( dpiScale );
                 // 글자 크기도 토큰이다(em px). ImGui 1.92 동적 글꼴이라 다음 프레임부터 그 크기로 래스터한다(배율은 `FontScaleDpi` 가 따로 곱한다).
-                style.FontSizeBase = EditorFontSetup::toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
+                style.FontSizeBase = getInEditorScope<const EditorFontSetup>().toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
             }
 
             /** @brief 2 단계: 컬러 팔레트를 스타일에 씁니다. 상태(호버 · 활성)는 토큰에서 밝기와 알파로 만듭니다. */

@@ -376,12 +376,14 @@ namespace sw
 
     ReflectValueTypeInfo PropertyInfo::resolveValueTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findValueBinding(), _typeName, registry, TypeRegistry::findBound() );
+        const ReflectValueBinding* const pBinding = findValueBinding();
+        return resolvePropertyTypes( pBinding, _typeName, registry, pBinding != nullptr ? TypeRegistry::findBound() : nullptr );
     }
 
     ReflectValueTypeInfo PropertyInfo::resolveElementTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findElementBinding(), _container._elementTypeName, registry, TypeRegistry::findBound() );
+        const ReflectValueBinding* const pBinding = findElementBinding();
+        return resolvePropertyTypes( pBinding, _container._elementTypeName, registry, pBinding != nullptr ? TypeRegistry::findBound() : nullptr );
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const

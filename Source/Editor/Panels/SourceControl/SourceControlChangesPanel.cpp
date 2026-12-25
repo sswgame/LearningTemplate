@@ -251,7 +251,7 @@ namespace sw::editor
             }
             else
             {
-                const ScopedEditorStyle monoFont( EditorFontSetup::getMonoFont() );
+                const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
                 const bool              bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
                 const vector<string>&   listLine = sourceControl.getDetailLines();
                 EditorVirtualList       virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
