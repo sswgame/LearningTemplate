@@ -72,6 +72,13 @@ namespace sw
         }
     }
 
+    void CharacterMoveHistorySubsystem::removeCharacter( const CharacterControllerComponent& character )
+    {
+        const CharacterKey key = makeKey( character );
+        ScopedLock<mutex>  lock{ _mutex };
+        _mapKeyToRing.erase( key );
+    }
+
     namespace
     {
         /** @brief `movement.history on|off` — 캐릭터 이동 디버거(HUD 섹션 `movement`)의 스텝 기록. */
