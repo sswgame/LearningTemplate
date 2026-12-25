@@ -940,7 +940,7 @@ namespace sw
  * @details 변수의 선언이 보이지 않거나 이름이 바뀌면 컴파일이 멈춘다. `decltype` 만 보므로 변수를 링크하지 않는다. 값이나 정보가 필요하면 변수를 직접 읽거나
  *          `findVariableOf` 로 찾는다. 이름공간을 붙인 이름(`sw::gv_x`)은 넘기지 않는다 — 적은 글이 그대로 이름이 된다.
  */
-#define SW_GLOBAL_VARIABLE_NAME( variable ) ::sw::getGlobalVariableName<decltype( variable )>( #variable )
+#define SW_GLOBAL_VARIABLE_NAME( variable ) ::sw::GlobalVariableUtil::getName<decltype( variable )>( #variable )
 
 /** @brief 다른 TU 에서 일반 전역 변수(`SW_GLOBAL_VARIABLE`)를 참조합니다: `( type, name )`. 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조합니다. */
 #define SW_EXTERN_GLOBAL_VARIABLE( type, name ) extern ::sw::GlobalVariableStorage<type> name

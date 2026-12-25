@@ -11722,6 +11722,7 @@
     "runFixedStepBatch": "FixedStepContext::runBatch (2026-12-26)",
     "makeEngineSubsystemFactory": "EngineRegistrationOps<T>::makeFactory (2026-12-26)",
     "getGlobalVariableData": "GlobalVariableUtil::getData — 형식 이름을 되풀이하지 않는다(2026-12-26)",
+    "getGlobalVariableName": "GlobalVariableUtil::getName — 형식 이름을 되풀이하지 않는다(2026-12-26)",
     "getGlobalVariableRange": "GlobalVariableUtil::getRange — 형식 이름을 되풀이하지 않는다(2026-12-26)",
     "validateRegistration": "RegistrationUtil::validate — 형식 이름을 되풀이하지 않는다(2026-12-26)",
     "toRegistrationName": "RegistrationUtil::toName — 형식 이름을 되풀이하지 않는다(2026-12-26)",
