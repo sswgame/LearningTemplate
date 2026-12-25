@@ -95,6 +95,27 @@
         "enablement": "launchArgs.isActive"
       },
       {
+        "command": "launchArgs.loadPreset",
+        "title": "Load Preset…",
+        "category": "Launch Args",
+        "icon": "$(list-selection)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.savePreset",
+        "title": "Save Current Arguments as Preset…",
+        "category": "Launch Args",
+        "icon": "$(save)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.deletePreset",
+        "title": "Delete Preset…",
+        "category": "Launch Args",
+        "icon": "$(trash)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
         "command": "launchArgs.disableAll",
         "title": "Turn Off Every Argument",
         "category": "Launch Args",
@@ -139,6 +160,21 @@
           "command": "launchArgs.pickValue",
           "when": "view == launchArgsView",
           "group": "pick@1"
+        },
+        {
+          "command": "launchArgs.loadPreset",
+          "when": "view == launchArgsView",
+          "group": "preset@1"
+        },
+        {
+          "command": "launchArgs.savePreset",
+          "when": "view == launchArgsView",
+          "group": "preset@2"
+        },
+        {
+          "command": "launchArgs.deletePreset",
+          "when": "view == launchArgsView",
+          "group": "preset@3"
         },
         {
           "command": "launchArgs.disableAll",

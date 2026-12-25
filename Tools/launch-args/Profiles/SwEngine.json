@@ -61,6 +61,10 @@
             ]
         }
     ],
+    "presets": [
+        { "name": "에디터", "description": "에디터 모듈을 올려 띄운다 (Dev 빌드)", "arguments": [ "-EnableEditor" ] },
+        { "name": "단위 테스트", "description": "엔진 안 단위 테스트를 창 없이 돌리고 끝낸다", "arguments": [ "-test", "-test-filter=*" ] }
+    ],
     "module": {
         "root": "Source",
         "labels": { "Core": "Core", "Engine": "엔진", "App": "앱", "Editor": "에디터", "GameFramework": "게임프레임워크" }

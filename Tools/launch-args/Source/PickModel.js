@@ -23,6 +23,7 @@ const kCurrentText = '지금 값';
 const kRecentText = '최근';
 const kDefaultText = '기본값';
 const kMissingFileText = '파일 없음';
+const kSharedText = '공유';
 
 /** @brief 항목이 처음 켜질 때 넘어갈 값을 설명 글로 적습니다(`타입 · 기본값 X`). */
 function makeOffDescriptionInternal(typeText, entry) {
@@ -165,6 +166,21 @@ function validateTypedValue(entry, text) {
 }
 
 /**
+ * @brief 프리셋 고르기 목록입니다.
+ * @param listPreset `LaunchArgumentController.getPresetList` 의 결과입니다.
+ * @return `[{ name, bShared, label, description, detail }]` — 둘째 줄은 불러오면 넘어갈 명령줄입니다.
+ */
+function makePresetPickList(listPreset) {
+    return listPreset.map((preset) => ({
+        name: preset.name,
+        bShared: preset.bShared,
+        label: preset.name,
+        description: [preset.bShared ? kSharedText : '', preset.description].filter((text) => text !== '').join(' · '),
+        detail: preset.shellText === '' ? '(인자 없음)' : preset.shellText,
+    }));
+}
+
+/**
  * @brief 고른 것을 선택에 옮길 의도(`SelectionEdit`)로 바꿉니다.
  * @param pick `{ action, value }` 입니다.
  */
@@ -181,5 +197,6 @@ module.exports = {
     makeMultiValuePickList,
     canTypeValue,
     validateTypedValue,
+    makePresetPickList,
     makeEntryEdit,
 };

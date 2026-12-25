@@ -126,6 +126,19 @@ test('validateTypedValue checks typed text against the value kind', () => {
     assert.equal(PickModel.validateTypedValue(kSceneEntry, 'any text'), '');
 });
 
+test('makePresetPickList shows what loading passes and marks shared presets', () => {
+    const listPick = PickModel.makePresetPickList([
+        { name: 'mine', bShared: false, description: '', createdAt: '2026-12-25T00:00:00.000Z', argumentCount: 1, shellText: '-dx12' },
+        { name: 'empty', bShared: false, description: '', createdAt: '', argumentCount: 0, shellText: '' },
+        { name: 'editor', bShared: true, description: 'Loads the editor', createdAt: '', argumentCount: 1, shellText: '-EnableEditor' },
+    ]);
+    assert.deepEqual(listPick.map((pick) => [pick.name, pick.bShared, pick.label, pick.description, pick.detail]), [
+        ['mine', false, 'mine', '', '-dx12'],
+        ['empty', false, 'empty', '', '(인자 없음)'],
+        ['editor', true, 'editor', '공유 · Loads the editor', '-EnableEditor'],
+    ]);
+});
+
 test('makeEntryEdit gives the same intents the view sends', () => {
     assert.deepEqual(PickModel.makeEntryEdit(EntryKind.GlobalVariable, 'gv_count', { action: PickModel.PickAction.Set, value: '8' }),
         { type: 'setGlobalVariable', name: 'gv_count', value: '8', bEnabled: true });

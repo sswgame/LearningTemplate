@@ -17,8 +17,10 @@ const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
 const { CatalogScanner, parseSourceText, parseArgumentText, ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
-const { EntryKind } = require('../Source/LaunchArgumentUtil');
+const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const ValueSource = require('../Source/ValueSource');
+
+const { EntryKind } = LaunchArgumentUtil;
 
 const kRepositoryRoot = path.resolve(__dirname, '..', '..', '..');
 const kSwProfilePath = path.resolve(__dirname, '..', 'Profiles', 'SwEngine.json');
@@ -120,6 +122,19 @@ test('a broken profile field is reported instead of silently ignored', () => {
     assert.equal(profile.listProblem.length, 2);
 });
 
+test('shared presets are read from the profile; one without a name or arguments is reported', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        presets: [
+            { name: ' editor ', description: 'd', arguments: ['-EnableEditor', 3, ''], environment: [{ name: 'A', value: '1' }, { value: 'no name' }] },
+            { name: 'no arguments' },
+            { arguments: ['-x'] },
+        ],
+    });
+    assert.deepEqual(profile.listPreset, [{ name: 'editor', description: 'd', listArgument: ['-EnableEditor'], listEnvironment: [{ name: 'A', value: '1' }] }]);
+    assert.equal(profile.listProblem.length, 2);
+    assert.deepEqual(CatalogProfile.makeEmptyProfile().listPreset, []);
+});
+
 test('the SW profile on this repository: every macro call under Source is in the catalog', async () => {
     const loaded = CatalogProfile.loadProfile(kSwProfilePath, kRepositoryRoot);
     assert.equal(loaded.problem, '');
@@ -187,6 +202,17 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.deepEqual(width.listSpelling, ['W']);
     assert.equal(width.group, kGeneralGroup);
     assert.deepEqual(catalog.listArgument.filter((argument) => argument.group === 'rhi').map((argument) => argument.listSpelling[0]), ['dx11', 'dx12', 'vk', 'gl', 'wgpu']);
+
+    // 공유 프리셋: 적힌 명령줄 글이 모두 카탈로그의 제 칸으로 읽히고(철자가 바뀌면 사용자 인자로 떨어진다) 값이 맞다.
+    const importOptions = { commandLine: loaded.profile.commandLine, namePrefix: loaded.profile.globalVariable.namePrefix, mapCacheValue: {} };
+    assert.ok(loaded.profile.listPreset.length > 0);
+    for (const preset of loaded.profile.listPreset) {
+        const imported = LaunchArgumentUtil.importCommandLine(preset.listArgument, preset.listEnvironment, catalog, LaunchArgumentUtil.makeEmptySelection(), importOptions);
+        assert.deepEqual(imported.listCustomArgument, [], `shared preset "${preset.name}" names only catalog entries`);
+        const composed = LaunchArgumentUtil.composeCommandLine(catalog, imported, importOptions);
+        assert.deepEqual(composed.listIssue, []);
+        assert.equal(composed.listArgument.length, preset.listArgument.length);
+    }
 
     // 값 출처(시나리오 · 씬): 가리키는 항목이 카탈로그의 글 항목이고, 후보 값이 실제 파일을 가리킨다.
     for (const valueSource of loaded.profile.listValueSource) {

@@ -2,7 +2,8 @@
 
 /**
  * @file LaunchArgumentPicker.js
- * @brief 사용자에게 물어서 하는 명령의 흐름입니다 — 목록에서 항목 고르기(`launchArgs.pickEntry`) · 값을 파일에서 고르기(`launchArgs.pickValue`).
+ * @brief 사용자에게 물어서 하는 명령의 흐름입니다 — 목록에서 항목 고르기(`launchArgs.pickEntry`) · 값을 파일에서 고르기(`launchArgs.pickValue`) ·
+ *        프리셋 불러오기 · 저장 · 지우기(`launchArgs.loadPreset` · `savePreset` · `deletePreset`).
  * @details 묻는 창은 `prompt`(`QuickPickPrompt`, 테스트에서는 대본대로 답하는 가짜)가 띄우고, 목록과 의도는 `PickModel` 이 만들고,
  *          고른 것은 웹뷰와 같은 의도로 컨트롤러에 들어갑니다(`handleMessage`). 이 클래스의 공개 메서드 이름이 곧 명령 이름입니다
  *          (`Extension.js` 가 package.json 의 명령을 같은 이름 메서드에 건다). vscode 를 모릅니다.
@@ -15,6 +16,7 @@ const RecentValue = require('./RecentValue');
 const ValueSource = require('./ValueSource');
 
 const { EntryKind } = LaunchArgumentUtil;
+const kDeleteActionLabel = '지우기';
 
 /** @brief 카탈로그에서 항목을 찾습니다. 없으면 null 입니다. */
 function findEntryInternal(pickContext, entryKind, name) {
@@ -35,8 +37,8 @@ function makeEntryFlagTextInternal(pickContext, entryKind, entry) {
  */
 class LaunchArgumentPicker {
     /**
-     * @param controller `LaunchArgumentController` 입니다(`getPickContext` · `handleMessage`).
-     * @param prompt 묻는 창입니다(`pickOne` · `pickMany` · `inputText` · `showInformation`).
+     * @param controller `LaunchArgumentController` 입니다(`getPickContext` · `handleMessage` · 프리셋 `…ByName`).
+     * @param prompt 묻는 창입니다(`pickOne` · `pickMany` · `inputText` · `confirm` · `showInformation`).
      */
     constructor(controller, prompt) {
         /** @brief 컨트롤러입니다. */
@@ -97,6 +99,56 @@ class LaunchArgumentPicker {
             return;
         }
         await this._pickValueOf(pickContext, target.entryKind, entry);
+    }
+
+    /**
+     * @brief 프리셋을 지금 선택으로 불러옵니다. 이름 없이 부르면(명령 팔레트) 내 프리셋 · 공유 프리셋 목록에서 묻습니다.
+     * @param name 프리셋 이름입니다(웹뷰의 "불러오기" 단추가 준다).
+     * @param bShared 공유 프리셋(프로필 `presets`)이면 true 입니다.
+     */
+    async loadPreset(name, bShared) {
+        let target = typeof name === 'string' ? { name, bShared: bShared === true } : undefined;
+        if (target === undefined) {
+            const listPreset = this._controller.getPresetList();
+            if (listPreset.length === 0) {
+                this._prompt.showInformation('Launch Args: 프리셋이 없습니다. "Save Current Arguments as Preset…" 으로 지금 고른 것을 두거나 프로필에 presets 를 적습니다.');
+                return;
+            }
+            target = await this._prompt.pickOne(PickModel.makePresetPickList(listPreset), { title: 'Launch Args — 프리셋 불러오기', placeholder: '지금 고른 것을 이 프리셋으로 바꿉니다' });
+            if (target === undefined)
+                return;
+        }
+        if (this._controller.loadPresetByName(target.name, target.bShared) === false)
+            this._prompt.showInformation(`Launch Args: 프리셋 "${target.name}" 이 없습니다.`);
+    }
+
+    /** @brief 지금 선택을 내 프리셋으로 둡니다. 이름 없이 부르면 묻습니다. 같은 이름은 덮어씁니다. */
+    async savePreset(name) {
+        const presetName = typeof name === 'string' ? name : await this._prompt.inputText({
+            title: 'Launch Args — 프리셋 저장',
+            prompt: '지금 고른 것 전체(체크 · 값 · 사용자 인자 · 환경 변수)를 이 이름으로 둡니다. 같은 이름은 덮어씁니다',
+            validateInput: (text) => (text.trim() === '' ? '이름을 적습니다' : undefined),
+        });
+        if (presetName !== undefined)
+            await this._controller.savePresetByName(presetName);
+    }
+
+    /** @brief 확인을 받고 내 프리셋을 지웁니다. 이름 없이 부르면 목록에서 묻습니다. 공유 프리셋은 프로필 파일에서 지웁니다. */
+    async deletePreset(name) {
+        let presetName = typeof name === 'string' ? name : undefined;
+        if (presetName === undefined) {
+            const listPreset = this._controller.getPresetList().filter((preset) => preset.bShared === false);
+            if (listPreset.length === 0) {
+                this._prompt.showInformation('Launch Args: 지울 내 프리셋이 없습니다.');
+                return;
+            }
+            const picked = await this._prompt.pickOne(PickModel.makePresetPickList(listPreset), { title: 'Launch Args — 프리셋 지우기', placeholder: '' });
+            if (picked === undefined)
+                return;
+            presetName = picked.name;
+        }
+        if (await this._prompt.confirm(`프리셋 "${presetName}" 을 지울까요?`, kDeleteActionLabel))
+            await this._controller.deletePresetByName(presetName);
     }
 
     /** @brief 값 출처가 있는 항목 가운데 하나를 묻습니다. 하나뿐이면 묻지 않습니다. @return `{ entryKind, name }`, 없거나 취소하면 undefined 입니다. */

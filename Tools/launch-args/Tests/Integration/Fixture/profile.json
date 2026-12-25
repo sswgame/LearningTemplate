@@ -16,5 +16,8 @@
     "value_sources": [
         { "label": "Map", "global_variables": [ "fog_map" ], "files": [ { "glob": "maps/*.map", "strip_prefix": "maps/" } ] },
         { "label": "Level", "arguments": [ "LEVELS" ], "separator": ";", "files": [ { "glob": "levels/*.lvl", "strip_prefix": "levels/", "prefix": "lv/" } ] }
+    ],
+    "presets": [
+        { "name": "vulkan wide", "description": "Vulkan at 1920", "arguments": [ "--vk", "--width=1920", "--unknown" ] }
     ]
 }

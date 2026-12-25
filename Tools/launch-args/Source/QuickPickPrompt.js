@@ -71,6 +71,11 @@ class QuickPickPrompt {
         return vscode.window.showInputBox(params);
     }
 
+    /** @brief 되돌릴 수 없는 일을 하기 전에 묻습니다. @return @p actionLabel 단추를 눌렀으면 true 입니다. */
+    async confirm(text, actionLabel) {
+        return (await vscode.window.showWarningMessage(text, { modal: true }, actionLabel)) === actionLabel;
+    }
+
     /** @brief 알림 한 줄을 띄웁니다(기다리지 않는다). */
     showInformation(text) {
         void vscode.window.showInformationMessage(text);

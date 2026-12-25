@@ -185,6 +185,20 @@ function normalizeProfile(raw) {
         listValueSource.push({ label: readStringInternal(item.label, ''), listGlobalVariable, listArgument, separator: readStringInternal(item.separator, ''), listFile });
     }
 
+    const listPreset = [];
+    for (const item of Array.isArray(json.presets) ? json.presets : []) {
+        if (isPlainObjectInternal(item) === false || typeof item.name !== 'string' || item.name.trim() === '' || Array.isArray(item.arguments) === false) {
+            listProblem.push('presets: each preset needs "name" and "arguments" (an array of command-line texts)');
+            continue;
+        }
+        const listEnvironment = [];
+        for (const environmentItem of Array.isArray(item.environment) ? item.environment : []) {
+            if (isPlainObjectInternal(environmentItem) && typeof environmentItem.name === 'string')
+                listEnvironment.push({ name: environmentItem.name, value: readStringInternal(environmentItem.value, '') });
+        }
+        listPreset.push({ name: item.name.trim(), description: readStringInternal(item.description, ''), listArgument: readStringListInternal(item.arguments), listEnvironment });
+    }
+
     return {
         name: readStringInternal(json.name, ''),
         globalVariable: {
@@ -226,6 +240,8 @@ function normalizeProfile(raw) {
         listStatus,
         // 값을 파일에서 고르는 항목: `[{ label, listGlobalVariable, listArgument, separator, listFile: [{ glob, stripPrefix, prefix }] }]`(`ValueSource`).
         listValueSource,
+        // 저장소와 함께 가는 공유 프리셋(읽기 전용): `[{ name, description, listArgument, listEnvironment }]`.
+        listPreset,
         listProblem,
     };
 }

@@ -119,7 +119,7 @@
                 const input = findElement('presetNameInput');
                 if (input.value.trim() === '')
                     return;
-                postIntent('savePreset', { name: input.value });
+                postCommand('launchArgs.savePreset', [input.value]);
                 input.value = '';
             };
             findElement('presetSaveButton').addEventListener('click', savePreset);
@@ -821,16 +821,26 @@
                 const row = createElement('div', 'preset-row');
                 const head = createElement('div', 'preset-head');
                 const name = createElement('span', 'preset-name', preset.name);
-                name.title = preset.createdAt;
+                name.title = preset.bShared ? preset.description : preset.createdAt;
                 const loadButton = createElement('button', 'icon-button', '불러오기');
-                const overwriteButton = createElement('button', 'icon-button', '덮어쓰기');
-                overwriteButton.title = '지금 선택으로 덮어씁니다';
-                const deleteButton = createElement('button', 'icon-button', '지우기');
-                loadButton.addEventListener('click', () => postIntent('loadPreset', { name: preset.name }));
-                overwriteButton.addEventListener('click', () => postIntent('savePreset', { name: preset.name }));
-                deleteButton.addEventListener('click', () => postIntent('deletePreset', { name: preset.name }));
-                head.append(name, createElement('span', 'badge', `${preset.argumentCount}`), createElement('span', 'spacer'), loadButton, overwriteButton, deleteButton);
+                loadButton.addEventListener('click', () => postCommand('launchArgs.loadPreset', [preset.name, preset.bShared]));
+                head.append(name, createElement('span', 'badge', `${preset.argumentCount}`));
+                if (preset.bShared) {
+                    // 공유 프리셋은 프로필 파일(저장소)에 있다 — 여기서는 불러오기만 한다.
+                    const sharedBadge = createElement('span', 'badge tag', '공유');
+                    sharedBadge.title = '프로필(launchArgs.catalog)의 presets — 저장소와 함께 갑니다';
+                    head.append(sharedBadge, createElement('span', 'spacer'), loadButton);
+                } else {
+                    const overwriteButton = createElement('button', 'icon-button', '덮어쓰기');
+                    overwriteButton.title = '지금 선택으로 덮어씁니다';
+                    const deleteButton = createElement('button', 'icon-button', '지우기');
+                    overwriteButton.addEventListener('click', () => postCommand('launchArgs.savePreset', [preset.name]));
+                    deleteButton.addEventListener('click', () => postCommand('launchArgs.deletePreset', [preset.name]));
+                    head.append(createElement('span', 'spacer'), loadButton, overwriteButton, deleteButton);
+                }
                 row.append(head, createElement('div', 'preset-text', preset.shellText === '' ? '(인자 없음)' : preset.shellText));
+                if (preset.bShared && preset.description !== '')
+                    row.appendChild(createElement('div', 'hint', preset.description));
                 container.appendChild(row);
             }
         }

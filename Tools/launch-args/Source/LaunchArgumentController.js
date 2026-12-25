@@ -28,6 +28,8 @@ const kWriteDelayMs = 250;
 /** @brief 소스 변경을 모았다가 다시 읽기까지 기다리는 시간입니다(저장 한 번에 여러 이벤트가 온다). */
 const kRescanDelayMs = 400;
 const kDeleteActionLabel = '지우기';
+/** @brief 선택을 고치지 않는 하나뿐인 웹뷰 의도입니다: 항목이 정의된 소스 줄 열기. */
+const kOpenLocationIntent = 'openLocation';
 /** @brief 프로필 설정 이름입니다(package.json `contributes.configuration`). */
 const kProfileSection = 'launchArgs';
 const kProfileKey = 'catalog';
@@ -109,13 +111,6 @@ class LaunchArgumentController {
         this._viewEmitter = new vscode.EventEmitter();
         /** @brief 화면 상태가 바뀐 뒤 부르는 이벤트입니다. */
         this.onDidChangeView = this._viewEmitter.event;
-        /** @brief 선택을 고치지 않는 웹뷰 의도 → 처리 함수입니다(선택을 고치는 의도는 `SelectionEdit`, 단추는 명령). */
-        this._mapViewIntent = new Map([
-            ['savePreset', this._savePreset],
-            ['loadPreset', this._loadPreset],
-            ['deletePreset', this._deletePreset],
-            ['openLocation', this._openLocation],
-        ]);
     }
 
     /**
@@ -179,14 +174,14 @@ class LaunchArgumentController {
 
     /**
      * @brief 웹뷰가 보낸 의도 하나를 처리합니다. 모르는 의도는 출력 창에 남기고 버립니다.
-     * @details 선택을 고치는 의도는 `SelectionEdit` 의 함수가, 나머지는 `_mapViewIntent` 가 맡습니다.
+     * @details 선택을 고치는 의도는 `SelectionEdit` 의 함수가 맡습니다. 그 밖의 의도는 소스 줄 열기(`openLocation`) 하나이고,
+     *          단추는 의도가 아니라 명령으로 옵니다(`LaunchArgumentViewProvider`).
      */
     async handleMessage(message) {
         if (message === null || typeof message !== 'object' || typeof message.type !== 'string')
             return;
         const edit = SelectionEdit.findSelectionEdit(message.type);
-        const intent = this._mapViewIntent.get(message.type);
-        if (edit === null && intent === undefined) {
+        if (edit === null && message.type !== kOpenLocationIntent) {
             this._logger.warn(`unknown view message: ${message.type}`);
             return;
         }
@@ -196,7 +191,7 @@ class LaunchArgumentController {
         }
         try {
             if (edit === null)
-                await intent.call(this, message);
+                await this._openLocation(message);
             else if (edit(this._selection, message, this._catalog, this._makeOptions()))
                 this._commitChange();
         } catch (error) {
@@ -337,17 +332,6 @@ class LaunchArgumentController {
         }
         const uniqueKnownArgument = new Set(this._catalog.listArgument.map((argument) => argument.name));
 
-        const listPreset = [];
-        for (const preset of this._store.getPresetList()) {
-            const presetCommandLine = LaunchArgumentUtil.composeCommandLine(this._catalog, preset.selection, this._makeOptions());
-            listPreset.push({
-                name: preset.name,
-                createdAt: preset.createdAt,
-                argumentCount: presetCommandLine.listArgument.length,
-                shellText: LaunchArgumentUtil.makeShellCommandLine(presetCommandLine.listArgument),
-            });
-        }
-
         const state = {
             type: 'state',
             bInitialized: this._bInitialized,
@@ -383,7 +367,7 @@ class LaunchArgumentController {
             mapNote,
             // 항목마다 최근에 넘긴 값(`RecentValue` 의 키 → 값 글 배열) — 웹뷰가 글 칸의 제안 목록으로 쓴다.
             mapRecentValue: Object.fromEntries(this._store.getRecentValueMap()),
-            listPreset,
+            listPreset: this.getPresetList(),
             listBanner: this._makeBannerList(),
         };
         if (bIncludeCatalog)
@@ -605,36 +589,63 @@ class LaunchArgumentController {
         this._viewEmitter.fire();
     }
 
-    /** @brief 지금 선택을 이름 붙여 프리셋으로 둡니다(같은 이름은 덮어쓴다). */
-    async _savePreset(message) {
-        const name = String(message.name).trim();
-        if (name === '')
-            return;
-        this._store.putPreset(name, this._selection);
-        this._notifyView();
-        await this.flush();
-    }
-
-    /** @brief 프리셋을 지금 선택으로 불러옵니다. */
-    _loadPreset(message) {
-        const selection = this._store.findPreset(String(message.name));
-        if (selection === null) {
-            this._logger.warn(`preset not found: ${message.name}`);
-            return;
+    /**
+     * @brief 프리셋 목록입니다 — 내 프리셋(상태 파일, 만든 순서) 다음에 공유 프리셋(프로필 `presets`, 저장소와 함께 간다).
+     * @return `[{ name, bShared, description, createdAt, argumentCount, shellText }]` — `shellText` 는 불러오면 넘어갈 명령줄입니다.
+     */
+    getPresetList() {
+        const options = this._makeOptions();
+        const listPreset = [];
+        for (const preset of this._store.getPresetList()) {
+            const listArgument = LaunchArgumentUtil.composeCommandLine(this._catalog, preset.selection, options).listArgument;
+            listPreset.push({ name: preset.name, bShared: false, description: '', createdAt: preset.createdAt, argumentCount: listArgument.length, shellText: LaunchArgumentUtil.makeShellCommandLine(listArgument) });
         }
-        this._selection = selection;
-        LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeOptions());
-        this._commitChange();
+        for (const preset of this._profile.listPreset)
+            listPreset.push({ name: preset.name, bShared: true, description: preset.description, createdAt: '', argumentCount: preset.listArgument.length, shellText: LaunchArgumentUtil.makeShellCommandLine(preset.listArgument) });
+        return listPreset;
     }
 
-    /** @brief 확인을 받고 프리셋을 지웁니다(웹뷰는 `confirm()` 을 띄우지 못한다). */
-    async _deletePreset(message) {
-        const name = String(message.name);
-        const answer = await vscode.window.showWarningMessage(`프리셋 "${name}" 을 지울까요?`, { modal: true }, kDeleteActionLabel);
-        if (answer !== kDeleteActionLabel || this._store.removePreset(name) === false)
-            return;
+    /** @brief 지금 선택을 이름 붙여 내 프리셋으로 둡니다(같은 이름은 덮어쓴다). @return 두었으면 true, 이름이 비었으면 false 입니다. */
+    async savePresetByName(name) {
+        const trimmed = String(name).trim();
+        if (trimmed === '')
+            return false;
+        this._store.putPreset(trimmed, this._selection);
         this._notifyView();
         await this.flush();
+        return true;
+    }
+
+    /**
+     * @brief 프리셋을 지금 선택으로 불러옵니다.
+     * @details 내 프리셋은 저장한 선택 그대로(꺼 둔 값까지)이고, 공유 프리셋은 명령줄이라 "밖에서 고친 설정" 처럼 읽어 들입니다 —
+     *          지금 선택의 꺼 둔 값은 남고, 카탈로그가 모르는 글은 사용자 인자가 됩니다.
+     * @return 불러왔으면 true, 그 이름이 없으면 false 입니다.
+     */
+    loadPresetByName(name, bShared) {
+        if (bShared) {
+            const preset = this._profile.listPreset.find((item) => item.name === name);
+            if (preset === undefined)
+                return false;
+            this._selection = LaunchArgumentUtil.importCommandLine(preset.listArgument, preset.listEnvironment, this._catalog, this._selection, this._makeOptions());
+        } else {
+            const selection = this._store.findPreset(name);
+            if (selection === null)
+                return false;
+            this._selection = selection;
+            LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeOptions());
+        }
+        this._commitChange();
+        return true;
+    }
+
+    /** @brief 내 프리셋을 지웁니다(확인은 부른 쪽이 받는다). @return 지웠으면 true 입니다. */
+    async deletePresetByName(name) {
+        if (this._store.removePreset(name) === false)
+            return false;
+        this._notifyView();
+        await this.flush();
+        return true;
     }
 
     /** @brief 항목이 정의된 소스 줄을 엽니다. 저장소 밖 경로는 열지 않습니다. */

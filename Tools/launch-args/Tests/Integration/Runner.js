@@ -60,6 +60,10 @@ class ScriptedPrompt {
         return this._answer('inputText', [], params);
     }
 
+    confirm(text) {
+        return this._answer('confirm', [], { title: text });
+    }
+
     showInformation(text) {
         this.listInformation.push(text);
     }
@@ -142,16 +146,17 @@ async function runChecks() {
     }, 'args removed after disableAll');
     assert.deepEqual(vscode.workspace.getConfiguration('cmake').inspect('debugConfig').workspaceValue, { stopAtEntry: false });
 
-    // 5) 프리셋 저장 · 불러오기
+    // 5) 프리셋 저장 · 불러오기 — 이름을 주는 명령으로(웹뷰의 단추가 타는 길). 공유 프리셋은 프로필에서 온다
     await controller.handleMessage({ type: 'setGlobalVariable', name: 'fog_mode', value: 'B' });
-    await controller.handleMessage({ type: 'savePreset', name: 'fog' });
+    await vscode.commands.executeCommand('launchArgs.savePreset', 'fog');
     await controller.disableAll();
-    await controller.handleMessage({ type: 'loadPreset', name: 'fog' });
+    await vscode.commands.executeCommand('launchArgs.loadPreset', 'fog', false);
     await controller.flush();
     assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--fog_mode=B']);
     const stateFile = JSON.parse(fs.readFileSync(path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, '.vscode', 'launchArgs.json'), 'utf8'));
     assert.equal(stateFile.format_version, 0);
     assert.deepEqual(stateFile.preset.map((preset) => preset.name), ['fog']);
+    assert.deepEqual(controller.getPresetList().map((preset) => [preset.name, preset.bShared, preset.shellText]), [['fog', false, '--fog_mode=B'], ['vulkan wide', true, '--vk --width=1920 --unknown']]);
 
     // 6) 소스를 고치면 그 파일만 다시 읽어 카탈로그가 바뀐다
     const sourcePath = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'src', 'render', 'Fog.cc');
@@ -244,6 +249,27 @@ async function runChecks() {
     await controller.flush();
     const recentFile = JSON.parse(fs.readFileSync(path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, '.vscode', 'launchArgs.json'), 'utf8'));
     assert.deepEqual(recentFile.recent_value['globalVariable:fog_map'], ['cave.map', 'typed.map'], 'the newest value comes first and is saved');
+
+    // 프리셋 명령을 이름 없이(팔레트): 목록에서 묻고, 공유 프리셋은 명령줄로 읽어 들이고, 지우기는 내 프리셋만 확인을 받고 지운다
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.map((item) => [item.label, item.description, item.detail]), [['fog', '', '--fog_mode=B'], ['vulkan wide', '공유 · Vulkan at 1920', '--vk --width=1920 --unknown']]);
+        return listItem[1];
+    });
+    await picker.loadPreset();
+    assert.equal(readSelection().exclusiveChoice.gpu, 'USE_VK');
+    assert.deepEqual(readSelection().argument.WIDTH, { bEnabled: true, value: '1920', spelling: 'width' });
+    assert.deepEqual(readSelection().listCustomArgument.filter((item) => item.bEnabled), [{ text: '--unknown', bEnabled: true }], 'text the catalog does not know stays a custom argument');
+    assert.deepEqual(readSelection().globalVariable.fog_map, { bEnabled: false, value: 'cave.map' }, 'what a shared preset does not name is turned off and keeps its value');
+    prompt.queue(() => ' wide ');
+    await picker.savePreset();
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.map((item) => item.label), ['fog', 'wide'], 'only my presets are offered for deletion');
+        return listItem[0];
+    });
+    prompt.queue(() => true);
+    await picker.deletePreset();
+    assert.deepEqual(controller.getPresetList().map((preset) => preset.name), ['wide', 'vulkan wide']);
+    assert.equal(prompt.listAsked[prompt.listAsked.length - 1].kind, 'confirm', 'deleting asks first');
 
     // 9) 진짜 묻는 창(QuickPickPrompt): 뜨고, 받아들이면 그 원소를 돌려주고, 닫으면 undefined 다
     const realPrompt = new QuickPickPrompt();

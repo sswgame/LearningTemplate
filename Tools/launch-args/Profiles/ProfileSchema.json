@@ -142,6 +142,29 @@
                 }
             }
         },
+        "presets": {
+            "type": "array",
+            "description": "Presets shared with everyone who uses this profile (read-only in the view; personal presets live in .vscode/launchArgs.json). Loading one imports its command line.",
+            "items": {
+                "type": "object",
+                "required": [ "name", "arguments" ],
+                "additionalProperties": false,
+                "properties": {
+                    "name": { "type": "string" },
+                    "description": { "type": "string" },
+                    "arguments": { "type": "array", "items": { "type": "string" }, "description": "Command-line texts as they are passed, e.g. \"-key=value\"." },
+                    "environment": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [ "name" ],
+                            "additionalProperties": false,
+                            "properties": { "name": { "type": "string" }, "value": { "type": "string" } }
+                        }
+                    }
+                }
+            }
+        },
         "module": {
             "type": "object",
             "additionalProperties": false,
