@@ -2,6 +2,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Core/Base/expected.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -30,6 +32,28 @@ namespace
             {
                 sim.step( orders, kStep );
             }
+        }
+
+        /** @brief 적을 멀리 두고 낚싯줄을 던진 판으로 만듭니다. */
+        static void castLine( sw::SeaVoyageSimulation& outSimulation, const sw::SeaShipDef& ship )
+        {
+            outSimulation.initialize( ship, ship, {} );
+            outSimulation.setPose( sw::SeaVoyageSimulation::kEnemyShip, makePose( 500.0f, 0.0f ) );
+            sw::SeaVoyageCommand fish;
+            fish._bFish = SW_TRUE;
+            outSimulation.step( fish, kStep );
+        }
+
+        /** @brief 입질이 @p bBiting 이 될 때까지 돌린 걸음 수입니다. 0.1 초는 float 로 정확하지 않아 걸음 수를 상수로 적지 않고 셉니다. */
+        static sw::optional<int32> runUntilBiting( sw::SeaVoyageSimulation& simulation, bool bBiting )
+        {
+            for ( int32 step = 1; step <= 100; ++step )
+            {
+                simulation.step( sw::SeaVoyageCommand{}, kStep );
+                if ( simulation.isBiting() == bBiting )
+                    return step;
+            }
+            return sw::nullopt;
         }
     };
 } // namespace
@@ -236,6 +260,51 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
     sim.setAnchorDown( true );
     sim.step( dock, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getDockCount() == 1 );
+}
+
+/**
+ * @brief [SeaVoyageSimulationTest] 입질이 막 시작하는 걸음에 채면 잡힌다
+ */
+SW_TEST_CASE( SeaVoyageSimulationTest, PullOnTheStepTheBiteStartsCatches )
+{
+    sw::SeaShipDef          ship;
+    sw::SeaVoyageSimulation probe;
+    SeaVoyageCatalogTestInternal::castLine( probe, ship );
+    const sw::optional<int32> openStep = SeaVoyageCatalogTestInternal::runUntilBiting( probe, true );
+    SW_REQUIRE_TRUE( openStep.has_value() );
+
+    sw::SeaVoyageSimulation simulation;
+    SeaVoyageCatalogTestInternal::castLine( simulation, ship );
+    SeaVoyageCatalogTestInternal::run( simulation, sw::SeaVoyageCommand{}, *openStep - 1 );
+    SW_REQUIRE_FALSE( simulation.isBiting() );
+    sw::SeaVoyageCommand fish;
+    fish._bFish = SW_TRUE;
+    simulation.step( fish, SeaVoyageCatalogTestInternal::kStep );
+    SW_EXPECT_EQUAL( simulation.getFishCount(), 1 );
+}
+
+/**
+ * @brief [SeaVoyageSimulationTest] 입질이 끝나는 걸음에 채면 놓친다
+ */
+SW_TEST_CASE( SeaVoyageSimulationTest, PullOnTheStepTheBiteEndsMisses )
+{
+    sw::SeaShipDef          ship;
+    sw::SeaVoyageSimulation probe;
+    SeaVoyageCatalogTestInternal::castLine( probe, ship );
+    const sw::optional<int32> openStep = SeaVoyageCatalogTestInternal::runUntilBiting( probe, true );
+    SW_REQUIRE_TRUE( openStep.has_value() );
+    const sw::optional<int32> openLength = SeaVoyageCatalogTestInternal::runUntilBiting( probe, false );
+    SW_REQUIRE_TRUE( openLength.has_value() );
+
+    sw::SeaVoyageSimulation simulation;
+    SeaVoyageCatalogTestInternal::castLine( simulation, ship );
+    SeaVoyageCatalogTestInternal::run( simulation, sw::SeaVoyageCommand{}, *openStep + *openLength - 1 );
+    SW_REQUIRE_TRUE( simulation.isBiting() ); // 아직 열린 마지막 화면이다
+    sw::SeaVoyageCommand fish;
+    fish._bFish = SW_TRUE;
+    simulation.step( fish, SeaVoyageCatalogTestInternal::kStep );
+    SW_EXPECT_EQUAL( simulation.getFishCount(), 0 );
+    SW_EXPECT_FALSE( simulation.isBiting() );
 }
 
 /**

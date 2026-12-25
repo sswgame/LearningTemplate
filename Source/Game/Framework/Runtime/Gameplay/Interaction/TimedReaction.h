@@ -1,7 +1,8 @@
 /**
  * @file TimedReaction.h
  * @brief 기다렸다가 열린 동안 제때 누르는 판정 하나입니다(낚시의 입질). 낚시하는 키트와 상호작용의 반응 단계(`InteractionSession`)가 함께 씁니다.
- * @details 언제 열릴지(난수 · 고정), 무엇이 잡히는지, 던질 수 있는지는 쓰는 쪽의 규칙이다. 한 걸음은 `update` 뒤에 `press` 차례로 부른다.
+ * @details 언제 열릴지(난수 · 고정), 무엇이 잡히는지, 던질 수 있는지는 쓰는 쪽의 규칙이다. 한 걸음에 시간과 누름을 함께 받으면 `updateWithPress` 를,
+ *          누름이 틱 밖에서 따로 오면 `update` 와 `press` 를 쓴다. 목표 시각과의 차이로 등급을 내는 판정(리듬 · 스킬 체크)은 `TimingJudge` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -38,9 +39,14 @@ namespace sw
         void open( Duration window );
         /**
          * @brief 시간을 흘립니다. 기다림이 끝나면 @p window 동안 열리고, 그동안 누르지 않으면 놓쳐서 `Idle` 이 됩니다.
-         * @details 한 번에 한 단계만 넘어간다. 긴 걸음 하나가 열린 때를 통째로 건너뛰면 누를 기회가 없다.
+         * @details 긴 걸음이 열린 단계를 건너뛰지 않게 한 번에 한 단계만 넘어간다.
          */
         void update( GameSeconds frameTime, Duration window );
+        /**
+         * @brief 한 걸음입니다. 시간을 흘린 뒤 @p bPressed 면 누릅니다. 이번 걸음에 막 열렸으면 성공이고, 막 닫혔으면 놓친 것입니다.
+         * @return 이번 걸음에 제때 눌렀으면 true 입니다. 놓쳤으면 false 이고 `isActive` 도 false 입니다.
+         */
+        [[nodiscard]] bool updateWithPress( GameSeconds frameTime, Duration window, bool bPressed );
         /** @brief 누릅니다. 열려 있었으면 true 이고, 아니면 놓친 것입니다. 어느 쪽이든 끝납니다. */
         [[nodiscard]] bool press();
         /** @brief 결과 없이 거둡니다. */

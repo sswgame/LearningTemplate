@@ -292,9 +292,8 @@ namespace sw
                 _fishLine.start( kBiteDelay );
             return;
         }
-        _fishLine.update( GameSeconds{ deltaTime }, kBiteWindow );
-        if ( orders._bFish == SW_TRUE )
-            _fishCount += _fishLine.press() ? 1 : 0; // 입질 전에 채면 놓친다
+        if ( _fishLine.updateWithPress( GameSeconds{ deltaTime }, kBiteWindow, orders._bFish == SW_TRUE ) )
+            ++_fishCount;
     }
 
     void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,

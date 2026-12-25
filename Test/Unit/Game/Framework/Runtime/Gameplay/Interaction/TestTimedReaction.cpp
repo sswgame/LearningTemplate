@@ -44,6 +44,21 @@ SW_TEST_CASE( TimedReactionTest, OnlyAPressWhileOpenSucceeds )
     SW_EXPECT_FALSE( reaction.press() );
 }
 
+/** @brief [TimedReactionTest] 시간과 누름을 함께 받는 걸음은 시간을 먼저 흘린다. 막 열린 걸음의 누름은 성공이고 막 닫힌 걸음의 누름은 놓침이다 */
+SW_TEST_CASE( TimedReactionTest, StepAdvancesTimeBeforeThePress )
+{
+    TimedReaction reaction;
+    reaction.start( kDelay );
+    SW_EXPECT_TRUE( reaction.updateWithPress( GameSeconds{ 2.0f }, kWindow, true ) );
+    SW_EXPECT_FALSE( reaction.isActive() );
+
+    reaction.start( kDelay );
+    SW_EXPECT_FALSE( reaction.updateWithPress( GameSeconds{ 2.0f }, kWindow, false ) );
+    SW_REQUIRE_TRUE( reaction.isOpen() );
+    SW_EXPECT_FALSE( reaction.updateWithPress( GameSeconds{ 1.0f }, kWindow, true ) );
+    SW_EXPECT_FALSE( reaction.isActive() );
+}
+
 /** @brief [TimedReactionTest] 기다림과 열린 시간을 함께 넘는 긴 걸음도 열린 단계를 건너뛰지 않고, 기다림이 0 이면 다음 걸음에 열린다 */
 SW_TEST_CASE( TimedReactionTest, LongStepAndZeroDelayStillOpen )
 {

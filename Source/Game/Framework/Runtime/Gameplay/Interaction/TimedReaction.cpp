@@ -29,6 +29,12 @@ namespace sw
             open( window );
     }
 
+    bool TimedReaction::updateWithPress( GameSeconds frameTime, Duration window, bool bPressed )
+    {
+        update( frameTime, window );
+        return bPressed && press();
+    }
+
     bool TimedReaction::press()
     {
         const bool bCaught = isOpen();

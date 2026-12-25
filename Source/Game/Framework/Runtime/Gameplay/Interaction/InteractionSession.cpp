@@ -136,8 +136,7 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                _reaction.update( frameTime, step._window );
-                if ( bPressed && _reaction.press() )
+                if ( _reaction.updateWithPress( frameTime, step._window, bPressed ) )
                     completeStep();
                 else if ( _reaction.isActive() == false )
                     cancel(); // 먼저 눌렀거나 놓쳤다
