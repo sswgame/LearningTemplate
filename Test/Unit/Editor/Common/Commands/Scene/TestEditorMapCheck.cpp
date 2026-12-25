@@ -1,6 +1,8 @@
 // EditorMapCheckTest — 맵 검사 등록점: 등록된 검사의 결과가 검사 id 출처로 표에 남고, 다시 돌리면 그 검사의 결과만 바뀌며, 오브젝트 결과와 섞이지 않는다. 검사할 목록은 팩 전체에서 모은다.
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
@@ -97,9 +99,9 @@ SW_TEST_CASE( EditorMapCheckTest, PackAssetsComeFromEveryFolderButAutomation )
     (void)domain.makeDiskFolder( "input" );
     (void)domain.makeDiskFolder( "data" );
     (void)domain.makeDiskFolder( "automation" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "input/a.haptic.xml" ), "<HapticEffect/>" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/b.xml" ), "<Data/>" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "automation/broken.shops.xml" ), "<ShopCatalog>" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "input/a.haptic.xml" ), "<HapticEffect/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/b.xml" ), "<Data/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "automation/broken.shops.xml" ), "<ShopCatalog>" ).has_value() );
 
     const vector<string> listAsset = EditorMapCheck::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
     SW_EXPECT_EQUAL( size_t( 2 ), listAsset.size() );
