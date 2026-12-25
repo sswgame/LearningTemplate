@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 리그 노드 저작(rig_debug): 시험 기사 프리팹 · 리그(knight/ — rig_debug_panel 과 같은 데이터)의 실행마다 새 사본(scratch/rignodeedit — <Scratch>)을 쓴다.
+  플레이하지 않는다 — 창이 리그 파일을 유닛 스켈레톤에 묶어 노드 줄을 보인다(컴포넌트의 인스턴스는 플레이 시작에 묶인다). 저작은 플레이 밖에서 해야 되돌리기가 남는다.
+  ① 더하기 줄에서 종류 ScaleBone · 본 hips 를 골라 Add → 줄이 셋. Ctrl+Z 로 둘, Ctrl+Y 로 다시 셋(파일 글 전후가 되돌리기 한 단계다).
+  ② 더한 노드(셋째 줄)를 고르면 칸 표가 뜬다. bone 칸에서 chest 를 고르면 그 노드가 쓰는 본이 hips(1) 에서 chest(3) 로 바뀐다(본 번호는 knight 스켈레톤의 순서).
+  ③ Remove → 줄이 둘. 원본은 건드리지 않는다.
+  감시 값: Editor.RigDebugRowCount(창이 보인 노드 줄) · Editor.RigDebugSelectedNodeBone(고른 노드가 쓰는 첫 본 번호).
+  실행: App -EnableEditor -scenario=dev/automation/engine/editor/rig_node_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.rig_node_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/automation/engine/editor/knight" as="scratch/rignodeedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.new"/>
+	<EditorWaitStable/>
+	<DevCommand line="prefab.spawn scratch/rignodeedit/knight.prefab.xml"/>
+	<EditorWaitStable/>
+	<EditorExpectObject name="TestKnight" component="PoseModifierComponent" selected="1"/>
+	<DevCommand line="panel.focus rig_debug"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.RigDebugRowCount" equals="2" timeoutFrames="300"/>
+	<EditorWaitStable/>
+	<!-- ① 더하기 -->
+	<EditorClick mark="rigdebug.addType"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.addType.ScaleBone"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.addBone"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.addBone.hips"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.addNode"/>
+	<WaitUntil watch="Editor.RigDebugRowCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+Z"/>
+	<WaitUntil watch="Editor.RigDebugRowCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+Y"/>
+	<WaitUntil watch="Editor.RigDebugRowCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<!-- ② 대상 본 고르기 -->
+	<EditorClick mark="rigdebug.node.2.name"/>
+	<WaitUntil watch="Editor.RigDebugSelectedNodeBone" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.field.bone"/>
+	<EditorWaitStable/>
+	<EditorClick mark="rigdebug.field.bone.chest"/>
+	<WaitUntil watch="Editor.RigDebugSelectedNodeBone" equals="3" timeoutFrames="120"/>
+	<Expect watch="Editor.RigDebugRowCount" equals="3"/>
+	<EditorWaitStable/>
+	<!-- ③ 빼기 -->
+	<EditorClick mark="rigdebug.removeNode"/>
+	<WaitUntil watch="Editor.RigDebugRowCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<ExpectLog id="RigDebugPanel.RigSettingsSaved" count="3"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>
