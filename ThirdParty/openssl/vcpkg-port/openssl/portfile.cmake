@@ -24,6 +24,9 @@ vcpkg_from_github(
         unix/no-static-libs-for-shared.patch
 )
 
+# SW 오버레이: OpenSSL_version(OPENSSL_CFLAGS) 의 글은 컴파일러의 절대 경로와 플래그라, 정적으로 링크한 배포 실행 파일에 빌드 기계의 경로가 남는다.
+vcpkg_replace_string("${SOURCE_PATH}/util/mkbuildinf.pl" [[$cflags = "compiler: $cflags";]] [[$cflags = "compiler: omitted";]])
+
 vcpkg_list(SET CONFIGURE_OPTIONS
     no-tests
     no-docs

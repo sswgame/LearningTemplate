@@ -77,6 +77,10 @@ if(VCPKG_TARGET_IS_WINDOWS)
 endif()
 # --- 오버레이 끝 ------------------------------------------------------------------------------------------------------
 
+# SW 오버레이: libpq 는 pg_service.conf 를 찾을 폴더로 설치 경로(이 PC 의 vcpkg 폴더)를 적는다. 배포 실행 파일에 빌드 기계의 경로가 남지 않게 리눅스 배포판과 같은 자리로 둔다
+# (연결 글에 service 를 적었을 때만 읽고, 환경 변수 PGSYSCONFDIR 이 앞선다).
+vcpkg_replace_string("${SOURCE_PATH}/src/include/meson.build" "set_quoted('SYSCONFDIR', dir_prefix / dir_sysconf)" "set_quoted('SYSCONFDIR', '/etc/postgresql')")
+
 vcpkg_find_acquire_program(BISON)
 vcpkg_find_acquire_program(FLEX)
 vcpkg_find_acquire_program(PERL)

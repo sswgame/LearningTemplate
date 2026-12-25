@@ -58,12 +58,15 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 
 	# 리눅스 포트 컴파일러는 프리셋 환경의 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
 	# arm64 는 전용 서버만이다 — 서버에 필요 없는 포트는 vcpkg.json 의 platform 식이 뺀다.
+	# 정적으로 링크하는 포트의 `__FILE__`(opus · abseil 의 단언)은 배포 실행 파일에 들어간다. 본 프로젝트(Clang.cmake)처럼 vcpkg 뿌리를 지워 빌드 기계의 경로를 남기지 않는다.
 	foreach(linux_arch IN ITEMS x64 arm64)
 		set(linux_common
 			"set(VCPKG_CMAKE_SYSTEM_NAME Linux)"
 			"set(VCPKG_TARGET_ARCHITECTURE ${linux_arch})"
 			"set(VCPKG_CRT_LINKAGE dynamic)"
 			"set(VCPKG_LIBRARY_LINKAGE static)"
+			"set(VCPKG_C_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
+			"set(VCPKG_CXX_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
 		)
 		sw_write_vcpkg_file_if_changed_internal("${dir}/${linux_arch}-linux.cmake" ${linux_common})
 		# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread, x64 만): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
@@ -72,8 +75,8 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 		if(linux_arch STREQUAL "x64")
 			sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux-tsan.cmake" ${linux_common}
 				"if(PORT MATCHES \"^(joltphysics|box2d)$\")"
-				"set(VCPKG_C_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
-				"set(VCPKG_CXX_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
+				"string(APPEND VCPKG_C_FLAGS \" -fsanitize=thread -fno-omit-frame-pointer\")"
+				"string(APPEND VCPKG_CXX_FLAGS \" -fsanitize=thread -fno-omit-frame-pointer\")"
 				"set(VCPKG_LINKER_FLAGS \"-fsanitize=thread\")"
 				"endif()"
 			)
@@ -83,50 +86,55 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
 		sw_resolve_vcpkg_windows_port_tools_internal(tools)
 		# 포트를 clang-cl · lld-link · llvm-lib · llvm-rc 로 짓는다(본 프로젝트와 같은 키트 — ABI 를 맞춘다).
-		# 개발은 동적, 배포(`-static-md`)는 정적 라이브러리 + 동적 CRT. 도구 사슬과 규칙 파일은 같다.
+		# 개발은 동적, 배포(`-static-md`)는 정적 라이브러리 + 동적 CRT. 도구 사슬은 같고, 배포만 `__FILE__` 에서 vcpkg 뿌리를 지운다(위 리눅스와 같은 까닭).
+		# 체인로드 툴체인을 쓰면 vcpkg 가 VCPKG_C_FLAGS 를 넘기지 않아 규칙 파일이 붙인다.
 		foreach(variant IN ITEMS "x64-windows=dynamic" "x64-windows-static-md=static")
 			string(REPLACE "=" ";" variant "${variant}")
 			list(GET variant 0 triplet_name)
 			list(GET variant 1 library_linkage)
+			set(last_flags "-Wno-error")
+			if(library_linkage STREQUAL "static")
+				string(APPEND last_flags " -clang:-fmacro-prefix-map=${SW_VCPKG_ROOT}/=")
+			endif()
 			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.cmake"
 				"set(VCPKG_TARGET_ARCHITECTURE x64)"
 				"set(VCPKG_CRT_LINKAGE dynamic)"
 				"set(VCPKG_LIBRARY_LINKAGE ${library_linkage})"
-				"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.toolchain.cmake\")"
-				"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
+				"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/${triplet_name}.toolchain.cmake\")"
+				"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/${triplet_name}.rules.cmake\")"
+			)
+			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.toolchain.cmake"
+				"set(CMAKE_C_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
+				"set(CMAKE_CXX_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
+				"set(CMAKE_LINKER \"${tools_LLVM_BIN}/lld-link.exe\" CACHE STRING \"\" FORCE)"
+				"set(CMAKE_RC_COMPILER \"${tools_LLVM_BIN}/llvm-rc.exe\" CACHE STRING \"\" FORCE)"
+				"set(CMAKE_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
+				"set(CMAKE_C_COMPILER_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
+				"set(CMAKE_CXX_COMPILER_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
+				"set(CMAKE_MT \"${tools_MT}\" CACHE FILEPATH \"\" FORCE)"
+				"set(CMAKE_USER_MAKE_RULES_OVERRIDE \"\${CMAKE_CURRENT_LIST_DIR}/${triplet_name}.rules.cmake\")"
+			)
+			# clang-cl 은 CMAKE_<LANG>_FLAGS 를 타깃 COMPILE_OPTIONS 앞에 두어 포트의 -Werror 가 -Wno-error 를 이긴다 — <FLAGS> 뒤(명령줄 끝)에 붙인다.
+			# clang-cl 은 /EHsc 가 없으면 예외가 꺼진다(spirv-cross 가 throw 를 쓴다).
+			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.rules.cmake"
+				"foreach(lang IN ITEMS C CXX)"
+				"if(DEFINED CMAKE_\${lang}_COMPILE_OBJECT AND NOT CMAKE_\${lang}_COMPILE_OBJECT MATCHES \"-Wno-error\")"
+				"string(REPLACE \"<FLAGS>\" \"<FLAGS> ${last_flags}\" CMAKE_\${lang}_COMPILE_OBJECT \"\${CMAKE_\${lang}_COMPILE_OBJECT}\")"
+				"endif()"
+				"endforeach()"
+				"if(DEFINED CMAKE_CXX_COMPILE_OBJECT AND NOT CMAKE_CXX_COMPILE_OBJECT MATCHES \"/EH\")"
+				"string(REPLACE \"<FLAGS>\" \"<FLAGS> /EHsc\" CMAKE_CXX_COMPILE_OBJECT \"\${CMAKE_CXX_COMPILE_OBJECT}\")"
+				"endif()"
 			)
 		endforeach()
-		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.toolchain.cmake"
-			"set(CMAKE_C_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
-			"set(CMAKE_CXX_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
-			"set(CMAKE_LINKER \"${tools_LLVM_BIN}/lld-link.exe\" CACHE STRING \"\" FORCE)"
-			"set(CMAKE_RC_COMPILER \"${tools_LLVM_BIN}/llvm-rc.exe\" CACHE STRING \"\" FORCE)"
-			"set(CMAKE_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
-			"set(CMAKE_C_COMPILER_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
-			"set(CMAKE_CXX_COMPILER_AR \"${tools_LLVM_BIN}/llvm-lib.exe\" CACHE FILEPATH \"\" FORCE)"
-			"set(CMAKE_MT \"${tools_MT}\" CACHE FILEPATH \"\" FORCE)"
-			"set(CMAKE_USER_MAKE_RULES_OVERRIDE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
-		)
-		# clang-cl 은 CMAKE_<LANG>_FLAGS 를 타깃 COMPILE_OPTIONS 앞에 두어 포트의 -Werror 가 -Wno-error 를 이긴다 — <FLAGS> 뒤(명령줄 끝)에 붙인다.
-		# clang-cl 은 /EHsc 가 없으면 예외가 꺼진다(spirv-cross 가 throw 를 쓴다).
-		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.rules.cmake"
-			"foreach(lang IN ITEMS C CXX)"
-			"if(DEFINED CMAKE_\${lang}_COMPILE_OBJECT AND NOT CMAKE_\${lang}_COMPILE_OBJECT MATCHES \"-Wno-error\")"
-			"string(REPLACE \"<FLAGS>\" \"<FLAGS> -Wno-error\" CMAKE_\${lang}_COMPILE_OBJECT \"\${CMAKE_\${lang}_COMPILE_OBJECT}\")"
-			"endif()"
-			"endforeach()"
-			"if(DEFINED CMAKE_CXX_COMPILE_OBJECT AND NOT CMAKE_CXX_COMPILE_OBJECT MATCHES \"/EH\")"
-			"string(REPLACE \"<FLAGS>\" \"<FLAGS> /EHsc\" CMAKE_CXX_COMPILE_OBJECT \"\${CMAKE_CXX_COMPILE_OBJECT}\")"
-			"endif()"
-		)
 	endif()
 
 	# 웹: 엔진은 pthread(공유 메모리)로 짓는다(Platform/Web.cmake) — 포트도 -pthread(atomics · bulk-memory)여야 링크된다. 기본 triplet 을 읽고 플래그만 더해
 	# 도구 사슬 · 연결 방식은 vcpkg 기본을 따른다. -msimd128 은 엔진(Architecture/WASM32.cmake)과 같게 — Jolt 의 벡터 형식이 v128 로 바뀌어 섞으면 ABI 가 갈린다.
 	sw_write_vcpkg_file_if_changed_internal("${dir}/wasm32-emscripten-pthread.cmake"
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/community/wasm32-emscripten.cmake\")"
-		"set(VCPKG_C_FLAGS \"-pthread -msimd128\")"
-		"set(VCPKG_CXX_FLAGS \"-pthread -msimd128\")"
+		"set(VCPKG_C_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
+		"set(VCPKG_CXX_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
 	)
 
 	set(${OUT_DIR} "${dir}" PARENT_SCOPE)
