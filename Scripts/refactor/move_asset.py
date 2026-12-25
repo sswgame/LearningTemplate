@@ -9,7 +9,7 @@
 
 경로는 에셋 id(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 로 적어도 된다. 개발 전용은 `dev/<도메인>/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
-  1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+  1. 파일 옮기기(색인에 함께 올린다. 새 자리가 `.gitattributes` 의 LFS 패턴을 벗어나면 옮기기 전에 멈춘다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
      원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
@@ -41,7 +41,7 @@ from common.script_command import Command, ScriptContext
 from common.content_roots import DEVELOPMENT
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
-from common.git import list_tracked_files, run_git
+from common.git import list_tracked_files, run_git, run_git_bytes_or_raise
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
@@ -401,6 +401,14 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     return plan
 
 
+def find_files_leaving_lfs(root: Path, list_move: list[tuple[str, str]]) -> list[str]:
+    """옛 자리는 Git LFS 인데 새 자리는 `.gitattributes` 의 어느 LFS 패턴에도 안 닿는 파일의 새 경로 — 그대로 옮기면 포인터 대신 원본 바이트가 git 에 들어간다."""
+    text = "".join(f"{path}\0" for pair in list_move for path in pair)
+    list_field = run_git_bytes_or_raise(["check-attr", "-z", "--stdin", "filter"], cwd=root, input_bytes=text.encode("utf-8"), hook_repository=False).decode("utf-8").split("\0")
+    set_lfs = {path for path, value in zip(list_field[0::3], list_field[2::3]) if value == "lfs"}
+    return [new_path for old_path, new_path in list_move if old_path in set_lfs and new_path not in set_lfs]
+
+
 def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
     """디스크에서 옮기고 색인에 한 번에 올린다(파일마다 `git mv` 를 띄우지 않는다). 임시 폴더를 거쳐 서로 자리를 바꾸는 표도 된다."""
     tracked = set(list_tracked_files(root))
@@ -563,6 +571,10 @@ class MoveAssetCommand(Command):
             print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
             return ExitCode.USAGE_ERROR
         print(f"[move-asset] {len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
+        list_lost = find_files_leaving_lfs(root, plan.list_moved())
+        if list_lost:
+            print(f"[move-asset] 새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}) — .gitattributes 의 패턴을 새 자리로 먼저 고친다. 아무것도 옮기지 않았습니다")
+            return ExitCode.USAGE_ERROR
         if not args.dry_run:
             apply_file_moves(root, plan.list_moved())
             rewrite_gltf_sources(root, plan.list_moved())

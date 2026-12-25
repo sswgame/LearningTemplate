@@ -10,7 +10,7 @@
 | `raw/engine/textures/sky/*.hdr` | Poly Haven HDRI 2K (<https://polyhaven.com/hdris>) — `autumn_field_puresky`(맑은 낮) · `overcast_soil_puresky`(흐림) · `belfast_sunset_puresky`(석양) · `moonless_golf`(야간)의 `<이름>_2k.hdr` 에서 이름의 `_2k` 만 뺌(바이트는 그대로) | CC0 1.0 |
 | `raw/engine/textures/surfaces/*/*.jpg` | Poly Haven 재질 1K JPG (<https://polyhaven.com/textures>) — `asphalt_02`(albedo · normal) · `brown_mud_leaves_01`(albedo) · `sand_01`(normal · rough) 의 `_diff_1k` · `_nor_gl_1k` · `_rough_1k` 를 `_albedo` · `_normal` · `_rough` 로 이름만 바꿈(바이트는 그대로, AO · 변위 맵은 넣지 않음) | CC0 1.0 |
 | `raw/engine/textures/widgets/kenney_input_prompts/*/*.png` | Kenney "Input Prompts" 1.5A (<https://kenney.nl/assets/input-prompts>) — `PlayStation Series` 의 `Default/playstation_stick_l.png` 하나, 폴더 이름은 소문자 `_` | CC0 1.0 |
-| `raw/engine/textures/particles/kenney_particle/*.png` | Kenney "Particle Pack" 1.1 (<https://kenney.nl/assets/particle-pack>) — `PNG (Transparent)/*.png` 가운데 8 장(목록은 `textures.sources.json`, Rotated · 검은 배경판 · Unity 패키지는 넣지 않음) | CC0 1.0 |
+| `raw/engine/textures/particles/kenney/particle/*.png` | Kenney "Particle Pack" 1.1 (<https://kenney.nl/assets/particle-pack>) — `PNG (Transparent)/*.png` 가운데 8 장(목록은 `textures.sources.json`, Rotated · 검은 배경판 · Unity 패키지는 넣지 않음) | CC0 1.0 |
 | `raw/engine/textures/pixel/zelda_like/*.png` | ArMM1998 "Zelda-like tilesets and sprites" (<https://opengameart.org/content/zelda-like-tilesets-and-sprites>) — `gfx_3.zip` 의 `Overworld` · `character` 를 소문자 이름으로(바이트는 그대로) | CC0 1.0 |
 | `raw/engine/textures/pixel/puny_world/*.png` | Shade "16x16 Puny World Tileset" (<https://opengameart.org/content/16x16-puny-world-tileset>) — `punyworld-overworld-tileset.png` 를 `puny_world.png` 로(바이트는 그대로) | CC0 1.0 |
 | `raw/engine/textures/pixel/puny_characters/*.png` | Shade "Puny Characters" (<https://opengameart.org/content/puny-characters>) — `puny-characters.zip` 의 `Mage-Cyan` 을 소문자 `_` 이름으로(바이트는 그대로) | CC0 1.0 |
@@ -25,5 +25,5 @@
 - Poly Haven 은 라이선스 페이지(<https://polyhaven.com/license>) 원문으로 CC0 인지 확인했다("Our assets are all licensed as CC0" · "You do not need to give credit or attribution when using them" · "You can redistribute them").
 - Kenney Input Prompts 는 `License.txt` 의 "License: (Creative Commons Zero, CC0)", Particle Pack 은 "License (Creative Commons Zero, CC0)" 원문과 CC0 1.0 주소(`creativecommons.org/publicdomain/zero/1.0/`)로 확인했다.
 - 픽셀 아트(`pixel/`)는 OpenGameArt 세 팩이 공식 페이지의 라이선스 칸("License(s): CC0" — CC0 하나만, CC BY 병기 없음)으로 확인했다. 16 px 세트만 들였다(496 아이콘 팩 · CC BY 팩은 넣지 않는다).
-- `sky/` · `surfaces/` · `ui/kenney_*` · `particles/` · `pixel/` 원본의 정본 목록은 `textures.sources.json`(원본 URL · SHA-256 · 라이선스 인용, 칸은 공용 팩 `audio.sources.json` 과 같다)이다. 받는 스크립트는 저장소에 없다(git 이력). 목록의 해시와 라이선스 인용이 증빙이다.
+- `sky/` · `surfaces/` · `widgets/kenney` · `particles/` · `pixel/` 원본의 정본 목록은 `textures.sources.json`(원본 URL · SHA-256 · 라이선스 인용, 칸은 공용 팩 `audio.sources.json` 과 같다)이다. 받는 스크립트는 저장소에 없다(git 이력). 목록의 해시와 라이선스 인용이 증빙이다.
 - CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Kenney (www.kenney.nl), ambientCG (ambientcg.com), Poly Haven (polyhaven.com), ArMM1998 · Shade (opengameart.org).

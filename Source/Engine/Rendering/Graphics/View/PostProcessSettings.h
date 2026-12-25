@@ -50,7 +50,7 @@ namespace sw
         /**
          * LUT 한 장이 곡선이다(Tony McMapface · 언리얼 CombineLUTs 처럼). 곡선 단계는 `x / (x + 1)` 로 [0,1) 에 담기만 하고, 컬러 그레이딩 LUT(`_colorGradingLUT`, 세기 1)가 선형 출력을 준다.
          * LUT 는 sRGB 텍스처(`lut_tone_*`)여야 하고, 없거나 선형 텍스처면 데이터 오류다. `py -3 -m Scripts bake-tone-lut` 이 공개 식이나 Tony McMapface 3D LUT 에서 굽는다
-         * (common 팩의 `raw/common/textures/tonymcmapface/lut_tone_tonymcmapface`)
+         * (common 팩의 `raw/common/textures/h3r2tic/tony_mc_mapface/lut_tone_tonymcmapface`)
          */
         LUT,
     };

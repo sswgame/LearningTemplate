@@ -20,7 +20,7 @@ from assets.asset_reference_scan import FieldConfig, load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, make_plan, get_scenario_rename,  # noqa: E402
+from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_files_leaving_lfs, make_plan, get_scenario_rename,  # noqa: E402
                                  is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,
                                  rewrite_code_literals, rewrite_golden_meta_scenario, make_scenario_name_rewrite, to_asset_id)
 
@@ -255,6 +255,15 @@ class MoveAssetTableTest(unittest.TestCase):
             self.assertEqual(listing.call_count, 1)
             self.assertEqual((root / "Scripts/use.py").read_text(encoding="utf-8"), 'a = "game/x/c.png"\nb = "game/x/a.png.bak"\nc = "game/x/f/e.png"\n')
             self.assertEqual(run_git(["ls-files", "Content"], cwd=root).stdout.split(), ["Content/game/hub/resource/x/c.png", "Content/game/hub/resource/x/f/e.png"])
+
+    def test_files_leaving_lfs_are_found(self) -> None:
+        """LFS 패턴이 옛 폴더 이름을 적고 있으면 옮긴 자리의 원본 바이트가 git 에 들어간다 — 옮기기 전에 찾는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _write_files(root, {".gitattributes": "Content/**/raw/**/pack_a/**/*.png filter=lfs -text\n*.dds filter=lfs -text\n"})
+            old, new = "Content/common/raw/textures/pack_a/a.png", "Content/common/raw/textures/pack/a/a.png"
+            self.assertEqual(find_files_leaving_lfs(root, [(old, new), ("Content/x/a.dds", "Content/y/a.dds"), ("Content/x/a.xml", "Content/y/a.xml")]), [new])
+            self.assertEqual(find_files_leaving_lfs(root, []), [])
 
     def test_leftover_words_are_found_at_part_edges(self) -> None:
         self.assertTrue(find_leftover("see content/game/x/maps/a.scene.xml", {"game/x"}))

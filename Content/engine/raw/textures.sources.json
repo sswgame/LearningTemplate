@@ -1,10 +1,10 @@
 {
   "_note": [
-    "Content/engine/raw/textures 의 sky · surfaces · ui/kenney_* · particles · pixel CC0 텍스처 원본 목록. 정본이다 — 파일을 더하거나 바꾸면 이 표를 먼저 고친다(칸은 Content/common/resource/audio.sources.json 과 같다).",
+    "Content/engine/raw/textures 의 sky · surfaces · widgets/kenney · particles · pixel CC0 텍스처 원본 목록. 정본이다 — 파일을 더하거나 바꾸면 이 표를 먼저 고친다(칸은 Content/common/resource/audio.sources.json 과 같다).",
     "license 는 CC0 1.0 만 쓴다. license_quote 는 license_source(묶음 안 파일 또는 page) 원문에서 옮긴 것이다.",
     "변환은 없다 — sha256 은 받은 바이트이자 저장소 파일의 해시다. download_sha256 은 묶음(zip)의 해시다. folder 는 원본 에셋 id(raw/<도메인>/…, 디스크 Content/<도메인>/raw/…)다.",
     "raw/engine/textures/sky: Poly Haven HDRI 2K — 맑은 낮 · 흐림 · 석양 · 야간",
-    "raw/engine/textures/widgets/kenney_*: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
+    "raw/engine/textures/widgets/kenney: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
     "raw/engine/textures/pixel/zelda_like: ArMM1998 \"Zelda-like tilesets and sprites\" (OpenGameArt) — 지상 · 실내 · 동굴 타일, 소품, 4 방향 걷기 캐릭터, NPC, 적(log).",
     "raw/engine/textures/pixel/zelda_like: 묶음에 라이선스 파일이 없어 근거는 페이지의 라이선스 칸이다. font.png 는 엔진 글꼴을 쓰므로 넣지 않는다.",
     "raw/engine/textures/pixel/puny_world: Shade \"16x16 Puny World Tileset\" (OpenGameArt) — 지상 타일 · 건물 · 자원. 낱개 파일이라 묶음 해시가 없다.",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "folder": "raw/engine/textures/particles/kenney_particle",
+      "folder": "raw/engine/textures/particles/kenney/particle",
       "page": "https://kenney.nl/assets/particle-pack",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/particle-pack/f8fe0f8cb8-1677578741/kenney_particle-pack.zip",

@@ -8,7 +8,7 @@
 	     SSR: 화면 공간 반사를 켜는 무한 볼륨(디퍼드 파이프라인에만 패스가 있다 — 최대 거칠기 1 이라 격자 바닥도 받는다).
 	     PostMaterialBefore · PostMaterialAfter · PostMaterialReplace: 후처리 머티리얼(engine/materials/post_process/color_tint)을 톤맵 앞 · 뒤(무게 0.5) · 대신 자리에 더하는 무한 볼륨(디퍼드).
 	     ToneACES · ToneAgx: 톤 곡선을 ACES 근사 · AgX 로 바꾸는 무한 볼륨(post_process_tone_curve).
-	     ToneTony: 톤 곡선을 LUT 로 바꾸고 Tony McMapface LUT(raw/common/textures/tonymcmapface/lut_tone_tonymcmapface, 세기 1)를 거는 무한 볼륨(post_process_tone_curve). -->
+	     ToneTony: 톤 곡선을 LUT 로 바꾸고 Tony McMapface LUT(raw/common/textures/h3r2tic/tony_mc_mapface/lut_tone_tonymcmapface, 세기 1)를 거는 무한 볼륨(post_process_tone_curve). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 		<_listDataLayer>

@@ -45,9 +45,9 @@ Content/**/raw/**/quaternius/**/*.png filter=lfs diff=lfs merge=lfs -text
 Content/**/raw/**/quaternius/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Content/**/raw/**/quaternius/**/*.glb filter=lfs diff=lfs merge=lfs -text
 # Tony McMapface 톤 LUT(MIT — Content/common/resource/credits.md)도 받은 에셋이라 FolderLayout "5 콘텐츠" 대로 LFS 에 둔다.
-Content/**/raw/**/tonymcmapface/**/*.png filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/tony_mc_mapface/**/*.png filter=lfs diff=lfs merge=lfs -text
 # Sprite Fusion 타일셋(CC0) · VFX 시트(MIT) — Content/game/hub/resource/credits.md
-Content/**/raw/**/sprite_fusion_*/*.png filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/sprite_fusion/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # 이미지 · 소리 · 텍스처 원본은 바이너리다 — text=auto 의 추정에 맡기지 않는다(2026-11-09 작업자 머지가 PNG 두 장을 줄끝 변환해 IDAT 가 잘렸다)
 *.png binary
