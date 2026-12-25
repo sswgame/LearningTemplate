@@ -215,7 +215,7 @@ namespace sw
 
         /** @brief 캐릭터와 그 사본, 캐릭터의 엔진 레이어를 올립니다. */
         void add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer );
-        /** @brief 캐릭터를 내립니다. 남은 것의 차례는 그대로다(접촉 수집 차례가 바뀌지 않게). */
+        /** @brief 캐릭터를 내립니다. 남은 것의 차례는 그대로다(접촉 수집 차례가 바뀌지 않게). 칸은 비워 두었다가 절반 넘게 비면 한 번에 당긴다. */
         void remove( const JPH::CharacterVirtual* pCharacter );
         void clear();
         /** @brief 사본을 @p character 의 지금 자리 · 방향 · 속도로 옮깁니다(이동 확정). 게임 스레드, 일괄 이동 밖에서만. */
@@ -259,10 +259,11 @@ namespace sw
 
     private:
         const JoltObjectLayerPairFilter*                        _pLayerFilter;
-        vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순
+        vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
         unordered_map<const JPH::CharacterVirtual*, SlotHandle> _mapHandle; ///< 캐릭터 → 격자 핸들
         SpatialHashGrid2D                                       _grid;      ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
         uint32                                                  _nextSequence;
+        uint32                                                  _emptyEntryCount; ///< `_listEntry` 의 빈 칸 수
     };
 
     /**

@@ -1,5 +1,5 @@
 /**
- * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 C++ MeshImpostor(굽기 · 테스트)가 **같은 파일**을 컴파일한다.
+ * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기 · 깊이 칸의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 C++ MeshImpostor(굽기 · 테스트)가 **같은 파일**을 컴파일한다.
  *
  * 두 언어가 함께 받는 모양만 쓴다(terrain_layer_math.hlsli 와 같은 길): 스칼라 인자, 값은 작은 구조체로 돌려주고, 내장 함수는 C++ 다리 `sw::shadermath`(ShaderInterop.h)에 있는 것만.
  * 방향은 y 가 위인 메시 공간이다. 프레임 격자 칸은 uv = 번호 / (프레임 수 - 1) 이다.
@@ -65,6 +65,10 @@ struct ImpostorMath
     static ImpostorBasis makeFrameBasis( float x, float y, float z );
     /// 시선이 든 격자 칸을 (1, 0)-(0, 1) 대각선으로 나눈 삼각형의 꼭짓점 셋과 무게 중심 좌표.
     static ImpostorBlend selectFrames( float x, float y, float z, float framesPerAxis );
+    /// 프레임 그림 면에서 카메라 쪽으로 잰 표면 높이 ÷ 반지름(+1 카메라 쪽 구 끝 ~ -1 먼 끝)을 노멀 · 깊이 아틀라스의 a 칸 값([0, 1], 0 이 카메라 쪽)으로 싣는다. 빈 텍셀은 높이 0 이다.
+    static float encodeDepth( float heightOverRadius );
+    /// `encodeDepth` 의 역. 굽기가 싣고 셰이더가 푼다(판의 픽셀 깊이 오프셋).
+    static float decodeDepth( float encodedDepth );
 };
 
 SW_SHADER_SHARED_DEFINITION ImpostorUV ImpostorMath::encodeHemisphereOctahedral( float x, float y, float z )
@@ -136,6 +140,16 @@ SW_SHADER_SHARED_DEFINITION ImpostorBlend ImpostorMath::selectFrames( float x, f
     result._w1 = bLow ? fractionX : 1.0f - fractionY;
     result._w2 = bLow ? fractionY : 1.0f - fractionX;
     return result;
+}
+
+SW_SHADER_SHARED_DEFINITION float ImpostorMath::encodeDepth( float heightOverRadius )
+{
+    return 0.5f - heightOverRadius * 0.5f;
+}
+
+SW_SHADER_SHARED_DEFINITION float ImpostorMath::decodeDepth( float encodedDepth )
+{
+    return 1.0f - encodedDepth * 2.0f;
 }
 
 SW_SHADER_SHARED_END

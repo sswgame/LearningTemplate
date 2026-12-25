@@ -20,6 +20,7 @@
  *          남기면 그 뷰 · 프레임의 뒤 패스는 표에서 찾아 같은 슬롯을 건다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 를 뷰마다 한 번 만드는 자리).
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -41,7 +42,7 @@ namespace sw
      * @class SharedConstantBufferTable
      * @brief 뷰 · 프레임마다 한 번 올린 엔진 상수 버퍼의 슬롯 표입니다(배치 해시 → 링 슬롯). 패스는 병렬로 기록되므로 잠근다.
      * @details 배치 해시마다 칸 하나다. 같은 버퍼라도 셰이더마다 배치가 다르면(컴파일러가 버린 칸) 바이트가 달라서다. 보통은 한 칸이다.
-     *          뷰 · 프레임이 시작할 때 `reset` 하고(렌더 스레드, 기록 밖), 패스 기록 중에는 `getOrCreate` 만 부른다.
+     *          뷰 · 프레임이 시작할 때 `reset` 하고(렌더 스레드, 기록 밖), 패스 기록 중에는 `find` · `getOrCreate` 만 부른다.
      */
     class SharedConstantBufferTable
     {
@@ -55,6 +56,8 @@ namespace sw
             uint64            _layoutHash{ 0 };
             uint64            _bytesHash{ 0 }; ///< 올린 바이트의 해시. 뒤 패스가 같은 배치로 다른 바이트를 만들면 그 패스가 뷰 · 프레임 칸을 고쳐 쓴 것이다
             RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+            /// @brief 올린 패스의 값 저장소가 이 버퍼에 든 번호입니다(`EngineConstantValues::getVersion( buffer )`). 번호가 같은 패스는 바이트를 다시 만들지 않고 이 칸을 건다
+            uint32 _valuesVersion{ 0 };
         };
 
         SharedConstantBufferTable()                                              = default;
@@ -70,6 +73,18 @@ namespace sw
         }
         /** @brief 지금 세대입니다. 패스 문맥이 마지막으로 찾은 칸을 다시 써도 되는지 가른다. 기록 중에는 바뀌지 않는다. */
         uint32 getGeneration() const { return _generation; }
+
+        /** @brief 배치 @p layoutHash 의 칸입니다. 이 뷰 · 프레임에 아직 올린 패스가 없으면 없음입니다. */
+        [[nodiscard]] optional<Entry> find( uint64 layoutHash ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            for ( uint32 index = 0; index < _entryCount; ++index )
+            {
+                if ( _arrEntry[index]._layoutHash == layoutHash )
+                    return _arrEntry[index];
+            }
+            return nullopt;
+        }
 
         /**
          * @brief 배치 @p layoutHash 의 칸을 찾고, 없으면 @p make() 로 만들어 남깁니다. @p make 는 잠근 채 불린다(같은 칸을 두 패스가 함께 올리지 않는다).
@@ -93,10 +108,10 @@ namespace sw
         }
 
     private:
-        mutex  _mutex;
-        Entry  _arrEntry[kMaxEntryCount]{};
-        uint32 _entryCount{ 0 };
-        uint32 _generation{ 1 }; ///< 0 은 "찾은 적 없음" 이라 1 부터다
+        mutable mutex _mutex;
+        Entry         _arrEntry[kMaxEntryCount]{};
+        uint32        _entryCount{ 0 };
+        uint32        _generation{ 1 }; ///< 0 은 "찾은 적 없음" 이라 1 부터다
     };
 
     /**

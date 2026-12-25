@@ -330,6 +330,41 @@ SW_TEST_CASE( VectorUtilTest, SortUniqueDropsDuplicates )
 }
 
 /**
+ * @brief [VectorUtilTest] 안정 정렬은 같은 키의 원래 차례를 지키고, 이미 차례대로인 목록은 한 번 훑고 그대로 둔다(임시 버퍼를 잡는 정렬을 부르지 않는다)
+ * @details 변이: 정렬됐는지 먼저 보지 않으면 정렬된 100 개의 비교 횟수가 99 를 넘는다(조각을 합치는 비교가 더 든다).
+ */
+SW_TEST_CASE( VectorUtilTest, StableSortKeepsOrderAndLeavesSortedListsAlone )
+{
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 2},
+        {2, 0, 1},
+        {3, 0, 2},
+        {4, 0, 1}
+    };
+    sw::VectorUtil::sort<sw::SortStability::Stable>( listItem, sw::Ascending<&KeyedItem::_order>{} );
+    SW_EXPECT_EQUAL( 2, listItem[0]._id );
+    SW_EXPECT_EQUAL( 4, listItem[1]._id );
+    SW_EXPECT_EQUAL( 1, listItem[2]._id );
+    SW_EXPECT_EQUAL( 3, listItem[3]._id );
+
+    constexpr int32   kCount = 100;
+    sw::vector<int32> listSorted;
+    for ( int32 value = 0; value < kCount; ++value )
+    {
+        listSorted.push_back( value / 2 ); // 같은 값이 이웃한 오름차순
+    }
+    uint32 compareCount = 0;
+    sw::VectorUtil::sort<sw::SortStability::Stable>( listSorted, [&compareCount]( int32 left, int32 right )
+    {
+        ++compareCount;
+        return left < right;
+    } );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kCount - 1 ), compareCount );
+    SW_EXPECT_EQUAL( 0, listSorted.front() );
+    SW_EXPECT_EQUAL( ( kCount - 1 ) / 2, listSorted.back() );
+}
+
+/**
  * @brief [CompareUtilTest] Ascending · Descending 은 멤버 키로 비교하고, 키를 여럿 주면 앞 키가 같을 때만 다음 키를 본다
  */
 SW_TEST_CASE( CompareUtilTest, AscendingAndDescendingByMember )

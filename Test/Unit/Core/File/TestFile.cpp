@@ -1059,6 +1059,41 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     SW_EXPECT_EQUAL( sw::string( "keep" ), text );
 }
 
+/**
+ * @brief [FileTest] 미리 푼 폴더(`ResolvedFolder`)의 가두기 · 막기 판정은 경로 판과 답이 같고, 풀리지 않은 폴더로는 어느 쪽도 참이 아니다
+ * @details 쓰기 게이트가 지킬 폴더를 쓰기마다 다시 풀지 않게 세울 때 한 번 푼 값으로 판정한다. 링크가 낀 경우는 플랫폼 케이스(`TestFileWindows` · `TestFilePosix`)가 본다.
+ */
+SW_TEST_CASE( FileTest, ResolvedFolderJudgesLikeThePath )
+{
+    const sw::AbsolutePath root    = sw::test::makeScratchPath( "SwResolvedFolderRoot" );
+    const sw::AbsolutePath guarded = root.join( "guarded" );
+    const sw::AbsolutePath open    = root.join( "open" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( guarded ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( open ).has_value() );
+    const sw::ResolvedFolder resolvedGuarded = sw::ResolvedFolder::resolve( guarded );
+    SW_REQUIRE_FALSE( resolvedGuarded._realPath.empty() );
+
+    // 아직 없는 하위 폴더 아래의 새 파일도 같은 답이다(있는 조상을 연다)
+    const sw::expected<sw::FileWriteTarget> inside  = sw::FileWriteTarget::open( guarded.join( "new/file.txt" ) );
+    const sw::expected<sw::FileWriteTarget> outside = sw::FileWriteTarget::open( open.join( "file.txt" ) );
+    SW_REQUIRE_TRUE( inside.has_value() && outside.has_value() );
+    for ( const sw::RootInclusion inclusion : { sw::RootInclusion::IncludeRoot, sw::RootInclusion::ExcludeRoot } )
+    {
+        SW_EXPECT_EQUAL( inside->canReach( guarded, inclusion ), inside->canReach( resolvedGuarded, inclusion ) );
+        SW_EXPECT_EQUAL( inside->isUnder( guarded, inclusion ), inside->isUnder( resolvedGuarded, inclusion ) );
+        SW_EXPECT_EQUAL( outside->canReach( guarded, inclusion ), outside->canReach( resolvedGuarded, inclusion ) );
+        SW_EXPECT_EQUAL( outside->isUnder( guarded, inclusion ), outside->isUnder( resolvedGuarded, inclusion ) );
+    }
+    SW_EXPECT_TRUE( inside->canReach( resolvedGuarded, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( inside->isUnder( resolvedGuarded, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( outside->canReach( resolvedGuarded, sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( outside->isUnder( resolvedGuarded, sw::RootInclusion::IncludeRoot ) );
+
+    const sw::ResolvedFolder unresolved{}; // 빈 폴더 — 지킬 것이 없다
+    SW_EXPECT_FALSE( inside->canReach( unresolved, sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( inside->isUnder( unresolved, sw::RootInclusion::IncludeRoot ) );
+}
+
 #if defined( SW_PLATFORM_LINUX )
 /** @brief [FileTest] 휴지통: 파일이 files 로 옮겨지고 info 에 원래 경로가 인코딩되어 남는다. 같은 이름은 번호를 붙여 덮어쓰지 않는다. 없는 파일은 실패하고 정보 파일을 남기지 않는다 */
 SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )

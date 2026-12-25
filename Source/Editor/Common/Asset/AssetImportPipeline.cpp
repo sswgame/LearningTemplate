@@ -1621,5 +1621,3 @@ namespace sw::editor
         return FileUtil::writeFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 } // namespace sw::editor
-
-#include "AssetImportPipeline.cpp.gen.inl"

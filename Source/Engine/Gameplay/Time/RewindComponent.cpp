@@ -318,10 +318,9 @@ namespace sw
             _sinceRecord += delta;
             if ( _history.getFrameCount() == 0 || _sinceRecord >= _recordInterval )
             {
-                vector<uint8> frame;
-                if ( captureFrame( frame ) == false )
+                if ( captureFrame( _captureBytes ) == false )
                     return; // 까닭은 `captureObject` 가 남겼다
-                _history.record( std::move( frame ), _sinceRecord );
+                _history.record( _captureBytes, _sinceRecord );
                 ++_newestSerial;
                 _sinceRecord = Duration::zero();
             }
@@ -446,18 +445,17 @@ namespace sw
             pose._rotation = pRoot->getLocalRotation();
             pose._scale    = pRoot->getLocalScale();
         }
-        vector<uint8> properties;
-        vector<uint8> state;
-        if ( _bUndoDestroy == SW_TRUE && captureProperties( properties ) == false )
-            return false;
-        if ( ComponentStateCodec::captureObject( getOwner(), state, nullptr ) == false )
-            return false;
         // 배치: 루트 트랜스폼, PROPERTY 덩이 크기, PROPERTY 덩이, 상태 코덱 덩이
-        const uint32 propertyByteCount = static_cast<uint32>( properties.size() );
-        outFrame.resize( sizeof( pose ) + sizeof( propertyByteCount ) );
+        constexpr size_t kHeaderByteCount = sizeof( pose ) + sizeof( uint32 );
+        outFrame.resize( kHeaderByteCount );
+        if ( _bUndoDestroy == SW_TRUE && captureProperties( outFrame ) == false )
+            return false;
+        const uint32 propertyByteCount = static_cast<uint32>( outFrame.size() - kHeaderByteCount );
         std::memcpy( outFrame.data(), &pose, sizeof( pose ) );
         std::memcpy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
-        outFrame.insert( outFrame.end(), properties.begin(), properties.end() );
+        vector<uint8> state;
+        if ( ComponentStateCodec::captureObject( getOwner(), state, nullptr ) == false )
+            return false;
         outFrame.insert( outFrame.end(), state.begin(), state.end() );
         return true;
     }

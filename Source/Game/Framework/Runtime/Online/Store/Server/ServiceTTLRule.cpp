@@ -110,6 +110,15 @@ namespace sw
                 count = ( count + 1 ) / 2;
             }
         }
+
+        /** @brief 키 형식이 틀린 색인 줄 @p entry 를 지웁니다. 데이터가 아니라 색인이므로 지워도 잃는 것이 없고, 남기면 앞자리를 막는다. 그사이 바뀐 줄(Conflict)은 Ok 입니다. */
+        ServiceStoreResult dropMalformedEntry( IServiceStoreConnection& connection, const hashed_string& indexTable, const ServiceRecord& entry )
+        {
+            ServiceTransaction drop;
+            drop.erase( indexTable, entry._key, entry._version );
+            const ServiceStoreResult dropped = ServiceCommitRunner::commitOnce( connection, drop );
+            return dropped == ServiceStoreResult::Conflict ? ServiceStoreResult::Ok : dropped;
+        }
     } // namespace
 
     ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
@@ -235,6 +244,38 @@ namespace sw
         return true;
     }
 
+    void ServiceTTLRule::readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
+                                      vector<ServiceRecord>& outListDue )
+    {
+        if ( inoutPass.hasMore() == false )
+            inoutPass._failedCount = 0; // 새 바퀴다
+        vector<ServiceRecord>   listEntry;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, indexTable, "", inoutPass._cursor, maxCount, SortOrder::Ascending, listEntry );
+        inoutPass._cursor            = page._nextCursor;
+        if ( page.isOk() == false )
+        {
+            ++inoutPass._failedCount;
+            return;
+        }
+        for ( ServiceRecord& entry : listEntry )
+        {
+            UnixMilliseconds time{};
+            string_view      target;
+            if ( parseTTLIndexKey( entry._key, time, target ) == false )
+            {
+                if ( dropMalformedEntry( connection, indexTable, entry ) != ServiceStoreResult::Ok )
+                    ++inoutPass._failedCount;
+                continue;
+            }
+            if ( time > now )
+            {
+                inoutPass._cursor.clear(); // 시각 순이다. 여기부터는 아직 기한 전이다
+                return;
+            }
+            outListDue.push_back( std::move( entry ) );
+        }
+    }
+
     ServiceStoreResult ServiceTTLRule::sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
                                                       int32 maxDeleteCount, ServiceTTLSweepReport& outReport )
     {
@@ -263,11 +304,8 @@ namespace sw
                 ++outReport._scannedCount;
                 if ( bParsed == false )
                 {
-                    // 색인 형식이 틀린 줄이다. 데이터가 아니라 색인이므로 지워도 잃는 것이 없고, 남기면 앞자리를 막는다
-                    ServiceTransaction drop;
-                    drop.erase( rule._ttlIndexTable, entry._key, entry._version );
-                    const ServiceStoreResult dropped = ServiceCommitRunner::commitOnce( connection, drop );
-                    if ( dropped != ServiceStoreResult::Ok && dropped != ServiceStoreResult::Conflict )
+                    const ServiceStoreResult dropped = dropMalformedEntry( connection, rule._ttlIndexTable, entry );
+                    if ( dropped != ServiceStoreResult::Ok )
                         return dropped;
                     cursor = entry._key;
                     continue;

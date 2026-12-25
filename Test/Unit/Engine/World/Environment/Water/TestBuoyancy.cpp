@@ -358,4 +358,47 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     SW_EXPECT_TRUE( arrBody[1]->getWorldPosition()._y < -5.0f ); // 바닥 없는 물이라 계속 가라앉는다
 }
 
+/** @brief [BuoyancyTest] 물보다 무거운 상자는 바닥에 앉아 잠든 채 남고, 가벼운 상자는 떠 있다 */
+SW_TEST_CASE( BuoyancyTest, SunkenBodyStaysAsleepOnTheBottom )
+{
+    using Internal = TestBuoyancyInternal;
+    GameObjectManager manager;
+    GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pLake );
+    WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setSize( float2{ 40.0f, 40.0f } );
+    Internal::buildStillSurface( *pWater );
+
+    RigidBodyComponent*  arrBody[3]{}; // 바닥, 무거운 상자(부피 0.064 m³ — 물 64 kg), 가벼운 상자
+    const float32        arrMass[3]{ 1.0f, 200.0f, 20.0f };
+    const float3         arrPosition[3]{ float3{ 0.0f, -3.5f, 0.0f }, float3{ -3.0f, -2.7f, 0.0f }, float3{ 3.0f, -2.7f, 0.0f } };
+    const hashed_string  arrName[3]{ hashed_string( "Floor" ), hashed_string( "Anvil" ), hashed_string( "Cork" ) };
+    for ( uint32 index = 0; index < 3; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( arrName[index] );
+        SW_REQUIRE_NOT_NULL( pObject );
+        arrBody[index] = pObject->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( arrBody[index] );
+        PhysicsShapeDesc3D box;
+        box._halfExtents = index == 0 ? float3{ 10.0f, 0.5f, 10.0f } : float3{ 0.2f, 0.2f, 0.2f };
+        arrBody[index]->setShape( box );
+        arrBody[index]->setMass( arrMass[index] );
+        arrBody[index]->setLocalPosition( arrPosition[index] );
+    }
+    arrBody[0]->setBodyType( PhysicsBodyType::Static );
+
+    manager.beginPlay();
+    uint32 asleepFrame = 0;
+    for ( uint32 frame = 0; frame < 300; ++frame )
+    {
+        manager.update( GameSeconds{ Internal::kFrame } );
+        if ( frame >= 240 && arrBody[1]->isSleeping() )
+            ++asleepFrame;
+    }
+    SW_EXPECT_EQUAL( 60u, asleepFrame ); // 스텝마다 부력이 깨우면 거의 0 이다
+    SW_EXPECT_NEAR( -2.8f, arrBody[1]->getWorldPosition()._y, 0.05f );
+    SW_EXPECT_TRUE( arrBody[2]->getWorldPosition()._y > -0.3f );
+}
+
 SW_TEST_FILE_END()

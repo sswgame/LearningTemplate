@@ -11581,6 +11581,7 @@
     "bPchBaked": "bPCHBaked — 약어는 모두 대문자(NamingCpp)",
     "ModulePchHeaderNotWritten": "ModulePCHHeaderNotWritten — 약어는 모두 대문자(NamingCpp)",
     "pParentLwc": "pParentLWC — 약어는 모두 대문자(NamingCpp)",
+    "_setTicketID": "_uniqueTicketID — 집합 머리말은 unique 다(NamingCpp)",
     "collectSiblingRoots": "AssetPaths::collectContentDomains — 콘텐츠 배치가 도메인 먼저(Content/<도메인>/resource · dev · raw)로 바뀌어 뿌리가 하나다",
     "collectAssetRoots": "AssetPaths::collectContentDomains — 콘텐츠 배치가 도메인 먼저(Content/<도메인>/resource · dev · raw)로 바뀌어 뿌리가 하나다",
     "makeImportSourceRoot": "AssetPaths::joinContentPath — 콘텐츠 배치가 도메인 먼저(Content/<도메인>/resource · dev · raw)로 바뀌어 뿌리가 하나다",

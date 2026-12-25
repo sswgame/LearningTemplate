@@ -97,6 +97,36 @@ SW_TEST_CASE( EngineConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepa
 }
 
 /**
+ * @brief [EngineConstantRingTest] 올린 칸은 올린 패스의 값 번호와 함께 찾힌다: 같은 뷰의 뒤 패스가 번호를 견줘 바이트를 다시 만들지 않고 그 슬롯을 건다. 다른 배치 · 다음 뷰에는 없다
+ * @details 변이: 칸이 값 번호를 남기지 않으면 첫 단언이(패스마다 ViewCB 를 다시 채운다), `beginView` 뒤에도 찾히면 셋째 단언이 진다(앞 뷰의 뷰-투영을 건다).
+ */
+SW_TEST_CASE( EngineConstantRingTest, UploadedEntryIsFoundWithItsValuesVersion )
+{
+    constexpr uint64   kViewLayout    = 0x1234u;
+    constexpr uint32   kValuesVersion = 5u;
+    EngineConstantRing ring;
+    ring.beginFrame();
+    ring.beginView();
+    SharedConstantBufferTable& table = ring.getViewTable();
+    SW_EXPECT_FALSE( table.find( kViewLayout ).has_value() );
+
+    const SharedConstantBufferTable::Entry made = table.getOrCreate( kViewLayout, []()
+    {
+        SharedConstantBufferTable::Entry entry{};
+        entry._index         = RHIBufferSRVIndex{ 7u };
+        entry._valuesVersion = kValuesVersion;
+        return entry;
+    } );
+    const optional<SharedConstantBufferTable::Entry> found = table.find( kViewLayout );
+    SW_REQUIRE_TRUE( found.has_value() );
+    SW_EXPECT_TRUE( found->_index == made._index && found->_valuesVersion == kValuesVersion );
+    SW_EXPECT_FALSE( table.find( kViewLayout + 1u ).has_value() );
+
+    ring.beginView();
+    SW_EXPECT_FALSE( table.find( kViewLayout ).has_value() );
+}
+
+/**
  * @brief [EngineConstantRingTest] 슬롯은 덩어리 버퍼를 자른 구간이다: 한 덩어리의 슬롯은 같은 버퍼 · 256 B 정렬 오프셋 · 서로 다른 디스크립터를 갖고, 칸이 모자라면 덩어리 단위로 늘며 상한 없이 늘어난다
  * @details 변이: 슬롯마다 버퍼를 만들면 첫 단언이, 오프셋을 칸 크기로 늘리지 않으면 둘째 단언이, 늘리기가 덩어리를 붙이지 않으면 셋째 단언이 진다.
  */
