@@ -27,6 +27,7 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
@@ -399,6 +400,23 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `UI.SubtitleFont` 입니다 — 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마가 정하지 않으면 카탈로그 기본 패밀리). 화면이 없으면 `none` 입니다. */
+            [[nodiscard]] static bool tryGetSubtitleFont( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                string family( kNone );
+                if ( pSubtitles->getScreen() != kInvalidUIScreenHandle )
+                {
+                    family = pSubtitles->makeLayoutReport()._newestTextFontFamily;
+                    if ( family.empty() )
+                        family = engine::getSubsystem<FontSubsystem>().getCatalog()._defaultFamily;
+                }
+                outValue.setText( family );
+                return true;
+            }
+
             /** @brief 감시 값 `UI.SubtitleWrappedLines` 입니다 — 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수(긴 언어가 최대 폭에서 접히는지). */
             [[nodiscard]] static bool tryGetSubtitleWrappedLines( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
@@ -571,6 +589,8 @@ namespace sw
                                false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleTextSize, "UI.SubtitleTextSize", "Body font size of the newest subtitle line (document size times the size setting scale; 0 without the screen)",
                                &UIWatchesInternal::tryGetSubtitleTextSize, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleFont, "UI.SubtitleFont", "Font family drawing the newest subtitle line (none: no subtitle screen)", &UIWatchesInternal::tryGetSubtitleFont,
+                               false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleWrappedLines, "UI.SubtitleWrappedLines", "Most wrapped text lines among the visible subtitle lines (last UI layout)", &UIWatchesInternal::tryGetSubtitleWrappedLines,
                                false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleOverflow, "UI.SubtitleOverflow", "1 when a visible subtitle body is truncated or wider than its box or the screen (long languages such as qps-ploc)",

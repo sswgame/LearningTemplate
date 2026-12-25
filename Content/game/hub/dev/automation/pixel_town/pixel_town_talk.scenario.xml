@@ -49,6 +49,12 @@
 	<Expect watch="Overworld.ShownLines" equals="1"/>
 	<!-- 자막의 화자는 그래프 화자 목록(id 1 → Elder)에서 푼 이름이다 — 노드는 화자를 id 로 가리킨다. -->
 	<WaitUntil watch="UI.SubtitleSpeaker" is="Elder" timeoutFrames="10"/>
+	<!-- 자막 글꼴은 미니게임의 uiTheme(galmuri)이 정하고, 사용자가 고른 고대비 테마가 그것을 이긴다. 되돌리면 다시 픽셀 글꼴이다. -->
+	<WaitUntil watch="UI.SubtitleFont" is="Galmuri11" timeoutFrames="10"/>
+	<DevCommand line="settings.apply accessibility.uiTheme=highcontrast"/>
+	<WaitUntil watch="UI.SubtitleFont" is="Pretendard" timeoutFrames="10"/>
+	<DevCommand line="settings.apply accessibility.uiTheme=default"/>
+	<WaitUntil watch="UI.SubtitleFont" is="Galmuri11" timeoutFrames="10"/>
 	<!-- 대화 중에는 걷지 않는다 — 한 칸 걸음 길이(19 프레임) 동안 자리가 그대로인지 본다. -->
 	<Tap slot="Key.D" hold="2"/>
 	<AdvanceSimulation frames="19"/> <!-- 대화 중 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->

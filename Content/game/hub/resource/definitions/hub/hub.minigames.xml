@@ -170,11 +170,11 @@
   <Minigame name="partyarena" map="guid:a03a699e3f5df2fa2c4c75b90c65421c" entry="SceneSwitch" portalSlot="16" saveAllowed="false" features="PartyArena" inputContexts="Movement,PartyArena" catalogs="partyrounds"/>
   <!-- 픽셀 아트 전시장 — Sprite Fusion 타일셋 셋과 VFX 25 종을 늘어놓은 구경 방. 허브 입구는 자리 63 이다(automation/hub/hub_portals).
        플레이어는 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 LeaveMinigame)로 나온다. -->
-  <Minigame name="pixelgallery" map="guid:c48ddae2d46e4a3291f4e037c0f00d40" entry="SceneSwitch" portalSlot="63"/>
+  <Minigame name="pixelgallery" map="guid:c48ddae2d46e4a3291f4e037c0f00d40" entry="SceneSwitch" portalSlot="63" uiTheme="neodgm"/>
   <!-- 타일 걸음 마을 미니게임(오락실 RPG) — Overworld 키트. 옛 게임 PixelTown 을 미니게임으로 흡수했다. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 맵의 OverworldGameModeComponent 가
        씬의 타일 레이어 · 대화 러너로 판을 돌린다. 말 걸기(Interact)는 팩 입력 묶음(*.gamesettings.xml 의 input/pixel_town/town.input.xml)이 Space · E 로 묶는다.
        시나리오 automation/pixeltown_talk · pixel_town_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="pixeltown" map="guid:a022cb5ceed46f84dc9d6576fe13181f" entry="SceneSwitch" portalSlot="0"/>
+  <Minigame name="pixeltown" map="guid:a022cb5ceed46f84dc9d6576fe13181f" entry="SceneSwitch" portalSlot="0" uiTheme="galmuri"/>
   <!-- 식당 경영 미니게임(항구 식당 — 장을 보고 가격을 정해 이틀 동안 목표 이익을 남긴다) — RestaurantSim 키트. 메뉴 · 손님(*.restaurant.xml)과 레시피(*.recipes.xml)를 게임 기능 RestaurantSim 이 미니게임 범위에 건다.
        맵의 Director 오브젝트에 RestaurantGameModeComponent → RestaurantCounterComponent(Game_Client_RestaurantSim) → HUD 컨트롤러가 그 순서로 붙는다. 장(definitions/restaurant_sim/market.shops.xml)은 씬 참조다.
        마지막 날의 결산 뒤 목표에 닿았는지로 win · lose 를 정하고 번 이익을 결과 값 money 로 내고 나온다.

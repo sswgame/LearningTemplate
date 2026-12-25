@@ -66,6 +66,7 @@ namespace sw
     UIThemeSubsystem::UIThemeSubsystem()
         : _catalog{}
         , _themeName{}
+        , _gameTheme{}
         , _setting{}
         , _pStyleSheets{ nullptr }
         , _onThemeChanged{}
@@ -89,6 +90,7 @@ namespace sw
     {
         _catalog   = UIThemeCatalog{};
         _themeName = hashed_string{};
+        _gameTheme = hashed_string{};
         _setting.clear();
         _pStyleSheets = nullptr;
     }
@@ -104,15 +106,35 @@ namespace sw
         _catalog = catalog;
         _setting = gv_uiTheme.get();
         // 사용자 설정(gv_uiTheme)의 테마가 목록에 있으면 그것을, 없으면 목록의 기본 테마를 쓴다. 테마를 두지 않은 게임 목록에서는 설정 값이 조용히 기본 테마가 된다.
+        const hashed_string theme = findEffectiveTheme();
+        if ( theme.empty() == false && setTheme( theme ) == false ) // 목록에 없을 수 있는 것은 기본 테마뿐이다
+            SW_LOG_ERROR_ID( "UIThemeSubsystem.DefaultUIThemeNot", "[UI] Default UI theme '%#' is not in the theme catalog", theme.c_str() );
+    }
+
+    hashed_string UIThemeSubsystem::findEffectiveTheme() const
+    {
         const hashed_string settingTheme = findSettingTheme();
-        if ( settingTheme.empty() == false )
+        if ( settingTheme.empty() == false && settingTheme != _catalog._defaultTheme )
+            return settingTheme;
+        if ( _gameTheme.empty() == false && _catalog.findTheme( _gameTheme ) != nullptr )
+            return _gameTheme;
+        return _catalog._defaultTheme;
+    }
+
+    bool UIThemeSubsystem::setGameTheme( const hashed_string& name )
+    {
+        if ( name.empty() == false && _catalog.findTheme( name ) == nullptr )
         {
-            (void)setTheme( settingTheme );
-            return;
+            SW_LOG_ERROR_ID( "UIThemeSubsystem.UnknownGameTheme", "[UI] 게임이 고른 UI 테마 '%#' 가 테마 목록에 없습니다", name.c_str() );
+            return false;
         }
-        const hashed_string& defaultTheme = _catalog._defaultTheme;
-        if ( defaultTheme.empty() == false && setTheme( defaultTheme ) == false )
-            SW_LOG_ERROR_ID( "UIThemeSubsystem.DefaultUIThemeNot", "[UI] Default UI theme '%#' is not in the theme catalog", defaultTheme.c_str() );
+        _gameTheme                = name;
+        const hashed_string theme = findEffectiveTheme();
+        if ( theme == _themeName )
+            return true;
+        _themeName = theme; // 기본 테마가 없는 목록에서 풀면 빈 이름(문서 시트만)이다
+        _onThemeChanged.broadcast();
+        return true;
     }
 
     hashed_string UIThemeSubsystem::findSettingTheme() const
@@ -143,7 +165,7 @@ namespace sw
         _setting             = setting;
         if ( setting.empty() || _catalog._listTheme.empty() )
             return;
-        (void)setTheme( hashed_string( setting ) );
+        (void)setTheme( findSettingTheme().empty() ? hashed_string( setting ) : findEffectiveTheme() );
     }
 
     const UIThemeDef* UIThemeSubsystem::findTheme( const hashed_string& themeName ) const

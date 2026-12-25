@@ -8,6 +8,7 @@
 
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
@@ -62,6 +63,17 @@ namespace sw
                 { game::getSubsystem<MinigameSubsystem>().requestQuit(); } ) ) );
                 scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pLeaveCommand]()
                 { pLeaveCommand->reset(); } ) );
+                if ( definition._uiTheme.empty() == false )
+                {
+                    UIThemeSubsystem* const pThemes = &game::getSubsystem<UIThemeSubsystem>();
+                    if ( pThemes->setGameTheme( definition._uiTheme ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "GameInstanceClientHook.MinigameThemeNotSet", "미니게임 '%#': UI 테마 '%#' 를 걸지 못했습니다(위 기록을 보세요)", definition._name.c_str(), definition._uiTheme.c_str() );
+                        return false;
+                    }
+                    scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pThemes]()
+                    { (void)pThemes->setGameTheme( hashed_string{} ); } ) ); // 빈 이름(풀기)은 지지 않는다
+                }
                 for ( const DataPath& document : definition._listUI )
                 {
                     const shared_ptr<UIOwnedScreen> pScreen = sw::make_shared<UIOwnedScreen>( *pUI, pUI->openScreen( document.get() ) );
