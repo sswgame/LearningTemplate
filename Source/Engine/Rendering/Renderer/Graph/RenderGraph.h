@@ -379,18 +379,17 @@ namespace sw
 
     /**
      * @struct RenderGraphQueueStep
-     * @brief 실행 계획의 패스 하나가 어느 큐에서 돌고, 그 앞뒤에 어떤 큐 동기화가 오는지입니다(`RenderGraph::getQueueSteps`, 계획의 실행 차례와 같은 번호).
-     * @details 도는 패스 가운데 연속한 AsyncCompute 패스가 한 묶음(컴퓨트 리스트 하나)이다. 묶음의 첫 패스 앞이 포크(그때까지의 그래픽스 일 뒤에 시작), 마지막 패스 뒤가 제출이다.
-     *          그래픽스 패스는 아직 기다리지 않은 묶음과 자원이 부딪치면(같은 자원이고 둘 다 같은 읽기가 아니면) 앞에서 조인한다 — 그 밖의 그래픽스 일은 컴퓨트와 겹친다.
-     *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 것과 같다(`FRDGPass::CrossPipelineProducer` 자리).
+     * @brief 실행 계획의 패스 하나가 도는 큐입니다(`RenderGraph::getQueueSteps`, 계획의 실행 차례와 같은 번호).
+     * @details AsyncCompute 로 선언한 패스 가운데 그래프 안의 뒤 그래픽스 패스와 같은 자원을 선언하지 않는 것만 컴퓨트 큐로 계획하고, 그것들이 한 묶음(컴퓨트 리스트 하나)이다.
+     *          묶음은 그래프의 마지막 패스 뒤에 한 번 포크해 다음 그래프(뷰 그래프)의 드로우와 겹치고, 조인은 `RenderGraphFinalJoin` 이 정한다.
+     *          자원을 나누는 패스는 그래픽스 큐로 계획한다 — 그래프 안에서 조인하면 겹칠 상대가 같은 그래프의 컴퓨트 디스패치(UAV 배리어가 이어진다)뿐이고 큐 왕복만 남는다.
+     *          NVIDIA 는 그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 말고 큐 제출 수를 줄이라고 한다(https://developer.nvidia.com/blog/vulkan-dos-donts/ ·
+     *          https://developer.nvidia.com/blog/advanced-api-performance-async-compute-and-overlap/ — 두 큐가 함께 WFI 를 내면 일이 서로 동기화된다).
+     *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 자리다(`FRDGPass::CrossPipelineProducer`).
      */
     struct RenderGraphQueueStep
     {
-        RHIQueueKind   _queue{ RHIQueueKind::Graphics };
-        uint32         _batch{ 0 };        ///< 비동기 묶음 번호(AsyncCompute 패스만)
-        uint8          _bBeginsBatch{ 0 }; ///< 이 패스 앞에서 포크한다(묶음의 첫 패스)
-        uint8          _bEndsBatch{ 0 };   ///< 이 패스 뒤에서 묶음을 컴퓨트 큐에 낸다(묶음의 마지막 패스)
-        vector<uint32> _listJoinBatch;     ///< 이 그래픽스 패스 앞에서 그래픽스 큐가 기다릴 묶음 번호(오름차순)
+        RHIQueueKind _queue{ RHIQueueKind::Graphics };
     };
 
     /**
@@ -483,12 +482,10 @@ namespace sw
          * @details 거짓이면 AsyncCompute 로 선언한 패스도 그래픽스 큐로 계획한다(같은 순서, 동기화 없음) — 능력 표가 정한 길이지 실패의 대체가 아니다.
          */
         void setAsyncComputeSupported( bool bSupported ) { _bAsyncComputeSupported = bSupported; }
-        /** @brief 전체 계획의 실행 차례와 같은 번호의 큐 계획입니다(포크 · 묶음 · 조인). 컴파일 전이면 비어 있습니다. */
+        /** @brief 전체 계획의 실행 차례와 같은 번호의 큐 계획입니다. 컴파일 전이면 비어 있습니다. */
         const vector<RenderGraphQueueStep>& getQueueSteps() const;
-        /** @brief 전체 계획에서 어느 패스도 기다리지 않는 묶음입니다(`RenderGraphFinalJoin` 이 조인 자리를 정한다). */
-        const vector<uint32>& getFinalJoinBatches() const;
-        /** @brief 고른 실행 계획(`selectPlan`)의 비동기 묶음 수입니다. */
-        uint32 getAsyncBatchCount() const { return _listPlan.empty() ? 0 : _listPlan[_activePlanIndex]._asyncBatchCount; }
+        /** @brief 고른 실행 계획(`selectPlan`)에 컴퓨트 큐로 도는 패스(비동기 묶음)가 있는지입니다. */
+        bool hasAsyncBatch() const { return _listPlan.empty() == false && _listPlan[_activePlanIndex]._bAsyncBatch != 0; }
         /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
         void setQueueBoundary( const RenderGraphQueueBoundaryFunction& boundary ) { _queueBoundary = boundary; }
 
@@ -510,7 +507,7 @@ namespace sw
 
         /**
          * @brief 큐 계획대로 패스를 기록하고 제출합니다. 그래픽스 패스는 @p graphicsList 에, 비동기 패스는 @p pAsyncList 에 기록한다.
-         * @details @p graphicsList 는 열린 채로 받고 열린 채로 돌려준다 — 포크 · 조인마다 닫아 `executeCommandList` 로 넘기고 다시 연다(리스트는 프레임 안 재사용을 받는다).
+         * @details @p graphicsList 는 열린 채로 받고 열린 채로 돌려준다 — 포크(마지막 패스 뒤 한 번) · 조인에서 닫아 `executeCommandList` 로 넘기고 다시 연다(리스트는 프레임 안 재사용을 받는다).
          *          포크는 `submitAsyncCompute`, 조인은 `waitForAsyncCompute` 다. 묶음이 없으면 @p pAsyncList 가 nullptr 여도 된다.
          *          배리어 추론은 직렬 `execute` 와 같고 레벨 콜백에 그 패스의 리스트를 넘긴다.
          * @return 실행했으면 true 입니다. 묶음이 있는데 비동기 리스트가 없으면 false 이고 아무것도 기록하지 않는다.
@@ -668,10 +665,9 @@ namespace sw
         {
             vector<uint8>            _listPassState; ///< 이 계획의 패스 상태(`selectPlan`)
             vector<vector<PlanPass>> _listLevel;     ///< 돌 패스가 있는 레벨만
-            /// @brief 큐 계획(레벨을 편 차례 번호)과 끝의 조인, 묶음 수입니다(`computeQueuePlan`).
+            /// @brief 큐 계획(레벨을 편 차례 번호)과 컴퓨트 큐로 도는 패스가 있는지입니다(`computeQueuePlan`).
             vector<RenderGraphQueueStep> _listQueueStep;
-            vector<uint32>               _listFinalJoinBatch;
-            uint32                       _asyncBatchCount{ 0 };
+            uint8                        _bAsyncBatch{ 0 };
         };
 
         /**
@@ -710,7 +706,7 @@ namespace sw
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
         [[nodiscard]] bool validateLevelReadAccesses() const;
-        /** @brief 계획 @p plan 의 도는 패스로 큐 계획(묶음 · 조인 · 끝 조인)을 채웁니다. `compile` 과 `addPlan` 이 부릅니다. */
+        /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` 과 `addPlan` 이 부릅니다. */
         void computeQueuePlan( Plan& plan ) const;
         /** @brief 병렬 기록 전에 모든 레벨의 패스 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 내지 않습니다. */
         [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );

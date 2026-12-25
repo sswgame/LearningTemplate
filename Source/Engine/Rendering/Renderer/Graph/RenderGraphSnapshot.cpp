@@ -77,10 +77,7 @@ namespace sw
             if ( itPassLevel != mapPassLevel.end() )
                 pass._level = itPassLevel->second;
             if ( orderIndex < listQueueStep.size() )
-            {
-                pass._queue      = listQueueStep[orderIndex]._queue;
-                pass._asyncBatch = listQueueStep[orderIndex]._batch;
-            }
+                pass._queue = listQueueStep[orderIndex]._queue;
             // 계획에 없는 패스는 이번 실행에서 빠졌다. 선언한 접근만 보이고 전이는 없다.
             const auto                               itPlanned  = mapPlanned.find( node._name );
             const bool                               bPlanned   = itPlanned != mapPlanned.end();

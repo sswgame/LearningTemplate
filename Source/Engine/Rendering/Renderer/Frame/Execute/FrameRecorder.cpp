@@ -1255,9 +1255,9 @@ namespace sw
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
         frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
-        if ( frameGraph.getNodeCount() > 0 && frameGraph.getAsyncBatchCount() > 0 )
+        if ( frameGraph.getNodeCount() > 0 && frameGraph.hasAsyncBatch() )
         {
-            // 비동기 묶음이 있다 — 컴퓨트 큐 리스트를 그래프가 포크마다 열고 닫는다. 프리패스 리스트는 포크 · 조인에서 잘려 큐에 나가고 다시 열린다.
+            // 비동기 묶음이 있다 — 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
             if ( _asyncComputeCommand == nullptr )
                 _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
             const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
