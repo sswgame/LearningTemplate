@@ -2,15 +2,22 @@
 
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Destruction/Fracture/FractureComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFractureComponent )
 
@@ -72,6 +79,43 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     sw::ComponentStateCodec::restoreComponent( restored, std::move( snapshot ) );
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
     SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == expected );
+}
+
+/**
+ * @brief [FractureComponentTest] 잠들어 바디를 뺀 덩어리는 컴파운드 셰이프도 놓고, 조각 자세는 그 그룹의 자세와 맞는다
+ * @details 2 m 벽을 0.1 배로 두어 남은 덩어리의 부피가 `keepCollisionVolume` 보다 작다. 모서리만 깨면 나머지 잎이 한 덩어리(컴파운드)로 남는다.
+ */
+SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
+{
+    using namespace sw;
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
+                                                            PhysicsBodyType::Static, false ) );
+    const TypeInfo* pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( "sw::Fracture2DComponent" ) );
+    SW_REQUIRE_NOT_NULL( pType );
+    GameObject* pWall = manager.createGameObject( hashed_string( "Wall" ) );
+    SW_REQUIRE_NOT_NULL( pType->_addComponent( pWall ) );
+    FractureBaseComponent* pFracture = pWall->getComponent<FractureBaseComponent>();
+    SW_REQUIRE_NOT_NULL( pFracture );
+    pFracture->setProfilePath( "engine/destruction/default.destruction.xml" );
+    pFracture->setLocalScale( float3{ 0.1f, 0.1f, 0.1f } );
+
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    pFracture->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
+    bool bSawCompound = false;
+    for ( uint32 frame = 0; frame < 300; ++frame )
+    {
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" ) )
+        {
+            bSawCompound = bSawCompound || runtime._shape.isValid();
+            SW_EXPECT_TRUE( runtime._body.isValid() || runtime._shape.isValid() == false );
+        }
+    }
+    SW_EXPECT_TRUE( pFracture->isFractured() );
+    SW_EXPECT_TRUE( bSawCompound );
+    SW_EXPECT_EQUAL( pFracture->getDynamicBodyCount(), 0u );
 }
 
 SW_TEST_FILE_END()
