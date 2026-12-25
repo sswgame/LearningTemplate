@@ -16,7 +16,7 @@
 - `*.module.json` 149 개는 모듈 소스 옆에 둔다(언리얼 `.uplugin` · 유니티 `asmdef` 처럼 모듈과 함께 옮겨지고 지워진다). 이 이유를 FolderLayout 에 적고, 모두 같은 `_version` · `_bEnabledByDefault` 는 기본값으로 두고 파일에서 뺀다.
 - 헤더 하나를 cpp 둘 이상이 나눠 구현하는 곳을 합친다(사용자 지시 2026-12-22, 라이브러리 래퍼 · 플랫폼 종속 제외): `ThemeParkSimulation`, `CharacterEditorPanel`, `EditorCommandGUI`+`EditorDefaultCommands`, 에디터 `EditorDebugHUDControls` · `EditorDockLayout` · `EditorDocumentPanel` · `EditorFontSetup` · `EditorNodeGraph` · `EditorPreviewGizmo` · `EditorPreviewPanel` · `EditorPreviewViewport` · `EditorViewportCamera` · `EditorWidgets` 와 `Model/` 짝. 남의 cpp 에 든 멤버(`EditorChrome` · `AssetIdentityRules` · `ServerRecord` · `ShaderCompiler` · `AutomationRunner`)도 제 파일로 옮긴다.
 - 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), 파이썬 전용 함수 `_` 611 · 형식 주석 195 · `os.path`, CMake 위반 18 · 중복 16 · 과분할 6. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다(HLSL 이름 · 파이썬 `_` 검사는 아직 없다). 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
-- 에셋 참조 표기를 하나로 맞춘다(사용자 지적 2026-12-23): 곁 `.meta` 가 있는 에셋을 경로로 가리키는 손 데이터(약 430, 그중 시나리오 398)를 `guid:` 로 바꾸고 린트로 막는다. `.meta` 없는 임포트 산출물 참조(약 820)는 guid 를 주거나 예외를 AssetLoading 에 적어 문서와 `AssetIdentity.json` 을 맞춘다.
+- 에셋 참조 표기의 남은 곳을 `guid:` 로 바꾼다(사용자 지적 2026-12-23): 시나리오 `Launch.value` 357 · `DevCommand.line` 103 · `ExpectLog.contains` 3 은 전역 변수 · 개발 명령이 guid 를 풀게 C++ 를 고친 뒤 바꾸고, `lava.zone.xml` · `sulfur_vent.zone.xml` 의 글 칸은 참조 검사 · 쿠킹(`AssetReferenceFields` 의 `bFreeText`)이 `guid:` 를 따라가게 한 뒤 바꾼다. 린트가 못 보는 글 칸(시나리오 `Variable.value` · `WaitUntil.target` 등 42)도 함께 본다.
 - 워크트리의 소스를 열면 `clangd` 가 컴파일 정보 없이 "too many errors" 를 낸다(사용자 지적 "방치할건 아니잖아"). 워크트리에서도 컴파일 정보를 찾거나 진단을 끄게 `.clangd` 를 고친다.
 - `main` 에 병합된 로컬 갈래 189 개를 지운다.
 
