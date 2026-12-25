@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/ReadableFragment.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"

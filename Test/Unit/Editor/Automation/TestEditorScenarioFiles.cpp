@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"

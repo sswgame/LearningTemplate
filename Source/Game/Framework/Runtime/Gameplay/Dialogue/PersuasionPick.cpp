@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/PersuasionPick.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
