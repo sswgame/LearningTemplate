@@ -47,7 +47,7 @@ namespace
 
         [[nodiscard]] bool send( string_view text )
         {
-            return _transport->send( _recorder.getOpened( 0 ), reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ) == StreamSendResult::Queued;
+            return isQueued( _transport->send( _recorder.getOpened( 0 ), reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ) );
         }
     };
 } // namespace

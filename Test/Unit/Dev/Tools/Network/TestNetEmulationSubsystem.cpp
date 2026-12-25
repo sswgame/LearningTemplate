@@ -61,25 +61,34 @@ SW_TEST_CASE( NetEmulationSubsystemTest, FindsOnlyTheEmulationTheSessionHolds )
     session.getConnectSecurity().setProvider( nullptr );
 }
 
-/** @brief [NetEmulationSubsystemTest] 세션이 남이 만든 데코레이터를 들면 흉내로 돌려주지 않는다 — 형식이 같아도 자기가 만든 것만 알아본다 */
+/**
+ * @brief [NetEmulationSubsystemTest] 세션이 남이 만든 데코레이터를 들면 흉내로 돌려주지 않는다 — 형식이 같아도 자기가 만든 것만 알아본다
+ * @details 세션을 둘 둬 두 흉내가 함께 살아 있게 한다. 한 세션을 다시 열면 앞 흉내가 사라져 뒤 흉내가 같은 주소를 받을 수 있다.
+ */
 SW_TEST_CASE( NetEmulationSubsystemTest, AnotherOwnersDecoratorIsNotReturned )
 {
     test::FakeNetSecurityProvider provider;
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           otherSession{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
+    otherSession.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    NetEmulationSubsystem replaced{ session };
-    NetEmulationSubsystem current{ session };
-    SW_REQUIRE_TRUE( replaced.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    otherSession.getConnectSecurity().setProvider( &provider );
+    NetEmulationSubsystem emulation{ session };
+    NetEmulationSubsystem otherEmulation{ otherSession };
+    SW_REQUIRE_TRUE( emulation.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( otherEmulation.initializeSubsystem() == SubsystemInitResult::Succeeded );
     SW_REQUIRE_TRUE( openServerSession( session ) );
-    SW_REQUIRE_NOT_NULL( replaced.find( session, 0 ) );
+    SW_REQUIRE_TRUE( openServerSession( otherSession ) );
 
-    SW_REQUIRE_TRUE( current.initializeSubsystem() == SubsystemInitResult::Succeeded ); // 데코레이터 자리는 하나라 앞의 것을 바꾼다
-    SW_REQUIRE_TRUE( openServerSession( session ) );
-    SW_EXPECT_NOT_NULL( current.find( session, 0 ) );
-    SW_EXPECT_NULL( replaced.find( session, 0 ) ); // 세션은 데코레이터를 들었지만 이 서브시스템의 것이 아니다
-    current.shutdownSubsystem();
+    SW_EXPECT_NOT_NULL( emulation.find( session, 0 ) );
+    SW_EXPECT_NOT_NULL( otherEmulation.find( otherSession, 0 ) );
+    SW_EXPECT_NULL( emulation.find( otherSession, 0 ) ); // 데코레이터는 있지만 이 서브시스템의 것이 아니다
+    otherEmulation.shutdownSubsystem();
+    emulation.shutdownSubsystem();
+    otherSession.shutdown();
     session.shutdown();
+    otherSession.getConnectSecurity().setProvider( nullptr );
     session.getConnectSecurity().setProvider( nullptr );
 }
 

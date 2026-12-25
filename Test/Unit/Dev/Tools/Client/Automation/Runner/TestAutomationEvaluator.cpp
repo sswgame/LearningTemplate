@@ -624,7 +624,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
     SW_REQUIRE_TRUE( advice.has_value() );
     SW_EXPECT_TRUE_MSG( advice->find( "1 unhandled Warning/Error log line(s), 0 without a log id" ) == 0, *advice );
     SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._evaluator.getFailures().size() );
-    SW_EXPECT_EQUAL( string( "unhandled log: " ) + kLine, fixture._evaluator.getFailures()[0] );
+    SW_EXPECT_EQUAL( string( "unhandled log: " ).append( kLine ), fixture._evaluator.getFailures()[0] );
 
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.declared\"><ExpectLog id=\"Localization.MissingKey\" count=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
