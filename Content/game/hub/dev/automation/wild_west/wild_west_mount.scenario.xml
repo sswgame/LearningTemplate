@@ -18,7 +18,10 @@
 	<WaitUntil watch="Pawn.Seat" target="Player" is="Bessie" timeoutFrames="30"/>
 	<Expect watch="Pawn.Controller" target="Bessie" is="PlayerController"/>
 	<Expect watch="Object.Z" target="Bessie" near="0" tolerance="0.05"/>
-	<!-- 안장 자리에 앉은 기수 — 말은 스킨드 말(horse, 등 높이에 좌석 오프셋)이고 걸음새 클립이 돈다 -->
+	<!-- 안장 붙임 자리(SocketAnchorComponent)와 기수는 말의 몸 뼈(Body)의 소켓을 따른다 — 대기 자세에서 말 루트 위 안장 1.96 m · 좌석 1.62 m -->
+	<WaitUntil watch="SocketAnchor.Height" target="Bessie" near="1.96" tolerance="0.03" timeoutFrames="10"/>
+	<WaitUntil watch="Object.DistanceTo" target="Player" key="Bessie" near="1.62" tolerance="0.03" timeoutFrames="10"/>
+	<!-- 안장 자리에 앉은 기수 — 말은 스킨드 말(horse, 등 뼈의 Seat 소켓)이고 걸음새 클립이 돈다 -->
 	<Screenshot file="wildwest/mount_seated.ppm"/>
 	<!-- W + Shift 2 초 — 앞으로 질주하며 스태미나를 쓴다. 기수는 좌석에 붙어 함께 간다. 누른 채 시간이 흘러야 한다. -->
 	<AdvanceSimulation frames="1"/> <!-- 사진 프레임과 누름을 다른 프레임에 둔다(프레임 경계) -->
@@ -31,6 +34,9 @@
 	<Expect watch="Object.Z" target="Bessie" atLeast="6"/>
 	<Expect watch="Object.Z" target="Player" atLeast="6"/>
 	<Expect watch="Pawn.Seat" target="Player" is="Bessie"/>
+	<!-- 달리는 걸음새는 몸을 대기보다 0.08 ~ 0.17 m 내린다 — 안장과 기수가 함께 내려간다(말 루트에 붙어 있을 때는 1.96 · 1.62 에 떠 있었다) -->
+	<Expect watch="SocketAnchor.Height" target="Bessie" atMost="1.9"/>
+	<Expect watch="Object.DistanceTo" target="Player" key="Bessie" atMost="1.57"/>
 	<Screenshot file="wildwest/mount_gallop.ppm"/>
 	<Release slot="Key.W"/>
 	<Release slot="Key.LeftShift"/>

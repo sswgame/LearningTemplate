@@ -347,14 +347,16 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true" />
+					<SocketSetComponent _localID="14244271959148593154" _componentName="SocketSetComponent" _bActive="true" _socketSetPath="guid:59c955d3ff4e7b70f6e428ca32d1c87b" />
+					<SocketAnchorComponent _localID="14244271959148593153" _componentName="SaddleAnchor" _bActive="true" _localPosition="0,1.96,-0.05" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _socketName="Saddle" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,1.96,-0.05"
+					               _localPosition="0,0,0"
 					               _localRotation="0,0,0"
 					               _localScale="1.25,1.2,1.15"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
+					               _attachComponent="#c5add1e0a11c0001"
 					               _meshID="guid:1849b0f03cb8418399a4554dfb3492bb"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.71"
@@ -396,7 +398,7 @@
 					                        _bUseRootMotion="false" />
 					<VehicleSeatComponent _localID="9451712765012233414" _componentName="VehicleSeatComponent"
 					                      _bActive="true"
-					                      _socketName="None"
+					                      _socketName="Seat"
 					                      _riderPoseParameter="None"
 					                      _seatOffset="0,1.62,0"
 					                      _exitOffset="-1.6,0,0"
@@ -431,35 +433,35 @@
 					</RaisingComponent>
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Cargo" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
-					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.3,-0.20" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,-0.66,-0.15" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000002" _componentName="jerky_2" _bActive="true" _localPosition="0.45,1.3,-0.20" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000002" _componentName="jerky_2" _bActive="true" _localPosition="0.45,-0.66,-0.15" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000003" _componentName="jerky_3" _bActive="true" _localPosition="-0.45,1.3,-0.35" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000003" _componentName="jerky_3" _bActive="true" _localPosition="-0.45,-0.66,-0.3" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000004" _componentName="jerky_4" _bActive="true" _localPosition="0.45,1.3,-0.35" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000004" _componentName="jerky_4" _bActive="true" _localPosition="0.45,-0.66,-0.3" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000005" _componentName="rifle_1" _bActive="true" _localPosition="0.5,1.4,0.1" _localRotation="0,0,0" _localScale="0.05,0.21,1.1"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000005" _componentName="rifle_1" _bActive="true" _localPosition="0.5,-0.56,0.15" _localRotation="0,0,0" _localScale="0.05,0.21,1.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000006" _componentName="rifle_2" _bActive="true" _localPosition="-0.5,1.4,0.1" _localRotation="0,0,0" _localScale="0.05,0.21,1.1"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000006" _componentName="rifle_2" _bActive="true" _localPosition="-0.5,-0.56,0.15" _localRotation="0,0,0" _localScale="0.05,0.21,1.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000007" _componentName="duster_1" _bActive="true" _localPosition="0,1.75,-0.45" _localRotation="0,0,0" _localScale="0.8,0.25,0.25"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:706fcb2e0d8b4c20a4d1effdd191be66" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000007" _componentName="duster_1" _bActive="true" _localPosition="0,-0.21,-0.4" _localRotation="0,0,0" _localScale="0.8,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:706fcb2e0d8b4c20a4d1effdd191be66" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000008" _componentName="duster_2" _bActive="true" _localPosition="0,2.0,-0.45" _localRotation="0,0,0" _localScale="0.8,0.25,0.25"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:706fcb2e0d8b4c20a4d1effdd191be66" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000008" _componentName="duster_2" _bActive="true" _localPosition="0,0.04,-0.4" _localRotation="0,0,0" _localScale="0.8,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:706fcb2e0d8b4c20a4d1effdd191be66" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000009" _componentName="stetson_1" _bActive="true" _localPosition="0.3,1.8,-0.7" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000009" _componentName="stetson_1" _bActive="true" _localPosition="0.3,-0.16,-0.65" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000010" _componentName="stetson_2" _bActive="true" _localPosition="-0.3,1.8,-0.7" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					<MeshComponent _localID="710000000000000010" _componentName="stetson_2" _bActive="true" _localPosition="-0.3,-0.16,-0.65" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
@@ -503,14 +505,16 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true" />
+					<SocketSetComponent _localID="14244271959148593154" _componentName="SocketSetComponent" _bActive="true" _socketSetPath="guid:59c955d3ff4e7b70f6e428ca32d1c87b" />
+					<SocketAnchorComponent _localID="14244271959148593153" _componentName="SaddleAnchor" _bActive="true" _localPosition="0,1.96,-0.05" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _socketName="Saddle" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,1.96,-0.05"
+					               _localPosition="0,0,0"
 					               _localRotation="0,0,0"
 					               _localScale="1.25,1.2,1.15"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
+					               _attachComponent="#c5add1e0a11c0001"
 					               _meshID="guid:1849b0f03cb8418399a4554dfb3492bb"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.71"
@@ -552,7 +556,7 @@
 					                        _bUseRootMotion="false" />
 					<VehicleSeatComponent _localID="9451712765012233414" _componentName="VehicleSeatComponent"
 					                      _bActive="true"
-					                      _socketName="None"
+					                      _socketName="Seat"
 					                      _riderPoseParameter="None"
 					                      _seatOffset="0,1.62,0"
 					                      _exitOffset="-1.6,0,0"
