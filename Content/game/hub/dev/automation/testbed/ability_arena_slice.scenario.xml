@@ -29,17 +29,19 @@
 	<!-- 끄면 플레이어 조종자가 되찾는다. -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
-	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
-	<!-- 쓰러짐 · 부활: 플레이어의 체력만 0 으로 두면 쓰러지고(적에게 먼저 쓰러졌어도 한 번 이상), 부활 시간 뒤 체력이 찬 새 몸으로 다시 선다 -->
-	<DevCommand line="cheat.attribute.object ArenaPlayer Health 0"/>
-	<AdvanceSimulation frames="3"/> <!-- 디렉터가 쓰러짐을 다음 걸음에 받는다(프레임 경계) -->
-	<ExpectLog id="ArenaGameMode.PlayerFellWaveAfter" atLeast="1"/>
+	<!-- 쓰러짐 · 부활: 플레이어의 체력만 0 으로 두면 쓰러지고, 부활 시간 뒤 체력이 찬 새 몸으로 다시 선다.
+	     무적이면 치트가 체력을 내리지 않고도 성공하고 앞의 자동 전투에서 난 로그가 남아 있을 수 있어, 무적이 끝난 뒤에 쏘고 그 뒤의 로그만 센다 -->
+	<AdvanceSimulation frames="20"/> <!-- AI 가 쓴 대시의 무적(0.25 초)이 끝나는 시간 -->
 	<WaitUntil watch="Ability.Attribute" target="ArenaPlayer" key="Health" atLeast="1" timeoutFrames="600"/>
-	<Expect watch="Arena.Wave" atLeast="1"/>
+	<Store watch="Log.Count" key="ArenaGameMode.PlayerFellWaveAfter" as="fellBefore"/>
+	<DevCommand line="cheat.attribute.object ArenaPlayer Health 0"/>
+	<WaitUntil watch="Log.Count" key="ArenaGameMode.PlayerFellWaveAfter" increaseFrom="fellBefore" increaseBy="1" timeoutFrames="30"/>
+	<WaitUntil watch="Ability.Attribute" target="ArenaPlayer" key="Health" atLeast="1" timeoutFrames="600"/>
 	<!-- 플레이어별 상태(PlayerStateComponent, 오브젝트 ArenaPlayerState): 진행 플래그를 세우고 저장한 뒤 지운다 — 복원이 저장한 값을 되살려야 한다 -->
 	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="0"/>
 	<DevCommand line="cheat.playerflag ArenaPlayerState visited 1"/>
 	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="1"/>
+	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
 	<DevCommand line="game.save abilityarena/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="cheat.playerflag ArenaPlayerState visited 0"/>

@@ -18,11 +18,8 @@
 	<!-- 앞선 실행이 남긴 피로도 · 직업 기록을 지운다 -->
 	<DevCommand line="monsterhunt.resetProgress Director"/>
 	<Expect watch="MonsterHunt.Fatigue" equals="100"/>
-	<Action name="MonsterHunt.Strong"/>
-	<WaitUntil watch="MonsterHunt.Phase" is="Investigate" timeoutFrames="30"/>
-	<Expect watch="MonsterHunt.Reward" equals="130"/>
-	<Expect watch="MonsterHunt.Fatigue" equals="60"/> <!-- 의뢰를 받으면 40 을 쓴다 -->
-	<!-- 직업 고르기(첫 직업 추적자) — 아래 피해 수치는 직업 없는 값이라 확인하고 다시 지운다 -->
+	<!-- 직업 고르기(첫 직업 추적자) — 아래 피해 수치는 직업 없는 값이라 확인하고 다시 지운다.
+	     초기화는 피로도까지 지우므로 의뢰를 받기 전(흥정 단계)에 한다 — 뒤의 둘째 · 셋째 판이 남은 피로도를 본다 -->
 	<Action name="MonsterHunt.Job"/>
 	<WaitUntil watch="MonsterHunt.JobLevel" equals="1" timeoutFrames="30"/>
 	<ExpectLog id="MonsterHunt.JobTaken" count="1"/>
@@ -30,6 +27,10 @@
 	<ExpectLog id="MonsterHunt.JobTaken" count="2"/>
 	<DevCommand line="monsterhunt.resetProgress Director"/>
 	<Expect watch="MonsterHunt.JobLevel" equals="0"/>
+	<Action name="MonsterHunt.Strong"/>
+	<WaitUntil watch="MonsterHunt.Phase" is="Investigate" timeoutFrames="30"/>
+	<Expect watch="MonsterHunt.Reward" equals="130"/>
+	<Expect watch="MonsterHunt.Fatigue" equals="60"/> <!-- 의뢰를 받으면 40 을 쓴다 -->
 	<!-- 스킬 둘을 배우고(쌍바람 · 날 갈기) 바람 샘 변이원을 끼운다 — 파란 스킬 하나가 색이 맞아 표식 위력이 30 % 가 된다 -->
 	<Action name="MonsterHunt.Learn"/>
 	<WaitUntil watch="MonsterHunt.LearnedSkills" equals="1" timeoutFrames="30"/>
