@@ -729,9 +729,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LeaveWithoutAuthorityEndsAtTheConfirmDeadline
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     // 권한 서버 A 를 돌리지 않는다 — 빼 달라는 버스 메시지에 아무도 답하지 않는다
     world._serverB._queue.leaveQueue( kBob, 8 );
-    world._serverB.update( kNow + Duration::fromMilliseconds( 3000 ) );
+    world._serverB.update( kNow + Duration::fromMilliseconds( 2999 ) );
     SW_EXPECT_EQUAL( 1, world._serverB._queue.getLocalTicketCount() );
-    world._serverB.update( kNow + Duration::fromMilliseconds( 3001 ) );
+    world._serverB.update( kNow + Duration::fromMilliseconds( 3000 ) ); // 시한과 같은 시각에 끝난다(`DeadlineQueue::takeDue`)
     SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
 }
@@ -756,9 +756,9 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
 
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() );
     const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp + test::MatchmakingTestPolicy::makeQueue()._resultGrace );
+    world._serverB.update( deadline - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한 전이다
     world._serverB.update( deadline );
-    SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한과 같은 시각은 아직 안 끝났다
-    world._serverB.update( deadline + Duration::fromMilliseconds( 1 ) );
     const vector<MatchQueueNotification> listTimedOut = world._serverB.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
     SW_EXPECT_TRUE( listTimedOut[0]._assignment._result == MatchQueueResult::Timeout );
@@ -1807,14 +1807,18 @@ SW_TEST_CASE( MatchQueueLogicTest, PendingJoinsAreDroppedPerAccount )
     SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
 }
 
-/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 없는 빠지기가 그만큼 서지 않는다 — 시한을 모아 보는 틱을 건너뛰지 않는다 */
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 없는 빠지기가 그만큼 서지 않는다 — 되돌아간 시각에서 확인 대기만큼만 더 기다린다 */
 SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackEndsAWaitingLeave )
 {
     PairWorld world;
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     world._serverB._queue.leaveQueue( kBob, 8 );
-    world._serverB.update( kNow - Duration::fromSeconds( 60 ) );
+    const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 60 );
+    world._serverB.update( stepped ); // 되돌아간 첫 틱이 먼 시한을 이 시각 + 확인 대기로 당긴다
+    world._serverB.update( stepped + Duration::fromMilliseconds( 2999 ) );
+    SW_EXPECT_EQUAL( 1, world._serverB._queue.getLocalTicketCount() );
+    world._serverB.update( stepped + Duration::fromMilliseconds( 3000 ) );
     SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
 }

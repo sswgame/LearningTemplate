@@ -11,7 +11,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
@@ -365,21 +364,15 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
-/** @brief [TradeLogicTest] 틱은 가장 이른 시한 전에는 열린 거래를 훑지 않는다. 시한이 이른 거래가 뒤에 열려도 제때 닫고, 남은 거래의 시한도 잊지 않는다 */
-SW_TEST_CASE( TradeLogicTest, IdleTicksDoNotScanOpenTrades )
+/** @brief [TradeLogicTest] 시한이 이른 거래가 뒤에 열려도 제때 닫고, 먼저 열린 거래의 시한도 잊지 않는다(틱이 훑지 않는 것은 `DeadlineQueueTest` 가 본다) */
+SW_TEST_CASE( TradeLogicTest, LaterTradeWithEarlierDeadlineClosesFirst )
 {
-    TradeWorld        world;
-    TradeFixture&     rig         = world._rig;
-    const DevCounter& scanCounter = test::ReflectedFieldRead::readReference<DevCounter>( rig._service, "_deadlineScanCount" );
-    const uint64      firstID     = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    TradeWorld    world;
+    TradeFixture& rig     = world._rig;
+    const uint64  firstID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     SW_REQUIRE_TRUE( rig.respond( kBob, firstID )._result == TradeResult::Ok ); // 시한이 긴 거래다(300 초)
-    rig._service.update( kNow + rig._settings._inviteTimeout );                 // 신청 때의 시한에 한 번 훑고 새 시한을 안다
-    const uint64 scanCount = scanCounter.get();
-    for ( int32 second = 31; second < 60; ++second )
-    {
-        rig._service.update( kNow + Duration::fromSeconds( second ) );
-    }
-    SW_EXPECT_EQUAL( scanCount, scanCounter.get() );
+    rig._service.update( kNow + rig._settings._inviteTimeout );                 // 신청 때의 시한은 수락으로 밀렸다
+    SW_EXPECT_EQUAL( 1, rig._service.getOpenTradeCount() );
 
     rig._now              = kNow + Duration::fromSeconds( 60 );
     const uint64 secondID = rig.invite( kCarol, kCarol + 1 )._snapshot._tradeID; // 뒤에 열렸지만 시한은 앞이다(90 초)

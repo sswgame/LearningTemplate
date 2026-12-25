@@ -88,9 +88,7 @@ namespace sw
     TradeLogic::TradeLogic()
         : _completionBuffer{}
         , _updateBuffer{}
-        , _mapTradeToDeadline{}
-        , _deadlineScanCount{}
-        , _nextDeadline{ UnixMilliseconds::max() }
+        , _deadlineQueue{}
         , _settings{}
         , _pPolicy{ nullptr }
         , _pLedgerPolicy{ nullptr }
@@ -115,8 +113,7 @@ namespace sw
 
     void TradeLogic::shutdown()
     {
-        _mapTradeToDeadline.clear();
-        _nextDeadline = UnixMilliseconds::max();
+        _deadlineQueue.clear();
         _store.linkStore( nullptr );
     }
 
@@ -192,21 +189,14 @@ namespace sw
     {
         if ( _recoverAt.count() != 0 && now >= _recoverAt )
             recoverOwnedTrades( now );
-        if ( now < _nextDeadline )
-            return;
-        _deadlineScanCount.add();
-        _nextDeadline = UnixMilliseconds::max(); // 훑으며 남은 것 가운데 가장 이른 것으로 다시 정한다
-        for ( auto tradeIt = _mapTradeToDeadline.begin(); tradeIt != _mapTradeToDeadline.end(); )
+        // 시한은 마지막 변경 시각에 신청 · 유휴 시한을 더했거나 다시 시도할 간격 뒤다. 벽시계가 되돌아가면 큐가 이보다 먼 시한을 당긴다
+        const Duration longestWait = MathUtil::max( MathUtil::max( _settings._inviteTimeout, _settings._idleTimeout ), TradeConstant::kExpiryRetry );
+        vector<uint64> listDue;
+        _deadlineQueue.takeDue( now, longestWait, listDue ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
+        for ( const uint64 tradeID : listDue )
         {
-            if ( now < tradeIt->second )
-            {
-                _nextDeadline = MathUtil::min( _nextDeadline, tradeIt->second );
-                ++tradeIt;
-                continue;
-            }
             TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, now );
-            job._tradeID       = tradeIt->first;
-            tradeIt            = _mapTradeToDeadline.erase( tradeIt ); // 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다
+            job._tradeID       = tradeID;
             submitCall( std::move( job ) );
         }
     }
@@ -257,7 +247,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds now )
     {
-        setDeadline( tradeID, now + TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _deadlineQueue.set( tradeID, now + TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag )
@@ -274,15 +264,9 @@ namespace sw
             return;
         if ( snapshot.isClosed() )
         {
-            _mapTradeToDeadline.erase( snapshot._tradeID );
+            _deadlineQueue.erase( snapshot._tradeID );
             return;
         }
-        setDeadline( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
-    }
-
-    void TradeLogic::setDeadline( uint64 tradeID, UnixMilliseconds deadline )
-    {
-        _mapTradeToDeadline[tradeID] = deadline;
-        _nextDeadline                = MathUtil::min( _nextDeadline, deadline );
+        _deadlineQueue.set( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
     }
 } // namespace sw

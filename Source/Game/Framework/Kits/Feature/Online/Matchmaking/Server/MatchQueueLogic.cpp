@@ -36,6 +36,8 @@ namespace sw
         : _listModeID{}
         , _mapModeState{}
         , _mapLocalTicket{}
+        , _ticketTimeoutQueue{}
+        , _cancelWaitQueue{}
         , _mapAccountToTicket{}
         , _partyLookupTable{}
         , _listRatingWait{}
@@ -47,7 +49,7 @@ namespace sw
         , _topicBuffer{}
         , _dependencies{}
         , _lookupTagAllocator{}
-        , _nextTicketDeadline{ UnixMilliseconds::max() }
+        , _longestTicketWait{}
         , _now{}
         , _sequence{ 0 }
     {
@@ -342,38 +344,38 @@ namespace sw
                 placeMatches( state, now );
         }
         updateRatingWaits( now );
-        // 빠지기 시한은 이 서버가 벽시계로 잡은 대기다. 시계가 되돌아간 틱은 시한이 멀어 보이므로 바로 본다
-        const bool bDeadlineDue = now > _nextTicketDeadline || now < _now;
-        _now                    = now;
-        if ( bDeadlineDue )
-            expireLocalTickets( now );
+        _now = now;
+        expireLocalTickets( now );
     }
 
     void MatchQueueLogic::expireLocalTickets( UnixMilliseconds now )
     {
-        // 권한이 넘어가서 티켓을 잃었으면 결과가 오지 않는다. 빠지기의 확인 답이 시한 안에 오지 않으면(권한 서버가 없다) 빠진 것으로 끝낸다
-        vector<pair<uint64, MatchQueueResult>> listExpired;
-        _nextTicketDeadline = UnixMilliseconds::max();
-        for ( const auto& [ticketID, ticket] : _mapLocalTicket )
+        // 권한이 넘어가서 티켓을 잃었으면 결과가 오지 않는다. 두 시한이 함께 됐으면 Timeout 이 먼저다(끝난 티켓은 빠지기 큐에서도 빠진다)
+        vector<uint64> listTimedOut;
+        _ticketTimeoutQueue.takeDue( now, _longestTicketWait, listTimedOut );
+        for ( const uint64 ticketID : listTimedOut )
         {
-            // 남은 시간이 대기보다 길면 시계가 되돌아간 것이라 끝낸다(`ServicePeriodicJob::isPeriodDue` 와 같은 판정)
-            const bool bCancelWaiting = ticket._cancelDeadline != UnixMilliseconds{};
-            const bool bCancelExpired = now > ticket._cancelDeadline || ticket._cancelDeadline - now > _dependencies._cancelConfirmWait;
-            if ( now > ticket._deadline )
-                listExpired.push_back( make_pair( ticketID, MatchQueueResult::Timeout ) );
-            else if ( bCancelWaiting && bCancelExpired )
-                listExpired.push_back( make_pair( ticketID, MatchQueueResult::Cancelled ) );
-            else
-                _nextTicketDeadline = MathUtil::min( _nextTicketDeadline, bCancelWaiting ? MathUtil::min( ticket._deadline, ticket._cancelDeadline ) : ticket._deadline );
+            expireLocalTicket( ticketID, MatchQueueResult::Timeout );
         }
-        for ( const auto& [ticketID, result] : listExpired )
+        // 빠지기의 확인 답이 시한 안에 오지 않으면(권한 서버가 없다) 빠진 것으로 끝낸다
+        vector<uint64> listCancelled;
+        _cancelWaitQueue.takeDue( now, _dependencies._cancelConfirmWait, listCancelled );
+        for ( const uint64 ticketID : listCancelled )
         {
-            MatchAssignment assignment;
-            assignment._ticketID = ticketID;
-            assignment._modeID   = _mapLocalTicket[ticketID]._modeID;
-            assignment._result   = result;
-            notifyLocalTicket( ticketID, assignment );
+            expireLocalTicket( ticketID, MatchQueueResult::Cancelled );
         }
+    }
+
+    void MatchQueueLogic::expireLocalTicket( uint64 ticketID, MatchQueueResult result )
+    {
+        const auto ticketIt = _mapLocalTicket.find( ticketID );
+        if ( ticketIt == _mapLocalTicket.end() )
+            return;
+        MatchAssignment assignment;
+        assignment._ticketID = ticketID;
+        assignment._modeID   = ticketIt->second._modeID;
+        assignment._result   = result;
+        notifyLocalTicket( ticketID, assignment );
     }
 
     void MatchQueueLogic::updateLease( const string& modeID, ModeState& state, UnixMilliseconds now )
@@ -689,12 +691,14 @@ namespace sw
 
     void MatchQueueLogic::enqueueTicket( const MatchModeDef& mode, const PendingJoin& join, const MatchTicket& ticket )
     {
-        LocalTicket& local  = _mapLocalTicket[ticket._ticketID];
-        local._modeID       = join._modeID;
-        local._ticketID     = ticket._ticketID;
-        local._partyID      = ticket._partyID;
-        local._deadline     = join._now + mode._maxWait + _dependencies._policy._noServerGiveUp + _dependencies._policy._resultGrace;
-        _nextTicketDeadline = MathUtil::min( _nextTicketDeadline, local._deadline );
+        LocalTicket& local = _mapLocalTicket[ticket._ticketID];
+        local._modeID      = join._modeID;
+        local._ticketID    = ticket._ticketID;
+        local._partyID     = ticket._partyID;
+        // 권한 서버가 모드 시한에 Timeout 을 내고, 만든 경기는 배정 포기까지 쥔다. 그 결과가 올 여유를 더한 뒤에도 없으면 권한이 넘어가 잃은 티켓이다
+        const Duration ticketWait = mode._maxWait + _dependencies._policy._noServerGiveUp + _dependencies._policy._resultGrace;
+        _longestTicketWait        = MathUtil::max( _longestTicketWait, ticketWait );
+        _ticketTimeoutQueue.set( ticket._ticketID, join._now + ticketWait );
         for ( const MatchMember& member : ticket._listMember )
         {
             local._listAccount.push_back( member._accountID );
@@ -970,6 +974,8 @@ namespace sw
         if ( ticketIt->second._partyID != 0 && _dependencies._pPartyLobby != nullptr )
             _dependencies._pPartyLobby->clearPartyTicket( ticketIt->second._partyID, ticketID );
         _mapLocalTicket.erase( ticketIt );
+        _ticketTimeoutQueue.erase( ticketID );
+        _cancelWaitQueue.erase( ticketID );
     }
 
     void MatchQueueLogic::confirmCancel( ModeState& state, uint64 ticketID )
@@ -988,11 +994,10 @@ namespace sw
         LocalTicket& ticket = _mapLocalTicket[ticketID];
         if ( leaveRequestTag != 0 )
             ticket._listLeaveRequestTag.push_back( leaveRequestTag );
-        if ( ticket._cancelDeadline != UnixMilliseconds{} )
+        if ( _cancelWaitQueue.contains( ticketID ) )
             return; // 이미 빼는 중이다 — 같은 답을 기다린다
-        ticket._cancelDeadline = _now + _dependencies._cancelConfirmWait;
-        _nextTicketDeadline    = MathUtil::min( _nextTicketDeadline, ticket._cancelDeadline );
-        const string modeID    = ticket._modeID;
+        _cancelWaitQueue.set( ticketID, _now + _dependencies._cancelConfirmWait );
+        const string modeID = ticket._modeID;
         removeFromQueue( modeID, ticketID ); // 권한이 이 서버면 여기서 바로 답이 온다(notifyLocalTicket)
     }
 

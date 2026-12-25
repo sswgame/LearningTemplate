@@ -784,7 +784,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
 
 /**
  * @brief [MatchmakingServiceTest] 재접속 유예: 떠난 계정은 제 유예가 끝난 틱에 파티에서 빠지고, 먼저 끝난 계정을 뺀 뒤에도 다음 계정의 유예가 제때 끝난다. 유예 안에 돌아온 계정은 남는다
- * @details 변이: 훑으며 남은 계정의 유예 끝으로 `_nextGraceEnd` 를 다시 정하지 않으면 Carol 이 파티에 남아 마지막 단언이 진다.
+ * @details 변이: 돌아온 계정을 유예 큐에서 지우지 않으면 Alice 가 빠져 60 초의 단언이 지고, 유예를 계정마다 적지 않으면 Carol 이 Bob 과 함께 빠진다.
  */
 SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
 {

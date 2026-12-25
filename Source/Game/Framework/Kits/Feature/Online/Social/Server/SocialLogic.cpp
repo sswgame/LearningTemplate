@@ -15,7 +15,6 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -60,7 +59,7 @@ namespace sw
             static constexpr Duration kPresenceTTL          = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh      = Duration::fromMilliseconds( 30000 );
             static constexpr Duration kLinkLoadRetry        = Duration::fromMilliseconds( 5000 ); ///< 실패한 관계 읽기를 다시 맡기는 간격(저장소 장애 동안 틱마다 계정 수만큼 읽지 않게)
-            static constexpr int32    kPresenceRefreshBatch = 256;                                ///< 한 틱에 연장하는 접속 상태 수. 함께 들어온 계정의 쓰기가 한 틱에 몰리지 않게 한다(`CacheAccountPresence` 와 같은 상한)
+            static constexpr size_t   kPresenceRefreshBatch = 256;                                ///< 한 틱에 연장하는 접속 상태 수. 함께 들어온 계정의 쓰기가 한 틱에 몰리지 않게 한다(`CacheAccountPresence` 와 같은 상한)
             static constexpr size_t   kLinkLoadRetryBatch   = 64;                                 ///< 한 틱에 다시 맡기는 관계 읽기 수. 장애가 풀린 저장소에 접속자 전원의 읽기가 한꺼번에 가지 않게 한다
 
             static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
@@ -412,8 +411,8 @@ namespace sw
 
     SocialLogic::SocialLogic()
         : _mapAccountToLocal{}
-        , _listPresenceWrite{}
-        , _uniqueLoadFailed{}
+        , _presenceRefreshQueue{}
+        , _loadRetryQueue{}
         , _mapFriendToWatchers{}
         , _mapQuery{}
         , _completionBuffer{}
@@ -442,8 +441,8 @@ namespace sw
         _replyOwner.reset(); // 기다리던 접속 상태 답이 이 객체를 부르지 않게 지운다
         _mapQuery.clear();
         _mapAccountToLocal.clear();
-        _listPresenceWrite.clear();
-        _uniqueLoadFailed.clear();
+        _presenceRefreshQueue.clear();
+        _loadRetryQueue.clear();
         _mapFriendToWatchers.clear();
         _dependencies = SocialLogicDependencies{};
         _store.linkStore( nullptr );
@@ -466,42 +465,29 @@ namespace sw
 
     void SocialLogic::refreshPresence( UnixMilliseconds now )
     {
-        for ( int32 count = 0; count < SocialLogicInternal::kPresenceRefreshBatch && _listPresenceWrite.empty() == false; )
+        vector<AccountID> listDue;
+        _presenceRefreshQueue.takeDue( now, SocialLogicInternal::kPresenceRefresh, listDue, SocialLogicInternal::kPresenceRefreshBatch );
+        for ( const AccountID accountID : listDue )
         {
-            const PresenceWrite write = _listPresenceWrite.front();
-            if ( ServicePeriodicJob::isPeriodDue( now, write._written + SocialLogicInternal::kPresenceRefresh, SocialLogicInternal::kPresenceRefresh ) == false )
-                return; // 뒤의 것은 더 늦게 썼다
-            _listPresenceWrite.pop_front();
-            const auto localIt  = _mapAccountToLocal.find( write._accountID );
-            const bool bCurrent = localIt != _mapAccountToLocal.end() && localIt->second._status != SocialPresenceStatus::Offline && localIt->second._presenceWritten == write._written;
-            if ( bCurrent == false )
-                continue;
-            ++count;
-            localIt->second._presenceWritten = now;
-            _listPresenceWrite.push_back( PresenceWrite{ write._accountID, now } );
-            if ( writePresenceRecord( SocialPresence{ localIt->second._activity, write._accountID, localIt->second._status } ) == false )
-                SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", write._accountID );
+            const auto localIt = _mapAccountToLocal.find( accountID );
+            SW_ASSERT( localIt != _mapAccountToLocal.end() ); // 떠날 때 함께 뺀다(`removeAccount`)
+            _presenceRefreshQueue.set( accountID, now + SocialLogicInternal::kPresenceRefresh );
+            if ( writePresenceRecord( SocialPresence{ localIt->second._activity, accountID, localIt->second._status } ) == false )
+                SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
     }
 
     void SocialLogic::retryFailedLoads( UnixMilliseconds now )
     {
-        vector<AccountID> listReload;
-        for ( const AccountID accountID : _uniqueLoadFailed )
+        vector<AccountID> listDue;
+        _loadRetryQueue.takeDue( now, SocialLogicInternal::kLinkLoadRetry, listDue, SocialLogicInternal::kLinkLoadRetryBatch );
+        for ( const AccountID accountID : listDue )
         {
-            if ( listReload.size() >= SocialLogicInternal::kLinkLoadRetryBatch )
-                break;
             const auto localIt = _mapAccountToLocal.find( accountID );
             SW_ASSERT( localIt != _mapAccountToLocal.end() ); // 떠날 때 함께 뺀다(`removeAccount`)
-            LocalAccount& local     = localIt->second;
-            const bool    bRetryDue = local._bLoading == SW_FALSE && ServicePeriodicJob::isPeriodDue( now, local._loadRetryAt, SocialLogicInternal::kLinkLoadRetry );
-            if ( bRetryDue == false )
-                continue;
-            local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
-            listReload.push_back( accountID );
-        }
-        for ( const AccountID accountID : listReload )
-        {
+            if ( localIt->second._bLoading == SW_TRUE )
+                continue; // 다른 요청이 건 읽기가 돌고 있다. 그것도 실패하면 완료가 다시 올린다(`applyLinksLoaded`)
+            localIt->second._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
             startLoad( accountID, 0 );
         }
     }
@@ -606,11 +592,11 @@ namespace sw
             localIt->second._bLoading = SW_FALSE;
             if ( bReadOk == false )
             {
-                _uniqueLoadFailed.insert( accountID );
+                _loadRetryQueue.set( accountID, localIt->second._loadRetryAt ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
             }
             else
             {
-                _uniqueLoadFailed.erase( accountID );
+                _loadRetryQueue.erase( accountID );
                 replaceLinks( accountID, localIt->second, listLink );
                 localIt->second._bLoaded = SW_TRUE;
             }
@@ -657,11 +643,10 @@ namespace sw
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 캐시 값을 못 쓰면 이 서버의 상태도 바꾸지 않는다
             return;
         }
-        LocalAccount& local    = ensureLocal( accountID );
-        local._status          = status;
-        local._activity        = string( activity );
-        local._presenceWritten = now;
-        _listPresenceWrite.push_back( PresenceWrite{ accountID, now } );
+        LocalAccount& local = ensureLocal( accountID );
+        local._status       = status;
+        local._activity     = string( activity );
+        _presenceRefreshQueue.set( accountID, now + SocialLogicInternal::kPresenceRefresh );
         publishPresence( accountID, local );
         pushCompletion( requestTag, SocialResult::Ok );
     }
@@ -721,7 +706,8 @@ namespace sw
                 _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
         removeFriendWatcher( accountID, localIt->second._listLink );
-        _uniqueLoadFailed.erase( accountID );
+        _presenceRefreshQueue.erase( accountID );
+        _loadRetryQueue.erase( accountID );
         _mapAccountToLocal.erase( localIt );
     }
 

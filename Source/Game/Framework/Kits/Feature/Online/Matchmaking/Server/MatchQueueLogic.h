@@ -21,6 +21,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -209,13 +210,13 @@ namespace sw
             string            _modeID{};
             uint64            _ticketID{ 0 };
             uint64            _partyID{ 0 };
-            UnixMilliseconds  _deadline{};
-            UnixMilliseconds  _cancelDeadline{};      ///< 빠지기를 보낸 뒤 권한 서버의 답을 기다리는 시한(0 이면 빠지는 중이 아니다)
             vector<uint64>    _listLeaveRequestTag{}; ///< 이 티켓을 뺀 `leaveQueue` 요청들이다(파티원마다 낼 수 있다). 끝날 때(Cancelled · Found · Timeout) 모두 답한다
         };
 
-        /** @brief 시한이 지난 이 서버의 티켓을 끝내고 다음에 볼 시각을 잡습니다. */
+        /** @brief 시한이 된 이 서버의 티켓을 끝냅니다. 결과가 오지 않은 티켓은 Timeout, 빠지기의 확인 답이 오지 않은 티켓은 Cancelled 다. */
         void expireLocalTickets( UnixMilliseconds now );
+        /** @brief 시한이 된 티켓 @p ticketID 를 @p result 로 끝내고 멤버에게 알립니다. */
+        void expireLocalTicket( uint64 ticketID, MatchQueueResult result );
         /** @brief 이 서버가 낸 티켓을 빼 달라고 권한 서버에 맡깁니다. 확인 답(Cancelled)이 와야 끝나며, 그 전에 Found 가 오면 경기가 이긴다(감사 O-18). */
         void requestCancel( uint64 ticketID, uint64 leaveRequestTag );
         /** @brief 이 서버가 낸 티켓을 뺍니다. 넣은 티켓은 권한 서버의 확인을 기다리고, 파티 기록의 답을 기다리는 티켓은 NotQueued 로 끝냅니다. 이 서버의 티켓이 아니면 false 입니다. */
@@ -371,7 +372,9 @@ namespace sw
     private:
         vector<string>                           _listModeID; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다
         unordered_map<string, ModeState>         _mapModeState;
-        unordered_map<uint64, LocalTicket>       _mapLocalTicket; ///< 이 서버가 낸 티켓이다
+        unordered_map<uint64, LocalTicket>       _mapLocalTicket;     ///< 이 서버가 낸 티켓이다
+        DeadlineQueue<uint64>                    _ticketTimeoutQueue; ///< 이 서버가 낸 티켓의 시한이다(모드 시한 + 배정 포기 + 결과 여유). 권한이 넘어가 결과가 오지 않으면 Timeout 으로 끝낸다
+        DeadlineQueue<uint64>                    _cancelWaitQueue;    ///< 빠지기를 보낸 티켓이 권한 서버의 확인 답을 기다리는 시한이다. 든 티켓은 빠지는 중이고, 지나면 Cancelled 로 끝낸다
         unordered_map<AccountID, uint64>         _mapAccountToTicket;
         PendingRequestTable<uint64, PartyLookup> _partyLookupTable; ///< 파티 찾기를 기다리는 줄 서기(주인은 계정) · 빠지기(주인 없음)이다
         vector<RatingWait>                       _listRatingWait;
@@ -384,9 +387,9 @@ namespace sw
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                      _lookupTagAllocator;
-        UnixMilliseconds                         _nextTicketDeadline; ///< 이 서버의 티켓 시한 가운데 가장 이른 것이거나 그보다 앞이다(끝난 티켓의 시한이 남아 있을 수 있다)
-        UnixMilliseconds                         _now;                ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
-        uint32                                   _sequence;           ///< `allocateID` 의 순번이다
+        Duration                                 _longestTicketWait; ///< 낸 티켓의 시한까지 길이 가운데 가장 긴 것이다(벽시계가 되돌아가면 `_ticketTimeoutQueue` 가 이보다 먼 시한을 당긴다)
+        UnixMilliseconds                         _now;               ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
+        uint32                                   _sequence;          ///< `allocateID` 의 순번이다
     };
 
     /** @brief 매칭의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */

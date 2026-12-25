@@ -18,8 +18,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -152,19 +152,11 @@ namespace sw
         {
             vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
-            UnixMilliseconds     _presenceWritten{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };
             uint8                _bReloadPending{ SW_FALSE }; ///< 읽는 도중 관계가 바뀌었다. 끝나면 다시 읽는다
-            UnixMilliseconds     _loadRetryAt{};              ///< 실패한 읽기를 다시 맡길 수 있는 시각
-        };
-
-        /** @brief 접속 상태 캐시 값을 쓴 기록입니다. 연장 간격이 모두 같아 쓴 순서가 곧 연장할 순서다. */
-        struct PresenceWrite
-        {
-            AccountID        _accountID{ kInvalidAccountID };
-            UnixMilliseconds _written{};
+            UnixMilliseconds     _loadRetryAt{};              ///< 실패한 읽기를 다시 맡길 수 있는 시각. 읽기가 또 실패하면 이 시각으로 `_loadRetryQueue` 에 오른다
         };
 
         struct PresenceQuery
@@ -176,7 +168,7 @@ namespace sw
 
         /** @brief 캐시에 쓴 때가 연장 간격을 넘긴 계정의 시한을 늘립니다. 한 번에 묶음 상한까지다. */
         void refreshPresence( UnixMilliseconds now );
-        /** @brief 실패한 관계 읽기를 다시 맡깁니다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못한다. */
+        /** @brief 실패한 관계 읽기를 다시 맡깁니다. 한 번에 묶음 상한까지다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못한다. */
         void          retryFailedLoads( UnixMilliseconds now );
         LocalAccount& ensureLocal( AccountID accountID );
         void          startLoad( AccountID accountID, uint64 requestTag );
@@ -195,9 +187,9 @@ namespace sw
 
     private:
         unordered_map<AccountID, LocalAccount> _mapAccountToLocal;
-        deque<PresenceWrite>                   _listPresenceWrite; ///< 접속 상태를 쓴 순서다. `_presenceWritten` 과 다른 줄은 그 뒤에 다시 썼거나 떠난 것이라 버린다
-        /// 마지막 관계 읽기가 실패한 계정이다. `update` 가 `_loadRetryAt` 부터 다시 읽는다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
-        unordered_set<AccountID> _uniqueLoadFailed;
+        DeadlineQueue<AccountID>               _presenceRefreshQueue; ///< 접속 상태를 캐시에 쓴 계정과 그 값을 연장할 시각이다. 떠난 계정은 뺀다
+        /// 마지막 관계 읽기가 실패한 계정과 다시 읽을 시각이다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
+        DeadlineQueue<AccountID> _loadRetryQueue;
         /// 친구 id → 그를 친구(`Friend`)로 둔 이 서버 계정들이다. 접속 상태 한 건의 전달 비용을 그 계정의 관계 수에 맞춘다(Nakama status follow · EOS Presence 의 구독자 역색인).
         /// 집합이라 관계 하나를 뺄 때 지켜보는 계정 수와 무관하다(유명한 계정 하나를 수천이 친구로 둬도 떠날 때마다 훑지 않는다)
         unordered_map<AccountID, unordered_set<AccountID>> _mapFriendToWatchers;

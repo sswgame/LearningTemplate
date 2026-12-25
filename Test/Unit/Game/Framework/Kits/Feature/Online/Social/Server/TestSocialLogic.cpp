@@ -355,7 +355,7 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
 
 /**
  * @brief [SocialLogicTest] 로그인 때 건 관계 읽기가 실패하면 `update` 가 다시 읽는다 — 차단 조회가 Unknown 에 머물면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
- * @details 변이: 실패 목록(`_uniqueLoadFailed`)에 넣지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
+ * @details 변이: 실패한 계정을 다시 읽기 큐(`_loadRetryQueue`)에 올리지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
  */
 SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
 {
