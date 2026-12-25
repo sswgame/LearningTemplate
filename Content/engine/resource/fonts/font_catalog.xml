@@ -1,20 +1,23 @@
-<FontCatalogDef _defaultFamily="Kenney Future" _glyphAtlasPageSize="1024" _glyphAtlasMaxPageCount="8" _glyphRetainFrameCount="2">
+<FontCatalogDef _defaultFamily="Pretendard" _glyphAtlasPageSize="1024" _glyphAtlasMaxPageCount="8" _glyphRetainFrameCount="2">
 	<!-- 모든 문화권의 마지막 대체(한글 · 한중일 · 아랍어 — 사슬 면 상한 8 이라 넷만, 기본 패밀리가 밀려나지 않게) — 영어 UI 에서도 다른 문자 이름 · IME 조합이 상자로 그려지지 않는다 -->
 	<_listGlobalFallbackFamily>
-		<item>Malgun Gothic</item>
+		<item>Pretendard</item>
 		<item>Noto Sans KR</item>
 		<item>Microsoft YaHei</item>
 		<item>Noto Sans Arabic</item>
 	</_listGlobalFallbackFamily>
 	<_listFamily>
-		<FontFamilyDef _name="Kenney Future">
+		<!-- 기본 가족 — 라틴 · 한글 본문. 한자 · 아랍 문자는 없어 시스템 글꼴로 넘어간다 -->
+		<FontFamilyDef _name="Pretendard">
 			<_listFace>
-				<FontFaceDef _path="guid:9901be9f18c05828d38416f1f490f2f0" />
+				<FontFaceDef _path="guid:74155adb62135d42cbc75ff8bc2fecfa" />
+				<FontFaceDef _path="guid:847a376cc3a176d3ef4b8824ac8341cc" _weight="Bold" />
 			</_listFace>
 		</FontFamilyDef>
-		<FontFamilyDef _name="Kenney Future Narrow">
+		<!-- 화면 아이콘 — 되감기 U+E000 · 카메라 U+E001 · 열기 U+E002 · 닫기 U+E003. 글 위젯에 `_styleClass="icon"` 으로 쓴다 -->
+		<FontFamilyDef _name="SW UI Icons">
 			<_listFace>
-				<FontFaceDef _path="guid:6066dab3952751b64d8855bd5a6e9e00" />
+				<FontFaceDef _path="guid:652db1e908939919cf6dd3dff4857d35" />
 			</_listFace>
 		</FontFamilyDef>
 	</_listFamily>

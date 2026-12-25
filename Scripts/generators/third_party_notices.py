@@ -5,11 +5,13 @@
 `vcpkg/status` 의 `Depends` 를 따라 닫은 집합만 넣습니다. 포트를 짓는 데만 쓰는 도우미(`vcpkg-*`)는 배포물에 들어가지 않아 뺍니다.
 개발 빌드에만 들어가는 라이브러리(ImGui · DXC · Tracy 등)도 넣습니다 — 개발 빌드를 남에게 줄 때도 같은 고지가 필요하다.
 저장소에 원문 그대로 둔 코드(`ThirdParty/<이름>/LICENSE.md` 가 있는 폴더 — RenderDoc in-app API 헤더)는 `--vendored-root` 로 받아 뒤에 붙입니다.
+배포 콘텐츠의 출처 문서(`Content/<도메인>/resource/credits.md` — OFL 글꼴 · MIT 에셋의 라이선스 전문이 든 곳)는 `--content-root` 로 받아 그 뒤에 붙입니다.
+팩에는 참조가 닿는 에셋만 들어가 출처 문서가 배포물에 실리는 길이 이 파일뿐이다.
 
 내용이 같으면 파일을 다시 쓰지 않습니다(빌드가 다시 돌지 않게).
 
 사용법: py -3 -m Scripts third-party-notices --manifest vcpkg.json --installed build/vcpkg_installed
-        --triplet x64-windows --out build/Ninja-Debug/Bin/THIRD_PARTY_NOTICES.txt [--vendored-root ThirdParty] [--features complex-text]
+        --triplet x64-windows --out build/Ninja-Debug/Bin/THIRD_PARTY_NOTICES.txt [--vendored-root ThirdParty] [--content-root Content] [--features complex-text]
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ LIST_PREFACE_LINE = (
     "",
     "This program uses the third-party libraries listed below. Each section is the license text that the library ships with",
     "(collected from the vcpkg installed tree). Libraries used only by development builds (editor, profiler, shader compiler)",
-    "are listed as well.",
+    "are listed as well. The credits of the shipped content (fonts, textures, models, audio) follow the libraries.",
     "",
     "Tracy Profiler (https://github.com/wolfpld/tracy) is linked only into development builds (TracyClient). It is licensed",
     "under the 3-clause BSD license - see the 'tracy' section below.",
@@ -40,6 +42,8 @@ LIST_PREFACE_LINE = (
 SECTION_RULE = "=" * 100
 #: 저장소에 원문 그대로 둔 코드의 라이선스 파일 이름입니다(`ThirdParty/<이름>/LICENSE.md`).
 VENDORED_LICENSE_FILE_NAME = "LICENSE.md"
+#: 배포 콘텐츠의 출처 문서 자리입니다(도메인은 `Content/<도메인>` 이나 `Content/<묶음>/<도메인>` 이다). `dev/` 는 배포물에 들어가지 않아 뺀다.
+LIST_CONTENT_CREDITS_PATTERN = ("*/resource/credits.md", "*/*/resource/credits.md")
 
 def _read_status_depends(status_path: Path, triplet: str) -> dict[str, list[str]]:
     """`vcpkg/status` 에서 이 트리플릿에 깔린 포트마다 의존 이름(핵심 + 깔린 기능 전부)을 모읍니다."""
@@ -79,8 +83,16 @@ def _collect_vendored_licenses(vendored_root: str | None) -> list[tuple[str, Pat
     return list_vendored
 
 
-def _make_notice_text(list_port: list[str], share_root: Path, list_vendored: Sequence[tuple[str, Path]] = ()) -> str:
-    """포트마다 절 하나(이름 + copyright 전문)를 이어 붙이고, 저장소에 둔 코드의 라이선스를 뒤에 붙입니다. copyright 가 없는 포트는 그 사실을 적습니다."""
+def collect_content_credits(content_root: Path) -> list[tuple[str, Path]]:
+    """배포 콘텐츠 도메인마다 (도메인 id, 출처 문서 경로)입니다. 이름 순서입니다. 하나도 없으면 경로가 틀린 것이라 멈춥니다."""
+    list_credits = sorted((path.parent.parent.relative_to(content_root).as_posix(), path) for pattern in LIST_CONTENT_CREDITS_PATTERN for path in content_root.glob(pattern))
+    if not list_credits:
+        raise GeneratorError(content_root, "콘텐츠 출처 문서(resource/credits.md)가 없다")
+    return list_credits
+
+
+def make_notice_text(list_port: list[str], share_root: Path, list_vendored: Sequence[tuple[str, Path]] = (), list_content_credits: Sequence[tuple[str, Path]] = ()) -> str:
+    """포트마다 절 하나(이름 + copyright 전문)를 이어 붙이고, 저장소에 둔 코드의 라이선스와 콘텐츠 출처 문서를 뒤에 붙입니다. copyright 가 없는 포트는 그 사실을 적습니다."""
     list_line = list(LIST_PREFACE_LINE)
     list_line += ["", "Included: " + ", ".join(list(list_port) + [name for name, _ in list_vendored]), ""]
     for port in list_port:
@@ -92,8 +104,10 @@ def _make_notice_text(list_port: list[str], share_root: Path, list_vendored: Seq
         else:
             list_line.append("(no license file was installed for this port)")
         list_line.append("")
-    for name, license_path in list_vendored:
-        list_line += [SECTION_RULE, name + " (source kept in ThirdParty/" + name + ")", SECTION_RULE, ""]
+    list_repository = [(f"{name} (source kept in ThirdParty/{name})", path) for name, path in list_vendored]
+    list_repository += [(f"Content credits: {domain}", path) for domain, path in list_content_credits]
+    for title, license_path in list_repository:
+        list_line += [SECTION_RULE, title, SECTION_RULE, ""]
         with open(license_path, "r", encoding="utf-8", errors="replace") as handle:
             list_line.append(handle.read().replace("\r\n", "\n").rstrip("\n"))
         list_line.append("")
@@ -110,6 +124,7 @@ class ThirdPartyNoticesCommand(Command):
         parser.add_argument("--triplet", required=True, help="대상 트리플릿(VCPKG_TARGET_TRIPLET)")
         parser.add_argument("--out", required=True, help="쓸 고지 파일 경로")
         parser.add_argument("--vendored-root", default=None, help="저장소에 둔 서드파티 코드 폴더(하위 폴더의 LICENSE.md 를 붙인다)")
+        parser.add_argument("--content-root", default=None, help="콘텐츠 폴더(도메인마다 resource/credits.md 를 붙인다)")
         parser.add_argument("--features", default="", help="켠 매니페스트 기능(VCPKG_MANIFEST_FEATURES, 쉼표로 가름) — 그 기능의 포트도 넣는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -120,7 +135,8 @@ class ThirdPartyNoticesCommand(Command):
         list_feature = [feature for feature in args.features.split(",") if feature]
         list_port = _collect_ports(read_manifest_ports(args.manifest, args.triplet, list_feature), map_depends)
         list_vendored = _collect_vendored_licenses(args.vendored_root)
-        text = _make_notice_text(list_port, Path(args.installed) / args.triplet / "share", list_vendored)
-        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries", newline="\n", report_unchanged=False)
+        list_content_credits = collect_content_credits(Path(args.content_root)) if args.content_root is not None else []
+        text = make_notice_text(list_port, Path(args.installed) / args.triplet / "share", list_vendored, list_content_credits)
+        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries, {len(list_content_credits)} content credits", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 

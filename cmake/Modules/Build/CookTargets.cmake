@@ -127,10 +127,11 @@ set_target_properties(CookAssets PROPERTIES FOLDER "Engine/Scripts")
 
 # 서드파티 고지 — 배포물(Bin · Shipping 패키지)에 함께 놓는다. vcpkg 설치 트리의 `share/<포트>/copyright` 를 이 매니페스트가
 # 끌어오는 포트만 모아 쓴다(소스 트리 밖 설치 트리를 읽기 전용으로 빌려 쓸 수 있어 트리 전체가 아니다 — VcpkgInstallPolicy.cmake). 포트가 바뀌면 status 가 바뀌어 다시 만든다.
-# 저장소에 원문 그대로 둔 코드(`ThirdParty/<이름>/LICENSE.md`)의 라이선스도 뒤에 붙인다.
+# 저장소에 원문 그대로 둔 코드(`ThirdParty/<이름>/LICENSE.md`)의 라이선스와 배포 콘텐츠의 출처 문서(`resource/credits.md` — 글꼴 · 에셋의 라이선스 전문)도 뒤에 붙인다.
 if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET AND EXISTS "${VCPKG_INSTALLED_DIR}/vcpkg/status")
 	set(third_party_notices "${CMAKE_BINARY_DIR}/Bin/THIRD_PARTY_NOTICES.txt")
 	file(GLOB vendored_licenses CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ThirdParty/*/LICENSE.md")
+	file(GLOB content_credits CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Content/*/resource/credits.md" "${CMAKE_SOURCE_DIR}/Content/*/*/resource/credits.md")
 	# 켠 매니페스트 기능(복합 문자)의 포트도 배포물에 들어간다 — 고지에 넣게 넘긴다.
 	string(JOIN "," manifest_features ${VCPKG_MANIFEST_FEATURES})
 	add_custom_command(
@@ -138,9 +139,9 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET AND EXISTS "${VC
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" third-party-notices
 			--manifest "${CMAKE_SOURCE_DIR}/vcpkg.json" --installed "${VCPKG_INSTALLED_DIR}"
 			--triplet "${VCPKG_TARGET_TRIPLET}" --out "${third_party_notices}" --vendored-root "${CMAKE_SOURCE_DIR}/ThirdParty"
-			"--features=${manifest_features}"
+			--content-root "${CMAKE_SOURCE_DIR}/Content" "--features=${manifest_features}"
 		DEPENDS "${CMAKE_SOURCE_DIR}/vcpkg.json" "${VCPKG_INSTALLED_DIR}/vcpkg/status"
-			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" ${vendored_licenses}
+			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" ${vendored_licenses} ${content_credits}
 		COMMENT "Collecting third-party license notices..."
 		VERBATIM
 	)

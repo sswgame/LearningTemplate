@@ -8535,7 +8535,7 @@
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging/build_package.py"
+        "Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
@@ -8543,7 +8543,7 @@
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging/build_package.py"
+        "Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
@@ -8551,7 +8551,7 @@
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging/build_package.py"
+        "Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },

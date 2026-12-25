@@ -168,7 +168,7 @@ namespace sw
         PROPERTY()
         vector<string> _listDayPeriod{}; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
         PROPERTY()
-        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). UI 폰트 렌더러가 읽습니다.
+        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). 카탈로그 기본 패밀리를 적으면 그 자리에 오고, 적지 않으면 기본 패밀리가 맨 앞입니다(`FontFallbackChain`).
         PROPERTY( Required, Tooltip = "Plural category keyword -> CLDR rule text with its samples (empty when every number is other)" )
         map<string, string> _pluralRules{};
         PROPERTY( Tooltip = "Ordinal category keyword -> CLDR rule text with its samples" )

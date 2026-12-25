@@ -18,9 +18,10 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import HOST  # noqa: E402
 from common.project_paths import BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER  # noqa: E402
 from packaging.build_package import (  # noqa: E402
-    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
+    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
     find_preset, make_server_config_path, make_staging_dir, select_staged_entries, stage_package, verify_package,
 )
+from packaging.pack_files import NOTICE_FILE_NAME  # noqa: E402
 
 
 def _write_files(staging: Path, list_relative: list[str]) -> None:
@@ -122,6 +123,20 @@ class PackagePlatformTest(unittest.TestCase):
             list_relative = [path.relative_to(bin_dir).as_posix() for path in select_staged_entries(bin_dir, "Client")]
             list_third_party = [] if library == ".dll" else [f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"]
             self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *list_third_party, NOTICE_FILE_NAME], list_relative)
+
+    def test_missing_notice_stops_every_platform(self) -> None:
+        """라이선스 고지가 없는 Bin 은 어느 플랫폼에서든 옛 패키지를 지우기 전에 멈춘다(결함: 웹 · Android 는 고지를 담지 않았고 데스크톱은 조용히 뺐다)."""
+        for platform in (DESKTOP_PLATFORM, WEB_PLATFORM, ANDROID_PLATFORM):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                bin_dir = root / "build" / "Bin"
+                _write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], "App.js", "App.wasm", "Packs/engine/engine.pack"])
+                staging = root / "Out"
+                _write_files(staging, ["previous.txt"])
+                with self.assertRaises(PackageError) as context:
+                    stage_package(_make_request(platform), root, bin_dir, staging)
+                self.assertIn(NOTICE_FILE_NAME, str(context.exception))
+                self.assertTrue((staging / "previous.txt").is_file())
 
     def test_stage_without_packs_fails_before_touching_the_package(self) -> None:
         """팩 폴더가 없는 Bin 은 옛 패키지를 지우기 전에 멈춘다(팩 없는 배포본은 뜨지 못한다)."""

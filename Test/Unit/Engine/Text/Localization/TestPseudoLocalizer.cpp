@@ -107,7 +107,7 @@ SW_TEST_CASE( PseudoLocalizerTest, FontFallbackComesFromCultureData )
     SW_REQUIRE_TRUE( loc.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
     const sw::vector<sw::string> listKorean = loc.getFontFallback( "ko-KR" );
     SW_REQUIRE_TRUE( listKorean.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Noto Sans KR" ), listKorean[0] );
+    SW_EXPECT_EQUAL( sw::string( "Pretendard" ), listKorean[0] );
     const sw::vector<sw::string> listJapanese = loc.getFontFallback( "ja" );
     const sw::vector<sw::string> listArabic   = loc.getFontFallback( "ar" );
     const sw::vector<sw::string> listUnknown  = loc.getFontFallback( "xx-unknown" );
