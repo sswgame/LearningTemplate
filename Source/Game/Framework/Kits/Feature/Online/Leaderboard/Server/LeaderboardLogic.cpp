@@ -32,7 +32,6 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace sw
 {
@@ -498,7 +497,7 @@ namespace sw
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
                     return ServiceStoreResult::Invalid;
-                std::memcpy( &outValue, listReply.data(), sizeof( int64 ) );
+                Memory::copy( &outValue, listReply.data(), sizeof( int64 ) );
                 return ServiceStoreResult::Ok;
             }
 
@@ -549,7 +548,7 @@ namespace sw
                     if ( bRecorded )
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
-                        std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
+                        Memory::copy( listReply.data(), &write._finalValue, sizeof( int64 ) );
                         committed = ServiceIdempotency::commit( attempt, transaction, makeIdempotentRequest( input ), input._now, std::move( listReply ) );
                     }
                     else

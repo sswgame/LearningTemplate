@@ -15,7 +15,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestStateIO )
@@ -261,7 +260,7 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
     }
     byHand << unixTime.count(); // 밀리초 틱 수 그대로다(나노초로 바꾸지 않는다)
     SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( written.getData(), byHand.getData(), written.getSize() ) == 0 );
 
     sw::Archive reading( written.getData(), written.getSize() );
     sw::StateIO io( reading );
@@ -462,7 +461,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
     byHand << uint8{ SW_TRUE };
     byHand << uint8{ 1 };
     SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( written.getData(), byHand.getData(), written.getSize() ) == 0 );
 
     sw::Archive      reading( written.getData(), written.getSize() );
     StateIOTestState restored;

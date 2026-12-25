@@ -18,7 +18,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestPartyArena )
@@ -214,7 +213,7 @@ namespace
         bool readPatched( size_t offset, T value )
         {
             vector<uint8> listByte = StateIOTestUtil::computeStateBytes( _arena );
-            std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshArena( listByte );
         }
     };

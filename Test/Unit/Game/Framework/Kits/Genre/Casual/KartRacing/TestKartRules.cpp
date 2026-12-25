@@ -19,7 +19,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestKartRules )
@@ -1903,7 +1902,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     const auto   readCount          = [&bytes]( size_t countAt )
     {
         uint32 count = 0;
-        std::memcpy( &count, bytes.data() + countAt, sizeof( count ) );
+        sw::Memory::copy( &count, bytes.data() + countAt, sizeof( count ) );
         return count;
     };
     SW_REQUIRE_EQUAL( uint32{ 0 }, readCount( bestLapCountAt ) );

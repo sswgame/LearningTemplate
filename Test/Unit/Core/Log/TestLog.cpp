@@ -33,7 +33,6 @@
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 #include <cstdlib>
-#include <cstring>
 
 SW_TEST_FILE_BEGIN( TestLog )
 

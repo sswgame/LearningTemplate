@@ -129,7 +129,7 @@ namespace sw::editor
                     return;
                 }
                 const size_t blockRowCount = ( static_cast<size_t>( band._rowCount ) + 3 ) / 4;
-                std::memcpy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
+                Memory::copy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
             }
 
             /**
@@ -293,7 +293,7 @@ namespace sw::editor
                     }
                 }, scaled );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {
@@ -415,7 +415,7 @@ namespace sw::editor
                     }
                 }, rough );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {

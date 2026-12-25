@@ -12,8 +12,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestMechArenaSimulation )
 
 // 기체 대전 키트의 규칙: 사격 · 탄창 · 유도탄 · 근접 콤보 · 다운과 기상 · 부스트 과열 · 점프와 부유 · 변형 · 스킬 · 팀 게이지와 리스폰 · 기체 교체 · 승패 · 스냅샷 · 상태 왕복 · 카탈로그.
@@ -250,7 +248,7 @@ namespace
         bool readPatched( size_t offset, T value )
         {
             vector<uint8> listByte = StateIOTestUtil::computeStateBytes( *_world );
-            std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshWorld( listByte );
         }
     };

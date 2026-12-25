@@ -22,7 +22,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOReflectedTestState.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
-#include <cstring>
 #include <limits>
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
@@ -168,7 +167,7 @@ SW_TEST_CASE( StateIOReflectedTest, OutOfRangeValuesAreRefused )
     // 머리(12) 뒤 첫 칸 `_steps` 를 -1 로 바꾼다
     sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     const int32       negative = -1;
-    std::memcpy( bytes.data() + sizeof( uint32 ) + sizeof( uint64 ), &negative, sizeof( negative ) );
+    Memory::copy( bytes.data() + sizeof( uint32 ) + sizeof( uint64 ), &negative, sizeof( negative ) );
     sw::Archive                   reading( bytes.data(), bytes.size() );
     sw::StateIOReflectedTestState restored;
     restored._steps = 2;
@@ -266,7 +265,7 @@ SW_TEST_CASE( StateIOReflectedTest, Int2BytesMatchTheHandWriter )
     // 머리(판 · 배치 해시) 뒤의 본문이 손 함수의 바이트와 같다.
     SW_REQUIRE_TRUE( written.getSize() == sizeof( uint32 ) + sizeof( uint64 ) + expected.getSize() );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + written.getSize() - expected.getSize();
-    SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
 }
 
 /**
@@ -331,7 +330,7 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     sw::StateIO::writeCountdown( expected, state._listCooldown[1] );
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
-    SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
 
     sw::Archive                    reading( written.getData(), written.getSize() );
     sw::StateIOReflectedTestValues restored;

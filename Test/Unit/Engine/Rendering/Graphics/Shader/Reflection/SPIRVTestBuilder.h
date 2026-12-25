@@ -30,7 +30,7 @@ namespace sw::test
         {
             const size_t   length = StringUtil::strlen( pName ) + 1;
             vector<uint32> listText( ( length + 3 ) / 4, 0u );
-            std::memcpy( listText.data(), pName, length );
+            Memory::copy( listText.data(), pName, length );
             _listWord.push_back( ( static_cast<uint32>( listOperand.size() + listText.size() + 1 ) << 16 ) | static_cast<uint32>( opcode ) );
             _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
             _listWord.insert( _listWord.end(), listText.begin(), listText.end() );
@@ -39,7 +39,7 @@ namespace sw::test
         vector<uint8> toBytes() const
         {
             vector<uint8> bytes( _listWord.size() * 4 );
-            std::memcpy( bytes.data(), _listWord.data(), bytes.size() );
+            Memory::copy( bytes.data(), _listWord.data(), bytes.size() );
             return bytes;
         }
 

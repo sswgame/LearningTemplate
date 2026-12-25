@@ -16,8 +16,6 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
 // RTSSimulationTest — RTS 월드: 짜인 한 판(채취 · 생산 · 건설 · 무리 공격 이동 · 안개)의 동작 요약이 고정값과 같고,
@@ -533,7 +531,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
     first._world->writeState( firstBytes );
     second._world->writeState( secondBytes );
     SW_REQUIRE_EQUAL( firstBytes.getSize(), secondBytes.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
+    SW_EXPECT_TRUE( sw::Memory::compare( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
 
     MutualDestruction restored;
     SW_REQUIRE_TRUE( restored.setUp( catalog ) );

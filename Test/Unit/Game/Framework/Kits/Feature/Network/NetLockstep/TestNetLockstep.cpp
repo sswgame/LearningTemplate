@@ -17,8 +17,6 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestNetLockstep )
 
 // 결정적 네트워크 키트 — 락스텝(셋이 같은 입력으로 같은 상태, 체크섬 비동기 감지, 입력 · 체크섬 창, 범위 밖 설정 거절)과
@@ -78,10 +76,10 @@ namespace
             void              saveState( vector<uint8>& outStateBuffer ) override
             {
                 outStateBuffer.resize( sizeof( _arrPosition ) );
-                std::memcpy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
+                Memory::copy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
             }
 
-            void loadState( const vector<uint8>& stateBuffer ) override { std::memcpy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
+            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
 
             void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
             {

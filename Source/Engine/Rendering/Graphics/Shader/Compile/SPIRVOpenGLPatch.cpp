@@ -96,7 +96,7 @@ namespace sw
                 const uint32   stringWords = static_cast<uint32>( name.size() / 4u + 1u );
                 const uint32   length      = 3u + stringWords;
                 vector<uint32> listString( stringWords, 0u );
-                std::memcpy( listString.data(), name.data(), name.size() );
+                Memory::copy( listString.data(), name.data(), name.size() );
                 listInsert.push_back( ( length << 16 ) | static_cast<uint32>( SPIRVOp::MemberName ) );
                 listInsert.push_back( structID );
                 listInsert.push_back( member );

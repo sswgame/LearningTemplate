@@ -10,7 +10,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include <cstring>
 #include <initializer_list>
 
 namespace sw::test

@@ -7,7 +7,6 @@
 #include "Core/Math/Ray.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace sw
 {
@@ -123,7 +122,7 @@ namespace sw
     {
         const size_t vertexCount = listTriangle.size() - listTriangle.size() % 3;
         const bool   bSame       = _listSurface.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _listSurface[0]._listPosition.size() == vertexCount &&
-                                   ( vertexCount == 0 || std::memcmp( _listSurface[0]._listPosition.data(), listTriangle.data(), vertexCount * sizeof( float3 ) ) == 0 );
+                                   ( vertexCount == 0 || Memory::compare( _listSurface[0]._listPosition.data(), listTriangle.data(), vertexCount * sizeof( float3 ) ) == 0 );
         if ( bSame )
             return false;
         clear();

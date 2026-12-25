@@ -169,9 +169,9 @@ namespace sw::internal
         void swap( StringStorage& other ) noexcept
         {
             CharT arrTemp[kSmallCount];
-            std::memcpy( arrTemp, _arrSmall, sizeof( Heap ) );
-            std::memcpy( _arrSmall, other._arrSmall, sizeof( Heap ) );
-            std::memcpy( other._arrSmall, arrTemp, sizeof( Heap ) );
+            Memory::copy( arrTemp, _arrSmall, sizeof( Heap ) );
+            Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
+            Memory::copy( other._arrSmall, arrTemp, sizeof( Heap ) );
         }
 
     private:
@@ -244,7 +244,7 @@ namespace sw::internal
         /** @brief @p other 의 칸을 통째로 가져오고 빈 글로 둡니다. 이 객체의 버퍼는 미리 놓았거나 없다. */
         void take( StringStorage& other ) noexcept
         {
-            std::memcpy( _arrSmall, other._arrSmall, sizeof( Heap ) );
+            Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
             other.setEmpty();
         }
 
@@ -1153,7 +1153,7 @@ namespace sw
             {
                 uint64 word = 0;
                 // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다(`Memory::copy` 는 함수 호출이다).
-                std::memcpy( &word, pByte, 8 );
+                Memory::copy( &word, pByte, 8 );
                 hash = absorbWord( hash, word );
                 pByte += 8;
                 byteCount -= 8;

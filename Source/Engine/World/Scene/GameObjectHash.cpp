@@ -30,7 +30,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace sw
 {

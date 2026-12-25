@@ -42,7 +42,7 @@ SW_TEST_CASE( EditorDragPayloadTest, PayloadCopiesAsBytes )
     static_assert( std::is_trivially_copyable_v<EditorDragPayload>, "페이로드는 ImGui 버퍼에 memcpy 된다" );
     const EditorDragPayload source{ EditorPayloadKind::GameObject, 0x1234'5678'9ABCull };
     EditorDragPayload       copied{};
-    std::memcpy( &copied, &source, sizeof( copied ) );
+    Memory::copy( &copied, &source, sizeof( copied ) );
     SW_EXPECT_TRUE( copied._kind == EditorPayloadKind::GameObject );
     SW_EXPECT_EQUAL( source._id, copied._id );
 }

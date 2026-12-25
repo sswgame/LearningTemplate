@@ -24,7 +24,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
@@ -693,7 +692,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     const auto               expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_NEAR( 100.0f, target.getStamina().getValue(), kDuelTolerance );
@@ -701,7 +700,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     const float32 nan        = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity   = std::numeric_limits<float32>::infinity();
     uint32        sinceCount = 0;
-    std::memcpy( &sinceCount, written.getData() + sinceAt - 4, sizeof( sinceCount ) );
+    sw::Memory::copy( &sinceCount, written.getData() + sinceAt - 4, sizeof( sinceCount ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, sinceCount ); // 눌러 둔 패리가 있다
     expectRejected( sinceAt, -1.0f );
     expectRejected( sinceAt, nan );

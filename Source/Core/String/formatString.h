@@ -417,7 +417,7 @@ namespace sw
             if ( capacity < kReservedLength )
                 return length;
             const uint32 kept = static_cast<uint32>( StringUtil::floorToUTF8Boundary( string_view{ pBuffer, length }, capacity - kReservedLength ) );
-            std::memcpy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
+            Memory::copy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
             pBuffer[kept + kMarkerLength] = '\0';
             return kept + kMarkerLength;
         }
@@ -787,7 +787,7 @@ namespace sw
                 copyLength = static_cast<uint32>( StringUtil::floorToUTF8Boundary( str, room ) );
             // 길이는 위에서 봤다. 짧은 글 · 고정 길이 복사가 대부분이라 검사 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(vector 와 같은 까닭).
             if ( copyLength > 0 )
-                std::memcpy( sink._pBuffer + sink._length, str.data(), copyLength );
+                Memory::copy( sink._pBuffer + sink._length, str.data(), copyLength );
             sink._length += copyLength;
             sink._requiredLength += strLength;
         }
@@ -925,7 +925,7 @@ namespace sw
                     // 널은 종류와 상관없이 (null) 로 쓴다.
                     if ( value == nullptr )
                     {
-                        std::memcpy( pOutput, "(null)", 7 );
+                        Memory::copy( pOutput, "(null)", 7 );
                         return 6;
                     }
                     Format hexFormat = format;
@@ -935,7 +935,7 @@ namespace sw
             }
             else if constexpr ( std::is_null_pointer_v<DecayT> )
             {
-                std::memcpy( pOutput, "(null)", 6 );
+                Memory::copy( pOutput, "(null)", 6 );
                 pOutput[6] = '\0';
                 return 6;
             }
@@ -951,7 +951,7 @@ namespace sw
         {
             const string utf8String    = toUTF8String( value );
             const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-            std::memcpy( pOutput, utf8String.data(), writtenLength );
+            Memory::copy( pOutput, utf8String.data(), writtenLength );
             pOutput[writtenLength] = '\0';
             return writtenLength;
         }
@@ -1033,17 +1033,17 @@ namespace sw
         {
             if ( MathUtil::isNan( value ) )
             {
-                std::memcpy( pOutput, "nan", 4 );
+                Memory::copy( pOutput, "nan", 4 );
                 return 3;
             }
             if ( MathUtil::isInfinite( value ) )
             {
                 if ( value > 0 )
                 {
-                    std::memcpy( pOutput, "inf", 4 );
+                    Memory::copy( pOutput, "inf", 4 );
                     return 3;
                 }
-                std::memcpy( pOutput, "-inf", 5 );
+                Memory::copy( pOutput, "-inf", 5 );
                 return 4;
             }
 
@@ -1068,7 +1068,7 @@ namespace sw
             if ( static_cast<int32>( ec ) != 0 )
             {
                 SW_ASSERT( false && "floatToString: to_chars failed" );
-                std::memcpy( pCurrent, "?", 2 );
+                Memory::copy( pCurrent, "?", 2 );
                 return static_cast<size_t>( pCurrent - pOutput ) + 1;
             }
             *pPointer = '\0';
