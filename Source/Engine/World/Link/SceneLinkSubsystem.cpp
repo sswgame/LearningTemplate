@@ -192,6 +192,11 @@ namespace sw
         return string( findWorldName( object ) );
     }
 
+    bool SceneLinkSubsystem::areInSameWorld( const GameObject& first, const GameObject& second ) const
+    {
+        return findWorldName( first ) == findWorldName( second );
+    }
+
     string_view SceneLinkSubsystem::findWorldName( const GameObject& object ) const
     {
         const SubLevelMemberComponent* const pMember = object.getComponent<SubLevelMemberComponent>();
@@ -536,7 +541,7 @@ namespace sw
             const bool bFinished = bPresent && ( state == SubLevelState::Loaded || state == SubLevelState::Failed );
             if ( pSceneManager != nullptr && bFinished == false )
             {
-                (void)pSceneManager->preloadScene( path ); // 목록 없는 Dev 실행은 false — 기다릴 것이 없다
+                (void)pSceneManager->preloadScene( path ); // 목록이 없거나 자리가 없으면 아래가 true 라 기다리지 않고 짓는다
                 bRead = pSceneManager->isScenePreloadDone( path );
             }
             if ( request._bBuild && bRead )

@@ -11,6 +11,7 @@
 
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
@@ -338,25 +339,46 @@ namespace sw
                 return AdminResult::Ok;
             }
 
-            /** @brief 상태를 바꾸는 명령 하나의 효과를 @p inoutTransaction 에 붙입니다. 감사 기록도 포함합니다. */
+            /** @brief 저장 함수가 대상을 찾아 붙인 결과를 명령 결과로 옮깁니다. */
+            static AdminServiceResult toStagedResult( ServiceStoreResult staged )
+            {
+                if ( staged == ServiceStoreResult::NotFound )
+                    return AdminServiceResult::fail( OnlineError::kNotFound );
+                if ( staged == ServiceStoreResult::Invalid )
+                    return AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                return staged == ServiceStoreResult::Ok ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( OnlineError::kUnavailable );
+            }
+
             static AdminServiceResult stageResolveReport( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply,
                                                           ServiceAuditEntry& inoutAudit )
             {
                 const AdminRequest&      request = command._request;
                 ServiceReport            report;
-                const ServiceStoreResult staged = ServiceReportStore::stageResolve( connection, request._reportKey, request._reportStatus, command._adminID, request._memo,
-                                                                                    command._now, inoutTransaction, report );
-                if ( staged == ServiceStoreResult::NotFound )
-                    return AdminServiceResult::fail( OnlineError::kNotFound );
-                if ( staged == ServiceStoreResult::Invalid )
-                    return AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                if ( staged != ServiceStoreResult::Ok )
-                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                const AdminServiceResult staged = toStagedResult( ServiceReportStore::stageResolve( connection, request._reportKey, request._reportStatus, command._adminID, request._memo,
+                                                                                                    command._now, inoutTransaction, report ) );
+                if ( staged != AdminResult::Ok )
+                    return staged;
                 inoutAudit._action  = "admin.report";
                 inoutAudit._subject = ServiceAuditLog::makeAccountInstigator( report._targetID );
                 inoutAudit._before  = request._reportKey;
                 inoutAudit._after   = report._reportKey;
                 outReply._listReport.push_back( std::move( report ) );
+                return AdminResult::Ok;
+            }
+
+            /** @brief 사용자 제작 콘텐츠를 내립니다. 감사 기록의 대상은 올린 계정이고 `_before` 가 콘텐츠 키입니다. 신고는 열린 채라 처리(ResolveReport)는 따로 합니다. */
+            static AdminServiceResult stageTakeDownContent( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, ServiceAuditEntry& inoutAudit )
+            {
+                if ( command._pContentModeration == nullptr )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                const string&            contentKey = command._request._contentKey;
+                AccountID                authorID   = kInvalidAccountID;
+                const AdminServiceResult staged     = toStagedResult( command._pContentModeration->stageTakeDown( connection, contentKey, inoutTransaction, authorID ) );
+                if ( staged != AdminResult::Ok )
+                    return staged;
+                inoutAudit._action  = "admin.content";
+                inoutAudit._subject = ServiceAuditLog::makeAccountInstigator( authorID );
+                inoutAudit._before  = contentKey;
                 return AdminResult::Ok;
             }
 
@@ -491,6 +513,7 @@ namespace sw
                 }
             }
 
+            /** @brief 상태를 바꾸는 명령 하나의 효과를 @p inoutTransaction 에 붙입니다. 감사 기록도 포함합니다. */
             static AdminServiceResult stageEffect( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
                                                    AdminReply& outReply )
             {
@@ -575,6 +598,11 @@ namespace sw
                         staged = stageResolveReport( connection, command, inoutTransaction, outReply, audit );
                         break;
                     }
+                    case AdminMethod::TakeDownContent::kID:
+                    {
+                        staged = stageTakeDownContent( connection, command, inoutTransaction, audit );
+                        break;
+                    }
                     default:
                     {
                         break;
@@ -632,6 +660,10 @@ namespace sw
                     case AdminMethod::ResolveReport::kID:
                     {
                         return request._reportKey.empty() == false && request._reportStatus != ServiceReportStatus::Open;
+                    }
+                    case AdminMethod::TakeDownContent::kID:
+                    {
+                        return request._contentKey.empty() == false;
                     }
                     case AdminMethod::SetMaintenance::kID:
                     case AdminMethod::ClearMaintenance::kID:
@@ -1089,11 +1121,13 @@ namespace sw
         uint64    version = 0;
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-        // 롤백의 등급은 서버 설정이 정한다(`_rollbackRole`, Operator 이상)
-        AdminRole required = AdminMethod::isRollbackMethod( command._method )
-                               ? command._roleLimit.getRollbackRole()
-                               : AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
-        if ( AdminStoreLogicInternal::isScoped( command ) )
+        // 롤백(`_rollbackRole`) · 콘텐츠 내리기(`_contentTakeDownRole`) · 범위 제재의 등급은 서버 설정이 정한다
+        AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
+        if ( AdminMethod::isRollbackMethod( command._method ) )
+            required = command._roleLimit.getRollbackRole();
+        else if ( command._method == AdminMethod::TakeDownContent::kID )
+            required = command._roleLimit.getContentTakeDownRole();
+        else if ( AdminStoreLogicInternal::isScoped( command ) )
             required = command._request._scopedKind < ServiceScopedSanctionKind::Count ? command._roleLimit._scopedRole[command._request._scopedKind] : AdminRole::Super;
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );

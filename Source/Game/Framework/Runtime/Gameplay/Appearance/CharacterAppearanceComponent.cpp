@@ -331,7 +331,21 @@ namespace sw
 
     void CharacterAppearanceComponent::captureSocketPose( const SkeletalMeshComponent& body )
     {
+        // 본이 지난번 뜬 뒤로 그대로면 본 수만큼의 복사를 하지 않는다. 번호는 뜬 자리에서 적는다 — 마무리 전에 남이 포즈를 고치면 다음 프레임이 다시 뜬다.
+        const uint64 revision = body.getModelSpaceRevision();
+        if ( revision == _socketPoseRevision )
+            return;
         _bBodyPoseCaptured = CharacterPoseUtil::copyUnitPose( body, _bodyBonesCapture ) ? SW_TRUE : SW_FALSE;
+        if ( _bBodyPoseCaptured == SW_TRUE )
+            _socketPoseRevision = revision;
+    }
+
+    bool CharacterAppearanceComponent::isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const
+    {
+        const bool bPoseChanged = _bBodyPoseCaptured == SW_TRUE || body.getModelSpaceRevision() != _socketPoseRevision;
+        // 몸 메시가 주 컴포넌트와 따로면 부품 자리(`makeUnitToHolder`)는 본이 그대로여도 몸의 트랜스폼을 따라 바뀐다. 워커라 월드 행렬(더티 캐시)은 읽지 않는다.
+        const bool bSeparateBody = getOwner().getPrimarySceneComponent() != &body;
+        return bPoseChanged || bSeparateBody;
     }
 
     void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
@@ -413,6 +427,7 @@ namespace sw
         , _surfaceBinding{}
         , _loadedSurfaceChannels{}
         , _surfaceAppliedRevision{ constant::invalid_index::kUint64 }
+        , _socketPoseRevision{ constant::invalid_index::kUint64 }
         , _surfaceRegionCount{ 0 }
         , _skinBake{}
     {
@@ -1323,7 +1338,8 @@ namespace sw
         _bodyBones        = _bodyBindBones;
         _bodyBonesCapture = _bodyBindBones;                          // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
         (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
-        _bBodyPoseCaptured = SW_FALSE;                               // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
+        _bBodyPoseCaptured  = SW_FALSE;                              // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
+        _socketPoseRevision = constant::invalid_index::kUint64;      // 부품 · 소켓 표가 바뀌었다 — 본이 그대로여도 다음 마무리가 한 번 다시 놓는다
         ValidationContext socketIssues;
         // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
         if ( _socketCache.isStale() )
@@ -1959,7 +1975,7 @@ namespace sw
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr )
+        if ( pManager == nullptr || isSocketRefreshNeeded( body ) == false )
             return;
         // 평가 안에서는 워커가 이미 떠 두었다. 평가 밖(캡처 없이 마무리)에서는 여기서 복사한다.
         if ( _bBodyPoseCaptured == SW_TRUE )
@@ -1967,9 +1983,16 @@ namespace sw
             std::swap( _bodyBones, _bodyBonesCapture );
             _bBodyPoseCaptured = SW_FALSE;
         }
-        else if ( CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
+        else
         {
-            return;
+            // 조립이 번호를 지웠거나 평가 밖이면 여기서 뜬다. 번호가 같으면(따로 선 몸) 뜬 본으로 자리만 다시 잡는다.
+            const uint64 revision = body.getModelSpaceRevision();
+            if ( revision != _socketPoseRevision )
+            {
+                if ( CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
+                    return;
+                _socketPoseRevision = revision;
+            }
         }
         optional<float4x4> unitToOwner; // 몸에 붙은 소켓 부품이 있을 때만, 한 번만 만든다
         for ( const SpawnedPart& spawned : _listSpawnedPart )
@@ -2419,7 +2442,7 @@ namespace sw
             AnimationPhaseTaskTable::makeWithoutPhases<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame>()
                 .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
                 .withCapture<&CharacterAppearanceComponent::captureSocketPose>()
-                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms>()
+                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms, &CharacterAppearanceComponent::isSocketRefreshNeeded>()
                 .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
         _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );
         _taskUnit               = bodyHandle;

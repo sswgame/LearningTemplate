@@ -2,10 +2,13 @@
 
 #include "Game/Framework/Kits/Feature/World/Domain/Component/DomainDirectorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
@@ -20,6 +23,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -38,7 +42,16 @@ namespace sw
         Component::onBeginPlay();
         _pCatalog = SharedAssetCache<DomainCatalog>::acquire( _catalogPath );
         if ( _pCatalog == nullptr )
+        {
             SW_LOG_ERROR_ID( "DomainDirector.CatalogNotLoaded", "영역 카탈로그 '%#' 를 읽지 못했습니다", _catalogPath.c_str() );
+            return;
+        }
+        _listPreloadScene.clear();
+        for ( const DomainDef& def : _pCatalog->getEntries() )
+        {
+            if ( def._bPreload )
+                VectorUtil::addUnique( _listPreloadScene, def._scene.get() ); // 같은 씬을 쓰는 영역은 한 번만 붙든다
+        }
     }
 
     void DomainDirectorComponent::onEndPlay()
@@ -58,12 +71,28 @@ namespace sw
     void DomainDirectorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _tree.getDomains().empty() )
+        const bool bIdle = _tree.getDomains().empty() && _listPreloadScene.empty();
+        if ( bIdle )
             return;
         _pendingDelta = context.getDeltaTime().count();
-        // 영역이 열려 있는 동안만 미룬다. 참가자 · 하위 레벨은 남의 오브젝트라 틱이 쓸 수 없다.
+        // 영역이 열려 있거나 미리 읽을 씬이 있는 동안만 미룬다. 참가자 · 하위 레벨 · 씬 서비스는 남의 것이라 틱이 쓸 수 없다.
         context.deferPostTickOnComponent( *this, []( DomainDirectorComponent& self, GameObjectManager& manager )
-        { self.advance( manager ); } );
+        {
+            self.preloadWorlds();
+            self.advance( manager );
+        } );
+    }
+
+    void DomainDirectorComponent::preloadWorlds()
+    {
+        SceneSubsystem* const pScenes = engine::findSubsystem<SceneSubsystem>();
+        if ( pScenes == nullptr || _listPreloadScene.empty() )
+            return;
+        // 미리 읽은 세트는 다시 청하지 않으면 놓이므로(`gv_scenePreloadAheadFrames`) 프레임마다 청한다. 디렉터가 사라지면 그 프레임 수 뒤에 놓인다.
+        // 프리로드 목록이 없는 씬(쿠킹 전 Dev 실행)은 선포할 때 읽으니 다시 묻지 않는다.
+        // shortcut: 함께 붙드는 씬은 `gv_scenePreloadAheadCount` 까지고 넘는 씬은 목록 차례로 밀린다. 영역 씬이 그보다 많아지면 가까운 시전자의 것부터 청한다
+        VectorUtil::removeIf( _listPreloadScene, [pScenes]( const string& path )
+        { return pScenes->preloadScene( path ) == ScenePreloadResult::NoList; } );
     }
 
     bool DomainDirectorComponent::declareDomain( const GameObject& caster, const hashed_string& defID )
@@ -145,13 +174,13 @@ namespace sw
 
     void DomainDirectorComponent::advance( GameObjectManager& manager )
     {
-        // 닫기가 목록을 바꾸므로 번호를 먼저 모은다
-        vector<uint32> listSerial;
+        // 닫기가 목록을 바꾸므로 번호를 먼저 모은다(그릇은 멤버라 프레임마다 새로 잡지 않는다)
+        _listAdvanceSerial.clear();
         for ( const DomainState& domain : _tree.getDomains() )
         {
-            listSerial.push_back( domain._serial );
+            _listAdvanceSerial.push_back( domain._serial );
         }
-        for ( const uint32 serial : listSerial )
+        for ( const uint32 serial : _listAdvanceSerial )
         {
             DomainState* const pDomain = _tree.find( serial );
             if ( pDomain == nullptr )
@@ -244,35 +273,48 @@ namespace sw
 
     void DomainDirectorComponent::keepInside( GameObjectManager& manager, const DomainState& domain )
     {
-        const uint32               serial        = domain._serial;
-        const uint32               world         = _tree.findWorldOfDomain( serial );
-        const float32              radiusSquared = domain._radius * domain._radius;
-        const vector<DomainMember> listMember    = domain._listMember; // 빼기가 목록을 바꾼다
-        for ( const DomainMember& member : listMember )
+        const uint32  serial        = domain._serial;
+        const float32 radiusSquared = domain._radius * domain._radius;
+        // 빼기는 목록을 바꾸므로 훑은 뒤에 한다(참가자 목록을 프레임마다 베끼지 않는다 — 원소마다 돌아갈 세계 글이 있다)
+        _listLeaving.clear();
+        bool bNestedCollected{ false };
+        for ( const DomainMember& member : domain._listMember )
         {
             GameObject* const pObject = manager.resolveGameObject( member._object );
             if ( pObject == nullptr )
             {
-                _tree.removeMember( serial, member._object );
+                _listLeaving.push_back( member._object );
                 continue;
             }
             const SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
-            if ( pRoot == nullptr || _tree.findWorld( member._object ) != world )
-                continue; // 더 깊은 새 세계에 있다
+            if ( pRoot == nullptr )
+                continue;
             const float3 position = manager.getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
             if ( float3::getHorizontalDistanceSquared( position, domain._center ) <= radiusSquared )
+                continue;
+            // 경계 밖에 선 참가자만 세계를 묻는다(안에 선 참가자마다 트리를 훑으면 참가자² 이다). 더 깊은 새 세계에 든 참가자는 그 세계의 경계가 지킨다
+            if ( bNestedCollected == false )
+            {
+                _tree.collectNestedWorldMembers( serial, _listNestedMember );
+                bNestedCollected = true;
+            }
+            if ( std::binary_search( _listNestedMember.begin(), _listNestedMember.end(), member._object ) )
                 continue;
             if ( domain._bExitAllowed )
             {
                 if ( domain._mode == DomainMode::NewWorld )
                     sendBack( manager, *pObject, member );
-                _tree.removeMember( serial, member._object );
+                _listLeaving.push_back( member._object );
                 continue;
             }
             const float3 outward = ( position - domain._center ).getHorizontal().normalizedOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kLooseEpsilon );
             float3       inside  = domain._center + outward * ( domain._radius * kClampInside );
             inside._y            = position._y;
             moveTo( manager, *pObject, inside );
+        }
+        for ( const GameObjectHandle leaving : _listLeaving )
+        {
+            _tree.removeMember( serial, leaving );
         }
     }
 

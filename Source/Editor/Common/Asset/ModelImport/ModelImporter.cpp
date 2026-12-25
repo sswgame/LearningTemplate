@@ -484,8 +484,9 @@ namespace sw::editor
                 vector<uint8>          listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_set<string>  uniqueUsedStem;
                 AnimationCodecSettings animationCodecSettings{};
-                animationCodecSettings._precision     = rule._animationPrecision;
-                animationCodecSettings._shellDistance = rule._animationShellDistance;
+                animationCodecSettings._precision              = rule._animationPrecision;
+                animationCodecSettings._shellDistance          = rule._animationShellDistance;
+                animationCodecSettings._keyFrameStripThreshold = rule._animationKeyFrameStripThreshold;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
@@ -530,8 +531,11 @@ namespace sw::editor
                                           ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
                     if ( task._bChannelsRead == false )
                         return;
-                    for ( const AnimationClipCurve& curve : listMorphCurve )
+                    for ( AnimationClipCurve& curve : listMorphCurve )
                     {
+                        // 구운 곡선은 키가 원본 키마다 · 표본마다 있다 — 규칙이 허용 오차를 주면 선형 보간으로 되살아나는 키를 뺀다(손으로 적은 곁 데이터의 곡선은 그대로 둔다).
+                        if ( rule._animationCurveTolerance > 0.0f )
+                            curve.reduceKeys( rule._animationCurveTolerance );
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );

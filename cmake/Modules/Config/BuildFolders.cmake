@@ -8,7 +8,7 @@
 #   Generated/          include 루트 — `sw/`(configure 헤더) · `engineabi/` · `moduleidentity/` · `moduletarget/` · `Reflection/<묶음>/<타깃>`(생성 C++)
 #   Config/             configure 가 쓰는 CMake 표 · 입력 목록
 #   Reflection/         빌드 도구만 읽는 리플렉션 목록 · 스탬프 · 응답 파일
-#   BuildTools/ Lib/ Cook/ ModuleRuntimeStage/ LTOCache/ EngineABI/ vcpkg_triplets/
+#   BuildTools/ Lib/ Cook/ ModuleRuntimeStage/ LTOCache/ EngineABI/ vcpkg_triplets/ vcpkg_plan/
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")

@@ -26,7 +26,7 @@ namespace sw
     enum class AnimationCodecID : uint8
     {
         Raw = 0, ///< 압축하지 않은 균일 샘플이다(기준과 디버그용).
-        ACL = 1, ///< Animation Compression Library 2.1 이다(가변 비트율, 상수 트랙 제거, 오차 기준 키 줄이기).
+        ACL = 1, ///< Animation Compression Library 2.2 이다(가변 비트율, 상수 트랙 제거, 오차 기준 키 줄이기).
         Count,
     };
 
@@ -77,6 +77,11 @@ namespace sw
     {
         float32 _precision{ 0.0001f };  ///< 가상 정점이 벗어나도 되는 거리(미터)입니다.
         float32 _shellDistance{ 0.1f }; ///< 가상 정점을 본에서 얼마나 떨어뜨려 측정하는지(미터)입니다. 캐릭터 살갗 두께 정도입니다.
+        /**
+         * @brief 이웃 키프레임의 선형 보간으로 되살렸을 때 오차가 이 값(미터) 이하인 키프레임을 통째로 뺍니다(손실). 0 이면 `_precision` 안에서 되살아나는 키프레임만 뺍니다.
+         * @details 메모리 예산이 빠듯한 플랫폼 · 먼 거리 전용 클립에 쓴다(언리얼 ACL 코덱의 KeyframeStrippingThreshold 자리). 빠른 동작은 힘이 빠져 보이고 접지 프레임이 빠질 수 있다.
+         */
+        float32 _keyFrameStripThreshold{ 0.0f };
     };
 
     /**

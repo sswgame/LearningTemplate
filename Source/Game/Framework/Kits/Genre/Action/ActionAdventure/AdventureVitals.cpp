@@ -201,6 +201,21 @@ namespace sw
         return true;
     }
 
+    float32 AdventureVitals::getStamina() const
+    {
+        return _needs.getValue( AdventureVitalsInternal::getStaminaID() );
+    }
+
+    float32 AdventureVitals::getStaminaMax() const
+    {
+        return _needs.getMax( _needCatalog, AdventureVitalsInternal::getStaminaID() );
+    }
+
+    bool AdventureVitals::isStaminaExhausted() const
+    {
+        return _needs.isExhausted( AdventureVitalsInternal::getStaminaID() );
+    }
+
     int32 AdventureVitals::computeHealthQuarters() const
     {
         return MathUtil::roundToInt<int32>( _health.getHealth() );

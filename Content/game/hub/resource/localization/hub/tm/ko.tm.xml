@@ -164,6 +164,8 @@
 		<entry source="Fen Tail" text="늪 꼬리" />
 		<entry source="Fernling" text="고사리돌이" />
 		<entry source="Fernwarden" text="고사리지기" />
+		<entry source="Fetching replaces your island. Press again to continue"
+		       text="받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다" />
 		<entry source="Field Anvil" text="야전 모루" />
 		<entry source="Field Pack" text="야전 배낭" />
 		<entry source="Filter the wax cylinder" text="밀랍 원통 음성 분석" />
@@ -256,6 +258,10 @@
 		<entry source="Iron Shard" text="쇳조각" />
 		<entry source="Iron Sword" text="철검" />
 		<entry source="Is the defense ready?" text="변호인은 준비됐습니까?" />
+		<entry source="Island reported" text="섬을 신고했습니다" />
+		<entry source="Island shared online" text="섬을 온라인에 공유했습니다" />
+		<entry source="Island sharing request refused: {result}"
+		       text="섬 공유 요청이 거절되었습니다: {result}" />
 		<entry source="It is too dark to see" text="너무 어두워 보이지 않습니다" />
 		<entry source="Item ready" text="아이템 있음" />
 		<entry source="Items" text="물건" />
@@ -326,6 +332,7 @@
 		<entry source="Mushroom" text="버섯" />
 		<entry source="Next day (Enter)" text="다음 날 (Enter)" />
 		<entry source="No one wins" text="비겼습니다" />
+		<entry source="No shared islands yet" text="아직 공유된 섬이 없습니다" />
 		<entry source="Nobody reads the gate ledger. What do you want?"
 		       text="문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?" />
 		<entry source="Not logged in" text="로그인하지 않았습니다" />
@@ -355,6 +362,7 @@
 		<entry source="Parcel" text="소포" />
 		<entry source="Pelt" text="모피" />
 		<entry source="People left" text="남은 인원" />
+		<entry source="Pick a shared island first" text="먼저 공유된 섬을 고르세요" />
 		<entry source="Pistol" text="권총" />
 		<entry source="Place" text="순위" />
 		<entry source="Planks" text="판자" />
@@ -385,6 +393,7 @@
 		<entry source="Raw Meat" text="생고기" />
 		<entry source="Ready, Your Honor." text="준비됐습니다, 재판장님." />
 		<entry source="Receive gifts and mail attachments" text="선물 · 우편 첨부 받기" />
+		<entry source="Received the island shared by {author}" text="{author} 님이 공유한 섬을 받았습니다" />
 		<entry source="Recon Boots" text="정찰 부츠" />
 		<entry source="Recon Helmet" text="정찰 헬멧" />
 		<entry source="Recon Patch" text="정찰 패치" />
@@ -431,6 +440,8 @@
 		       text="{item} 하나 팔기(보유 {amount}, 입력한 가격)" />
 		<entry source="Served" text="계산" />
 		<entry source="Sexton" text="종지기" />
+		<entry source="Shared island removed" text="공유한 섬을 내렸습니다" />
+		<entry source="Shared island {index} of {count} by {author}" text="공유된 섬 {index} / {count} · {author}" />
 		<entry source="Shield" text="방패" />
 		<entry source="Ship monitor - crew member" text="우주선 화면 - 승무원" />
 		<entry source="Shop lantern" text="가게 랜턴" />
@@ -518,6 +529,7 @@
 		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다." />
 		<entry source="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
+		<entry source="The shared island does not fit this map" text="공유된 섬이 이 지도와 맞지 않습니다" />
 		<entry source="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
 		<entry source="The silver hand bell is gone. It was in the belfry at noon."

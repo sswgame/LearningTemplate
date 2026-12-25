@@ -1046,6 +1046,56 @@
 				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubIsland.BrowseFirst" source="Pick a shared island first">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Browsed" source="Shared island {index} of {count} by {author}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.FetchConfirm" source="Fetching replaces your island. Press again to continue">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.FetchRejected" source="The shared island does not fit this map">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Fetched" source="Received the island shared by {author}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.NoneShared" source="No shared islands yet">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Refused" source="Island sharing request refused: {result}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Removed" source="Shared island removed">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Reported" source="Island reported">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubIsland.Shared" source="Island shared online">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubShop.Buy" source="Buy {item}   {price} {currency}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>

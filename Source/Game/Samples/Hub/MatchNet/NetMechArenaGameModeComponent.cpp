@@ -74,7 +74,7 @@ namespace sw
             return;
         MechArenaSnapshot snapshot;
         getSimulation().makeSnapshot( snapshot );
-        _session.sendMech( snapshot );
+        _session.sendMech( snapshot, isMatchEnded() );
     }
 
     optional<int32> NetMechArenaGameModeComponent::findNetSnapshotTick() const

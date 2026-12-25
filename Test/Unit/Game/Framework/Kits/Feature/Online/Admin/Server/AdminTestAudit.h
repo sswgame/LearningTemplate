@@ -52,6 +52,7 @@ namespace sw::test
             } );
             limit._rollbackRole        = AdminRole::Super;
             limit._rollbackMaxSpan     = Duration::fromDays( 30 );
+            limit._contentTakeDownRole = AdminRole::Operator;
             return limit;
         }
     };

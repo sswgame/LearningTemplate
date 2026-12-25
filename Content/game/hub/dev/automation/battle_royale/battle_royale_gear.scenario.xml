@@ -96,6 +96,13 @@
 	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
 	<Expect watch="BattleRoyale.SeasonXP" atLeast="100"/>
 	<Expect watch="Stats.Value" key="br_matches" atLeast="1"/>
+	<!-- 시즌 단계 보상: 한 판이면 한 단계는 오르고(단계당 100), 오른 단계마다 결과 값 money 10 이 허브 지갑(들어가기 전 20)에 얹힌다 -->
+	<Expect watch="BattleRoyale.SeasonTier" atLeast="1"/>
+	<Expect watch="Stats.Value" key="br_season_tier" atLeast="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Western.Money" target="Ranch" atLeast="30" timeoutFrames="60"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

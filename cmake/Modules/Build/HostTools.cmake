@@ -10,8 +10,9 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 # 전용 서버 팩은 서버 구성의 쿠커(Server)가 굽는다 — 서버가 모르는 형식은 그 이미지가 안다(`ClientOnlyTypeNames.gen.h`). 그래서 서버 배포의 호스트는 서버 개발 빌드다.
+# 그 프리셋은 호스트 OS 마다 다르고 Scripts/common/project_constants.py 의 HOST_RELEASE_SERVER_PRESET 이 고른다.
 if(SW_TARGET_TYPE STREQUAL "Server")
-	set(default_host_preset "Ninja-Release-Server")
+	set(default_host_preset "${SW_HOST_RELEASE_SERVER_PRESET}")
 elseif(CMAKE_HOST_WIN32)
 	set(default_host_preset "Ninja-Release")
 else()

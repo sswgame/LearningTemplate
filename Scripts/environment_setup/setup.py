@@ -5,7 +5,7 @@ Scripts/environment_setup/setup.py
 개발 PC 설치의 입구 하나(언리얼 Setup.bat 자리). 도구 경로를 build/Environment/ToolchainConfig.json 에 적고
 git 훅을 깔고, 프리셋의 웹 · Android Tools 경로가 설정의 판과 같은지 본다. 캐시가 유효하면 다시 쓰고, 비었거나 깨졌을 때만 탐색 · 다운로드한다.
 
-  py -3 -m Scripts setup                       # configure 가 부르는 꼴(DetectToolchain.cmake)
+  py -3 -m Scripts setup                       # 도구 경로 탐색 · 캐시(configure 는 run-generators 가 같은 프로세스에서 --cmake-vars 를 붙여 부른다)
   py -3 -m Scripts setup --install             # LLVM · vcpkg · RenderDoc(Windows) · numpy 가 없으면 Tools/ 에 받고, 있는 LLVM 키트에 빠진 clang-tidy · lldb 를 더한다
   py -3 -m Scripts setup --platform web        # Tools/emsdk (emsdk install · activate)
   py -3 -m Scripts setup --platform android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
@@ -188,7 +188,7 @@ class SetupCommand(Command):
         )
         parser.add_argument("--install", action="store_true", help="LLVM · vcpkg · RenderDoc(Windows) · numpy 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
         parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 SearchPaths.defaults.json)")
-        # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — 같은 프로세스에서 해 파이썬을 한 번 덜 띄운다(DetectToolchain.cmake).
+        # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — run-generators 가 이 인자를 붙여 부르고 DetectToolchain.cmake 가 그 파일을 읽는다.
         parser.add_argument("--cmake-vars", type=Path, help="ToolchainConfig.json 을 CMake set() 목록으로도 쓴다(generators/toolchain_cmake_variables.py)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

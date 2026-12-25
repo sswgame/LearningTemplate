@@ -1194,6 +1194,56 @@ msgctxt "HubCard.Yellow"
 msgid "Y"
 msgstr "노랑"
 
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.BrowseFirst"
+msgid "Pick a shared island first"
+msgstr "먼저 공유된 섬을 고르세요"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Browsed"
+msgid "Shared island {index} of {count} by {author}"
+msgstr "공유된 섬 {index} / {count} · {author}"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.FetchConfirm"
+msgid "Fetching replaces your island. Press again to continue"
+msgstr "받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.FetchRejected"
+msgid "The shared island does not fit this map"
+msgstr "공유된 섬이 이 지도와 맞지 않습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Fetched"
+msgid "Received the island shared by {author}"
+msgstr "{author} 님이 공유한 섬을 받았습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.NoneShared"
+msgid "No shared islands yet"
+msgstr "아직 공유된 섬이 없습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Refused"
+msgid "Island sharing request refused: {result}"
+msgstr "섬 공유 요청이 거절되었습니다: {result}"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Removed"
+msgid "Shared island removed"
+msgstr "공유한 섬을 내렸습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Reported"
+msgid "Island reported"
+msgstr "섬을 신고했습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.Shared"
+msgid "Island shared online"
+msgstr "섬을 온라인에 공유했습니다"
+
 #: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
 msgctxt "HubShop.Buy"
 msgid "Buy {item}   {price} {currency}"

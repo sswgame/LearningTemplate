@@ -33,6 +33,11 @@ namespace sw
                 context.addError( "DomainCatalog.EntryInvalid", "domain '%#' opens a new world but names no scene", def._id.c_str() );
                 bAllValid = false;
             }
+            if ( def._mode == DomainMode::InPlace && def._bPreload )
+            {
+                context.addError( "DomainCatalog.EntryInvalid", "영역 '%#' 은 제자리 영역이라 미리 읽을 씬이 없습니다(preload 를 지우십시오)", def._id.c_str() );
+                bAllValid = false;
+            }
         }
         return bAllValid ? result : XMLElementReadResult::makeFailed();
     }

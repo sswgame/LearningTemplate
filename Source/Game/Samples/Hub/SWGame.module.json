@@ -184,6 +184,9 @@
             "_name": "Game_Trade"
         },
         {
+            "_name": "Game_UserContent"
+        },
+        {
             "_name": "Game_NetTurnRelay"
         }
     ],

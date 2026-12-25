@@ -31,6 +31,7 @@ namespace sw
         NetPeerRole       _role{ NetPeerRole::Server };
         uint32            _sessionSerial{ 0 };          ///< 만든 때의 라우터 세션 번호(`NetMessageRouter::getSessionSerial`). 달라졌으면 그 세션은 닫혔다
         uint8             _bTicketRequired{ SW_FALSE }; ///< 서버 — 세션이 모든 연결에 접속 티켓(로그인 계정)을 요구한다. 계정이 있어야 하는 게임 서버는 이 값을 보고 선다(세션 설정이 정한다)
+        uint8             _bLocalPlayer{ SW_FALSE };    ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버 · 하니스는 거짓이다. 사람 자리를 나누는 게임이 호스트 몫을 먼저 뗀다
 
         /** @brief 창구 · 라우터가 있고 그 세션이 아직 열려 있으면 true 입니다 — 닫힌 세션의 링크는 비어 있는 것과 같다(같은 라우터로 새 세션이 열려도 되살아나지 않는다). */
         [[nodiscard]] SW_API bool isComplete() const;

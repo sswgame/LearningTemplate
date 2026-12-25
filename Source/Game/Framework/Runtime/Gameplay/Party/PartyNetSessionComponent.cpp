@@ -457,8 +457,16 @@ namespace sw
         if ( pGroup == nullptr )
             return; // 협동 파티가 없는 씬은 복제할 것이 없다
         if ( isServer() )
+        {
+            // 이 기계에서 플레이하는 사람이 있으면 연결을 앉히기 앞에 자리 0 을 뗀다(씬에 플레이어 오브젝트가 없으면 뗄 것이 없다)
+            const SceneNetContext* const pLink = SceneNetContextSubsystem::findBoundFor( *this );
+            if ( pLink != nullptr && pLink->_bLocalPlayer == SW_TRUE )
+                (void)pGroup->joinHost();
             _server.update( *pGroup );
+        }
         else
+        {
             _client.update( *pGroup );
+        }
     }
 } // namespace sw

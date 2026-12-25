@@ -146,6 +146,27 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
 }
 
+/** @brief [SeatSessionTest] 상한을 넘은 레코드와 상한을 넘는 종류의 레코드는 오류를 한 번 남기고 보내지 않는다 */
+SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
+{
+    SW_EXPECT_LOG( "SeatSession.RecordTooLarge" );
+    SW_EXPECT_LOG( "SeatSession.TooManyRecords" );
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    (void)rig._serverPeers.takeSent();
+    for ( int32 repeat = 0; repeat < 2; ++repeat )
+    {
+        rig._server.publishRecord( 0, vector<uint8>( static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) + 1u, uint8{ 1 } ) );
+    }
+    SW_EXPECT_TRUE( rig._serverPeers.takeSent().empty() );
+    for ( uint32 key = 0; key <= SeatSessionMessage::kMaxRecordKeys; ++key )
+    {
+        rig._server.publishRecord( key, vector<uint8>{ uint8{ 1 } } );
+    }
+    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kMaxRecordKeys ), rig._serverPeers.takeSent().size() );
+}
+
 /** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
 SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 {

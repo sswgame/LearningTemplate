@@ -33,7 +33,6 @@ namespace sw
     SeaVoyageGameModeComponent::SeaVoyageGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
-        , _sim{}
         , _bReady{ SW_FALSE }
         , _bAnchorToggled{ SW_FALSE }
         , _bAnchored{ SW_FALSE }
@@ -47,11 +46,10 @@ namespace sw
         _bReady    = SW_FALSE;
         _walk      = float2{};
         _helm      = float2{};
-        _orders    = SeaVoyageCommand{};
         _crewWalk  = float2{};
         _crewHelm  = float2{};
-        _trimDelta = 0.0f;
         _bAnchored = SW_FALSE;
+        clearCrewRequests();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
         const SeaShipDef* pPlayer = _pCatalog->findShip( _playerShipKind );
@@ -108,7 +106,7 @@ namespace sw
             toggleAnchor();
     }
 
-    SeaCrewInput SeaVoyageGameModeComponent::takeCrewInput()
+    SeaCrewInput SeaVoyageGameModeComponent::makeCrewInput() const
     {
         const float2 walk = SeaCrewInput::clampStick( _walk );
         const float2 helm = SeaCrewInput::clampStick( _helm );
@@ -125,10 +123,14 @@ namespace sw
         input._bFish     = _orders._bFish;
         input._bUpgrade  = _orders._bUpgrade;
         input._bAnchor   = _bAnchorToggled;
-        _orders          = SeaVoyageCommand{};
-        _bAnchorToggled  = SW_FALSE;
-        _trimDelta       = 0.0f;
         return input;
+    }
+
+    void SeaVoyageGameModeComponent::clearCrewRequests()
+    {
+        _orders         = SeaVoyageCommand{};
+        _bAnchorToggled = SW_FALSE;
+        _trimDelta      = 0.0f;
     }
 
     optional<SeaShipFrame> SeaVoyageGameModeComponent::findShipFrame( const GameObjectManager& manager, int32 ship ) const
@@ -381,5 +383,10 @@ namespace sw
     void SeaVoyageGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( SeaVoyageGameModeComponentInternal::kStateFormat );
+        // 판(`_sim`) · 돛 · 닻은 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 배 정의 · 지점 · 강화 목록은 `startGame` 이 카탈로그에서 묶은 것이라,
+        // 읽은 값이 그 판과 맞는지 보고 산 강화의 값을 다시 세운다. 열리지 않은 판에는 읽지 않는다.
+        if ( io.isReading() && io.isOk() )
+            io.validate( hasVoyage() && _sim.acceptReadState() );
+        io.end();
     }
 } // namespace sw

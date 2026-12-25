@@ -145,20 +145,6 @@ function(sw_get_module_folder_regex OUT_VAR DIRECTORY)
 	set(${OUT_VAR} "^${directory_regex}" PARENT_SCOPE)
 endfunction()
 
-# PATH(절대 경로)의 모듈 폴더 DIRECTORY(`Source/` 아래) 기준 상대 경로(OUT_VAR). PATH 가 짝 `Test/Unit/<같은 경로>` 아래면 그 짝 기준이다.
-function(sw_get_module_relative_path OUT_VAR DIRECTORY PATH)
-	string(LENGTH "${SW_SOURCE_TREE_ROOT}" root_length)
-	string(SUBSTRING "${DIRECTORY}" ${root_length} -1 relative_directory)
-	set(mirror_directory "${SW_UNIT_TEST_ROOT}${relative_directory}")
-	string(FIND "${PATH}" "${mirror_directory}/" mirror_position)
-	if(mirror_position EQUAL 0)
-		file(RELATIVE_PATH relative_path "${mirror_directory}" "${PATH}")
-	else()
-		file(RELATIVE_PATH relative_path "${DIRECTORY}" "${PATH}")
-	endif()
-	set(${OUT_VAR} "${relative_path}" PARENT_SCOPE)
-endfunction()
-
 # sw_glob_source_tree(<OUT_VAR> [RECURSE] [RELATIVE <폴더>] <패턴>...)
 #   `file(GLOB` · `GLOB_RECURSE <OUT_VAR> [RELATIVE <폴더>] <패턴>...)` 과 같은 결과(패턴을 모두 합쳐 정렬, 중복 없음)를 훑기 없이 낸다.
 #   패턴은 `<폴더>/<파일 이름 글롭>` 이다 — 폴더에는 와일드카드가 없고(`CMAKE_CURRENT_SOURCE_DIR` 기준 상대 또는 절대) 뿌리 아래여야 하며,

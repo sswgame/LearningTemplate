@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from .config_file import ConfigError, describe_path, require_config
-from .project_paths import list_files_under
+from .project_paths import list_relative_files_under
 from .script_read_keys import ModuleManifestKey, ScriptMember
 
 MANIFEST_SUFFIX = ".module.json"
@@ -193,7 +193,9 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
 def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
     """`Source/` 의 매니페스트를 모두 읽고 검사한다(경로 글 순). 게임 밖 모듈의 이름이 겹치면 멈춘다 — 게임 모듈은 이름이 모두 SWGame 이다."""
     words = read_module_words(source_dir)
-    list_manifest = [read_module_manifest(path, source_dir, words) for path in sorted(list_files_under(source_dir), key=Path.as_posix) if path.name.endswith(MANIFEST_SUFFIX)]
+    # 매니페스트만 고른 뒤 정렬한다(기준 경로가 같아 상대 경로 글 순이 곧 전체 경로 글 순이다) — `Source/` 파일 7 천 개를 모두 `Path` 로 만들어 정렬하지 않는다
+    list_manifest = [read_module_manifest(source_dir / relative, source_dir, words)
+                     for relative in sorted(relative for relative in list_relative_files_under(source_dir) if relative.endswith(MANIFEST_SUFFIX))]
     map_path: dict[str, Path] = {}
     for manifest in list_manifest:
         if manifest.kind == "Game":

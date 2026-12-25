@@ -87,6 +87,8 @@ namespace sw
     /** @brief 신고의 상한 값들입니다. `PROPERTY( MaxCount )` 가 이 이름을 씁니다. */
     struct ServiceReportConstant
     {
+        static constexpr const utf8* kUserContentCategory = "usercontent"; ///< 사용자 제작 콘텐츠 신고의 종류. 문맥 첫 줄의 글이 콘텐츠 키라 GM 도구가 이 종류에만 내리기 버튼을 낸다
+
         static constexpr int32 kMaxLineCount     = 20;
         static constexpr int32 kMaxLineTextSize  = 512; ///< 문맥 줄의 글. 채팅 메시지(`ChatLimit::kMaxTextSize`)의 상한과 같다
         static constexpr int32 kMaxCategorySize  = 32;

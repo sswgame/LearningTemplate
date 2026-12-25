@@ -6,10 +6,13 @@
 # - sw_snake_case     : 우리 function()(매크로는 쓰지 않는다) · 내부 INTERFACE 타깃 (예: sw_add_module_library, sw_global_options)
 # - SW_UPPER_SNAKE    : option() · 캐시 · 전역 변수 · C++ 컴파일 정의 (예: SW_ENABLE_PCH, SW_FLAG_LIBRARIES)
 # - snake_case        : 함수 지역 · 파일 임시 변수(sw 접두 없음), cmake_parse_arguments 접두는 ARG
-# 이 파일은 구성과 무관한 상수 기본값 옵션(SW_*)과 메타데이터만 둔다(구성에서 유도하는 옵션은 DerivedOptions.cmake) — 타깃 함수는 cmake/Modules/Build/, 찾은 도구 경로 캐시는 찾는 파일이 둔다.
+# 이 파일은 project() 앞에 정해지는 것만 둔다: 상수 기본값 옵션(SW_*) · 메타데이터 · 이 구성의 낱말(플랫폼 · 구성 · 빌드 타깃 — 2-2).
+# 컴파일러 · 대상 OS 를 알아야 푸는 옵션은 DerivedOptions.cmake(project() 뒤)다 — 타깃 함수는 cmake/Modules/Build/, 찾은 도구 경로 캐시는 찾는 파일이 둔다.
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TargetPlatform.cmake")
 
 # ------------------------------------------------------------------------------
 # 1) 워크스페이스 메타데이터(C++ 표준은 17 하나 — cmake/Toolchain/CppStandard.cmake)
@@ -68,7 +71,46 @@ option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계�
 option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
 
-# 2-2) 도구 및 vcpkg 부트스트랩 옵션
+# 2-2) 이 구성의 낱말 — 플랫폼 · 구성 · 빌드 타깃. project() 앞에 정한다: configure 생성기 한 프로세스(run-generators)가 이 값으로 모듈을 해석한다
+#      (GenerateConfigConstants.cmake). 매니페스트(`_listExcludedPlatform` · `_listConfiguration` · `_listTarget`) · 런타임 ModuleCatalog 와 같은 낱말이다.
+# 빌드 타깃 종류 — 언리얼 TargetType(Game · Client · Server)과 같은 자리. 코드 상수(`sw::build::kWithClientCode` · `kWithServerCode` — `SW_TARGET_NAME`,
+# cmake/Modules/Build/OutputLayout.cmake)가 이 값을 따른다.
+# Game   — 클라이언트 + 서버 코드 전부(개발 · 에디터 · 한 프로세스 서버/클라 테스트 · 리슨 서버). App 과 Server 를 짓는다.
+# Client — 서버 전용 모듈이 없는 플레이어 배포본. App 만 짓는다.
+# Server — 클라이언트 전용 모듈(에디터 · RHI 백엔드)과 창 · GPU · 오디오 장치 코드가 없는 전용 서버. Server 만 짓는다.
+# auto 는 정적 모듈 구성(Shipping · 웹 · Android 개발)이면 Client, 그 밖은 Game 이다.
+set(derived_option "Game")
+if(SW_STATIC_MODULES)
+	set(derived_option "Client")
+endif()
+sw_resolve_auto_option(SW_TARGET_TYPE "${derived_option}" "빌드 타깃 종류: auto(정적 모듈 구성=Client, 그 밖=Game) | Game | Client | Server" Game Client Server)
+unset(derived_option)
+
+if(SW_SHIPPING_BUILD)
+	set(SW_CONFIGURATION_NAME "Shipping")
+else()
+	set(SW_CONFIGURATION_NAME "Dev")
+endif()
+
+# 대상 플랫폼 — project() 앞이라 CMAKE_SYSTEM_NAME 이 없다. 교차 프리셋이 준 vcpkg triplet, 없으면 호스트로 정하고 project() 뒤에 CMAKE_SYSTEM_NAME 으로
+# 다시 찾아 같은지 본다(OutputLayout.cmake). 정적 모듈 구성의 앞선 조건도 여기서 본다 — 어긋나면 생성기를 돌리기 전에 멈춘다.
+set(host_system_name "${CMAKE_HOST_SYSTEM_NAME}")
+if(CMAKE_HOST_WIN32)
+	set(host_system_name "Windows")
+endif()
+sw_get_target_platform("" "${VCPKG_TARGET_TRIPLET}" "${host_system_name}" SW_PLATFORM_NAME platform_loads_modules)
+if(NOT platform_loads_modules AND NOT SW_STATIC_MODULES)
+	sw_log(Config FATAL_ERROR "BuildConfig: ${SW_PLATFORM_NAME} cannot load modules dynamically - configure with SW_STATIC_MODULES=ON (presets ${SW_PLATFORM_NAME}-Release or ${SW_PLATFORM_NAME}-Shipping)")
+endif()
+unset(host_system_name)
+unset(platform_loads_modules)
+
+# 정적 모듈 구성이 Engine 에 정적으로 넣는 RHI 백엔드 하나 — 쿠킹 표(Config/Build/CookContract.json rhi_backends)의 이름 그대로(별칭 · 소문자는 구성 실패).
+# 캐시에는 auto(또는 사람이 고른 이름)만 두고, 푼 값은 모듈 해석(Scripts/generators/resolve_modules.py)이 같은 이름의 보통 변수로 가린다(ModuleResolution.cmake).
+# auto 는 쿠킹 표 `platform_rhi_backends` 의 이 플랫폼 기본(default)이다 — 플랫폼마다의 기본을 CMake 에 다시 적지 않는다. Dev 는 백엔드를 모두 모듈로 짓고 이 값을 읽지 않는다.
+set(SW_SHIPPING_RHI_BACKEND "auto" CACHE STRING "정적 모듈 구성이 Engine 에 정적 링크할 RHI 백엔드: auto | 쿠킹 표 이름")
+
+# 2-3) 도구 및 vcpkg 부트스트랩 옵션
 option(SW_LLVM_AUTO_BOOTSTRAP "LLVM이 없을 때 Llvm.py를 통해 Tools/LLVM에 최소 clang-cl+libclang 키트 자동 다운로드 허용" ON)
 option(SW_VCPKG_AUTO_BOOTSTRAP "vcpkg가 없을 때 Scripts/environment_setup/vcpkg.py를 통해 Tools/vcpkg로 자동 git clone 허용" ON)
 option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg manifest install 강제 실행" OFF)

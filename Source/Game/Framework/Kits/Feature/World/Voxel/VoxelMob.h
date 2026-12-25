@@ -86,6 +86,8 @@ namespace sw
         [[nodiscard]] bool hit( uint32 spawnID, int32 damage );
         /** @brief @p position 에 바로 세웁니다(광량 · 거리 조건 없음). */
         void add( uint32 spawnID, const float3& position );
+        /** @brief 선 몹을 모두 걷습니다(월드의 블록이 통째로 바뀔 때). 준 피해의 합 · 생성 간격 · 난수는 그대로 잇습니다 — 합을 지우면 플레이어가 줄어든 만큼 회복한다. */
+        void removeAll();
 
         int32                   getCount() const { return static_cast<int32>( _listMob.size() ); }
         const vector<VoxelMob>& getMobs() const { return _listMob; }

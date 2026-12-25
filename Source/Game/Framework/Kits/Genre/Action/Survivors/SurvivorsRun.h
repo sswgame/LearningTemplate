@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _spawnGrowthPerSecond{ 0.0f }; ///< 판이 흐른 초마다 더하는 초당 적 수
         PROPERTY( Required, Min = 1 )
-        int32 _maxEnemyCount{ 0 };
+        int32 _maxEnemyCount{ 0 }; ///< 적과 바닥 보석 각각의 상한(뷰의 인스턴스 자리 수)
         PROPERTY( Required, Min = 0.0 )
         float32 _enemyHP{ 0.0f };
         PROPERTY( Required, Min = 0.0 )
@@ -209,18 +209,19 @@ namespace sw
 
     private:
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
-        void startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void makePrepareChoices( const RunUpgradeCatalog& catalog );
-        void rollLevelChoices( const RunUpgradeCatalog& catalog );
-        void enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex );
-        void endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void computeStats( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void attack( const RunUpgradeCatalog& catalog );
-        void spawnWave( const SurvivorsRules& rules );
-        void moveEnemies( const SurvivorsRules& rules );
-        void collectGems( const SurvivorsRules& rules );
-        void removeDeadEnemies( const SurvivorsRules& rules );
+        /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 선택지와 값은 그대로입니다. */
+        [[nodiscard]] bool startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               makePrepareChoices( const RunUpgradeCatalog& catalog );
+        void               rollLevelChoices( const RunUpgradeCatalog& catalog );
+        void               enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex );
+        void               endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               computeStats( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               attack( const RunUpgradeCatalog& catalog );
+        void               spawnWave( const SurvivorsRules& rules );
+        void               moveEnemies( const SurvivorsRules& rules );
+        void               collectGems( const SurvivorsRules& rules );
+        void               removeDeadEnemies( const SurvivorsRules& rules );
         /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
         void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
 

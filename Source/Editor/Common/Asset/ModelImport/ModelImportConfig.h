@@ -109,6 +109,10 @@ namespace sw::editor
         float32 _animationPrecision{ 0.0001f }; ///< 코덱 정밀도(`AnimationCodecSettings`)
         PROPERTY( Min = 0.000001 )
         float32 _animationShellDistance{ 0.1f }; ///< 코덱 껍질 거리(미터)
+        PROPERTY( Min = 0.0 )
+        float32 _animationKeyFrameStripThreshold{ 0.0f }; ///< 이 오차(미터) 이하로 되살아나는 키프레임을 뺀다(손실, `AnimationCodecSettings::_keyFrameStripThreshold`). 0 이면 끈다
+        PROPERTY( Min = 0.0 )
+        float32 _animationCurveTolerance{ 0.0f }; ///< 구운 실수 곡선(모프 가중치)에서 이 오차 안에 되살아나는 키를 뺀다(`AnimationClipCurve::reduceKeys`). 0 이면 끈다
         PROPERTY()
         string _bodySurface{}; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`BodySurfaceTransfer::transfer`). 비면 하지 않는다
         PROPERTY( Min = 0.000001 )
@@ -142,6 +146,8 @@ namespace sw::editor
         string makeAnimationHashText() const;
         /** @brief 클립 바이트를 정하는 설정의 글입니다(코덱 · 루트 모션 · 샘플 간격 · 정밀도). 클립의 공유 키에 섞는다 — 설정이 다르면 다른 결과다(`ImportedAssetStore`). */
         string makeClipParamsText() const;
+        /** @brief 기본값이 끔인 클립 칸(손실 키프레임 빼기 · 곡선 키 줄이기)을 @p inoutText 에 붙입니다. 끈 값은 섞지 않아 이 칸이 생기기 전의 스탬프와 공유 키가 그대로 맞고, 두 해시 글이 함께 부릅니다. */
+        void appendClipOptionText( string& inoutText ) const;
         /** @brief 원본 해시에 섞을 파쇄 규칙의 문자열입니다. 파쇄가 없으면 빈 문자열입니다. */
         string makeFractureHashText() const;
         /** @brief 원본 해시에 섞을 LOD 규칙의 문자열입니다. LOD 가 없으면 빈 문자열입니다. */

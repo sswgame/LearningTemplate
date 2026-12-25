@@ -76,13 +76,14 @@ namespace sw
     };
 
     /** @brief 결과에 실려 바탕 판으로 넘어가는 값 하나입니다(번 돈 · 얻은 물건 수 · 점수). 이름의 뜻은 결과를 받는 쪽(허브 디렉터)이 정한다. */
-    struct MinigameResultValue
+    struct SW_GAME_API MinigameResultValue
     {
         /** @brief 번 돈(순이익)의 값 이름입니다 — 허브의 보상 표가 같은 이름을 적는다. */
         static constexpr const utf8* kMoneyName = "money";
 
         hashed_string _name; ///< 값 이름(예: 화폐 id · 아이템 id · `score`)
         int64         _amount{ 0 };
+        hashed_string _claimKey{}; ///< 비면 이번 판의 값이고, 있으면 `_amount` 는 이 이름으로 지금까지 쌓인 합이다(`addCumulative`)
 
         /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 값 `kMoneyName` 으로 @p outListValue 에 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
         static void addMoney( vector<MinigameResultValue>& outListValue, int64 profit )
@@ -90,6 +91,11 @@ namespace sw
             if ( profit > 0 )
                 outListValue.push_back( MinigameResultValue{ hashed_string( kMoneyName ), profit } );
         }
+        /**
+         * @brief 계정 진행(시즌 단계)에서 나온 보상의 합 @p total 을 @p claimKey 이름으로 @p outListValue 에 더합니다. 같은 이름 · 값의 줄은 하나로 모은다.
+         * @details 진행은 플랫폼 통계에, 받은 보상은 허브 세이브에 있어 저장되는 때가 다르다. 이번에 는 양만 내면 그 사이에 끝난 실행의 보상이 사라지므로 늘 합을 내고, 받는 쪽이 준 양을 빼고 준다(`MinigameRewardComponent`).
+         */
+        static void addCumulative( vector<MinigameResultValue>& outListValue, const hashed_string& claimKey, const hashed_string& name, int64 total );
     };
 
     /**

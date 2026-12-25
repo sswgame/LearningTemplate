@@ -38,7 +38,7 @@ from common.project_constants import (
     KEY_LLVM_TOOLS_SUBDIR,
     KEY_LLVM_VERSION,
 )
-from common.host_platform import download_key, shared_library_names
+from common.host_platform import download_key, host_machine, shared_library_names
 from common.project_paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host
 from environment_setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
@@ -87,17 +87,12 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
     """
     lib_names = shared_library_names("libclang")
 
+    # 받은 키트의 `bin` · `lib` · `lib64` 와 배포판 꾸러미의 멀티아치 폴더(`lib/<CPU>-linux-gnu`, Windows 에는 없는 폴더다). CPU 는 이 호스트의 것이다 —
+    # x86_64 로 고정하면 ARM64 장비의 `/usr/lib/aarch64-linux-gnu/libclang-*.so` 를 못 찾는다. https://wiki.debian.org/Multiarch/Tuples
     search_dirs: list[Path] = []
     if llvm_path:
         root = Path(llvm_path)
-        search_dirs.extend(
-            [
-                root / "bin",
-                root / "lib",
-                root / "lib" / "x86_64-linux-gnu",
-                root / "lib64",
-            ]
-        )
+        search_dirs = [root / "bin", root / "lib", root / "lib" / f"{host_machine()}-linux-gnu", root / "lib64"]
 
     found = find_first_existing_file(search_dirs, lib_names)
     if found:
@@ -110,9 +105,8 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
         found = find_first_existing_file_recursive([Path(llvm_path)], lib_names)
         if found:
             return normalize_path(found)
-        root = Path(llvm_path)
         glob_matches: list[Path] = []
-        for folder in (root / "bin", root / "lib", root / "lib" / "x86_64-linux-gnu", root / "lib64"):
+        for folder in search_dirs:
             if folder.is_dir() is False:
                 continue
             glob_matches.extend(folder.glob("libclang.so*"))
