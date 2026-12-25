@@ -120,6 +120,6 @@ def find_turn_end_problems(folder: str, rules: dict, known: set, running: int, l
         problems.append(f"통합 갈래에 합쳐진 워크트리 {len(fresh)} 개가 남아 있다: {shown}. `git worktree remove <경로>` 와 `git branch -d <갈래>` 로 지운다"
                         "(도는 작업자가 쓰는 곳과 변경이 남아 거절되는 곳은 두고 까닭을 적는다)")
     if last_running is not None and running < last_running and running < worker_limit:
-        problems.append(f"고치는 작업자가 {last_running} → {running} 명으로 줄었다(상한 {worker_limit}). docs/NEXT.md 에서 지금 띄울 수 있는 줄을 이 턴에 띄운다"
-                        "(다른 갈래와 파일이 겹치는 것은 미룰 까닭이 아니다). 띄울 것이 없으면 까닭을 한 줄로 적는다")
+        problems.append(f"고치는 작업자가 {last_running} → {running} 명으로 줄었다(상한 {worker_limit}). 끝난 갈래는 병합 담당을 깨워(없으면 띄워) 합치게 하고, docs/NEXT.md 에서"
+                        " 지금 띄울 수 있는 줄을 이 턴에 띄운다(다른 갈래와 파일이 겹치는 것은 미룰 까닭이 아니다). 띄울 것이 없으면 까닭을 한 줄로 적는다")
     return problems

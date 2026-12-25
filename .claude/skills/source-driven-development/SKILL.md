@@ -7,11 +7,6 @@ description: 외부 API(Vulkan · D3D11/12 · OpenGL · WebGPU · Android NDK ·
 
 외부 API(RHI 백엔드 · Android · 웹)를 쓰는 코드는 기억이 아니라 공식 문서에 맞춘다. 학습 데이터는 낡고 API 는 폐기된다. 판 · 확장 · 한도를 문서로 확인하고, 출처를 남겨 사용자가 확인할 수 있게 한다.
 
-## 언제
-
-- Vulkan · D3D11/12 · OpenGL · WebGPU · Android(NDK · AAudio · 입력) · Emscripten · 플랫폼 · 오디오 · 네트워크 API 를 쓰는 코드를 쓰거나 고칠 때
-- 서드파티(`ThirdParty/` · vcpkg) 라이브러리의 정해진 사용법이 정확성에 영향을 줄 때
-
 판에 따라 달라지지 않는 일(이름 바꾸기 · 오타 · 파일 이동 · 순수 로직)에는 쓰지 않는다.
 
 ## 절차
