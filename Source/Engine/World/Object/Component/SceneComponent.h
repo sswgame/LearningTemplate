@@ -450,6 +450,11 @@ namespace sw
          */
         PROPERTY( Transient )
         uint32 _childIndex;
+
+    public:
+        /// @brief 저작 글의 부착 칸 이름입니다(`GameObject::kNameKey` 와 같은 쓰임).
+        static constexpr const utf8* kAttachOwnerKey     = SW_PROPERTY_NAME_TEXT( SceneComponent, _attachOwner );
+        static constexpr const utf8* kAttachComponentKey = SW_PROPERTY_NAME_TEXT( SceneComponent, _attachComponent );
     };
 
     /**

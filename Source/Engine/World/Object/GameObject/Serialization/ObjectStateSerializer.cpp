@@ -78,7 +78,7 @@ namespace sw
                         return listMissing;
                     const JSONValue root = document.getRoot();
                     JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const JSONValue name = root.get( "_name" );
+                    const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
                 else
@@ -88,7 +88,7 @@ namespace sw
                         return listMissing;
                     const XMLNode root = document.getRoot();
                     XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const utf8* const pName = root.findAttribute( "_name" );
+                    const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
                 return listMissing;
