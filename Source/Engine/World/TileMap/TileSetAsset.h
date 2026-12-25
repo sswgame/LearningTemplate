@@ -114,18 +114,19 @@ namespace sw
         TileSetRootParams();
     };
 
-    /** @brief 브러시 · 규칙의 그림 칸입니다. `cell` 과 `frames` · `fps` 는 서로 배타라 `TileSetAsset::parseVisual` 이 손으로 읽는다. */
+    /** @brief 브러시 · 규칙의 그림 칸입니다. `frames`(+ `fps`)를 적으면 애니메이션이고, 아니면 `cell` 하나다. 둘 다 없으면 읽기 오류다. */
     REFLECT()
     struct SW_API TileVisualParams
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        int32 _cell{ 0 };
-        PROPERTY( HandRead )
-        string _frames{};
-        PROPERTY( HandRead )
-        float32 _fps{ 0.0f };
+        PROPERTY()
+        optional<int32> _cell{};
+        PROPERTY( Name = "frames" )
+        vector<int32> _listFrameCell{};
+        /** @brief 상한(`TileVisual::kMaxFramesPerSecond`)은 `TileSetContent::validate` 가 본다 — 에디터가 고친 값도 같은 규칙이다. */
+        PROPERTY( Min = 0.0 )
+        optional<float32> _fps{};
     };
 
     /** @brief `<Tile>` · `<RuleTile>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */

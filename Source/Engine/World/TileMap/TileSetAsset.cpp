@@ -104,7 +104,7 @@ namespace sw
                         frames.append( ' ' );
                     frames.appendFormat( "%#", cell );
                 }
-                XMLFields::writeFieldText( node, shape, shape._frames, frames.view() );
+                XMLFields::writeFieldText( node, shape, shape._listFrameCell, frames.view() );
                 node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), visual._framesPerSecond );
             }
 
@@ -147,37 +147,32 @@ namespace sw
                     textBuilder.appendFormat( "%# has frames but no positive fps", owner );
                     addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
                 }
+                if ( visual._framesPerSecond > TileVisual::kMaxFramesPerSecond )
+                {
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "%# fps %# is above %#", owner, visual._framesPerSecond, TileVisual::kMaxFramesPerSecond );
+                    addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
+                }
             }
 
-            /** @brief 노드의 `cell` 또는 `frames` 와 `fps` 를 읽습니다. 둘 다 없으면 오류입니다. 값의 규칙(셀 범위 · fps)은 `validate` 가 본다. */
-            static bool parseVisual( const XMLNode& node, ValidationContext& context, TileVisual& outVisual )
+            /** @brief 읽은 그림 칸의 모습입니다 — `frames` 가 있으면 애니메이션, 없으면 `cell` 하나. 둘 다 없으면 오류를 적고 비어 있습니다. 값의 규칙(셀 범위 · fps)은 `validate` 가 본다. */
+            [[nodiscard]] static optional<TileVisual> makeVisual( const TileVisualParams& params, const utf8* pElementName, ValidationContext& context )
             {
-                outVisual = TileVisual{};
-                // 셀 · 프레임은 적었는지가 뜻이라 이름만 칸(`TileVisualParams`)에서 얻는다
-                const TileVisualParams shape{};
-                const string           framesName = XMLFields::getFieldAttributeName( shape, shape._frames );
-                const string           cellName   = XMLFields::getFieldAttributeName( shape, shape._cell );
-                if ( node.findAttribute( framesName.c_str() ) != nullptr )
+                TileVisual visual{};
+                if ( params._listFrameCell.empty() == false )
                 {
-                    if ( StringUtil::parseIntList( node.getAttributeText( framesName.c_str() ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false ||
-                         outVisual._listFrameCell.empty() )
-                    {
-                        context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
-                        return false;
-                    }
-                    return node.readAttributeInRange( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond,
-                                                      outVisual._framesPerSecond, context );
+                    visual._listFrameCell = params._listFrameCell;
+                    if ( params._fps.has_value() )
+                        visual._framesPerSecond = *params._fps;
+                    return visual;
                 }
-                if ( node.findAttribute( cellName.c_str() ) != nullptr )
+                if ( params._cell.has_value() )
                 {
-                    optional<int32> cell;
-                    if ( node.readAttribute( cellName.c_str(), Requirement::Required, cell, context ) == false )
-                        return false;
-                    outVisual._listFrameCell.push_back( *cell );
-                    return true;
+                    visual._listFrameCell.push_back( *params._cell );
+                    return visual;
                 }
-                context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", node.getName() );
-                return false;
+                context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", pElementName );
+                return nullopt;
             }
 
             /** @brief `<RuleTile>` 안의 `<Rule>` 하나를 읽어 @p inoutBrush 에 더합니다. */
@@ -192,8 +187,10 @@ namespace sw
                     context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), inoutBrush._name.view() );
                     return false;
                 }
-                if ( parseVisual( ruleNode, context, rule._visual ) == false )
+                const optional<TileVisual> visual = makeVisual( ruleProperties, ruleNode.getName(), context );
+                if ( visual.has_value() == false )
                     return false;
+                rule._visual = *visual;
                 inoutBrush._listRule.push_back( rule );
                 return true;
             }
@@ -204,11 +201,13 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context );
                 if ( bParamsRead == false || params._name.empty() )
                     return false;
-                TileBrush&        brush = outBrush;
-                const string_view name  = params._name.view();
-                brush._name             = params._name;
-                if ( TileSetAssetInternal::parseVisual( node, context, brush._defaultVisual ) == false )
+                TileBrush&        brush           = outBrush;
+                const string_view name            = params._name.view();
+                brush._name                       = params._name;
+                const optional<TileVisual> visual = makeVisual( params, node.getName(), context );
+                if ( visual.has_value() == false )
                     return false;
+                brush._defaultVisual                  = *visual;
                 brush._bSolid                         = params._bSolid ? SW_TRUE : SW_FALSE;
                 brush._navCost                        = static_cast<uint8>( params._navCost );
                 const string_view outside             = params._outside;

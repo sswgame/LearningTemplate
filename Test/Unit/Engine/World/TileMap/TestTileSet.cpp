@@ -48,7 +48,7 @@ namespace
 SW_TEST_CASE( TileSetTest, AnimationFrameRateIsCappedAndLongPlayStaysOnFrame )
 {
     sw::TileSetAsset tooFast;
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
+    SW_EXPECT_LOG( "TileSet.Invalid" );
     SW_EXPECT_FALSE( tooFast.loadFromDetachedText( "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"water\" frames=\"12 13\" fps=\"1e30\"/>"
                                                    "</TileSet>",
