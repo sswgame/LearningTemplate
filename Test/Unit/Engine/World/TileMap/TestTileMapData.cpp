@@ -120,7 +120,7 @@ SW_TEST_CASE( TileMapXMLTest, RoundTripKeepsEveryField )
 }
 
 /**
- * @brief [TileMapXMLTest] 워프 도착 맵은 GUID 참조로 적고 경로로 읽는다. 빈 글(같은 맵)은 빈 글 그대로이고, 색인에 없는 GUID 는 읽기 오류다
+ * @brief [TileMapXMLTest] 워프 도착 맵은 GUID 참조로 적고 경로로 읽는다. 비거나 없으면 같은 맵이고, 색인에 없는 GUID 와 타일맵이 아닌 경로는 읽기 오류다
  */
 SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
 {
@@ -139,9 +139,19 @@ SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     expectSameMap( source, loaded );
 
-    SW_EXPECT_LOG( "TileMap.UnknownWarpMap" );
-    source._listWarp[0]._targetMap = "guid:0000000000000000000000000000dead";
-    SW_EXPECT_FALSE( loaded.loadFromDetachedText( source.toXML() ) );
+    // 손으로 적은 빈 글도 같은 맵이다.
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps><warp x=\"0\" y=\"0\" map=\"\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listWarp.size() );
+    SW_EXPECT_TRUE( loaded._listWarp[0]._targetMap.empty() );
+
+    SW_EXPECT_LOG( "AssetRef.UnknownGUID" );
+    SW_EXPECT_LOG( "AssetRef.WrongType" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "TileMap.InvalidAttributes" );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps>"
+                                                  "<warp x=\"0\" y=\"0\" map=\"guid:0000000000000000000000000000dead\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps>"
+                                                  "<warp x=\"0\" y=\"0\" map=\"game/maps/test/cave.scene.xml\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
 }
 
 /**

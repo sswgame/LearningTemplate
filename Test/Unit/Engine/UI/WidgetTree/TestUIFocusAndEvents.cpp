@@ -294,6 +294,17 @@ SW_TEST_CASE( UINavigationTest, RestoreFocusClimbsThenUsesTheDefaultThenTheScree
     SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, grid._pB->getID(), grid._pC->getID() ) == kInvalidWidgetID );
 }
 
+/** @brief [UINavigationTest] 기본 포커스가 자기는 받지 못하는 컨테이너(목록)면 문서에서 앞선 단추가 아니라 그 안의 첫 위젯이다. 빈 컨테이너면 문서 순서의 첫 위젯이다 */
+SW_TEST_CASE( UINavigationTest, RestoreFocusEntersADefaultContainer )
+{
+    UIFocusGrid  grid;
+    CanvasPanel& rows = UITestUtil::addPanel<CanvasPanel>( *grid._pCanvas, UITestUtil::makeCanvasSlot( 0.0f, 150.0f, 200.0f, 50.0f ) );
+    SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, kInvalidWidgetID, rows.getID() ) == grid._pA->getID() );
+    const UITestLeaf& row = UITestUtil::addFocusable( rows, "row", 0.0f, 0.0f );
+    grid.layout();
+    SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, kInvalidWidgetID, rows.getID() ) == row.getID() );
+}
+
 // 자르는 패널 밖으로 나간 위젯은 후보가 아니다. 스크롤 패널이 자른 것은 옮겨 보이게 하므로 후보다.
 SW_TEST_CASE( UINavigationTest, ClippedOutWidgetsAreNotCandidates )
 {

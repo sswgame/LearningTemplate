@@ -12,7 +12,6 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -214,15 +213,6 @@ namespace sw
                         inoutbValid = false;
                         continue;
                     }
-                    // 도착 맵은 글 칸이라 GUID 참조를 여기서 경로로 푼다 — 오버월드가 읽은 맵의 경로(`_sourcePath`)와 견준다
-                    expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( params._targetMap );
-                    if ( target.has_value() == false )
-                    {
-                        context.addError( "TileMap.UnknownWarpMap", "<warp map=\"%#\">: %#", target.error().detail(), target.error().message() );
-                        inoutbValid = false;
-                        continue;
-                    }
-                    params._targetMap = std::move( target->_path );
                     data._listWarp.push_back( std::move( params ) );
                 }
             }
@@ -379,9 +369,7 @@ namespace sw
                 const XMLNode warps = root.appendChild( "warps" );
                 for ( const TileMapData::Warp& warp : data._listWarp )
                 {
-                    TileMapData::Warp written = warp;
-                    written._targetMap        = AssetIndex::makeIndexedReferenceText( warp._targetMap );
-                    XMLFields::writeProperties( warps.appendChild( "warp" ), written );
+                    XMLFields::writeProperties( warps.appendChild( "warp" ), warp );
                 }
             }
 
@@ -677,6 +665,8 @@ namespace sw
             SW_LOG_INFO_ID( "TileMapXML.Saved", "Saved '%#' -> %#", _name, absPath.str() );
         return bOk;
     }
+
+    TileWarpParams::TileWarpParams() = default;
 
     TileMapHeaderParams::TileMapHeaderParams() = default;
 

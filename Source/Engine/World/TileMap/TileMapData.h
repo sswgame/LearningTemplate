@@ -23,11 +23,12 @@ namespace sw
     class DiskPath;
     struct GridTopology;
     struct SceneDocument;
+    struct TileMapData;
     class TileSetAsset;
 
     /**
      * @brief 워프(`<warps><warp x y map tx ty pair/>`) 하나입니다. 맵 데이터의 워프 목록(`TileMapData::Warp`)과 파일 칸이 같은 형식이다.
-     * @details 자리 · 도착 맵(같은 맵이면 빈 글) · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다.
+     * @details 자리 · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다. 도착 맵이 비었거나 없으면 같은 맵 워프다(필수로 두면 빈 참조가 빠진 칸 오류다 — `PropertyConstraints`).
      *          칸 순서가 파일의 속성 순서다(저장 바이트를 기존 형식 그대로 지킨다 — `TileMapXMLTest.SavedBytesMatchTheExistingFormat`).
      */
     REFLECT()
@@ -39,14 +40,16 @@ namespace sw
         int32 _tileX{ 0 };
         PROPERTY( Required, Name = "y" )
         int32 _tileY{ 0 };
-        PROPERTY( Required, Name = "map" )
-        string _targetMap{};
+        PROPERTY( Name = "map" )
+        AssetRef<TileMapData> _targetMap; ///< 비면 같은 맵이다. 쿠킹 · 참조 검사가 이 칸으로 도착 맵을 따라간다
         PROPERTY( Required, Name = "tx" )
         int32 _targetTileX{ 1 };
         PROPERTY( Required, Name = "ty" )
         int32 _targetTileY{ 1 };
         PROPERTY( Name = "pair" )
         string _pairID{};
+
+        TileWarpParams();
     };
 
     /**

@@ -2,7 +2,13 @@
 
 #include "Core/Base/Constants.h"
 
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 
@@ -10,6 +16,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
 SW_TEST_FILE_BEGIN( TestListViewWidget )
@@ -130,6 +138,40 @@ SW_TEST_CASE( ListViewWidgetTest, WheelScrollsUntilTheEnd )
     SW_EXPECT_TRUE( list.onPointerEvent( wheel, UIRoutePhase::Bubble ).isHandled() );
     SW_EXPECT_EQUAL( 20.0f, list.getScrollOffset() );
     SW_EXPECT_FALSE( list.onPointerEvent( wheel, UIRoutePhase::Bubble ).isHandled() );
+}
+
+/**
+ * @brief [ListViewWidgetTest] 탐색 방식에서 연 줄 화면은 첫 갱신 뒤 첫 줄에 포커스가 선다 — 줄은 배치에서 생겨 화면을 올릴 때는 받을 위젯이 없다.
+ *        포인터 방식이면 세우지 않는다(마우스 사용자에게 테두리를 보이지 않는다).
+ */
+SW_TEST_CASE( ListViewWidgetTest, ScreenFocusesTheFirstRowAfterItsFirstLayout )
+{
+    const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
+    InputSubsystem              input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    for ( const UIInputMode mode : { UIInputMode::Pointer, UIInputMode::Navigation } )
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        uiSystem.setInputMode( mode );
+
+        unique_ptr<ListViewWidget> root  = make_unique<ListViewWidget>();
+        ListViewWidget* const      pList = root.get();
+        pList->setRowHeight( Util::kRowHeight );
+        pList->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []() -> unique_ptr<Widget>
+        { return make_unique<UITestLeaf>( float2{ 10.0f, 10.0f }, true ); } ) );
+        pList->setItemCount( 3 );
+        SW_REQUIRE_TRUE( uiSystem.pushScreen( make_unique<UIScreen>( UIScreenDef{}, std::move( root ) ) ) != kInvalidUIScreenHandle );
+        const UIFocusManager& focus = uiSystem.getInputRouter().getFocusManager();
+        SW_EXPECT_TRUE( focus.getFocusedWidget() == kInvalidWidgetID );
+
+        uiSystem.update( RealSeconds{ 0.016f }, uiSystem.computeViewport( float2{ 640.0f, 360.0f }, 1.0f, float4{} ) );
+        SW_REQUIRE_TRUE( pList->getChildCount() > 0 );
+        const WidgetID expected = mode == UIInputMode::Navigation ? pList->getChild( 0 )->getID() : kInvalidWidgetID;
+        SW_EXPECT_TRUE( focus.getFocusedWidget() == expected );
+        uiSystem.shutdown();
+    }
+    input.shutdown();
 }
 
 SW_TEST_FILE_END()
