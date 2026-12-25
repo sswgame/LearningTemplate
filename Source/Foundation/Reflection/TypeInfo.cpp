@@ -520,7 +520,10 @@ namespace sw
         if ( _derived._parentMissGeneration.load( std::memory_order_acquire ) == generation )
             return nullptr;
 
-        pParent = TypeRegistry::getBound().findType( _parentFQN );
+        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
+        if ( pRegistry == nullptr )
+            return nullptr; // 표가 묶이기 전이다. 못 찾음으로 적지 않아 묶인 뒤 다시 찾는다
+        pParent = pRegistry->findType( _parentFQN );
         if ( pParent == this )
             pParent = nullptr;
         if ( pParent != nullptr )

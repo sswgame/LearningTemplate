@@ -91,8 +91,7 @@ namespace sw
              * @brief 이 스레드가 프로파일러 안(해시 맵 · 창 표를 고치는 중)이라는 표시입니다. 그 사이의 할당은 세지 않는다(재귀 방지).
              * @details `ScopedRollback` 으로 세워 나갈 때 들어올 때의 값을 되돌린다. false 로 덮으면 겹친 범위의 안쪽이 끝날 때 바깥 범위의 표시가 지워진다.
              */
-            static inline thread_local bool       t_bIsInsideProfiler = false;
-            static inline atomic<MemoryProfiler*> s_activeProfiler{ nullptr };
+            static inline thread_local bool t_bIsInsideProfiler = false;
 
             /** @brief 다음 스레드에 줄 슬롯 차례입니다. 슬롯 수로 접어 쓰므로 넘쳐도 된다. */
             static inline atomic<uint32> s_nextThreadShard{ 0 };
@@ -216,12 +215,6 @@ namespace sw
 #endif
     }
 
-    uint64 MemoryProfiler::getHeapBytes()
-    {
-        const MemoryProfiler* const pActive = findActive();
-        return pActive != nullptr ? pActive->getLiveAllocatedBytes() : getPlatformHeapBytes();
-    }
-
     bool MemoryProfiler::getPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount )
     {
         outTotalBytes   = 0;
@@ -264,16 +257,15 @@ namespace sw
 #endif
     }
 
-    void MemoryProfiler::captureMemoryLeakBaseline()
+    void MemoryProfiler::captureMemoryLeakBaseline( MemoryProfiler* pProfiler )
     {
         // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-gv_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
         const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.get();
         const LeakSpanDetail          detail = query != nullptr ? query() : LeakSpanDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,
         // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakSpan::close` → `LeakSpanReport::print`) 본다.
-        MemoryProfiler* const pActive = findActive();
-        if ( pActive != nullptr )
-            pActive->_leakSpan.open( detail );
+        if ( pProfiler != nullptr )
+            pProfiler->_leakSpan.open( detail );
         // 이 뒤로 레지스트리가 저장소를 키우면 기준선 때 블록을 보관했다가, 그 뒤 오른 항목이 다 빠지면 그리로 돌아간다 — 키운 블록이 창에 남지 않는다.
         (void)RegistrationListBase::setStorageKeptOnGrowth( true );
 #if defined( SW_HAS_CRT_LEAK_CHECK )
@@ -381,9 +373,6 @@ namespace sw
             return;
 
         CallStackCapture::initialize();
-
-        MemoryProfiler* pExpected{ nullptr };
-        MemoryProfilerInternal::s_activeProfiler.compare_exchange_strong( pExpected, this, std::memory_order_acq_rel, std::memory_order_relaxed );
         _trackerRegistration = Memory::registerAllocationTracker( this );
     }
 
@@ -394,16 +383,9 @@ namespace sw
 
         // 훅이 더 이상 이 인스턴스를 보지 않도록 먼저 등록을 해제한다.
         _trackerRegistration.reset();
-        MemoryProfiler* pExpected = this;
-        MemoryProfilerInternal::s_activeProfiler.compare_exchange_strong( pExpected, nullptr, std::memory_order_acq_rel, std::memory_order_relaxed );
 
         _bTrackingEnabled.store( false, std::memory_order_relaxed );
         CallStackCapture::shutdown();
-    }
-
-    MemoryProfiler* MemoryProfiler::findActive()
-    {
-        return MemoryProfilerInternal::s_activeProfiler.load( std::memory_order_acquire );
     }
 
     void MemoryProfiler::setTrackingEnabled( bool bEnabled )

@@ -575,7 +575,8 @@ namespace sw
         }
 
         // 자이로 조준을 끄지 않았을 때만 기기 · 패드 센서를 원한다. 설정 적용이 창보다 먼저일 수 있어 적용 시점이 아니라 프레임마다 맞춘다(같은 값이면 창이 아무것도 하지 않는다).
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr && _pInputMap != nullptr )
             pWindow->requestMotionSensor( _pInputMap->getAccessibilitySettings()._gyroMode != GyroAimMode::Off );
     }
@@ -1037,7 +1038,8 @@ namespace sw
             return;
         _keyboardFocus = focus;
         // 글을 받는 포커스만 입력기를 켠다 - 게임이 키보드를 가진 동안 입력기가 WASD 를 조합으로 가져가지 않는다(언리얼 · SDL 도 글 칸에서만 켠다). 도구 창은 에디터가 글 칸마다 따로 알린다.
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             pWindow->requestTextInput( WindowTextInputClient::Engine, focus == InputKeyboardFocus::UI || focus == InputKeyboardFocus::DevConsole );
         // 개발 콘솔이나 텍스트 입력이 키보드를 가진 동안은 마우스도 놓는다(커서로 창 밖이나 제목 표시줄에 갈 수 있게).
@@ -1234,7 +1236,8 @@ namespace sw
 
     void InputSubsystem::setTextInputArea( const WindowTextInputArea& area )
     {
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             pWindow->setTextInputArea( area );
     }

@@ -146,8 +146,8 @@ namespace sw
         /** @brief 이 종류의 표 형식입니다(`AssetLoadTable` — 메시 캐시와 같은 진행 중 로드 묶기). */
         using Table = AssetLoadTable<SharedAssetLoadPolicy<AssetType>>;
 
-        /** @brief 레지스트리에 오른 이 종류의 캐시입니다(정적 창구 · 로드 작업이 쓴다). 없으면 멈춘다. */
-        static SharedAssetCache& getCache();
+        /** @brief 레지스트리에서 `kAssetKindName` 으로 찾은 @p cache 를 이 종류의 캐시로 봅니다. 종류 이름은 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다. */
+        static SharedAssetCache& toSharedCache( AssetCacheBase& cache ) { return static_cast<SharedAssetCache&>( cache ); }
         /** @brief @p table 의 @p path 를 다시 읽어 떼어 냅니다(`reloadShared` · `reload` 의 본문). */
         [[nodiscard]] static bool reloadIn( Table& table, string_view path );
         /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */

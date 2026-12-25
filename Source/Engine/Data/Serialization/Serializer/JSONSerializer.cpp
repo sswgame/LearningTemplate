@@ -116,7 +116,7 @@ namespace sw
                 ValueSerializer::valueToText( text, value, typeName, context, pBinding );
 
                 // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
-                const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
+                const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
                 const ReflectBuiltinKind  builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
                 // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
                 if ( builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )

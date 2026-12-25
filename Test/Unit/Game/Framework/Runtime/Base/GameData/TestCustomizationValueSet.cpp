@@ -1,10 +1,13 @@
 // CustomizationValueSetTest — 읽은 꾸미기 값 집합(세이브 · 데이터)은 이름마다 값 하나다.
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestCustomizationValueSet )
@@ -41,13 +44,13 @@ SW_TEST_CASE( CustomizationValueSetTest, RepeatedOrEmptyParameterFailsReadCheck 
 
     CustomizationValueSet repeated;
     Internal::getList( *pList, repeated ).push_back( Internal::makeValue( "height", 1.0f ) );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &repeated ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &repeated, engine::getSubsystem<TypeRegistry>() ).hasError() );
     Internal::getList( *pList, repeated ).push_back( Internal::makeValue( "height", 2.0f ) );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &repeated ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &repeated, engine::getSubsystem<TypeRegistry>() ).hasError() );
 
     CustomizationValueSet unnamed;
     Internal::getList( *pList, unnamed ).push_back( Internal::makeValue( "", 1.0f ) );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &unnamed ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &unnamed, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

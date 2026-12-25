@@ -1643,20 +1643,21 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 {
+    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._flags = bRanged ? sw::PropertyMetadataFlag::kHasMinRange : 0u;
         return prop;
     };
-    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable( registry ) );
 
     const sw::PropertyInfo time = makeRanged( "UnixMilliseconds", true );
     SW_EXPECT_EQUAL( uint32( 1 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex ) ) );
@@ -1690,7 +1691,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
 
     const sw::TypeInfo* pRegistered = registry.findType( sw::hashed_string( "swtest::RangedAlias" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
-    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable( registry ) );
     registry.unregisterTypesByModule( "TestRangedAlias" );
 }
 
@@ -1700,17 +1701,18 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 {
+    const sw::TypeRegistry& registry    = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeCounted = []( const utf8* pTypeName, const uint32 maxCount )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._maxCount = maxCount;
         return prop;
     };
-    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable( registry ) );
 
     const sw::string text( "abcde" );
     size_t           length = 0;

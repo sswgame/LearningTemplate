@@ -244,7 +244,7 @@ namespace sw
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr )
                     outValue.setNumber( *pbReturned ); // 내장 표의 수 읽기가 bool 을 받지 않아 따로 가른다(1 · 0)
-                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
+                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findCanonicalBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else
                     outValue.setText( returned.toText() );

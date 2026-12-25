@@ -16,7 +16,8 @@ namespace sw
          */
         GenericWindow* findClipboardWindow()
         {
-            GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             return pWindow != nullptr && pWindow->supportsClipboard() ? pWindow : nullptr;
         }
     } // namespace

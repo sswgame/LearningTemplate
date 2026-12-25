@@ -56,14 +56,14 @@ namespace sw
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
     {
         shared_ptr<const AssetType>                     pAsset   = requestWith( path, TaskExecutionThread::CallingThread ).wait();
-        const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getCache()._pTable->findVersion( pAsset.get() ) : nullptr;
+        const WeakInternVersion<const AssetType>* const pVersion = findVersion( pAsset.get() );
         return SharedAssetRef<AssetType>{ std::move( pAsset ), pVersion };
     }
 
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, TaskExecutionThread placement )
     {
-        SharedAssetCache& cache = getCache();
+        SharedAssetCache& cache = toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) );
         return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
@@ -71,13 +71,13 @@ namespace sw
     bool SharedAssetCache<AssetType>::loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag };
-        return getCache()._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadShared( string_view path )
     {
-        return reloadIn( *getCache()._pTable, path );
+        return reloadIn( *toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable, path );
     }
 
     template <typename AssetType>
@@ -98,13 +98,13 @@ namespace sw
             return nullptr;
         // 캐시가 없으면(캐시 없이 지은 객체를 쥔 테스트 · 모듈이 서기 전) 이 캐시에서 온 객체가 아니다 — 따라갈 판이 없다.
         AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( kAssetKindName );
-        return pCache != nullptr ? static_cast<SharedAssetCache<AssetType>*>( pCache )->_pTable->findVersion( pAsset ) : nullptr;
+        return pCache != nullptr ? toSharedCache( *pCache )._pTable->findVersion( pAsset ) : nullptr;
     }
 
     template <typename AssetType>
     uint32 SharedAssetCache<AssetType>::getReloadCount()
     {
-        return getCache()._pTable->getReloadCount();
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->getReloadCount();
     }
 
     template <typename AssetType>
@@ -166,13 +166,6 @@ namespace sw
     {
         _pTable->clear(); // 자기 표를 비운다 — 매니저 종료 때도 불려 서브시스템 칸을 거치지 않는다
         getCacheStats().recordClear();
-    }
-
-    template <typename AssetType>
-    SharedAssetCache<AssetType>& SharedAssetCache<AssetType>::getCache()
-    {
-        // 종류 이름이 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다.
-        return static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( kAssetKindName ) );
     }
 
     /**

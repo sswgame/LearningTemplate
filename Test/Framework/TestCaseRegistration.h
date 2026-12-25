@@ -40,6 +40,11 @@
 #include <type_traits>
 #include <utility>
 
+namespace sw
+{
+    class MemoryProfiler;
+} // namespace sw
+
 namespace sw::test
 {
     class TestStepContext;
@@ -316,6 +321,11 @@ namespace sw::test
     SW_API string getChildRoleArgument();
     /** @brief 지금 케이스가 격리 케이스의 자식 프로세스(`._bIsolated` — `--test-isolated-case`)에서 도는지입니다. 격리가 실제로 일어났는지 보는 케이스가 쓴다. */
     SW_API bool isRunningIsolated();
+    /**
+     * @brief 실행을 건 쪽이 넘긴 메모리 프로파일러(`TestRunParams::_pMemoryProfiler`)입니다. `App --test` 는 할당기에 걸린 엔진 것을 넘기고, 넘기지 않은 실행은 nullptr 입니다.
+     * @details 엔진 서비스 범위를 보지 못하는 Core 케이스가 실제 할당을 잴 때 쓴다. 위 층 케이스는 `engine::findSubsystem<MemoryProfiler>()` 로 찾는다.
+     */
+    [[nodiscard]] SW_API MemoryProfiler* findRunMemoryProfiler();
 
     /** @brief `SW_EXPECT_NEAR` 의 본체입니다. */
     SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, SourceLocation location = SourceLocation::current() );

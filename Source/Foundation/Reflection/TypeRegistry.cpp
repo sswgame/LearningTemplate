@@ -229,11 +229,6 @@ namespace sw
         return static_cast<TypeRegistry*>( slot._pBound );
     }
 
-    TypeRegistry& TypeRegistry::getBound()
-    {
-        return ::sw::internal::LowLevelReportUtil::requireNonNull( findBound(), kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
-    }
-
     void TypeRegistry::markAllModuleTypesRegistered()
     {
         _bAllModuleTypesRegistered.store( true, std::memory_order_release );
@@ -284,12 +279,12 @@ namespace sw
         // 에디터 메타데이터(`attachEditorMetadata`)는 범위 칸을 바꾸지 않는다.
         for ( const PropertyInfo& prop : info._listProperty )
         {
-            if ( prop.isDeclaredRangeReadable() == false )
+            if ( prop.isDeclaredRangeReadable( *this ) == false )
             {
                 reportFatalError( "%#::%# declares Min/Max but the range check cannot read a %# value - drop the range or use a number, time point or vector field",
                                   info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._container._elementTypeName.c_str() : prop._typeName.c_str() );
             }
-            if ( prop.isDeclaredMaxCountReadable() == false )
+            if ( prop.isDeclaredMaxCountReadable( *this ) == false )
             {
                 reportFatalError( "%#::%# declares MaxCount but a %# value has no length to count - MaxCount applies to string, DynamicBitset and container fields only",
                                   info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
