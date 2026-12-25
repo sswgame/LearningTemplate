@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsyncOpenFile::AsyncOpenFile( NativeFileHandle handle, uint64 baseOffset, uint64 size, string path )
         : _path{ std::move( path ) }
         , _size{ size }
@@ -112,10 +109,7 @@ namespace sw
         const uint64 remaining = _size - _bytesDone;
         return remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileHandle::AsyncFileHandle()
         : _pOpenFile{}
     {
@@ -204,10 +198,7 @@ namespace sw
     {
         _pOpenFile.reset();
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncReadHandle::AsyncReadHandle()
         : _pRequest{}
     {
@@ -283,10 +274,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileIOQueue::AsyncFileIOQueue( const AsyncFileIODesc& settings )
         : _mutex{}
         , _queueCv{}
@@ -601,10 +589,7 @@ namespace sw
         // 백엔드가 멈췄으니 남은 전달은 이미 끝났거나(그 자리 전달) 위에서 기다린 태스크다 — 여기서는 곧 돌아온다.
         waitIdle();
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ThreadPoolAsyncFileIOBackend
      * @brief 스레드 몇 개가 큐에서 꺼내 위치 지정 읽기(`readNativeFileAt`)를 막고 기다리는 백엔드입니다. 어느 플랫폼에서나 돌고, io_uring 이
@@ -674,10 +659,7 @@ namespace sw
         AsyncFileIOQueue*  _pQueue;
         uint32             _threadCount;
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createThreadPool( AsyncFileIOQueue& queue, uint32 threadCount )
     {
         return make_unique<ThreadPoolAsyncFileIOBackend>( queue, threadCount );
@@ -698,10 +680,7 @@ namespace sw
         wake();
         ioThread.join();
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileIOSubsystem::AsyncFileIOSubsystem()
         : _queue{}
         , _backend{}
@@ -857,10 +836,6 @@ namespace sw
         return priority >= Priority::High ? Priority::Normal : Priority::Low;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult AsyncFileIOSubsystem::initializeSubsystem()
     {
         return initialize( _subsystemSettings ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;

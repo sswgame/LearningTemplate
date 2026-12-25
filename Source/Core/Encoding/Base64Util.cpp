@@ -99,10 +99,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string Base64Util::encode( const uint8* pData, size_t size, Base64Alphabet alphabet )
     {
         const bool bPad = alphabet == Base64Alphabet::Standard;

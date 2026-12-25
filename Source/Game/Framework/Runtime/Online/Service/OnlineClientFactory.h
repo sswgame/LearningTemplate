@@ -44,10 +44,7 @@ namespace sw
         /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
         SW_GAME_API static RegistrationList<const OnlineClientFactory>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineClientRegistrar
      * @brief 키트 클라이언트 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_REGISTER_ONLINE_CLIENT` 로 씁니다.

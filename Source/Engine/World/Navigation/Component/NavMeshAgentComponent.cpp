@@ -52,10 +52,7 @@ namespace sw
     {
         return _agent.getAgentPosition();
     }
-} // namespace sw
 
-namespace sw
-{
     NavMeshAgentComponent::NavMeshAgentComponent( GameObject& owner )
         : Component{ owner }
         , _mover{ *this }

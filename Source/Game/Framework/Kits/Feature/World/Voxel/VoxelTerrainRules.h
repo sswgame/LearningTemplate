@@ -124,10 +124,7 @@ namespace sw
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
         static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청크 하나의 생성 결과입니다. 테스트와 로그에 씁니다. */
     struct VoxelTerrainReport
     {

@@ -55,10 +55,6 @@ namespace sw
     private:
         SkeletalMeshComponent& _owner;
     };
-} // namespace sw
-
-namespace sw
-{
 
     /**
      * @class SkeletalMeshComponent

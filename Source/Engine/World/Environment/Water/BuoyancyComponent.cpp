@@ -166,10 +166,7 @@ namespace sw
         }
         return submergedCount;
     }
-} // namespace sw
 
-namespace sw
-{
     BuoyancyComponent::BuoyancyComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
         , _submergedPontoonCount{ 0 }

@@ -56,10 +56,7 @@ namespace sw
         hashed_string _clueID{};
         Kind          _kind{ Kind::ClueFound };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntInvestigation
      * @brief 계약 하나의 조사입니다. 단서를 찾으면 일지에 `notify( "Clue", 단서 id )` 를 보내고, 단계를 끝내면 `notify( "Investigate", 단계 id )` 를 보냅니다.
@@ -110,10 +107,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _stepIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 흥정 결과입니다. */
     ENUM()
     enum class MonsterHuntHaggleResult : uint8

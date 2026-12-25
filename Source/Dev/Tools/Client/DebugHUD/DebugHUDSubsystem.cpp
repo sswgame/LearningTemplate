@@ -626,10 +626,7 @@ namespace sw
             uint64           _seenRevision;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEV_COMMAND( debugHUD, "hud", "hud [on|off|list|window] | hud <section> [on|off] | hud corner <topLeft|topRight|bottomLeft|bottomRight> | hud opacity <0.2..1>",
                     "Show or hide the debug HUD and its sections (Ctrl+F3 toggles it)", &DebugHUDSubsystemInternal::runCommand );
 
@@ -640,10 +637,7 @@ namespace sw
     SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionCount>, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
                          &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionShown>, Simulation );
-} // namespace sw
 
-namespace sw
-{
     DebugHUDSubsystem::DebugHUDSubsystem( UISubsystem& ui, DevOverlayScreensSubsystem& overlay, UserSettingsSubsystem* pSettings )
         : _pUI{ &ui }
         , _pOverlay{ &overlay }

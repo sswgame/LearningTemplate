@@ -38,10 +38,7 @@ namespace sw::editor
         float32                  _clipTime{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
         PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Waiting };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class PairedAnimationEditModel
      * @brief 페어드 애니메이션 파일 하나와 그 편집 기록 · 미리보기 시각입니다. 파일 머리말 참고.

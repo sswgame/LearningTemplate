@@ -61,10 +61,7 @@ namespace sw
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
 
@@ -396,10 +393,7 @@ namespace sw
             int32                          _wakeFd{ -1 };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct EpollStreamTransportState : PlatformStreamTransportState<EpollConnection>
     {
         using Internal = EpollStreamTransportInternal;
@@ -762,10 +756,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     EpollStreamTransport::EpollStreamTransport() = default;
 
     EpollStreamTransport::~EpollStreamTransport()
@@ -1012,10 +1003,7 @@ namespace sw
             return 0;
         return _state->runOnce( 0, timeoutMilli, _state->_manualNextSweep );
     }
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IStreamTransport> StreamTransportFactory::createPlatformTransport()
     {
         return make_unique<EpollStreamTransport>();

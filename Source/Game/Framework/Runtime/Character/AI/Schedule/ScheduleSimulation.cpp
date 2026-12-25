@@ -43,10 +43,7 @@ namespace sw
     };
 
     SW_MODULE_SUBSYSTEM( Engine, ScheduleSubsystem, ScheduleSubsystem );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ScheduleSimulationInternal
@@ -587,10 +584,7 @@ namespace sw
     {
         _eventBuffer.moveAllTo( outListEvent );
     }
-} // namespace sw
 
-namespace sw
-{
     void ScheduleSimulation::planNPC( int32 npcIndex, int32 originMinute, const ScheduleLocation& origin )
     {
         NPCState& npc     = _listNPC[static_cast<size_t>( npcIndex )];
@@ -957,10 +951,7 @@ namespace sw
             context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;
     }
-} // namespace sw
 
-namespace sw
-{
     ScheduleLocation ScheduleSimulation::computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const
     {
         const NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
@@ -1267,10 +1258,7 @@ namespace sw
         // 끼어든 동안에도 일정 시계는 흘렀다 — 지금 시각의 칸으로, 끼어든 자리에서 다시 세운다.
         planNPC( npcIndex, _minute, npc._held );
     }
-} // namespace sw
 
-namespace sw
-{
     void ScheduleSimulation::fillSaveState( ScheduleSaveState& outState ) const
     {
         outState          = ScheduleSaveState{};

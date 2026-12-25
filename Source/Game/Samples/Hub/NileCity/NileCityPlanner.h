@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
         int32 _thirdBlockPeople{ 160 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NileAutoPlanStepDef
      * @brief 자동 계획 파일(`*.autoplan.xml`)의 `<Road>` · `<Building>` 원소 하나의 칸입니다. 속성 이름은 칸 이름에서 `_` 를 뗀 것이다(`XMLFields::readProperties`).
@@ -67,20 +64,14 @@ namespace sw
         PROPERTY( Tooltip = "Building id - Building steps only" )
         string _id{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자동 계획 파일의 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
     struct NileAutoPlanStep
     {
         bool                _bRoad{ false };
         NileAutoPlanStepDef _def{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NileCityPlanner
      * @brief 나일 강가 땅을 칠하고, 자동 플레이의 짓기 순서표를 한 단계씩 실행합니다. 진행은 리플렉션 상태 칸입니다(`StateIO::reflected`).

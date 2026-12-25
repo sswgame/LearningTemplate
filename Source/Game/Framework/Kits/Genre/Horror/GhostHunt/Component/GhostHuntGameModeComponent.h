@@ -63,10 +63,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostHuntGameModeComponent
      * @brief 방마다 유령을 기절시켜 빨아들이고 불을 켜며 열쇠로 다음 방을 여는 저택 한 채를 입력 명령으로 진행합니다.

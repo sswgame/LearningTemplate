@@ -165,10 +165,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorDrawDataSnapshot::Impl
     {
         ImDrawData                                                              _mainDrawData;

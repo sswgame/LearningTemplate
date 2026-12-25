@@ -70,10 +70,7 @@ namespace sw
     };
 
     SW_MODULE_PROVIDER( Engine, CharacterAppearanceInFlightTable, CharacterAppearanceInFlightTable );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AppearanceReloadSystem
      * @brief 에셋 핫 리로드 대조를 다시 읽기 판이 오른 프레임에만 합니다. 할 일 없는 외형 컴포넌트는 틱하지 않습니다.
@@ -331,10 +328,7 @@ namespace sw
         /** @brief 꾸민 모습(게임 선택 · 슬롯 덮어쓰기)을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). 조립 결과는 파생이라 걷지 않는다. */
         const StatefulComponentRegistrar<CharacterAppearanceComponent> s_viewRegistration{ "CharacterAppearanceComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void CharacterAppearanceComponent::captureSocketPose( const SkeletalMeshComponent& body )
     {
         _bBodyPoseCaptured = CharacterPoseUtil::copyUnitPose( body, _bodyBonesCapture ) ? SW_TRUE : SW_FALSE;

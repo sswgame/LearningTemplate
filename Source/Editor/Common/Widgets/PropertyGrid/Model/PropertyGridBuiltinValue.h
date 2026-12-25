@@ -66,10 +66,7 @@ namespace sw::editor
     {
         static constexpr PropertyGridValueWidget kWidget = Widget;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 위젯 종류는 `ReflectBuiltins.xxx` 의 Widget 칸이 정본이다 — 줄을 더하면 특수화가 따라오고, 칸 철자가 열거자에 없으면 컴파일이 멈춘다.
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, ... )                        \
     template <>                                                                                     \
@@ -78,10 +75,7 @@ namespace sw::editor
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct PropertyGridMethodArgumentSlot;
 
     /** @brief 내장 값 타입 하나의 테이블 항목입니다. 항목 순서는 `ReflectBuiltins.xxx` 의 순서입니다. */
@@ -127,10 +121,7 @@ namespace sw::editor
          */
         static vector<ReflectedValue> makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& listSlot );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief CallInEditor 인자 입력란 하나입니다. 값은 항상 `_builtinIndex` 항목의 C++ 타입입니다. */
     struct PropertyGridMethodArgumentSlot
     {

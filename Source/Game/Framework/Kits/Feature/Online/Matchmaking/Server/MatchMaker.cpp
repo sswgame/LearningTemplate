@@ -128,10 +128,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchMaker::MatchMaker()
         : _listTicket{}
         , _listBackfill{}

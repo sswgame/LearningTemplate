@@ -103,10 +103,7 @@ namespace sw
         bool               _bAddable;           /**< 에디터 추가 메뉴에 보이는지입니다. Start 는 그래프마다 하나뿐이라 보이지 않습니다. */
         uint8              _defaultChoiceCount; /**< 새 노드에 넣을 선택지 수입니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeKind` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
@@ -237,10 +234,7 @@ namespace sw
         PROPERTY( Tooltip = "Node position in the graph editor" )
         float2 _position{ 40.0f, 40.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대화 그래프 링크입니다. 모든 칸을 파일에 반드시 적습니다(`PROPERTY( Required )`). */
     REFLECT()
     struct SW_API DialogueAssetLink
@@ -255,10 +249,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Target pin (node id * 100 + pin offset)" )
         uint32 _toPin{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DialogueGraphAsset
      * @brief 대화 그래프 XML 입니다. 노드 text 는 로컬라이즈 키로 해석합니다.

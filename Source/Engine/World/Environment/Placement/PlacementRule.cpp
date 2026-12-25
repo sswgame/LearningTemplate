@@ -185,10 +185,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 PlacementScatter::hashCandidate( uint32 seed, uint32 candidateIndex, uint32 stream )
     {
         // murmur3 의 마무리 섞기를 세 값에 차례로 적용한다. 이웃한 번호와 셀이 이웃한 값을 받지 않는다.

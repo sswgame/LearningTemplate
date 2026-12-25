@@ -133,10 +133,7 @@ namespace sw
         _settings = settings;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( PhysicsSubsystem );
     SW_ENGINE_SUBSYSTEM( PhysicsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

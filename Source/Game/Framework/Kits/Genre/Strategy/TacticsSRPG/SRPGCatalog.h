@@ -142,10 +142,7 @@ namespace sw
         PROPERTY()
         hashed_string _surface{}; ///< 처음 깔린 원소 재질(원소 표의 `<Material id>`)이다. 비면 맨땅
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 무기 하나입니다. */
     REFLECT()
     struct SRPGWeaponDef
@@ -188,10 +185,7 @@ namespace sw
         bool isMap() const { return _mapAnchor != SRPGMapAnchor::None; }
         bool usesAmmo() const { return _ammo > 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 개발 분기 하나입니다. 기체 레벨이 @p _requiredLevel 이상이면 @p _unitID 로 바꿀 수 있습니다. */
     REFLECT()
     struct SRPGDevelopTarget
@@ -203,10 +197,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _requiredLevel{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기체(유닛) 하나입니다. */
     REFLECT()
     struct SRPGUnitDef
@@ -238,10 +229,7 @@ namespace sw
         PROPERTY()
         SRPGMoveKind _moveType{ SRPGMoveKind::Ground };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파일럿 하나입니다. 레벨 L 의 능력치는 `기본 + 성장 x (L - 1)` 입니다. */
     REFLECT()
     struct SW_KIT_API SRPGPilotDef
@@ -257,10 +245,7 @@ namespace sw
 
         int32 computeStat( SRPGPilotStat stat, int32 level ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차례 방식입니다. */
     ENUM()
     enum class SRPGTurnMode : uint8
@@ -341,10 +326,7 @@ namespace sw
         PROPERTY()
         AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SRPGCatalog
      * @brief `<SRPGCatalog><Rules baseHit="70" .../><PilotCurve base="100" maxLevel="30"/><UnitCurve .../><Terrain .../><Weapon .../><Unit .../><Pilot .../></SRPGCatalog>` 를 읽습니다.

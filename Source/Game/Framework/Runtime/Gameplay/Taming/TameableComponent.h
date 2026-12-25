@@ -59,10 +59,6 @@ namespace sw
         PROPERTY( Transient )
         uint64 _receipt{ 0 }; ///< 담은 생물의 오브젝트 id. 되감기가 그 생물을 되살릴 때 이 기록을 찾아 지운다
     };
-} // namespace sw
-
-namespace sw
-{
 
     /**
      * @class TameableComponent

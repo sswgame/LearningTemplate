@@ -281,10 +281,7 @@ namespace sw
         const uint64  index           = static_cast<uint64>( frame ) % static_cast<uint64>( _listFrameCell.size() );
         return _listFrameCell[static_cast<size_t>( index )];
     }
-} // namespace sw
 
-namespace sw
-{
     optional<uint32> TileSetContent::findBrush( const hashed_string& name ) const
     {
         return VectorUtil::findIndexBy<&TileBrush::_name, uint32>( _listBrush, name );
@@ -385,10 +382,7 @@ namespace sw
         }
         return doc.saveToString();
     }
-} // namespace sw
 
-namespace sw
-{
     bool TileSetAsset::loadFromAsset( const AssetID& assetID )
     {
         const string_view path = assetID.view();
@@ -520,10 +514,7 @@ namespace sw
         }
         return &brush._defaultVisual;
     }
-} // namespace sw
 
-namespace sw
-{
     /** 공유 캐시로 찾는 종류다(접미사 `.tileset.xml` — 에디터의 타일셋 편집 창이 이 종류로 문서를 받는다). 칸마다 지은 브러시 번호를 지키려 다시 읽기는 떼어 낸다(`Detach`). */
     SW_SHARED_ASSET_CACHE( TileSetAsset, TileSetAsset, TileSetAsset::kAssetType.withLoader( AssetTypeLoader::of<TileSetAsset>( MemoryTag::Asset ) ) );
 } // namespace sw

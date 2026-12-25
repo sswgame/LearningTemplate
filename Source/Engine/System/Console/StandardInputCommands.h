@@ -17,10 +17,7 @@ namespace sw
 
     /** @brief 종료 명령이 아닌 표준 입력 한 줄(앞뒤 공백을 떼고 비지 않은 것)을 받는 처리 함수입니다. */
     SW_DECLARE_DELEGATE( void, StandardInputCommandDelegate, string_view );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StandardInputCommands
      * @brief 호스트가 값 멤버로 들고 루프마다 `poll` 합니다. 시작하지 않았으면 `poll` 은 아무것도 하지 않습니다.

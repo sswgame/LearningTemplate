@@ -536,10 +536,7 @@ namespace sw
         if ( FileUtil::writeFile( _requestLogPath, text ).has_value() == false )
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RequestLogNotWritten", "Could not write the shader request log '%#' - the next warm-up compiles nothing for this run", _requestLogPath.str() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( ShaderCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( ShaderCacheSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

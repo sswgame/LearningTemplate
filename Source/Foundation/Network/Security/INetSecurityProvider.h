@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p cipherSize 는 태그 포함입니다. @p pOut 은 cipherSize - kAEADTagSize 바이트. 태그가 틀리면 false 이고 @p pOut 은 믿지 않는다. */
         [[nodiscard]] virtual bool open( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOut ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITLSSession
      * @brief 메모리 위의 TLS 세션입니다 — 소켓을 모른다. 받은 암호문을 넣고 평문을 꺼내고, 평문을 넣고 보낼 암호문을 꺼냅니다.
@@ -75,10 +72,7 @@ namespace sw
         /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextDesc::_listALPNProtocol`). */
         virtual string getNegotiatedProtocol() const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITLSContext
      * @brief TLS 컨텍스트(인증서 · 신뢰 · 판)입니다 — 연결마다 세션을 만듭니다. `createSession` 은 아무 스레드에서나.
@@ -95,10 +89,7 @@ namespace sw
         virtual unique_ptr<ITLSSession> createSession() = 0;
         virtual NetPeerRole             getRole() const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetSecurityProvider
      * @brief 암호 원시 연산의 API 입니다. 모든 함수는 아무 스레드에서나 부른다(구현이 스레드 안전). `subscribeRetiring` · `retire` 만 게임 스레드다.

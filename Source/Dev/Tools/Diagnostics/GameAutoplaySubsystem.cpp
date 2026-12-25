@@ -42,10 +42,7 @@ namespace sw
 
     SW_DEV_COMMAND( Autoplay, "autoplay", "autoplay [on|off]", "Show or switch the game's autoplay (AI drives the player - SW_GAME_AUTOPLAY)",
                     &GameAutoplaySubsystemInternal::runAutoplay );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 런타임 칸 `IGameAutoplayQuery` 의 구현입니다 — 등록된 개발 스위치를 읽습니다. */
     class GameAutoplayQuery final : public IGameAutoplayQuery
     {

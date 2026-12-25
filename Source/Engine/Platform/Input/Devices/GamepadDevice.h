@@ -44,10 +44,7 @@ namespace sw
         GamepadBatteryType  _type{ GamepadBatteryType::Unknown };
         GamepadBatteryLevel _level{ GamepadBatteryLevel::Empty };
     };
-} // namespace sw
 
-namespace sw
-{
     class GamepadDevice;
 
     /**
@@ -85,10 +82,7 @@ namespace sw
     private:
         GamepadDevice& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GamepadDevice
      * @brief 게임패드 칸 하나의 버튼, 아날로그 스틱, 트리거 압력, 럼블 진동 상태입니다.
@@ -254,10 +248,7 @@ namespace sw
         uint8                       _bHardwareConnected : 1; /**< 실제 장치의 연결 여부입니다(`setHardwareConnected`). */
         [[maybe_unused]] uint8      _reserved           : 4;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PlatformGamepadLayout
      * @brief 콜백 입력 플랫폼(웹 · Android)의 패드 배치를 엔진 버튼 · 축으로 옮기는 순수 표입니다. 장치 없이 돌아 단위 테스트가 본다.

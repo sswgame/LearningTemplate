@@ -38,10 +38,7 @@ namespace sw
         ObjectMissing,   ///< 씬은 있는데 그 파일 id 의 씬 오브젝트가 없다(지운 오브젝트 — 데이터 결함)
         ObjectNotLoaded, ///< 씬은 있고 그 씬 오브젝트가 오브젝트 없이 들려 있다(정상 — 내려간 셀 · 꺼진 레이어 · 짓지 않은 하위 레벨, `Scene::isFileIDHeld`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SceneObjectReference
      * @brief (씬, 그 파일의 씬 오브젝트 파일 id) 입니다. 컴포넌트의 `PROPERTY` 로 둡니다.

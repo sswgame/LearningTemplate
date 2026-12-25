@@ -80,10 +80,7 @@ namespace sw
         /** @brief 디바이스에 걸린 검사 칸의 지금 사슬입니다. 디바이스나 칸이 없으면 nullptr 입니다. */
         IBindlessIndexValidator* findValidator() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIBufferStrideTable
      * @brief 구조 버퍼 SRV 의 원소 바이트 수 표입니다. 디바이스가 하나 든다(`IRHIDevice::getBufferStrideTable`).

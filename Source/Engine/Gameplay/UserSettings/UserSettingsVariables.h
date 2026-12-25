@@ -52,10 +52,7 @@ namespace sw
         /** @brief 네 변수의 지금 값입니다. */
         [[nodiscard]] static CameraUserSettingVariables read();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임플레이 사용자 설정 변수의 지금 값입니다. 게임 모듈이 위 `extern` 대신 읽습니다(`CameraUserSettingVariables` 와 같은 이유). */
     struct SW_API GameplayUserSettingVariables
     {

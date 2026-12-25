@@ -91,10 +91,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
         , _reconnectTimer{}

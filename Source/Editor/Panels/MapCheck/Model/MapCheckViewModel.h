@@ -22,10 +22,7 @@ namespace sw::editor
         bool   _bShowErrors{ true };   ///< 오류를 보인다
         bool   _bShowWarnings{ true }; ///< 경고를 보인다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 무게별 결과 수입니다(거르기 전). */
     struct MapCheckCounts
     {
@@ -38,10 +35,7 @@ namespace sw::editor
         /** @brief 무게별 수만 셉니다(상태줄). */
         static MapCheckCounts countIssues( const vector<ValidationIssue>& listIssue );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 결과 한 줄입니다(값만). */
     struct MapCheckRow
     {

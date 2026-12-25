@@ -51,10 +51,7 @@ namespace sw
 
         const StatefulComponentRegistrar<AIControllerComponent> s_aIControllerComponentStateRegistration{ "AIControllerComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AIControllerComponent::AIControllerComponent( GameObject& owner )
         : ControllerComponent{ owner }
         , _pBehaviorTree{}

@@ -58,10 +58,7 @@ namespace sw
     class SharedAssetRef;
     template <typename ValueType>
     struct WeakInternVersion;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SharedAssetCacheLookup
      * @brief 공유 캐시를 에셋 매니저에서 종류 이름으로 찾고 올리는 한 곳입니다. 템플릿 밖에 두어 모듈 이미지가 엔진 서비스 헤더를 끌지 않게 합니다.
@@ -83,10 +80,7 @@ namespace sw
     /** @brief 공유 에셋 로드 핸들입니다(`SharedAssetCache<에셋>::request`). 핸들이 살아 있는 동안 준비된 에셋도 살아 있습니다. */
     template <typename AssetType>
     using SharedAssetHandle = AssetHandle<SharedAssetLoadOperation<AssetType>>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SharedAssetCache
      * @brief 에셋 종류 하나의 공유 표를 들고 나눠 주며(`acquire`), 레지스트리에는 `AssetCacheBase` 로 보입니다. 에셋 매니저가 소유합니다.
@@ -163,10 +157,7 @@ namespace sw
 
         unique_ptr<Table> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetReloadWatch
      * @brief 에셋 종류 @p TAsset 의 공유 캐시 다시 읽기 횟수를 기억합니다. 처음 값은 0 이라 아직 받지 않은 쪽은 다시 읽은 적이 있으면 낡음으로 봅니다.

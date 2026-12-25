@@ -21,10 +21,7 @@ namespace sw
     using AudioPlayingID = SoundPlayingID;
     /** @brief 소리를 내는 에미터(게임 오브젝트)의 id 입니다. 0 은 "에미터 없음"이며 2D(공간화 없음)로 재생합니다. */
     using AudioEmitterID = TypedID<struct AudioEmitterIDTag, uint64>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioMath
      * @brief dB, 선형 게인, 반음 변환입니다. dB 바닥(`kSilenceDb`) 아래는 게인 0 입니다.

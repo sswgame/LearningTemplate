@@ -90,10 +90,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 이 TU 전용 도우미 모음입니다. 인스턴스 없이 에디터 모듈을 올려 부르는 헤드리스 경로입니다. */
@@ -115,10 +112,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
@@ -393,10 +387,7 @@ namespace sw
                    &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kClient>, &CommandletEntry::enterHeadless );
     SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kServer, Direct, Source,
                    &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kServer>, &CommandletEntry::enterHeadless );
-} // namespace sw
 
-namespace sw
-{
     bool EditorModuleCommandlet::runRequested( const CommandLine& commandLine )
     {
         EditorModuleHeadlessSession editorModule; // 에디터 모듈 작업이 여럿이어도 모듈은 한 번 올리고 표가 끝나면 내린다

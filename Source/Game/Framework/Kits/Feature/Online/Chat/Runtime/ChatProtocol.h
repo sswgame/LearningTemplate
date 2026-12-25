@@ -45,10 +45,7 @@ namespace sw
         Message,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그룹 채널(길드 · 파티)에서 계정 하나를 뺐다는 서버 버스 본문입니다. 그 계정이 다른 서버에 접속해 있어도 그 서버의 채널 멤버에서 빠진다(감사 O-18). */
     REFLECT()
     struct SW_KIT_API ChatMemberRemoval
@@ -60,10 +57,7 @@ namespace sw
         PROPERTY()
         uint64 _accountID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ChatBus
      * @brief 서버 간 버스 주제입니다(`[0-9a-z_.]`). 채널 주제는 그 채널에 이 서버의 멤버가 있는 동안만 구독합니다.
@@ -74,10 +68,7 @@ namespace sw
         static constexpr ServerBusTopicFamily<ChatMessage> kServerTopic{ "chat.server." };               ///< 뒤에 서버 16진 문자열을 붙인다. 그 서버에 접속한 계정에게 가는 귓속말이다
         static constexpr ServerBusTopic<ChatMemberRemoval> kMemberRemovalTopic{ "chat.member_removal" }; ///< 그룹 채널에서 계정을 뺐다 — 모든 채팅 서버가 받아 자기 멤버에서 뺀다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 채널에 들어가기와 나오기의 요청입니다. */
     REFLECT()
     struct ChatChannelRequest
@@ -86,10 +77,7 @@ namespace sw
         PROPERTY( MaxCount = ChatLimit::kMaxChannelIDSize )
         string _channelID{}; ///< 상한은 `ChatLimit::kMaxChannelIDSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 채널에 말하기의 요청입니다. */
     REFLECT()
     struct ChatSendRequest
@@ -100,10 +88,7 @@ namespace sw
         PROPERTY( MaxCount = ChatLimit::kMaxTextSize )
         string _text{}; ///< 상한은 `ChatLimit::kMaxTextSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 귓속말의 요청입니다. */
     REFLECT()
     struct ChatWhisperRequest
@@ -114,10 +99,7 @@ namespace sw
         PROPERTY( MaxCount = ChatLimit::kMaxTextSize )
         string _text{}; ///< 상한은 `ChatLimit::kMaxTextSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기록 조회의 요청입니다. 1 보다 작은 개수는 서비스가 Invalid 로 끝냅니다. */
     REFLECT()
     struct ChatHistoryRequest
@@ -130,10 +112,7 @@ namespace sw
         PROPERTY( Min = 0, Max = ChatLimit::kMaxHistoryPage )
         int32 _maxCount{ 0 }; ///< 상한은 `ChatLimit::kMaxHistoryPage` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메시지 신고의 요청입니다. 메시지는 (채널, 보낸 시각, 서버, 순번)으로 고르며 받은 `ChatMessage` 의 값을 그대로 넘깁니다.
      * @details 신고자는 그 채널의 멤버이거나 귓속말의 당사자여야 합니다. 자기 메시지는 신고할 수 없습니다.
@@ -153,10 +132,7 @@ namespace sw
         PROPERTY()
         uint32 _sequence{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 결과만 있는 응답입니다(들어가기 · 나오기 · 신고). */
     REFLECT()
     struct ChatResultReply
@@ -193,10 +169,7 @@ namespace sw
         PROPERTY()
         ChatResult _result{ ChatResult::Ok }; ///< 멤버가 아니면 `NotMember`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Chat 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct ChatMethod : OnlineMethodTable<ChatMethodName, OnlineMethodRange::kChat, ChatPushName>
     {
@@ -208,10 +181,7 @@ namespace sw
         using Report  = Method<MethodName::Report, ChatReportRequest, ChatResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 메시지와 그 앞 기록을 스냅숏으로 신고 테이블에 남긴다
         using Message = Push<PushName::Message, ChatMessage>;                                                                     ///< 메시지 하나이다. 채널 메시지나 귓속말이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ChatProtocol
      * @brief 채팅 키트의 메시지 타입 목록, 등록 항목, 기록 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

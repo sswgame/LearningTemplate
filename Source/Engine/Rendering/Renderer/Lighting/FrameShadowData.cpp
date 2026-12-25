@@ -92,10 +92,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShadowAtlasLayout ShadowAtlasLayout::make( uint32 atlasResolution, uint32 cascadeCount )
     {
         ShadowAtlasLayout layout{};
@@ -111,10 +108,7 @@ namespace sw
             return ShadowAtlasCell{ 0u, 0u, tile };
         return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
     }
-} // namespace sw
 
-namespace sw
-{
     void LocalShadowAtlas::build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest )
     {
         const uint32 resolution = MathUtil::max( atlasResolution, 4u );
@@ -302,10 +296,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     float32 FrameShadowData::computeLocalShadowPriority( const GPULight& light, const float4x4& viewProj )
     {
         const float4  clip   = float4::transform( float4{ light._positionRadius._x, light._positionRadius._y, light._positionRadius._z, 1.0f }, viewProj );

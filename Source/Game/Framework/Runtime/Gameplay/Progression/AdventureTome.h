@@ -19,10 +19,7 @@ namespace sw
         hashed_string _statID{}; ///< 주웠는지를 적는 통계
         string        _name{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AdventureTome
      * @brief 지역의 칸 목록입니다. 저장은 통계가 합니다(같은 사실을 따로 적지 않는다). 로스트아크의 모험의 서 자리입니다.

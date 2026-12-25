@@ -73,10 +73,7 @@ namespace sw
         finishLoad( context );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `LawCatalog` 의 데이터 파일 종류입니다. */
     SW_MODULE_SHARED_ASSET_CACHE( Law, LawCatalog, SW_GAME_API, LawCatalog::kAssetType.withLoader( AssetTypeLoader::of<LawCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

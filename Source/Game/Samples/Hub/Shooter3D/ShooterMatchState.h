@@ -23,10 +23,7 @@ namespace sw
         uint8   _bScoreReported{ SW_FALSE };
         uint8   _bOut{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 바이트의 형식입니다. */
     struct ShooterMatchState
     {
@@ -39,10 +36,7 @@ namespace sw
         /** @brief 바이트를 읽습니다. 형식 판이 다르거나, 자리 수가 @p maxSeatCount 를 넘거나, 잘렸거나, 유한하지 않은 수가 있으면 false 이고 비웁니다. */
         [[nodiscard]] bool decode( const vector<uint8>& bytes, uint32 maxSeatCount );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 넷 폰이 드는 저장 · 복구의 진행 상태입니다. */
     struct ShooterMatchSaveState
     {

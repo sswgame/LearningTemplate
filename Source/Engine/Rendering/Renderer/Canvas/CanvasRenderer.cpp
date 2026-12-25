@@ -24,10 +24,7 @@ namespace sw
             static constexpr uint32 kVerticesPerQuad = 6;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CanvasRenderer::CanvasRenderer()
         : _atlas{}
         , _textures{}

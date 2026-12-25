@@ -33,10 +33,7 @@ namespace sw
         }
 #endif
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RaceDetectContext::ReportFunctionSubscription RaceDetectContext::registerReportFunction( DataRaceReportFunction pFunction )
     {
         return s_reportFunctionSlot.bind( pFunction );

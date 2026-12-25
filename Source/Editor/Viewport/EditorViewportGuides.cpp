@@ -138,10 +138,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorViewportGuides::EditorViewportGuides()
         : _gridStats{}
         , _rulerStartWorld{ 0.0f, 0.0f, 0.0f }

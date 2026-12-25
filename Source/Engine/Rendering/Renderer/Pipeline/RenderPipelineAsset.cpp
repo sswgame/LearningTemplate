@@ -2325,10 +2325,6 @@ namespace sw
         return static_cast<RenderPassCapability>( static_cast<uint32>( _desc._requiredCapabilities ) & ~supportedBits );
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 공유 캐시의 로더입니다 — 에셋 id 로 읽고 검증한다(`RenderPipelineAsset::load`). */

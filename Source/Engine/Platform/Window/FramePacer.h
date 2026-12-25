@@ -53,10 +53,7 @@ namespace sw
         bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
         bool _bEditorQuiet{ false };   ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FramePacer
      * @brief 프레임 시작 시각을 적고(`markFrameStart`), 프레임 입력이 모이면 상태를 정하고(`beginFrame`), 프레임 끝에 그 상태대로 기다립니다(`endFrame`).

@@ -10,17 +10,17 @@
 
 struct VSOutput
 {
-    float4 _position : SV_POSITION;
+    float4 _position       : SV_POSITION;
     float4 _colorRoughness : COLOR0;
-    float3 _worldPosition : TEXCOORD0;
-    float3 _tangent : TEXCOORD1;
-    float4 _currentClip : TEXCOORD2;
-    float4 _previousClip : TEXCOORD3;
+    float3 _worldPosition  : TEXCOORD0;
+    float3 _tangent        : TEXCOORD1;
+    float4 _currentClip    : TEXCOORD2;
+    float4 _previousClip   : TEXCOORD3;
 };
 
 struct PSOutput
 {
-    float4 _color : SV_TARGET0;
+    float4 _color    : SV_TARGET0;
     float2 _velocity : SV_TARGET1;
 };
 

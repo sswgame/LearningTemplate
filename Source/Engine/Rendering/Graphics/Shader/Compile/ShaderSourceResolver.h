@@ -92,10 +92,7 @@ namespace sw
         /** @brief `<shadersFolder>/bin/<rhi>` — 바이너리 자리 규칙이 사는 한 곳입니다. */
         [[nodiscard]] static ShaderBinaryLocation makeUnderShadersFolder( string_view shadersFolder, RHIBackend format );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderCompileInput
      * @brief 해석이 끝난 컴파일 입력입니다 — 주 소스, 그 소스가 든 `shaders` 폴더, include 검색 순서(모두 절대 경로).

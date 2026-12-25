@@ -44,10 +44,7 @@ namespace sw::editor
         PROPERTY()
         bool _bVisible{ true };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 오버레이 배치 파일(`State/Editor/ViewportOverlays.json`)의 본문입니다. */
     REFLECT()
     struct SW_EDITOR_API EditorViewportOverlayFile
@@ -57,10 +54,7 @@ namespace sw::editor
         PROPERTY()
         vector<EditorOverlayBarState> _listBar; ///< 저장한 바(등록 순)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorViewportOverlayLayout
      * @brief 한 뷰(씬 뷰)의 오버레이 바 배치입니다. 놓는 위치가 가장자리에서 `snapDistance` 안이면 그 가장자리에 붙인다.

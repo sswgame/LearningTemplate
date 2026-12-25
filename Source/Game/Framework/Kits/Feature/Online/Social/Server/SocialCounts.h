@@ -26,10 +26,7 @@ namespace sw
         Block,
         Unblock
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 한 계정이 가질 수 있는 관계 수의 운영 상한입니다(서버 설정 `SocialKitConfig::_links` — 값이 없으면 기동 오류).
      * @details 네 값의 합은 목록 응답의 와이어 상한(`SocialLimit::kMaxLinkPage`) 이하여야 합니다(`isWithinWireLimits` — 넘으면 친구 키트가 서지 않는다).
@@ -57,10 +54,7 @@ namespace sw
             return int64{ _maxFriend } + int64{ _maxIncoming } + int64{ _maxOutgoing } + int64{ _maxBlocked } <= int64{ SocialLimit::kMaxLinkPage };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     struct SocialLinkDecision;
 
     /**
@@ -89,10 +83,7 @@ namespace sw
         static SocialLinkDecision decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                           const SocialCounts& selfCounts, const SocialCounts& otherCounts );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙의 결정입니다. `_newOtherState` 는 "상대에서 나로" 가는 줄의 새 상태이며 None 이면 줄을 지웁니다. */
     struct SocialLinkDecision
     {

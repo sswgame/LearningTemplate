@@ -33,10 +33,7 @@ namespace sw
         TopEdge,    ///< 윗변 전체(커튼 · 망토)
         TopCorners, ///< 윗변 양 끝(깃발 · 해먹)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ClothComponent
      * @brief 물리 천입니다(유니티 `Cloth` · 언리얼 Chaos Cloth 의 자리). 오브젝트 로컬의 XY 평면에 폭 × 높이 격자를 걸고(윗변이 오브젝트 자리,

@@ -42,10 +42,7 @@ namespace sw
         /** @brief 이미지(객체 또는 경로)가 있으면 true 입니다. */
         bool hasImage() const { return _image != nullptr || _imagePath.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 글리프 하나를 칠할 값입니다. 길이는 UI 단위입니다. */
     struct CanvasGlyphStyle
     {
@@ -56,10 +53,7 @@ namespace sw
         uint8   _bFauxBold{ SW_FALSE };           ///< 굵은 면이 없어 SDF 임계값을 밀어 굵게 만든다.
         uint8   _bFauxItalic{ SW_FALSE };         ///< 기운 면이 없어 기울여 그린다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 2×3 아핀 변환입니다(UI 단위). 점 p 는 `_axisX * p.x + _axisY * p.y + _translation` 으로 변환됩니다. */
     struct SW_API CanvasTransform
     {
@@ -74,10 +68,7 @@ namespace sw
         /** @brief 이 변환 다음에 @p child 를 적용하는 변환(부모 ∘ 자식)을 만듭니다. */
         CanvasTransform makeConcatenated( const CanvasTransform& child ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CanvasPainter
      * @brief 그리기 목록 하나에 칠합니다(게임 스레드의 위젯 그리기 단계). 목록을 소유하지 않습니다.

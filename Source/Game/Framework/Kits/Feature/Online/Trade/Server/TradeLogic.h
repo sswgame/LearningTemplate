@@ -50,10 +50,7 @@ namespace sw
         TradeServiceResult   _result{ TradeResult::Ok };
         TradeOperation       _operation{ TradeOperation::Invite };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TradeLogic
      * @brief 거래 서비스입니다.

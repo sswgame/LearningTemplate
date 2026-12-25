@@ -62,10 +62,7 @@ namespace sw
         LoadBotPacing        _pacing;
         uint8                _bWaited; ///< 마지막 단계 뒤에 기다림이 있었다 — 다음 단계는 시각표의 시각에 보내려던 것이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotArrivalSchedule
      * @brief 도착률 실행기(`constant_arrival_rate`)의 도착 시각표입니다. 0 에 첫 도착, 그 뒤 `1 / 속도` 초마다 하나, 길이 안에서만 — 서버 속도와 무관하다(열린 모델).
@@ -87,10 +84,7 @@ namespace sw
         int32 _ratePerSecond;
         int64 _totalCount;
     };
-} // namespace sw
 
-namespace sw
-{
     class JSONValue;
 
     /** @brief 단계 하나의 동작입니다. 이름은 `toString` · 시나리오 `_action` 칸. */
@@ -131,13 +125,10 @@ namespace sw
     };
 
     const utf8* toString( LoadBotAction action );
-} // namespace sw
 
-// 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
-// 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
-// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
-namespace sw
-{
+    // 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
+    // 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
+    // 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
     /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
     REFLECT()
     struct LoadBotModeParams
@@ -293,10 +284,7 @@ namespace sw
         PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
         int64 _amount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
     using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotKindParams, LoadBotChannelParams,
                                            LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
@@ -332,10 +320,7 @@ namespace sw
             return *pParams;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수). */
     enum class LoadBotExecutor : uint8
     {

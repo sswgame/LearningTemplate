@@ -193,10 +193,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProjectSettingsDocument::ProjectSettingsDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _pType{ nullptr }
         , _current{}

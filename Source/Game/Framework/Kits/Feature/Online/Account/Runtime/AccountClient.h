@@ -45,10 +45,7 @@ namespace sw
         /** @brief 실패의 짧은 글("error 7, result 3")입니다. 로그 · 오류 상세에 쓴다(비밀 값은 싣지 않는다). */
         SW_KIT_API string describeFailure() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AccountClient
      * @brief 계정 클라이언트입니다.

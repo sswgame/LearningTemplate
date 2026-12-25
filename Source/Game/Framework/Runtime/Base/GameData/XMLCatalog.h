@@ -82,10 +82,7 @@ namespace sw
         /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class XMLCatalog
      * @brief 카탈로그가 물려받으면 종류의 로더가 부르는 `loadFromAsset( path )` 와 공개 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다.

@@ -57,19 +57,13 @@ namespace sw::editor
          */
         mutable uint8 _bFileValueApplied;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 그리기 함수 방식(`SW_EDITOR_PREFERENCES_PAGE`)의 타입 함수입니다. nullptr 을 반환합니다 — 값이 없는 페이지입니다. */
     struct EditorPreferencesPageNone
     {
         static const TypeInfo* getType() { return nullptr; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorPreferencesRegistrar
      * @brief 환경설정 섹션 하나의 소유자입니다. 값과 기본값을 멤버로 들고, 그 값을 가리키는 등록 항목을 레지스트리에 올립니다(`SW_EDITOR_PREFERENCES` 가 파일 범위에 둡니다).
@@ -99,10 +93,7 @@ namespace sw::editor
         const TSettings                                         _default;
         EditorExtensionRegistrar<EditorPreferencesRegistration> _registrar; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPreferencesStore
      * @brief `State/Editor/EditorPreferences.json` 을 읽고 씁니다. 섹션 id 마다 JSON 오브젝트 하나이고, 기본값과 다른 프로퍼티만 담습니다.
@@ -149,10 +140,7 @@ namespace sw::editor
         /** @brief 저장 파일 이름입니다. */
         static constexpr const utf8* kFileName = "EditorPreferences.json";
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 그 타입으로 등록된 값 있는 섹션의 항목입니다. 등록되지 않았으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다(조용히 기본값으로 가지 않는다). */
     SW_EDITOR_API const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType );
 

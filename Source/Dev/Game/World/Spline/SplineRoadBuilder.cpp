@@ -219,10 +219,7 @@ namespace sw
         const SceneCookTransformRegistrar s_terrainLayerCookRegistrar{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
                                                                        &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SplineRoadBuilder::isInSection( const SplineRoadSection& section, float32 fraction )
     {
         if ( section._to - section._from >= 1.0f )

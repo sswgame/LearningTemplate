@@ -27,10 +27,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SurfaceBinding::bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> listPoint, float32 maxDistance,
                                      vector<SurfaceBinding>& outListBinding )
     {

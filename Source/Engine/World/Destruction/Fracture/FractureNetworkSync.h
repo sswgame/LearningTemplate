@@ -36,10 +36,7 @@ namespace sw
         uint8      _bHasBody{ SW_FALSE }; ///< 바디가 있다(충돌한다).
         uint8      _layer{ 0 };           ///< 바디의 물리 레이어다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FractureNetworkSync
      * @brief `FractureBaseComponent` 의 값 멤버입니다. 컴포넌트가 직접(비가상으로) 부릅니다.

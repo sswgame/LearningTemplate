@@ -44,10 +44,7 @@ namespace sw
         Explore = 0, ///< 풀밭을 걷는다
         Battle       ///< 야생 전투 명령을 기다린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 판이 열린 동안의 규칙 상태 둘(보관함 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
@@ -64,10 +61,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterCollectorGameModeComponent
      * @brief 걷기(걸음 조우) ↔ 야생 전투(기술 · 볼 · 교체 · 도망) → 정한 수 포획 · 전멸을 명령으로 진행합니다.

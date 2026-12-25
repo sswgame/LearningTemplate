@@ -33,10 +33,6 @@ namespace sw
         Simulation ///< 프레임 시간을 더한다
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class RhythmGameModeComponent
      * @brief 곡 열기 → 판정 → 깸(또는 실패) → 결과를 진행합니다.

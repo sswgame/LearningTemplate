@@ -111,10 +111,7 @@ namespace sw
 #endif
         return RealSeconds{ _unscaledDeltaSeconds };
     }
-} // namespace sw
 
-namespace sw
-{
     // 정지 요청 · 이번 프레임의 실제 경과.
     SW_ENGINE_SUBSYSTEM_SLOT( GameTimeScaleSubsystem );
     SW_ENGINE_SUBSYSTEM( GameTimeScaleSubsystem, Shared, engine::kDefaultSubsystemFactory );

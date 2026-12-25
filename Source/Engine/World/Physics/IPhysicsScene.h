@@ -529,10 +529,7 @@ namespace sw
         /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
         virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     struct PhysicsSettings;
 
     /**

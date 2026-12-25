@@ -47,10 +47,7 @@ namespace sw
             static uint32 countProbes( const float3& extent, float32 spacing ) { return makeAxisLayout( extent, spacing ).getProbeCount(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LightProbeVolumeComponent::LightProbeVolumeComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }

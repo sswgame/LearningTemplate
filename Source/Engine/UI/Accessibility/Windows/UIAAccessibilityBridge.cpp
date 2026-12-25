@@ -637,10 +637,7 @@ namespace sw
     {
         return make_unique<Element>( core, screen, widget, bRoot ).release(); // COM 참조 수로 사는 객체다 — 마지막 `Release()` 가 푼다
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */

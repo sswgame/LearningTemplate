@@ -157,10 +157,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Blackboard key to write" )
         hashed_string _to{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 어느 종류의 노드든 적을 수 있는 공통 칸입니다. */
     REFLECT()
     struct SW_GAME_API BehaviorNodeHeadParams

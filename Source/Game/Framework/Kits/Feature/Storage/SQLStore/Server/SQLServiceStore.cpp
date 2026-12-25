@@ -324,10 +324,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SQLServiceStore::SQLServiceStore()
         : _pool{}
     {

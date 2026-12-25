@@ -75,10 +75,7 @@ namespace sw
         float32              _tileSize{ 1.0f };
         GridTopology         _topology{}; ///< 타일 격자의 너비, 높이, 타일 번호
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 움직임 수치입니다. 점프는 높이와 정점까지 시간으로 정합니다(중력 · 초속은 거기서 나온다).
      * @details 키트의 규칙 자산(액션 플랫포머 카탈로그의 `<Motor …/>`)이 읽는 칸은 모두 `Required` 다 — 데이터가 모든 칸을 적어야 하고 C++ 초기값은 데이터 길에 쓰이지 않는다(감사 K-4).
@@ -156,10 +153,7 @@ namespace sw
             return inertia;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱의 입력입니다. */
     struct PlatformerInput
     {
@@ -168,10 +162,7 @@ namespace sw
         uint8  _bJumpHeld{ SW_FALSE };
         uint8  _bDashPressed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱에 일어난 일(비트)입니다. */
     struct PlatformerEvent
     {
@@ -183,10 +174,7 @@ namespace sw
         static constexpr uint32 kHitCeiling    = 1u << 5;
         static constexpr uint32 kTouchedHazard = 1u << 6;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PlatformerMotor2D
      * @brief 고정 틱(권장 1/60)으로 부릅니다. 겹침은 축마다 따로 해소해(X 다음 Y) 모서리에 걸리지 않게 하고, 한 틱 이동이 타일 반보다 크면 나눠 움직입니다.

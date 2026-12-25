@@ -76,10 +76,7 @@ namespace sw::editor
         float2 _anchorMin{};
         float2 _anchorMax{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 고른 위젯의 부모 패널이 읽는 슬롯 필드 그룹입니다(디자이너의 Slot 필드가 이것만 보여 준다 — UMG 디자이너가 부모 패널의 슬롯 타입만 보여 주는 것과 같다).
      * @details 슬롯은 모든 패널의 필드를 한 구조체(`WidgetLayoutSlot`)에 모았으므로, 패널 종류마다 슬롯 타입을 두지 않고 "어느 그룹을 보이는지" 만 고른다.
@@ -92,10 +89,7 @@ namespace sw::editor
         bool _bCanvas{ false };           ///< 앵커 · 오프셋 · 자동 크기 · 커지는 쪽 · z 순서(캔버스 패널)
         bool _bSizeOverride{ false };     ///< 크기 덮어쓰기 · 최소 · 최대(부모가 있으면 모두)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 위젯 트리 목록의 줄 하나입니다(문서 순서). */
     struct UIPreviewWidgetRow
     {
@@ -103,10 +97,7 @@ namespace sw::editor
         WidgetID _widget{ kInvalidWidgetID };
         uint32   _depth{ 0 }; ///< 루트 = 0
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class EditorListFilter;
 
     /**

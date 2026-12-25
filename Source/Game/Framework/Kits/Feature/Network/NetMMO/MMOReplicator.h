@@ -113,10 +113,7 @@ namespace sw
         PROPERTY( Replicated )
         uint64 _staticID{ 0 }; ///< `MMONetObject::_staticID`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 복제 객체 하나입니다.
      * @details 타입 번호는 기본값이 없어 집합체 초기화의 첫 값으로 받는다(`MMONetObject{ typeID }`). 표에서 꺼낸 번호나 와이어 경계에서 검증한 번호만 들어온다.
@@ -131,10 +128,7 @@ namespace sw
         uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setNetObject` 때 항상 보임 집합에 모으고 정책(`IInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
         uint64           _staticID{ 0 };               ///< (집합체 초기화 순서를 지키려 끝에 둔다) 셀에 놓인 복제 객체면 쿠킹된 씬의 파일 id(서버 · 클라이언트가 같은 쿠킹본이라 같다). 0 이면 게임이 스폰하는 동적 복제 객체다. 새로 보임에만 싣는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IInterestPolicy
      * @brief 관찰자가 어떤 복제 객체를 얼마나 원하는지 정하는 정책입니다. 게임마다 교체합니다.
@@ -166,10 +160,7 @@ namespace sw
             return NetInterestGrid::computeDistancePriority( netObject._importance, distance );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 복제 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `MMOReplicator::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 나가는 반경 >= 들어오는 반경은 칸 사이의 관계라 `initialize` 가 따로 본다. 예전에는 작은 나가는 반경을 조용히 들어오는 반경으로 올렸다(폴백 금지 원칙).
@@ -192,10 +183,7 @@ namespace sw
         PROPERTY( Min = 0, Units = m )
         float32 _maxStreamingRadius{ 0.0f }; ///< `setObserverStreaming` 이 받는 반경의 상한. 0(기본값)이면 관찰자 반경을 바꾸지 못한다 — 쓰는 게임이 Config 데이터로 준다(관찰자 소스 반경은 서버가 올리는 셀 수를 정한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버 쪽 복제기입니다. 관찰자는 연결과 그 연결이 조종하는 복제 객체이며, 그 복제 객체의 위치가 관심의 중심입니다.
      * @details 받는 메시지는 없다. 갱신(`kUpdate`)의 전달 판정을 라우터에서 받는다(`getNotifiedKindMask` · `onDeliveryNotification`).
@@ -353,10 +341,7 @@ namespace sw
         uint32                              _tick;              ///< `update` 마다 하나씩 올린다. 새로 보임과 갱신 메시지에 실어서 받는 쪽이 오래된 메시지를 버리게 한다
         Observer*                           _pRangeObserver;    ///< 나눠 실행하는 본문이 쓰는 `_observerTable` 칸 배열. 워커는 컨테이너를 직접 만지지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 클라이언트에서 일어난 일을 알리는 이벤트입니다.
      * @details 동적 복제 객체는 `Entered` · `Left`(게임이 스폰 · 지운다), 셀에 놓인 복제 객체는 `Bound` · `Unbound`(이미 있는 셀 오브젝트 `_staticObjectID` 에 묶고 푼다 — 지우지 않는다).
@@ -379,10 +364,7 @@ namespace sw
         Kind   _kind{ Kind::Entered };
         uint64 _staticObjectID{ 0 }; ///< `Bound` · `Unbound` · 정적 복제 객체의 `Updated` 일 때 묶인 셀 오브젝트의 런타임 id
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetClientWorld
      * @brief 클라이언트 복제가 묻는 클라이언트 월드입니다 — 자리의 셀이 다 올랐는지, 셀에 놓인 복제 객체의 오브젝트가 있는지. 씬 구현은 `MMOSceneClientWorld` 입니다.
@@ -418,10 +400,7 @@ namespace sw
     private:
         const Scene& _scene;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 클라이언트 복제 보기의 설정입니다. 범위 밖이면 `MMOClientView::setWorld` 가 거절합니다(`ConfigRangeUtil`).
      * @details 기본값이 없다(0 은 범위 밖) — 스트리밍하는 게임이 자기 Config 데이터에서 반드시 준다.
@@ -433,10 +412,7 @@ namespace sw
         PROPERTY( Min = 0.001, Units = s )
         Duration _cellHoldTimeout{}; ///< 셀이 오르기를 기다리며 복제 객체를 보류하는 최대 시간. 넘으면 경고하고 동적 복제 객체는 보이고 정적 복제 객체는 사라짐이 올 때까지 계속 보류한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 클라이언트 쪽에서 보이는 복제 객체의 마지막 상태입니다.
      * @details 새로 보임의 타입 번호는 만들 때 받은 모음(@p acceptedTypes)에 든 것만 받는다. 없는 번호는 오류 로그와 함께 그 메시지를 깨진 것으로 버린다(언리얼이 모르는 NetGUID 묶음을 버리는 자리).

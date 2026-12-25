@@ -32,10 +32,7 @@ namespace sw
         uint32 _y{ 0 };
         uint32 _size{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그림자 패스가 그리는 타일 하나입니다. 슬롯과, 그 슬롯 안의 NDC 로 그리는 뷰-투영을 담습니다. */
     struct ShadowTileDraw
     {
@@ -65,10 +62,7 @@ namespace sw
         uint32 _faceCount{ 1 };   ///< 칸 수(점광 6, 스폿 1). 면은 모두 같은 크기다
         uint32 _desiredSize{ 0 }; ///< 화면 크기로 고른 칸 한 변(텍셀, `FrameShadowData::computeLocalShadowDesiredSize`). 0 이면 가장 작은 칸이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShadowAtlasLayout
      * @brief 방향광 아틀라스(`ShadowMap`)를 캐스케이드 슬롯으로 나눈 배치입니다. 한 프레임의 모든 뷰가 같은 배치를 씁니다.
@@ -101,10 +95,7 @@ namespace sw
         uint32 _atlasResolution{ 1 };
         uint32 _cascadeCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalShadowAtlas
      * @brief 점광 · 스폿 아틀라스(`LocalShadowMap`)의 칸 할당기입니다. 게임 스레드의 패킷 수집기가 하나를 갖고 프레임마다 `build` 합니다.
@@ -177,10 +168,7 @@ namespace sw
         uint32                                 _unit{ 1 };     ///< 격자 한 칸의 텍셀 수
         uint32                                 _gridSize{ 0 }; ///< 격자 한 변의 칸 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ViewShadowData
      * @brief 뷰 하나의 방향광 그림자입니다. 셰이더 상수, 그림자 컬링 절두체, 그릴 캐스케이드 타일을 담습니다. 값 타입이라 게임 스레드에서 렌더 스레드로 넘어갑니다.
@@ -198,10 +186,7 @@ namespace sw
         uint32         _cascadeCount{ 0 };
         uint8          _bValid{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FrameShadowData
      * @brief 한 프레임에 모든 뷰가 같이 쓰는 그림자 값입니다. 아틀라스 배치, 주 시점의 방향광 그림자, 점광과 스폿 타일을 담습니다.

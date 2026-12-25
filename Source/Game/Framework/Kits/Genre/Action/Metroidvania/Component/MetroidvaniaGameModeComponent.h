@@ -199,10 +199,7 @@ namespace sw
         /** @brief 능력을 뺀 네 상태를 이 차례로 싣습니다(능력은 플래그에서 되살린다). */
         void serializeState( StateIO& io );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MetroidvaniaGameModeComponent
      * @brief 탐험 → 능력 · 부적 줍기 → 쉬기 · 지도 → 전투 → 보스를 플레이어 입력 명령으로 진행합니다.

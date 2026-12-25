@@ -82,10 +82,7 @@ namespace sw
         const uint32 cells = layout._chunkCells;
         return makeCellMesh( heightfield, chunkX * cells, chunkZ * cells, ( chunkX + 1 ) * cells, ( chunkZ + 1 ) * cells, outShape );
     }
-} // namespace sw
 
-namespace sw
-{
     TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listBody{}

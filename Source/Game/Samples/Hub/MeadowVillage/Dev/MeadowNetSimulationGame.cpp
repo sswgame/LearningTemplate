@@ -41,10 +41,7 @@ namespace sw
         /** @brief `NetSimulationGameRegistry` 에 등록할 생성 함수입니다. */
         static unique_ptr<INetSimulationGame> create();
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**

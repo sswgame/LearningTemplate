@@ -36,10 +36,7 @@ namespace sw
         BossWait,    ///< 홀을 깨고(또는 보스만 있는 지역에 들어서) 보스가 나오기를 기다린다
         Boss         ///< 보스 전투
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VelmoraEncounterGameModeComponent
      * @brief 같은 오브젝트의 앞에 붙은 액션 어드벤처 디렉터의 지역 전투를 돌립니다. 적 수치는 게임 서비스 `MonsterCatalog` 다.

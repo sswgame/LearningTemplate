@@ -81,10 +81,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 저장소 스레드에서 도는 푸시 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
@@ -208,10 +205,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PushNotificationDispatcher::PushNotificationDispatcher()
         : _mapDelivery{}
         , _listProvider{}
@@ -541,10 +535,7 @@ namespace sw
         if ( requestTag != 0 )
             _completionBuffer.push( LiveOpsCompletion{ requestTag, result } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<PushDeviceRegistration>& PushNotificationDispatcher::getDeviceTable()
     {
         static const ServiceRecordTable<PushDeviceRegistration> s_table{ "liveops_device" };

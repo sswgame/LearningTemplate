@@ -152,10 +152,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 배치의 가시 목록 정렬 방식입니다.
      * @details 컬링이 압축을 하면 슬롯 번호가 원자 연산의 완료 순서로 정해진다. 불투명은 상관없지만
@@ -201,10 +198,7 @@ namespace sw
      *          칸은 셰이더와 함께 컴파일하는 `BatchData`(batch_data.hlsli) 하나에 적는다.
      */
     using GPUBatchInfo = shadermath::BatchData;
-} // namespace sw
 
-namespace sw
-{
     /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
     struct GPUMaterialGroupBuffer
     {
@@ -214,10 +208,7 @@ namespace sw
         /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
         vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GPUScene
      * @brief 렌더 스레드가 영속적으로 소유하는 씬 GPU 상태입니다. 매 프레임 패킷의 스냅샷을 받아(`applyCPUSnapshot`) 올립니다(`upload`).

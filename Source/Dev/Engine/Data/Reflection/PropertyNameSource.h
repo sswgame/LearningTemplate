@@ -21,10 +21,7 @@ namespace sw
     class ValidationContext;
 
     struct PropertyInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 출처의 런타임이 빈 이름을 어떻게 다루는지입니다. 검증이 "이름 지우기" 고침을 낼지 이것으로 정한다. */
     enum class PropertyNameEmpty : uint8
     {

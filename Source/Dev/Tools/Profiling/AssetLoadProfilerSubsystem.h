@@ -43,10 +43,7 @@ namespace sw
             return total;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetLoadProfilerSubsystem
      * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.

@@ -52,10 +52,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ControllerComponent
      * @brief 폰 하나를 쥐고 틱마다 그 폰의 의도를 냅니다.

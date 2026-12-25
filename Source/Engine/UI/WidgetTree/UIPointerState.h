@@ -23,10 +23,7 @@ namespace sw
         uint8    _bHandled{ SW_FALSE };             ///< 위젯이 처리했는지 나타냅니다. 처리했으면 그 마우스 버튼은 이번 프레임 UI 가 소비한 입력입니다.
         uint8    _bHitWidget{ SW_FALSE };           ///< 점 아래에 위젯이 있었는지 나타냅니다(처리하지 않았어도 true).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIPointerState
      * @brief 포인터 하나(마우스는 0)의 호버 경로와 포인터 잡기 상태를 가집니다(언리얼 FSlateUser 의 포인터 상태에 해당).

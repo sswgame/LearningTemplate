@@ -34,10 +34,7 @@ namespace sw
         hashed_string _category{};
         Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 디버그 구입니다(중심, 반지름, 색, 남은 시간, 카테고리).
     struct DebugSphere
     {
@@ -47,10 +44,7 @@ namespace sw
         hashed_string _category{};
         Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 월드 위치에 붙는 디버그 글자입니다.
     struct DebugText
     {
@@ -60,10 +54,7 @@ namespace sw
         hashed_string _category{};
         Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugDrawQueueSubsystem
      * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-gv_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasOverlay`).

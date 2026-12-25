@@ -69,10 +69,7 @@ namespace sw
             uint8                           _bFloat : 1;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioStreamWindow::AudioStreamWindow() = default;
 
     bool AudioStreamWindow::open( const AudioStreamSource& source )

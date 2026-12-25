@@ -48,10 +48,7 @@ namespace sw
         Screen, ///< 월드 점을 화면에 투영해 HUD 처럼 보입니다. 크기가 일정하고 가려지지 않습니다.
         World   ///< 렌더 텍스처에 그려 3D 사각형에 붙입니다. 깊이에 가려지고 원근이 있습니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화면 마커 하나의 이번 프레임 위치입니다(`WidgetComponent::computeMarkerPlacement` 의 결과). */
     struct WidgetMarkerPlacement
     {
@@ -62,10 +59,7 @@ namespace sw
         uint8   _bVisible{ SW_TRUE };  ///< 보이는지 나타냅니다(카메라 뒤나 화면 밖이고 가장자리에 붙이지 않거나, 최대 거리 밖이면 false).
         uint8   _bClamped{ SW_FALSE }; ///< 화면 밖이라 가장자리에 붙였는지 나타냅니다(방향 화살표 상태).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 마커 위젯 찾기의 지난 답입니다. 마커마다 프레임마다 트리의 번호 표를 뒤지지 않게 합니다.
      * @details 화면 핸들 · 트리 구조 세대 · 위젯 번호가 모두 지난번과 같을 때만 지난 포인터를 냅니다. 위젯이 떨어지면 세대가 오르고, 다시 연 화면은 핸들이 다릅니다.
@@ -101,10 +95,7 @@ namespace sw
         float3                   _gpuCameraPosition{};
         const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WidgetComponent
      * @brief 오브젝트 위치에 위젯 하나를 띄웁니다.

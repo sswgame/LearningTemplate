@@ -120,10 +120,7 @@ namespace sw
         vector<uint8>                      _listFresh;                ///< 요청마다 새로 시작하는지
         uint8                              _bGrowPending{ SW_FALSE }; ///< 용량이 늘었고 아직 갱신한 프레임이 없다(버퍼를 다시 만들어야 한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RealtimeProbeAccumulation
      * @brief 프로브 기록이 지금 입력에 수렴한 프레임 수이며 사진 앞 정착 조건 `RenderRealtimeGI` 의 진척. 갱신한 프레임마다 한 번 `advance` 를 부릅니다(순수 값이라 단위 테스트가 바로 부른다).

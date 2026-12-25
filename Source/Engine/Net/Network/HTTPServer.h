@@ -53,10 +53,7 @@ namespace sw
         Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPServer
      * @brief HTTP 서버 하나입니다.

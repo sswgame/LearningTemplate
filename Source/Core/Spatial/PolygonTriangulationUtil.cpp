@@ -216,10 +216,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 PolygonTriangulationUtil::computeSignedArea( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex )
     {
         float32      twiceArea = 0.0f;

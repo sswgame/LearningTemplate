@@ -33,10 +33,7 @@ namespace sw
         uint32   _frameCount{ 0 };
         Duration _time{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 앞에서 기다린(고정 대기 + 조건 대기) 한 덩어리입니다 — 가장 긴 몇 개만 남긴다. */
     struct AutomationSlowWait
     {
@@ -46,10 +43,7 @@ namespace sw
         uint32   _waitedFrameCount{ 0 };
         Duration _waited{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계를 돈 프레임(`StepRan`)의 벽시계를 그 프레임에 마지막으로 돈 단계 종류별로 더한 것입니다 - 무거운 단계 종류를 찾는다. */
     struct AutomationStepKindCost
     {
@@ -57,10 +51,7 @@ namespace sw
         uint32   _frameCount{ 0 };
         Duration _time{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationTimeline
      * @brief 프레임마다 걸린 벽시계를 종류별로 더하고, 단계 앞 대기 가운데 가장 긴 것을 남깁니다(`AutomationRunner` 의 값 멤버).

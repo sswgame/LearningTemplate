@@ -209,10 +209,6 @@ namespace sw::editor
         Published                 _published; ///< 감시 값이 읽는 게시 값
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",

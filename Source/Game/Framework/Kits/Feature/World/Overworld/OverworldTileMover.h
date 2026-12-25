@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 2.0, Tooltip = "Time to walk one tile", Units = s )
         Duration _step{}; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타일 스텝 이동을 하고 워프, 조우, 상호작용 요청을 만듭니다.
      * @details 폰 쪽 코드이다. InputMap 이나 InputSubsystem 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.

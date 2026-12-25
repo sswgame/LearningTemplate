@@ -61,10 +61,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ControlSystem::ControlSystem()
         : _history{}
         , _listAutoPossessPawn{}

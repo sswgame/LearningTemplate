@@ -14,10 +14,7 @@ namespace sw::editor
     struct PropertyValueRow;
 
     class PropertyGridViewModel;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로퍼티 타입 하나의 인스펙터 위젯 */
     class IPropertyDrawer
     {
@@ -38,10 +35,7 @@ namespace sw::editor
          */
         virtual bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPropertyDrawerRegistration
      * @brief 프로퍼티 타입 하나의 그리기 확장 등록 줄입니다(유니티 PropertyDrawer 에 해당). id 는 리플렉션 `_typeName` 과 같은 타입 이름입니다.

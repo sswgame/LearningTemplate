@@ -27,10 +27,7 @@ namespace sw
             static constexpr float32 kObstacleTurnThreshold = 0.1f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavTileRebaker::NavTileRebaker()
         : _listDirtyArea{}
         , _listObstacleArea{}

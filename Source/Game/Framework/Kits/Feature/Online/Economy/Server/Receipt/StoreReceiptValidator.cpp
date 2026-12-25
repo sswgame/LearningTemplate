@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReceiptPollSpan::ReceiptPollSpan( Duration interval, Duration lookback, Duration maxAge )
         : _interval{ interval }
         , _lookback{ lookback }
@@ -111,10 +108,7 @@ namespace sw
         _next      = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
         , _refundPollSpan{ refundPollSpan }

@@ -33,10 +33,7 @@ namespace sw
         }
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string NetPairedAnimationMessage::formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime )
     {
         StringBuilder<constant::buffer::kMax256> text;
@@ -70,10 +67,7 @@ namespace sw
         outState             = std::move( state );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     static_assert( NetPairedAnimationMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
 
     PairedAnimationReplicationServer::PairedAnimationReplicationServer()

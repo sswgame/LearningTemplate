@@ -127,10 +127,7 @@ namespace sw
         }
         SW_ASSERT( bLive && "RHI handle released twice (or it belongs to another device)" );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief 렌더 스레드가 프레임을 끝낼 때까지 미룬 핸들 반환입니다(`IRHIDevice::releaseHandle`). */
     struct RHIDeferredHandleQueue
     {
@@ -157,10 +154,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 예약했고 렌더 스레드가 아직 살리지 않은 텍스처 번호와 그 번호가 처음 가리킬 텍스처입니다(`IRHIDevice::reserveBindlessTexture`). */
     struct RHIBindlessReservationQueue
     {
@@ -174,10 +168,7 @@ namespace sw
         vector<Entry> _listEntry;   ///< `_mutex` 아래
         vector<Entry> _listScratch; ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
     };
-} // namespace sw
 
-namespace sw
-{
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
     {
         if ( placeholder == nullptr )

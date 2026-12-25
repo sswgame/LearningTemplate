@@ -54,10 +54,7 @@ namespace sw
         int32                          _amount{ 0 };
         MetroidvaniaDeathRestEventKind _type{ MetroidvaniaDeathRestEventKind::Rested };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 떨어뜨린 시체(그림자, 혈흔)입니다. */
     REFLECT()
     struct MetroidvaniaCorpse
@@ -73,10 +70,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bActive{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 처치 기록 하나입니다. 놓인 위치 id 단위로 기록하므로 같은 종류도 위치마다 따로 기록합니다. */
     REFLECT()
     struct MetroidvaniaKillRecord
@@ -88,10 +82,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBoss{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MetroidvaniaDeathRestState
      * @brief 통화, 시체, 물약, 처치 기록, 되살아날 위치를 관리합니다. 체력은 기반 `HealthStateMachine` 를 빌려 받습니다.

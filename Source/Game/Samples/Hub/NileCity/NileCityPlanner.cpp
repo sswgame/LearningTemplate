@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NileCityPlanner::NileCityPlanner()
         : _listStep{}
     {

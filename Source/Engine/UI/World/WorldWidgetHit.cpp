@@ -19,10 +19,7 @@ namespace sw
             static constexpr float32 kMinParallel = 1e-8f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool WorldWidgetHit::intersectQuad( const float4x4& quadWorld, const Ray& ray, const float2& textureSize, bool bRequireInside, WorldWidgetHit& outHit )
     {
         using Internal = WorldWidgetPickInternal;

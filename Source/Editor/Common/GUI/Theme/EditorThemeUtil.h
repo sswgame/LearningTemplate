@@ -71,10 +71,7 @@ namespace sw::editor
     private:
         utf8 _arrText[constant::buffer::kMax256];
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorThemeUtil
      * @brief 에디터 전체의 Look & Feel(색상 팔레트, 라운딩, 여백, 경계선)을 일관되게 제어하는 유틸리티입니다.

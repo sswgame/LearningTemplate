@@ -76,10 +76,7 @@ namespace sw::editor
         /** @brief @p theme 의 이름과 덮어쓴 값을 환경설정 칸에 씁니다. 덮어쓰지 않은 값은 `EditorAppearanceConfig::kNotOverridden` 이라, 토큰 파일이 바뀌면 그 값을 따릅니다. */
         static void writeSaved( const EditorThemeConfig& theme, EditorAppearanceConfig& outSaved );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorThemeSubsystem
      * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::getInEditorScope<EditorThemeSubsystem>()` 로 합니다.

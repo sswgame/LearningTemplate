@@ -109,10 +109,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 UIAccessibilitySnapshot::appendNode( AccessibleNode node )
     {
         const uint32 index = static_cast<uint32>( _listNode.size() );

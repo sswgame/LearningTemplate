@@ -40,10 +40,7 @@ namespace sw
             static constexpr float32 kSearchRadius = 1000.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ShooterAutoPlayParams::isEnemiesOff() const
     {
         return _pEnemiesOff != nullptr && static_cast<int32>( *_pEnemiesOff ) != 0;

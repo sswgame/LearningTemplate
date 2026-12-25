@@ -94,10 +94,7 @@ namespace sw
         ConditionExpr  _when{};
         GameActionCall _call{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 날아가는 것 한 종류입니다. 각도는 도, 시간은 초, 거리는 m 입니다.
      * @details 속도 0 은 광선(히트스캔)이다. 사거리 · 수명 0 은 그 제한이 없다는 뜻이다(놓인 바나나처럼 맞기 전까지 남는 탄).
@@ -165,10 +162,7 @@ namespace sw
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
         static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProjectileCatalog
      * @brief `<ProjectileCatalog><Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90"/></ProjectileCatalog>` 를 읽습니다.

@@ -199,10 +199,7 @@ namespace sw
             MemoryTag _tag{ MemoryTag::Unknown };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 MemoryProfiler::getPlatformHeapBytes()
     {
 #if defined( SW_HAS_CRT_LEAK_CHECK )

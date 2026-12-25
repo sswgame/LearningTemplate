@@ -50,10 +50,7 @@ namespace sw
     } // namespace
 
     SW_BUILT_IN_ASSET_CACHE( RigidSkinMeshCache, AssetCache<RigidSkinMeshCachePolicy> );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -1562,10 +1559,7 @@ namespace sw
     {
         return RHIMeshVertexStreams::computeAttributeOffset( getDrawVertexCount() );
     }
-} // namespace sw
 
-namespace sw
-{
     bool MeshImpostor::isValid() const
     {
         const bool bFrames     = kMinFramesPerAxis <= _framesPerAxis && _framesPerAxis <= kMaxFramesPerAxis && _framesPerAxis % 2u == 0u;

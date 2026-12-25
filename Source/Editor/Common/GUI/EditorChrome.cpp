@@ -82,10 +82,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorChromeScope::EditorChromeScope( EditorChromeScope&& other ) noexcept
         : _kind( other._kind )
         , _styleColorCount( other._styleColorCount )

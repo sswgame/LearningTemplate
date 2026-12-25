@@ -77,10 +77,7 @@ namespace sw
             } );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderBinaryNameCollision
      * @brief 같은 바이너리 이름에 정본 define 이 다른 두 쿠킹 요청입니다(`ShaderCooker::findBinaryNameCollisions`). 쿠킹은 이것이 하나라도 있으면 실패로 센다.

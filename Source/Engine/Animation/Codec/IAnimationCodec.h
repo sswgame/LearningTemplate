@@ -29,10 +29,7 @@ namespace sw
         ACL = 1, ///< Animation Compression Library 2.1 이다(가변 비트율, 상수 트랙 제거, 오차 기준 키 줄이기).
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCodecBlock
      * @brief 코덱 블롭을 담는 16 바이트 단위입니다. 이것의 배열로 보관하면 블롭 시작이 16 바이트 정렬입니다(ACL 이 요구합니다).
@@ -44,10 +41,7 @@ namespace sw
         /** @brief @p byteCount 바이트를 블록 배열 @p outListBlock 에 옮깁니다. 바이트 배열은 16 바이트 정렬을 보장하지 않는다. */
         static void copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationRawClip
      * @brief 압축 전의 클립입니다. 트랙(본)마다 같은 간격으로 뽑은 변환을 담으며, 임포터가 원본 키를 이 형태로 다시 뽑아 코덱에 넘깁니다.
@@ -74,10 +68,7 @@ namespace sw
         /** @brief @p time 이 걸친 두 샘플과 그 사이 비율을 답합니다. 시각은 클립 안으로 자른다. @p sampleCount 는 1 이상이어야 한다. */
         static void computeSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCodecSettings
      * @brief 압축 오차 기준입니다. 단위는 엔진 단위(미터)입니다. 임포트 규칙(데이터)이 정합니다.
@@ -87,10 +78,7 @@ namespace sw
         float32 _precision{ 0.0001f };  ///< 가상 정점이 벗어나도 되는 거리(미터)입니다.
         float32 _shellDistance{ 0.1f }; ///< 가상 정점을 본에서 얼마나 떨어뜨려 측정하는지(미터)입니다. 캐릭터 살갗 두께 정도입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAnimationCodec
      * @brief 코덱 하나입니다. 블롭은 그 코덱만 읽을 수 있는 불투명 바이트이고, 런타임 샘플링은 트랙 순서의 포즈를 냅니다.
@@ -123,10 +111,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCodecStats
      * @brief 압축 한 번의 결과 요약입니다. 임포트가 클립마다 보고합니다.
@@ -140,10 +125,7 @@ namespace sw
         /** @brief 압축률(원본 / 압축)입니다. */
         float32 computeRatio() const { return _compressedByteCount > 0 ? static_cast<float32>( _rawByteCount ) / static_cast<float32>( _compressedByteCount ) : 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCodecRegistry
      * @brief 코덱 레지스트리입니다. 코드는 이름 붙은 코덱만 가지고 있고, 어느 것을 쓸지는 데이터(이름)가 고릅니다. 모르는 이름이나 번호는 nullptr 를 반환합니다.

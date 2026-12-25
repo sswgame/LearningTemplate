@@ -520,10 +520,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool CursorReader::isSpelledInSource( const CXCursor cursor, const string& name )
     {
         for ( const CursorReaderInternal::SourceToken& token : CursorReaderInternal::tokenizeCursor( cursor ) )

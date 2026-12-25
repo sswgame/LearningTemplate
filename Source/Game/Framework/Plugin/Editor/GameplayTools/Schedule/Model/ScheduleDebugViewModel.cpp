@@ -97,10 +97,7 @@ namespace sw::editor
         _bExplanationShown = bExplanation ? SW_TRUE : SW_FALSE;
         _bRawTimelineShown = bRawTimeline ? SW_TRUE : SW_FALSE;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ScheduleTimelineRows::ClockText ScheduleTimelineRows::formatClock( int32 minuteOfDay )
     {
         int32 minute = minuteOfDay % constant::time::kMinutesPerDay;

@@ -42,10 +42,7 @@ namespace sw
             static uint64 hashDisplayName( string_view displayName ) { return static_cast<uint64>( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CacheAccountPresence::CacheAccountPresence()
         : _lookupTable{}
         , _mapAccountToIdentity{}

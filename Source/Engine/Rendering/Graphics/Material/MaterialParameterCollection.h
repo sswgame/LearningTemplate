@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Tooltip = "Shader global this value feeds (PassCB); None binds through material properties" )
         MaterialGlobalSlot _global{ MaterialGlobalSlot::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `*.matparams.xml` 하나입니다. 변형은 루트의 `_base` 로 적고 값을 이름으로 합칩니다(계절 · 지역별 묶음).
      * @code
@@ -75,10 +72,7 @@ namespace sw
         /** @brief 이름이 비거나 겹치거나, 한 전역 칸을 둘이 먹이면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MaterialParameterCollection
      * @brief 묶음 하나의 지금 값입니다. 값이 바뀌면 세대가 올라 묶은 머티리얼이 다음 동기화에 다시 패킹합니다.
@@ -138,10 +132,7 @@ namespace sw
         vector<Entry>         _listEntry;
         MaterialRenderVersion _generation; ///< 값이 바뀔 때마다 오른다 — 묶은 머티리얼이 다시 패킹하므로 렌더 값의 전역 번호도 오른다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MaterialParameterCollectionCachePolicy
      * @brief 쥔 쪽이 있는 묶음의 표(`AssetCache<MaterialParameterCollectionCachePolicy>`)의 정책입니다. 표는 에셋 매니저가 내장 캐시로 소유합니다(`SW_BUILT_IN_ASSET_CACHE`).

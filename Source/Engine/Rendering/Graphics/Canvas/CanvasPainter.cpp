@@ -71,10 +71,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float2 CanvasTransform::transformPoint( const float2& point ) const
     {
         return float2{ _axisX._x * point._x + _axisY._x * point._y + _translation._x, _axisX._y * point._x + _axisY._y * point._y + _translation._y };
@@ -407,10 +404,7 @@ namespace sw
         outQuad._rect                    = float4{ topLeft._x * _uiScale, topLeft._y * _uiScale, size._x * _uiScale, size._y * _uiScale };
         outQuad._axis                    = float4{ transform._axisX._x, transform._axisX._y, transform._axisY._x, transform._axisY._y };
     }
-} // namespace sw
 
-namespace sw
-{
     void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
     {
         const FontFaceChain chain      = fontService.getFaceChain( FontDesc{} );

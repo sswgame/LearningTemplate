@@ -42,10 +42,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MeleeHitAuthority MeleeHit::getProcessAuthority()
     {
         const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();

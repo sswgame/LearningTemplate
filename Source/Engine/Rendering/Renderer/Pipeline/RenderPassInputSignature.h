@@ -16,10 +16,7 @@ namespace sw
     enum class RenderPassKind : uint32; // 정의는 RenderGraphPassDesc.h — 패스 종류를 값으로만 받으므로 에셋 헤더(파이프라인 XML 구조)를 끌지 않는다
     // 정의는 ShaderBindingSlots.h(셰이더 칸 계약). 렌더 확장 계약(IRenderExtension.h)이 이 헤더를 거쳐 게임 타깃에 닿으므로 셰이더 칸 헤더를 끌지 않는다(게임 타깃 가드).
     enum class EngineTextureRole : uint8;
-} // namespace sw
 
-namespace sw
-{
     // 첨부가 패스 안에서 맡는 역할은 엔진 텍스처 칸 역할(`EngineTextureRole`, ShaderBindingSlots.h)이다. 첨부 이름은 파이프라인이 정하고(LitColor, BloomColor …)
     // 역할은 패스가 정한다 — 같은 첨부가 Bloom 에서는 SourceColor 이고 Transparent 에서는 렌더 타깃이다. 칸 역할 가운데 프레임이 스스로 거는 것
     // (LightCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`tryParseAttachmentRole` 이 받지 않는다).

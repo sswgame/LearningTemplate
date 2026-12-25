@@ -68,10 +68,7 @@ namespace sw
         };
         vector<Entry> _listEntry{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct AutomationWatchRegistration;
 
     /**

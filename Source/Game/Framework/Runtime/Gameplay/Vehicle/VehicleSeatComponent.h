@@ -34,10 +34,7 @@ namespace sw
         NoVehiclePawn, ///< 운전석인데 탈것에 폰이 없다
         NotAllowed     ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
     };
-} // namespace sw
 
-namespace sw
-{
     struct GameObjectUnloadInfo;
     struct TraversalContacts;
 
@@ -82,10 +79,7 @@ namespace sw
         /** @brief 가속도 @p localAcceleration(탈것 기준)에 대한 기울임입니다. x 는 앞으로 숙임(rad, + 앞), y 는 옆 기울임(rad, + 왼쪽)이고 `_maxLean` 으로 자릅니다. */
         float2 computeLean( const float3& localAcceleration ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class ControllerComponent;
 
     /**

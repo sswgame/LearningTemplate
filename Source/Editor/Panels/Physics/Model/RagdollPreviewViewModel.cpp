@@ -74,10 +74,7 @@ namespace sw::editor
             static constexpr float3 kFloorHalfExtents{ 3.0f, 0.5f, 3.0f };
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     RagdollPreviewViewModel::RagdollPreviewViewModel()
         : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
         , _loadedDiskPath{}

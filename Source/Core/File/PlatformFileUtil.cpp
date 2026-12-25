@@ -216,10 +216,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
         if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )

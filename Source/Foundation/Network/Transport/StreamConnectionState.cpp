@@ -13,10 +13,7 @@ namespace sw
             static constexpr size_t kMaxFreeBuffers = 4;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     StreamSendQueue::StreamSendQueue()
         : _listChunk{}
         , _listFreeBuffer{}

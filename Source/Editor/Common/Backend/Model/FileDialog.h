@@ -36,10 +36,7 @@ namespace sw
         string         _initialFolder;              ///< 시작 폴더(비어 있으면 OS 기본값)
         bool           _bEnableMultiselect{ true }; ///< 다중 선택 허용(열기에서만)
     };
-} // namespace sw
 
-namespace sw
-{
     SW_DECLARE_DELEGATE( void, FileDialogDelegate, const vector<string>& fileName );
 
     /** @brief 네이티브 파일 대화상자입니다. 결과 델리게이트는 메인 스레드에서 불립니다(`pollResults`). 한 번에 하나만 열린다. */

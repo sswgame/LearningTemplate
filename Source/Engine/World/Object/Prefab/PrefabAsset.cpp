@@ -445,10 +445,7 @@ namespace sw
          */
         thread_local PrefabPathStack::List t_variantStack;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( Prefab, PrefabAsset::kAssetType );
 
     string PrefabInstanceNode::makePartKey() const

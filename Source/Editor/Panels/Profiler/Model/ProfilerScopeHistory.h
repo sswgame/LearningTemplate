@@ -30,10 +30,7 @@ namespace sw::editor
         GPU,     ///< GPU 타임스탬프 구간(`ProfileDevice::GPU`). 값의 단위는 마이크로초
         Counter, ///< 카운터(`SW_PROFILE_COUNT`). 값은 프레임당 합계
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @enum ProfilerSortColumn
      * @brief 테이블을 정렬하는 열입니다.
@@ -47,10 +44,7 @@ namespace sw::editor
         P99,
         Max,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 테이블의 행 하나입니다. 값의 단위는 종류를 따르며, 시간은 마이크로초이고 카운터는 개수입니다. 샘플이 없는 값은 음수입니다. */
     struct ProfilerScopeRow
     {
@@ -63,10 +57,7 @@ namespace sw::editor
         uint32            _sampleCount; ///< 창 안에서 호출된 프레임 수
         ProfilerScopeKind _kind;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 테이블을 만드는 조건입니다. 종류, 정렬, 검색어로 이루어집니다. */
     struct ProfilerRowQuery
     {
@@ -82,10 +73,7 @@ namespace sw::editor
         }
         bool operator!=( const ProfilerRowQuery& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ProfilerScopeHistory
      * @brief 구간마다 최근 N 프레임 값을 링 버퍼에 보관하고, 창 안의 통계와 정렬, 검색, 그래프 값을 제공합니다.

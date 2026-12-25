@@ -52,10 +52,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AdminClientProvider::AdminClientProvider()
         : _pClient{ nullptr }
     {
@@ -75,10 +72,7 @@ namespace sw::editor
         }
         (void)_pClient->sendCommand( method, request, key, onReply ); // 요청 번호는 응답 콜백이 받는다
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     FakeAdminProvider::FakeAdminProvider( UnixMilliseconds now )
         : _listAccount{}
         , _listAudit{}

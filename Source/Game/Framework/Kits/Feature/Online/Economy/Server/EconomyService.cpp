@@ -106,10 +106,7 @@ namespace sw
             EconomyServiceResult  _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "the development receipt provider kind (DevFeature_Server_Economy)" )
 
     EconomyService::EconomyService( MetricRegistry& metricRegistry )
@@ -967,9 +964,6 @@ namespace sw
         _pRefusedOffers = nullptr;
         return _pCheckedOffers;
     }
-} // namespace sw
 
-namespace sw
-{
     const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
 } // namespace sw

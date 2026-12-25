@@ -84,10 +84,7 @@ namespace sw
         --t_leafLockExemptionDepth;
 #endif
     }
-} // namespace sw
 
-namespace sw
-{
 #if defined( SW_DO_CHECKS )
     mutex::LockObserverSubscription mutex::registerLockObserver( const LockObserver* pObserver )
     {

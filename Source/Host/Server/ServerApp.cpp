@@ -198,10 +198,7 @@ namespace sw
         uint8                          _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
         [[maybe_unused]] uint8         _reserved  : 6;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
@@ -731,10 +728,7 @@ namespace sw
         // Windows 창 닫기와 시스템 종료 처리기가 이것을 기다린다.
         ShutdownSignal::notifyShutdownComplete();
     }
-} // namespace sw
 
-namespace sw
-{
     int32 ServerEntry::run( int32 argc, utf8* pArgv[], ReadyFunction pfnOnReady )
     {
         // 줄마다 내보낸다. 테스트, journald, docker logs 가 "ready" 줄을 바로 볼 수 있다. 엔진(로거)을 시작하기 전에 켠다.

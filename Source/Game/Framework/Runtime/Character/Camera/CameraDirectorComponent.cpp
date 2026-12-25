@@ -101,10 +101,7 @@ namespace sw
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
         const StatefulComponentRegistrar<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CameraDirectorComponent::CameraDirectorComponent( GameObject& owner )
         : Component{ owner }
         , _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }

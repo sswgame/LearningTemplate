@@ -28,10 +28,7 @@ namespace sw
         ReflectBuiltinClass      _inputKind{ ReflectBuiltinClass::None };
         ReflectBuiltinClass      _outputKind{ ReflectBuiltinClass::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIBindingConverterRegistrySubsystem
      * @brief 이름으로 찾는 변환기 레지스트리입니다(엔진 범위 서브시스템 `UIBindingConverters`). 엔진 기본 변환기는 `Percent`(0..1 → "75%"), `Invert`(불리언 뒤집기),

@@ -23,10 +23,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "PartFit", *this, &FitPartDef::readRoot );

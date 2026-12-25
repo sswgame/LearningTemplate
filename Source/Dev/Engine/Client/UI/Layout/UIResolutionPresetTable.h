@@ -41,10 +41,7 @@ namespace sw
         PROPERTY( Min = 0.25, Max = 8.0 )
         float32 _contentScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해상도 견본 표입니다. 목록을 처음 열 때의 견본은 `_defaultResolution` 이 이름으로 가리킨다. */
     REFLECT()
     struct SW_DEV_ENGINE_API UIResolutionPresetTable : public ReflectedXMLAsset<UIResolutionPresetTable>

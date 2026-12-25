@@ -65,10 +65,7 @@ namespace sw
         atomic<int64> _untilNanoseconds; ///< 이 시각(`MonotonicNanoseconds::count`) 전까지 작은 요청은 못 받는다. 0 이면 예약이 없다. 원자 하나라 정수로 든다
         Duration      _duration;         ///< `initialize` 가 정한다. 그 뒤로 읽기만 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIStagingBudget
      * @brief 복사 중인 스테이징 바이트의 합을 예산 이하로 지킵니다. 잠금이 없고 어느 스레드에서나 부릅니다.

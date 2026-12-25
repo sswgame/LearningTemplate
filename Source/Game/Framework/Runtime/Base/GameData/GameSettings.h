@@ -177,10 +177,7 @@ namespace sw
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) GamePack — 팩 루트 + GameSettings
     // ------------------------------------------------------------------------------

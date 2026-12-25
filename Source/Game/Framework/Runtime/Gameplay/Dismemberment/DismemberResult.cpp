@@ -34,10 +34,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool DismemberResult::severRegions( const AppearanceGeometry& body, vector_reference<const uint16> listVertexRegion, vector_reference<const uint16> listSeveredRegion,
                                         DismemberResult& outResult )
     {

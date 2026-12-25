@@ -161,10 +161,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifiersPanel::MeshModifiersPanel()
         : EditorStateDocumentPanel( MeshModifiersPanelInternal::kInitialSize )
         , _model{}

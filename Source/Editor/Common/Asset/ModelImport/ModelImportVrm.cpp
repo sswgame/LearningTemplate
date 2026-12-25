@@ -61,10 +61,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void ModelImportVrm::populateVrmGltfNames( const cgltf_data& data, VrmGltfNames& outNames )
     {
         outNames = VrmGltfNames{};

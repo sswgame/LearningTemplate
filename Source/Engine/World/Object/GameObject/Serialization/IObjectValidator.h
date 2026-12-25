@@ -14,10 +14,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     /** @class IObjectValidator @brief 함수마다 뜻은 같은 이름의 `ObjectValidation` 입구와 같다. */
     class SW_API IObjectValidator
     {

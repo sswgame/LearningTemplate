@@ -114,10 +114,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ArenaGameModeComponent::ArenaGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _listUnit{}

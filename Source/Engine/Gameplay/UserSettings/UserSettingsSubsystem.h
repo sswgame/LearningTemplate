@@ -74,10 +74,7 @@ namespace sw
             return bCompleted && ( _settingID.empty() || _settingID == settingID );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     SW_DECLARE_DELEGATE( void, UserSettingEventListener, const UserSettingEvent& );
     SW_DECLARE_MULTI_CAST_DELEGATE( void, UserSettingEventDelegate, const UserSettingEvent& );
 
@@ -90,10 +87,7 @@ namespace sw
         bool   _bAwaitingConfirm{ false }; ///< 확인 대기(카운트다운)가 시작됐는지 나타냅니다.
         bool   _bSaved{ false };           ///< 사용자 파일에 썼는지 나타냅니다.
     };
-} // namespace sw
 
-namespace sw
-{
     class UserSettingsSubsystem;
 
     /**
@@ -122,20 +116,14 @@ namespace sw
         hashed_string _settingID;
         uint32        _settingIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키 바인딩 겹침 하나입니다. `_settingID` 가 비면 스키마 밖의 액션(`_action`)과 겹친 것입니다. */
     struct UserSettingBindingConflict
     {
         hashed_string _settingID{};
         hashed_string _action{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserSettingsSubsystem
      * @brief 엔진 서비스(`engine::getUserSettingsManager`, 게임에서도 보입니다)입니다. 스키마, 값, 사용자 파일, 핸들러 레지스트리를 가집니다.

@@ -31,10 +31,7 @@ namespace sw
         uint8   _bAttack{ SW_FALSE }; ///< 근접 판정이 켜져 있다
         uint8   _bStateChanged{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionEnemyBrain
      * @brief 적 하나의 패턴 진행 상태입니다. 정의는 빌려 씁니다.

@@ -37,10 +37,7 @@ namespace sw
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 3D 는 모든 종류를 만듭니다. */
         static constexpr bool supportsJoint( PhysicsJointType ) { return true; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 2D 물리의 차원 트레이트입니다. XY 평면이며, 회전은 Z 축 둘레의 각(라디안)입니다. */
     struct PhysicsDimension2D
     {
@@ -56,10 +53,7 @@ namespace sw
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을, Box2D 3 에는 도르래 관절이 없어 Pulley 를 만들지 않습니다. */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone && type != PhysicsJointType::Pulley; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 바디 하나를 만드는 값입니다.
      * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_listShape` 대신 미리 만든 셰이프를 쓴다
@@ -117,10 +111,7 @@ namespace sw
     using PhysicsBodyDesc2D = PhysicsBodyDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 관절 하나를 만드는 값입니다. 위치와 축은 월드 공간입니다(만드는 순간의 두 바디 자세를 기준으로 고정됩니다).
      * @details 축 하나(`_axis`)가 종류마다 다른 뜻을 가진다. Hinge 는 회전축, Slider 는 이동축, Cone 은 비틀림 축(뼈 방향)이다.
@@ -240,10 +231,7 @@ namespace sw
     using PhysicsJointDesc2D = PhysicsJointDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 캐릭터 컨트롤러 하나를 만드는 값입니다. 캡슐은 위(+Y)로 섭니다. `_position` 은 캡슐 바닥(발)입니다.
      * @details 3D 는 계단을 오르고 바닥에 붙는 가상 캐릭터를, 2D 는 캡슐을 쓸어 닿은 평면을 푸는 무버를 쓴다.
@@ -280,10 +268,7 @@ namespace sw
     using PhysicsCharacterDesc2D = PhysicsCharacterDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 이동 한 번의 결과입니다. */
     template <typename TDimension>
     struct PhysicsCharacterState
@@ -319,10 +304,7 @@ namespace sw
 
     using PhysicsCharacterMove3D = PhysicsCharacterMove<PhysicsDimension3D>;
     using PhysicsCharacterMove2D = PhysicsCharacterMove<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스텝 뒤 바디 하나의 자세 · 속도입니다(`IPhysicsScene::readBodyStates`). */
     template <typename TDimension>
     struct PhysicsBodyState
@@ -335,10 +317,7 @@ namespace sw
 
     using PhysicsBodyState3D = PhysicsBodyState<PhysicsDimension3D>;
     using PhysicsBodyState2D = PhysicsBodyState<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바디 하나에 거는 부력 한 번입니다(`IPhysicsScene::applyBuoyancy`, 3D 만). 언리얼 Water 의 `BuoyancyComponent` 자리입니다. */
     struct PhysicsBuoyancyDesc
     {
@@ -349,10 +328,7 @@ namespace sw
         float32 _angularDrag{ 0.05f };              ///< 잠긴 몫의 회전 끌림(1/초)
         float3  _fluidVelocity{ 0.0f, 0.0f, 0.0f }; ///< 유체의 흐름(월드, 미터/초). 강물이 떠 있는 것을 끌고 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
     inline constexpr int32 kPhysicsNoWheel = -1;
 
@@ -370,10 +346,7 @@ namespace sw
         float32 _maxBrakeTorque{ 1500.0f };    ///< N·m
         float32 _maxHandBrakeTorque{ 0.0f };   ///< N·m 이다. 0 이면 핸드브레이크가 걸리지 않는 바퀴다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
      * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 외바퀴 차축(이륜차)은 짝의 한쪽이 `kPhysicsNoWheel` 이다. 구동 목록이 비면 엔진이 바퀴에
@@ -399,10 +372,7 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바퀴 차 하나의 최대 바퀴 수입니다(여섯 차축 트럭까지). 바퀴 자세 상태를 매 프레임 복사하므로 힙 없는 고정 배열이다. */
     inline constexpr uint32 kPhysicsMaxWheelPoseCount = 12;
 
@@ -435,20 +405,14 @@ namespace sw
             inoutSteer = MathUtil::clamp( inoutSteer * _steerScale + _steerBias, -1.0f, 1.0f );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킨 구속 정점 하나가 따르는 뼈 하나와 그 가중치입니다. */
     struct PhysicsSoftBodySkinWeight
     {
         uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_listInverseBind` 의 자리
         float32 _weight{ 0.0f };  ///< 0..1. 한 정점의 가중치 합은 1 이어야 한다(만들 때 확인한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷).
      * @details 매 스텝 그 정점의 스킨 위치(뼈 가중 합)에서 `_maxDistance` 안으로 끌어당긴다. 0 이면 스킨 위치에 붙는다(고정 정점과 같지만 여러 뼈를 따른다).
@@ -462,10 +426,7 @@ namespace sw
         uint32                    _weightCount{ 0 };
         float32                   _maxDistance{ 0.0f }; ///< 스킨 위치에서 벗어날 수 있는 거리(m)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
      * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의

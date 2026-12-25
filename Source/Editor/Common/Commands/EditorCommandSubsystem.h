@@ -37,10 +37,7 @@ namespace sw::editor
         /** @brief 메뉴 순서를 묶는 폭입니다. 같은 메뉴에서 이웃한 두 항목의 `_menuOrder / kGroupSpan` 이 다르면 사이에 구분선이 들어갑니다. */
         inline constexpr int32 kGroupSpan = 100;
     } // namespace commandmenu
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 커맨드가 씬을 바꾸는지입니다. 모든 커맨드가 정한다(테이블 줄 · `SW_EDITOR_COMMAND` 의 필수 칸 — 빠뜨리면 컴파일되지 않는다).
      * @details `Scene` · `SceneUnrecorded` 면 레지스트리가 커맨드 자신의 켜짐 조건과 함께 편집 허용 답(`EditorPlaySessionSubsystem::allowsSceneEdits` — 플레이 중 · 베이크처럼 편집을
@@ -56,10 +53,7 @@ namespace sw::editor
         History,         ///< 되돌리기 스택을 움직인다(되돌리기 · 다시 하기) — 편집 허용 답을 묻고 거래를 열지 않는다. UI 입구(`request`)는 씬 편집과 같은 줄에 세워 게임 단계가 실행한다(되돌리기 실행이 씬을 바꾼다)
         SceneUnrecorded, ///< 편집 허용 답은 묻지만 이 호출은 거래를 열지 않는다. 이름 칸 · 프리셋 창 · 하위 메뉴(씬을 바꾸는 완료 함수가 `EditorTransaction&` 를 받는다: `EditorSceneCommands::rename` · `EditorTransformCommands::loadComponentPreset`), 굽기(결과는 파생 데이터라 기록하지 않는다 — 언리얼 Build Lighting 도 트랜잭션 밖)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class EditorTransaction;
 
     /** @brief 대상을 받는 명령 동작입니다. 전역 명령은 대상을 무시한다(`EditorCommandTarget::none()` 을 받는다). */
@@ -71,10 +65,7 @@ namespace sw::editor
     using EditorSceneCommandActionFn = void ( * )( const EditorCommandTarget& target, EditorTransaction& transaction );
     /** @brief 대상을 받는 명령 켜짐 조건입니다. */
     using EditorCommandEnabledFn = bool ( * )( const EditorCommandTarget& target );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 에디터 커맨드 하나의 정의입니다. 표시 · 배치 칸은 데이터 줄(`EditorCommandInfo`)을 물려받고, 보이는 글(이름 · 툴팁 · 설명)은 지금 언어로 바꾼 값이다.
      * @details 한 커맨드는 메뉴바, 전역 단축키, 커맨드 팔레트의 최대 세 곳에 나타난다. 곳마다 따로 적으면 서로 어긋나므로 정의는 여기에 한 번만 둔다.
@@ -95,20 +86,14 @@ namespace sw::editor
          */
         Delegate<void( const EditorCommandTarget& )> _submenu;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 메뉴 안의 항목 하나입니다. */
     struct EditorMenuItem
     {
         uint32 _commandIndex;     ///< `EditorCommandSubsystem::getCommands()` 의 인덱스
         bool   _bSeparatorBefore; ///< 앞 항목과 그룹이 달라 사이에 구분선을 그린다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorContextMenuState
      * @brief 맥락 메뉴 하나의 값 묶음입니다 — 항목과 대상에 대한 켜짐(`EditorCommandSubsystem::gatherContextMenu`). 그리는 쪽(View)은 이 값만 읽고 판정 함수를 부르지 않는다.
@@ -129,10 +114,7 @@ namespace sw::editor
             return false;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 커맨드의 메뉴 경로 필드에서 만든 메뉴 하나입니다. */
     struct SW_EDITOR_API EditorMenu
     {
@@ -142,10 +124,7 @@ namespace sw::editor
         string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
         vector<EditorMenuItem> _listItem;   ///< `_menuOrder` 순서
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorCommandSubsystem
      * @brief 에디터 커맨드 정의를 모아 두고 id 로 찾아 실행합니다. 에디터 범위가 소유합니다.
@@ -386,10 +365,7 @@ namespace sw::editor
         LockedSwapQueue<RequestedCommand> _requestedQueue;                                         ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
         vector<RequestedCommand>          _listRunning;                                            ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorCommandRegistration
      * @brief 커맨드 하나의 동작을 추가하는 등록 항목입니다. 기본 명령(`EditorDefaultCommands.cpp`) · 에디터 파일 · 확장 모듈이 모두 이 한 길로 올린다.

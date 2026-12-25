@@ -557,10 +557,7 @@ namespace sw
         constexpr AnnotationScope<ParsedEnumeratorInfo> kEnumeratorScope{
             &annotation::kEnumerator, kArrEnumeratorField, static_cast<uint32>( SW_COUNT_OF( kArrEnumeratorField ) ) };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     template <>
     const AnnotationScope<ParsedTypeInfo>& getAnnotationScope<ParsedTypeInfo>()
     {

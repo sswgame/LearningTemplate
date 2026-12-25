@@ -1221,10 +1221,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint64 IRawAssetImporter::computeImportedHash( const AbsolutePath& importedPath ) const
     {
         // 읽지 못한 결과는 없는 결과(0)다 — 다시 임포트가 그 자리를 새로 쓰고, 쓰지 못하면 그 실패를 알린다.

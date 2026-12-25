@@ -108,10 +108,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 BlendCurveDef::evaluateWeight( float32 normalizedTime ) const
     {
         return MathUtil::saturate( evaluateEasing( normalizedTime ) );

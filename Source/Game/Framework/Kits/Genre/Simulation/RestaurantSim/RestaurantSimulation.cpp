@@ -63,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RestaurantSimulation::RestaurantSimulation( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
                                                 ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings )
         : _listMenu{}

@@ -48,10 +48,7 @@ namespace sw
             const PlatformTileMap& _map;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ActionPlatformerCombatSimulation::ActionPlatformerCombatSimulation( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves )
         : _pCatalog{ &catalog }
         , _pMoves{ &moves }

@@ -281,14 +281,11 @@ namespace sw::internal
     SW_API void endAssertCapture() noexcept;
     /** @brief 프로세스가 지금까지 가로챈 단언 수입니다. 구간의 수는 시작과 끝의 차로 측정합니다. */
     [[nodiscard]] SW_API uint32 getCapturedAssertCount() noexcept;
-} // namespace sw::internal
 
-// ------------------------------------------------------------------------------
-// 9) 단언 대화상자. 대화형 에디터 실행에서만 App 이 설치한다(언리얼의 ensure 대화상자). 정의는 `Core/Base/Macros.cpp` 에 있다.
-//    설치되지 않았으면(자동 실행, 테스트, 에디터 없는 실행) 단언은 기존처럼 멈춘다.
-// ------------------------------------------------------------------------------
-namespace sw::internal
-{
+    // ------------------------------------------------------------------------------
+    // 9) 단언 대화상자. 대화형 에디터 실행에서만 App 이 설치한다(언리얼의 ensure 대화상자). 정의는 `Core/Base/Macros.cpp` 에 있다.
+    //    설치되지 않았으면(자동 실행, 테스트, 에디터 없는 실행) 단언은 기존처럼 멈춘다.
+    // ------------------------------------------------------------------------------
     /** @brief 대화상자에서 고른 동작입니다. */
     enum class AssertAction : uint8
     {
@@ -330,19 +327,18 @@ namespace sw::internal
     [[nodiscard]] SW_API bool isAssertDialogShown() noexcept;
     /** @brief "늘 무시" 를 기억하는 설정이면 true 입니다. */
     [[nodiscard]] SW_API bool isIgnoredAssertSiteRemembered() noexcept;
-} // namespace sw::internal
 
-// ------------------------------------------------------------------------------
-// 10) 로그보다 아래 층의 보고. `Core/Log` 는 컨테이너 · 메모리 · 수학보다 위라서 그 아래 층은 `SW_LOG_*` 를 쓸 수 없다.
-//     아래 층은 `SW_LOW_LEVEL_ERROR` · `SW_LOW_LEVEL_WARNING` · `SW_LOW_LEVEL_ASSERT` 로 보고한다(`SW_LOG_*` 와 같은 호출 구조: 수준은 이름에,
-//     호출하는 쪽의 이름은 인자가 아니라 파일에서 자동으로 정해진다). 구조는 Godot 의 `_err_print_error` + `add_error_handler` 와 같다 —
-//     `const char*` 만 오가는 동기 통로이고, 로그가 기동 때 거는 보고자(`registerLowLevelReporter`, `Logger.cpp`)가 로그 줄로 바꾼다.
-//     Error · 단언은 보고자가 있어도 stderr 에 먼저 동기로 쓰고 flush 한 뒤 보고자에게 넘긴다(비동기 로거는 크래시 직전 메시지를 잃는다).
-//     Warning 은 보고자가 받아 가면 stderr 에 쓰지 않는다. 보고자가 없거나 받지 못하면(로거 이전 · 로거 없는 도구 · 백엔드 없음) stderr 에 남는다.
-//     stderr 로 가는 경로는 `Core/Base/Macros.cpp` 한 곳이다.
-//
-//     서식은 `printf` 문법이다(`snprintf`). 엔진 `formatInto` 의 `%#` 가 아니다. 어긋남은 `SW_PRINTF_FORMAT` 이 컴파일러(`-Wformat`)에게 맡긴다.
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // 10) 로그보다 아래 층의 보고. `Core/Log` 는 컨테이너 · 메모리 · 수학보다 위라서 그 아래 층은 `SW_LOG_*` 를 쓸 수 없다.
+    //     아래 층은 `SW_LOW_LEVEL_ERROR` · `SW_LOW_LEVEL_WARNING` · `SW_LOW_LEVEL_ASSERT` 로 보고한다(`SW_LOG_*` 와 같은 호출 구조: 수준은 이름에,
+    //     호출하는 쪽의 이름은 인자가 아니라 파일에서 자동으로 정해진다). 구조는 Godot 의 `_err_print_error` + `add_error_handler` 와 같다 —
+    //     `const char*` 만 오가는 동기 통로이고, 로그가 기동 때 거는 보고자(`registerLowLevelReporter`, `Logger.cpp`)가 로그 줄로 바꾼다.
+    //     Error · 단언은 보고자가 있어도 stderr 에 먼저 동기로 쓰고 flush 한 뒤 보고자에게 넘긴다(비동기 로거는 크래시 직전 메시지를 잃는다).
+    //     Warning 은 보고자가 받아 가면 stderr 에 쓰지 않는다. 보고자가 없거나 받지 못하면(로거 이전 · 로거 없는 도구 · 백엔드 없음) stderr 에 남는다.
+    //     stderr 로 가는 경로는 `Core/Base/Macros.cpp` 한 곳이다.
+    //
+    //     서식은 `printf` 문법이다(`snprintf`). 엔진 `formatInto` 의 `%#` 가 아니다. 어긋남은 `SW_PRINTF_FORMAT` 이 컴파일러(`-Wformat`)에게 맡긴다.
+    // ------------------------------------------------------------------------------
 #if defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
     /** @brief `printf` 식 서식 인자를 컴파일러가 검사하게 합니다(`-Wformat`). @p formatIndex 는 서식 문자열, @p firstArgIndex 는 첫 가변 인자의 위치(1부터)입니다. */
     #define SW_PRINTF_FORMAT( formatIndex, firstArgIndex ) __attribute__( ( format( printf, formatIndex, firstArgIndex ) ) )
@@ -350,8 +346,6 @@ namespace sw::internal
     #define SW_PRINTF_FORMAT( formatIndex, firstArgIndex )
 #endif
 
-namespace sw::internal
-{
     /** @brief 아래 층 보고의 심각도입니다. 로그 수준 `Warning` · `Error` 와 같은 뜻입니다. */
     enum class LowLevelReportLevel : uint8
     {

@@ -118,10 +118,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp )
     {
         return EditorTransformCommandsInternal::applyComponentXML( pTargetComp, workspace.getCopiedComponentXML(), "Paste Component Values" );

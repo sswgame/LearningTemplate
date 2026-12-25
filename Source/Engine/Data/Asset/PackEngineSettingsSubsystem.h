@@ -11,10 +11,7 @@
 namespace sw
 {
     struct PackEngineSettings;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PackEngineSettingsSubsystem
      * @brief 기동 순서의 PackEngineSettings 자리입니다 — 팩을 마운트한 뒤(`AssetManager`) 활성 팩의 `<Engine>` 요소를 읽고 그 값을 소유합니다.

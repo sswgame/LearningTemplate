@@ -54,10 +54,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string PseudoLocalizer::accentLiteral( string_view literalText )
     {
         string result;

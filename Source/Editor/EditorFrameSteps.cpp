@@ -175,10 +175,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem, 9600 );
 
     SW_EDITOR_FRAME_STEP( Commands, "commands", EditorFrameStepOrder::kCommands, &EditorFrameStepsInternal::runCommands );

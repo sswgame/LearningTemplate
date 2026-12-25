@@ -194,10 +194,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const AudioGraphNodeKindInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeKind type )
     {
         return AudioGraphInternal::kArrNodeType[type];
@@ -207,10 +204,7 @@ namespace sw
     {
         return AudioEffectParameterInfo::findIndex( typeInfo._pParameter, typeInfo._parameterCount, name );
     }
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& listNodeClip, string_view sourceName )
     {
         vector<uint32> listOrder;
@@ -279,10 +273,7 @@ namespace sw
         }
         return pGraph;
     }
-} // namespace sw
 
-namespace sw
-{
     AudioGraphInstance::AudioGraphInstance( shared_ptr<const AudioGraph> pGraph, uint64 randomSeed )
         : _pGraph{ std::move( pGraph ) }
         , _listBuffer{}

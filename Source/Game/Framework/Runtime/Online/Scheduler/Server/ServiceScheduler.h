@@ -56,10 +56,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     class ServiceStore;
 
     /** @brief 일정 종류입니다. */
@@ -70,10 +67,7 @@ namespace sw
         Window,
         Interval ///< `_interval` 마다(UTC 0 기준의 배수 시각). 만료 정리처럼 하루보다 잦은 일이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 작업 하나의 일정입니다. */
     struct ScheduleDef
     {
@@ -86,10 +80,7 @@ namespace sw
         Duration         _interval{};       ///< Interval — 1 분 이상
         ScheduleKind     _kind{ ScheduleKind::Daily };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차지한 회차 하나입니다. */
     struct ScheduledRun
     {
@@ -97,16 +88,10 @@ namespace sw
         UnixMilliseconds _occurrence{ 0 }; ///< 회차의 정한 시각
         uint64           _runToken{ 0 };   ///< `completeRun` 에 돌려준다(차지 레코드의 버전)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 회차를 차지했을 때 부르는 함수입니다(`ServiceScheduler::registerJob`). 주인은 작업을 등록한 동안 살아 있어야 한다. */
     using ScheduledJobFunction = Delegate<void( const ScheduledRun& run )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceScheduler
      * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `update` 한다.

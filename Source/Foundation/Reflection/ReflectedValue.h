@@ -30,10 +30,7 @@ namespace sw
     class ComponentHandle;
     class GameObjectHandle;
     class SlotHandle;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 내장 타입의 표 안 자리입니다. 순서는 `ReflectBuiltins.xxx` 의 줄 순서입니다.
      * @details 범위 있는 열거형이라 정수 · -1 감시값과 섞이지 않는다 — "내장 타입이 아님" 은 `kNone`(표 밖, `kCount` 뒤)이다.
@@ -107,10 +104,7 @@ namespace sw
 #undef SW_BUILTIN_LAYOUT_KIND_i32
 #undef SW_BUILTIN_LAYOUT_KIND_angle
 #undef SW_BUILTIN_LAYOUT_KIND_ticks
-} // namespace sw
 
-namespace sw
-{
     /** @brief C++ 타입 T 의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다. */
     template <typename T>
     struct ReflectBuiltinOf
@@ -126,10 +120,7 @@ namespace sw
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-} // namespace sw
 
-namespace sw
-{
     struct ReflectedValue;
 
     /**
@@ -217,10 +208,7 @@ namespace sw
          */
         [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입 T 의 정규 이름입니다. 같은 T 는 어디서 물어도 같은 이름입니다.
      * @details 내장 타입은 표의 이름(`int32`), 나머지(열거형 · 구조체)는 컴파일러가 알려 주는 FQN(`sw::DamageEvent`)입니다.
@@ -234,10 +222,7 @@ namespace sw
         else
             return typeFqn<T>();
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입 이름이 붙은 값 하나입니다. 리플렉션 호출의 인자 · 반환, 이벤트의 인자로 오갑니다.
      * @details 값은 그 타입의 `TaskValue` 입니다(인자 하나를 꺼낼 때 생성 호출기가 `args.get<T>` 로 그대로 읽는 꼴). 이름이 비면
@@ -286,10 +271,7 @@ namespace sw
          */
         [[nodiscard]] bool readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타입 하나의 이름 · 갈래와 값 변환입니다. 함수 인자 · 반환 · 이벤트 인자의 자리마다 하나를 가리킵니다. */
     struct ReflectTypeOps
     {
@@ -305,10 +287,7 @@ namespace sw
         ReflectBuiltinIndex _builtinIndex;
         uint8               _bEnum : 1; ///< C++ 열거형입니다. 등록(`ENUM()`)했는지는 `TypeRegistry` 가 안다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief T 의 `ReflectTypeOps` 입니다. 생성 코드가 인자 타입마다 `&ReflectTypeOpsOf<T>::kOps` 를 적습니다. */
     template <typename T>
     struct ReflectTypeOpsOf

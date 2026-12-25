@@ -806,10 +806,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioEffect::AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
         : _pTypeInfo{ &typeInfo }
         , _listParameter{}

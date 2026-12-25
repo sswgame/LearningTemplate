@@ -805,10 +805,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     string VrmAvatarDef::findBone( string_view humanBone ) const
     {
         for ( const VrmHumanBone& bone : _listHumanBone )

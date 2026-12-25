@@ -116,10 +116,7 @@ namespace sw
                          &ModuleHotReloadControllerInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",
                          &ModuleHotReloadControllerInternal::readBindingsOk, Simulation );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */

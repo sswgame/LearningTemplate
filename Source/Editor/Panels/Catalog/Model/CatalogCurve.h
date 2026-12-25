@@ -33,10 +33,7 @@ namespace sw::editor
         string  _interpolation{};
         bool    _bValid{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct CatalogGradient;
 
     /** @brief 곡선 하나입니다. */
@@ -89,10 +86,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 같은 부모 아래 네 채널이 다 있는 곡선 묶음입니다(`_curves` 의 인덱스). */
     struct CatalogGradient
     {

@@ -48,10 +48,7 @@ namespace sw
         /** @brief 등록 목록입니다(이름순이라 목록 첫 칸(기본 선택)이 모듈 로드 순서에 달리지 않는다). 게임 스레드에서만 만진다. */
         SW_DEV_GAME_API static RegistrationList<const NetSimulationGameEntry>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationGameRegistry
      * @brief 한 프로세스 재생용 게임 목록입니다(전부 static, 게임 스레드에서만 부른다).
@@ -62,10 +59,7 @@ namespace sw
         /** @brief 올라온 게임입니다(이름순). */
         static const vector<const NetSimulationGameEntry*>& getGames() { return NetSimulationGameEntry::getEntries().getItems(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationGameRegistrar
      * @brief 게임 하나를 모듈이 로드된 동안 한 프로세스 재생의 게임 목록에 올리는 정적 등록자입니다(그 게임의 .cpp 에 하나). 항목을 제가 든다.

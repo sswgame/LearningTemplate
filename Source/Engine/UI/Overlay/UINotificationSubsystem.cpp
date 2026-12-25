@@ -302,10 +302,7 @@ namespace sw
         if ( pParent != nullptr )
             (void)pParent->removeChild( pWidget ); // 부모에서 찾은 위젯이라 항상 제거된다
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UINotificationSubsystem );
     SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

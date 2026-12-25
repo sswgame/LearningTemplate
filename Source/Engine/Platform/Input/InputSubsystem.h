@@ -91,10 +91,7 @@ namespace sw
             return float2{ fractionX, fractionY };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InputSubsystem
      * @brief 다형 IInputDevice 를 등록하고 관리하며, 락프리 원시 이벤트 큐로 OS 메시지를 프레임에 맞추는 중앙 허브입니다.

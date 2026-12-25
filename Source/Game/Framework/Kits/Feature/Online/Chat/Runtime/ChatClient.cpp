@@ -12,9 +12,6 @@ namespace sw
         : _messageBuffer{}
     {
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( ChatClient );
 } // namespace sw

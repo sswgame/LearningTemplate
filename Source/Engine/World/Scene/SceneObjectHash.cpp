@@ -95,10 +95,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 샘플 하나는 가장 길 때 `<20자리 틱>:<16자리 해시>,` = 38 바이트다.
     static_assert( 38u * StateHashHistorySubsystem::kMaxReportLineSamples + 32u <= DebugReplyLine::kMaxBytes, "kMaxReportLineSamples 가 한 줄 상한 안에 들어야 한다" );
 
@@ -614,10 +611,7 @@ namespace sw
         }
         return bFound;
     }
-} // namespace sw
 
-namespace sw
-{
     // 게임 모듈에도 보인다 — 키트가 이름 붙은 해시 줄을 단다(`DestructionNetSessionComponent` 의 `destruction` 줄, 언리얼 게임 코드도 네트워크 예측 · 리플레이 디버그 해시를 직접 남긴다).
     SW_ENGINE_SUBSYSTEM_SLOT( StateHashHistorySubsystem );
     SW_ENGINE_SUBSYSTEM( StateHashHistorySubsystem, Shared, engine::kDefaultSubsystemFactory );

@@ -27,10 +27,7 @@ namespace sw
             static constexpr Duration kHelloTimeout    = Duration::fromSeconds( 10 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OnlineServiceClient::OnlineServiceClient()
         : _settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }
         , _listService{}

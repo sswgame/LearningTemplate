@@ -131,10 +131,7 @@ namespace sw
             return pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, pOutOrigin );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ContentSource AssetIO::getContentSource()
     {
         const PackManager* pPackManager = findPackManager();

@@ -52,10 +52,7 @@ namespace sw
         uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
         bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UISubtitleSubsystem
      * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.

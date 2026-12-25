@@ -85,10 +85,7 @@ namespace sw
     {
         return NestedContainerLevelRange{ *this };
     }
-} // namespace sw
 
-namespace sw
-{
     struct PropertyAllowedRange;
     struct PropertyDesc;
     struct PropertyValueBindings;

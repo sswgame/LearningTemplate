@@ -46,10 +46,7 @@ namespace sw
         PROPERTY()
         AssetRef<HapticEffectDef> _effect{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CinematicActionDemoComponent
      * @brief 씬에 이름으로 놓인 플레이어 · 동행 · 적 · 수집품을 규칙에 잇고 결과를 상태 칸에 적습니다.

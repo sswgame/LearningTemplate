@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Particle radius against the colliders" )
         float32 _particleRadius{ 0.02f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class RigBodyInput @brief 파일 머리말 참고. 리그 인스턴스가 하나 가진다(`RigInstance::getBodyInput`). */
     class SW_API RigBodyInput
     {

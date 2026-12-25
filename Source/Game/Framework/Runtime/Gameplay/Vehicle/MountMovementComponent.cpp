@@ -29,10 +29,7 @@ namespace sw
             static constexpr float32 kCanterThreshold = 0.95f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MountMovementComponent::MountMovementComponent( GameObject& owner )
         : Component{ owner }
         , _sprintIndex{}

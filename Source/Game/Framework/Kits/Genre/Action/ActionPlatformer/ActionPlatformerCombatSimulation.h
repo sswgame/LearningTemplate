@@ -31,10 +31,7 @@ namespace sw
     class Archive;
     class PlatformTileMap;
     class WorldSeed;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 싸움 알림의 종류입니다. */
     enum class ActionPlatformerCombatEventKind : uint8
     {
@@ -54,10 +51,7 @@ namespace sw
         int32                           _value{ 0 };
         ActionPlatformerCombatEventKind _type{ ActionPlatformerCombatEventKind::MoveStarted };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionPlatformerCombatSimulation
      * @brief 플레이어 하나의 근접, 총, 패리와 화면 위의 투사체입니다.

@@ -30,10 +30,7 @@ namespace sw
         North,    ///< z+
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 높이장을 청크로 나눈 형태입니다. */
     struct SW_API TerrainChunkLayout
     {
@@ -55,10 +52,7 @@ namespace sw
         /** @brief 청크의 정점 전부를 담는 구의 반지름입니다(중심은 `computeChunkTranslation`). */
         float32 computeChunkBoundsRadius( const TerrainHeightfield& heightfield, uint32 chunkX, uint32 chunkZ ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TerrainMeshBuilder
      * @brief 청크 배치, 바운드, LOD 선택, 정점 생성을 담당합니다. 씬 없이 돌며, 테스트가 틈이 없음을 정점으로 확인합니다.

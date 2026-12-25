@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SocketBindingComponent::SocketBindingComponent( GameObject& owner )
         : Component{ owner }
         , _socketInHolder{}

@@ -21,10 +21,7 @@ namespace sw
             static constexpr BlackboardKey<float32> kOwnerDistanceKey{ "OwnerDistance" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FollowOwnerAIControllerComponent::FollowOwnerAIControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }
     {

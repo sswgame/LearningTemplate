@@ -47,10 +47,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 액추에이터 대상의 쉬는 자세입니다. 플레이를 처음 시작할 때 한 번 기록해 저장합니다. 그래서 핫 리로드나 세이브 로드를 해도 움직이던 위치를 쉬는 자세로 착각하지 않습니다. */
     REFLECT()
     struct SW_GAME_API GimmickRestPose
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bCaptured{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickComponent
      * @brief 기믹 하나를 씬에 둡니다. 레벨 하나에 여러 개를 둘 수 있고(퍼즐마다), 프리팹 안에 넣으면 그 프리팹의 장치가 됩니다(점프대, 문).

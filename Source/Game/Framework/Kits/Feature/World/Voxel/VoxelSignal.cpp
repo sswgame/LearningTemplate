@@ -43,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelSignal::VoxelSignal()
         : _blocks{}
         , _listCell{}

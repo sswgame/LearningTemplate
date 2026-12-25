@@ -131,10 +131,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool TextureBlockEncoder::isEncodable( RHIFormat format )
     {
         const RHIFormat linear = RHIFormatInfo::toLinear( format ); // sRGB 짝은 바이트가 같고, 색 공간은 샘플러가 읽을 때 정한다

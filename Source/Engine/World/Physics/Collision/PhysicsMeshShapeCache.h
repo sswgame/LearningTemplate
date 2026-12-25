@@ -41,10 +41,7 @@ namespace sw
         vector<float3> _listPoint; ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
         vector<uint32> _listIndex; ///< 삼각형마다 점 번호 셋(삼각 메시).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셰이프 하나의 점과 인덱스를 보는 창입니다. 서술자 자신의 것이거나, 메시에서 왔으면 그 데이터를 붙들고 가리킵니다. */
     struct PhysicsShapeGeometry
     {
@@ -52,10 +49,7 @@ namespace sw
         span<const uint32>                     _listIndex;
         shared_ptr<const PhysicsMeshShapeData> _pMeshData; ///< 메시에서 왔을 때만 있다. 창이 살아 있는 동안 데이터를 붙든다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class PhysicsMeshShapeCache @brief 경로별 메시 셰이프 기하 표입니다. 파일 머리말 참고. */
     class SW_API PhysicsMeshShapeCache
     {
@@ -73,10 +67,7 @@ namespace sw
         /** @brief 메시 정점 위치(@p listPosition)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
         static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PhysicsMeshShapeTableSubsystem
      * @brief 경로 → 메시 셰이프 기하 표와 읽지 못한 경로 기억입니다(서비스 범위의 서브시스템). `PhysicsMeshShapeCache` 창구만 부릅니다.

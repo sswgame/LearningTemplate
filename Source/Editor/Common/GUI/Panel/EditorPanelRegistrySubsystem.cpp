@@ -71,10 +71,7 @@ namespace sw::editor
         uint32                         _writtenCount{ 0 };   ///< 워커가 쓴 사본 수(끝난 잡의 결과를 더한다)
         bool                           _bForceNext{ false }; ///< 다음 판은 주기를 보지 않는다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorPanelRegistrySubsystemInternal
@@ -549,10 +546,7 @@ namespace sw::editor
                          &EditorPanelTimeWatchInternal::tryGetPanelCreate, Simulation );
     SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
                          &EditorPanelTimeWatchInternal::tryGetPanelsDraw, Simulation );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorDocumentAutosaveInternal

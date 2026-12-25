@@ -82,10 +82,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NavStreamRoute::usesRoutes( const NavMeshState& runtime )
     {
         return runtime._listStreamTile.empty() == false && runtime._clusterGraph.isEmpty() == false;
@@ -342,10 +339,7 @@ namespace sw
         }
         NavAgentCrowdSync::writeAgentPosition( agent, position, inoutWrite );
     }
-} // namespace sw
 
-namespace sw
-{
     void NavStreamRoute::enterVirtualMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition )
     {
         if ( agent._bVirtualMove == SW_FALSE )

@@ -31,10 +31,7 @@ namespace sw
         float32 _splitDepth{ kUnboundedDepth }; ///< 이 캐스케이드가 맡는 카메라 뷰 깊이(m)의 끝 — 셰이더는 클립 w 로 비교한다
         float32 _texelWorldSize{ 0.0f };        ///< 이 캐스케이드 텍셀 하나의 월드 길이(m)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 방향광 그림자 투영 하나입니다 — 행렬과, 바이어스를 월드 단위로 환산하는 데 필요한 볼륨 크기, 그리고 캐스케이드들입니다.
      * @details 바이어스를 NDC 상수로 두면 볼륨이 커질수록 월드 길이도 커진다 — 깊이 360 m 볼륨에서 0.02 는 7.2 m 라, 받는 면 위 2.5 m 미만의
@@ -72,10 +69,7 @@ namespace sw
          */
         static float32 computeFadeStartDepth( float32 nearDepth, float32 endDepth, float32 fadeFraction );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DirectionalLightComponent
      * @brief 방향광 하나입니다. 빛 방향은 이 컴포넌트의 월드 트랜스폼에서 나옵니다.

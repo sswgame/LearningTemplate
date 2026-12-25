@@ -24,10 +24,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool WindowMonitor::tryParseNetWorkArea( const vector<int64>& listValue, int64 desktopIndex, WindowMonitorRect& outArea )
     {
         constexpr int64 kValuesPerDesktop = 4;

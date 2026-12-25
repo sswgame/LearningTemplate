@@ -27,10 +27,7 @@ namespace sw
         AssertFailure,       ///< `SW_ASSERT` 실패(Debug 에서만 멈춘다 — 그 밖의 빌드는 아무것도 하지 않고 돌아온다)
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct CrashInjector @brief 일부러 죽는 방법들입니다. */
     struct SW_DEV_TOOLS_API CrashInjector
     {

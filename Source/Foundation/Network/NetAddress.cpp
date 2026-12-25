@@ -163,10 +163,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NetAddress::splitHostPort( string_view text, NetHostPortText& outParts )
     {
         outParts = NetHostPortText{};
@@ -275,10 +272,7 @@ namespace sw
         }
         return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
     }
-} // namespace sw
 
-namespace sw
-{
     bool TransportSecurity::isLocalHost( string_view host )
     {
         if ( host.empty() )

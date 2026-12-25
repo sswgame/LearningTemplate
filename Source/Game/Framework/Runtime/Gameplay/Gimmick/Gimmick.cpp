@@ -79,10 +79,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Gimmick::Gimmick()
         : _listNode{}
         , _listInputWire{}

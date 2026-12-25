@@ -29,10 +29,7 @@ namespace sw
          */
         string _partKey;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrefabInstanceRegistrySubsystem
      * @brief 프리팹 인스턴스가 스폰한 중첩 프리팹 부품(자식 오브젝트)의 레지스트리입니다. 씬(`GameObjectManager`)마다 하나 있습니다.

@@ -31,10 +31,7 @@ namespace sw
         float32 _sliceScale{ 0.0f }; ///< 원근은 조각 수 / log2(먼 면 w / 가까운 면 w), 직교는 조각 수
         uint8   _bPerspective{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LightGrid
      * @brief 뷰 하나의 라이트 그리드입니다. 렌더 스레드가 프레임마다 `populate` 로 다시 채우고, `GPULightBuffer` 가 그리드 버퍼(t12)에 이어 붙여 올립니다.

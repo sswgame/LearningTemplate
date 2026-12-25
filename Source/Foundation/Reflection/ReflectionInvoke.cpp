@@ -48,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReflectCallResult ReflectionInvoke::makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs )
     {
         const vector<FunctionParameterInfo>& listParameter = function._listParameter;

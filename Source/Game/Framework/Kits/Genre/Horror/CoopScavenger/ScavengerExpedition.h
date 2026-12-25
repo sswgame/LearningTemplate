@@ -81,10 +81,7 @@ namespace sw
         /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
         bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class ScavengerEventKind : uint8
@@ -114,10 +111,7 @@ namespace sw
         Kind            _kind{ Kind::Routed };
         uint8           _bIndoor{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 빌려 쓰는 데이터 번들입니다. 모두 있어야 하며 원정보다 오래 살아야 합니다.
      * @details 날씨 · 위협 · 상점이 없는 판은 데이터가 정한다 — 날씨 줄이 없는 날씨 표, 항목이 없는 위협 표, 터미널 가게가 없는 가게 표를 준다.
@@ -130,10 +124,7 @@ namespace sw
         const ShopCatalog&      _shopCatalog;
         const ItemCatalog&      _itemCatalog;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScavengerExpedition
      * @brief 리썰 컴퍼니의 규칙을 구현합니다. 화면, 몸, 몬스터 행동은 게임이 맡고, 이 클래스는 어디에 누가 무엇을 들고 있는지와 언제 무엇이 나오는지만 정합니다.

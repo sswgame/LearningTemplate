@@ -41,10 +41,7 @@ namespace sw
             static constexpr int32  kHalf            = 2;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MonsterBattle::MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed )
         : _eventBuffer{}
         , _pCatalog{ &catalog }

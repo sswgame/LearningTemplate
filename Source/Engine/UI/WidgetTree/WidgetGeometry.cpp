@@ -16,10 +16,7 @@ namespace sw
             static bool isNear( const float2& lhs, const float2& rhs ) { return MathUtil::nearEqual( lhs._x, rhs._x ) && MathUtil::nearEqual( lhs._y, rhs._y ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 UIRect::computeRangeGap( float32 aMin, float32 aMax, float32 bMin, float32 bMax )
     {
         if ( bMin > aMax )
@@ -28,10 +25,7 @@ namespace sw
             return aMin - bMax;
         return 0.0f;
     }
-} // namespace sw
 
-namespace sw
-{
     WidgetGeometry WidgetGeometry::makeAxisAligned( const float2& position, const float2& size )
     {
         WidgetGeometry geometry{};
@@ -85,10 +79,7 @@ namespace sw
                WidgetTypesInternal::isNear( _axisX, other._axisX ) && WidgetTypesInternal::isNear( _axisY, other._axisY ) &&
                WidgetTypesInternal::isNear( _translation, other._translation );
     }
-} // namespace sw
 
-namespace sw
-{
     bool WidgetRenderTransform::isIdentity() const
     {
         return _translation._x == 0.0f && _translation._y == 0.0f && _scale._x == 1.0f && _scale._y == 1.0f && _shear._x == 0.0f && _shear._y == 0.0f &&

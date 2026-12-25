@@ -100,10 +100,7 @@ namespace sw
             return read;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int64 OfferDef::computeTotalWeight() const
     {
         int64 total = 0;
@@ -343,10 +340,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<OfferCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( OfferCatalog, OfferCatalog, SW_KIT_API, OfferCatalog::kAssetType.withLoader( AssetTypeLoader::of<OfferCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

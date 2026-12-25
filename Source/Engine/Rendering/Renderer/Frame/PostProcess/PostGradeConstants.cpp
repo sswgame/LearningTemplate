@@ -131,10 +131,7 @@ namespace sw
             static bool isZero( const float4& value ) { return value._x == 0.0f && value._y == 0.0f && value._z == 0.0f; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PostGradeConstants::computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] )
     {
         using Internal                   = FramePostGradeInternal;

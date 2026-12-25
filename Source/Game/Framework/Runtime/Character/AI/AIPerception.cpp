@@ -199,18 +199,12 @@ namespace sw
         if ( io.isReading() )
             _worldOrigin = double3{};
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         constexpr float32 kSunDistance = 100.0f;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 LightExposure::computeExposure( const GameObjectManager& manager, const float3& position, bool bOcclusion, uint64 ignoreObjectID )
     {
         float32 exposure = 0.0f;

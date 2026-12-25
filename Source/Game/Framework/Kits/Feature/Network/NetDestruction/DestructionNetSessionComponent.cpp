@@ -74,10 +74,7 @@ namespace sw
         const uint64                       updateCount = stats._eventMessageCount + stats._poseMessageCount + stats._restPoseCount + stats._snapshotCount + stats._hashMessageCount;
         reportReplicaStats( "destruction", updateCount, stats._sentBytes );
     }
-} // namespace sw
 
-namespace sw
-{
     DestructionNetSession::DestructionNetSession()
         : _server{}
         , _client{}

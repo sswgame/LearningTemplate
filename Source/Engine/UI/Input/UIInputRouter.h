@@ -39,20 +39,14 @@ namespace sw
         Pointer,   ///< 마우스, 터치
         Navigation ///< 키보드, 게임패드
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이번 프레임에 `processPointer` 가 보낸 포인터 이벤트 하나와, 그 점 아래에 화면 위젯이 있었는지 나타냅니다. World 위젯 입력이 화면 위젯 아래가 아닌 이벤트만 가져간다. */
     struct UIRoutedPointerEvent
     {
         UIPointerEvent _event{};
         uint8          _bOverScreenWidget{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIInputRouter
      * @brief 입력 라우팅 규칙입니다(CommonUI 의 `UCommonUIActionRouter` 에 해당). 화면 스택은 갖지 않고, 부르는 쪽(`UISubsystem`)이 활성 화면과 화면 목록을 넘깁니다.

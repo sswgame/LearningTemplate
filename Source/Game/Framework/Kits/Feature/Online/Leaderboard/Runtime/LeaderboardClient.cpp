@@ -12,9 +12,6 @@ namespace sw
         : _unlockBuffer{}
     {
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( LeaderboardClient );
 } // namespace sw

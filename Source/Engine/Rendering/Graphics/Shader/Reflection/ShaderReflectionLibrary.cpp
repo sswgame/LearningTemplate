@@ -327,10 +327,7 @@ namespace sw
             return false;
         return parseManifestInternal( bytes, absManifestPath.str(), outMapEntry );
     }
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<const ShaderReflectionData> ShaderReflectionManifestCache::tryGet( const ShaderCompileDesc& desc )
     {
         const ScopedMemoryTag                memoryScope{ ShaderReflectionLibrary::kMemoryTag };

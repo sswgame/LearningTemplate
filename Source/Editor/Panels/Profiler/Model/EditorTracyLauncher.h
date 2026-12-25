@@ -34,10 +34,7 @@ namespace sw::editor
         ViewerNotFound     ENUMERATOR( DisplayName = "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it" ),
         ViewerLaunchFailed ENUMERATOR( DisplayName = "Failed to launch the Tracy viewer (see the log)" ) ///< 뷰어 프로세스를 띄우지 못했다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorTracyLauncher
      * @brief 뷰어 경로 찾기 · 명령 만들기 · 띄우기입니다. 찾기와 명령은 순수 함수라 `EditorTest` 가 테스트합니다.

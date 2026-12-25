@@ -34,10 +34,7 @@ namespace sw
         float32       _weight{ 0.0f };
         uint8         _bPropagate{ SW_TRUE }; ///< "roots" 면 자손에 퍼뜨리고, "bones" 면 그 본 하나다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 본 마스크 프리셋 파일 루트의 모양입니다. 받는 자식 원소(`roots` · `bones`)를 칸으로 선언한다 — 본마다 가중치를 보며 `AnimationBoneMaskDef::parseObject` 가 손으로 읽는다. */
     REFLECT()
     struct SW_API AnimationBoneMaskFileShape

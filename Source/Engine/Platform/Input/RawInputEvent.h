@@ -374,12 +374,9 @@ namespace sw
             return event;
         }
     };
-} // namespace sw
 
-// 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
-// 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
-namespace sw
-{
+    // 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
+    // 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
     /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. */
     ENUM()
     enum class SelectionMode : uint8
@@ -407,10 +404,7 @@ namespace sw
         /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
         [[nodiscard]] static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
     ENUM()
     enum class VirtualInputMode : uint8

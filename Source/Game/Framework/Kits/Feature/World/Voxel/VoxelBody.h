@@ -46,10 +46,7 @@ namespace sw
         PROPERTY( Required, Min = 0.001, Units = s )
         Duration _maxStep{}; ///< 한 걸음의 최대 시간이다. 빠르게 떨어져도 블록을 뚫지 않게 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelBody
      * @brief 발 가운데 위치(`_position`)를 가진 상자 몸입니다. 축마다 따로(Y, X, Z 순서로) 움직이고, 단단한 블록에 닿으면 그 축의 속도를 0으로 둡니다.

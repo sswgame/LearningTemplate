@@ -168,10 +168,7 @@ namespace sw
             TradeService      _server;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
 } // namespace sw
 

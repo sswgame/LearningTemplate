@@ -30,10 +30,7 @@ namespace sw::editor
             static constexpr float32 kChildIndent = 12.0f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, PrefabEditor );
 
     PrefabEditorPanel::PrefabEditorPanel()

@@ -573,10 +573,7 @@ namespace sw
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Development )._domain == string_view{ constant::path::kDevelopmentPack }, "kDevelopmentPack must match the development root of ContentFolders.json _roots" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AssetPaths::AssetPaths()
         : _pState{ make_unique<State>() }
     {

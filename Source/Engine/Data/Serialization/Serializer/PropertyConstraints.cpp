@@ -198,10 +198,7 @@ namespace sw
             static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PropertyConstraints::isNameValueType( const hashed_string& typeName )
     {
         // 이름 · 경로 형식은 빈 글이 "없음" 이다. `string` 은 넣지 않는다 — 글 칸은 빈 값이 뜻 있는 값일 수 있다(명령 표의 "단축키 없음" 같은 고정 열).

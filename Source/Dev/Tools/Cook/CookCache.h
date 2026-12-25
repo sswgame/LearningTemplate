@@ -109,10 +109,7 @@ namespace sw
         /** @brief 출력을 부르기 전의 실패(소스를 읽지 못함 · 겹치는 출력) 하나를 셉니다. */
         void addFailure() { ++_failedCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookCache
      * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.

@@ -54,10 +54,7 @@ namespace sw
 
         bool isBody() const { return _bodyOf >= 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScavengerFacility
      * @brief 위성 하나의 하루치 지도입니다. 방 id 는 `outside`(바깥), `ship`(우주선), `entrance`(정문 안), `room1`.. 이고 연결 종류는

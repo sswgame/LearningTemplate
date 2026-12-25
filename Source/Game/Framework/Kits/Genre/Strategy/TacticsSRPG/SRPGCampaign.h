@@ -52,10 +52,7 @@ namespace sw
         // 승패를 판정합니다. 패배를 먼저 봅니다. 아군 전멸, 아군 지휘관 격파, 턴 제한 초과는 같은 순간의 승리보다 앞섭니다.
         static MatchResult evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캠페인 명단의 한 줄입니다. 작전이 끝나면 레벨과 개발 결과가 여기로 돌아옵니다. */
     REFLECT()
     struct SRPGRosterEntry
@@ -75,10 +72,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCommander{ SW_FALSE }; ///< 지휘관이다(작전 규칙의 지휘관 격파 · 지휘관 상실이 본다). 전장에 설 때마다 표시한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SRPGCampaign
      * @brief 메탈슬러그 택틱스식 로그라이트 캠페인입니다. 기반 `RunMap` 의 작전 지도에서 노드를 고르고, 명단을 전장에 내보내고, 결과를 받아 다음 노드로 갑니다.

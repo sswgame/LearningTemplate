@@ -68,10 +68,7 @@ namespace sw
         uint8 _bStackDrawFour{ SW_FALSE };     ///< 쌓인 벌칙 위에 +4 를 쌓아 넘길 수 있다
         uint8 _bStrictWildDrawFour{ SW_TRUE }; ///< 지금 색의 카드가 있으면 +4 를 낼 수 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
     enum class SheddingCardActionKind : uint8
     {
@@ -101,10 +98,7 @@ namespace sw
         uint16          _cardID{ Card::kNoCard };
         Kind            _kind{ Kind::Played };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). */
     struct SheddingCardLayout
     {
@@ -114,10 +108,7 @@ namespace sw
         int32             _firstPlayer{ 0 };
         SheddingCardColor _color{ SheddingCardColor::Red };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SheddingCardGame
      * @brief 셰딩 카드 게임 한 판을 진행합니다. 결과가 결정적입니다. 뽑을 더미가 떨어지면 버린 더미를 같은 난수로 섞습니다.

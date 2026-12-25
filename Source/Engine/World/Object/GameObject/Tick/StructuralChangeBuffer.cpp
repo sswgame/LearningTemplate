@@ -166,10 +166,7 @@ namespace sw
             pSlot->clear();
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**

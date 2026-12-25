@@ -397,10 +397,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<uint32> SceneCooker::cookSceneObjectState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath, uint32* pOutMissingComponentCount )
     {
         if ( pOutMissingComponentCount != nullptr )

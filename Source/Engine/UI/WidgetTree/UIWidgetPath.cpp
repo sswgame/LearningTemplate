@@ -134,10 +134,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIWidgetPath::contains( const WidgetID& id ) const
     {
         return VectorUtil::contains( _listWidget, id );

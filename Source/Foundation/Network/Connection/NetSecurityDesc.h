@@ -15,10 +15,7 @@
 namespace sw
 {
     class INetSecurityProvider;
-} // namespace sw
 
-namespace sw
-{
     /** @brief UDP 보안 방식입니다 — 양쪽이 같아야 한다(다르면 `SecurityMismatch` 로 거절, 협상 없음 = 다운그레이드 없음). */
     ENUM()
     enum class NetSecurityMode : uint8
@@ -26,10 +23,7 @@ namespace sw
         LanUnsecured = 0, ///< 평문 — 테스트 · 루프백 · LAN 전용임을 이름이 말한다. Shipping 서버는 루프백 리슨일 때만 연다(`NetSessionSubsystem::makeServerParams`)
         Encrypted         ///< X25519 + AEAD. 인증기가 있으면 세션 비밀에 묶이고(중간자 불가), 없으면 일회 키만(도청만 막는다 — 개발 빌드 전용, Shipping 서버는 listen 실패)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetConnectAuthenticator
      * @brief 서버 — 클라이언트가 내민 세션 토큰으로 세션 비밀과 주체(계정)를 찾습니다(로그인 키트가 구현).
@@ -47,10 +41,7 @@ namespace sw
         /** @brief 모르는 토큰이면 false 입니다. */
         [[nodiscard]] virtual bool findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `NetEndpointDesc::_security` 입니다. */
     struct NetSecurityDesc
     {
@@ -59,10 +50,7 @@ namespace sw
         NetSecurityMode           _mode{ NetSecurityMode::LanUnsecured };
         NetAEADAlgorithm          _algorithm{ NetAEADAlgorithm::AES256Gcm };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트가 연결 때 내미는 것 — 로그인 키트가 TLS 로 받은 세션 토큰과 세션 비밀입니다. */
     struct NetConnectCredentials
     {

@@ -186,10 +186,7 @@ namespace sw
             (void)curve.addKey( frame, value );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SequenceAsset::loadFromAsset( const AssetID& assetID )
     {
         // 빈 id 는 "시퀀스 없음" 이라 읽기 오류로 알리지 않는다. 다른 실패와 같이 에셋은 그대로 둔다(비우려면 `SequenceAsset{}` 를 대입한다).
@@ -543,10 +540,7 @@ namespace sw
                 outListItem.push_back( &item );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     uint32 SequenceKeyTrack::getChannelCount( SequenceTrackKind kind )
     {
         const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( kind );
@@ -692,10 +686,7 @@ namespace sw
         }
         return nullopt;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SequenceSpanTracksInternal
@@ -806,9 +797,6 @@ namespace sw
     const SequenceSpanHandler kSequenceAnimationSpanHandler{ &SequenceSpanTracksInternal::enterAnimation, &SequenceSpanTracksInternal::updateAnimation, &SequenceSpanTracksInternal::leaveAnimation };
     const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceSpanTracksInternal::enterAudio, nullptr, &SequenceSpanTracksInternal::leaveAudio };
     const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceSpanTracksInternal::enterSubtitle, nullptr, &SequenceSpanTracksInternal::leaveSubtitle };
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( SequenceAsset, SequenceAsset::kAssetType );
 } // namespace sw

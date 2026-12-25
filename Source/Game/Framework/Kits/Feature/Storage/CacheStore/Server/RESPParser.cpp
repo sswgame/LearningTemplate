@@ -48,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string_view RESPValue::getText() const
     {
         return string_view{ reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() };
@@ -91,10 +88,7 @@ namespace sw
         outValue = static_cast<int64>( floatValue );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     RESPCommand::RESPCommand( string_view name )
         : _argumentBytes{}
         , _argumentCount{ 0 }
@@ -131,10 +125,7 @@ namespace sw
         RESPCodecInternal::appendCrlf( outBytes );
         outBytes.append( _argumentBytes.data(), _argumentBytes.size() );
     }
-} // namespace sw
 
-namespace sw
-{
     RESPParser::RESPParser()
         : _buffer{}
         , _listFrame{}

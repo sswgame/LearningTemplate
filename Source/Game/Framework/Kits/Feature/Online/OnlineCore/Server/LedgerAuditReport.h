@@ -25,10 +25,7 @@ namespace sw
 
         bool isBalanced() const { return _held == _issued - _burned; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검사 결과 전체입니다. */
     struct SW_ONLINE_CORE_SERVER_API LedgerAuditReport
     {

@@ -55,10 +55,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameHostLoop::GameHostLoop()
         : _gameAPI{}
         , _game{ nullptr }

@@ -48,10 +48,7 @@ namespace sw
     };
 
     SW_GAME_API const utf8* toString( ScheduleConditionClause clause );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조건을 판정할 때의 세계 상태입니다. 빈 필드(널 포인터나 빈 이름)는 "모름" 이고, 그 절을 요구하는 조건은 거짓입니다. */
     struct SW_GAME_API ScheduleConditionContext
     {
@@ -78,10 +75,7 @@ namespace sw
         using Type                      = const ScheduleConditionContext;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "SCHD" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판정 결과입니다. 본 절과 막은 절을 비트로 담습니다. */
     struct ScheduleConditionResult
     {
@@ -92,10 +86,7 @@ namespace sw
         bool hasChecked( ScheduleConditionClause clause ) const { return ( _checkedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
         bool hasFailed( ScheduleConditionClause clause ) const { return ( _failedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 조건이 쓰는 이름의 목록입니다(`<Calendar days="…" seasons="…" weathers="…"/>`). 목록이 비면 그 종류의 이름은 검사하지 않고 경고도 없습니다.
      * @details 플래그는 여기 적지 않는다. `flags` 식은 팩의 플래그 표에 선언된 플래그만 읽고 없으면 읽기 오류다(`GameFlags::makeNameResolver`).
@@ -112,10 +103,7 @@ namespace sw
         PROPERTY( Name = "weathers" )
         vector<hashed_string> _listWeather{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날 · 주 목록의 한 구간입니다(`12` 는 하루, `5:9` 는 5 부터 9 까지). */
     REFLECT()
     struct ScheduleDayRange
@@ -206,10 +194,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _toDay{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조건의 절 하나입니다. */
     struct ScheduleConditionClauseExpr
     {

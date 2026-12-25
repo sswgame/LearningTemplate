@@ -98,10 +98,7 @@ namespace sw
         vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
         vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 접촉 · 겹침의 시작과 끝 하나입니다(물리 접촉 디버거가 읽는 고정 용량 기록 — `ScenePhysicsSubsystem::collectContactLog`). 유지는 남기지 않는다(스텝마다 쏟아진다). */
     struct PhysicsContactLogEntry
     {
@@ -115,10 +112,7 @@ namespace sw
         uint8               _bOverlap{ SW_FALSE }; ///< 막지 않는 겹침(트리거 · 센서)
         uint8               _bIs2D{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     class ScenePhysicsSubsystem;
     template <typename TOwner>
     class WorkerReadFence; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)

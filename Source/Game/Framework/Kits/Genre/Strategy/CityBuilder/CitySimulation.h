@@ -33,10 +33,6 @@ namespace sw
     class Archive;
     class Wallet;
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 건설과 도로 놓기의 결과입니다. */
     ENUM()
     enum class CityPlaceResult : uint8
@@ -69,10 +65,7 @@ namespace sw
         uint8 _bRoad{ SW_FALSE };
         uint8 _zone{ 0 }; ///< 0 은 구역 없음, 그 밖은 `CityCatalog::getZones` 의 행 번호 + 1
     };
-} // namespace sw
 
-namespace sw
-{
     struct CityStepTag;
     /** @brief 도시 시뮬레이션의 고정 걸음 수입니다. */
     using CityStep = StepCount<CityStepTag>;
@@ -100,10 +93,7 @@ namespace sw
         bool hasRoadAccess() const { return _accessTile._x >= 0; }
         bool isHouse() const { return _pDef != nullptr && _pDef->_kind == CityBuildingKind::House; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
     {
@@ -123,10 +113,7 @@ namespace sw
         uint8          _bReturning{ SW_FALSE };
         uint8          _bAlive{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임에 알리는 이벤트(로그와 알림)입니다. */
     struct CityEvent
     {
@@ -145,10 +132,7 @@ namespace sw
         optional<int32> _building{};
         Kind            _kind{ Kind::MonthEnded };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CitySimulation
      * @brief 파라오와 시저 3 의 규칙을 줄인 도시입니다.

@@ -94,10 +94,7 @@ namespace sw::editor
             return AssetReloadRoute{ def.getNameText(), nullptr, nullptr, referenceUse };
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 판정 규칙이 경로를 보는 방법입니다. */
     enum class EditorAssetMatchMode : uint8
     {
@@ -162,10 +159,7 @@ namespace sw::editor
         const utf8* _pText{ nullptr };          ///< 그대로 쓰는 글
         const utf8* _pNameAttribute{ nullptr }; ///< 베낀 글의 이름 속성 전체(`name="DefaultMaterial"`). 새 에셋은 `name="<줄기>"` 로 바꾼다. nullptr 이면 그대로 둔다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorAssetTypeRegistration
      * @brief 애셋 종류 하나의 등록 줄입니다. 이름, 아이콘, 색, 패널, 필터, 임포트 여부, 판정 규칙, 새 에셋 틀, 동작을 담습니다.
@@ -191,18 +185,15 @@ namespace sw::editor
         /** @brief 이 종류를 가리키는 값입니다. */
         EditorAssetType getType() const { return EditorAssetType{ string_view{ _pID } }; }
     };
-} // namespace sw::editor
 
-/**
- * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
- * @param name 파일 안에서 유일한 식별자 조각
- * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
- * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
- */
+    /**
+     * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
+     * @param name 파일 안에서 유일한 식별자 조각
+     * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
+     * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
+     */
 #define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( ::sw::editor::EditorAssetTypeRegistration, AssetType_##name, { pID, order }, __VA_ARGS__ )
 
-namespace sw::editor
-{
     /** @brief 콘텐츠 브라우저 타입 필터의 항목 하나입니다. */
     struct EditorAssetBrowserFilter
     {
@@ -215,10 +206,7 @@ namespace sw::editor
         EditorAssetType _kind;
         bool            _bOther{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorAssetTypeRegistry
      * @brief 등록된 애셋 종류로 경로를 판정하고, 패널 제목과 브라우저 필터를 냅니다. 종류별 분기는 없습니다.

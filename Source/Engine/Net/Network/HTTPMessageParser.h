@@ -36,10 +36,7 @@ namespace sw
     };
 
     SW_API const utf8* toString( HTTPMethod method );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다.
      * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
@@ -72,10 +69,7 @@ namespace sw
         /** @brief `이름=값&…` 을 쌍 목록으로 풉니다(`+` 는 공백). 틀린 퍼센트 인코딩이 있으면 false 입니다. */
         [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief HTTP 상한 값들입니다. */
     struct HTTPConstant
     {
@@ -109,10 +103,7 @@ namespace sw
         int32 _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
         int32 _maxConcurrentRequests{ HTTPConstant::kDefaultMaxConcurrentRequests }; ///< 넘으면 바로 전송 실패(쌓지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
     ENUM()
     enum class HTTPResponseKind : uint8
@@ -176,10 +167,7 @@ namespace sw
         string _failureText{};
         int32  _statusCode{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 받은 요청 하나입니다. 루프백 리다이렉트와 테스트 서버가 씁니다. */
     struct SW_API HTTPServerRequest
     {
@@ -193,10 +181,7 @@ namespace sw
         const HTTPHeader* findQuery( string_view name ) const;
         string_view       getBodyText() const { return _bodyBytes.view(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 돌려줄 응답입니다. */
     struct SW_API HTTPServerResponse
     {
@@ -207,10 +192,7 @@ namespace sw
         /** @brief 상태 줄 · 머리 · 본문을 씁니다. 쓸 수 없는 머리(`HTTPHeader::isWritable`)가 있으면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] static bool write( const HTTPServerResponse& response, vector<uint8>& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청이 받아들이는 HTTP 프로토콜입니다(`HTTPClientRequest::_protocolMode`). 제공자를 소유하는 묶음(`OwnedHTTPClient`)도 같은 값으로 TLS 를 등록한다. */
     ENUM()
     enum class HTTPProtocolMode : uint8
@@ -241,10 +223,7 @@ namespace sw
          */
         [[nodiscard]] static bool write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPMessageParser
      * @brief 증분 HTTP/1.1 메시지 파서입니다.

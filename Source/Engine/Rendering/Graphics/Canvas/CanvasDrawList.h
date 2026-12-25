@@ -37,20 +37,14 @@ namespace sw
         Glyph  = SW_CANVAS_QUAD_GLYPH, ///< SDF 글리프(아틀라스 R 채널). 굵게 표시와 외곽선은 임계값을 이동해 만든다.
         Shadow = SW_CANVAS_QUAD_SHADOW ///< 둥근 상자의 흐린 그림자(SDF)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.hlsli)다. */
     struct CanvasQuadFlag
     {
         static constexpr uint32 kRoundedClip       = SW_CANVAS_FLAG_ROUNDED_CLIP;        ///< `_clipRect` 와 `_params._w`(반지름)로 둥근 자르기를 셰이더가 한다. 사각 자르기는 일괄의 가위가 한다.
         static constexpr uint32 kMultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH; ///< 글리프 사각형의 아틀라스 페이지가 MSDF(RGBA)다 — 셰이더가 RGB 의 중앙값을 거리값으로 쓴다(아니면 R 채널 하나).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 셰이더가 읽는 사각형 하나입니다. 칸은 셰이더와 함께 컴파일하는 `CanvasQuad`(canvas_quad.hlsli) 하나에 적고 여기서는 물려받는다.
      * @details 정점 셰이더가 `SV_VertexID` 로 모서리 여섯 개를 만들고 `_axis` 로 돌린다(동적 정점 버퍼가 없다). 모양과 둥근 자르기는 픽셀 셰이더의 부호 거리로 처리한다.
@@ -62,10 +56,7 @@ namespace sw
         static constexpr uint32 kNoTextureSlot = constant::invalid_index::kUint32;
     };
     static_assert( sizeof( CanvasQuad ) == sizeof( shadermath::CanvasQuad ), "CanvasQuad 는 칸을 더하지 않는다 — 칸은 canvas_quad.hlsli 에 적는다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 일괄이 바인딩하는 텍스처 하나입니다. 글리프 아틀라스 페이지 번호, 텍스처 객체, 텍스처 경로 중 하나로 가리킵니다.
      * @details 경로(`_texturePath`)는 게임 스레드가 디바이스 없이 이미지를 가리키는 방법이다. 렌더 스레드의 캔버스 렌더러가 `TextureCache` 로 찾는다
@@ -80,10 +71,7 @@ namespace sw
         /** @brief 같은 텍스처를 가리키면 true 입니다. */
         bool isEqual( const CanvasTextureRef& other ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 같은 텍스처 그룹(최대 4개)과 같은 가위로 그리는 연속 사각형입니다. 드로우 하나(`drawInstanced( 6, _quadCount )`)로 그립니다.
      * @details 텍스처 수 한도(`kMaxTextureCount`)는 에뮬레이션 백엔드(DX11, GL)가 머티리얼 텍스처 슬롯 t16..t19 에 서수로 바인딩하는 수와 같다 —
@@ -111,10 +99,7 @@ namespace sw
         /** @brief @p texture 의 칸 번호입니다. 없으면 빈 칸에 넣는다. 칸이 다 찼으면 비어 있고 일괄은 그대로다. */
         optional<uint32> addTexture( const CanvasTextureRef& texture );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대상 하나에 그리는 그리기 목록입니다. */
     struct SW_API CanvasDrawList
     {
@@ -136,10 +121,7 @@ namespace sw
         /** @brief 사각형 바이트와 일괄(텍스처, 가위, 범위), 대상 크기가 같으면 true 입니다. 내용 번호를 증가시킬지 정하는 데 씁니다. */
         bool isSameContent( const CanvasDrawList& other ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 렌더 텍스처 하나에 그리는 목록입니다(월드 공간 UI인 `WidgetComponent` World). 렌더러가 장면 앞에서 그 텍스처를 지우고 그립니다.
      * @details 텍스처는 `TextureCache` 의 렌더 타깃 경로(`rendertarget/...`)라 머티리얼이 같은 경로로 읽는다. 크기는 `_pList->_targetSize` 다.
@@ -151,10 +133,7 @@ namespace sw
         float4                           _clearColor{};         ///< 그리기 전에 지우는 색(프리멀티플라이이며 투명이면 0)
         uint64                           _contentRevision{ 0 }; ///< 내용이 바뀔 때만 오른다. 같으면 렌더러가 텍스처를 다시 그리지 않는다(0이면 항상 그린다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 화면 앵커 하나입니다. 앵커를 가리키는 사각형(`CanvasQuad::_anchor`)은 셰이더가 `_position + 배율 × 사각형 위치` 에 놓습니다.
      * @details 월드 점을 따라가는 화면 마커(`WidgetComponent` Screen)가 쓴다. 마커가 움직여도 사각형은 그대로이고 앵커만 바뀐다.
@@ -166,9 +145,7 @@ namespace sw
         float32 _scale{ 1.0f };  ///< 앵커 점을 기준으로 한 배율(거리 배율)
         float32 _unused{ 0.0f }; ///< 셰이더 float4 의 w(쓰지 않는다)
     };
-} // namespace sw
-namespace sw
-{
+
     /** @brief 마커 기록의 `_flags` 비트입니다. 값은 `canvas_marker.hlsl` 과 같은 정의(binding_slots.hlsli)다. */
     ENUM( Flags )
     enum class CanvasMarkerFlag : uint32
@@ -207,10 +184,7 @@ namespace sw
         float32  _minDistanceScale{ 1.0f };
         float32  _maxDistanceScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 프레임의 캔버스 전부입니다. 렌더 프레임 패킷이 가지고 있습니다. */
     struct SW_API CanvasFrameData
     {

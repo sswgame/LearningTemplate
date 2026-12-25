@@ -62,10 +62,6 @@ namespace sw
     class SceneComponent;
     class SkeletalMeshComponent;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class CharacterAppearanceComponent
      * @brief 몸 유닛(같은 오브젝트의 `SkeletalMeshComponent`)에 외형 프리셋을 입힙니다. 외형 데이터는 게임 서비스 `AppearanceDatabase` 에서 가져옵니다.

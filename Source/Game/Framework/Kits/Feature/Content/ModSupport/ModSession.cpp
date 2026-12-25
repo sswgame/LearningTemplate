@@ -209,10 +209,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ModSession::ModSession( AssetManager& assets )
         : _assets{ assets }
         , _listMountedPackPath{}
@@ -732,10 +729,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     bool ModSession::validateSaveCompatible( string_view savedText ) const
     {
         // 세이브 머리는 신뢰하지 않는 파일의 글이다 — 읽지 못하면 거절한다(구성을 짐작하지 않는다).

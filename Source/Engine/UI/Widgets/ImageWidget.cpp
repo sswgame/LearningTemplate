@@ -85,10 +85,7 @@ namespace sw
         }
         painter.fillRect( float2{}, getGeometry()._size, brush );
     }
-} // namespace sw
 
-namespace sw
-{
     void ImageWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._name = getAccessibleName();

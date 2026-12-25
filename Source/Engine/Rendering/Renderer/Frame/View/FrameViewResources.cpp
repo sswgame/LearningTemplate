@@ -78,10 +78,7 @@ namespace sw
         _bHasTransparentRank = SW_FALSE;
         _bUsesViewSlotStream = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct FrameViewResourcesInternal

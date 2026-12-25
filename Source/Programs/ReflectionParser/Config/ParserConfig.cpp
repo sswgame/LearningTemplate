@@ -436,10 +436,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ParserConfig::ParserConfig() noexcept
         : _listBaseArgument{}
         , _listForceInclude{}
@@ -558,10 +555,7 @@ namespace sw
     {
         return ParserConfigInternal::hasAnyPathPart( headerPath, _listCheckSkipPath );
     }
-} // namespace sw
 
-namespace sw
-{
     bool ParserParams::parse( const int32 argc, utf8* argv[] )
     {
         // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.

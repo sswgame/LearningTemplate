@@ -43,10 +43,7 @@ namespace sw::editor
         bool      _bFloor{ true };
         bool      _bSky{ true }; ///< 하늘(`SkyComponent`) — 빈 곳을 그러데이션으로 칠한다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorPreviewViewport
      * @brief 미리보기 씬 하나를 만들고 정리하며, 보이는 프레임마다 자기 렌더 타깃에 그려 달라고 알리고 그 결과를 ImGui 이미지로 놓습니다.

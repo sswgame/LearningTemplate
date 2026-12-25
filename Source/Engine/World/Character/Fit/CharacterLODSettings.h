@@ -21,10 +21,7 @@ namespace sw
 {
     struct CharacterLODSectionRule;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
     class XMLNode;
 

@@ -55,10 +55,7 @@ namespace sw
         PROPERTY( Name = "ik_goal" )
         bool _bIKGoal{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 본 이름 테이블의 한 줄입니다. 원본 본 하나의 모델 공간 회전 차이를 대상 본 하나로 옮깁니다(사슬이 아닌 머리, 손가락, 장식 본). */
     REFLECT()
     struct SW_API RetargetBonePair
@@ -70,10 +67,7 @@ namespace sw
         PROPERTY( Name = "target", Required )
         hashed_string _target{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 리타깃 포즈(대상 레퍼런스를 원본 레퍼런스 자세에 맞추는 포즈, 언리얼 IK Retargeter 의 Retarget Pose)의 한 줄입니다.
      * @details 대상 본 하나를 부모 공간에서 이 회전(`[피치, 요, 롤]`, `quaternion::makeFromYawPitchRoll` 배치) 만큼 더 돌립니다 — 새 로컬 회전 = 돌림 × 레퍼런스 로컬 회전.
@@ -120,10 +114,7 @@ namespace sw
 
         RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RetargetProfile
      * @brief 프로필 하나입니다. 형식은 XML 이며, 모르는 속성 · 자식이나 겹친 사슬 이름은 오류입니다(읽기는 후처리 리그와 같은 `RigXMLReader` 다 — 값은 속성, 목록은 `<item>`).

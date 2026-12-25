@@ -73,10 +73,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigAsset
      * @brief 리그 하나입니다. 대상과 노드(원형)를 담습니다. 노드 순서가 결과를 바꾸므로 파일 순서 그대로 평가합니다.

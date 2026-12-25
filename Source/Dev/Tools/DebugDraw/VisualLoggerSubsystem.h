@@ -74,10 +74,7 @@ namespace sw
             return entry;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VisualLoggerSubsystem
      * @brief 엔진 서브시스템 하나가 프레임별 기록을 쥡니다. 파일 머리말 참고.

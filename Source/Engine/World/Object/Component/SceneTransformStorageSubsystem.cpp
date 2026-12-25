@@ -112,10 +112,7 @@ namespace sw
         // 월드를 쓰는 곳이 여기 하나라(세터 · 틱 대기 적용 · 쓰기 큐 배치 · 플러시 모두 이리 온다) 병렬 틱 경로도 번호를 빠뜨리지 않는다.
         ++page._arrWorldVersion[pageIndex];
     }
-} // namespace sw
 
-namespace sw
-{
     // 트랜스폼 칸 저장소 — 서비스 범위라 엔진 범위의 어느 컴포넌트보다 나중에 내려간다(범위 안의 순서는 서브시스템이 선언한 의존이 정한다).
     SW_ENGINE_SUBSYSTEM_SLOT( SceneTransformStorageSubsystem );
     SW_ENGINE_SUBSYSTEM( SceneTransformStorageSubsystem, Shared, engine::kDefaultSubsystemFactory );

@@ -81,10 +81,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void IPhysicsDebugRenderer::drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene3D& scene, PhysicsBodyHandle body )
     {
         PhysicsDebugDrawInternal::drawSceneBody<PhysicsDimension3D>( renderer, scene, body );

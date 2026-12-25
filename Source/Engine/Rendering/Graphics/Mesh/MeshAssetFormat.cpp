@@ -713,10 +713,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool MeshAssetFormat::isMeshAssetPath( string_view path )
     {
         return PathText::hasExtension( path, kExtension );
@@ -842,9 +839,5 @@ namespace sw
         { return readFromBytes( bytes.data(), bytes.size(), outData ); } );
     }
 
-} // namespace sw
-
-namespace sw
-{
     SW_ASSET_TYPE( MeshAssetFormat, MeshAssetFormat::kAssetType );
 } // namespace sw

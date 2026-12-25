@@ -53,10 +53,7 @@ namespace sw
         /** @brief 복사 대입을 금지합니다. */
         AsyncOpenFile& operator=( const AsyncOpenFile& ) = delete;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나가 어디쯤 있는지입니다. */
     ENUM()
     enum class AsyncReadState : uint8
@@ -103,10 +100,7 @@ namespace sw
         /** @brief 방금 끝난 조각이 @p lastTransferredBytes 를 읽었을 때 이어 읽을 구간이 남았으면 true 입니다(0 바이트면 파일 끝이라 멈춘다). */
         bool hasMoreToRead( uint64 lastTransferredBytes ) const { return lastTransferredBytes > 0 && _bytesDone < _size; }
     };
-} // namespace sw
 
-namespace sw
-{
     class AsyncFileIOQueue;
     class thread;
 
@@ -148,10 +142,7 @@ namespace sw
         /** @brief IO 스레드 하나를 쓰는 백엔드(IOCP · io_uring)의 `stop` 입니다. 스레드가 있으면 깨워(`wake`) 합류합니다. */
         void wakeAndJoin( thread& ioThread );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsyncFileIOQueue
      * @brief 우선순위 큐 · 동시 진행 상한 · 취소 · 준비 · 완료 전달입니다. 모든 백엔드가 같은 정책을 씁니다.
@@ -248,10 +239,7 @@ namespace sw
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
         TaskStageHandle _deliveryStage;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsyncReadOperationList
      * @brief 플랫폼 백엔드(IOCP · io_uring)가 OS 에 건 읽기 연산을 소유하는 목록입니다. IO 스레드만 만집니다.

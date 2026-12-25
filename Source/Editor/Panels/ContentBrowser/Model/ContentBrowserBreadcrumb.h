@@ -36,10 +36,7 @@ namespace sw::editor
         /** @brief 현재 브레드크럼 끝에 하위 폴더 조각 하나를 추가합니다. 이름은 폴더 이름입니다. */
         static void appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 폴더의 직속 하위 폴더 절대 경로를 디스크에서 읽어 채우는 함수 타입입니다(`EditorFolderListing::collectChildFolders`). */
     using ContentBrowserFolderScanFunc = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild );
 
@@ -69,20 +66,14 @@ namespace sw::editor
         unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunc                            _pfnScan;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 폴더 이동 이력의 항목 하나입니다. 돌아갈 때 브레드크럼도 그때 형태 그대로 복원합니다. */
     struct ContentBrowserHistoryEntry
     {
         AbsolutePath                     _folderPathAbs;
         vector<ContentBrowserBreadcrumb> _listBreadcrumb;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserHistory
      * @brief 콘텐츠 브라우저의 뒤로 가기 · 앞으로 가기 이력입니다. 웹 브라우저와 같은 규칙입니다.

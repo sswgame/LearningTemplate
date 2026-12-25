@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsymmetricHorrorBot::AsymmetricHorrorBot()
         : _settings{}
         , _perception{}
@@ -272,10 +269,7 @@ namespace sw
         if ( float3::getHorizontalDistance( inoutMatch.getKiller()._position, target._position ) > inoutMatch.getInteractRange() )
             AsymmetricHorrorBotInternal::moveKillerTo( inoutMatch, stage, target._position, deltaTime );
     }
-} // namespace sw
 
-namespace sw
-{
     bool AsymmetricHorrorStage::populate( AsymmetricHorrorMatch& inoutMatch ) const
     {
         // 갈고리가 없으면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 든 채 멈춘다 — 다른 필수 배치와 함께 거절한다.

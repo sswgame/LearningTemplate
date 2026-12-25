@@ -256,10 +256,7 @@ namespace sw
     {
         return _pCatalog->findCrop( tile._cropID );
     }
-} // namespace sw
 
-namespace sw
-{
     FarmShippingBin::FarmShippingBin()
         : _bin{}
         , _currency{ Wallet::getDefaultCurrency() }

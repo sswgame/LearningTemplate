@@ -40,10 +40,7 @@ namespace sw
         const AppearanceGeometry* _pGeometry{ nullptr };
         const FitPartDef*         _pFitData{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 입력입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 담습니다. */
     struct FitInput
     {
@@ -51,10 +48,7 @@ namespace sw
         vector<BodyMorphWeight>   _listMorphWeight{};
         const CharacterBoneArray* _pBindBones{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부품 하나의 피팅 결과입니다. */
     struct SW_API FitPartResult
     {
@@ -74,10 +68,7 @@ namespace sw
         /** @brief 마스크가 0 이 아닌 삼각형을 숨깁니다(절단, 다 찢긴 삼각형. 잘라 내기와 같은 경로입니다). 숨긴 수를 반환합니다. */
         uint32 hideTriangles( vector_reference<const uint8> listTriangleHidden );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단단함끼리의 관통 하나입니다(부품 번호는 입력 순서). */
     struct FitPenetration
     {
@@ -90,10 +81,7 @@ namespace sw
 
         static constexpr uint32 kMaxPointCount = 512;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 보고입니다. 관통 목록과 설명 문장을 담으며, 편집 창에 표시됩니다. */
     struct FitReport
     {
@@ -120,20 +108,14 @@ namespace sw
             return count;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 결과 전부입니다. 부품 순서는 입력 순서입니다. */
     struct FitResult
     {
         vector<FitPartResult> _listPart{};
         FitReport             _report{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 풀이 중인 부품 하나의 상태입니다(연산이 읽고 씁니다). */
     struct FitPartState
     {
@@ -153,10 +135,7 @@ namespace sw
         uint32               _surfaceIndex{ 0 }; ///< 겹 표면 안의 표면 번호다.
         uint8                _bMoved{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 풀이 상태입니다. 연산(`IFitOperator`)이 받는 값이며, 사용자 연산도 이것만 봅니다. */
     struct SW_API FitSolveState
     {
@@ -171,10 +150,7 @@ namespace sw
         /** @brief 부품의 겹 표면입니다. */
         const SurfaceBVH& getLayerSurface( uint32 part ) const { return _listLayerSurface[_listPart[part]._layerIndex]; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 관리자입니다. 연산 레지스트리를 가지고(기본 연산 넷이 등록되어 있습니다), 테이블과 입력을 받아 결과를 냅니다. */
     class SW_API FitSolver
     {

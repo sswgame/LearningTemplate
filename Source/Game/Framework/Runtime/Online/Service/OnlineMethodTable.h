@@ -46,10 +46,7 @@ namespace sw
         /** @brief 영역 안의 메서드 번호(0x00..0x7F)인지입니다. 아니면 알림 종류입니다. */
         static constexpr bool isMethod( uint16 value ) { return ( value & 0x00FFu ) < kMethodCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림을 보내지 않는 키트가 `OnlineMethodTable` 의 알림 테이블로 고르는 빈 열거형입니다. 열거자가 없으므로 이름을 찾지 않습니다. */
     enum class OnlineNoPushName : uint8
     {
@@ -165,19 +162,13 @@ namespace sw
                                             OnlineMethodRange::isMethod( static_cast<uint16>( kFirstPush + kPushCount - 1 ) ) == false ),
                        "the push table must fit in the push half of its range" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 호스트 자신의 메서드입니다. */
     struct OnlineHostMethod
     {
         static constexpr uint16 kHello = OnlineMethodRange::kHost + 1; ///< 스키마 해시 비교. 연결의 첫 요청(로그인 없이)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답 오류 코드입니다. `NetRequestStatus::ApplicationError` 본문의 첫 2 바이트(리틀 엔디언)이고, 뒤는 자세한 본문입니다. */
     struct OnlineError
     {
@@ -240,10 +231,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답에 키트 결과 칸 `_result` 가 있는지입니다. 결과 칸이 없는 응답(목록)은 답을 받았으면 성공입니다. */
     template <typename TReply, typename = void>
     struct OnlineReplyHasResult : std::false_type
@@ -355,10 +343,7 @@ namespace sw
         uint64                       _requestTag{ 0 };
         OnlineServiceResult<TResult> _result{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct OnlineProtocolConstant
     {
         static constexpr uint32 kBaseVersion      = 0; ///< 이 테이블, Hello 본문, 알림 프레임 형식의 버전. 온라인 스키마 해시에 섞인다. 키트 메시지의 배치는 타입 해시가, 메서드 번호는 메서드 테이블의 이름 순서가 잡으므로, 둘 다 그대로이고 뜻만 바뀐 변경일 때 이 버전을 올린다

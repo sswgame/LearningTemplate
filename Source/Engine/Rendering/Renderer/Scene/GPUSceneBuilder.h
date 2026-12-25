@@ -97,10 +97,7 @@ namespace sw
         float32*                  _pJobWeight{ nullptr };            ///< 채우는 중인 가중치 배열
         FrameJob                  _job{ "GPUSkinPaletteCollector" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다
     };
-} // namespace sw
 
-namespace sw
-{
     struct PrimitiveInstanceEntry;
     struct PrimitiveRenderFlags;
     struct RenderViewRequest;

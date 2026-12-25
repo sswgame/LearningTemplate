@@ -298,10 +298,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 PolygonFractureUtil::computeArea( vector_reference<const float2> listPolygon, float2& outCentroid )
     {
         float32      twiceArea = 0.0f;

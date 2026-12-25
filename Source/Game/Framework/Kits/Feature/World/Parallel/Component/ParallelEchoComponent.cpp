@@ -16,10 +16,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "ParallelEchoSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     ParallelEchoComponent::ParallelEchoComponent( GameObject& owner )
         : Component{ owner }
     {

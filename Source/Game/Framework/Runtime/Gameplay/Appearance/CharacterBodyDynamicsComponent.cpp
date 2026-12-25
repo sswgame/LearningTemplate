@@ -51,10 +51,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "CharacterBodyDynamicsSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CharacterBodyDynamicsInternal
@@ -77,10 +74,7 @@ namespace sw
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
         const StatefulComponentRegistrar<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
         : Component{ owner }
         , _listFluid{}

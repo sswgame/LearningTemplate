@@ -50,10 +50,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, kUnloadStageName, ReflectionSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ModuleLoadStageSubsystemInternal

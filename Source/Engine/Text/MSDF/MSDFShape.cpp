@@ -524,10 +524,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void MSDFShape::colorEdges( MSDFShape& inoutShape, float32 cornerAngle, uint64 seed )
     {
         const float64 crossThreshold = MathUtil::sin( static_cast<float64>( cornerAngle ) );

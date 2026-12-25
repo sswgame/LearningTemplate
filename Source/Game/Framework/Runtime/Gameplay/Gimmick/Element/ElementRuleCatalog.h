@@ -67,10 +67,7 @@ namespace sw
         Neighbors4 = 0, ///< 항상 네 이웃
         Wind            ///< 바람이 있으면 바람 쪽 한 셀(대각 포함, `crosswind` 이면 바람의 양옆도), 없으면 네 이웃
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 재질의 이름 붙은 수치 하나입니다. */
     REFLECT()
     struct SW_GAME_API ElementMaterialParam
@@ -93,10 +90,7 @@ namespace sw
         /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
         [[nodiscard]] optional<int32> getParam( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상태 하나입니다. 셀마다 최대 `ElementRuleCatalog::kMaxStatusCount` 개를 가질 수 있습니다. */
     REFLECT()
     struct SW_GAME_API ElementStatusDef
@@ -200,10 +194,7 @@ namespace sw
         PROPERTY()
         ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 자극 규칙 하나입니다. 조건(재질, 플래그, 있어야 하는 상태, 없어야 하는 상태, 비어 있으면 아무 셀)과 동작(재질 바꾸기, 상태 붙이기와 제거, 연결된 셀로 퍼뜨리기)을 담습니다.
      * @details 자극(불, 얼음, 전기)마다 규칙을 위에서부터 보고 처음 맞는 규칙 하나만 적용한다. 번호는 테이블 안의 인덱스이고 비어 있으면 그 조건 · 동작이 없다.
@@ -221,20 +212,14 @@ namespace sw
         optional<int32> _floodStatus{};  ///< 동작: 이 셀에서 `_floodThrough` 플래그 재질로 이어진(네 이웃) 셀 모두에 상태를 붙인다
         optional<int32> _floodThrough{}; ///< `_floodStatus` 가 있으면 반드시 있다(읽을 때 본다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자극 하나입니다. 이름과 규칙 목록을 담습니다. */
     struct ElementStimulusDef
     {
         hashed_string               _id{};
         vector<ElementStimulusRule> _listRule{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스텝 규칙 하나입니다. 해당 종류가 쓰지 않는 필드는 읽지 않습니다. */
     struct ElementStepRule
     {
@@ -249,10 +234,7 @@ namespace sw
         ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
         uint8                _bCrosswind{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ElementRuleCatalog
      * @brief 재질, 플래그, 상태, 자극, 스텝 규칙의 테이블입니다. XML 로 읽거나 코드로 만들 수 있고 결과는 같습니다. 테이블은 바꾸지 않으므로 여러 격자가 참조해서 씁니다.

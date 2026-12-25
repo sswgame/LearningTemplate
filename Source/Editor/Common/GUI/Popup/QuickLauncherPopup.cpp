@@ -191,10 +191,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_POPUP( QuickLauncherPopup, 100 );
     SW_AUTOMATION_BLOCKER( quickLauncherIndexing, "QuickLauncherIndexing", &QuickLauncherPopupInternal::getIndexingReadiness, Clock );
 

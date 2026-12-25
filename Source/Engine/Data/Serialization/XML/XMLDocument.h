@@ -64,10 +64,7 @@ namespace sw
     private:
         void* _pAttr{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `XMLNode::readAttribute` · `readChild` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
 #define SW_XML_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( string )
 
@@ -387,10 +384,7 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<Type>( const utf8*, Type&, ValidationContext& ) const;
     SW_XML_READABLE_VALUE_LIST( SW_XML_EXTERN_READ )
 #undef SW_XML_EXTERN_READ
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class XMLDocument
      * @brief pugixml 문서 트리입니다. TypeInfo 없이 손으로 읽을 때 씁니다.

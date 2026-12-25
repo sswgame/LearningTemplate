@@ -140,10 +140,7 @@ namespace sw
         _bOnGround     = SW_TRUE;
         ++_teleportCount;
     }
-} // namespace sw
 
-namespace sw
-{
     float3 ShooterFloorStep::toAbsolute( const float3& position, float32 yaw, const float3& local )
     {
         // 요 0 이 +Z, 요 90° 가 +X 다(`ControlIntent::computeWorldMove` 와 같다).

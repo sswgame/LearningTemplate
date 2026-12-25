@@ -122,10 +122,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 늦은 참가는 오브젝트마다 스냅숏 요청을 줄에 넣는 것이다(`onPeerEnteredWorld`). 앞 월드의 메시지는 라우터가 세대 바이트로 버린다(`NetLiveItemList` 머리말).
     static_assert( NetDestructionMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
 
@@ -564,10 +561,7 @@ namespace sw
         (void)broadcastMessage();
         ++_stats._hashMessageCount;
     }
-} // namespace sw
 
-namespace sw
-{
     DestructionReplicationClient::DestructionReplicationClient()
         : _listEntry{}
         , _listPoseScratch{}

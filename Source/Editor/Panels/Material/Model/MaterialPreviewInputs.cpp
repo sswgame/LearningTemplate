@@ -60,10 +60,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MaterialPreviewInputs::parseColor( string_view text, float32 ( &outArrValue )[4] )
     {
         if ( parseFloats( text, outArrValue ) )

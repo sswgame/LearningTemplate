@@ -51,10 +51,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OverworldGameModeComponent::OverworldGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _tileMap{}

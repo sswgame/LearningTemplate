@@ -149,10 +149,7 @@ namespace sw
         }
         return bValid && GameDataXML::isAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ITEM_FRAGMENT( KartItem, KartItemFragment );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartItemCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

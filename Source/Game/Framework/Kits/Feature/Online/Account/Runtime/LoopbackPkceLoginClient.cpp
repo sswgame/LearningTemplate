@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoopbackPkceLoginClient::LoopbackPkceLoginClient( const IClock& clock )
         : _redirectServer{ clock }
         , _httpClient{ clock }

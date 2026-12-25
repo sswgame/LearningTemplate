@@ -62,10 +62,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Kind of value the key holds" )
         BlackboardValueKind _kind{ BlackboardValueKind::None };
     };
-} // namespace sw
 
-namespace sw
-{
     struct WorldOrigin;
 
     class Blackboard;

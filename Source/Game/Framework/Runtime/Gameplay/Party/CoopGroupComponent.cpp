@@ -75,10 +75,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CoopGroupComponent::CoopGroupComponent( GameObject& owner )
         : Component{ owner }
         , _bSeeded{ SW_FALSE }

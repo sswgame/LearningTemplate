@@ -30,10 +30,7 @@ namespace sw
         PROPERTY()
         bool _bTop{ false }; ///< 천장이 보장하는 최고 등급 NOLINT(sw-bool-flag): 데이터 집합체다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 뽑기 배너 하나입니다. */
     REFLECT()
     struct SW_GAME_API DrawBannerDef
@@ -50,10 +47,7 @@ namespace sw
         /** @brief 천장을 빼고 한 번에 @p id 가 나올 확률(0..1)입니다. 게임이 그대로 보여 줍니다. */
         float32 computeChance( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 계정의 뽑기 상태입니다. */
     REFLECT()
     class SW_GAME_API DrawHistory

@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Tooltip = "Show the ability's range on the ground while the button is held and cast on release" )
         bool _bAimOnHold{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ArenaUnitComponent
      * @brief 유닛 오브젝트(메시 · 어빌리티 시스템 · HP 바 · 폰과 같은 오브젝트)에 붙어 그 유닛만 움직입니다. 의도만 읽습니다 — 입력 맵도, 판단도 없다.

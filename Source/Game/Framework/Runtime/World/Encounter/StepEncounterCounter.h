@@ -22,10 +22,7 @@ namespace sw
         Period = 0, ///< 결정적 주기(`1/rate` 걸음마다)
         Chance,     ///< 걸음마다 확률
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조우 규칙 한 벌입니다. 값은 게임 데이터(지역 표 · 이동 설정)가 정합니다. */
     struct StepEncounterRule
     {
@@ -33,10 +30,7 @@ namespace sw
         float32           _rate{ 0.0f };    ///< 0 이하는 끄고, 1 이상은 매 걸음이다
         int32             _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수까지는 굴리지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StepEncounterCounter
      * @brief 걸음 수와 조우 뒤 걸음 수를 세고 규칙으로 이번 걸음의 조우를 정합니다. 시드 · 걸음이 같으면 같은 걸음에서 조우합니다.

@@ -20,10 +20,6 @@ namespace sw
     struct CameraShakeOffset;
     struct Ray;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct CameraPose
      * @brief 카메라가 놓일 월드 위치, 회전, 렌즈입니다. 프리셋 계산, 블렌드, 감쇠가 이 값 하나를 주고받으며 컴포넌트는 모릅니다.

@@ -66,10 +66,7 @@ namespace sw
 
     using PhysicsContactEvent3D = PhysicsContactEvent<PhysicsDimension3D>;
     using PhysicsContactEvent2D = PhysicsContactEvent<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 추적기가 바디 하나에 대해 기억하는 것입니다(바디가 사라진 뒤에도 끝 이벤트를 낼 수 있게). */
     struct PhysicsContactBody
     {
@@ -79,10 +76,7 @@ namespace sw
         bool              _bOverlapOnly{ false }; ///< 막지 않는 겹침 전용 바디다(트리거가 아닌 센서, `PhysicsBodyDesc::_bOverlapOnly`).
         hashed_string     _surface{};             ///< 닿은 셰이프의 물리 재질 이름(= 표면 종류 이름, 셰이프 서술의 `_material`). 백엔드가 시작 알림에 채운다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바디 쌍 하나의 열쇠입니다. 작은 핸들이 `_first` 다(사건의 A · B 차례와 같다). 접촉 추적 · 표면 반응 · 2D 쌍 충돌 끄기가 쓴다. */
     struct PhysicsBodyPairKey
     {
@@ -102,10 +96,7 @@ namespace sw
         /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
         uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( _first, _second ) ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셰이프 쌍 단위 알림을 바디 쌍 단위의 시작, 유지, 끝으로 바꿉니다. 파일 머리말을 참고하세요. */
     template <typename TDimension>
     class PhysicsContactTracker

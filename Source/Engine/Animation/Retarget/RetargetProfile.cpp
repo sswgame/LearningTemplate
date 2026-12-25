@@ -58,10 +58,7 @@ namespace sw
         };
         SW_DATA_INHERITANCE_SCHEMA( RetargetProfile, &RetargetProfileInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RetargetProfileRootParams::RetargetProfileRootParams()
         : _bMapSameNames{ SW_FALSE }
     {
@@ -303,9 +300,6 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( RetargetProfile, RetargetProfile, RetargetProfile::kAssetType.withLoader( AssetTypeLoader::of<RetargetProfile>( MemoryTag::Animation ) ) );
 } // namespace sw

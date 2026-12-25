@@ -17,10 +17,7 @@ namespace sw
         constexpr uint64 kNonEmptySchemaHash = 1;
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetMessageChannel::NetMessageChannel()
         : _listEntry{}
         , _bSealed{ SW_FALSE }

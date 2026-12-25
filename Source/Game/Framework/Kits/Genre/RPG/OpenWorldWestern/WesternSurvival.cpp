@@ -71,10 +71,7 @@ namespace sw
             return true;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye )
         : _coreNeeds{ std::move( coreNeeds ) }
         , _pCatalog{ &catalog }

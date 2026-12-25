@@ -81,10 +81,7 @@ namespace sw
         if ( pScreen != nullptr )
             pScreen->dispatchCommand( _command, *this );
     }
-} // namespace sw
 
-namespace sw
-{
     void ButtonWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role  = AccessibleRole::Button;

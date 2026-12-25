@@ -153,10 +153,7 @@ namespace sw
         label.appendFormat( "%# (configure-time copy)", makeEngineConfigPath() );
         return apply( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON, label.c_str(), outJSON );
     }
-} // namespace sw
 
-namespace sw
-{
     bool RenderQualityOverride::makeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON )
     {
         JSONDocument document;

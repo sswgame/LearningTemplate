@@ -26,10 +26,7 @@ namespace sw
             static constexpr string_view kOnlineExtension = ".online.json";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Duration ServiceTTLConfig::getExpireAfter() const
     {
         return Duration::fromSeconds( static_cast<int64>( _expireAfterDays ) * constant::time::kSecondsPerDay );

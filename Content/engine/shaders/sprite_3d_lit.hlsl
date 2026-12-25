@@ -29,9 +29,9 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float2 _frameUv : TEXCOORD8; // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
-    float4 _tinted : TEXCOORD9;  // 정점 색 × 인스턴스 색
-    float4 _flash : TEXCOORD10;  // 인스턴스 사용자 값 1(타격 번쩍임)
+    float2 _frameUv   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
+    float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
+    float4 _flash     : TEXCOORD10; // 인스턴스 사용자 값 1(타격 번쩍임)
     float4 _frameRect : TEXCOORD11;
 };
 #include "material/material_shader.hlsli"

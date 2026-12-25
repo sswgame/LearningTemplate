@@ -42,10 +42,7 @@ namespace sw
         Achievement,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상위 순위(`GetTop`)의 요청입니다. */
     REFLECT()
     struct LeaderboardTopRequest
@@ -116,10 +113,7 @@ namespace sw
         PROPERTY( MaxCount = LeaderboardLimit::kMaxScoresOfCount )
         vector<AccountID> _listAccountID{}; ///< 클라이언트가 친구 목록에 자기를 더해 보낸다. 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 순위 목록의 응답입니다(`GetTop` · `GetAround` · `GetScoresOf`). */
     REFLECT()
     struct LeaderboardEntriesReply
@@ -187,10 +181,7 @@ namespace sw
         PROPERTY()
         LeaderboardResult _result{ LeaderboardResult::Ok }; ///< `UnknownBoard` · `NotRanked`(정산 전이거나 점수가 없었다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Leaderboard 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct LeaderboardMethod : OnlineMethodTable<LeaderboardMethodName, OnlineMethodRange::kLeaderboard, LeaderboardPushName>
     {
@@ -204,10 +195,7 @@ namespace sw
         using GetAchievementProgress = Method<MethodName::GetAchievementProgress, OnlineNoBody, LeaderboardProgressReply, OnlineMethodFlag::ReadOnly>;              ///< 등록한 업적마다 진행률을 돌려준다. 숨긴 업적은 달성 전에 가린다
         using Achievement            = Push<PushName::Achievement, AchievementState>;                                                                               ///< 업적 id 와 달성 시각을 보낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LeaderboardProtocol
      * @brief 순위표 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

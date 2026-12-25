@@ -30,10 +30,7 @@ namespace sw
         Edge = 0, ///< 영역 네 변을 따라 한 줄(잔디 가장자리의 나무)
         Fill,     ///< 영역 안쪽 격자(숲 · 꽃밭)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 고를 수 있는 모델 하나입니다. 메시 경로와 뽑힐 비중, 구간마다의 머티리얼을 담습니다.
      * @details 구간이 없으면 메시 전체를 컴포넌트의 머티리얼(`_materialPath`) 하나로 그린다. 구간이 있으면 첫 구간은 주 메시 컴포넌트가, 나머지는
@@ -52,10 +49,7 @@ namespace sw
         PROPERTY( Tooltip = "Section materials; empty draws the whole mesh with the component material" )
         vector<MeshSectionMaterial> _listSection{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 흩뿌리기 설정입니다. 컴포넌트가 칸 하나로 들고 계산 입력(`PropScatterParams`)이 그대로 싣는다 — 기본값은 이 선언 한 곳이다. */
     REFLECT()
     struct SW_GAME_API PropScatterSettings
@@ -89,10 +83,7 @@ namespace sw
         vector<PlacedVolumeShape> _listMaskShape{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
         PropScatterSettings       _settings{};      ///< 영역은 놓을 좌표계(프레임 로컬이나 지금 월드 원점 기준)다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 놓을 것 하나입니다. */
     struct SW_GAME_API PropScatterPlacement
     {
@@ -118,10 +109,7 @@ namespace sw
          */
         [[nodiscard]] static expected<void> validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PropScatterComponent
      * @brief 플레이가 시작되면 배치대로 메시 오브젝트를 스폰하고, 끝나면 정리합니다.

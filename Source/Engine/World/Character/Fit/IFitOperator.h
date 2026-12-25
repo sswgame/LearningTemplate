@@ -35,10 +35,7 @@ namespace sw
         uint32                   _innerPart{ 0 };
         uint32                   _outerPart{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 연산 하나입니다. 상태가 없어야 합니다(같은 인스턴스를 여러 짝에 부릅니다). */
     class IFitOperator
     {
@@ -57,10 +54,7 @@ namespace sw
         /** @brief 짝 하나에 연산을 겁니다. */
         virtual void execute( FitSolveState& state, const FitPairContext& pair ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 → 연산 레지스트리입니다. */
     class SW_API FitOperatorRegistry
     {

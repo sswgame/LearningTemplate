@@ -39,10 +39,7 @@ namespace sw
     static_assert( sizeof( RHIHighPrecisionMeshAttributes ) == sizeof( RHIHighPrecisionMeshAttributes::_arrNormal ) + sizeof( RHIHighPrecisionMeshAttributes::_arrUV ) +
                                                                    sizeof( RHIHighPrecisionMeshAttributes::_arrColor ) + sizeof( RHIHighPrecisionMeshAttributes::_arrTangent ),
                    "full mesh attributes must have no padding" );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정점 속성 하나의 메모리 형식입니다. 백엔드가 자기 포맷 enum 으로 옮긴다(DXGI · VkFormat · GL 크기 · 형 · 정규화). */
     ENUM()
     enum class RHIVertexAttributeFormat : uint8
@@ -73,10 +70,7 @@ namespace sw
         uint32                   _inputSlot{ 0 };           ///< 정점 버퍼 슬롯(`constant::render::kMeshPositionSlot` · `kInstanceSlotStreamSlot` · `kMeshAttributeSlot`)
         uint8                    _bPerInstance{ SW_FALSE }; ///< 인스턴스마다 한 원소를 읽는다 (step rate 1).
     };
-} // namespace sw
 
-namespace sw
-{
     namespace constant::render
     {
         /**

@@ -40,10 +40,7 @@ namespace sw
 
         LayoutSchemaBound() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값 하나를 쓰는 자리입니다. 서술자 칸의 오프셋 · 값 타입 식 · 원소마다의 범위를 담습니다. */
     struct LayoutSchemaSite
     {
@@ -55,10 +52,7 @@ namespace sw
         vector<LayoutSchemaBound> _listMax;
         uint8                     _bBitField;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서술자 칸 하나입니다. 자식이 있으면 표를 펼 때 그 첫 칸 번호(묶음이면 개수도)를 `_call` 뒤에 붙입니다. */
     struct LayoutSchemaNode
     {
@@ -77,20 +71,14 @@ namespace sw
         LayoutSchemaNode() noexcept;
         LayoutSchemaNode( string call, ChildArgs childArgs ) noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 이름을 찾는 범위 하나입니다. 타입과 볼 수 있는 필드 수(앞선 필드만)를 담습니다. 범위 깊이는 목록의 자리입니다. */
     struct LayoutSchemaScopeFrame
     {
         const ParsedTypeInfo* _pType;
         size_t                _limit;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
     struct LayoutSchemaTables
     {
@@ -138,10 +126,7 @@ namespace sw
         /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
         static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 헤더 하나의 타입마다 스키마를 계획하고 그 표를 냅니다. 계획(`makePlan`)을 먼저 부릅니다. */
     class LayoutSchemaGenerator
     {

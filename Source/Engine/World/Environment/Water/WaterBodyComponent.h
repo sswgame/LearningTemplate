@@ -55,10 +55,7 @@ namespace sw
         float32 _baseHeight{ 0.0f }; ///< 파도 없는 기준면 높이
         float32 _turbulence{ 0.0f }; ///< 급류 · 낙수 정도(0..1). 거품 · 잔물결 · 소리가 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IWaterSurfacePreview
      * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
@@ -81,10 +78,7 @@ namespace sw
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
         SW_DEFINE_STATIC_REGISTRAR( Registrar, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WaterBodyComponent
      * @brief 수면 메시(격자) 하나를 `MeshInstanceBatch` 로 그리고(반투명 패스), 같은 파도 식으로 CPU 질의에 답합니다.

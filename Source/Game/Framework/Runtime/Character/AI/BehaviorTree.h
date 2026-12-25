@@ -93,10 +93,7 @@ namespace sw
         uint8       _bJustStarted; ///< 이 작업이 이번 틱에 시작했다. 목적지 정하기처럼 처음 한 번 할 일에 쓴다
         uint8       _bAborted;     ///< 중단되어 불렸다. 돌려준 값은 쓰지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트리의 노드 하나입니다. 정의일 뿐이며 상태는 없습니다. */
     struct BehaviorNode
     {
@@ -163,20 +160,17 @@ namespace sw
     };
 
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( BlackboardActionKeysRegistrar, BlackboardActionKeys );
-} // namespace sw
 
-/**
- * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
- * @code SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) ); @endcode
- */
+    /**
+     * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
+     * @code SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) ); @endcode
+     */
 #define SW_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                  \
     static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                  \
     SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysRegistrar, varName, pAction, \
                             &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                              \
                             static_cast<uint32>( SW_COUNT_OF( sw_blackboardKeyParams_##varName ) ) )
 
-namespace sw
-{
     /**
      * @class BehaviorTree
      * @brief 트리 정의입니다. 여러 행위자가 같은 트리를 나눠 쓰고, 상태는 `BehaviorTreeRunner` 가 행위자마다 보관합니다.
@@ -257,10 +251,7 @@ namespace sw
     private:
         vector<BehaviorNode> _listNode;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 실행기 하나의 되살릴 값입니다(`BehaviorTreeRunner::captureState` · `restoreState`). 목록은 노드 번호 차례라 같은 트리에만 되돌린다.
      * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·

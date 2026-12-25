@@ -91,10 +91,7 @@ namespace sw
         string                 _targetProblem{};
         AutomationTargetLookup _targetLookup{ AutomationTargetLookup::NotGiven };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutomationTarget
      * @brief 시나리오의 `target` 글을 오브젝트 하나로 고르는 규칙입니다. 감시 값과 단계(`Mount` 의 rider 등)가 모두 이것을 씁니다.
@@ -146,10 +143,7 @@ namespace sw
         /** @brief 컴포넌트를 못 꺼낸 까닭입니다. 대상(`'X' T`)에 @p target 과 형식 이름을 적는다. */
         [[nodiscard]] static unexpected<Error> failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationWatchRegistry
      * @brief 감시 값 레지스트리입니다. 모듈을 언로드하면(핫 리로드) 그 모듈의 감시 값도 빠집니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다.

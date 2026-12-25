@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Tooltip = "Scene object that speaks as that speaker" )
         GameObjectHandle _object{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그래프를 받을 때 Branch · Action 노드를 컴파일해 둔 것입니다. 대화 중에 글을 읽지 않습니다. */
     struct DialogueCompiledNode
     {

@@ -67,10 +67,7 @@ namespace sw::editor
         int32          _owner{ 0 };
         RTSMapTool     _tool{ RTSMapTool::Place };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class RTSMapViewModel
      * @brief `SkirmishMap` 의 배치 · 시작 지점을 칸 단위로 고칩니다. 지형은 타일맵의 `cliff` · `water` 층이라 Tile Map 창이 칠한다.

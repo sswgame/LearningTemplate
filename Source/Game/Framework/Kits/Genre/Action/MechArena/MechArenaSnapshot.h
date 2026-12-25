@@ -58,10 +58,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReloading{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 탄 하나의 보이는 상태입니다. 위치 범위는 바깥 `MechArenaSnapshot` 의 판 크기입니다. */
     REFLECT()
     struct MechProjectileSnapshot
@@ -72,10 +69,7 @@ namespace sw
         PROPERTY( Min = -1, Max = 255 )
         int32 _owner{ constant::invalid_index::kInt32 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 걸음의 판 전체 상태입니다. 같은 스냅샷은 항상 같은 바이트가 됩니다(결정적). */
     REFLECT()
     struct SW_KIT_API MechArenaSnapshot

@@ -175,10 +175,7 @@ namespace sw
         /** @brief 모든 성분의 부호를 뒤집습니다(단항 -). 같은 회전을 나타냅니다. */
         quaternion operator-() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성분별로 더합니다. */
     inline quaternion operator+( const quaternion& lhs, const quaternion& rhs ) noexcept
     {

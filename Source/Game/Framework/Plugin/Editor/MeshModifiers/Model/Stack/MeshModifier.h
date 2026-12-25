@@ -49,10 +49,7 @@ namespace sw::editor
     class LatticeModifier;
     class MeshModifierStack;
     class MeshModifierTexture;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct MeshModifierMesh
      * @brief 모디파이어가 변형하는 메시 정점입니다(메시 로컬 공간, 인덱스 없는 삼각형 목록 — 정점 3 개가 삼각형 하나).
@@ -74,10 +71,7 @@ namespace sw::editor
         /** @brief 정점의 선택 가중치입니다. 가중치 채널이 없으면 1 입니다. */
         float32 getWeight( size_t vertexIndex ) const { return hasWeight() ? _listWeight[vertexIndex] : 1.0f; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 모디파이어가 놓이는 자리(중심 · 회전 · 주축)입니다. 기준 공간은 메시 로컬 또는 월드입니다(`MeshModifier::isWorldSpace`). */
     struct MeshModifierGizmo
     {
@@ -94,10 +88,7 @@ namespace sw::editor
         /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
         float3 toBaseDirection( const float3& modifierDirection ) const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
     enum class MeshModifierParamKind : uint8
     {
@@ -113,10 +104,7 @@ namespace sw::editor
         CurveList,     ///< 곡선 목록(예: 층마다 곡선). 항목은 `Curve` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
         ReferenceList, ///< 참조 목록(예: 대상 N 개). 항목은 `Reference` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief NumberList 표의 열 하나가 차지하는 원소와 입력칸 모양입니다. */
     enum class MeshModifierListColumnKind : uint8
     {
@@ -154,10 +142,7 @@ namespace sw::editor
             return stride;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct MeshModifierParamRange
      * @brief 수 매개변수의 [하한, 상한]입니다. 여러 모디파이어가 함께 쓰는 범위는 `MeshModifier::k*Range` 에 이름을 두고 가져다 씁니다.
@@ -179,10 +164,7 @@ namespace sw::editor
         {
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
     enum class ModifierRangeKind : uint8
     {
@@ -193,10 +175,7 @@ namespace sw::editor
         Center,     ///< 모디파이어 공간 점(Vector3)
         Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 매개변수 하나의 선언입니다. 모디파이어 생성자가 `addParam` 으로 냅니다.
      * @details `_pHint` 뒤의 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
@@ -246,10 +225,7 @@ namespace sw::editor
         /** @brief AssetPath 슬롯의 확장자 걸러 받기를 넣은 사본을 냅니다. */
         MeshModifierParamDef withAssetFilter( string_view extensionList ) const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 하나의 현재 값입니다. 종류마다 쓰는 칸이 다릅니다. */
     struct MeshModifierParamValue
     {
@@ -260,20 +236,14 @@ namespace sw::editor
         string             _text;                      ///< Reference · AssetPath
         vector<string>     _listText;                  ///< ReferenceList
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 이름으로 찾은 곡선과 그 오브젝트의 월드 변환입니다. 곡선은 적용 한 번(게임 스레드가 씬을 안 바꾸는 동안)만 빌려 쓴다. */
     struct MeshModifierCurve
     {
         const SplinePath* _pPath{ nullptr }; ///< 곡선 오브젝트 로컬 좌표의 경로
         float4x4          _world{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class IMeshModifierInputs
      * @brief 모디파이어가 다른 자원(스플라인 · 다른 메시 · 오브젝트 변환 · 텍스처)을 읽는 창구입니다. 에디터 세션이 씬과 에셋으로 구현하고, 테스트는 가짜를 넘깁니다.
@@ -296,10 +266,7 @@ namespace sw::editor
          */
         [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 스택 한 번 거는 동안 모든 모디파이어가 함께 보는 값입니다. */
     struct MeshModifierEvaluation
     {
@@ -327,10 +294,7 @@ namespace sw::editor
         /** @brief 묶음(Deformable · World Warp) 하위 스택의 깊이입니다(최상위 0). `MeshModifier::kGroupDepthLimits` 를 넘으면 하위를 걸지 않는다 - 제 파일을 가리키는 워프가 끝없이 돌지 않게 한다. */
         uint32 _groupDepth{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `deformPoint` 한 번의 입력 정점입니다(모디파이어 공간). */
     struct MeshModifierPoint
     {
@@ -343,10 +307,7 @@ namespace sw::editor
         float3 _originalPosition{ 0.0f, 0.0f, 0.0f };
         bool   _bHasOriginalPosition{ false }; ///< `needsOriginalPosition` 이 true 인 모디파이어에만 모디파이어 스택이 채운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 모디파이어 하나를 거는 동안의 문맥입니다. 경계 상자는 모디파이어 공간에서 측정한 입력 정점의 상자입니다. */
     struct MeshModifierContext
     {
@@ -383,10 +344,7 @@ namespace sw::editor
          */
         [[nodiscard]] optional<MeshModifierEvaluation> makeChildEvaluation() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 손잡이로 끄는 제어점 격자입니다(Lattice · FFD 2D 가 채운다 - `MeshModifier::collectControlGrid`). */
     struct MeshModifierControlGrid
     {

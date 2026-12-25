@@ -75,10 +75,6 @@ namespace sw
         Appointment
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 그날 계획의 구간 하나입니다. 시각은 그날의 분입니다. */
     struct ScheduleSegment
     {
@@ -102,10 +98,7 @@ namespace sw
         int32 getArriveMinute() const { return _departMinute + _travelMinutes; }
         bool  isFromAppointment( int32 appointmentIndex ) const { return _source == ScheduleSegmentSource::Appointment && _ownerIndex == appointmentIndex; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임이 읽는 NPC 의 지금 모습입니다. */
     struct NPCScheduleView
     {
@@ -119,10 +112,7 @@ namespace sw
         NPCSchedulePhase _phase{ NPCSchedulePhase::Performing };
         ScheduleLOD      _lod{ ScheduleLOD::Far };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일정 이벤트입니다(`pollEvents`). */
     struct ScheduleEvent
     {
@@ -147,10 +137,6 @@ namespace sw
         Kind          _kind{ Kind::Departed };
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 시스템 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `ScheduleSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -167,10 +153,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _farStepMinutes{ 15 }; ///< 화면 밖 NPC 의 상태 사건 간격(계획 · 판정에는 영향이 없다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleSimulation
      * @brief 카탈로그의 NPC 모두의 하루 일정을 돌립니다.

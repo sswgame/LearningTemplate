@@ -25,10 +25,7 @@ namespace sw
         /** @brief 체력 상태 기계를 가진 주인의 읽기입니다. 다운(`Downed`)도 쓰러짐이다. */
         SW_GAME_API static HealthReading fromState( const HealthStateMachine& health );
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObject;
 
     /**

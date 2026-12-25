@@ -48,10 +48,7 @@ namespace sw
         Staged,    ///< 스테이징 산출물(그대로 — `readStagedFile`)
         Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 하나다. */
     struct PackCookParams
     {
@@ -78,10 +75,7 @@ namespace sw
          */
         PackShaderBinaryMap _mapRequestedShaderBinary;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */
     struct PackSplitEntry
     {
@@ -102,10 +96,7 @@ namespace sw
         /** @brief @p pathHash 항목이 이 몫인지입니다(이진 탐색). */
         bool contains( uint64 pathHash ) const { return std::binary_search( _listPathHash.begin(), _listPathHash.end(), pathHash ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackCooker
      * @brief 팩 쿠킹입니다. 파일 머리말 참고.

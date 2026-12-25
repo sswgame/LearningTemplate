@@ -59,10 +59,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HitDecalComponent::HitDecalComponent( GameObject& owner )
         : Component{ owner }
         , _random{}

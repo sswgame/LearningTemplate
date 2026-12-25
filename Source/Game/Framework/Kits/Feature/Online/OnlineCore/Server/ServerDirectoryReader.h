@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
-} // namespace sw
 
-namespace sw
-{
     struct CacheReply;
 
     class CacheStoreRouter;

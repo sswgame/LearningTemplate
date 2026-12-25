@@ -407,10 +407,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SocialLogic::SocialLogic()
         : _mapAccountToLocal{}
         , _mapFriendToWatchers{}
@@ -829,10 +826,7 @@ namespace sw
         completion._result     = result;
         _completionBuffer.push( std::move( completion ) );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<SocialLinkStoreRecord>& SocialLogic::getLinkTable()
     {
         static const ServiceRecordTable<SocialLinkStoreRecord> s_table{ "social_link" };

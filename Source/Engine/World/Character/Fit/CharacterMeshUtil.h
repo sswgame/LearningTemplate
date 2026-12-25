@@ -33,10 +33,7 @@ namespace sw
         hashed_string _name{};
         hashed_string _material{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병합의 머티리얼 그룹과 아틀라스 훅입니다. 훅이 없으면(nullptr) 그룹은 조각 이름이고 UV 는 그대로입니다. */
     class IMeshMergeHook
     {
@@ -51,10 +48,7 @@ namespace sw
         /** @brief 조각의 UV 를 그룹(아틀라스) 안의 위치로 옮깁니다. */
         virtual float2 remapUV( const MeshMergeSource& source, const float2& uv ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구간이 있는 부품에서 병합에 넣을 구간 하나입니다 — 합친 메시에서 이 구간의 삼각형이 드는 조각입니다. */
     struct MeshMergeSectionPick
     {
@@ -73,10 +67,7 @@ namespace sw
         optional<uint32>             _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
         float4x4                     _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 합친 메시에서 조각 하나가 차지한 범위입니다. 조각은 정점도 인덱스도 이어진 범위 하나로 실리고, 인덱스는 그 정점 범위 안만 가리킵니다. */
     struct MeshMergeRange
     {
@@ -94,10 +85,7 @@ namespace sw
         float4x4               _restTransform{}; ///< 강체 부품을 옮긴 변환(떼어 낼 때 역으로 되돌린다)
         vector<MeshMergeRange> _listRange{};     ///< 조각마다 하나(합친 순서)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메시 병합의 결과입니다. */
     struct SW_API MeshMergeResult
     {
@@ -112,10 +100,7 @@ namespace sw
          */
         [[nodiscard]] expected<shared_ptr<Mesh>> extractPart( const hashed_string& partName ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CharacterMeshUtil
      * @brief 메시 ↔ 형상 변환입니다(전부 static).
@@ -162,10 +147,7 @@ namespace sw
         /** @brief 형상의 스킨 가중치를 메시 정점의 본 영향으로 옮깁니다(슬롯 그대로). */
         [[nodiscard]] static MeshSkinVertex toMeshSkin( const SkinInfluence& influence );
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TStage>
     class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
 

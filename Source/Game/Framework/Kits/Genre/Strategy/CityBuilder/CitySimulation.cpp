@@ -149,10 +149,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CitySimulation::CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
         : _listTile{}
         , _listBuilding{}
@@ -1345,10 +1342,7 @@ namespace sw
         }
         return total > 0 ? static_cast<float32>( weighted ) / static_cast<float32>( total ) : 0.0f;
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 상태 쓰기와 읽기(핫 리로드, 세이브)
     // ------------------------------------------------------------------------------

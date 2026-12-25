@@ -92,10 +92,7 @@ namespace sw
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
         bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _listFrom, posture ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 하나입니다. 길이 단위는 게임이 정합니다(테스트는 미터를 씁니다). */
     REFLECT()
     struct SW_KIT_API FighterDef
@@ -156,10 +153,7 @@ namespace sw
         /** @brief 장비 @p weaponIndex 를 들고 기술 @p moveID 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
         [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대전 무대 하나입니다(`<Stage>`). 무대 투표(`FightingMatchSetup`)가 고른 무대가 대전 규칙의 크기 · 시작 거리를 덮습니다. */
     REFLECT()
     struct SW_KIT_API FighterStageDef

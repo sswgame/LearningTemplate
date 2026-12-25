@@ -164,10 +164,7 @@ namespace sw
         outStatus = picked;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ServerSelectionInternal
@@ -175,10 +172,7 @@ namespace sw
             static constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ServerSelectionQuery::isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now )
     {
         const ServerDescriptor& descriptor  = status._descriptor;

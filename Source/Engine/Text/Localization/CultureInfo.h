@@ -58,10 +58,7 @@ namespace sw
         string _symbol{};             ///< 화면에 쓰는 기호(`₩`)
         uint8  _minorDigitCount{ 2 }; ///< 소수 자리 수(KRW · JPY 0, USD · EUR 2). 표의 `digits` 는 필수다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief CLDR 복수형 범주입니다. 이름은 ICU MessageFormat 의 키워드(`zero`, `one`, `two`, `few`, `many`, `other`)와 같습니다. */
     ENUM()
     enum class PluralCategory : uint8
@@ -83,10 +80,7 @@ namespace sw
         Accented, ///< 악센트를 붙이고 길이를 늘리고 괄호로 감쌉니다. 잘림과 하드코딩 텍스트를 찾는 용도입니다(`qps-ploc`).
         Mirrored  ///< 위 처리에 더해 오른쪽에서 왼쪽 표시 문자로 감쌉니다. RTL 배치를 확인하는 용도입니다(`qps-plocm`).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 날짜와 시각 값입니다(달력은 그레고리력입니다).
      * @details 값은 받은 그대로 쓰고 시간대 변환은 하지 않습니다. 시간대가 필요하면 `TimeZoneInfo::convertUnixMilliseconds` 가 UTC 시각을 그 시간대의 값으로 바꾸고
@@ -103,10 +97,7 @@ namespace sw
         uint8 _second{ 0 };
         bool  _bZoned{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날짜 패턴 묶음(CLDR dateFormats 의 short · medium · long)입니다. 물려받을 때 적은 스타일만 덮는다(상속 규칙 표의 구조체 칸). */
     REFLECT()
     struct SW_API CultureDatePatternSet
@@ -132,10 +123,7 @@ namespace sw
         PROPERTY( Required )
         string _medium;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CultureInfo
      * @brief 문화권 하나의 형식 데이터입니다. 표의 `<CultureInfo>` 한 장을 부모(`_base`)와 합친 뒤 리플렉션 XML 직렬화로 읽은 값입니다.
@@ -236,10 +224,7 @@ namespace sw
         /** @brief ASCII 숫자열을 세 자리마다 이 문화권의 구분 기호로 나누고, 이 문화권의 숫자 글자로 붙입니다. */
         void appendGroupedDigits( string& inoutText, string_view asciiDigits ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CultureTable
      * @brief 문화권 테이블(`*.cultures.xml`)입니다. 문화권은 카탈로그 항목이라 `_base` 로 부모를 가리키고 적은 칸만 덮으며, 지역이 붙은 코드(`ko_kr`)는 없으면 언어(`ko`)로 찾습니다.

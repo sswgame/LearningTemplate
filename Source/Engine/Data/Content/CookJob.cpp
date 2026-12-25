@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CookSession::CookSession( AssetPaths& assetPaths, const AbsolutePath& cookedFolder )
         : _assetPaths{ assetPaths }
         , _bOpen{ assetPaths.openCookSession( cookedFolder ) ? SW_TRUE : SW_FALSE }

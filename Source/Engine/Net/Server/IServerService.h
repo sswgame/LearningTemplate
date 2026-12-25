@@ -45,10 +45,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServerShutdownNotification
      * @brief 서버가 종료 드레인에 들어가며 서비스 · 키트에 알리는 것입니다(`IServerService::beginShutdown`, 온라인 키트의 `IOnlineServerKit::beginShutdown`).
@@ -60,10 +57,7 @@ namespace sw
         ShutdownCause _cause{ ShutdownCause::None };
         uint32        _graceSeconds{ 0 }; ///< 접속이 비기를 기다릴 최대 시간(서버 설정 `_drainWait`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IServerService
      * @brief 서버 루프가 돌리는 서비스 하나의 창구입니다. 모든 함수는 서버의 게임 스레드에서 불립니다.

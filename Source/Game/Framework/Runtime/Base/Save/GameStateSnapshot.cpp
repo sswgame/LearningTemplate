@@ -429,10 +429,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameStateSnapshot::GameStateSnapshot()
         : _listCodec{}
         , _listCodecSubscription{}

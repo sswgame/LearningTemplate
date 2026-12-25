@@ -44,10 +44,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( BendModifier, "bend", "Bend", "Deform", SW_MODIFIER_BEND );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 주축을 중심으로 비트는 모디파이어입니다. 회전각 = 각 · (주축 좌표 / 주축 길이)이고 범위 밖은 끝의 각을 그대로 씁니다.
      */
@@ -78,10 +75,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( TwistModifier, "twist", "Twist", "Deform", SW_MODIFIER_TWIST );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 주축의 시작 위치 위쪽을 반경 r 의 원통에 두루마리처럼 말아 올리는 모디파이어입니다. 말리는 길이 = 회전수 · 2πr 이고 그 너머는 끝 접선을 따라 곧게 이어집니다.
      * @details 시작 위치 아래는 그대로다. 말리는 쪽은 주축을 도는 각(도)으로 정한다. 회전수 0 이거나 반경 0 이면 항등이다.
@@ -119,10 +113,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( RolledModifier, "rolled", "Rolled", "Deform", SW_MODIFIER_ROLLED );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 종이를 넘기듯 한쪽 끝부터 원통에 감아 뒤집는 모디파이어입니다.
      * @details 종이 면의 법선 = 주축(기즈모 축), 넘기는 방향 = `Flip Axis`(주축과 같으면 다음 축). u = 넘기는 축 좌표, h = 주축 좌표.

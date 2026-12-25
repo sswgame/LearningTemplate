@@ -78,10 +78,7 @@ namespace sw::editor
         const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 에디터가 낸 백그라운드 잡(파일 스캔 · 현지화 로드 · 참조 색인)이 아직 돌면 true 입니다.
      * @details 시나리오의 정지 판정(`EditorStabilityWait`)과 `<Pass/>` 가 이 잡을 기다린다 — 패널이 "Loading..." 을 그리는 동안 찍은 캡처 · 본 값이 정지 상태가 아니었다(데이터 표 창).

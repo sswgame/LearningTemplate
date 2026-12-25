@@ -82,10 +82,7 @@ namespace sw
     };
 
     static_assert( sizeof( Radians ) == sizeof( float32 ) && std::is_trivially_copyable_v<Radians>, "Radians 는 float32 하나다(이진 직렬화가 비트를 옮긴다)" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct EulerAngles
      * @brief 사람이 적는 회전 하나(피치 X · 요 Y · 롤 Z)를 라디안으로 담습니다 — `Radians` 의 세 축 판입니다. 차례는 `quaternion::makeFromYawPitchRoll( angles )` 의 `float3` 배치와 같습니다.

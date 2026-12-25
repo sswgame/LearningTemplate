@@ -79,10 +79,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ControlViewTick ControlViewTick::makeSeen( float64 serverTick )
     {
         return ControlViewTick{ static_cast<uint64>( MathUtil::max( 0.0, serverTick ) * static_cast<float64>( kUnitsPerTick ) ) };
@@ -112,10 +109,7 @@ namespace sw
     {
         _viewTick = ControlViewTick::makeSeen( MathUtil::clamp( _viewTick.getServerTick( highestTick ), lowestTick, highestTick ) );
     }
-} // namespace sw
 
-namespace sw
-{
     void ControlIntent::setButton( optional<int32> buttonIndex, bool bDown )
     {
         if ( isInRange( buttonIndex ) == false )

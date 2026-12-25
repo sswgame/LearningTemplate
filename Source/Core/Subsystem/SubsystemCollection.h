@@ -40,20 +40,14 @@ namespace sw
         span<const utf8* const> _listDependency;  ///< 먼저 서야 하는 이름들(없으면 오류)
         span<const utf8* const> _listDependent{}; ///< 뒤에 서야 하는 이름들(역방향 의존, 없으면 건너뛴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SubsystemCollection::computeGraph` 의 결과입니다. 인덱스는 노드 목록의 자리입니다. */
     struct SubsystemGraph
     {
         vector<uint32>         _listOrder;      ///< 초기화 순서(위상 순서). 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다
         vector<vector<uint32>> _listDependency; ///< 노드마다 먼저 서야 하는 노드
     };
-} // namespace sw
 
-namespace sw
-{
     // 칸의 타입 해시는 `Hash::computeTypeKey<T>()` 다. `T` 와 `const T` 는 해시가 달라 칸의 const 가 곧 그 해시다(`registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
 
     /**
@@ -130,10 +124,7 @@ namespace sw
     {
         return ::sw::internal::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SubsystemCollection
      * @brief 서브시스템 묶음이자 조회 범위입니다. 추가(`addSubsystem`) → 정렬 → `initializeAll( host )` → `shutdownAll()` → `destroyAll()`(소멸자도 같다).

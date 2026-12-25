@@ -40,10 +40,7 @@ namespace sw::editor
         Duration                       _spike;
         uint8                          _bApplyToAll; ///< 대상 대신 모든 프로세스에 보낸다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerConditionsTab::MultiplayerConditionsTab()
         : _viewModel{}
         , _viewState{}

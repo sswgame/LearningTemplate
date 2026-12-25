@@ -20,19 +20,13 @@ namespace sw
         static constexpr int32 kDefaultMaxQueuedSendBytes     = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 보낼 줄의 기본 상한(4 MiB)
         static constexpr int32 kDefaultMaxPendingReceiveBytes = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 받아 쌓는 적체의 기본 상한(4 MiB)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스트림 연결 하나 — 슬롯 번호 + 세대(`SlotHandle` 한 벌)입니다. 세대 0 은 무효. 닫힌 슬롯을 다시 쓰면 세대가 올라 옛 핸들은 아무것도 가리키지 않습니다.
      * @details 전송 구현은 칸 표를 `SlotHandleTable`(루프백 · 웹) 또는 연결마다의 세대(+ `SlotHandle::nextGeneration`, IOCP · epoll)로 든다.
      */
     using StreamConnectionHandle = SlotHandle;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스트림 연결이 닫힌 까닭입니다. */
     ENUM()
     enum class StreamCloseReason : uint8
@@ -125,10 +119,7 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전송 누계 통계의 칸입니다. 값 사본(`StreamTransportStats`)과 원자 계수(`StreamTransportCounters`)가 같은 칸 목록으로 색인한다. */
     ENUM()
     enum class StreamTransportStat : uint8

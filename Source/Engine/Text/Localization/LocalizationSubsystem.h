@@ -71,10 +71,7 @@ namespace sw
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( LocalizationModuleProjectRegistrar, LocalizationModuleProject );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalizationSubsystem
      * @brief 문화권 테이블과 로컬라이제이션 프로젝트(원문 테이블 + 문화권 번역 테이블)를 로드해 키를 지금 문화권의 텍스트로 바꾸고, 문화권에 맞춰 메시지를 포맷합니다.

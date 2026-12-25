@@ -147,10 +147,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 BodyPupilDef::computeTargetSize( float32 luminance ) const
     {
         const float32 low  = MathUtil::log( _darkLuminance );

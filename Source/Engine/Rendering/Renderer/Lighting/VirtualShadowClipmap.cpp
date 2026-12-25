@@ -493,8 +493,8 @@ namespace sw
         header._colorIntensity = float4{ _lightUp, _depthNear };
         header._directionType  = float4{ _lightDirection, 1.0f / ( _depthFar - _depthNear ) };
         header._params         = float4{ static_cast<float32>( kBorderTexels ) / static_cast<float32>( kPageTexels ),
-                                 static_cast<float32>( kInnerTexels ) / static_cast<float32>( kPageTexels ), 1.0f / static_cast<float32>( kPoolPages ),
-                                 1.0f / static_cast<float32>( kPoolResolution ) };
+                                         static_cast<float32>( kInnerTexels ) / static_cast<float32>( kPageTexels ), 1.0f / static_cast<float32>( kPoolPages ),
+                                         1.0f / static_cast<float32>( kPoolResolution ) };
         // 풀 번호는 머티리얼 데이터의 텍스처 번호처럼 데이터에 싣는다(2^24 미만이라 실수로도 정확하다). 네이티브 bindless 백엔드만 읽는다.
         header._extra = float4{ Internal::kDepthBiasTexels, Internal::kNormalOffsetTexels, static_cast<float32>( kInnerTexels ), static_cast<float32>( poolTextureIndex ) };
         inoutList.push_back( header );

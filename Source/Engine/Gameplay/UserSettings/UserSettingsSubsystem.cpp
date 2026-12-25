@@ -1137,10 +1137,7 @@ namespace sw
             return false;
         return saveUserFile( _userFilePath );
     }
-} // namespace sw
 
-namespace sw
-{
     SubsystemInitResult UserSettingsSubsystem::initializeSubsystem()
     {
         UserSettingsTargets targets;
@@ -1205,10 +1202,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { InputSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UserSettingsSubsystem );
     SW_ENGINE_SUBSYSTEM( UserSettingsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -29,10 +29,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 64 )
         int32 _notificationBatchCount{ 0 }; ///< 한 번에 가져가는 알림 수이다(트랜잭션 상한 64 안)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 플레이어 소포의 요금 · 배송 · 제한 값입니다. 코드 기본값이 없다. */
     REFLECT()
     struct SW_KIT_SERVER_API MailboxParcelPolicy
@@ -55,10 +52,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxSendPerDay{ 0 }; ///< 계정의 하루(UTC) 보내기 상한. 도배 · 우편함 채우기를 막는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편함 키트의 서버 설정입니다. */
     REFLECT()
     struct MailboxKitConfig

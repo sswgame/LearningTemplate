@@ -87,10 +87,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigSpringChain::RigSpringChain()
         : _listPosition{}
         , _listPreviousPosition{}

@@ -23,10 +23,7 @@ namespace sw
             static constexpr float32 kDefaultDamping = 0.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigidBody2DComponent::RigidBody2DComponent( GameObject& owner )
         : RigidBodyBaseComponent{ owner, RigidBody2DComponentInternal::kDefaultDamping }
         , _motion{ *this }
@@ -88,9 +85,6 @@ namespace sw
         if ( pScene != nullptr )
             _motion.pushDynamic( *pScene, nullptr );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( RigidBody2DComponent )
 } // namespace sw

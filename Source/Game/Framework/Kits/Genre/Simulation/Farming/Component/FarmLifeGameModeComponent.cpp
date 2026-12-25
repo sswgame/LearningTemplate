@@ -37,10 +37,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmLifeGameModeComponent::FarmLifeGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pLife{}

@@ -48,10 +48,7 @@ namespace sw
         string           _defaultText{};
         GimmickParamKind _type{ GimmickParamKind::Number };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 하나의 매개변수를 해석한 값입니다. 인덱스는 종류의 매개변수 테이블 순서와 같습니다. */
     struct GimmickParamValue
     {
@@ -59,10 +56,7 @@ namespace sw
         string   _text{};
         FlagName _flag{}; ///< `GimmickParamKind::Flag` 만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GimmickNodeContext
      * @brief 스텝 함수와 초기화 함수가 받는 노드 한 개의 뷰입니다. 상태 슬롯은 회로의 저장 대상이고, 나머지는 이번 스텝의 입력입니다.
@@ -99,10 +93,7 @@ namespace sw
         /** @brief 출력 비트 하나를 켜거나 끕니다. */
         void setOutput( uint32 port, bool bValue );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 하나입니다. */
     struct SW_GAME_API GimmickNodeKind
     {
@@ -144,10 +135,7 @@ namespace sw
         optional<uint32> findParam( const hashed_string& name ) const;
         bool             canBreakCycle() const { return _pCommit != nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickNodeRegistry
      * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(트리거, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다.
@@ -179,10 +167,7 @@ namespace sw
         /// @brief 종류 이름의 32 비트 해시 색인입니다. 회로 상태가 종류를 그 해시로 적어(`GimmickNodeState::_kind`) 같은 해시의 두 종류를 가리지 못한다 — 공용 충돌 검사 색인으로 등록에서 막는다.
         NameHashIndex<uint32> _kindHashIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickNodeRegistrySubsystem
      * @brief 내장 종류를 모두 가진 기본 레지스트리를 가진 GameFramework 의 모듈 서브시스템입니다(`game::getSubsystem<GimmickNodeRegistrySubsystem>()`).

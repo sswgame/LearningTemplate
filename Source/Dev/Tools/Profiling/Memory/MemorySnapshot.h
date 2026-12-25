@@ -117,10 +117,7 @@ namespace sw
         /** @brief 지금 지역 시각의 이름(`yyyyMMdd-HHmmss`)입니다 — 스냅숏 이름 · 내보내기 폴더 이름이 같은 형식이다(BugReport 폴더와 같다). */
         static string makeTimeLabel();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비교 줄의 상태입니다. 정의(열거자 · 이름)는 `MemoryDiffStatus.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class MemoryDiffStatus : uint8;
 

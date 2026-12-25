@@ -42,10 +42,7 @@ namespace sw
         vector_reference<const CharacterBoneArray* const> _listUnitBones{};
         vector_reference<const float4x4>                  _listUnitWorld{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해석된 외형 하나의 소켓 표입니다. */
     class SW_API ResolvedSocketTable
     {

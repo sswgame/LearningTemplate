@@ -29,10 +29,7 @@ namespace sw
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         return _uniqueClaimed.size();
     }
-} // namespace sw
 
-namespace sw
-{
     bool LogOnceClaims::tryClaim( LogOnceKind kind, uint64 key )
     {
         const size_t kindIndex = static_cast<size_t>( kind );
@@ -47,10 +44,7 @@ namespace sw
             claimed.clear();
         }
     }
-} // namespace sw
 
-namespace sw
-{
     bool LogOnce::tryClaim( LogOnceKind kind, uint64 key )
     {
         ILogBackend* const   pBackend = Logger::getGlobalBackend();

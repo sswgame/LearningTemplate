@@ -37,10 +37,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JRPGBattle::JRPGBattle( const JRPGCatalog& catalog, const ElementChart& chart, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
         : _eventBuffer{}
         , _settings{ settings }
@@ -1003,10 +1000,6 @@ namespace sw
         return true;
     }
 
-} // namespace sw
-
-namespace sw
-{
     JRPGEncounterWalker::JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed )
         : _random{}
         , _pCatalog{ &catalog }

@@ -55,10 +55,7 @@ namespace sw
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         enum class IocpOperationKind : uint8
@@ -376,10 +373,7 @@ namespace sw
             uint8         _arrAddress[IocpStreamTransportInternal::kAcceptAddressBytes * 2]{};
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct IocpStreamTransportState : PlatformStreamTransportState<IocpConnection>
     {
         using Internal = IocpStreamTransportInternal;
@@ -745,10 +739,7 @@ namespace sw
             handleRetireProbe( index ); // 걸린 작업이 없는 닫힌 연결을 거둔다(이미 거뒀거나 빈 칸이면 아무 일도 없다)
         }
     };
-} // namespace sw
 
-namespace sw
-{
     IocpStreamTransport::IocpStreamTransport() = default;
 
     IocpStreamTransport::~IocpStreamTransport()
@@ -955,10 +946,7 @@ namespace sw
             _state->failPort(); // 스레드가 없으면 폴하는 스레드가 맡은 것을 끝낸다(두 번째부터는 남은 것이 없어 바로 돌아온다)
         return handled;
     }
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IStreamTransport> StreamTransportFactory::createPlatformTransport()
     {
         return make_unique<IocpStreamTransport>();

@@ -195,10 +195,6 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
 
     const PropertyGridBuiltinValue& PropertyGridBuiltinValue::getBuiltin( uint32 index )
     {

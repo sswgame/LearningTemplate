@@ -56,10 +56,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GimmickGraphEditModel::GimmickGraphEditModel( const GimmickNodeRegistry& registry )
         : _pRegistry{ &registry }
         , _listNode{}

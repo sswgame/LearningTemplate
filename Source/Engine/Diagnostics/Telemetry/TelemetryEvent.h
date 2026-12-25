@@ -23,10 +23,7 @@ namespace sw
         TelemetryFieldKind _type{ TelemetryFieldKind::String };
         uint8              _bValue{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetryEvent
      * @brief 사건을 만드는 값입니다. 같은 이름을 다시 넣으면 덮어씁니다.

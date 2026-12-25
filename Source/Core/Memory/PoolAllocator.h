@@ -100,10 +100,7 @@ namespace sw
         mutable SpinLock          _spinLock; ///< 비트 하나를 켜고 끄는 짧은 구간이라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
         const uint32              _blocksPerChunk;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입을 지정하는 풀 할당자 래퍼입니다.
      */

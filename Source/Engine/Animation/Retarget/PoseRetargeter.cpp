@@ -36,10 +36,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PoseRetargeter::PoseRetargeter()
         : _listPair{}
         , _listIKChain{}

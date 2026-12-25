@@ -702,10 +702,7 @@ namespace sw
             NetPeerRole _role;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool OpenSSLNetSecurityProvider::fillRandomBytes( uint8* pOut, int32 size )
     {
         return size <= 0 || RAND_bytes( pOut, size ) == 1;
@@ -1083,10 +1080,7 @@ namespace sw
         EVP_PKEY_free( pRootKey );
         return bMade;
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OpenSSLNetSecuritySubsystem
      * @brief OpenSSL 제공자를 멤버로 들고 `INetSecurityProvider` 로 공개하는 모듈 서브시스템입니다. 초기화는 할 일이 없고, 종료는 모듈이 내려가기 전에 쥔 쪽(엔진의 세션 · 팩)이 놓게 한다(`retire`).

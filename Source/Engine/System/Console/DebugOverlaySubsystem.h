@@ -20,10 +20,7 @@ namespace sw
         string _key;
         string _value;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 장르에 묶이지 않는 디버그 오버레이 상태입니다.
      * @details float32 게이지 · 짧은 문자열을 hashed_string 키로 기록합니다.

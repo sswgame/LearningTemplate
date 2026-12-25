@@ -21,10 +21,7 @@ namespace sw::editor
 {
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorStateDir, "",
                              "에디터 상태 폴더(build/State/Editor 대신, 절대 경로 또는 기동한 셸의 작업 폴더 기준 상대 경로) — 자동화가 빈 폴더로 시작할 때 쓴다 (비우면 build/State/Editor)" );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorPathsInternal
@@ -45,10 +42,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     DiskPath EditorPaths::findContentFolder( string_view folderID )
     {
         const optional<DiskPath> folder = editor::getSubsystem<AssetPaths>().toDiskPath( folderID );

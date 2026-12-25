@@ -102,10 +102,7 @@ namespace sw
         uint64         _windowClearBase; ///< 같은 때의 비우기 수
         utf8           _arrName[kMaxNameLength + 1];
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CacheStatsHandle
      * @brief 카운터 칸을 가리키는 값입니다. 올리지 못한 칸(이름 중복 · 칸 부족)의 핸들은 비어 있고, 기록은 아무 일도 하지 않습니다.
@@ -156,10 +153,7 @@ namespace sw
     private:
         CacheStatsCounters* _pCounters;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐시 하나의 센 값을 한 시점에 읽은 것입니다(`CacheStats::collect`). 적중 · 실패 · 비우기는 측정 창 시작(`markWindowStart`) 뒤의 값입니다. */
     struct CacheStatsSnapshot
     {
@@ -170,10 +164,7 @@ namespace sw
         int64  _itemCount{ 0 };           ///< `_bItemCountKnown` 일 때만 뜻이 있다.
         bool   _bItemCountKnown{ false }; ///< 캐시가 항목 수를 이 레지스트리에 알렸는가(`addItemCount`). 아니면 보고하는 쪽이 캐시 자신에게 묻는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CacheStats
      * @brief 캐시 이름 → 카운터 칸 레지스트리입니다. 프로세스에 하나이고 모든 함수는 어느 스레드에서 불러도 됩니다.

@@ -52,10 +52,7 @@ namespace sw
         int32         _value{ 0 };
         Kind          _kind{ Kind::BondLevelUp };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WesternHorse
      * @brief 코어는 0..100 입니다. 게이지 회복 속도는 코어에 비례합니다(코어가 0이면 생존 설정의 `_minRegenScale` 배). 코어는 게임 시간으로 줄고

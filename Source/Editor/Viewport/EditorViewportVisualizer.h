@@ -31,10 +31,7 @@ namespace sw::editor
         uint32          _textCount{ 0 };
         optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 물리 셰이프 · 내비메시 시각화가 지난 프레임에 그린 선분 수입니다. 시나리오 감시 값(`Editor.PhysicsShapeSegments` · `Editor.NavMeshSegments`)이 읽습니다. */
     struct EditorShapeVisualizerStats
     {
@@ -46,10 +43,7 @@ namespace sw::editor
         uint32 _aiPathSegmentCount{ 0 };
         uint32 _aiStateTextCount{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 하나의 시각화 통계 묶음입니다. */
     struct EditorVisualizerStats
     {
@@ -106,10 +100,7 @@ namespace sw::editor
         /** @brief 뷰포트 도구가 프레임 사이에 기억하는 상태(브러시 · 기즈모 · 마우스 양보 · 선택 상자)의 주인입니다. 인자를 만드는 뷰포트가 항상 채웁니다. */
         EditorViewportToolSubsystem* _pTools{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorVisualizerRegistration
      * @brief 시각화 하나의 등록 항목입니다. 시각화의 .cpp 가 `SW_EDITOR_VISUALIZER_GATHER`(Model) · `SW_EDITOR_VISUALIZER_TOOL`(View)로 둡니다.
@@ -132,10 +123,7 @@ namespace sw::editor
         ToolFunc       _pTool{};
         GatherFunc     _pGather{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorViewportVisualizer
      * @brief 등록된 뷰포트 디버그 시각화 중 켜진 것을 그립니다. 시각화를 추가하려면 자기 .cpp 에 등록 줄(`SW_EDITOR_VISUALIZER_GATHER` · `SW_EDITOR_VISUALIZER_TOOL`) 하나를 두면 됩니다.

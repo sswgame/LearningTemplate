@@ -86,10 +86,7 @@ namespace sw
         static constexpr const utf8* kLayout = "campaign/%x";
     };
     using MailboxCampaignMailKey = ServiceKey<MailboxCampaignMailKeyShape>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 만료 정리 한 번의 처리 수입니다. */
     struct MailboxSweepStats
     {
@@ -100,10 +97,7 @@ namespace sw
         int32                       _failedCount{ 0 };  ///< 다음 정리가 다시 한다. 서버 둘이 같은 우편을 처리하면 진 쪽이 여기에 포함된다
         uint8                       _bMore{ SW_FALSE }; ///< 상한까지 채웠으므로 곧 다시 정리한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편함 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API MailboxStoreLogic
     {

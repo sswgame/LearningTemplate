@@ -73,10 +73,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CharacterMeshLODInternal

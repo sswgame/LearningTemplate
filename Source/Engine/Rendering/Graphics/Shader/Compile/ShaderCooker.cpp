@@ -37,10 +37,7 @@ namespace sw
         };
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
         return computePermutationHash( makeCompileDefines( listPermutation ) );
@@ -209,9 +206,6 @@ namespace sw
         outWritten = true;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( ShaderBinary, ShaderCooker::kAssetType );
 } // namespace sw

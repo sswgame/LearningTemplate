@@ -1009,10 +1009,7 @@ namespace sw
     SW_CONDITION( targetTag, AppearanceTargetTagArgs, &AppearanceResolverInternal::readTargetTag );
     SW_CONDITION( anyTag, ConditionTagArgument, &AppearanceResolverInternal::readAnyTag );
     SW_CONDITION( occupied, ConditionNameArgument, &AppearanceResolverInternal::readOccupied );
-} // namespace sw
 
-namespace sw
-{
     const ResolvedPart* ResolvedAppearance::findPart( const hashed_string& owner, const hashed_string& partName ) const
     {
         return VectorUtil::findIf( _listPart, [&]( const ResolvedPart& part )

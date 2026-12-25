@@ -42,10 +42,7 @@ namespace sw
         uint64               _targetObjectID{ 0 }; ///< 맞힌 오브젝트(판정)이거나 스폰한 오브젝트다.
         AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationNotifyListenerBinding
      * @brief 컴포넌트가 애니메이터에 노출하는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으며, `SkeletalAnimatorClipSource` 와 같은 방식입니다).
@@ -61,10 +58,7 @@ namespace sw
     private:
         AnimationNotifyComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationNotifyComponent
      * @brief 같은 오브젝트의 애니메이터에 받는 쪽으로 붙어 알림을 처리기로 보냅니다(언리얼 AnimationNotify, AnimationNotifyState 의 디스패치와 유니티 Animation Event 의 수신자에 해당합니다).

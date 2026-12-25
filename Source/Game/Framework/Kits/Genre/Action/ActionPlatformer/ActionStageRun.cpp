@@ -198,10 +198,6 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct ActionPlatformerRespawnWorldInternal

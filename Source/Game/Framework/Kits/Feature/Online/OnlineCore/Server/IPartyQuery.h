@@ -19,10 +19,7 @@ namespace sw
         AccountID         _leaderID{ 0 };
         uint8             _bFailed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     SW_DECLARE_DELEGATE( void, PartyQueryDelegate, uint64, const PartyQueryAnswer& );
 
     /**

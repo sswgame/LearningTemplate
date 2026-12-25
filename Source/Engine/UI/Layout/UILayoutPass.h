@@ -20,10 +20,7 @@ namespace sw
     class PanelWidget;
     class Widget;
     class WidgetTree;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 무한 가용 크기입니다. 그 축으로는 "원하는 만큼" 측정합니다. 비교는 `UILayoutPass::isUnbounded` 로 합니다(여백을 빼도 무한으로 남게 하기 위해서입니다). */
     inline constexpr float32 kUIUnbounded = 1.0e9f;
 
@@ -44,10 +41,7 @@ namespace sw
         uint32                       _glyphRevision{ 0 };                             ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
         const UIActionGlyphSource*   _pActionGlyphs{ nullptr };                       ///< `[action=이름]` 태그의 글리프 출처입니다(없으면 태그를 해석하지 않습니다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UILayoutPass
      * @brief 트리의 레이아웃을 실행합니다. 더티한 루트만 measure 와 arrange 를 합니다(언리얼 Slate, WPF, Yoga 의 두 순회에 해당).

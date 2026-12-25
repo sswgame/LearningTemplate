@@ -21,10 +21,7 @@
 namespace sw
 {
     class INetSecurityProvider;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 팩 목록 서명을 확인한 결과입니다. 부르는 쪽이 목록 종류에 맞는 로그를 남긴다. */
     ENUM()
     enum class PackSignatureCheck : uint8
@@ -46,10 +43,7 @@ namespace sw
         /** @brief @p signatureHex 가 @p payload 의 서명인지 @p publicKey 로 확인합니다. 대문자 16 진은 꼴이 틀린 것으로 본다(같은 바이트가 두 글로 서명되지 않게). */
         [[nodiscard]] static PackSignatureCheck verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 바이트 그대로의 `Hash::compute` 값입니다(쿠커가 채운다, CR 도 센다). */
     struct SW_API PackContentEntry
     {
@@ -59,10 +53,7 @@ namespace sw
         /** @brief 같은 항목인지 견줄 경로 키입니다. 런타임 팩 조회(`PackStreamWriter::makePathHash`)처럼 대소문자 · 구분자를 접어 `A.xml` 과 `a.xml` 을 한 항목으로 본다. */
         static string makePathKey( string_view path );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 두 빌드 사이의 차이입니다. 두 목록 모두 경로 사전순으로 정렬돼 있습니다. */
     struct SW_API PackDelta
     {
@@ -75,10 +66,7 @@ namespace sw
          */
         [[nodiscard]] static bool compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 설치 빌드가 패치를 받는 방식입니다. 빌드 기록(`base.packbuild`)에 바이트 하나로 늘 적히고, 모르는 값이면 읽기가 거절한다.
      * @details 기록이 팩 안이 아니라 팩 폴더 옆 파일인 것이 이 결정의 핵심이다 — 팩을 마운트하기 전에 읽어야 하기 때문이다. 바이트 값이 파일 계약이라 열거자 값을 바꾸지 않는다.
@@ -89,10 +77,7 @@ namespace sw
         Chain = 0, ///< 목록 파일의 사슬로 패치를 얹는다(스팀 밖 채널 · 콘텐츠 핫픽스)
         None       ///< 패치를 쓰지 않는다. 스토어가 새 빌드를 통째로 준다(스팀). 이 폴더에 패치 목록이 있으면 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 빌드 하나의 내용 목록 파일(머리 · 패치 방식 바이트 · `Chain` 이면 빌드 번호와 경로 + 내용 해시 목록)입니다.
      * @details 기본 팩을 구울 때 팩 폴더에 `PackBuildRecord::kFileName` 으로 남기고(설치된 빌드의 출처), 다음 빌드의 패치를 만들 때 이전 빌드의 목록으로 읽는다.
@@ -115,10 +100,7 @@ namespace sw
          */
         [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 패치 목록 파일 하나(머리 · from · to · 팩 이름 · 색인 요약 · 서명 · 지운 경로 목록)입니다.
      * @details 색인 요약(패치 팩 색인 구역의 SHA-256, 소문자 16 진 64 자)과 서명(ES256 r ‖ s, 소문자 16 진 128 자)은 둘이 함께 있거나 함께 없다. 서명은 목록의
@@ -178,10 +160,7 @@ namespace sw
          */
         [[nodiscard]] static optional<PackIndexTrust> verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 패치 목록의 서명을 마운트 전에 확인할 신뢰 설정입니다. 공개 키는 비밀이 아니고, 개인 키는 이 구조체 어디에도 들어오지 않습니다(서명은 만드는 쪽이 따로 한다).
      * @details 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — 제공자는 부르는 쪽이 넘기고 `PackManager::setPatchTrust` 가 담는다. 제공자는 마운트가 끝날 때까지 산다.

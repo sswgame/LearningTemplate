@@ -26,10 +26,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AdventureElementGrid::AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid )
         : _rules{ std::move( rules ) }
         , _grid{ std::move( grid ) }

@@ -28,10 +28,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _warningRatio{ 0.0f }; ///< 남은 내구도가 최대값의 이 비율 아래면 경고한다(무기 아이콘이 깜빡인다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 번 친 결과입니다. */
     struct AdventureStrikeResult
     {
@@ -41,10 +38,7 @@ namespace sw
         uint8         _bBroke{ SW_FALSE };
         uint8         _bWarning{ SW_FALSE }; ///< 이번에 경고 구간에 들어섰다(한 번만 true 가 된다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AdventureWeaponWear
      * @brief 규칙만 가지고 상태는 없습니다. 무기는 인벤토리 슬롯 하나입니다.

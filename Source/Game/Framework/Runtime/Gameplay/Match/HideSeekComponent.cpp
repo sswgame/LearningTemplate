@@ -35,10 +35,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "HideSeekSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct HideSeekComponentInternal

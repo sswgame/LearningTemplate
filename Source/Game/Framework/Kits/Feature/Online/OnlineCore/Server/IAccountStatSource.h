@@ -22,10 +22,7 @@ namespace sw
         Missing,   ///< 읽어 두었지만 그 통계가 없다(한 번도 바뀌지 않았다)
         NotLoaded  ///< 이 서버가 아직 그 계정의 통계를 읽지 않았다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAccountStatSource
      * @brief 계정 통계를 메모리에서 읽는 인터페이스입니다.

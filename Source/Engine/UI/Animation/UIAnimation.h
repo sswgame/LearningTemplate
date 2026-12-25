@@ -29,10 +29,7 @@ namespace sw
         PROPERTY( DisplayName = "Curve", Tooltip = "Curve from the previous key to this key (Curve/BlendCurve — the camera and sequencer curves)" )
         BlendCurve _curve{ BlendCurve::EaseInOut };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 곡선 위 사건이 보는 지나감의 방향입니다. */
     ENUM()
     enum class UICurveCrossing : uint8
@@ -41,10 +38,7 @@ namespace sw
         Falling,    ///< 값이 임계값 위에서 임계값 이하로 내릴 때
         Either      ///< 둘 다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIAnimationCurveEvent
      * @brief 트랙 값이 임계값을 지날 때 화면에 보내는 명령입니다("키 사이 사건"인 `UIAnimationEvent` 와 달리 시각이 아니라 곡선 값에 붙는다).
@@ -65,10 +59,7 @@ namespace sw
         PROPERTY( DisplayName = "Command" )
         hashed_string _command{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIAnimationTrack
      * @brief 위젯 하나의 프로퍼티 하나를 키로 움직이는 트랙입니다.
@@ -88,10 +79,7 @@ namespace sw
         PROPERTY( DisplayName = "Curve Events", Tooltip = "Commands sent when this track's value crosses a threshold (float tracks only)" )
         vector<UIAnimationCurveEvent> _listCurveEvent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIAnimationEvent @brief 재생이 그 시각을 지날 때 화면에 보내는 명령입니다(`UIScreen::onCommand`, 버튼 명령과 같은 경로). */
     REFLECT()
     struct SW_API UIAnimationEvent
@@ -103,10 +91,7 @@ namespace sw
         PROPERTY( DisplayName = "Command" )
         hashed_string _command{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIAnimation
      * @brief 이름 붙은 애니메이션 하나입니다(UMG 위젯 애니메이션과 유니티 UI 애니메이션 클립에 해당). 길이는 키와 이벤트의 가장 늦은 시각입니다.
@@ -131,10 +116,7 @@ namespace sw
         /** @brief 길이(초)입니다. 키와 이벤트의 가장 늦은 시각입니다. */
         Duration computeDuration() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIAnimationList @brief 문서의 `<_listAnimation>` 요소를 읽고 쓰는 컨테이너입니다. */
     REFLECT()
     struct SW_API UIAnimationList

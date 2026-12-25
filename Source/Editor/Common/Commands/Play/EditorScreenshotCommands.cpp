@@ -47,10 +47,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorScreenshotCommands::captureGameView()
     {
         EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), nullptr );

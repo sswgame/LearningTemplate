@@ -202,10 +202,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IPlatformLoginProvider> PlatformLoginProviderConfig::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider,
                                                                             HTTPClient* pHTTPClient )
     {

@@ -69,10 +69,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MirrorNameRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
@@ -114,10 +111,7 @@ namespace sw::editor
         }
         return false;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float3 mirrorTranslation( const float3& translation, CoordinateAxis axis )
     {
         float3 mirrored = translation;

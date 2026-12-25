@@ -41,10 +41,7 @@ namespace sw
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`TypeEditorMetadata::getDefault`)입니다. */
         const TypeEditorMetadata& getEditor() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 한 객체에서 푼 프로퍼티의 허용 범위(`PROPERTY( Min · Max )`)입니다. 적은 쪽 경계만 막습니다(`PropertyMetadata::computeAllowedRange`).
      * @details 경계는 float64 다. 필드 경계는 float64 로 읽히고, 숫자 경계(float32 로 보관)는 넓혀 담는다.
@@ -64,10 +61,7 @@ namespace sw
             return bBelow == false && bAbove == false;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyMetadataDesc::_flags`).
      * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_b<X>` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::k<X>` 를 낸다.
@@ -246,10 +240,7 @@ namespace sw
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`PropertyEditorMetadata::getDefault`)입니다. */
         const PropertyEditorMetadata& getEditor() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 런타임 메서드 메타데이터의 플래그 비트입니다(`FunctionMetadata::_flags` · `FunctionDesc::_flags`, 이름 약속은 `PropertyMetadataFlag`). */
     struct FunctionMetadataFlag
     {

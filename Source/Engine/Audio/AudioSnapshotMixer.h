@@ -17,10 +17,7 @@ namespace sw
 
     class AudioEffect;
     class AudioMixer;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioSnapshotMixer
      * @brief 켜 둔 스냅샷의 세기와 버스 이름별 사용자 상태를 들고, 블록마다 그래프에 적용합니다.

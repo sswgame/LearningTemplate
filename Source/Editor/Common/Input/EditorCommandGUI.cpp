@@ -57,10 +57,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorCommandGUI::drawMainMenus()
     {
         const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
@@ -120,10 +117,7 @@ namespace sw::editor
     {
         return EditorCommandGUIInternal::drawCommandButton( commandID, false );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
         const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();

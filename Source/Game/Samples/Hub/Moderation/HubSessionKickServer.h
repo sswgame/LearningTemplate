@@ -56,10 +56,7 @@ namespace sw
         PROPERTY( MaxCount = KickBallot::kMaxVoteCount )
         vector<AccountID> _listAccountID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세션 내보내기 메시지 표입니다(게임 영역의 셋째 구간 — 둘째는 `HubMatchNetMessage`). */
     struct HubKickMessage
     {
@@ -70,10 +67,7 @@ namespace sw
         using Roster  = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HubSessionRosterBody>;
         using Table   = NetMessageTable<HubNetMessageRange::kSessionKick, Request, Kicked, Roster>;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubSessionKickServer
      * @brief 세션 하나의 멤버 · 표 · 차단을 듭니다. 게임 스레드에서 씁니다. 연결을 들이고 내보내는 쪽(서버)이 `accept` · `leave` 를 부릅니다.
@@ -133,10 +127,7 @@ namespace sw
         int32                                  _minVoteCount;
         int32                                  _maxBanCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubSessionKickClient
      * @brief 클라이언트 쪽입니다. 명단과 내보낸 사유를 들고 요청을 보냅니다. 씬을 떠난 뒤에도 사유가 남도록 게임 범위의 온라인 흐름이 듭니다.

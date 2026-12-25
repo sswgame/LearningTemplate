@@ -2595,10 +2595,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     int32 RTSSimulation::applyCommand( int32 player, const RTSCommand& command )
     {
         vector<RTSUnitID> listOwned;

@@ -21,10 +21,7 @@ namespace sw
 {
     class IRHIPassCommandList;
     class ShaderBindingLayout;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 매개변수 하나의 종류입니다 — 거는 명령과 리플렉션 종류가 갈린다. */
     ENUM()
     enum class ComputeShaderParameterKind : uint8

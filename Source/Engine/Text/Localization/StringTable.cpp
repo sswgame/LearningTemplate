@@ -33,10 +33,7 @@ namespace sw
         _uniqueContent.insert( string_view{ pStored, text.size() } );
         return pStored;
     }
-} // namespace sw
 
-namespace sw
-{
     uint64 LocalizationKeyIndex::computeHash( string_view key )
     {
         return Hash::compute( key, TextCase::IgnoreCase );
@@ -61,10 +58,7 @@ namespace sw
     {
         _index.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     StringTable::StringTable( LocalizedTextArena& arena )
         : _arena{ arena }
         , _mutex{}

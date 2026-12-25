@@ -56,10 +56,7 @@ namespace sw
 
         ScheduleLocation getLocation() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotLocator` 가 나눠 줍니다. */
     REFLECT()
     struct SW_GAME_API ScheduleSpotDef
@@ -79,10 +76,7 @@ namespace sw
 
         ScheduleLocation getLocation() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 끼어들기 종류(말 걸기, 전투, 경보)입니다. 우선순위가 높은 것이 위에 쌓입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleInterruptDef
@@ -96,10 +90,7 @@ namespace sw
         PROPERTY( Name = "timeout", Min = 0 )
         int32 _timeoutMinutes{ 0 }; ///< 이만큼 지나면 저절로 끝난다. 0 이면 게임이 끝낼 때까지 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원소의 `id` 글만 읽는 칸입니다(항목 읽기가 실패해도 오류 문장에 이름을 적는다). */
     REFLECT()
     struct ScheduleElementIDParams
@@ -155,10 +146,7 @@ namespace sw
         PROPERTY( Min = 0 )
         optional<float32> _radius{}; ///< `Wander` 의 범위. 비면 장소의 반지름
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루틴입니다. 조건이 맞는 날 쓰는 일정 블록의 목록입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleRoutineDef
@@ -172,10 +160,7 @@ namespace sw
         PROPERTY()
         int32 _priority{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아키타입입니다. 여러 NPC 가 함께 쓰는 루틴이며, 부모 아키타입의 루틴을 이어받습니다. */
     REFLECT()
     struct SW_GAME_API ScheduleArchetypeDef
@@ -188,10 +173,7 @@ namespace sw
         hashed_string              _parent{};
         vector<ScheduleRoutineDef> _listRoutine{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief NPC 하나입니다. 읽을 때 자기 루틴과 아키타입 체인의 루틴을 모아 둡니다. 같은 id 면 자기 것이 덮어씁니다. */
     REFLECT()
     struct SW_GAME_API NPCScheduleDef
@@ -214,10 +196,7 @@ namespace sw
         PROPERTY( Name = "speed", Min = 0.01 )
         float32 _unitsPerMinute{ 60.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 축제나 행사입니다. 조건이 맞는 날 참가자의 그 시간을 덮는 블록입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleEventDef
@@ -235,10 +214,7 @@ namespace sw
         PROPERTY()
         int32 _priority{ 100 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 약속입니다. 두 NPC 이상의 일정이 함께 가리키는 만남(시간과 장소)이며, 참가자는 `Meet` 블록이 이 약속을 가리키는 NPC 입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleAppointmentDef
@@ -262,10 +238,7 @@ namespace sw
         PROPERTY()
         int32 _priority{ 50 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleCatalog
      * @brief `<Schedules>` XML 을 읽습니다.

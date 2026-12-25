@@ -52,10 +52,7 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Face index inside a collection file (.ttc); 0 otherwise" )
         uint32 _faceIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장소 폰트 패밀리 하나입니다. 이름과 면들을 가집니다(언리얼 `FCompositeFont` 의 서체 하나, 유니티 Font Asset 하나에 해당). */
     REFLECT()
     struct SW_API FontFamilyDef
@@ -66,10 +63,7 @@ namespace sw
         PROPERTY( Tooltip = "Faces of this family (weights and slants)" )
         vector<FontFaceDef> _listFace;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시스템 폰트 패밀리의 한 플랫폼 면입니다(`SystemFontFamilyDef::_listPlatformFace`). 플랫폼 이름은 `build::kPlatformName` 과 같다. */
     REFLECT()
     struct SW_API SystemFontFaceDef
@@ -102,10 +96,7 @@ namespace sw
         /** @brief 플랫폼 @p platformName 의 면입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SystemFontFaceDef* findPlatformFace( string_view platformName ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 폰트 카탈로그 한 벌입니다. */
     REFLECT()
     struct SW_API FontCatalogDef : public ReflectedXMLAsset<FontCatalogDef>

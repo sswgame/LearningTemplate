@@ -212,9 +212,6 @@ namespace sw
             MatchmakingKitConfig             _settings;   ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( MatchmakingOnlineServerKit, OnlineServerKitName::kMatchmaking );
 } // namespace sw

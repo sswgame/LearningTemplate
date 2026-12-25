@@ -29,10 +29,7 @@ namespace sw
         PROPERTY( DisplayName = "Seconds Left", Units = s )
         float32 _secondsLeft{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SettingsConfirmScreen
      * @brief 확인 대기(`UserSettingsSubsystem::isAwaitingConfirm`) 동안 뜨는 모달입니다. [유지]는 `confirmChanges` 를, [되돌리기]와 뒤로 가기는 지금 되돌리기를 부릅니다.

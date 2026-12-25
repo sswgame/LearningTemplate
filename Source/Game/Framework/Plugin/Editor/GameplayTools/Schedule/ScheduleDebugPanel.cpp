@@ -112,10 +112,7 @@ namespace sw::editor
             const utf8* findRowEmptyHint( int32 /*row*/ ) const override { return SW_LOCKEY( "EdSchedule", "EmptyPlan" ); }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ScheduleDebugPanel::ScheduleDebugPanel()
         : EditorPanel( EditorPanelOpenState::Closed, ScheduleDebugPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}

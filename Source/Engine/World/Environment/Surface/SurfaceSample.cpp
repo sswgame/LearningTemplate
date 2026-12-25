@@ -71,10 +71,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceKindTable& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
                                      SurfaceSample& outSample )
     {

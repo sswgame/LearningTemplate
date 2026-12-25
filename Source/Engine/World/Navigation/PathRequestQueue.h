@@ -49,10 +49,7 @@ namespace sw
         Pending,     ///< 줄에 섰거나 워커가 구하는 중이다 — 다음 수확(`complete`) 뒤에 `Ready`
         Ready,       ///< 결과가 있다. 받으면(`takeResult`) 핸들이 끝난다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class PathRequestQueue @brief 파일 머리말 참고. @tparam TSolver 질의를 푸는 타입(머리말의 세 가지). 줄보다 오래 산다. */
     template <typename TSolver>
     class PathRequestQueue

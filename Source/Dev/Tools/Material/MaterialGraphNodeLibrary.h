@@ -49,10 +49,7 @@ namespace sw
         PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the kind" )
         string _include{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 선언 파일 하나입니다(`*.matnodes.xml`). */
     REFLECT()
     struct SW_DEV_TOOLS_API MaterialGraphNodeLibraryDef : public ReflectedXMLAsset<MaterialGraphNodeLibraryDef>
@@ -73,10 +70,7 @@ namespace sw
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MaterialGraphNodeLibrary
      * @brief 읽은 팩 노드 종류를 가진 동안 등록표에 올려 둡니다. 사라지면 내립니다. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 그동안 하나를 든다.

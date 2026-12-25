@@ -54,10 +54,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _lockedToxicity{ 0.0f }; ///< 변이 혼합물이 가진 독성으로, 효과가 끝날 때까지 줄지 않는다. 음수는 총 독성을 깎는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntAlchemy
      * @brief 위쳐 한 명의 연금술입니다. 물건 하나는 한 번 만들면 인벤토리에 남고(아이템 하나) 사용 횟수만 줄어듭니다. 명상하면 술 하나로 모든 물건이

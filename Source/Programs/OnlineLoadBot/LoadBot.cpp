@@ -69,10 +69,7 @@ namespace sw
         }
         _listEvent.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct LoadBotInternal

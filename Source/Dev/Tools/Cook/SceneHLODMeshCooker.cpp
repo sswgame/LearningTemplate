@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string SceneHLODMeshCooker::makeMeshPath( string_view cookedScenePath )
     {
         return SceneDocument::kAssetType.makeCompanionPath( cookedScenePath, { AssetSuffixRole::Cooked }, SceneHLODMeshCookerInternal::kMeshSuffix );

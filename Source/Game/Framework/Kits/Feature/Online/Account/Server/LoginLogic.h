@@ -109,10 +109,7 @@ namespace sw
         /** @brief 신원(표시 이름 · 게스트 플래그)을 바꾸는 연동 작업(LinkCredential · LinkPlatform)이면 true 입니다. */
         bool isLinkOperation() const { return _operation == LoginOperation::LinkCredential || _operation == LoginOperation::LinkPlatform; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoginLogic
      * @brief 로그인 서비스입니다. 서버 프로세스마다 하나이며 서비스 스레드 하나에서만 호출합니다.

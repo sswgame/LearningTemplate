@@ -99,10 +99,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorSceneFileCommands::loadSceneWithoutPrompt( string_view path )
     {
         // 씬을 여는 모든 입구(메뉴 · 콘솔 `scene.open` · 복원 · 미저장 확인 뒤)가 여기로 온다 — 플레이 중에 열면 Stop 이 연 씬을 스냅샷으로 덮는다.
@@ -311,10 +308,7 @@ namespace sw::editor
         params._initialFolder = EditorPaths::getSceneDialogFolderPath();
         FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, EditorSceneFileCommandsInternal::onSaveSceneDialogResult ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
@@ -354,10 +348,7 @@ namespace sw::editor
     SW_DEV_COMMAND( OpenScene, "scene.open", "scene.open <path>",
                     "Open a scene file without the unsaved-changes prompt (an asset id, or a path relative to the working folder)",
                     &EditorSceneFileConsoleInternal::runOpenScene );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorSceneSessionStepInternal

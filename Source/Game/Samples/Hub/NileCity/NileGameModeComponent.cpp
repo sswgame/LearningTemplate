@@ -102,10 +102,7 @@ namespace sw
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NileGameModeComponentInternal
@@ -114,10 +111,7 @@ namespace sw
             static constexpr float32    kPercent = 100.0f; ///< 비율 → 백분율(로그)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NileGameModeComponent::NileGameModeComponent( GameObject& owner )
         : CityBuilderGameModeComponent{ owner }
         , _clock{}

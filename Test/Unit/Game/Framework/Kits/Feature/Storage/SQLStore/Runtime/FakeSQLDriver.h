@@ -176,10 +176,7 @@ namespace sw::test
         int32             _allowedOpenCount;
         uint32            _generation;
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @class FakeSQLConnection
      * @brief `FakeSQLDriver` 가 여는 연결입니다. 드라이버보다 먼저 사라져야 합니다.

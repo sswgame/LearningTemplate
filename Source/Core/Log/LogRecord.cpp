@@ -52,10 +52,7 @@ namespace sw
             } );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 LogContext::formatTag( utf8* pOutBuffer, int32 capacity ) const
     {
         if ( pOutBuffer == nullptr || capacity <= 0 )

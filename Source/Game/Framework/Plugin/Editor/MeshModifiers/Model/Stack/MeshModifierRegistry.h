@@ -44,10 +44,7 @@ namespace sw::editor
     private:
         Subscription _subscription; ///< 목록에 오른 등록. 목록이 먼저 사라지면(종료) 구독이 무효가 되어 놓을 것이 없다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 등록 목록을 읽고 모디파이어를 만드는 도우미입니다. */
     struct MeshModifierRegistry
     {
@@ -58,10 +55,7 @@ namespace sw::editor
         /** @brief id 로 기본값 모디파이어를 만들고 id · 이름(표시 이름)을 채웁니다. 모르는 id 면 nullptr 입니다. */
         static unique_ptr<MeshModifier> create( string_view id );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `SW_MESH_MODIFIER` 가 쓰는 생성 함수입니다. */
     template <typename TModifier>
     unique_ptr<MeshModifier> createMeshModifier()

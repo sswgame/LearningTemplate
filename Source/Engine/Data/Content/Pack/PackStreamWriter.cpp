@@ -39,10 +39,7 @@ namespace sw
             static uint64 alignToPackSector( uint64 offset ) { return MathUtil::align( offset, static_cast<uint64>( kPackSectorAlignment ) ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 블록 하나의 압축 결과 칸입니다. 병렬 구간에서 블록마다 자기 칸에만 쓰고, 읽는 일은 직렬 쓰기 단계가 합니다. */
     struct PackStreamWriter::BlockSlot
     {
@@ -87,10 +84,7 @@ namespace sw
             inoutSlot._nanos      = stopwatch.getElapsed().toNanoseconds();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     PackStreamWriter::PackStreamWriter()
         : _desc{}
         , _file{}

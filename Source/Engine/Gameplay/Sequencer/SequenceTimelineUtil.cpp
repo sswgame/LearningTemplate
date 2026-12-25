@@ -218,10 +218,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SequenceSpanState::SequenceSpanState( uint32 itemIndex )
         : _clip{}
         , _animatorOverride{}
@@ -317,10 +314,7 @@ namespace sw
             return false;
         return VectorUtil::containsBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
     }
-} // namespace sw
 
-namespace sw
-{
     void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned )
     {
         if ( pManager == nullptr )

@@ -77,10 +77,7 @@ namespace sw
     {
         return static_cast<uint32>( _serverTick + kNetClockRounding );
     }
-} // namespace sw
 
-namespace sw
-{
     NetRenderClock::NetRenderClock()
         : _settings{}
         , _renderTick{ kNoRenderTick }

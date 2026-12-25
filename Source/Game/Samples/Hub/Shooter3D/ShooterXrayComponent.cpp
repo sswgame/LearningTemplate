@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterXrayComponent::ShooterXrayComponent( GameObject& owner )
         : GameComponent{ owner }
     {

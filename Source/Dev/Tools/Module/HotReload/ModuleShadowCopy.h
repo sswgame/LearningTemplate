@@ -26,10 +26,7 @@ namespace sw
         string _current;
         string _loaded;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShadowCopySerials
      * @brief 섀도 복사본의 일련번호 둘입니다. 리로드 매니저(`ModuleHotReloadManager`)가 하나 들고 `writeShadowCopy` 에 넘긴다 — 프로세스 정적 칸이 아니라 번호를 쓰는 주인의 멤버다.
@@ -46,10 +43,7 @@ namespace sw
         string_view                   _moduleName;
         const ShadowLibraryNameState* _pLibraryName{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섀도 복사본 하나를 쓰는 데 필요한 입력입니다(`ModuleShadowCopy::writeShadowCopy`). */
     struct ShadowCopyParams
     {
@@ -61,10 +55,7 @@ namespace sw
         /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). Windows 에서 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
         vector<ShadowCopyModuleLibrary> _listRegisteredLibrary;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ModuleShadowCopy
      * @brief 섀도 복사본 파일을 만들고 지웁니다. 복사본은 실행 뿌리 아래 이 프로세스의 폴더(`getCopyFolder`)에 `<모듈>_<번호>` 이름으로 둡니다.

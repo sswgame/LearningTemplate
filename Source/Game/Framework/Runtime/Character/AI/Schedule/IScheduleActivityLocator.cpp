@@ -92,10 +92,7 @@ namespace sw
         _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     ScheduleSpotLocator::ScheduleSpotLocator()
         : _pCatalog{ nullptr }
         , _reservationList{}

@@ -24,10 +24,7 @@ namespace sw
     class GameObjectManager;
     class Texture2D;
     struct OctahedralRadianceMap;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkyComponent
      * @brief 전역 하늘 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findSky`). 없으면 배경은 파이프라인의 SceneColor 클리어 색입니다.

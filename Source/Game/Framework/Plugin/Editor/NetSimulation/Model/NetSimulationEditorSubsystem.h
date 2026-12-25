@@ -55,10 +55,7 @@ namespace sw::editor
         NetSimulationLinkConditions _conditions{};     ///< 모든 클라이언트 회선의 조건
         NetSimulationDesc           _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class NetSimulationEditorSubsystem
      * @brief 하니스 · 씬 공급자 · 월드마다 뷰포트를 함께 가집니다. 확장의 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — Multiplayer 창의 In process 탭이 돌리고

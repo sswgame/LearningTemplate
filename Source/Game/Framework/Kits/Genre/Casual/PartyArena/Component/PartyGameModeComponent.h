@@ -41,10 +41,7 @@ namespace sw
         Intermission, ///< 라운드 사이에 쉰다
         Finished      ///< 우승자가 정해졌다(무승부면 우승자가 없다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PartyGameModeComponent
      * @brief 라운드 열기 → 겨루기 → 순위 점수 → 다음 라운드 → 우승을 진행합니다.

@@ -45,10 +45,7 @@ namespace sw::editor
         All = 0,  ///< 모든 행
         NeedsWork ///< 할 일이 남은 행만(`LocalizationRecord::needsWork`) — 언리얼 번역 편집기의 Untranslated · Needs Review 탭 자리
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 문화권 하나의 상태별 번역 수입니다. */
     struct LocalizationCultureProgress
     {

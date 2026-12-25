@@ -46,10 +46,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CameraDirector::CameraDirector()
         : _listLayer{}
         , _impulseListener{}

@@ -41,10 +41,7 @@ namespace sw
         Duration         _reportLookback{ Duration::fromDays( 2 ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
         uint8            _bSandbox{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SteamReceiptValidator
      * @brief 스팀 영수증 검증 제공자입니다.

@@ -274,10 +274,7 @@ namespace sw
          */
         static constexpr uint32 kDrawsBoxVolume = BitUtil::bit( 31 );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum RenderPassBlend
      * @brief 패스 종류의 PSO 기본 블렌드입니다 — 끔 · 곧은 알파 · 미리 곱한 알파 중 하나다. 파이프라인 패스는 XML 의 `_blendPreset` 이 우선한다.

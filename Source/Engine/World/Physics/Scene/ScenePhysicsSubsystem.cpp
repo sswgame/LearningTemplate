@@ -168,10 +168,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
     SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform, SceneDataKind::AnimatorState, SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
@@ -462,7 +459,7 @@ namespace sw
         PhysicsSimulationState state;
         Archive                arch( bytes.data(), bytes.size() );
         bool                   bRead = state.readState( arch ) && state._listClock.size() == state._listClockAccumulator.size() &&
-                     _stepTimer.restoreAccumulator( state._accumulator );
+                                       _stepTimer.restoreAccumulator( state._accumulator );
         vector<ClockStepTimer> listClockTimer;
         for ( size_t index = 0; bRead && index < state._listClock.size(); ++index )
         {

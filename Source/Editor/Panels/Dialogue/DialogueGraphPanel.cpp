@@ -152,10 +152,6 @@ namespace sw::editor
         string                        _editBuffer;           ///< 글 칸이 고치는 사본(칸은 바꿀 수 있는 버퍼를 받는다). 한 번에 칸 하나만 쓰므로 하나를 대입해 저장 공간을 다시 쓴다
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( DialogueGraphPanel, DialogueGraphPanel::kPanelID, EditorPanelCategory::Tool, DialogueGraph );
 
     DialogueGraphPanel::DialogueGraphPanel()

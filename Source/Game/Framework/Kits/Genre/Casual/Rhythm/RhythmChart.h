@@ -39,10 +39,7 @@ namespace sw
         int32   _lane{ 0 };
         uint8   _bLong{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Chart>` 루트 속성의 스키마입니다. `bpm` 은 `<Bpm>` 원소가 하나도 없을 때의 한 박자 빠르기입니다. */
     REFLECT()
     struct RhythmChartRootDef
@@ -64,10 +61,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         optional<float32> _baseBpm{}; ///< 스크롤 기준 BPM 이다. 비면 0 박의 BPM 이다(변속 표를 읽은 뒤에야 안다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Note lane="0" beat="4" endBeat="6"/>` — 노트 하나입니다. `endBeat` 를 적으면 롱노트이고 `beat` 보다 앞일 수 없습니다. */
     REFLECT()
     struct RhythmNoteDef
@@ -81,10 +75,7 @@ namespace sw
         PROPERTY()
         optional<float32> _endBeat{}; ///< 적으면 롱노트의 끝 박이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief BPM 변화입니다. */
     REFLECT()
     struct RhythmBpmChange
@@ -96,10 +87,7 @@ namespace sw
         PROPERTY( Required, Min = 1.0 )
         float32 _bpm{ 120.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정지입니다. 이 박에서 음악은 흐르지만 박은 `_seconds` 동안 멈춥니다. */
     REFLECT()
     struct RhythmStop
@@ -111,10 +99,7 @@ namespace sw
         PROPERTY( Required, Min = 0.001 )
         float32 _seconds{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 변박입니다. 이 박에서 새 마디가 시작되고 마디 길이가 `_beatsPerMeasure` 박이 됩니다. */
     REFLECT()
     struct RhythmMeasureChange
@@ -126,10 +111,7 @@ namespace sw
         PROPERTY( Min = 0.001 )
         float32 _beatsPerMeasure{ 4.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 박과 초를 변환하는 테이블의 한 점입니다. 이 박부터 다음 점까지 박마다 `_secondsPerBeat` 초이고, 이 박에서 먼저 `_stop` 만큼 멈춥니다.
      * @details 이 박 위에 놓인 노트는 정지가 시작될 때(`_time`) 친다(스텝매니아와 BMS 도 같다).
@@ -141,10 +123,7 @@ namespace sw
         float32  _secondsPerBeat{ 0.5f };
         Duration _stop{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RhythmChart
      * @brief `<Chart title=".." artist=".." level="12" lanes="7" offset="0.05"><Bpm beat="0" bpm="140"/><Stop beat="16" seconds="0.5"/>

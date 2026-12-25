@@ -24,10 +24,7 @@ namespace sw
         uint32    _from{ 0 };
         uint32    _to{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ChannelLogic
      * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves` 로 거둡니다.
@@ -108,10 +105,7 @@ namespace sw
         unordered_map<AccountID, uint32>       _mapAccountToChannel;
         unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 채널 운영자 조치의 저장소 쪽 판정과 기록입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API ChannelModeration
     {

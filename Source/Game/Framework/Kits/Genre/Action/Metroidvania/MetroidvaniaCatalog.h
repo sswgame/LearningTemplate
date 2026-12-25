@@ -54,10 +54,7 @@ namespace sw
         FlagName  _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
         StatBlock _motor{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 부적(문양)의 아이템 조각입니다(`<Item id="edge" name="Keen Edge"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>`, 공통 `ItemCatalog`).
      * @details 이름과 끼고 있는 동안 더하는 능력치는 아이템의 `_name` · `_stats` 를 쓰고, 조각에는 낄 때 쓰는 슬롯 수만 둔다(언리얼 Lyra 아이템 조각 자리).
@@ -74,10 +71,7 @@ namespace sw
         PROPERTY()
         bool _bCompass{ false }; ///< 끼고 있고 그 지역 지도를 샀으면 HUD 가 지금 방을 보인다(할로우 나이트의 나침반)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 문장 하나입니다(실크송의 Crest). 휘두르기의 세기 · 거리 · 간격과 공중 집중, 쓰는 도구를 바꿉니다. 첫 문장으로 판을 시작하고 쉬는 곳에서 갈아 낍니다. */
     REFLECT()
     struct MetroidvaniaCrestDef
@@ -184,10 +178,7 @@ namespace sw
 
         vector<MetroidvaniaRushRound> _listRound{}; ///< 자식 `<Round>`(둘 이상)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지역 지도 하나입니다(지도 상인에게 삽니다). `_id` 는 `AreaDef::_region` 입니다. */
     REFLECT()
     struct MetroidvaniaRegionMapDef
@@ -199,10 +190,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _price{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지도에 표시되는 지점입니다(벤치, 기도대, 사슴 정거장). */
     REFLECT()
     struct MetroidvaniaSiteDef
@@ -222,10 +210,7 @@ namespace sw
         PROPERTY()
         hashed_string _rush{}; ///< 도전 지점이면 거는 `<Rush>`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방에 놓인 줍는 것입니다(가면 조각, 능력, 부적). 지도 표시와 수집률이 이것을 셉니다. */
     REFLECT()
     struct MetroidvaniaPickupDef
@@ -247,10 +232,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _flaskPotencyUpgrades{ 0 }; ///< 주우면 올라가는 물약 회복량 강화 횟수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 한 종류입니다. */
     REFLECT()
     struct MetroidvaniaEnemyDef
@@ -276,10 +258,7 @@ namespace sw
 
         StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장르 규칙 수치입니다. 스칼라 칸은 `<Rules>` 의 스키마이고, 통화는 루트, 체력 · 스태미나 · 방어 규칙은 각자의 원소에서 읽습니다. */
     REFLECT()
     struct MetroidvaniaRules
@@ -325,10 +304,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _pogoSpeed{ 11.0f }; ///< 아래 베기가 닿으면 튀어 오르는 속도(m/s)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<Metroidvania>` 의 속성입니다. */
     REFLECT()
     struct MetroidvaniaCatalogRootDef
@@ -338,10 +314,7 @@ namespace sw
         PROPERTY( DefaultName )
         hashed_string _currency{ "geo" };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>

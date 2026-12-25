@@ -85,10 +85,7 @@ namespace sw
         PROPERTY( Transient )
         TimeAbilityMode _mode{ TimeAbilityMode::Idle };
     };
-} // namespace sw
 
-namespace sw
-{
     TimeAbilityComponent::TimeAbilityComponent( GameObject& owner )
         : Component{ owner }
     {

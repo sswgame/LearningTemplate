@@ -31,10 +31,7 @@ namespace sw
         /** @brief @p listAccount 가운데 지금(@p now) 매칭 제한이 걸린 계정이 있는지 묻습니다. 답은 @p onRead 로 오며 부른 자리에서 바로 올 수도 있습니다. */
         virtual void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds now, const ReadDelegate& onRead ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class MatchSanctionSource @brief 제재 레코드(`service_sanction`)를 읽는 구현입니다. 물을 때마다 읽으므로 새로 건 제한이 다음 줄 서기부터 걸립니다. */
     class SW_KIT_SERVER_API MatchSanctionSource final : public IMatchSanctionSource
     {

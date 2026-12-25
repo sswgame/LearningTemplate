@@ -22,10 +22,7 @@ namespace sw
         GameObjectHandle _interactable{};
         hashed_string    _interaction{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 권한 훅 인터페이스입니다. 병렬 틱에서 불릴 수 있으므로 구현은 스레드에 안전해야 합니다. */
     class IInteractionAuthority
     {
@@ -41,10 +38,7 @@ namespace sw
         /** @brief 상호작용이 끝났음을 알립니다. 서버가 결과를 적용하고 복제합니다. */
         virtual void notifyInteractionCompleted( const InteractionRequest& request ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상호작용이 끝났음을 알립니다. "game" 채널로 보냅니다. */
     struct SW_GAME_API InteractionCompletedEvent final : EventBase
     {

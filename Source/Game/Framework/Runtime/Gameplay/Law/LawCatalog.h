@@ -40,10 +40,7 @@ namespace sw
         PROPERTY()
         int32 _reputation{ 0 }; ///< 저지르면 바뀌는 평판(목격과 상관없이 게임이 적용한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지역(주, 마을) 하나의 법 집행 · 구금 규칙입니다. */
     REFLECT()
     struct LawRegionDef
@@ -73,10 +70,7 @@ namespace sw
         PROPERTY()
         hashed_string _escapeCrime{}; ///< 탈옥하면 신고되는 범죄(비우면 현상금이 늘지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 수배 단계에 따른 보안관 추적입니다. */
     REFLECT()
     struct LawPursuitDef
@@ -94,10 +88,7 @@ namespace sw
         PROPERTY()
         bool _bBountyHunter{ false }; ///< 현상금 사냥꾼이 쫓는다: 숨어도 수배가 식지 않고(`LawState::update`), 현상금을 내야 풀린다(`LawState::payBounty`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<LawCatalog>` 루트 속성입니다. */
     REFLECT()
     struct LawCatalogRootDef
@@ -107,10 +98,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _currency{}; ///< 현상금 · 보석금을 치르는 화폐
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LawCatalog
      * @brief 법 데이터 한 벌입니다. 형식은 다음과 같습니다.

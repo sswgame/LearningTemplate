@@ -57,10 +57,7 @@ namespace sw
         Mash,      ///< 누를 때마다 차오르고, 쉬면 줄어든다
         Reaction   ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 하나입니다. */
     REFLECT()
     struct SW_GAME_API InteractionStepDef
@@ -94,10 +91,7 @@ namespace sw
         PROPERTY()
         InteractionInputMode _mode{ InteractionInputMode::Press };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상호작용 종류 하나입니다. */
     REFLECT()
     struct SW_GAME_API InteractionDef
@@ -138,10 +132,7 @@ namespace sw
 
         InteractionDef();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스마트 오브젝트의 슬롯 하나입니다(벤치 좌석, 엄폐 지점, 작업대 앞). */
     REFLECT()
     struct SW_GAME_API SmartObjectSlotDef
@@ -157,10 +148,7 @@ namespace sw
         PROPERTY( Min = -360.0, Max = 360.0 )
         Radians _yaw{}; ///< 오브젝트 로컬 방향(데이터는 도)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스마트 오브젝트 하나입니다. 슬롯 목록을 담으며, 플레이어와 AI 가 같은 정의로 슬롯을 차지합니다. */
     REFLECT()
     struct SW_GAME_API SmartObjectDef
@@ -171,10 +159,7 @@ namespace sw
         hashed_string              _id{};
         vector<SmartObjectSlotDef> _listSlot{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InteractionCatalog
      * @brief `<Interactions>` 의 상호작용과 스마트 오브젝트 정의입니다. `acquire` 는 경로마다 한 번 읽어서 공유하므로, 컴포넌트들이 같은 테이블을 봅니다.

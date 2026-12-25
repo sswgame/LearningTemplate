@@ -34,10 +34,7 @@ namespace sw::editor
             static constexpr float32 kFloorHeight = -0.5f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CameraPresetViewModel::CameraPresetViewModel()
         : _pCatalog{ make_shared<CameraPresetCatalog>() }
         , _selectedIndex{}

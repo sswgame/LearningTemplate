@@ -31,10 +31,7 @@ namespace sw
         hashed_string _name{};
         int2          _cell{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ElementGrid
      * @brief 가로 × 세로 셀로 이루어진 격자입니다. 좌표는 (x, y)이고, 바람도 같은 축의 (-1..1, -1..1) 입니다. 규칙 테이블은 소유하지 않고 참조만 하므로 격자보다 오래 살아 있어야 합니다.

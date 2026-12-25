@@ -35,10 +35,7 @@ namespace sw
         PROPERTY( Required )
         string _asset{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화폐 하나입니다. */
     REFLECT()
     struct CurrencyDef
@@ -55,10 +52,7 @@ namespace sw
 
         bool isVirtual() const { return _listFundingAsset.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CurrencyCatalog
      * @brief 화폐 정의 모음입니다. 읽은 뒤에는 바꾸지 않습니다. 저장소 스레드가 `getBalanceCap` 을 읽기 때문입니다.

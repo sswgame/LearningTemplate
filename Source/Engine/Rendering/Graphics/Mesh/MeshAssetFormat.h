@@ -48,12 +48,11 @@ namespace sw
         /** @brief 스킨이 있으면 true 입니다. */
         bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _listVertex.size() ); }
     };
-} // namespace sw
 
-/**
- * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
- * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
- */
+    /**
+     * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
+     * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
+     */
 #define SW_BUILTIN_MESH_LIST( X )                                                                         \
     X( "Cube", PrimitiveMeshBuilder::createUnitCube() )                                                   \
     X( "Quad", createBuiltinQuad() )                                                                      \
@@ -66,8 +65,6 @@ namespace sw
     X( "Cone", createBuiltinCone( kRoundSliceCount ) )                                                    \
     X( "GrassClump", createBuiltinGrassClump( kGrassBladeCount ) )
 
-namespace sw
-{
     /**
      * @struct MeshAssetFormat
      * @brief `.mesh` 파일은 헤더(44바이트), 고유 정점 배열, (스킨이 있으면) 정점별 스킨 가중치, 인덱스(삼각형마다 셋 — 폭은 `getIndexBytes`)로 이루어집니다. 모든 값은 리틀 엔디언입니다.

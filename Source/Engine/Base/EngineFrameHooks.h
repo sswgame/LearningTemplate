@@ -38,10 +38,7 @@ namespace sw
          */
         string_view _activeSceneID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 종료 코드 칸의 답입니다. 값이 있으면 그 코드(표 `ProcessExitCode` 만)로 끝내 달라는 것이고, 없으면 끝내지 않는다 — 숫자 표식(-1)이 아니라 형식이라 표 밖의 코드를 낼 수 없다. */
     using EngineFrameExit = optional<ProcessExitCode>;
     /** @brief 종료 코드 칸이 "아직 끝나지 않았다(종료를 요청하지 않는다)" 를 알리는 값입니다. */
@@ -72,10 +69,7 @@ namespace sw
         /** @brief 창이 닫혀 루프가 끝났습니다(App 이 루프 뒤에 한 번 부른다). 코드를 내면 다른 종료 요청(프로파일 세션)보다 이깁니다. */
         EngineFrameExitDelegate _onWindowClosed;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class EngineFrameHookList
      * @brief 프레임 관찰자 목록입니다(대상은 소유하지 않는다). 프레임 앞(입력 전) · 씬 틱 뒤(UI 앞) · 프레임 뒤(렌더 제출 뒤) · 창 닫힘에서 붙인 순서대로 부릅니다.
@@ -136,10 +130,7 @@ namespace sw
 
         FrameHookList _listHook; ///< 붙인 훅 묶음(붙인 순서)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 호스트가 엔진 초기화 전에 거는 기동 확장입니다(`Engine::setStartupExtension`). 엔진이 기동 단계 범위를 채운 뒤 · 초기화하기 전에 부른다.
      * @details 엔진이 방금 넣은 서브시스템은 @p startup 에서 타입으로 찾습니다(`find` — 렌더 쪽은 렌더러가 없으면 nullptr). 더한 서브시스템은 다른 기동 단계 서브시스템과 같이

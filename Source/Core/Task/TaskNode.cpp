@@ -47,10 +47,7 @@ namespace sw
         if ( _pPool != nullptr )
             _pPool->freeStage( this );
     }
-} // namespace sw
 
-namespace sw
-{
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
         : _pOwner{ pOwner }
         , _freeQueue{}

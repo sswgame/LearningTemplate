@@ -35,10 +35,7 @@ namespace sw
         Decimal,
         DateTime
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 붙은 인자 하나입니다. */
     struct TextArgument
     {
@@ -51,10 +48,7 @@ namespace sw
         uint8            _maxFraction{ 3 };
         TextArgumentKind _kind{ TextArgumentKind::Text };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextArgumentList
      * @brief 포맷 인자 목록입니다. `TextArgumentList().addText( "name", "Bob" ).addInteger( "count", 3 )` 처럼 잇습니다.
@@ -86,10 +80,7 @@ namespace sw
     private:
         vector<TextArgument> _listArgument;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 패턴의 텍스트 조각(구문이 아닌 부분)을 바꾸는 함수입니다. 조각은 따옴표가 포함된 원문 그대로이고, 반환값이 그 위치에 들어갑니다. */
     using TextLiteralMapFunc = string ( * )( string_view literalText );
 

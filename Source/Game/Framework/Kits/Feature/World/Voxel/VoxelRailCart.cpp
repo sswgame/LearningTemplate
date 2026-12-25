@@ -46,10 +46,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelRailCart::VoxelRailCart()
         : _rules{}
         , _from{}

@@ -25,10 +25,7 @@ namespace sw
     struct MeshSection;
     struct MeshSkinVertex;
     struct MeshVertex;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 집을 표면 하나입니다 — 오브젝트 하나의 메시를 지금 포즈로 월드에 옮긴 정점과, 메시의 인덱스 · UV · 구간을 보는 칸입니다.
      * @details 보는 칸은 메시가 가진 목록이다. `refresh` 로 지은 표면은 메시 내용 토큰 · 월드 · 팔레트 · 모프 가중치 · 정점 마스크가 그대로면 다시 스키닝하지 않고 두고 쓴다.

@@ -120,10 +120,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float2 computeLookAngles( const float3& from, const float3& to )
     {
         float3 direction = to - from;

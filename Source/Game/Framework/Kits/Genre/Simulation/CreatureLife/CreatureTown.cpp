@@ -67,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CreatureTown::CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
         : _listObject{}
         , _listHabitat{}

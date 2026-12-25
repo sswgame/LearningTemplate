@@ -55,10 +55,7 @@ namespace sw
          */
         static constexpr NetInputFormat kInputFormat{ 0, kMaxInputBytes, kMaxInputCount };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 복제 객체 하나의 상태입니다. 바이트의 뜻은 게임이 정하며, 위치와 체력 같은 값을 `BitWriter` 로 양자화해 넣습니다.
      * @details 기본 생성이 없다. 서버는 표에서 꺼낸 번호로, 클라이언트는 받는 모음(`NetObjectTypeSet::tryFromWire`)을 지난 번호로만 만든다(`NetObjectState{ {}, id, typeID }`).
@@ -124,10 +121,7 @@ namespace sw
         uint32                        _tick{ 0 };
         uint32                        _firstMissingInputTick{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 받는 클라이언트가 조종하는 복제 객체의 예측용 상태와, 그 상태를 만든 마지막 입력 틱입니다. 클라이언트 예측이 이 둘을 한 쌍으로 맞춥니다.
      * @details 틱과 상태를 한 칸에 묶는다. 예전에는 틱만 스냅샷 머리에 싣고 상태는 복제 객체 목록에서 찾았는데,
@@ -140,10 +134,7 @@ namespace sw
         uint32        _inputTick{ 0 };       ///< 서버가 이 상태를 만들 때 쓴 마지막 입력 틱
         uint8         _bPresent{ SW_FALSE }; ///< 서버가 이 클라이언트의 상태를 아직 정하지 않았으면 false 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱의 복제 객체 상태 모음입니다. 복제 객체 id 오름차순으로 보관하며, 델타가 두 스냅샷을 나란히 순회합니다. */
     struct SW_KIT_API NetSnapshot
     {

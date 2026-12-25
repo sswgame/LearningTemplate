@@ -464,10 +464,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> UIDocumentAsset::parse( string_view sourceText, string_view path, const AssetComposeContext& composeContext, UIDocumentAsset& outAsset )
     {
         using Internal = UIDocumentAssetInternal;
@@ -545,9 +542,6 @@ namespace sw
         }
         return root;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( UIDocumentAsset, UIDocumentAsset::kAssetType );
 } // namespace sw

@@ -27,10 +27,7 @@
 namespace sw
 {
     class CompressionCodecRegistrySubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다. */
     struct SW_API NetCompressionDesc
     {
@@ -55,24 +52,15 @@ namespace sw
         [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes,
                                                       CompressionCodecRegistrySubsystem* pRegistry = nullptr );
     };
-} // namespace sw
 
-namespace sw
-{
     class ITLSContext;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스트림 엔드포인트의 TLS 설정입니다. 컨텍스트(인증서와 신뢰 목록)는 `INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 두며, 없으면 평문입니다. */
     struct StreamSecurityDesc
     {
         ITLSContext* _pTLSContext{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     struct StreamEndpointDesc
     {
         int32              _maxFrameBodySize{ StreamFrameView::kDefaultMaxFrameSize };
@@ -85,10 +73,7 @@ namespace sw
         NetCompressionDesc _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
         StreamSecurityDesc _security{};                                                            ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IStreamEndpointListener
      * @brief `poll` 가 호출하는 리스너입니다. 모두 `poll` 를 부른 스레드에서 호출되며, 연결마다 열림, 프레임, 닫힘 순서입니다.
@@ -109,10 +94,7 @@ namespace sw
         virtual void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) = 0;
         virtual void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )                                = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StreamMessageEndpoint
      * @brief 스트림 전송 위의 프레임 엔드포인트입니다. 전송의 처리기가 되어 I/O 스레드에서 프레임을 잘라 연결별 수신 큐에 쌓고, `poll` 가 한 번의 잠금으로 꺼내 줍니다.

@@ -107,10 +107,7 @@ namespace sw
         FUNCTION( Client, Reliable )
         void receiveActionResult( HubActionResult result, uint32 attackReadyTick );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubNetObjectType
     {
@@ -169,10 +166,7 @@ namespace sw
         /** @brief 허브를 세우고 라우터에 답니다. 진행 저장소는 전용 서버의 온라인 조립 저장소다. 세우지 못하면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] virtual unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubClientLink
      * @brief 클라이언트 쪽입니다. 세션 대상(id 0)에 서버가 알린 진행이 쌓이고, 행동은 `Server` 함수 호출로 청합니다.

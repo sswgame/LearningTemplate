@@ -98,10 +98,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct MapCheckViewModelInternal
@@ -359,10 +356,7 @@ namespace sw::editor
         outCount = static_cast<uint32>( pLog->getIssueCount() );
         return true;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MapCheckFixCommands::canFix( const ValidationIssue& issue )
     {
         return issue._fix.isValid() && issue._sourceID != 0 && issue._componentID != 0;

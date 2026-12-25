@@ -15,10 +15,7 @@
 namespace sw
 {
     struct CharacterCommand2D;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterController2DComponent
      * @brief 2D 캐릭터 컨트롤러입니다(플랫포머의 키네마틱 무버). 이 컴포넌트의 월드 XY 가 발이고 Z 는 그대로 둡니다. 3D 판과 규칙이 같습니다 —

@@ -183,10 +183,7 @@ namespace sw
                 SetCapture( pHwnd );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
     {
         processNativeEvent( event );

@@ -159,10 +159,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> ReceiptProviderConfig::readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
     {
         using Internal  = ReceiptProviderConfigInternal;

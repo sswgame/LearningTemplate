@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
     {
         SW_ASSERT( _listStrainThreshold.empty() == false && "readRoot refuses an empty threshold table" );

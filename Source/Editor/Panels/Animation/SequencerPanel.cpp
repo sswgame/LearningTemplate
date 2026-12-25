@@ -718,10 +718,10 @@ namespace sw::editor
                 const int32 maxFrames = edit.getMaxEaseFrames();
                 bEdited               = SequencerPanelInternal::drawEaseField( SW_WIDGET_ID( "##easeIn" ), SW_LOCKEY( "EditorSequencer", "EaseInLabel" ), edit._easeInFrames,
                                                                                maxFrames, SW_LOCKEY( "EditorSequencer", "EaseInTip" ), "sequencer.item.easeIn" ) ||
-                          bEdited;
-                bEdited = SequencerPanelInternal::drawEaseField( SW_WIDGET_ID( "##easeOut" ), SW_LOCKEY( "EditorSequencer", "EaseOutLabel" ), edit._easeOutFrames,
-                                                                 maxFrames, SW_LOCKEY( "EditorSequencer", "EaseOutTip" ), "sequencer.item.easeOut" ) ||
-                          bEdited;
+                                        bEdited;
+                bEdited               = SequencerPanelInternal::drawEaseField( SW_WIDGET_ID( "##easeOut" ), SW_LOCKEY( "EditorSequencer", "EaseOutLabel" ), edit._easeOutFrames,
+                                                                               maxFrames, SW_LOCKEY( "EditorSequencer", "EaseOutTip" ), "sequencer.item.easeOut" ) ||
+                                        bEdited;
             }
 
             // Ease In · Out 이 있는 항목만 구간의 섞임 가중치를 그린다(언리얼 Sequencer 섹션 위의 이징 곡선).

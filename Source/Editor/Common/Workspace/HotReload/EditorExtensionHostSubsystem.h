@@ -50,10 +50,7 @@ namespace sw::editor
             scope.unregisterBorrowed<TSubsystem>();
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorExtensionHostSubsystem
      * @brief 확장이 기여한 에디터 서브시스템의 소유자입니다(에디터 범위의 하위 객체).

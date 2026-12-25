@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PairedAnimationDef::PairedAnimationDef()
         : _content{}
         , _sourcePath{}

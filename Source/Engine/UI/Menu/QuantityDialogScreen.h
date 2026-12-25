@@ -33,10 +33,7 @@ namespace sw
         PROPERTY( DisplayName = "Count" )
         int32 _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuantityDialogScreen
      * @brief 모달 수량 고르기입니다(겹친 아이템 나누기 · 여러 개 사기 · 버리기 수 — 디아블로 · 와우의 스택 나누기 창, 유니티 · Godot 의 SpinBox 대화 상자).

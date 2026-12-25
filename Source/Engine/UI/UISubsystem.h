@@ -48,10 +48,7 @@ namespace sw
     struct TypeInfo;
     struct UILayoutContext;         ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
     enum class UIInputMode : uint8; ///< 정의는 UIInputRouter.h
-} // namespace sw
 
-namespace sw
-{
     /** @brief UI 갱신(`UISubsystem::update`)의 정해진 자리에서 도는 UI 서비스의 함수 칸입니다. 인자는 실제 프레임 시간입니다 — 정지 메뉴 아래서도 흐르며, 게임과 같이 서야 하는 서비스(자막)는 정지 여부를 따로 받습니다. */
     using UIUpdateDelegate = MulticastDelegate<void( RealSeconds unscaledDeltaTime )>;
 

@@ -301,10 +301,7 @@ namespace sw
         const SceneCookTransformRegistrar     s_waterSurfaceCookRegistrar{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
                                                                            &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool WaterSurfaceBuilder::buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData )
     {
         using Internal = WaterSurfaceBuilderInternal;

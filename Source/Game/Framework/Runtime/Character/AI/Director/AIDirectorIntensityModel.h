@@ -48,10 +48,7 @@ namespace sw
         /** @brief 신호 값을 반환합니다. 보상 풀의 "필요"가 읽으며, 모르는 신호면 0 입니다. */
         virtual float32 getSignal( const hashed_string& signalID ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AIDirectorIntensityModel
      * @brief `<Intensity>` 의 신호로 도는 기본 모델입니다.

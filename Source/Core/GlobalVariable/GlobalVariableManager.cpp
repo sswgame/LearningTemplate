@@ -404,10 +404,7 @@ namespace sw
             static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[type]; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ============================================================================
     // GlobalVariableInfo 구현부
     // ============================================================================

@@ -43,10 +43,7 @@ namespace sw
         Closed,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 신청(`Invite`)의 요청입니다. */
     REFLECT()
     struct TradeInviteRequest
@@ -55,10 +52,7 @@ namespace sw
         PROPERTY( MaxCount = TradeConstant::kMaxPeerNameSize )
         string _peerDisplayName{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 id 하나를 받는 요청(`Lock`, `Cancel`)입니다. */
     REFLECT()
     struct TradeIDRequest
@@ -67,10 +61,7 @@ namespace sw
         PROPERTY()
         uint64 _tradeID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 수락과 거절(`Respond`)의 요청입니다. */
     REFLECT()
     struct TradeRespondRequest
@@ -81,10 +72,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAccept{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제시(`SetOffer`)의 요청입니다. 한쪽 상한(`TradeConstant::kMaxLegsPerSide`)을 넘는 항목은 서비스가 TooManyLegs 로 끝내므로 와이어 상한은 그 두 배입니다. */
     REFLECT()
     struct TradeOfferRequest
@@ -95,10 +83,7 @@ namespace sw
         PROPERTY()
         uint64 _tradeID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 확정(`Confirm`)의 요청입니다. 내가 본 두 제시 버전을 싣습니다. */
     REFLECT()
     struct TradeConfirmRequest
@@ -111,10 +96,7 @@ namespace sw
         PROPERTY()
         uint32 _seenPeerRevision{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 거래 명령의 응답입니다. 결과, 스냅샷, 정산이면 이 계정의 이동 뒤 잔액입니다.
      * @details 여섯 명령이 모두 거래 하나의 상태를 바꾸고 그 상태(스냅샷)를 돌려주므로 응답 형식이 하나다 — 메서드마다 나누면 같은 칸의 사본이 여섯 벌이다.
@@ -142,10 +124,7 @@ namespace sw
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
         vector<LedgerBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Trade 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct TradeMethod : OnlineMethodTable<TradeMethodName, OnlineMethodRange::kTrade, TradePushName>
     {
@@ -159,10 +138,7 @@ namespace sw
         using Update   = Push<PushName::Update, TradeNotification>;  ///< 바뀌었다는 알림이며 스냅샷을 싣는다
         using Closed   = Push<PushName::Closed, TradeNotification>;  ///< 닫혔다는 알림이며 스냅샷을 싣고 정산이면 잔액도 싣는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TradeProtocol
      * @brief 거래 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

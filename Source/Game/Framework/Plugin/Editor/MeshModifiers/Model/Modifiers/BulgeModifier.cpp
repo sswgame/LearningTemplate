@@ -46,10 +46,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( BulgeModifier, "bulge", "Bulge", "Deform", SW_MODIFIER_BULGE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 한 점 둘레를 구 모양으로 부풀리는 모디파이어입니다. 반경 안의 정점을 중심에서 멀어지는 쪽으로 세기 · (1 - (d / r)²)² 만큼 밉니다.
      * @details 세기가 0 이거나 반경이 0 이면 항등이다. 중심과 겹친 정점은 방향이 없어 그대로 둔다.
@@ -82,10 +79,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( BubbleModifier, "bubble", "Bubble", "Deform", SW_MODIFIER_BUBBLE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 주축 방향으로 국소 혹을 솟게 하는 모디파이어입니다. 높이 · exp(-(d / 반경)²), d 는 주축에 수직인 평면에서 중심까지 거리입니다.
      * @details 높이가 0 이거나 반경이 0 이면 항등이다. 중심의 주축 성분은 쓰지 않는다.

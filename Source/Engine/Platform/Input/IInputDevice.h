@@ -100,10 +100,7 @@ namespace sw
         /** @brief 슬롯의 문자열 표기를 반환합니다. 키보드, 마우스, 게임패드가 아닌 슬롯이면 빈 문자열입니다. */
         static string toText( const InputSlot& slot );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IInputDevice
      * @brief 모든 하드웨어와 가상 입력 장치가 구현해야 하는 추상 기반 인터페이스입니다.
@@ -156,10 +153,7 @@ namespace sw
         /** @brief 컨트롤이 이번 프레임에 떼어졌는지 반환합니다. */
         virtual bool wasControlReleased( uint16 controlIndex ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct InputUserDevices
      * @brief 로컬 멀티의 입력 사용자 한 명이 쓰는 장치 묶음입니다. `InputMap::setUserDevices` 에 넘기면 그 맵은 이 장치만 읽는다.
@@ -184,10 +178,7 @@ namespace sw
          */
         static void pairDevices( vector<InputUserDevices>& inoutListUser, const vector<uint32>& listConnectedPad );
     };
-} // namespace sw
 
-namespace sw
-{
     class InputMap;
 
     /**

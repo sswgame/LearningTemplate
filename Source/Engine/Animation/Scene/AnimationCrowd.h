@@ -79,10 +79,7 @@ namespace sw
         Duration             _fade{};                                   ///< 섞기 길이(키의 일부 — 같이 시작한 유닛은 같은 가중치로 간다)
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 유닛의 스키닝 방식(키의 일부 — 묶음 팔레트를 그 방식으로 싣는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCrowdSettings
      * @brief 군중 공유 설정입니다(데이터 `engine/animation/animation_crowd.xml`): `<AnimationCrowdSettings variations_per_clip="4" bucketKeep="2" vertex_animation_frames_per_second="15" />`.
@@ -104,10 +101,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCrowdBucketKey
      * @brief 묶음의 키입니다. 포인터는 동일성만 봅니다(묶음이 소유권을 따로 가집니다).
@@ -146,10 +140,7 @@ namespace sw
             return hash;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationCrowdBucket
      * @brief 같은 상태와 같은 위상의 유닛들이 나누는 포즈 하나와 렌더 메시 하나입니다. 군중(`AnimationCrowd`)이 소유합니다.
@@ -220,10 +211,7 @@ namespace sw
         uint32                          _visibleMemberCount;
         uint32                          _referenceCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationCrowd
      * @brief 묶음, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).

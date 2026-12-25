@@ -38,10 +38,7 @@ namespace sw
         ITLSContext*  _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
         const IClock* _pClock{ nullptr };      ///< 필수. 실행기 시각을 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock`). 빌려 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotRunner
      * @brief 봇 실행기입니다.

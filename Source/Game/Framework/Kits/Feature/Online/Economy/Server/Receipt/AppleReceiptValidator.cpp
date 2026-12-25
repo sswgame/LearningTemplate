@@ -78,10 +78,7 @@ namespace sw
         PROPERTY( Name = "paginationToken" )
         string _paginationToken{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct AppleReceiptValidatorInternal
@@ -92,10 +89,7 @@ namespace sw
             static constexpr const utf8* kEnvironmentSandbox    = "Sandbox";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AppleReceiptValidator::AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._historyPollInterval, settings._historyLookback, settings.getHistoryMaxAge() },

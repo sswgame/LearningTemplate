@@ -290,10 +290,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const FormatDesc SceneDocument::kBinFormat{ "SWSC", 1 };
 
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );

@@ -72,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this );

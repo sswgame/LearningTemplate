@@ -73,10 +73,7 @@ namespace sw
         std::memcpy( pDestination, text.data(), count );
         std::memset( pDestination + count, 0, capacity - count );
     }
-} // namespace sw
 
-namespace sw
-{
     bool AutomationHangPayload::isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace )
     {
         return elapsed > limit + grace;
@@ -123,10 +120,7 @@ namespace sw
         }
         return length;
     }
-} // namespace sw
 
-namespace sw
-{
     AutomationHangWatchdog::AutomationHangWatchdog()
         : _snapshot{}
         , _settings{}

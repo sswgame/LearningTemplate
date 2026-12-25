@@ -113,10 +113,7 @@ namespace sw
         /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`D3D11ConstantBufferBindings`).
         D3D11ConstantBufferBindings _constantBuffers;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class D3D11RHIDevice
      * @brief Direct3D 11 그래픽스 디바이스 구현입니다.

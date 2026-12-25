@@ -110,10 +110,7 @@ namespace sw
         };
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MailboxService::MailboxService()
         : _listCampaign{}
         , _settings{}
@@ -405,9 +402,5 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     const OnlinePushRelayEntry kMailboxNewMailRelay{ "Mailbox.NewMail", MailboxMethod::NewMail{}, MailboxProtocol::MessageTypes{} };
 } // namespace sw

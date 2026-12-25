@@ -48,10 +48,7 @@ namespace sw
     // `Dev/Tools/Host/EditorModuleHeadlessSession.cpp`).
     using HeadlessInternal = HeadlessSubsystemInternal;
     SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, SubsystemHostMask::All, Direct, Any, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
-} // namespace sw
 
-namespace sw
-{
     HeadlessSubsystem::HeadlessSubsystem( SubsystemHostMask host, CommandletState& outState )
         : _state{ outState }
         , _host{ host }
@@ -82,10 +79,7 @@ namespace sw
         static constexpr const utf8* kArrDependent[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsSubsystem::kSubsystemName, SplashSubsystem::kSubsystemName };
         return kArrDependent;
     }
-} // namespace sw
 
-namespace sw
-{
     // 헤드리스 작업(셰이더 · 씬 쿠킹, 임포트)이면 그에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다 — 결과는 호스트가 준 상태에 적는다.
     SW_ENGINE_SUBSYSTEM( HeadlessSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {

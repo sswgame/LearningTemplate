@@ -89,10 +89,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RenderPacketSceneCollector::RenderPacketSceneCollector()
         : _gpuSceneBuilder{ nullptr }
         , _listLODView{}

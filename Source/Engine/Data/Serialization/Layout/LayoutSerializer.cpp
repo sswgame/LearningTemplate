@@ -84,10 +84,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFqn )
         : _pFieldName{ pFieldName }
         , _fqn{ pTypeFqn }
@@ -95,10 +92,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     bool LayoutFieldCodec::isRangeEncodable( const int64 minValue, const int64 maxValue ) noexcept
     {
         // 폭은 64 비트까지 받는다. 시간 길이 칸은 int64 나노초라 몇 초 범위만 돼도 32 비트를 넘는다(60 초는 36 비트).
@@ -278,10 +271,7 @@ namespace sw
         outValue = std::move( value );
         return LayoutReadResult::Ok;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 범위 이름이 볼 수 있는 객체 하나입니다. 최상위가 깊이 0 이고, 펼친 중첩 타입(`Inline`)마다 하나씩 쌓입니다. 호출 스택에만 삽니다. */
@@ -857,10 +847,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<const LayoutSchema*> LayoutSerializer::findSchema( const TypeInfo& type )
     {
         const LayoutSchema* pCodec = static_cast<const LayoutSchema*>( type._pLayoutSchema );

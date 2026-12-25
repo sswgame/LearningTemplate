@@ -64,10 +64,7 @@ namespace sw
         /** @brief 등록 목록입니다(올린 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const BuiltInAssetCacheRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( BuiltInAssetCacheRegistrar, BuiltInAssetCacheRegistration );
 

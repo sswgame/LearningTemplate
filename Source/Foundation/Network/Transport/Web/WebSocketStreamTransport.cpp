@@ -129,10 +129,7 @@ namespace sw
         SlotTable            _slotTable;
         StreamTransportStats _stats;
     };
-} // namespace sw
 
-namespace sw
-{
     WebSocketStreamTransport::WebSocketStreamTransport()
         : _pHandler{ nullptr }
         , _settings{}
@@ -429,10 +426,7 @@ namespace sw
         ++_stats._arrTotal[StreamTransportStat::ClosedCount];
         return reason; // 꺼낸 칸의 든 바이트는 `SecretBuffer` 가 지우며 놓는다
     }
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IStreamTransport> StreamTransportFactory::createPlatformTransport()
     {
         return make_unique<WebSocketStreamTransport>();

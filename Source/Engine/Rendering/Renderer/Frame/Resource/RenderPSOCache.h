@@ -239,10 +239,7 @@ namespace sw
         struct Impl;
         unique_ptr<Impl> _impl; ///< 저장소 표 · 잠금 · 레이아웃 캐시 · 변형 빌더(이 파일만 안다 — 언리얼 `TPimplPtr`). 데이터만 숨기고 공개 함수 몸통은 바깥 클래스에 한 번 적는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUMeshBatchPSO
      * @brief 메시 배치를 그릴 PSO 하나와 그 바인딩 레이아웃 · 만들기 상태입니다(같은 변형 조건의 배치가 나눠 쓴다).

@@ -160,10 +160,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 LocalizationRecord::measureTranslation( size_t cultureIndex ) const
     {
         return StringUtil::countCodepoints( _listTranslation[cultureIndex] );

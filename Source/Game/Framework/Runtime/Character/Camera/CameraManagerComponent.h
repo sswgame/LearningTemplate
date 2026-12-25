@@ -39,10 +39,7 @@ namespace sw
         GameObjectHandle _camera{};             ///< 곧 볼 카메라 오브젝트
         float32          _secondsUntil{ 0.0f }; ///< 그 시점으로 바뀌기까지 남은 시간(초)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대기 뷰가 바뀌었을 때(등록 · 해제) 부르는 델리게이트입니다. 해제면 `_camera` 가 빈 핸들입니다. */
     SW_DECLARE_DELEGATE( void, OnCameraPendingViewDelegate, const CameraPendingView& view );
 

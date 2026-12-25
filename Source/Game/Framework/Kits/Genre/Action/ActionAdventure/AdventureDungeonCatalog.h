@@ -52,10 +52,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 던전 하나입니다. */
     REFLECT()
     struct SW_KIT_API AdventureDungeonDef
@@ -74,10 +71,7 @@ namespace sw
         const LockDef*              findDoor( const hashed_string& id ) const;
         const AdventureTreasureDef* findTreasure( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AdventureDungeonCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureDungeons><Dungeon id="forest" region="ForestTemple"><Lock id="d1" key="SmallKey" flag="forest.d1"/>
@@ -107,10 +101,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AdventureDungeonCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, AdventureDungeonCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 던전 하나의 진행 상태입니다(세이브 대상). 열쇠는 던전마다 따로 세므로 다른 던전의 열쇠로는 열 수 없습니다. */
     struct AdventureDungeonProgress
     {
@@ -120,10 +111,7 @@ namespace sw
         uint8 _bMap{ SW_FALSE };
         uint8 _bCompass{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 문 열기 결과입니다. */
     ENUM()
     enum class AdventureDoorResult : uint8
@@ -154,10 +142,7 @@ namespace sw
         int32                     _count{ 0 };
         AdventureDungeonEventKind _type{ AdventureDungeonEventKind::DoorOpened };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AdventureDungeonState
      * @brief 모든 던전의 진행 상태와 장치 회로입니다. 열린 문, 상자, 풀린 장치는 `GameFlags` 에 있으므로 플래그 세이브가 곧 던전 세이브입니다.

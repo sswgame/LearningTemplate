@@ -387,12 +387,9 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-// 기본 명령도 확장 · 다른 파일과 같은 등록 줄(`SW_EDITOR_COMMAND`)로 올린다. 언리얼 `FUICommandInfo` 처럼 명령을 정의하는 길은 하나다.
-// 툴팁 · 메뉴에 단축키를 손으로 적지 않는다(`drawCommandItem` 이 입력 맵 바인딩으로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
-namespace sw::editor
-{
+    // 기본 명령도 확장 · 다른 파일과 같은 등록 줄(`SW_EDITOR_COMMAND`)로 올린다. 언리얼 `FUICommandInfo` 처럼 명령을 정의하는 길은 하나다.
+    // 툴팁 · 메뉴에 단축키를 손으로 적지 않는다(`drawCommandItem` 이 입력 맵 바인딩으로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
     SW_EDITOR_COMMAND( DefaultSceneNew, editorcommand::kSceneNew, &EditorDefaultCommandsInternal::commandNewScene, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultSceneOpen, editorcommand::kSceneOpen, &EditorDefaultCommandsInternal::commandOpenScene, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene, nullptr );
@@ -424,10 +421,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultDistributeY, "transform.distributeY", &EditorDefaultCommandsInternal::commandDistribute<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
     SW_EDITOR_COMMAND( DefaultDistributeZ, "transform.distributeZ", &EditorDefaultCommandsInternal::commandDistribute<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
     SW_EDITOR_COMMAND( DefaultApplyPrefabOverrides, "prefab.applyOverrides", &EditorDefaultCommandsInternal::commandApplyPrefabOverrides, &EditorDefaultCommandsInternal::hasPrefabInstanceSelected, Scene, nullptr ); // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorCommandGUI::registerDefaults()
     {
         EditorDefaultCommandsInternal::rebuild();

@@ -33,10 +33,7 @@ namespace sw::editor
      * @details 경로로만 들고 쓸 때 캐시에서 푸는 참조(메시 → 머티리얼, 스프라이트 → 텍스처)는 대상의 캐시 리로드로 이미 따라가므로 연쇄할 것이 없다.
      */
     using AssetInlinesReferencesFunc = bool ( * )( string_view assetID );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 참조 하나입니다(질의 결과). @p _referrerPath 의 텍스트 안에 @p _targetPath 가 적혀 있습니다 — 경로로든 GUID 로든. */
     struct EditorAssetReference
     {
@@ -220,10 +217,7 @@ namespace sw::editor
         uint8                  _bReady   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 에셋 색인 전체 스캔 잡의 입력이고, 그 본문(`scan`)의 주인입니다. 잡은 `EditorBackgroundJob<EditorAssetIndexScanInput, EditorAssetIndexData>` 다.
      * @details 작업 관리자는 부른 쪽(UI 스레드)이 찾아 넣는다 — 워커는 에디터 범위를 읽지 않는다.

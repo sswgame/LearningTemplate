@@ -54,10 +54,6 @@ namespace sw
         };
     } // namespace
 
-} // namespace sw
-
-namespace sw
-{
     VoxelWorld::VoxelWorld()
         : _mapChunk{}
         , _mapStoredChunk{}

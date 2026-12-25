@@ -78,10 +78,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIBindingManager::UIBindingManager( UIScreen& screen )
         : _listBinding{}
         , _listError{}
@@ -559,10 +556,7 @@ namespace sw
             binding._skipSerial = _pViewModel->getChangeSerial();
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct UIBindingExpressionInternal
@@ -612,10 +606,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> UIBindingExpression::parse( string_view text, UIBindingExpression& outExpression )
     {
         outExpression                  = UIBindingExpression{};

@@ -86,10 +86,7 @@ namespace sw
         NetDisconnectReason      _failReason{ NetDisconnectReason::None };
         State                    _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
     };
-} // namespace sw
 
-namespace sw
-{
     class LoadBotRunner;
     class NetRequestClient;
     class StreamMessageEndpoint;

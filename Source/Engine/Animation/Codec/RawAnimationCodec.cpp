@@ -56,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const RawAnimationCodec& RawAnimationCodec::getInstance()
     {
         static const RawAnimationCodec s_codec;

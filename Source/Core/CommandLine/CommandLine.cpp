@@ -515,10 +515,10 @@ namespace sw
             if ( newValue.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path is empty" } );
             // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더이고, 이름만 받은 출력은 `<폴더>` 다.
-            const CommandLineDiskPath* pSample     = std::get_if<CommandLineDiskPath>( &argument._valueSample );
-            const bool                 bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && outputFolder.empty() == false && newValue != "." && newValue != ".." &&
-                                     newValue.find_first_of( "/\\:" ) == string_view::npos;
-            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, bBareOutput ? outputFolder.join( pSample->_pOutputFolder ) : baseFolder );
+            const CommandLineDiskPath*   pSample     = std::get_if<CommandLineDiskPath>( &argument._valueSample );
+            const bool                   bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && outputFolder.empty() == false && newValue != "." && newValue != ".." &&
+                                                       newValue.find_first_of( "/\\:" ) == string_view::npos;
+            const optional<AbsolutePath> resolved    = AbsolutePath::tryResolve( newValue, bBareOutput ? outputFolder.join( pSample->_pOutputFolder ) : baseFolder );
             if ( resolved.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;

@@ -162,10 +162,7 @@ namespace sw
         uint32   _interruptCount;
         uint32   _inertializationCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationParameterKind
      * @brief 상태 기계 파라미터의 종류입니다(그래프 XML `<parameter kind="…">`). 유니티 `AnimatorControllerParameterType` 의 Float · Bool · Trigger 자리입니다.

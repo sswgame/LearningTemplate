@@ -138,10 +138,7 @@ namespace sw
         // 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다
         static_assert( isEnumKeyedTableOrdered( UIBindingValueInternal::kArrKindOps, &UIBindingValueInternal::KindOps::kind ), "kind table rows must follow the ReflectBuiltinClass value order" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIBindingValue UIBindingValue::makeBool( bool bValue )
     {
         UIBindingValue value{};
@@ -252,10 +249,7 @@ namespace sw
         }
         return {};
     }
-} // namespace sw
 
-namespace sw
-{
     bool UIPropertyPath::isValid() const
     {
         if ( _listProperty.empty() )
@@ -287,10 +281,7 @@ namespace sw
     {
         return findLeafOwner( const_cast<void*>( pRoot ) );
     }
-} // namespace sw
 
-namespace sw
-{
     bool UIBindingValue::canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to )
     {
         if ( from == ReflectBuiltinClass::None || to == ReflectBuiltinClass::None )

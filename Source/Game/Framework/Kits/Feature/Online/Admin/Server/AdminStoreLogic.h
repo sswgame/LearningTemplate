@@ -122,10 +122,7 @@ namespace sw
         UnixMilliseconds         _now{ 0 };
         uint16                   _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API AdminStoreLogic
     {

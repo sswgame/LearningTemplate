@@ -65,9 +65,6 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     const OnlineProtocolEntry AdminProtocol::kOnlineEntry{ "Admin", AdminProtocol::Table{} };
 } // namespace sw

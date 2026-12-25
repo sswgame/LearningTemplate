@@ -32,10 +32,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SocketEditModel::SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _sockets{}
         , _kinds{}

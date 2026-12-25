@@ -197,10 +197,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingLayout
      * @brief 부지 하나의 배치 목록과 칸 점유입니다. 놓기 · 치우기 · 옮기기는 검증하고, 값을 지갑에서 받고 돌려주며, 되돌리기 이력에 남깁니다.

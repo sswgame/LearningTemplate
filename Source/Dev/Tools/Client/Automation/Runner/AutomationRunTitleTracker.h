@@ -46,10 +46,7 @@ namespace sw
          */
         [[nodiscard]] static string makeReproduceCommand( const AutomationReproduceInput& input );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutomationReproduceInput
      * @brief 이 실행을 다시 띄우는 App 명령줄(재현 명령)의 재료입니다. 보고 JSON 의 `reproduce` 가 이것으로 만든 글입니다.
@@ -68,10 +65,7 @@ namespace sw
         bool                  _bEditor{ false };
         ScenarioFailurePolicy _failurePolicy{}; ///< `KeepGoing` 이면 `-scenario-keep-going` 을 붙인다(값 초기화는 `StopAtFailure`)
     };
-} // namespace sw
 
-namespace sw
-{
     struct AutomationRunStatus;
 
     class CommandLine;

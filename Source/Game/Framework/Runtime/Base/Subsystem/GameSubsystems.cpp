@@ -12,10 +12,7 @@ namespace sw
 {
     // GameFramework 의 Runtime · Client 글(엔진 현지화 폴더의 `kits/game_framework/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
     SW_LOCALIZATION_PROJECT( GameFrameworkText, "engine/localization/kits/game_framework/game_framework.locproject.xml" );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief App 이 넘긴 호스트 서브시스템 범위와 지금 게임 범위입니다. GameFramework.dll 의 정적이라 게임 · 키트 이미지보다 오래 산다. */

@@ -101,10 +101,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHeatEnabled{ SW_FALSE }; ///< 히트 시스템을 쓰는가(켜면 히트 발동 기술이 나간다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터의 상태 기계 상태입니다. */
     ENUM()
     enum class FighterState : uint8
@@ -159,10 +156,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::MoveStarted };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 캐릭터 하나의 실행 상태입니다. `PROPERTY` 필드가 롤백(스키마 결합형)과 세이브(자기 기술형)에 들어갑니다.
      * @details `_pDef` 는 빌려 온 정의라서 싣지 않습니다. 읽기는 대상의 복사본에 읽으므로 정의 포인터가 그대로 이어지고,
@@ -257,10 +251,7 @@ namespace sw
         /** @brief 바닥 평면 위치 (x, z) 입니다. */
         float2 getGroundPosition() const { return float2{ _x, _z }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FightingMatch
      * @brief 1대1 대전 하나입니다. 캐릭터 정의(`FighterCatalog`)는 빌려 쓰므로 대전보다 오래 살아야 합니다.

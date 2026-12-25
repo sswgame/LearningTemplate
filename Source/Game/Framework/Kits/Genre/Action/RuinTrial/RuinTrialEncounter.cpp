@@ -62,8 +62,8 @@ namespace sw
 
     bool RuinTrialEncounter::bind( const RuinTrialCatalog& catalog )
     {
-        const bool bShape = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGears().size() ) &&
-                            0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _listFoe.size() );
+        const bool bShape      = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGears().size() ) &&
+                                 0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _listFoe.size() );
         const bool bDuelTarget = _cue == RuinTrialCue::None || 0 <= _standoffFoe;
         const bool bText       = 0 <= _phrase && _phrase < static_cast<int32>( catalog.getPhrases().size() ) && 0 <= _word && _word < static_cast<int32>( catalog.getWords().size() );
         const bool bIndex      = bShape && bText;

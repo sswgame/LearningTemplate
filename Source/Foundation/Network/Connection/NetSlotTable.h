@@ -67,20 +67,14 @@ namespace sw
         /** @brief 연결 값입니다. 두 솔트를 섞은 값으로, 같은 주소의 옛 연결이나 위조 패킷을 걸러 냅니다. */
         uint64 getConnectionToken() const { return _clientSalt ^ _serverSalt; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살아 있는(Connecting · Connected) 슬롯 하나와 갱신이 그 슬롯을 다시 볼 시각입니다. */
     struct NetLiveSlot
     {
         MonotonicNanoseconds _dueTime{}; ///< 이 시각이 되면 `NetEndpoint::updateSlots` 가 본다. min() 이면 다음 갱신에서 바로 본다(`markDue`).
         int32                _slotIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSlotTable
      * @brief 연결 슬롯과 주소 맵을 함께 쥡니다. 슬롯을 비우거나 다시 채우는 일은 맵과 짝을 맞춰 여기서만 합니다.

@@ -68,10 +68,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameModeComponent::GameModeComponent( GameObject& owner )
         : Component{ owner }
         , _listSpawned{}

@@ -42,10 +42,7 @@ namespace sw
         Boss,     ///< 보스 전투 중(보스를 쓰러뜨리면 Win, 플레이어 HP 가 0 이면 Lose 로 끝난다)
         Entrance  ///< 홀 앞의 입구 전투 중(입구 배치가 있을 때만 — 깨면 홀이 열린다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionCombatGameModeComponent
      * @brief 홀(적 여럿) → 보스 → 승리 · 패배를 플레이어 입력 명령으로 진행합니다.

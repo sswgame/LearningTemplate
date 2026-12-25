@@ -37,10 +37,7 @@ namespace sw
         /** @brief 코드의 키(`SW_LOCTEXT( "Namespace", "Key", … )`)를 표의 키(`Namespace.Key`)로 잇습니다. 이름공간이 비면 키 그대로입니다. */
         static string makeFullKey( string_view textNamespace, string_view key );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalizationEntryTable
      * @brief 원문 · 번역 표가 함께 쓰는 몸통(문화권 + 키 → 항목)입니다. 형식마다 다른 것은 루트 이름 · 읽기 · 쓰기뿐이라 그것만 파생 형식이 둔다.
@@ -98,10 +95,7 @@ namespace sw
         /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
         void setCulture( string_view culture );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 번역 표의 한 줄입니다. */
     struct TranslationEntry
     {
@@ -158,10 +152,7 @@ namespace sw
         PROPERTY()
         string _translatorComment;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 번역 한 줄이 지금 원문에 대해 어떤 상태인지입니다. */
     ENUM()
     enum class TranslationState : uint8
@@ -172,10 +163,7 @@ namespace sw
         Review,      ///< 검토 표시가 있습니다.
         Orphan       ///< 원문 테이블에 없는 키의 번역입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TranslationTable
      * @brief 문화권 하나의 번역 테이블 파일(`<culture>.translation.xml`)입니다.
@@ -204,10 +192,7 @@ namespace sw
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */
         TranslationState computeState( string_view key, const SourceTextEntry* pSource ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에셋 규칙이 모은 속성 값의 뜻입니다(규칙의 `kind`, 열거자 이름 그대로). */
     ENUM()
     enum class LocalizationAssetValueKind : uint8
@@ -238,10 +223,7 @@ namespace sw
         PROPERTY( Required )
         LocalizationAssetValueKind _kind{ LocalizationAssetValueKind::Text };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalizationProject
      * @brief 로컬라이제이션 프로젝트 파일(`*.locproject.xml`)입니다. 원문 문화권, 대상 문화권, 수집 설정을 담습니다(언리얼 Localization Dashboard 의 타깃 하나에 해당).

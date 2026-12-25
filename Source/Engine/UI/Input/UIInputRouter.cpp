@@ -123,10 +123,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIInputRouter::UIInputRouter()
         : _focus{}
         , _pointer{}

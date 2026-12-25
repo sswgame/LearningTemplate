@@ -58,10 +58,7 @@ namespace sw
         PROPERTY( Transient )
         StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class ElementChart;
     class JRPGCatalog;
@@ -101,10 +98,7 @@ namespace sw
         static JRPGCommand makeDefend() { return JRPGCommand{ hashed_string{}, 0, JRPGCommandKind::Defend }; }
         static JRPGCommand makeShot( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Shot }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타이밍 입력을 묻는 때입니다. */
     enum class JRPGTimingKind : uint8
     {
@@ -139,10 +133,7 @@ namespace sw
         /** @brief 연속 공격의 @p hitIndex 번째 타를 무엇으로 언제 받았는지입니다. 받지 않았으면 false(기본). */
         [[nodiscard]] virtual bool findHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 규칙의 수치입니다. 디렉터가 씬 데이터로 정합니다(`JRPGGameModeComponent::_battleSettings`). */
     REFLECT()
     struct SW_KIT_API JRPGBattleRules
@@ -206,10 +197,7 @@ namespace sw
         PROPERTY()
         bool _bWuxia{ false }; ///< 무협 옵션이다(내공 게이지와 초식 내공 비용을 쓴다) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 중 적 하나입니다. */
     REFLECT()
     struct JRPGEnemyState
@@ -238,10 +226,7 @@ namespace sw
         bool isAlive() const { return _hp > 0; }
         bool isCasting() const { return _castTurnsLeft > 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class JRPGBattleEventKind : uint8
@@ -294,10 +279,7 @@ namespace sw
         Kind            _kind{ Kind::Attack };
         int32           _combatantTeam{ kJRPGPartyTeam };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JRPGBattle
      * @brief 전투 하나를 진행합니다. 파티는 빌려 쓰므로 HP, MP, 내공, 숙련이 그대로 남고, 적은 전투가 만들어 가지고 있습니다.

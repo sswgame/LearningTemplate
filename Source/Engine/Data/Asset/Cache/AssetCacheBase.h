@@ -65,10 +65,7 @@ namespace sw
         CacheStatsHandle _handle;
         const utf8*      _pUncountedReason;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AssetMemoryEntry
      * @brief 캐시가 쥔 에셋 한 줄의 메모리입니다(`AssetCacheBase::collectMemoryEntries`). 메모리 스냅숏의 에셋 표가 읽는다(언리얼 `obj list` · `ListTextures` 의 줄).

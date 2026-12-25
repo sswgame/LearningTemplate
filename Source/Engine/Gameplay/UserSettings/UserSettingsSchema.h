@@ -78,10 +78,7 @@ namespace sw
         MapValue, ///< 키의 값이 `from` 이면 `to` 로 바꿉니다(선택지 이름 바꾸기).
         Scale,    ///< 숫자 값에 `scale` 을 곱합니다(0~100 → 0~1).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `enabledWhen` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. */
     REFLECT()
     struct UserSettingCondition
@@ -95,10 +92,7 @@ namespace sw
         PROPERTY()
         uint8 _bNotEqual{ SW_FALSE }; ///< `id!=value` 입니다. 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열거형 설정의 선택지 하나입니다. */
     REFLECT()
     struct SW_API UserSettingOption
@@ -115,10 +109,7 @@ namespace sw
         /** @brief @p listOption 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
         [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& listOption, string_view value );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 설정 하나의 정의입니다. 스키마 XML 의 `<Setting>` 한 줄입니다.
      * @details 값은 정규화한 텍스트로 다룬다. bool 은 `true`/`false`, 숫자는 가장 짧은 왕복 표기, 열거형은 선택지 이름, 키는 `InputSlot` 텍스트다.
@@ -170,10 +161,7 @@ namespace sw
         PROPERTY( HandRead, Name = "platforms" )
         uint8 _platformMask{ 0xFF }; ///< `UserSettingsPlatform` 비트입니다. 그 플랫폼에서만 보이고 적용됩니다(이름 목록 글이라 손으로 푼다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터(스키마 이름 · 파일 모양 · 전역 변수 대상 · 옵션 메뉴 행)는 이 표의 한 줄에서 읽습니다.
      * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 종류를 더하면 열거자와 표 한 줄을 같이 더합니다 — 표 순서가 열거자 순서와
@@ -186,10 +174,7 @@ namespace sw
         UserSettingStorageKind _storageKind;
         bool                   _bNumeric; ///< min · max · step 이 있습니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 설정 카테고리(메뉴 탭) 하나입니다. */
     REFLECT()
     struct SW_API UserSettingCategoryDef
@@ -202,10 +187,7 @@ namespace sw
         string _textKey{};
         uint32 _order{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프리셋 하나가 정하는 값 하나입니다. */
     REFLECT()
     struct SW_API ScalabilityPresetValue
@@ -217,10 +199,7 @@ namespace sw
         PROPERTY()
         string _value{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그래픽 품질 프리셋 하나(Low, Medium, High, Ultra)입니다. 묶인 설정마다 값 하나를 가집니다. */
     REFLECT()
     struct SW_API ScalabilityPresetDef
@@ -231,10 +210,7 @@ namespace sw
         hashed_string                  _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
         vector<ScalabilityPresetValue> _listValue{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 첫 실행에 프리셋을 고르는 규칙 하나입니다. 조건을 모두 넘는 첫 규칙이 이깁니다. */
     REFLECT()
     struct SW_API ScalabilityAutoDetectRule
@@ -261,10 +237,7 @@ namespace sw
         /** @brief @p probe 가 이 규칙의 하한 · 플랫폼 · RHI 능력을 모두 넘으면 true 입니다(언리얼 Scalability 의 장치 프로필 · 유니티 Quality 의 플랫폼 기본과 같은 자리, 기억). */
         [[nodiscard]] bool matches( const HardwareDetectionResult& probe ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 그래픽 품질 번들입니다(언리얼 Scalability, 유니티 Quality Settings 에 해당).
      * @details 번들 설정(`_settingID`, 열거형)을 프리셋 이름으로 바꾸면 묶인 설정들이 그 프리셋 값이 되고, 묶인 설정을 하나라도 프리셋과 다르게 바꾸면
@@ -284,10 +257,7 @@ namespace sw
         PROPERTY()
         hashed_string _autoDetectFallback{}; ///< 어느 규칙에도 맞지 않을 때의 프리셋입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사용자 파일 버전 올리기 한 단계입니다. 단계를 적은 스키마 주인의 판이 `_fromVersion` 인 파일에 적용해 다음 판으로 만듭니다. */
     REFLECT()
     struct SW_API UserSettingsUpgradeStep
@@ -309,10 +279,7 @@ namespace sw
         PROPERTY( Name = "op", Required )
         UserSettingsUpgradeOperation _operation{ UserSettingsUpgradeOperation::Rename };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스키마 파일 루트(`<UserSettingsSchema owner version>`)의 칸입니다. 판을 적지 않으면 0 이다. */
     REFLECT()
     struct SW_API UserSettingsSchemaRootParams
@@ -343,10 +310,7 @@ namespace sw
         PROPERTY( Name = "max" )
         float64 _maxValue{ 0.0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스키마 파일 하나(판 번호의 주인 하나)의 판과 올림 단계입니다.
      * @details 판은 주인마다 따로 센다(언리얼 `FCustomVersion` 과 같은 이유) — 번호 하나를 여러 스키마가 나눠 쓰면 큰 쪽이 작은 쪽의 올림을 가린다.
@@ -357,10 +321,7 @@ namespace sw
         uint32                          _version{ 0 };
         vector<UserSettingsUpgradeStep> _listUpgradeStep{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 플랫폼 비트입니다(`platforms="windows linux android web"`). */
     namespace UserSettingsPlatform
     {
@@ -372,10 +333,7 @@ namespace sw
         /** @brief 이 빌드의 플랫폼 비트입니다. */
         SW_API uint8 getCurrent();
     } // namespace UserSettingsPlatform
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
      * @details 정규화(`UserSettingsSchema::normalizeValue`)는 값만 보므로 `Accepted` · `Clamped` · `Rejected` 만 낸다. 나머지는 보류 값을 넣는 쪽(`UserSettingsSubsystem`)이 설정 상태를 보고 낸다.

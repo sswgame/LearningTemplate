@@ -51,10 +51,7 @@ namespace sw
 #undef REGISTER_NAME
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief intern 표(청크 · 문자열 아레나 · 샤드 맵)입니다. 정의는 `HashedStringPoolStorage.h`(언리얼 FNamePool 자리). */
     class HashedStringPoolStorage;
 
@@ -276,10 +273,7 @@ namespace sw
         uint32 _comparisonIndex; ///< 대소문자를 무시한 이름의 엔트리(같음 비교, 해시, 미리 정의된 이름에 쓴다).
         uint32 _displayIndex;    ///< 적은 철자의 엔트리(`c_str()` 과 `size()` 에 쓴다).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 같은 이름인지 비교합니다. 비교 인덱스를 정수로 비교하므로 대소문자를 무시합니다. 철자까지 비교하려면 `isEqual( other, TextCase::Exact )` 를 씁니다. */
     inline bool operator==( const hashed_string& lhs, const hashed_string& rhs ) noexcept
     {
@@ -396,10 +390,7 @@ namespace sw
     {
         bool operator()( const hashed_string& lhs, const hashed_string& rhs ) const noexcept { return lhs.lexicalLess( rhs ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비교 인덱스 순 비교 함수 객체입니다(FName 의 `FNameFastLess`). 순서에 의미가 없고 실행마다 다릅니다. */
     struct HashedStringFastLess
     {

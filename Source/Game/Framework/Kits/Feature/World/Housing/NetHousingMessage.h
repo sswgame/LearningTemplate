@@ -240,10 +240,7 @@ namespace sw
         int32                _maxRequestsPerTick{ 0 }; ///< 연결 하나가 서버 틱 하나에 줄에 넣을 수 있는 요청 수
         HousingCallerLocator _callerLocator{};         ///< `_maxReach` 가 0 보다 큰 부지가 있으면 필요하다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingReplicationServer
      * @brief 서버 쪽 — 편집 · 상태 요청을 줄에 넣고 `update` 에서 판정 · 적용 · 답하고, 바뀐 부지는 델타로, 처음 받는 연결은 조각 전송으로 보냅니다.
@@ -363,10 +360,7 @@ namespace sw
         NetMessageWriter        _writer;
         INetPeers*              _pHost;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingReplicationClient
      * @brief 클라이언트 쪽 — 편집 요청을 보내고, 받은 상태 조각을 모으고 델타와 함께 받은 순서대로 `update` 에서 부지 레이아웃 · 지갑에 적용하고, 판정을 돌려줍니다.

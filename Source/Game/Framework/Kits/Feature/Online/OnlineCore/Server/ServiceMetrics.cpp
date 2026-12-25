@@ -38,10 +38,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceMetrics::ServiceMetrics()
         : _listRequestCounter{}
         , _listLatency{}

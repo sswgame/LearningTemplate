@@ -55,10 +55,7 @@ namespace sw
         PROPERTY( Tooltip = "Labels of this category" )
         vector<SpriteLibraryLabel> _listLabel;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class SpriteLibrary @brief 파일 머리말을 참고하세요. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>` 로 받아 나눠 씁니다. */
     REFLECT()
     class SW_API SpriteLibrary : public ReflectedXMLAsset<SpriteLibrary>

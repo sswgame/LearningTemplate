@@ -62,10 +62,7 @@ namespace sw
         bool         _bEntered{ SW_FALSE };
         bool         _bModesDone{ false }; ///< 지난 `done` 뒤로 모드가 아직 오지 않았다 — 다음 `mode` 가 새 묶음이라 목록을 비우고 받는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브러리 객체와 리스너가 쌓은 것입니다. 연결 · 셸 객체는 `WaylandShell` 이다. 리스너는 C 콜백이라 이 값의 주소를 사용자 값으로 받는다. */
     struct WaylandWindow::State : WaylandShell
     {
@@ -352,10 +349,7 @@ namespace sw
             _bSelectionHasPlain = false;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 리스너 묶음입니다(C 콜백 — 사용자 값이 `WaylandWindow::State*`). */
@@ -1171,10 +1165,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WaylandWindow::WaylandWindow()
         : _pState{ make_unique<State>() }
     {

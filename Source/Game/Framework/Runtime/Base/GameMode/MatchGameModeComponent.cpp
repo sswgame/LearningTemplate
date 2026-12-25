@@ -19,10 +19,7 @@ namespace sw
             static constexpr Duration kDefaultResultHoldSeconds = Duration::fromSeconds( 3 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchGameModeComponent::MatchGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, MatchGameModeComponentInternal::kDefaultResultHoldSeconds )
     {

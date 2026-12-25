@@ -282,10 +282,7 @@ namespace sw::editor
         PathSpace              _space;
         mutable uint8          _bApplying : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 경로 따라 휘기입니다. 자기 공간 경로면 시작 자리가 경로 길이에 대한 비율이고, 월드 경로면 거리(m)다. */
     class PathDeformModifier final : public PathFollowModifier
     {
@@ -349,10 +346,7 @@ namespace sw::editor
         uint32 _twistParam;
         uint32 _loopParam;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 밧줄 감기입니다. 메시를 경로 전체 길이에 맞춰 늘여 반경 있는 밧줄 · 튜브로 감는다. 경로는 월드에서 읽는다. */
     class RopeDeformModifier final : public PathFollowModifier
     {
@@ -390,10 +384,7 @@ namespace sw::editor
         uint32 _startParam;
         uint32 _endParam;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         unique_ptr<MeshModifier> createWorldPathDeform()

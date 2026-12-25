@@ -68,10 +68,7 @@ namespace sw
     {
         OnlineRequestKind _kind{ OnlineRequestKind::Session };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineClientService
      * @brief 클라이언트 쪽 키트 하나(계정, 거래, 채팅 등의 클라이언트)입니다. 그 영역의 요청을 보내고 알림을 받습니다.
@@ -114,10 +111,7 @@ namespace sw
         uint16               _registeredRange{ 0 };         ///< 올릴 때의 영역. 기반 소멸자에서는 가상 함수를 부를 수 없어 담아 둔다
         uint32               _accountRevision{ 0 };         ///< `getAccountRevision`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 온라인 연결 상태입니다. 진단 글의 이름은 `getEnumName` 입니다. */
     ENUM()
     enum class OnlineClientState : uint8
@@ -210,10 +204,7 @@ namespace sw
             return settings;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceClient
      * @brief 서비스 틀 클라이언트입니다.

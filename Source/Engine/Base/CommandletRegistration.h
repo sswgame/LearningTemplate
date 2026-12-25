@@ -172,10 +172,7 @@ namespace sw
         /** @brief 등록된 작업으로 `findRequiredContent` 합니다. */
         [[nodiscard]] static CommandletContent findRequiredContent( const CommandLine& commandLine );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( CommandletRegistrar, CommandletRegistration );
 } // namespace sw

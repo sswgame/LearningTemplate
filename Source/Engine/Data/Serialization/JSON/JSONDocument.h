@@ -247,10 +247,7 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
     SW_JSON_READABLE_VALUE_LIST( SW_JSON_EXTERN_READ )
 #undef SW_JSON_EXTERN_READ
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JSONDocument
      * @brief JSON 트리입니다. TypeInfo 없이 손으로 읽을 때 씁니다.

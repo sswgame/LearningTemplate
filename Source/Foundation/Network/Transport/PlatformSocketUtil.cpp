@@ -101,10 +101,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PlatformSocketUtil::initialize()
     {
 #if defined( SW_PLATFORM_WINDOWS )

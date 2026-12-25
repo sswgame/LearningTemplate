@@ -13,10 +13,7 @@
 namespace sw
 {
     class Render2DSettings;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Render2DSettingsSubsystem
      * @brief 2D 렌더 설정을 엔진 파일에서 읽어 소유하는 서브시스템입니다.

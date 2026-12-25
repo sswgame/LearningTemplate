@@ -160,9 +160,6 @@ namespace sw
     {
         applyChangedBalances( reply._listBalance );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( EconomyClient );
 } // namespace sw

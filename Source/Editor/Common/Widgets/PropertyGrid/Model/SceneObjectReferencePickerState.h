@@ -20,10 +20,7 @@ namespace sw
 namespace sw::editor
 {
     class PropertyGridViewModel;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 고를 수 있는 오브젝트 한 줄입니다. */
     struct SceneObjectReferenceChoice
     {

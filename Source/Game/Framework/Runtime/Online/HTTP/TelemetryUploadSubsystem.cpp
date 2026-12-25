@@ -36,10 +36,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TelemetryUploadSubsystem::TelemetryUploadSubsystem( const GameSettings& settings )
         : _settings{ settings }
         , _telemetryClient{}

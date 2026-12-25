@@ -23,10 +23,7 @@ namespace sw::editor
     struct TextureImportRule;
 
     class TextureImportConfig;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct TextureImporter
      * @brief DirectXTex 로 소스 이미지(PNG/JPG 등)를 DDS 텍스처(밉맵 · 압축)로 임포트하는 에디터 애셋 임포터입니다.

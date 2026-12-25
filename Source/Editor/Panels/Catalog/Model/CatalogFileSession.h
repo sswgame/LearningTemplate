@@ -32,20 +32,14 @@ namespace sw::editor
         /** @brief 종류 이름, 같으면 에셋 id 순입니다. */
         static bool isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 거르개에 맞는 파일이 있는 종류 하나입니다. */
     struct CatalogFileGroup
     {
         string         _kindLabel{};
         vector<uint32> _listRow{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @class CatalogFileList @brief 파일 머리말을 참고하세요. */
     class CatalogFileList
     {
@@ -70,10 +64,7 @@ namespace sw::editor
         uint32                   _groupRebuildCount;
         uint8                    _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 마지막 검증의 결과입니다. */
     ENUM()
     enum class CatalogValidationState : uint8

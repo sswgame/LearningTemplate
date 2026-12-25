@@ -37,10 +37,7 @@ namespace sw
         uint64 _id{ 0 };
         uint8  _bLawman{ SW_FALSE }; ///< 보안관이다. 보면 그 자리에서 신고된 것과 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ILawWitnessSight
      * @brief 목격자가 범죄 위치를 보았는지 게임이 답하는 인터페이스입니다(시야각, 가림, 밤, 안개).
@@ -56,10 +53,7 @@ namespace sw
 
         virtual bool canWitnessSee( const LawWitness& witness, const float3& crimePosition ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LawPerceptionSight
      * @brief 기반 `AIPerception` 의 시야(거리, 시야각, 격자 가림)로 답하는 기본 시야입니다.
@@ -75,10 +69,7 @@ namespace sw
         AIPerception   _perception;
         const NavGrid* _pGrid;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 현상금 지불 결과입니다. */
     ENUM()
     enum class LawPayResult : uint8
@@ -116,10 +107,7 @@ namespace sw
         int32         _value{ 0 };
         Kind          _kind{ Kind::Witnessed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LawState
      * @brief 플레이어 한 명의 법적 처지입니다. 시간은 `update`(초)와 `advanceDay`(날)로만 흐릅니다(결정적).

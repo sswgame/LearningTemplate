@@ -182,10 +182,7 @@ namespace sw
         static constexpr uint8 kHash            = Table::getKindOf<Hash>();
         static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파괴 복제 설정입니다. */
     struct DestructionReplicationDesc
     {
@@ -193,10 +190,7 @@ namespace sw
         Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
         Duration _snapshotInterval{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏(최대 64 KB)을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낸 양, 받은 양, 일어난 일의 횟수입니다. 대역폭 확인과 테스트에 씁니다. */
     struct DestructionReplicationStats
     {
@@ -214,10 +208,7 @@ namespace sw
         uint32 _outOfRangePoseCount{ 0 }; ///< 자세가 선언 범위 밖이라 보내지 않은 횟수 — 움직이는 자세는 양자화 범위(`DestructionMovingPoseNetState::kPositionRange`, 멈추면 비트 그대로 보낸다), 멈춘 자세는 유한하지 않은 값
         uint32 _overflowCount{ 0 };       ///< 클라이언트가 상한(앞선 사건 · 해시 · 덩어리 트랙)에 걸려 버린 수. 앞선 사건이 넘치면 스냅숏으로 맞춘다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DestructionReplicationServer
      * @brief 서버 쪽에서 등록한 파괴 오브젝트의 새 이벤트, 덩어리 자세, 해시를 틱마다 보내고, 요청받거나 늦게 들어온 클라이언트에는 스냅숏을 보냅니다.
@@ -320,10 +311,7 @@ namespace sw
         float32                          _hashTime;
         uint32                           _lastTick; ///< 지난 `update` 의 서버 틱
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DestructionReplicationClient
      * @brief 클라이언트 쪽에서 이벤트를 번호 순서로 컴포넌트에 적용하고, 스냅숏을 적용하고, 덩어리 자세를 보간하며, 해시가 어긋나면 스냅숏을 요청합니다.

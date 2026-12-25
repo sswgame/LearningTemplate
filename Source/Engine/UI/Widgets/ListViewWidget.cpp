@@ -161,10 +161,7 @@ namespace sw
             arrangeChild( context, row, float2{ 0.0f, top }, float2{ size._x, _rowHeight } );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void ListViewWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role = AccessibleRole::List;

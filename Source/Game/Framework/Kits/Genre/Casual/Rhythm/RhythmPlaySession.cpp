@@ -31,10 +31,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RhythmPlaySession::RhythmPlaySession()
         : _settings{}
         , _listLane{}

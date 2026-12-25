@@ -46,10 +46,7 @@ namespace sw
         /// @brief 계약 테이블입니다. 예약 리소스 모두를 담습니다(테스트와 문서용).
         static const vector<ShaderReservedBinding>& getReservedBindings();
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 예약 리소스가 한 백엔드에서 있어야 할 위치입니다. `_bDeclared == false` 면 그 백엔드에는 선언 자체가 없어야 합니다.
     struct ShaderReservedLocation
     {
@@ -57,10 +54,7 @@ namespace sw
         uint32 _bind{ 0 };  ///< DX: register 번호 / Vulkan: binding / GL: binding(UBO, 텍스처 유닛, SSBO)
         bool   _bDeclared{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 예약 리소스 하나의 계약 위치입니다. 백엔드별로 "어디에 있어야 하는가"를 담습니다.
      * @details 값은 모두 ShaderBindingSlots.h(= binding_slots.hlsli)에서 옵니다. 네이티브 bindless(DX12/Vulkan)는

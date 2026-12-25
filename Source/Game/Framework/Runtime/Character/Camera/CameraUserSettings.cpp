@@ -20,10 +20,7 @@ namespace sw
             return ::sw::internal::requireNonNull( variables.findVariable( string_view( pName ) ), pName ); // 등록이 빠진 결함 — Release 에서도 멈춘다. 이름은 리터럴이라 프레임마다 string 을 만들지 않는다
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CameraUserSettings CameraUserSettings::makeFromGlobalVariables()
     {
         // 프레임마다 카메라 컴포넌트가 부른다 — 변수 이름 찾기(공유 잠금 + 해시) 없이 Engine 이 변수 칸을 읽어 준다.

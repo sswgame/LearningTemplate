@@ -22,10 +22,7 @@
 namespace sw
 {
     struct CharacterCommand3D;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손으로 돌리는 걸음(`CharacterControllerComponent::simulateMotion`)이 실제 걸음인지 되감아 다시 돌리는 걸음인지입니다. */
     ENUM()
     enum class CharacterMotionPass : uint8
@@ -49,10 +46,7 @@ namespace sw
         uint8   _bClimb{ SW_FALSE };
         uint8   _bDrive{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 캐릭터가 다음 걸음으로 이어 가는 운동 전부입니다 — 같은 상태 · 입력 · 세계면 같은 다음 상태가 난다(`CharacterControllerComponent::simulateMotion`).
      * @details 언리얼 `FSavedMove_Character` 의 시작 상태(자리 · 속도 · 이동 방식 · 바닥) 자리다. 디딘 바디 · 바닥 법선은 싣지 않는다 — 걸음 앞에 자리에서 다시 찾는다
@@ -91,10 +85,7 @@ namespace sw
 
         CharacterMovementMode getMovementMode() const { return _movementMode; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterControllerComponent
      * @brief 3D 캐릭터 컨트롤러입니다(유니티 CharacterController · 언리얼 CharacterMovement 의 충돌 부분). 이 컴포넌트의 월드 자리가 발입니다.

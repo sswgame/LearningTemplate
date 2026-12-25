@@ -70,10 +70,7 @@ namespace sw
         Gain,     ///< 입력의 합에 볼륨(volumeDb)을 곱한다. 여러 입력을 섞는 노드이기도 하다.
         Count,    ///< 종류 수(종류 표 · 에디터 메뉴가 센다). 노드 종류가 아니라 검사가 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 노드 값 하나입니다. `_parameter` 가 비면 `_value` 그대로이고, 있으면 그 게임 파라미터를 곡선(`_curve`)으로 바꾼 값입니다(종류 표의 범위로 묶는다).
      */
@@ -91,10 +88,7 @@ namespace sw
         PROPERTY( Tooltip = "Constant value; clamped to the value range" )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그래프의 노드 하나입니다. */
     REFLECT()
     struct SW_API AudioGraphNodeDef
@@ -114,10 +108,7 @@ namespace sw
         PROPERTY( Tooltip = "Node type" )
         AudioGraphNodeKind _type{ AudioGraphNodeKind::Sine };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소리 그래프 파일 하나입니다(`*.audiograph.xml`).
      * @details 검사(`validate`)는 이름 · 출력 · 길이 · 연결(없는 노드, 자기 연결, 고리) · 종류마다의 입력 규칙 · 값 이름 · 곡선 · 그래뉼러의 클립을 본다.

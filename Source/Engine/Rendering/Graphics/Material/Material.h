@@ -471,10 +471,7 @@ namespace sw
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 여러 머티리얼을 가진 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다).
      * @details 메시를 구간마다 그리는 식생(`FoliageMesh`) · 소품 흩뿌리기(`PropScatterModel`)가 함께 쓴다(언리얼 Static Mesh 의 머티리얼 슬롯 덮어쓰기).

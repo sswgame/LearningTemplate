@@ -747,10 +747,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectSPIRV( const vector<uint8>& bytecode )
     {
         using Internal         = ShaderReflectionSPIRVInternal;

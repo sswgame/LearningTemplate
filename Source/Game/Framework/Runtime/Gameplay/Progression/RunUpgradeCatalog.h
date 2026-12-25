@@ -91,10 +91,7 @@ namespace sw
         PROPERTY( Required )
         string _text{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RunUpgradeCatalog
      * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/></RunUpgradeCatalog>` 를 읽습니다.
@@ -128,10 +125,7 @@ namespace sw
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RunUpgradeCatalog );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RunBuild
      * @brief 지금까지 고른 선택지와 제외한 선택지입니다. 카탈로그는 소유하지 않고 부르는 쪽이 넘긴다(상태는 id 만 든다).

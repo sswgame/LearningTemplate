@@ -137,10 +137,7 @@ namespace sw
     {
         FrameFogInternal::lastMainVolumeState().store( state, std::memory_order_relaxed );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem );
     SW_ENGINE_SUBSYSTEM( FrameFogVolumeSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

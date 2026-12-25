@@ -61,10 +61,7 @@ namespace sw
         bool            isDowned() const { return _healthMachine.isDowned(); }
         bool            isDead() const { return _healthMachine.isDead(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 떨어진 보급 상자 하나입니다. */
     REFLECT()
     struct BattleRoyaleSupplyDrop
@@ -76,10 +73,7 @@ namespace sw
         PROPERTY()
         float2 _position{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `BattleRoyaleEvent` 의 종류입니다(`BattleRoyaleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class BattleRoyaleEventKind : uint8
@@ -107,10 +101,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::PlayerDowned };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleMatch
      * @brief 판의 규칙만 돌립니다. 몸, 총알, 화면은 게임이 처리하고, 맞은 피해와 위치를 이 클래스에 알려 줍니다. 카탈로그 세 개는 빌려 씁니다.

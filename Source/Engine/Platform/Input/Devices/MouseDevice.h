@@ -218,10 +218,7 @@ namespace sw
         uint8                          _bRawMotionThisFrame : 1; /**< 이번 프레임에 원시 이동 이벤트(`addRawDelta`)가 왔는지입니다. 가상 입력 · 다른 플랫폼의 잠금 이동이 여기로 온다. */
         uint8                          _bRawMotionConfirmed : 1; /**< 등록(`setRawMotionSource`) 뒤 원시 이동 보고가 한 번이라도 왔는지입니다. 등록을 바꾸면 지운다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TouchDevice
      * @brief 터치 스크린 장치입니다. 손가락 눌림과 위치를 맡고, 손가락 번호가 컨트롤 번호라 입력 맵은 키처럼 `Touch.0` 슬롯으로 묶습니다.

@@ -84,10 +84,7 @@ namespace sw
 
     /** @brief 읽기 요청이 끝났을 때 한 번 불립니다(성공 · 실패 · 취소 모두). */
     using AsyncReadCompleteDelegate = Delegate<void( AsyncReadResult& result )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsyncFileHandle
      * @brief 열린 읽기 파일 하나입니다. 같은 파일의 구간을 여러 번 읽을 때(팩) 열기를 한 번으로 줄입니다(언리얼 `IAsyncReadFileHandle`).
@@ -143,10 +140,7 @@ namespace sw
      * @details 경로는 요청이 든다. 콜백이 경로(검사 구성 48 B 글)를 캡처하면 델리게이트 인라인 버퍼를 넘는다 — 소스의 `open` 을 멤버 함수로 붙인다.
      */
     using AsyncFileOpenDelegate = Delegate<AsyncFileHandle( const DiskPath& )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsyncReadHandle
      * @brief 걸어 둔 읽기 요청 하나를 가리킵니다(언리얼 `IAsyncReadRequest` · 유니티 `ReadHandle`). 버려도 요청은 계속 돕니다.
@@ -184,10 +178,7 @@ namespace sw
     private:
         shared_ptr<AsyncReadRequest> _pRequest;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AsyncFileIOSubsystem::initialize` 의 설정입니다. */
     struct AsyncFileIODesc
     {
@@ -196,10 +187,7 @@ namespace sw
         uint32             _threadPoolThreadCount{ 2 };              ///< 스레드 풀 백엔드의 스레드 수(= 동시에 진행하는 요청 수)
         TaskSubsystem*     _pTaskManager{ nullptr };                 ///< 있으면 완료 콜백을 그 워커에서 부른다. 없으면 IO 스레드에서
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsyncFileIOSubsystem
      * @brief 비동기 파일 읽기 매니저입니다. 엔진은 하나를 서비스로 들고(`engine::getSubsystem<AsyncFileIOSubsystem>()`), 테스트는 따로 만들어 씁니다.

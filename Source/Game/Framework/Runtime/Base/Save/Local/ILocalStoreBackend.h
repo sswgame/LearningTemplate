@@ -40,10 +40,7 @@ namespace sw
         /** @brief @p groupPrefix(빈 글 = 모두)로 시작하는 슬롯을 이름순으로 붙입니다. */
         virtual LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 맡은 요청 하나입니다(앞이 바닥 스레드로 넘긴다). */
     struct SW_GAME_API LocalStoreRequest
     {

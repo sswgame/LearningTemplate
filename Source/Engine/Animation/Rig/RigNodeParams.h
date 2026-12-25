@@ -93,10 +93,7 @@ namespace sw
         PROPERTY( Name = "enabled" )
         bool _bEnabled{ SW_TRUE }; ///< 적지 않으면 켜짐(에디터가 끈 노드만 `enabled="false"` 를 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     // ---- 제약 노드(`RigConstraintNodes`)
 
     /** @brief 위치 · 회전 제약(`Position` · `Rotation`)의 칸입니다. */
@@ -208,10 +205,7 @@ namespace sw
         PROPERTY( Name = "scale" )
         float3 _scale{};
     };
-} // namespace sw
 
-namespace sw
-{
     // ---- IK 노드(RigIKNodes.cpp)
 
     /** @brief 2 본 IK(`TwoBoneIK`)의 칸입니다. */
@@ -422,10 +416,7 @@ namespace sw
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
         float32 _tolerance{ RigChainSettings{}._tolerance };
     };
-} // namespace sw
 
-namespace sw
-{
     // ---- 2 차 동작 노드(`RigSecondaryNodes`)
 
     /** @brief 스프링 충돌체(`<colliders><item …/>`)가 붙을 곳입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). 모양 칸은 `RigSpringCollider` 의 PROPERTY 다. */

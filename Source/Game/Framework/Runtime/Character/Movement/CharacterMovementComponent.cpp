@@ -107,10 +107,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CharacterMovementComponent::CharacterMovementComponent( GameObject& owner )
         : Component{ owner }
         , _teleport{}

@@ -27,10 +27,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _battlesToLearn{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `PassiveLoadout` 의 데이터입니다. */
     REFLECT()
     struct SW_GAME_API PassiveRules
@@ -44,10 +41,7 @@ namespace sw
 
         const PassiveDef* findPassive( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 하나의 패시브 숙련과 끼운 목록입니다. */
     REFLECT()
     class SW_GAME_API PassiveLoadout

@@ -45,10 +45,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MemoryServiceDatabase::MemoryServiceDatabase()
         : _mutex{}
         , _mapTable{}
@@ -278,10 +275,7 @@ namespace sw
         }
         return ServiceStoreResult::Ok;
     }
-} // namespace sw
 
-namespace sw
-{
     MemoryServiceSnapshot::MemoryServiceSnapshot( const MemoryServiceDatabase& source )
         : _copy{}
     {

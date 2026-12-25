@@ -56,10 +56,7 @@ namespace sw
         SkinPalette, ///< 스킨 팔레트(역 바인드 × 모델 공간)
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationFrameContext
      * @brief 단계 하나에 넘기는 프레임 값입니다.
@@ -76,10 +73,7 @@ namespace sw
          */
         uint8 _bOnScreen{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationPoseAccess
      * @brief 단계 작업이 유닛 포즈에 하는 일입니다. 군중 공유가 "포즈를 만드는 작업이 하나뿐인가" 를 이 값으로 셉니다(`SkeletalMeshComponent::describeSharedPose`).
@@ -90,10 +84,7 @@ namespace sw
         Writes = 0, ///< 포즈 · 모프 가중치 · 본 회전을 쓴다(애니메이터, IK, 래그돌, 리타깃). 둘 이상이면 유닛마다 포즈가 달라 나눌 수 없다
         ReadsOnly,  ///< 포즈를 읽기만 한다(소켓 부착 · 외형 부품 위치). 묶음을 나눌 때는 묶음의 포즈를 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 작업 메서드 형식에서 그 클래스를 꺼냅니다(`AnimationPhaseTaskTable`). 멤버 포인터가 아니면 정의가 없어 컴파일이 멈춘다. */
     template <typename TMethod>
     struct AnimationPhaseMethodClass;
@@ -351,10 +342,7 @@ namespace sw
         void*                          _pOwner;
         uint64                         _registrationID;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAnimationLODClient
      * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
@@ -395,10 +383,6 @@ namespace sw
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class AnimationOrderedList
      * @brief 포인터를 등록 순서대로 들고, 등록 · 해제 · 위치 찾기를 O(1) 로 받는 목록입니다(`AnimationSubsystem` 전용 — 유닛 · LOD 클라이언트).
@@ -528,10 +512,7 @@ namespace sw
 
     /** @brief 등록된 애니메이션 유닛(등록 순서). */
     using AnimationMeshList = AnimationOrderedList<SkeletalMeshComponent>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationDependencyEdge
      * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
@@ -553,10 +534,7 @@ namespace sw
         float32 _radius;        ///< 빛이 닿는 거리 — 그림자도 여기까지다
         float32 _coneHalfAngle; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationComponentPartition
      * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
@@ -637,10 +615,7 @@ namespace sw
         uint32                         _maxComponentSize{ 0 }; ///< 가장 큰 성분의 유닛 수다
         uint8                          _bCycle{ SW_FALSE };    ///< 의존 고리가 있었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationSubsystem
      * @brief 등록된 유닛을 의존(위 유닛 → 아래 유닛)으로 이어진 묶음(연결 성분)으로 나눠 평가합니다. 언리얼의 애니메이션 평가, 유니티의 Playable 그래프 평가에 해당합니다.

@@ -13,10 +13,7 @@ namespace sw::editor
     enum class EditorPropertyGridScope : uint8;
 
     class PropertyGridViewModel;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class PropertyGridUndo
     {
     public:

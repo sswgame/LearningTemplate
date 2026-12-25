@@ -92,10 +92,7 @@ namespace sw
         }
         return hasher.finish();
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ChatWordFilterInternal
@@ -119,10 +116,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ChatWordFilter::ChatWordFilter()
         : _listNode{}
         , _wordCount{ 0 }
@@ -271,10 +265,7 @@ namespace sw
         }
         return ChatFilterResult::Masked;
     }
-} // namespace sw
 
-namespace sw
-{
     ChatSpamGuard::ChatSpamGuard()
         : _mapAccountToHistory{}
         , _settings{}

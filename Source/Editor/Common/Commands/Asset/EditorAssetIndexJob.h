@@ -39,10 +39,7 @@ namespace sw::editor
     private:
         static optional<vector<EditorAssetIndexEntry>> collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorAssetKindCountJob
      * @brief 프로파일러 에셋 종류별 개수를 워커에서 셉니다.
@@ -57,10 +54,7 @@ namespace sw::editor
     private:
         static optional<EditorAssetKindCounts> collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 폴더 하나의 직속 항목을 모으는 잡의 입력이고, 그 본문(`collect`)의 주인입니다. */
     struct EditorFolderListingInput
     {

@@ -31,10 +31,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AppearanceSocketSetCache::AppearanceSocketSetCache()
         : _mapSocketSet{}
         , _socketSetReload{}
@@ -74,10 +71,7 @@ namespace sw
     {
         return _socketSetReload.isStale();
     }
-} // namespace sw
 
-namespace sw
-{
     AppearanceSocketRig::AppearanceSocketRig()
         : _table{}
         , _rigidBones{}

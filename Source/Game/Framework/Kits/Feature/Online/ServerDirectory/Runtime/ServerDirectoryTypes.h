@@ -51,10 +51,7 @@ namespace sw
         static constexpr int32 kMaxServerListCount      = 256;
         static constexpr int32 kMaxSeatCount            = 64;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트에 보이는 점검 창 하나입니다. 허용 목록이 없는 타입이라 상태 응답과 알림에 허용 목록이 실릴 길이 없습니다. */
     REFLECT()
     struct MaintenanceView
@@ -69,10 +66,7 @@ namespace sw
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 점검 창 하나입니다. 범위가 `all` 이면 모든 서버 종류이고, 그 밖은 서버 종류 이름입니다.
      * @details 서버만 씁니다. 저장소 레코드는 자기 기술형이며 와이어에는 싣지 않습니다. 클라이언트에는 `MaintenanceView` 로 보냅니다.
@@ -106,10 +100,7 @@ namespace sw
         /** @brief 클라이언트에 보이는 부분입니다. 허용 목록은 빠집니다. */
         MaintenanceView makeView() const { return MaintenanceView{ _scope, _messageKey, _start, _end }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공지 하나입니다. 상태 응답(B)과 저장소 레코드(A)가 같은 선언을 씁니다. */
     REFLECT()
     struct SW_KIT_API ServiceAnnouncement
@@ -133,10 +124,7 @@ namespace sw
 
         bool isActive( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트가 보는 상태입니다. 지금 걸린 점검과 기간 안의 공지(우선순위 내림차순)를 담습니다. 상태 응답과 상태 알림의 본문입니다. */
     REFLECT()
     struct ServerDirectoryStatus
@@ -147,10 +135,7 @@ namespace sw
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxAnnouncementCount )
         vector<ServiceAnnouncement> _listAnnouncement{}; ///< 상한은 `ServerDirectoryLimit::kMaxAnnouncementCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배정 요청입니다. 종류와 지역 상한은 `ServerRecord::kMaxNameSize` 와 같습니다. */
     REFLECT()
     struct ServerAssignmentRequest
@@ -165,10 +150,7 @@ namespace sw
         PROPERTY( Min = 1, Max = ServerDirectoryLimit::kMaxSeatCount )
         int32 _seatCount{ 1 }; ///< 함께 들어갈 인원이다. 파티가 해당한다. 상한은 `ServerDirectoryLimit::kMaxSeatCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배정 응답입니다. Ok 이면 접속할 서버를, Maintenance 이면 끝 시각과 안내 문구 키를 담습니다. */
     REFLECT()
     struct ServerAssignment
@@ -187,10 +169,7 @@ namespace sw
         PROPERTY()
         ServerDirectoryResult _result{ ServerDirectoryResult::NoServer };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 목록 항목 하나입니다. 서버 고르기 화면에 씁니다. */
     REFLECT()
     struct ServerListEntry

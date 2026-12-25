@@ -109,10 +109,7 @@ namespace sw
         uint32        _pawnNetObjectID{ 0 };
         uint32        _inputTick{ 0 }; ///< 이 입력의 틱 — 상태의 `_floorTickOffset` 을 더하면 바닥의 틱이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubPawnReplicationComponent
      * @brief 허브의 폰 복제입니다. 규칙은 파일 머리말을 보세요.

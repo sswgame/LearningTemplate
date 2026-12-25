@@ -546,10 +546,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const AnimationNotifyParam* AnimationNotifyEntry::findParam( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&AnimationNotifyParam::_name>( _listParam, name );
@@ -591,10 +588,7 @@ namespace sw
         const AnimationNotifyParam* pParam = findDeclaredParam( name );
         return pParam != nullptr && pParam->_bValue;
     }
-} // namespace sw
 
-namespace sw
-{
     bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "AnimationNotifies", *this, &AnimationNotifyTable::readRoot, registry );
@@ -705,10 +699,7 @@ namespace sw
         }
         _listEntry.push_back( std::move( entry ) );
     }
-} // namespace sw
 
-namespace sw
-{
     AnimationNotifyHandlerRegistrySubsystem::AnimationNotifyHandlerRegistrySubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
@@ -730,16 +721,10 @@ namespace sw
     {
         return _registry.findByName( name.view() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( AnimationNotifyTable, AnimationNotifyTable,
                            AnimationNotifyTable::kAssetType.withLoader( AssetTypeLoader::with<AnimationNotifyTable, &AnimationNotifyTableInternal::loadNotifyTable>( MemoryTag::Animation ) ) );
-} // namespace sw
 
-namespace sw
-{
     AnimationFootContactTracker::AnimationFootContactTracker()
         : _previousHeight{ 0.0f }
         , _bHasPrevious{ SW_FALSE }
@@ -779,10 +764,7 @@ namespace sw
         _bHasPrevious   = SW_FALSE;
         _bPlanted       = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     bool AnimationNotifyHandlerRegistrySubsystem::registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         return registry.registerHandler( hashed_string( "PlaySound" ), make_unique<AnimationNotifyTableInternal::PlaySoundHandler>() ) &&

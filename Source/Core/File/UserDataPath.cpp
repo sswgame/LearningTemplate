@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AbsolutePath UserDataPath::getDataFolder( string_view gameName )
     {
         AbsolutePath folder = findDataFolder( gameName );
@@ -131,10 +128,6 @@ namespace sw
         return home.has_value() ? home->join( pHomeRelative ) : AbsolutePath{};
     }
 
-} // namespace sw
-
-namespace sw
-{
     LocalStoreLocation::LocalStoreLocation( Kind kind, string path )
         : _path{ std::move( path ) }
         , _kind{ kind }

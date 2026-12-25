@@ -47,10 +47,7 @@ namespace sw::editor
         uint32                          _seenShaderPassCount{ 0 }; ///< 셰이더 재컴파일 알림이 본 묶음 수
         vector<string>                  _listShownShaderPath{};    ///< 지금 알림을 띄운 셰이더 파일
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorStatusViewModel
      * @brief 상태줄 항목 · 알림이 보일 값과 명령입니다. 파일 머리말 참고.

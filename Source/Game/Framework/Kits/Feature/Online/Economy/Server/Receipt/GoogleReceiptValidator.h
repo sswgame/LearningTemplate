@@ -46,10 +46,7 @@ namespace sw
         Duration                  _voidedLookback{ Duration::fromDays( 2 ) }; ///< 무효 구매 목록을 지난 조회 시각보다 이만큼 앞에서부터 읽는다
         Duration                  _voidedMaxAge{ Duration::fromDays( 29 ) };  ///< 시작점의 한계 — 구글은 지난 30 일까지만 받는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GoogleReceiptValidator
      * @brief 구글 플레이 영수증 검증 제공자입니다.

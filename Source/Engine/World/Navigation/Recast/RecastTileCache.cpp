@@ -171,10 +171,7 @@ namespace sw
         uint32                         _pendingRequestCount{ 0 }; ///< 다음 `update` 가 처리할 장애물 요청 수
         bool                           _bUpToDate{ true };        ///< 지난 `update` 가 할 일을 다 끝냈다
     };
-} // namespace sw
 
-namespace sw
-{
     RecastTileCache::RecastTileCache()
         : _pParts{ make_unique<Parts>() }
         , _pTileCache{ nullptr }

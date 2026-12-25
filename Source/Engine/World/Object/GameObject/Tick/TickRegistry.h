@@ -128,10 +128,7 @@ namespace sw
     private:
         unordered_map<const TypeInfo*, TickTypeDispatch> _mapTypeDispatch; ///< 타입 → 모드 · 함수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TickObjectEntry
      * @brief 그룹 목록의 항목 하나입니다. 오브젝트 하나의 그 그룹 항목을 가리키며, 디스패치는 항목 버퍼와 컴포넌트만 읽습니다.
@@ -145,10 +142,7 @@ namespace sw
         uint32          _itemCount{ 0 };                            ///< 이 그룹 항목 수(1 이상)
         uint16          _clock{ constant::invalid_index::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct PendingTickElement @brief 이번 `refresh` 가 파도 목록에 더하려고 모은 원소와 그 정렬 키입니다. */
     struct PendingTickElement
     {
@@ -237,10 +231,7 @@ namespace sw
         uint8                 _group{ 0 };               ///< 이 스테이지 항목의 그룹이다(한 스테이지는 한 그룹)
         uint8                 _bApplyBefore{ SW_FALSE }; ///< 실행하기 전에 틱 중 트랜스폼 쓰기를 적용할지 나타낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TickRegistry
      * @brief 그룹마다의 "틱할 것이 있는 오브젝트" 목록, 멤버십 더티 표시, 오브젝트 항목 재구축을 맡고, 선행 조건 스테이지는 `TickStageGraph` 에 맡깁니다.

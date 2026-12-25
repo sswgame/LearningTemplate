@@ -50,10 +50,7 @@ namespace sw
          */
         virtual void cancel() {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 풀 설정입니다. */
     struct SQLConnectionPoolDesc
     {
@@ -61,10 +58,7 @@ namespace sw
         SecretText _secret{};         ///< 비밀번호이다. 연결을 다시 열 때도 쓰므로 풀이 보관하고, 설정 사본마다 사라질 때 지운다
         int32      _workerCount{ 2 }; ///< 연결 수이다. SQLite 는 쓰기가 하나뿐이므로 읽기 하나와 쓰기 하나, 즉 2면 충분하다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SQLConnectionPool
      * @brief 연결 풀입니다. `submit` 은 어느 스레드에서나 부를 수 있고, `pollCompletions` 는 작업을 맡긴 서비스 스레드 하나에서만 부릅니다.

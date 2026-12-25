@@ -98,10 +98,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_CONDITION( setComplete, ConditionNameArgument, &EquipmentConditionInternal::isSetComplete );
     SW_CONDITION( setPieces, EquipmentSetPiecesArgs, &EquipmentConditionInternal::hasSetPieces );
     SW_CONDITION( equippedTag, ConditionTagArgument, &EquipmentConditionInternal::hasEquippedTag );

@@ -49,10 +49,7 @@ namespace sw
         /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMax<이름>`, `Ns::kMax<이름>`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
         static bool isScopedIdentifier( const string_view name );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ReflectBuiltins.xxx` 의 TYPE 줄 하나가 파서에 알리는 모양 · 역할입니다. 손 표(고정 배치 수학 표 · Interp 허용 목록)를 대신하는 정본입니다. */
     struct BuiltinTypeTraits
     {
@@ -103,10 +100,7 @@ namespace sw
         vector<string>                           _listStripPrefix;
         unordered_map<string, BuiltinTypeTraits> _mapTraits;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) maps — clang 표기의 바깥 템플릿 이름 → ContainerKind + 래퍼 stem
     // ------------------------------------------------------------------------------
@@ -119,10 +113,7 @@ namespace sw
         uint8         _bState{ SW_FALSE }; ///< Roles 에 State — `RuntimeState` 칸이 될 수 있다(순서가 정해지고 원소를 제자리에서 쓸 수 있는 시퀀스)
         uint8         _bFixed{ SW_FALSE }; ///< Roles 에 Fixed — 크기가 고정이다(고정 배열 · 열거자 배열)
     };
-} // namespace sw
 
-namespace sw
-{
     class ContainerTypeMap
     {
     public:

@@ -34,10 +34,7 @@ namespace sw
         uint32 _mipCount{ 0 };     ///< 버리는 밉 수
         uint64 _skippedBytes{ 0 }; ///< 페이로드 앞에서 건너뛸 바이트(버린 밉들의 크기 합)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TextureResidency
      * @brief DDS 를 GPU 에 업로드할 때 밉 사슬을 어디까지 올리는지입니다(텍스처 밉 스트리밍, 계획 PreloadAndLOD P6).
@@ -48,10 +45,7 @@ namespace sw
         Full = 0,      ///< 품질 설정(`-gv_textureMipDrop`)이 남긴 밉 사슬 전부
         StreamingBase, ///< 아래쪽 밉만(밉 0 의 짧은 변이 `Texture2D::kMinMipDropExtent` 근처) — 위쪽 밉은 `beginUploadMips` 가 뒤에 올린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Texture2D` 의 업로드 1단계(`beginUploadFromImage` · `beginUploadTail` · `beginRenderTarget` · `beginUploadFromCPUBytes` · `beginUploadMips`)의 결과입니다. */
     ENUM()
     enum class Texture2DUploadStep : uint8
@@ -61,10 +55,7 @@ namespace sw
         Failed,          ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
         AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다(R-6)
     };
-} // namespace sw
 
-namespace sw
-{
     class IRHIDevice;
     class IRHIPassCommandList;
 

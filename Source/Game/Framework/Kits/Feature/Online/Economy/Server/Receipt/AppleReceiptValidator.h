@@ -62,10 +62,7 @@ namespace sw
         /** @brief 이 환경에서 알림 이력의 시작점으로 쓸 수 있는 가장 오랜 나이입니다. 칸으로 두지 않는다 — 서버(`_bSandboxServer`)와 어긋난 한계는 조회를 영원히 거절당하게 한다. */
         Duration getHistoryMaxAge() const { return _bSandboxServer == SW_TRUE ? kSandboxHistoryMaxAge : kProductionHistoryMaxAge; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AppleReceiptValidator
      * @brief 애플 영수증 검증 제공자입니다.

@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AudioBinauralFilter::reset()
     {
         *this = AudioBinauralFilter{};

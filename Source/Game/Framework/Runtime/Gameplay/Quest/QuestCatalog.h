@@ -28,10 +28,7 @@ namespace sw
 {
     class XMLNode;
     struct ItemDef;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보상의 `<Action>` 속성 스키마입니다. */
     REFLECT()
     struct QuestRewardActionRowDef
@@ -41,10 +38,7 @@ namespace sw
         PROPERTY( Required )
         string _call{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedKindName`), 대상 꼴은 `isTagTargetKind` 의 표가 정한다. */
     ENUM()
     enum class QuestCountedKind : uint8
@@ -54,10 +48,7 @@ namespace sw
         Cue,        ///< 연출 신호 이름으로 센다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 목표 하나입니다. "무엇을(종류) 누구에게(대상) 몇 번" 하는지 담습니다. 종류는 게임이 정하는 이름입니다("Kill", "Collect", "Talk", "Reach").
      * @details 대상은 셋 중 하나만 적는다. 아이템 대상(`item`), 이름 대상(`target` — 상호작용 · 연출 신호 · 서식지 이름), 태그 대상(`tag` — 쓰러뜨린 대상이 단 태그)이다.
@@ -96,10 +87,7 @@ namespace sw
         /** @brief 태그로 알린 일(@p kind, @p tag)이 이 목표에 세이는가입니다. */
         bool matchesTag( const hashed_string& kind, TagID tag ) const { return _kind == kind && _tag.isValid() && _tag == tag; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 선택지 하나입니다. 고르면 그 단계로 넘어갑니다. */
     REFLECT()
     struct QuestBranch
@@ -111,10 +99,7 @@ namespace sw
         PROPERTY( Required, Name = "next" )
         hashed_string _nextStage{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보상입니다. 아이템은 값 목록(`ItemStackList`)이고, 그 밖의 보상(경험치, 돈, 평판)은 이름과 수치의 쌍입니다. */
     struct QuestReward
     {
@@ -124,10 +109,7 @@ namespace sw
 
         bool isEmpty() const { return _items.isEmpty() && _values.isEmpty() && _listAction.empty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 하나입니다. */
     REFLECT()
     struct QuestStage
@@ -152,10 +134,7 @@ namespace sw
         PROPERTY()
         bool _bCheckpoint{ false }; ///< 재도전 정책이 `Checkpoint` 면 실패 뒤 마지막으로 들어선 이 표시의 단계부터 다시 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 실패한 퀘스트를 다시 받는 정책입니다. 실패에만 걸리고 포기(`abandon`)는 언제든 다시 받는다. */
     ENUM()
     enum class QuestRetryPolicy : uint8
@@ -193,10 +172,7 @@ namespace sw
 
         const QuestStage* findStage( const hashed_string& stageID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuestCatalog
      * @brief XML 형식입니다.

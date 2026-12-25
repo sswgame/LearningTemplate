@@ -47,10 +47,7 @@ namespace sw
         /** @brief @p participantCount 명일 때의 속도 배율입니다. 0 명이면 0 입니다. */
         float32 computeParticipantScale( int32 participantCount ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상호작용에서 일어난 일입니다. */
     struct InteractionEvent
     {
@@ -72,10 +69,7 @@ namespace sw
         Kind          _kind{ Kind::Joined };
         uint8         _bNoise{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InteractionProgress
      * @brief 진행량 0..1 하나와 붙어 있는 사람 목록을 담습니다. 시간은 `update` 로 진행하고, 스킬 체크를 누른 시각은 `getTime()` 과 같은 시계로 넘깁니다.

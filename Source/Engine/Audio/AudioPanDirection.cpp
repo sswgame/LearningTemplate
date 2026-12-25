@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioPanDirection AudioPanDirection::makeStereoPan( float32 pan )
     {
         AudioPanDirection direction;

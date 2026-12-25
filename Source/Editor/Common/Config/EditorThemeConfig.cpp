@@ -17,10 +17,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "EditorThemeSubsystem.ThemeTokensChanged", "Theme tokens changed: %#", string{ relativePath }.c_str() );
         return true;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorThemeConfigInternal
@@ -54,10 +51,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     const EditorThemeConfig* EditorThemeConfig::findByName( const vector<EditorThemeConfig>& listTheme, string_view name )
     {
         for ( const EditorThemeConfig& theme : listTheme )

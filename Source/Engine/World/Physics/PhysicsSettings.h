@@ -51,10 +51,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Mass per volume (3D, kg/m^3) or per area (2D, kg/m^2)" )
         float32 _density{ kWaterDensity };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 충돌 채널의 종류입니다(언리얼 Object Channel · Trace Channel). */
     ENUM()
     enum class CollisionChannelKind : uint8
@@ -118,10 +115,7 @@ namespace sw
         PROPERTY( Tooltip = "These bodies block and overlap other bodies (off: queries only)" )
         bool _bPhysicsEnabled{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 물리 설정 하나입니다. `PhysicsSubsystem` 이 기동할 때 읽어 모든 씬에 나눠 줍니다.
      * @details 프로필 순서가 바디의 레이어 번호다(0..31). 채널 · 프로필 · 재질은 데이터가 하나 이상 적어야 한다 — 비면 `validate` 가 오류다(코드가 채우지 않는다).

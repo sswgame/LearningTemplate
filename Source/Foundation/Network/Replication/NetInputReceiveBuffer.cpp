@@ -141,10 +141,7 @@ namespace sw
         else
             writer.writeBlob( entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) );
     }
-} // namespace sw
 
-namespace sw
-{
     NetInputReceiveBuffer::NetInputReceiveBuffer()
         : _listEntry{}
         , _format{}

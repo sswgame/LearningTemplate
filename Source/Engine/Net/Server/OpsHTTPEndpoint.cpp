@@ -72,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OpsHTTPEndpoint::OpsHTTPEndpoint( const IClock& clock )
         : _server{ clock }
         , _settings{}

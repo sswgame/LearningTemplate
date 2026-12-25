@@ -24,10 +24,7 @@ namespace sw
             static constexpr uint32 kInstanceCountOffset = static_cast<uint32>( offsetof( RHIDrawIndexedIndirectCommand, _instanceCount ) );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXGPUMeshReadback::VFXGPUMeshReadback()
         : _probeBuffer{}
         , _readback{}

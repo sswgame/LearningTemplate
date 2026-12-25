@@ -306,10 +306,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditInteraction EditorWidgets::getEditInteraction()
     {
         const bool bActive = ImGui::GetCurrentContext() != nullptr && ImGui::IsAnyItemActive();
@@ -1203,10 +1200,7 @@ namespace sw::editor
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
         return bChanged && bDisabled == false;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorWidgetID EditorWidgetID::fromString( const utf8* pHiddenID )
     {
         const bool bHiddenID = pHiddenID != nullptr && pHiddenID[0] == '#' && pHiddenID[1] == '#';
@@ -1483,10 +1477,7 @@ namespace sw::editor
     {
         ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), size.toImGui(), ImVec2{ uvRect._x, uvRect._y }, ImVec2{ uvRect._x + uvRect._z, uvRect._y + uvRect._w } );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorWidgets::drawSelectable( const EditorSelectableDesc& desc )
     {
         const bool           bDisabled = desc._pDisabledReason != nullptr;

@@ -158,10 +158,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 ReflectionProbeAsset::computeLevelRoughness( uint32 level ) const
     {
         return _levelCount > 1u ? static_cast<float32>( level ) / static_cast<float32>( _levelCount - 1u ) : 0.0f;
@@ -336,10 +333,7 @@ namespace sw
         const float3 zUp = OctahedralNormal::decodeOctant( uv._x * 2.0f - 1.0f, uv._y * 2.0f - 1.0f ); // +z 가운데로 편 방향
         return float3{ zUp._x, zUp._z, zUp._y };
     }
-} // namespace sw
 
-namespace sw
-{
     expected<void> ReflectionProbeAsset::makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount, uint32 sampleCount,
                                                         uint32 mipCount, ReflectionProbeAsset& outData )
     {
@@ -369,10 +363,7 @@ namespace sw
         // 단계 1 부터 — 단계 0 의 밉 사슬을 그 단계의 거칠기로 거른다.
         return outData.filterRoughnessLevels( sampleCount, mipCount );
     }
-} // namespace sw
 
-namespace sw
-{
     expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )
     {
         if ( resolution < kMinResolution || kMaxResolution < resolution )

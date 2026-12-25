@@ -35,10 +35,7 @@ namespace sw
         uint16                _errorCode{ 0 }; ///< 전송 오류나 공통 범주(`OnlineError`)이다. 0이 아니면 `_result` 는 뜻이 없다
         TradeResult           _result{ TradeResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 알림 하나입니다. */
     struct TradeClientUpdate
     {
@@ -46,10 +43,7 @@ namespace sw
         vector<LedgerBalance> _listBalance{};
         uint16                _kind{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kKind`) 중 하나이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TradeClient
      * @brief 거래 클라이언트입니다.

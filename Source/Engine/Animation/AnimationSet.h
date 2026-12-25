@@ -77,10 +77,7 @@ namespace sw
         string _retargetProfile{};    ///< 구운 클립이면 그 프로필(비면 원본 그대로다)
         string _retargetSourceClip{}; ///< 구운 클립이면 원본 클립 경로(가져오기가 이것을 `_clipPath` 로 굽는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationSet
      * @brief 이름 → 클립 경로 표입니다. 읽을 때 `_base` · `set` 을 모두 펼쳐 표 하나로 둡니다.

@@ -31,10 +31,7 @@ namespace sw
         ControlYaw = 0, ///< 조종 요(1인칭과 슈터의 옆걸음)
         MoveDirection,  ///< 움직이는 쪽으로 돈다(3인칭 액션 · NPC)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 폰 이동이 다음 걸음으로 이어 가는 것 전부입니다 — 컨트롤러의 운동과 이동기의 가감속 · 몸 요 · 매달림. 같은 (상태, 의도, 세계)면 같은 다음 상태다(`CharacterMovementComponent::simulate`).
      * @details 언리얼 `FSavedMove_Character` · 유니티 Netcode 의 예측 고스트 칸 자리다. 칸 선언이 네트워크 바이트이고(`ReplicatedLayout`), 예측이 서버와 같은 값에서 시작해야 하므로 양자화하지 않는다.
@@ -59,10 +56,7 @@ namespace sw
         PROPERTY( Replicated )
         CharacterTraversalState _traversal{}; ///< 매달림 · 활강 · 로프 · 파쿠르 · 보드 상태
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterMovementComponent
      * @brief 의도를 같은 오브젝트의 캐릭터 컨트롤러로 옮깁니다. 걷기, 달리기(버튼 `_sprintButton` 누름), 점프(버튼 `_jumpButton` 발동, 땅에서만), 가감속, 몸 방향을 다룹니다.

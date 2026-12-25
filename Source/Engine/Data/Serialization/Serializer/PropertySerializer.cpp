@@ -153,10 +153,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     void PropertySerializer::reportForbiddenProperty( const TypeInfo& owner, const PropertyInfo& prop )
     {
         SW_LOG_ERROR_ID( "Serialization.RuntimeStateInAuthoring", "%#::%# is PROPERTY( RuntimeState ) but the authoring file writes it - the read fails. Rewrite the file without the field "

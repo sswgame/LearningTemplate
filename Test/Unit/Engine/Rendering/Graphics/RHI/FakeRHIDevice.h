@@ -183,10 +183,7 @@ namespace sw::test
         void bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
         void bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 병렬 기록을 지원한다고 답하고, 만든 커맨드 리스트 · 제출 순서 · 종료 단계만 적는 디바이스입니다.
      * @details `_maxCreatable` 개를 만든 뒤로는 `createCommandList` 가 nullptr 를 준다 — 디바이스가 죽거나 메모리가 바닥난 것처럼.
@@ -647,10 +644,7 @@ namespace sw::test
             return true;
         }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 기반 `IRHICommandContext` 의 렌더 패스 규칙을 그대로 쓰고 네이티브 동작은 세기만 하는 커맨드 컨텍스트입니다(패스 규칙 · 진단 테스트).
      * @details 진단은 넘겨받은 디바이스의 `getDrawDiagnostics` 로 나간다 — 실제 백엔드와 같은 길이다.

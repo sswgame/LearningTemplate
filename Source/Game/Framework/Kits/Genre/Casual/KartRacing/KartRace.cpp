@@ -152,10 +152,7 @@ namespace sw
     private:
         const KartRace& _race;
     };
-} // namespace sw
 
-namespace sw
-{
     KartRace::KartRace()
         : _listRacer{}
         , _eventBuffer{}
@@ -1228,10 +1225,7 @@ namespace sw
         event._time  = time;
         _eventBuffer.push( event );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct KartGhostInternal
@@ -1249,10 +1243,7 @@ namespace sw
             static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KartGhost::KartGhost()
         : _listFrame{}
         , _listBoost{}

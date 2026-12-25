@@ -117,10 +117,7 @@ namespace sw
         WhenDebuggerAttached, ///< 이 프로세스에 디버거가 붙어 있을 때만 알린다(`Process::isDebuggerPresent`, 1초마다 다시 확인한다).
         Always                ///< 항상 알린다. 테스트나 디버거 없이 멈추는 도구에 쓴다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔드포인트 설정입니다. */
     struct NetEndpointDesc
     {
@@ -153,10 +150,7 @@ namespace sw
         NetSecurityDesc               _security{}; ///< 암호화와 토큰 결속 설정(기본값은 꺼짐). 양쪽이 같아야 연결된다.
         NetDebugHold                  _debugHold{ NetDebugHold::WhenDebuggerAttached };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔드포인트에서 일어난 사건입니다. */
     struct NetEndpointEvent
     {
@@ -170,10 +164,7 @@ namespace sw
         NetDisconnectReason _reason{ NetDisconnectReason::None };
         Kind                _kind{ Kind::Connected };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔드포인트의 운영 셈 한 벌입니다(`NetEndpoint::getCounters` 가 잠금 한 번에 읽는다). 누적 셈은 `initialize` 때 0 으로 돌아간다. */
     struct NetEndpointCounters
     {
@@ -182,10 +173,7 @@ namespace sw
         uint64 _replayRejectedCount{ 0 };        ///< 재전송 방지 윈도우가 버린 패킷
         int32  _connectedCount{ 0 };             ///< 지금 붙은 연결 수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `connectAsync` 의 결과입니다. */
     struct NetConnectResult
     {
@@ -204,10 +192,7 @@ namespace sw
         NetAddress                   _serverAddress{};
         const NetConnectCredentials* _pCredentials{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `NetInbound` 에 든 메시지 하나입니다. 바이트는 `NetInbound::_bytes` 의 [_offset, _offset + _size) 범위이고, 첫 바이트가 메시지 종류입니다. */
     struct NetInboundMessage
     {
@@ -216,10 +201,7 @@ namespace sw
         int32          _size{ 0 };
         NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `NetEndpoint::pollInbound` 가 잠금 한 번에 꺼낸 연결 사건과 받은 메시지입니다. 다시 쓰면 할당하지 않으며, 바이트는 아레나 하나에 모읍니다. */
     struct NetInbound
     {
@@ -236,10 +218,7 @@ namespace sw
             _bytes.secureZero();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메시지를 보낼 곳입니다(`INetPeers::send` · `NetMessageWriter::send`). 한 연결, 연결된 모두(하나 제외 가능), 상대 모두 중 하나다.
      * @details 대상마다 함수를 따로 두면 보내기 방식(`NetSendMode`)이 늘 때마다 함수가 곱으로 는다. 언리얼 Iris 가 수신자 목록을 인자로 받는 것과 같은 자리다.
@@ -366,10 +345,7 @@ namespace sw
         unordered_set<int32> _uniqueInWorld{}; ///< 같은 월드에 있는 연결(서버)
         atomic<uint8>        _worldGeneration{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetEndpoint
      * @brief 서버는 `listen`, 클라이언트는 `connect` 로 시작한 뒤 `update( 시각 )` 를 부르는 네트워크 엔드포인트입니다.

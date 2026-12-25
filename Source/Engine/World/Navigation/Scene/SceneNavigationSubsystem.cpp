@@ -183,10 +183,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
     SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Navigation, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), FlushPostAnimation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
@@ -1455,10 +1452,7 @@ namespace sw
             return;
         _debugView.updateSolidView( *_pManager, bShown, _listRuntime, _listAgent );
     }
-} // namespace sw
 
-namespace sw
-{
     void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                   const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent )
     {

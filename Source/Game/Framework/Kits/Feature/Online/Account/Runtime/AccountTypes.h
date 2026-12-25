@@ -48,10 +48,7 @@ namespace sw
         static constexpr int32 kMaxStoreURLSize       = 512;
         static constexpr int32 kMaxProviderCount      = 32;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버가 낸 외부 로그인 nonce(`IssueLoginNonce`, 소문자 16진 `LoginConstant::kLoginNonceTextSize` 글자)입니다.
      * @details `parse` 만 만들므로 클라이언트가 스스로 지은 nonce 를 제공자 요청에 실을 자리가 없다. 서버는 그 nonce 를 휘발 저장소에서 지워 한 번만 받는다(`LoginLogic::prepareVerification`).
@@ -91,10 +88,7 @@ namespace sw
     private:
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 호출의 결과입니다. 와이어 형식이며 새 값은 뒤에만 추가합니다. */
     ENUM()
     enum class LoginResult : uint8
@@ -139,10 +133,7 @@ namespace sw
         Sanctioned,     ///< 정지 또는 영구 정지가 걸렸다
         AccountDeleted  ///< 계정 삭제를 요청했다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정이 스스로 조회하는 걸린 제재 하나입니다. */
     REFLECT()
     struct AccountSanctionView
@@ -157,10 +148,7 @@ namespace sw
         PROPERTY()
         ServiceSanctionKind _kind{ ServiceSanctionKind::ChatMute };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세션 토큰입니다. 선택자(세션 id)와 검증자(비밀)로 이루어집니다. 비밀은 클라이언트만 가지고 있고, 저장소에는 비밀의 다이제스트만 남깁니다. */
     REFLECT()
     struct LoginSessionToken
@@ -173,10 +161,7 @@ namespace sw
 
         bool isEmpty() const { return _sessionID == 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트가 TLS 로 받는 게임(UDP) 접속 티켓입니다. 티켓은 UDP 연결 때 제시하고, 비밀은 제시하지 않고 키 유도에만 씁니다. */
     REFLECT()
     struct NetGameTicket
@@ -194,10 +179,7 @@ namespace sw
         PROPERTY( Name = "_expiresAtMs" )
         UnixMilliseconds _expiresAt{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로그인과 재접속의 결과입니다. 문구 상한은 `LoginConstant::kMaxReasonCodeSize` 와 상점 주소 상한(512)입니다. */
     REFLECT()
     struct LoginGrant
@@ -228,10 +210,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bUpdateRecommended{ SW_FALSE }; ///< 권장 빌드보다 낮다. 로그인은 성공했다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로그인, 게스트 로그인, 재접속 요청에 싣는 클라이언트 정보입니다. 서버가 원격 설정의 최소 빌드와 권장 빌드와 비교합니다. 상한은 `LoginConstant` 와 같은 값입니다. */
     REFLECT()
     struct SW_KIT_API AccountClientInfo
@@ -248,10 +227,7 @@ namespace sw
          */
         [[nodiscard]] int32 compareBuildTo( string_view otherBuild ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연동한 외부 제공자 하나입니다. 이름 상한은 `LoginConstant::kMaxProviderNameSize` 와 같은 값입니다. */
     REFLECT()
     struct AccountLinkedProvider
@@ -260,10 +236,7 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxProviderNameSize )
         string _name{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정의 로그인 수단 요약입니다. 연동 화면과 해제 규칙에 씁니다. */
     REFLECT()
     struct AccountLinkSummary

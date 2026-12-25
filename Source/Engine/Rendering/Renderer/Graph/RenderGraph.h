@@ -156,10 +156,7 @@ namespace sw
         RHIQueueKind                _queue{ RHIQueueKind::Graphics }; ///< 이 전이를 요구한 패스의 큐(비동기 컴퓨트를 지원하지 않으면 그래픽스)
         uint8                       _bUAVBarrier{ 0 };                ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderGraphPassContext
      * @brief execute() 중에 패스 콜백에 넘기는 컨텍스트입니다.
@@ -254,10 +251,7 @@ namespace sw
         IRHICommandList*           _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
         vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     using RenderGraphPassExecuteFn = Delegate<void( const RenderGraphPassContext& )>;
 
     /**
@@ -274,10 +268,7 @@ namespace sw
         /// @brief 배리어를 기록할 커맨드 리스트입니다. 병렬 경로에서는 레벨 첫 패스의 리스트(앞머리)이고, 직렬 경로에서는 그 패스의 리스트입니다.
         IRHICommandList* _pCommandList{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     using RenderGraphLevelPrologueFn = Delegate<void( const RenderGraphLevelContext& )>;
 
     /** @brief `executeOnQueues` 가 큐 사이의 경계를 지나는 자리입니다(`RenderGraph::setQueueBoundary`). */
@@ -368,10 +359,7 @@ namespace sw
             return _listResourceState[it->second].second;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderGraphNode
      * @brief Render Graph 안의 렌더 패스 노드 하나입니다.
@@ -404,10 +392,7 @@ namespace sw
         uint8          _bEndsBatch{ 0 };   ///< 이 패스 뒤에서 묶음을 컴퓨트 큐에 낸다(묶음의 마지막 패스)
         vector<uint32> _listJoinBatch;     ///< 이 그래픽스 패스 앞에서 그래픽스 큐가 기다릴 묶음 번호(오름차순)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderGraphResourceLifetime
      * @brief 리소스 하나의 사용 구간입니다. 처음과 마지막으로 사용한 패스, 읽힘과 쓰임 여부를 가지며 트랜지언트 앨리어싱 계산의 바탕이 됩니다.
@@ -424,10 +409,7 @@ namespace sw
         /// @brief 수명 종류입니다. Transient 가 아니면 구간이 그래프 전체(첫 패스 ~ 마지막 패스)라 다른 자원과 메모리를 나눌 수 없습니다.
         RenderGraphResourceKind _kind{ RenderGraphResourceKind::Transient };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RenderGraph
      * @brief 렌더 패스 사이의 자원 의존 관계를 만들고 위상 정렬로 실행 순서를 정하는 클래스입니다.

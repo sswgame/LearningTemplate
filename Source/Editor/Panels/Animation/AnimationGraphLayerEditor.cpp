@@ -40,10 +40,7 @@ namespace sw::editor
             static constexpr float32 kWeightBarColumns = 4.0f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AnimationGraphLayerEditor::AnimationGraphLayerEditor()
         : _textDraft{}
         , _selectedLayer{}

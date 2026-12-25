@@ -24,10 +24,7 @@ namespace sw
     class ShopCatalog;
     class ShopManager;
     class Wallet;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상점 목록의 상품 한 줄입니다. 공급자가 채우고 화면은 읽기만 합니다. */
     struct SW_GAME_API ShopOffer
     {
@@ -78,10 +75,6 @@ namespace sw
 
     using ShopPurchaseDelegate = Delegate<void( const ShopPurchaseReceipt& receipt )>;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class IShopPurchaseProvider
      * @brief 상점 화면이 부르는 구매 공급자입니다. 게임 스레드에서만 씁니다.
@@ -130,10 +123,7 @@ namespace sw
     private:
         Delegate<void()> _onReleased{}; ///< 묶인 화면에 공급자가 사라짐을 알린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalShopPurchaseProvider
      * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 캐릭터 가방에 넣습니다.

@@ -202,10 +202,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool InputSlot::tryParse( string_view text, InputSlot& outSlot )
     {
         const size_t dotPosition        = text.find( '.' );

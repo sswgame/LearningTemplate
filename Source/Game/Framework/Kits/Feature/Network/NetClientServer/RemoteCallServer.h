@@ -99,10 +99,6 @@ namespace sw
         static constexpr int32 kMaxArgumentCount = 8;   ///< 인자 수의 상한
         static_assert( 32 + kMaxArgumentCount * ( kMaxArgumentBytes + 4 ) <= NetConnection::kMaxReliableMessageSize, "a call must fit one reliable message" );
     };
-} // namespace sw
-
-namespace sw
-{
 
     /** @brief 호출 하나를 서버가 처리한 결과의 셈입니다. 진단 · 테스트가 읽습니다. */
     struct RemoteCallStats
@@ -122,10 +118,7 @@ namespace sw
         int32    _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
         Duration _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RemoteCallTargets
      * @brief 대상 id 에서 (반사 타입, 인스턴스, 주인 연결)로 가는 표입니다. 서버 · 클라이언트가 같이 씁니다.
@@ -176,10 +169,7 @@ namespace sw
         /** @brief @p type 의 지금 세대 색인입니다. 없거나 낡았으면 짓습니다. */
         FunctionTable& getOrBuildFunctionTable( const TypeInfo& type );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RemoteCallServer
      * @brief 서버 쪽입니다. 클라이언트가 부른 `Server` 함수를 주인 · 역할 · 채널 · 검증을 거쳐 부르고, 주인 클라이언트의 `Client` 함수를 부릅니다.

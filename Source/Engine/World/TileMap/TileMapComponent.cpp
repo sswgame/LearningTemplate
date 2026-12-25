@@ -707,9 +707,6 @@ namespace sw
         }
         _listChunkBody.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( TileMapComponent )
 } // namespace sw

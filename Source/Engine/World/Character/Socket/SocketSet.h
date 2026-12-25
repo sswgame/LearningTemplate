@@ -69,10 +69,7 @@ namespace sw
     private:
         vector<hashed_string> _listKind;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소켓이 무엇을 따라 움직이는가입니다. */
     ENUM()
     enum class SocketAnchor : uint8
@@ -134,10 +131,7 @@ namespace sw
         static constexpr uint16 kAnchor      = 1u << 7;
         static constexpr uint16 kAll         = 0xFFu;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소켓 항목 하나입니다. 부모가 비면 메시(유닛) 루트입니다.
      * @details 후보 목록(`_listFallback`)이 있으면 해석할 때 그 이름들 중 처음 있는 소켓으로 간다(벨트의 걸이가 없으면 자기 위치로 간다). 후보가 없으면 자기 위치를 쓴다.
@@ -158,10 +152,7 @@ namespace sw
         /** @brief 부모 기준 로컬 변환입니다. */
         float4x4 makeLocalTransform() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다.
      * @details `<VirtualBone>` 의 칸도 이 형식이다(읽기 스키마와 런타임 정의가 한 벌).
@@ -183,10 +174,7 @@ namespace sw
         /** @brief 두 본의 유닛 공간 변환 @p from · @p to 를 `_weight` 로 섞은 이 가상 본의 변환입니다. */
         float4x4 blend( const float4x4& from, const float4x4& to ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소켓 에셋 하나입니다. 소켓 항목과 가상 본을 담습니다. */
     class SW_API SocketSet
     {

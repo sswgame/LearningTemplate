@@ -39,10 +39,7 @@ namespace sw::test
         float32                  _playLength;
         sw::LoopMode             _loopMode;
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @class TestPlayableSource
      * @brief 이름 → 재생할 것 표입니다.

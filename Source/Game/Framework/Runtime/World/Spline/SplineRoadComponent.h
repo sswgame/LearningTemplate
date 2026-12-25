@@ -46,10 +46,7 @@ namespace sw
         /** @brief 가운데부터 경계석 바깥 끝까지의 거리(m)입니다. */
         float32 getHalfExtent() const { return _width * 0.5f + _shoulderWidth + _borderWidth; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 뱅크 조절점 하나입니다. 곡선 비율 `_at` 에서 길을 진행 방향 둘레로 `_angle` 만큼 기울입니다(+ 면 오른쪽이 올라간다). 사이는 선형으로 섞습니다. */
     REFLECT()
     struct SW_GAME_API SplineRoadBankPoint
@@ -61,10 +58,7 @@ namespace sw
         PROPERTY( Tooltip = "Roll around the travel direction; positive raises the right edge" )
         Radians _angle{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길 구간 하나입니다. 곡선 비율 `_from`..`_to`(닫힌 곡선이면 끝을 넘어 감겨도 된다)를 머티리얼 슬롯 `_materialSlot` 으로 그립니다. 카트 표면 구간이 `_id` 로 이 범위를 읽습니다. */
     REFLECT()
     struct SW_GAME_API SplineRoadSection
@@ -80,10 +74,7 @@ namespace sw
         PROPERTY( Max = 7, Tooltip = "Mesh section slot<N> drawn by the MeshComponent whose section name is slot<N>" )
         uint32 _materialSlot{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길 하나의 모양 전부입니다. 메시 짓기와 지형 깎기가 같은 값을 읽습니다. */
     REFLECT()
     struct SW_GAME_API SplineRoadShape
@@ -107,10 +98,7 @@ namespace sw
         /** @brief id 가 @p id 인 구간입니다. 없으면 nullptr 입니다. 카트 표면 구간이 읽는다(배포에도 있다). */
         const SplineRoadSection* findSection( hashed_string id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class SplineRoadComponent;
 
     /**
@@ -139,10 +127,7 @@ namespace sw
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
         SW_DEFINE_STATIC_REGISTRAR( Registrar, ISplineRoadPreview*, &ISplineRoadPreview::subscribe );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 미리보기가 길마다 쥐는 일시 상태입니다. 길이 들고 미리보기(`ISplineRoadPreview`)만 읽고 쓴다.
      * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 16 바이트다.

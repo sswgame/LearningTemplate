@@ -34,10 +34,7 @@ namespace sw
         PROPERTY()
         bool _bBreaksCombo{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판정 결과입니다. */
     struct TimingResult
     {
@@ -47,10 +44,7 @@ namespace sw
         bool isHit() const { return _pWindow != nullptr; }
         bool isEarly() const { return _offset < 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TimingJudge
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.

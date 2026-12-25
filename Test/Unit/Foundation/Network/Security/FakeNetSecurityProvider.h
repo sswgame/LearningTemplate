@@ -69,10 +69,7 @@ namespace sw::test
     private:
         uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 난수 · AEAD · 해시 · 키 교환 · HKDF 를 깃발로 켜고 끄는 가짜 제공자입니다. 서명 · 인증서 사슬은 늘 실패한다.
      * @details 난수(`_bRandomOk`, 셈 값으로 채운다), AEAD(`_bAEADOk`, `FakeAEAD`), SHA-256(`_bHashOk`, `computeFakeDigest`), 키 교환(`_bKeyExchangeOk`),

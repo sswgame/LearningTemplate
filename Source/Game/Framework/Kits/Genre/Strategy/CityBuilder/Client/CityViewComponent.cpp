@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CityViewComponent::CityViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CityViewComponent::updateView>() )
         , _pBuildingViewCatalog{}

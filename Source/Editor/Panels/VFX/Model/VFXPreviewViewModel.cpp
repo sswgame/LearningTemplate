@@ -57,10 +57,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     VFXPreviewViewModel::VFXPreviewViewModel()
         : EditorReflectedItemModel{ VFXPreviewViewModelInternal::kEmitterList, VFXPreviewViewModelInternal::kEmitterKey }
         , _selectedEmitter{}

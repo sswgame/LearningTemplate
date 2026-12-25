@@ -53,10 +53,7 @@ namespace sw
         string         _connectKind{};        ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
         Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MaintenanceConnectAdmission
      * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
@@ -88,10 +85,7 @@ namespace sw
         atomic<UnixMilliseconds>            _now;
         uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
     struct ServerDirectoryDependencies
     {
@@ -99,10 +93,7 @@ namespace sw
         CacheStoreRouter* _pRouter{ nullptr }; ///< 필수이다. 서버 목록에 쓴다
         ServerBus*        _pBus{ nullptr };    ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며 받기는 바인딩이 구독한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 점검이나 공지를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API ServerDirectoryChanged
@@ -110,19 +101,13 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 간 버스 주제입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
     struct ServerDirectoryBus
     {
         static constexpr ServerBusTopic<ServerDirectoryChanged> kChangedTopic{ "sd.changed" }; ///< 점검이나 공지를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerDirectoryLogic
      * @brief 서버 디렉터리 로직 서비스입니다.

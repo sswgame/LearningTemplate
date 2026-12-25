@@ -117,10 +117,7 @@ namespace sw
         }
         _bBaked = bBaked ? SW_TRUE : SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct FractureRenderUnitsInternal

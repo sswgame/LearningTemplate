@@ -27,10 +27,7 @@ namespace sw
             static constexpr const utf8* kArrEventChild[] = { "Field" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TelemetryFieldDef::TelemetryFieldDef()
         : _bRequired{ SW_FALSE }
     {

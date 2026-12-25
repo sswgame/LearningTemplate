@@ -102,10 +102,7 @@ namespace sw
         ActivateBuff,     ///< 길드 자금으로 버프를 켠다
         ClaimBase         ///< 빈 거점은 점령, 남의 거점은 선전포고
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 조립이 받는 이벤트입니다. 채팅 길드 채널의 멤버를 맞추는 데 씁니다. */
     struct GuildEvent
     {
@@ -124,10 +121,7 @@ namespace sw
     };
 
     using GuildEventDelegate = Delegate<void( const GuildEvent& )>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 퀘스트 정의입니다. 기간마다 처음부터 세며 목표에 닿으면 한 번 보상합니다. */
     REFLECT()
     struct GuildQuestDef
@@ -262,10 +256,7 @@ namespace sw
         PROPERTY( Required )
         GuildActivityPolicy _activity{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 요청 하나입니다. */
     struct GuildRequest
     {
@@ -286,10 +277,7 @@ namespace sw
         uint8              _bOpen{ SW_FALSE };        ///< SetJoinPolicy 의 값이다
         int32              _experiencePercent{ 100 }; ///< 요청한 사람의 경험치 배율(%, `IExperienceRate`). CheckIn · Donate 가 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 완료입니다. */
     struct GuildCompletion
     {
@@ -303,10 +291,7 @@ namespace sw
         uint64                    _requestTag{ 0 };
         SocialServiceResult       _result{ SocialResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
     struct GuildResult
     {
@@ -325,10 +310,7 @@ namespace sw
         uint64                    _guildID{ 0 };
         SocialServiceResult       _result{ SocialResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GuildLogic
      * @brief 길드 로직입니다. 서비스 스레드에서 씁니다.

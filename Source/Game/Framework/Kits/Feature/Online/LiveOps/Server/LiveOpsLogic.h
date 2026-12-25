@@ -43,10 +43,7 @@ namespace sw
         ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
         const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 라이브 이벤트 시작 푸시의 약속입니다(OnlineKits G5). 서버와 앱이 같은 이름을 씁니다.
      * @details 이벤트 매개변수에 `push.title` · `push.body`(현지화 키, 원격 설정 `@키` 가능)가 있으면 이벤트가 열릴 때 지역 토픽으로 한 번 보낸다. `push.link` 는 앱이 열 화면이다.
@@ -69,10 +66,7 @@ namespace sw
             return topic.toString();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방금 열린 이벤트 창 하나의 시작 푸시입니다(`LiveOpsLogic::takeStartedEvents`). 문구는 이벤트 매개변수 `push.*` 를 풀어 채웁니다. */
     struct LiveEventStart
     {
@@ -81,10 +75,7 @@ namespace sw
         string                  _eventID{};
         UnixMilliseconds        _windowEnd{}; ///< 이 창을 가르는 값이다(같은 창은 서버 여럿이 한 번만 알린다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브 운영 정의를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API LiveOpsChanged
@@ -92,10 +83,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 간 버스 주제와 플래그입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
     struct LiveOpsBus
     {
@@ -103,10 +91,7 @@ namespace sw
         static constexpr const utf8*                    kKillSwitchFlag = "feature.liveops"; ///< 꺼지면 아무 이벤트도 보이지 않는다
         static constexpr Duration                       kReloadPeriod   = Duration::fromSeconds( 30 );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LiveOpsLogic
      * @brief 라이브 운영 로직입니다. 서비스 스레드 하나에서 씁니다.

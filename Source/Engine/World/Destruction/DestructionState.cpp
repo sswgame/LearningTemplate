@@ -122,10 +122,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DestructionState::DestructionState()
         : _pGraph{ nullptr }
         , _profile{}

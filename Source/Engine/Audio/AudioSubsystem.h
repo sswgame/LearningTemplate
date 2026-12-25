@@ -94,10 +94,7 @@ namespace sw
         hashed_string _bus{};          ///< 버스 이름이다.
         float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
@@ -358,10 +355,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioBackendRegistrar
      * @brief 플랫폼 장치 백엔드가 스스로 오르는 정적 등록자입니다(`SW_REGISTER_AUDIO_BACKEND` — RHI 백엔드의 `RHIStaticBackendRegistrar` 와 같은 모양).

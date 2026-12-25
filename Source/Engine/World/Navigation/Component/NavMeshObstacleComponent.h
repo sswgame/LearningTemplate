@@ -25,10 +25,7 @@ namespace sw
         Box = 0,  ///< `_halfExtents` 상자(오브젝트 회전을 따른다)
         Cylinder, ///< 반지름 `_halfExtents.x`, 반 높이 `_halfExtents.y` 의 세운 원기둥(팔각형으로 뚫는다)
     };
-} // namespace sw
 
-namespace sw
-{
     class SceneComponent;
     class SceneNavigationSubsystem;
 

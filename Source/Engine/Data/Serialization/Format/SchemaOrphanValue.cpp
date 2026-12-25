@@ -283,10 +283,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage )
     {
         if ( typeInfo._size == 0 )
@@ -497,10 +494,6 @@ namespace sw
         return true;
     }
 
-} // namespace sw
-
-namespace sw
-{
     bool runVersionedDeserialize( const uint32 streamVersion, const MutableObjectAddress instance, const TypeInfo& typeInfo,
                                   uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
                                   const SoftDeserializeFn& softDeserialize )
@@ -543,10 +536,7 @@ namespace sw
             return { softResult, readVersion };
         return { readVersion != params.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
     }
-} // namespace sw
 
-namespace sw
-{
     string SchemaOrphanValue::getDisplayName() const
     {
         if ( _writtenName.empty() == false )

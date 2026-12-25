@@ -120,10 +120,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     static_assert( LocalSealContext::kMaxEnvelopeSize ==
                        LocalSealContext::kHeaderSize + static_cast<size_t>( ILocalStore::kMaxSlotSize ) + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize,
                    "the envelope bound is the largest sealed body plus its nonce and tag" );

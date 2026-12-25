@@ -36,10 +36,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _rank{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬(또는 스킬이 주는 어빌리티) 하나와 그 랭크입니다. */
     REFLECT()
     struct SW_GAME_API SkillRank
@@ -109,10 +106,7 @@ namespace sw
         PROPERTY( Name = "resetCost", Min = 0 )
         int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 기본 화폐(디아블로 · WoW 의 특성 초기화 비용)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트리 하나입니다. */
     struct SW_GAME_API SkillTreeDef
     {
@@ -126,10 +120,7 @@ namespace sw
         /** @brief 영원히 배울 수 없는 스킬의 id 입니다. 선행이 없거나, 선행의 최대 랭크보다 높은 랭크를 요구하거나, 순환이거나, 그런 스킬에 기대는 경우입니다. */
         vector<hashed_string> collectUnlearnableSkills() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkillTreeCatalog
      * @brief `<SkillTreeCatalog><Tree id="combat"><Skill id="power" maxRank="3" cost="1" level="2" spent="0" requires="basic:1,stance"
@@ -155,10 +146,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SkillTreeCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, SkillTreeCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 랭크 올리기의 결과입니다. */
     ENUM()
     enum class SkillResult : uint8

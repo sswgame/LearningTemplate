@@ -549,10 +549,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TickStageGraph::TickStageGraph()
         : _stageItemCount{ 0 }
         , _stageEditOrder{ 0 }

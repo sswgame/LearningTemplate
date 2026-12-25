@@ -103,17 +103,10 @@ namespace sw
         /** @brief 레스트 정점을 변형 없이 결과 배치로 담습니다. */
         [[nodiscard]] static GPUDeformResult fromVertex( const MeshVertex& vertex );
     };
-} // namespace sw
 
-namespace sw
-{
     static_assert( sizeof( GPUMorphVertex ) == shaderslot::kMorphFloat4PerVertex * sizeof( float4 ), "모프 풀 정점은 SW_MORPH_FLOAT4_PER_VERTEX 개의 float4 여야 한다 — 셰이더가 [3i], [3i+1], [3i+2] 로 읽는다" );
     static_assert( sizeof( GPUDeformResult ) == shaderslot::kMorphResultWordsPerVertex * sizeof( uint32 ), "변형 결과는 SW_MORPH_RESULT_WORDS_PER_VERTEX 개의 uint 여야 한다 — 셰이더가 단어로 읽는다" );
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct GPUSkinInstanceRow
      * @brief 스킨 인스턴스 테이블의 한 줄(uint4 둘)입니다. 셰이더 mesh_skin.hlsl 이 `g_SkinInstances[2i]` 와 `[2i + 1]` 로 읽습니다.
@@ -143,10 +136,7 @@ namespace sw
          */
         void writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     static_assert( sizeof( GPUSkinInstanceRow ) == static_cast<size_t>( shaderslot::kSkinUint4PerInstance ) * 16, "스킨 인스턴스 줄은 uint4 둘이어야 한다(mesh_skin.hlsl)" );
 
     /**

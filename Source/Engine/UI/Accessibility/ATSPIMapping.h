@@ -17,10 +17,7 @@ namespace sw
     {
         uint32 _word[2]{ 0, 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief AT-SPI 가 노드에 붙는 인터페이스 묶음입니다(`GetInterfaces`). 비트로 고른다. */
     namespace ATSPIInterface
     {

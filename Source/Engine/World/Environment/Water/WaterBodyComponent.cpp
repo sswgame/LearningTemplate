@@ -185,10 +185,7 @@ namespace sw
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "WaterBody", WorldPlane::XZ, 8u };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const IWaterSurfacePreview* IWaterSurfacePreview::find()
     {
         return WaterBodyComponentInternal::getPreviewSlot().get();

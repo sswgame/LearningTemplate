@@ -48,10 +48,7 @@ namespace sw::editor
             static constexpr float32 kHourFieldColumns         = 11.0f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AdminToolPanel::AdminToolPanel()
         : EditorPanel( EditorPanelOpenState::Closed, AdminToolPanelInternal::kInitialSize )
         , _gmAddressText{}

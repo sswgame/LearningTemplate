@@ -253,10 +253,7 @@ namespace sw
     {
         return kSubsystemHost;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         unique_ptr<FrameRenderer> frameRenderer          = make_unique<FrameRenderer>(); // 공장이 도는 동안 형식의 용도 태그가 걸려 있다(`EngineSubsystemRegistration::_memoryTag`)

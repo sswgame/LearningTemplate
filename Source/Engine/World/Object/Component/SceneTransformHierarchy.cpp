@@ -85,10 +85,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SceneTransformHierarchy::SceneTransformHierarchy()
         : _listDirtyRoot{}
         , _listThreadScratch{}

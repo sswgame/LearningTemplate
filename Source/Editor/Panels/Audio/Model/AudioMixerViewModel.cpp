@@ -32,10 +32,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AudioMixerViewModel::AudioMixerViewModel()
         : _listBusStatus{}
         , _listHeldPeak{}

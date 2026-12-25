@@ -29,10 +29,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _second{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class MirrorNameRules
      * @brief 반대편 이름을 찾는 규칙 표입니다. 앞에 있는 쌍이 먼저 맞춰 봅니다.
@@ -63,10 +60,7 @@ namespace sw::editor
     private:
         vector<MirrorTokenPair> _listPair{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 주인이 열거형(`CoordinateAxis`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(CppStyle Helpers 1).
 
     /** @brief 위치를 평면 @p axis 법선 성분만 부호를 뒤집어 반환합니다. */

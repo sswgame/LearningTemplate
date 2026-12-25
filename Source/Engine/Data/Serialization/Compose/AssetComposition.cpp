@@ -124,10 +124,6 @@ namespace sw
         };
     } // namespace
 
-} // namespace sw
-
-namespace sw
-{
     AssetComposition::AssetComposition()
         : _pState{ sw::make_unique<State>() }
     {

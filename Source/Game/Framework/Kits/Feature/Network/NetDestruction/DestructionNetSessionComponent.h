@@ -46,10 +46,6 @@ namespace sw
     class NetMessageRouter;
     class SceneIterationKey;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class DestructionNetSession
      * @brief 한 씬의 파괴 복제(서버 또는 클라이언트 한쪽)와 해시 기록입니다. 자세한 계약은 파일 머리말을 보세요.
@@ -130,10 +126,7 @@ namespace sw
         uint32      _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
         NetPeerRole _side;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DestructionNetSessionComponent
      * @brief 씬 하나의 파괴 복제를 게임 네트워크 세션에 잇습니다. 자세한 계약은 파일 머리말을 보세요.

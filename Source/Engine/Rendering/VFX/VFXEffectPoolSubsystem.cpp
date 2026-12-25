@@ -20,10 +20,7 @@ namespace sw
             static constexpr const utf8* kObjectName = "VFXPooledEffect";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     VFXEffectPoolSubsystem::VFXEffectPoolSubsystem( GameObjectManager& manager )

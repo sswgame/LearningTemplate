@@ -928,7 +928,7 @@ namespace sw
         {
             const MetroidvaniaEnemyDef& def    = *_pCatalog->findEnemy( enemy._enemyID );
             const bool                  bHeard = def._thought.empty() == false && isFighting( enemy ) &&
-                                float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= reach * reach;
+                                                 float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= reach * reach;
             if ( bHeard )
             {
                 _thought = def._thought;

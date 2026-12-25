@@ -97,10 +97,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UserSettingsFileReadResult UserSettingsFileEntry::parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema,
                                                                  UserSettingsFileContent& outContent )
     {

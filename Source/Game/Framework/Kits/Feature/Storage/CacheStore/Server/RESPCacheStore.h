@@ -48,10 +48,7 @@ namespace sw
         SecretText    _password{};                                       ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
         Duration      _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPCacheStore
      * @brief RESP2 휘발성 저장소입니다. 서비스 스레드 하나가 요청을 맡기고 답을 회수하며, 전송 콜백만 I/O 스레드에서 실행됩니다.

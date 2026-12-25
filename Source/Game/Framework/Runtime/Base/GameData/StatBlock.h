@@ -30,10 +30,7 @@ namespace sw
         PROPERTY( Required )
         float32 _value{ 0.0f }; ///< 목록 글에서 수를 빼면(`gold`) 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StatBlock
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).

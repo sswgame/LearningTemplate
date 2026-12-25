@@ -27,10 +27,7 @@ namespace sw
             static bool isTileBefore( const NavCluster& lhs, const NavCluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NavClusterGraph::clear()
     {
         _listCluster.clear();

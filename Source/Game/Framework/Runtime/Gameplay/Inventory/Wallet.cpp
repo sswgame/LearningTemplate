@@ -15,10 +15,7 @@ namespace sw
 {
     // 지갑을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 같은 뒤처리를 받게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::Wallet, Wallet, &sw::Wallet::finishStateRead );
-} // namespace sw
 
-namespace sw
-{
     hashed_string Wallet::getDefaultCurrency()
     {
         static const hashed_string kGold( "Gold" ); // 상점 · 지갑 질의가 프레임마다 부른다 — 만들 때마다 전역 이름 표를 찾지 않는다

@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,
                                                                      UnixMilliseconds now, Duration lease )
     {
@@ -131,10 +128,7 @@ namespace sw
         ServiceSchedulerInternal::stageRun( transaction, key.view(), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
-} // namespace sw
 
-namespace sw
-{
     ServiceScheduler::ServiceScheduler()
         : _listJob{}
         , _serverID{ 0 }

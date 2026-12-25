@@ -59,10 +59,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool AssetImportPathFilter::normalizePaths()
     {
         const bool bIncludeValid = AssetImportPathFilterInternal::normalizeList( _listIncludePath );
@@ -92,10 +89,7 @@ namespace sw::editor
     {
         return _listIncludePattern.empty() && _listIncludePath.empty() && _listExcludePattern.empty() && _listExcludePath.empty();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     string_view AssetImportPathFilter::findSingleFilePattern() const
     {
         for ( const string& pattern : _listIncludePattern )

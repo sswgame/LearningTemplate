@@ -90,10 +90,7 @@ namespace sw
             static bool hasTorque( float32 torque ) { return torque != 0.0f; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     template <typename TDimension>
     RigidBodyMotion<TDimension>::RigidBodyMotion( RigidBodyBaseComponent& owner )
         : _worldRotation{}
@@ -661,10 +658,7 @@ namespace sw
 
     template class SW_API RigidBodyMotion<PhysicsDimension3D>;
     template class SW_API RigidBodyMotion<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     RigidBodyBaseComponent::RigidBodyBaseComponent( GameObject& owner, const float32 defaultDamping )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _linearDamping{ defaultDamping }

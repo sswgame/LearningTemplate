@@ -36,10 +36,7 @@ namespace sw::editor
             static constexpr float32 kOrthoHeightMax = 1000.0f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float3 EditorViewportCamera::computeForward( const float3& rotation )
     {
         // 에디터 회전의 pitch 는 아래를 볼 때 양수라 부호를 뒤집는다.

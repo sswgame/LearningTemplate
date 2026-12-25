@@ -124,10 +124,7 @@ namespace sw
          */
         static bool isRelative( const ActionBinding& binding );
     };
-} // namespace sw
 
-namespace sw
-{
     ENUM()
     enum class ConflictResolution : uint8
     {
@@ -231,10 +228,7 @@ namespace sw
             , _bAlwaysOn{ SW_FALSE }
             , _reserved{ 0 } {}
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ActionHandle
      * @brief 해시맵을 거치지 않고 O(1) 로 액션 상태를 읽는 핸들입니다.
@@ -248,10 +242,7 @@ namespace sw
 
         constexpr bool isValid() const { return _index != kInvalidIndex; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ActionBinding
      * @brief 단일 슬롯, 합성 축, 스틱, 조합 키, 마우스 룩을 모두 표현하는 통합 바인딩입니다.
@@ -346,10 +337,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StickDeadzone
      * @brief 스틱 · 가상 조이스틱 · 가상 커서가 함께 쓰는 데드존 곡선입니다(언리얼 Enhanced Input 의 Dead Zone 모디파이어와 같은 꼴).

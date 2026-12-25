@@ -90,10 +90,7 @@ namespace sw
         bool   _bItemPressed{ false };  ///< 가진 소모품 쓰기
         bool   _bSeatPressed{ false };  ///< 차 안에서 자리 바꾸기
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleGameModeComponent
      * @brief 낙하 → 전투 → 결과를 플레이어 입력 명령과 컴퓨터 분대로 진행합니다.

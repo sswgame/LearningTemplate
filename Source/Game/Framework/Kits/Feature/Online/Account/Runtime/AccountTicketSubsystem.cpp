@@ -27,10 +27,7 @@ namespace sw
             static constexpr Duration kPollInterval = Duration::fromMilliseconds( 5 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SUBSYSTEM( Engine, AccountTicketSubsystem, AccountTicketSubsystem );
 
     AccountTicketSubsystem::AccountTicketSubsystem()

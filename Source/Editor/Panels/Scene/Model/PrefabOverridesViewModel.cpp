@@ -26,10 +26,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     PrefabOverridesViewModel::PrefabOverridesViewModel()
         : _selectedPrefabPath{}
         , _selectedInstanceName{}

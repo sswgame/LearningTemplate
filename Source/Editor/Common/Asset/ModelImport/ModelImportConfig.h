@@ -38,10 +38,7 @@ namespace sw::editor
         Xz,           ///< 경계 상자의 XZ 중심을 원점으로 옮긴다. Y 는 그대로 둔다
         BottomCenter, ///< XZ 중심을 원점으로, 가장 낮은 Y 를 0 으로 옮긴다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportLODRule
      * @brief 규칙의 `lods` 한 칸 — 메시 LOD 단계 하나를 만드는 단순화 설정입니다(`meshopt_simplify`). 단계는 원본에서 따로 단순화합니다.
@@ -73,10 +70,7 @@ namespace sw::editor
         PROPERTY( Min = 16, Max = 512 )
         uint32 _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportRule
      * @brief 모델 원본 하나에 적용하는 임포트 규칙입니다. 규칙이 없는 원본은 기본값(옮기지 않음, 애니메이션 모두, ACL)을 씁니다.
@@ -155,10 +149,7 @@ namespace sw::editor
         /** @brief 원본 해시에 섞을 임포스터 규칙의 문자열입니다. 임포스터가 없으면 빈 문자열입니다. */
         string makeImpostorHashText() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 모델 규칙 선택의 결과입니다(`ModelImportConfig::findMatchingRule`). */
     using ModelImportRuleMatch = AssetImportRuleMatch<ModelImportRule>;
 

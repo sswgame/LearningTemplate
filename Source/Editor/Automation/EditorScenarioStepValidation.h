@@ -203,10 +203,7 @@ namespace sw::editor
     {
         REFLECT_BODY();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @struct EditorScenarioStepValidation @brief 에디터 시나리오 단계의 속성 읽기와 검사 함수 모음입니다. */
     struct EditorScenarioStepValidation
     {

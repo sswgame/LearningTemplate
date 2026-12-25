@@ -67,10 +67,7 @@ namespace sw
             shared_mutex* _pLock;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameObjectRegistry::GameObjectRegistry( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& idSpace )
         : _pManager{ &manager }
         , _pIDSpace{ &idSpace }

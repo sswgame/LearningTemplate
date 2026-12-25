@@ -99,10 +99,7 @@ namespace sw::editor
         }
         return false;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserTypeFilter::ContentBrowserTypeFilter()
         : _listFilter{}
         , _selectedKind{}
@@ -163,10 +160,7 @@ namespace sw::editor
             return true;
         return EditorAssetTypeRegistry::matches( _selectedKind, path );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserImportQueue::ContentBrowserImportQueue()
         : _pendingPath{}
     {
@@ -196,10 +190,7 @@ namespace sw::editor
         outListPath.clear();
         return _pendingPath.takeAll( outListPath );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct ContentBrowserViewModelInternal
@@ -209,10 +200,7 @@ namespace sw::editor
             [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserViewModel::ContentBrowserViewModel() noexcept
         : _listRoot{}
         , _listEntry{}
@@ -882,10 +870,7 @@ namespace sw::editor
         outCurrent = pHotReload->isReferenceIndexCurrent();
         return true;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserReferenceSearch::ContentBrowserReferenceSearch()
         : _queryID{}
         , _listResult{}

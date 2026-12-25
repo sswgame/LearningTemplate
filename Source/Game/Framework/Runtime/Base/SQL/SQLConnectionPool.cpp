@@ -49,10 +49,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SQLConnectionPool::SQLConnectionPool()
         : _listWorker{}
         , _listQueuedJob{}

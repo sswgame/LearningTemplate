@@ -35,10 +35,7 @@ namespace sw
         /** @brief 접두사 @p prefixBits 비트 정수(RFC 7541 5.1)를 쓰고, 첫 바이트의 윗 비트는 @p firstByteFlags 로 채웁니다. */
         static void writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class HPACKDecoder @brief 헤더 블록 바이트를 읽습니다. 동적 표를 연결 하나 동안 들고 있으므로 연결마다 하나를 둡니다. */
     REFLECT( DevOnly )
     class SW_GAME_API HPACKDecoder

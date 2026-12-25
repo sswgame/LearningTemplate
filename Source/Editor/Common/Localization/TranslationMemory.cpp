@@ -69,10 +69,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> TranslationMemory::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument document;
@@ -258,9 +255,6 @@ namespace sw
     {
         _culture = CultureTable::normalizeCode( culture );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( TranslationMemory, TranslationMemory::kAssetType );
 } // namespace sw

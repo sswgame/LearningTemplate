@@ -169,10 +169,6 @@ namespace sw::editor
         AudioAttenuationDef                     _detailAttenuation;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     AudioEventBrowserPanel::AudioEventBrowserPanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
         , _edit{ getDocumentEditRecorder() }

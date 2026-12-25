@@ -76,10 +76,7 @@ namespace sw
 
         Subscription _hitSubscription;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SizePowerItemComponent
      * @brief 들어온 것이 `SizePowerComponent` 를 가졌으면 키우거나 활강 능력을 주고 자기 몸을 치웁니다.

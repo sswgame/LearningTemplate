@@ -76,10 +76,7 @@ namespace sw
         PROPERTY()
         string _requires{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
     struct AreaGraphProgress
     {
@@ -94,10 +91,7 @@ namespace sw
             io.list( _listDiscovered );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 사이의 연결입니다. 문, 통로, 일방통행 낭떠러지가 있습니다. */
     struct AreaLink
     {
@@ -110,10 +104,7 @@ namespace sw
         uint8         _bOneWay{ SW_FALSE };           ///< `_from` → `_to` 로만 지난다
         uint8         _bInvalidCondition{ SW_FALSE }; ///< 조건식을 컴파일하지 못했다. 늘 잠기며 읽기 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 사각형 걷기 한 번의 결과입니다(`AreaGraph::walk`). 포인터는 다음 읽기까지 유효합니다. */
     struct AreaWalk
     {
@@ -121,10 +112,7 @@ namespace sw
         const AreaDef*  _pEntered{ nullptr }; ///< 이번에 넘어간 방(없으면 같은 방에 있다)
         const AreaLink* _pBlocked{ nullptr }; ///< 지날 수 없어 막은 연결(벽에 막혔거나 막히지 않았으면 nullptr)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AreaGraph
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.

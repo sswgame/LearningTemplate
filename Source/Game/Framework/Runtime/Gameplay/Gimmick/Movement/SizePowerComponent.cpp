@@ -112,10 +112,7 @@ namespace sw
         ++_shrinkCount;
         _invulnerableStepsLeft = TickTurn::countIntervals( kTickInterval, _invulnerableTime, 1 );
     }
-} // namespace sw
 
-namespace sw
-{
     SizePowerItemComponent::SizePowerItemComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server )
         , _bGrantsGlide{ SW_FALSE }

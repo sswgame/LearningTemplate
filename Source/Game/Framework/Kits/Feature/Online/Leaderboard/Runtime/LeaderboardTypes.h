@@ -33,10 +33,7 @@ namespace sw
         NotRanked,    ///< 이 기간에 점수가 없거나 시즌 밖이다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정렬 방향입니다. 와이어 값입니다. 데이터에는 열거자 이름을 적습니다(대소문자 무시). */
     ENUM()
     enum class LeaderboardOrder : uint8
@@ -66,10 +63,7 @@ namespace sw
         Season, ///< 보드의 시즌 목록을 쓴다. 기간 id 는 지금을 품은 시즌 id 이며 시즌 밖이면 0이고 제출은 NotRanked 이다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시즌 보상 구간 하나입니다. 순위 from 부터 to 까지에게 자산과 수량을 우편으로 줍니다. `<Reward>` 의 스키마이기도 합니다. */
     REFLECT()
     struct SW_KIT_API LeaderboardRewardTier
@@ -87,10 +81,7 @@ namespace sw
         PROPERTY( Name = "to", Required, Min = "_rankFrom" )
         int32 _rankTo{ 1 }; ///< 이 순위를 포함한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시즌 하나입니다. 끝나면 정산 작업(`lb.settle.<보드>.<시즌>`, 창 [끝, 끝 + 7일))이 순위대로 결과와 보상 우편을 남깁니다. */
     REFLECT()
     struct SW_KIT_API LeaderboardSeason
@@ -105,10 +96,7 @@ namespace sw
         PROPERTY( Name = "id", Required, Min = 1 )
         uint32 _seasonID{ 0 }; ///< 1부터 시작하며 보드 안에서 유일하다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보드 하나의 정의입니다. 게임 데이터이며 서버가 기동할 때 등록합니다. `<Board>` 의 스키마이기도 합니다. */
     REFLECT()
     struct SW_KIT_API LeaderboardDef
@@ -136,10 +124,7 @@ namespace sw
         /** @brief 시즌 id @p seasonID 의 시즌입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const LeaderboardSeason* findSeason( uint64 seasonID ) const { return VectorUtil::findBy<&LeaderboardSeason::_seasonID>( _listSeason, seasonID ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 순위 한 줄입니다. 응답(`LeaderboardEntriesReply` · `LeaderboardSeasonReply`)에 스키마 결합형으로 실립니다. 이름 상한은 `OnlineLimit::kMaxDisplayNameSize` 와 같은 값입니다. */
     REFLECT()
     struct LeaderboardEntry
@@ -154,10 +139,7 @@ namespace sw
         PROPERTY()
         int32 _rank{ 0 }; ///< 1부터 시작한다. 같은 점수도 다른 순위를 받으며 정렬 순서를 따른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 통계 하나입니다. 이름 상한은 `LeaderboardLimit::kMaxIDSize` 와 같은 값입니다. */
     REFLECT()
     struct LeaderboardStat
@@ -168,10 +150,7 @@ namespace sw
         PROPERTY()
         int64 _value{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상한 값들입니다. */
     struct LeaderboardLimit
     {
@@ -182,20 +161,14 @@ namespace sw
         static constexpr int32 kMaxAchievementCount = 1024;      ///< 계정 하나의 업적 수이며 조회의 상한이다
         static constexpr int32 kMaxScoresOfCount    = 201;       ///< 계정 목록 조회의 상한이다. 친구 200 명과 나이다(`SocialLimit::kMaxFriend` + 1)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보드, 통계, 업적 id 규칙입니다. */
     struct SW_KIT_API LeaderboardNameRule
     {
         /** @brief `[0-9a-z_]` 형식이고 1~32바이트이면 true 입니다. 저장소 키, 캐시 키, 예약 작업 id 에 그대로 들어갑니다. */
         static bool isValidID( string_view id );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 업적 하나의 정의입니다. 서버가 기동할 때 등록하며, 통계가 임계값을 넘으면 한 번 달성하고 보상은 우편으로 줍니다. `<Achievement>` 의 스키마이기도 합니다. */
     REFLECT()
     struct SW_KIT_API OnlineAchievementDef
@@ -217,10 +190,7 @@ namespace sw
         PROPERTY( Name = "hidden" )
         bool _bHidden{ false }; ///< 달성하기 전에는 진행률 목록에 id 와 진행을 보이지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 업적 하나의 진행률입니다. 진행률 응답 목록의 원소이며 등록한 업적마다 하나입니다.
      * @details 숨긴 업적(`OnlineAchievementDef::_bHidden`)은 달성하기 전에는 `_bHidden` 만 켜고 id, 진행, 임계값을 비워 보냅니다. UI 는 "숨겨진 업적" 칸으로 그립니다.
@@ -240,10 +210,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHidden{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 달성한 업적 하나입니다. 업적 알림(`LeaderboardMethod::Achievement`)의 본문이며 응답 목록의 원소입니다. id 상한은 `LeaderboardLimit::kMaxIDSize` 와 같은 값입니다. */
     REFLECT()
     struct SW_KIT_API AchievementState

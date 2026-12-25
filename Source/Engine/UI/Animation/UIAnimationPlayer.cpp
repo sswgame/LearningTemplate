@@ -25,10 +25,7 @@ namespace sw
             static constexpr uint32 kMaxPassesPerTick = 64;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIAnimationPlayer::UIAnimationPlayer( WidgetTree& tree )
         : _listAnimation{}
         , _listActive{}

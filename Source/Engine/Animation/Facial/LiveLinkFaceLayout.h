@@ -47,10 +47,7 @@ namespace sw
         /** @brief 채널 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findChannelIndex( const hashed_string& channel ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceChannelWeight @brief 표정 하나에 더하는 패킷 채널 하나와 그 배율입니다. */
     REFLECT()
     struct SW_API LiveLinkFaceChannelWeight
@@ -62,10 +59,7 @@ namespace sw
         PROPERTY( Tooltip = "Scale of the channel value added to the expression" )
         float32 _scale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceExpression @brief 얼굴 리그 표정 하나와, 그 값을 이루는 패킷 채널들입니다(값 = 채널 × 배율의 합). */
     REFLECT()
     struct SW_API LiveLinkFaceExpression
@@ -77,10 +71,7 @@ namespace sw
         PROPERTY( Tooltip = "Channels summed (value x scale) into the expression" )
         vector<LiveLinkFaceChannelWeight> _listChannel;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LiveLinkFaceMapping
      * @brief 패킷 채널에서 얼굴 리그 표정으로 가는 연결 표입니다(머리마다 하나, `<머리>.livelinkface.xml`). 읽을 패킷 배치 표(`_layoutPath`)를 데이터가 고릅니다.
@@ -113,10 +104,7 @@ namespace sw
     private:
         LiveLinkFaceLayout _layout; ///< `postLoad` 가 채운다(칸이 아니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceFrame @brief 패킷 하나를 푼 값입니다. */
     struct SW_API LiveLinkFaceFrame
     {
@@ -133,10 +121,7 @@ namespace sw
         /** @brief @p frame 을 같은 형식으로 씁니다(테스트 · 송신 흉내). 채널 수는 @p frame 의 값 수입니다. */
         static void write( const LiveLinkFaceFrame& frame, uint8 version, vector<uint8>& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LiveLinkFaceSource
      * @brief 푼 패킷을 표정 채널로 내는 실시간 입력입니다(`FacialAnimationComponent::registerLiveSource`). 받은 패킷이 없으면 어떤 채널도 내지 않습니다.

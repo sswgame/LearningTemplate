@@ -55,10 +55,7 @@ namespace sw
             return _selection == request._selection && _target == request._target && ( _property == request._property || _property == 0 );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief X11 네이티브 창입니다.
     class X11Window : public GenericWindow
     {

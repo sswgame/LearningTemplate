@@ -47,10 +47,7 @@ namespace sw
         PROPERTY( Min = 4 )
         int32 _historySize{ 64 }; ///< 받아 두는 스냅샷 수. 델타의 기준과 보간 구간을 이 안에서 찾는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 복제 객체 하나의 화면 시각 표본입니다 — 앞뒤 상태와 그 사이의 자리. */
     template <typename TState>
     struct NetStateSample
@@ -59,10 +56,7 @@ namespace sw
         TState         _to;
         NetSampleRatio _ratio; ///< 기본 생성자가 없다(`make` · `makeHeld` 로만 만든다) — 집합 초기화로만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReplicationClient
      * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 복제 객체 표본을 돌려줍니다.

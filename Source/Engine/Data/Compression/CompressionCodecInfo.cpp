@@ -36,10 +36,7 @@ namespace sw
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
         return listSubscription;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -76,10 +73,7 @@ namespace sw
             vector<unique_ptr<TContext>> _listIdle SW_GUARDED_BY( _mutex );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CompressionCodecKind LZ4CompressionCodec::getCodecType() const
     {
         return CompressionCodecKind::LZ4;
@@ -187,10 +181,7 @@ namespace sw
         outUncompressedSize = static_cast<size_t>( written );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ZstdCompressionCodecInternal
@@ -227,10 +218,7 @@ namespace sw
         CompressionContextPool<ZstdCompressContext>   _compress;
         CompressionContextPool<ZstdDecompressContext> _decompress;
     };
-} // namespace sw
 
-namespace sw
-{
     ZstdCompressionCodec::ZstdCompressionCodec()
         : _pState{ make_unique<State>() }
     {
@@ -326,10 +314,7 @@ namespace sw
         outUncompressedSize = result;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -491,10 +476,7 @@ namespace sw
         CompressionContextPool<ZlibDeflateStream> _compress;
         CompressionContextPool<ZlibInflateStream> _decompress;
     };
-} // namespace sw
 
-namespace sw
-{
     ZlibCompressionCodec::ZlibCompressionCodec()
         : _pState{ make_unique<State>() }
     {

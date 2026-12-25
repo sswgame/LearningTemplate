@@ -79,10 +79,7 @@ namespace sw
         unique_ptr<IGameClientSubsystem> _clientSubsystem;
         HubOnlineFlow                    _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
     };
-} // namespace sw
 
-namespace sw
-{
     HubGame::HubGame()
         : _mods{ nullptr }
         , _clientSubsystem{ nullptr }

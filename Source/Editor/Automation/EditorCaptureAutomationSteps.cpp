@@ -191,10 +191,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 캡처의 파일 쓰기(워커)가 남았으면 시나리오 끝을 미룬다 - 단계 사이에는 막지 않는다. 다음 단계가 파일을 지우거나 쓰기 실패 로그가 다음 시나리오에 떨어지지 않게 한다. */
     static AutomationReadiness getCaptureFileWritesReadiness()
     {

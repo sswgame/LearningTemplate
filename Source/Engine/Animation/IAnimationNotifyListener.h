@@ -31,10 +31,7 @@ namespace sw
         uint8                                             _bFromTick{ SW_FALSE };  ///< 병렬 틱 워커에서 호출됐다. 월드를 바꾸는 일은 틱 뒤로 미룬다.
         uint8                                             _bRestarted{ SW_FALSE }; ///< 재생할 것이 바뀌었다(같은 객체를 다른 구간으로 다시 쓰는 스프라이트). 받는 쪽은 열린 구간을 먼저 닫는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림을 받는 쪽입니다. 애니메이터가 `setNotifyListener` 로 참조만 하므로, 받는 쪽이 사라지기 전에 등록을 해제해야 합니다. */
     class IAnimationNotifyListener
     {
@@ -94,10 +91,7 @@ namespace sw
         vector<AnimationFiredNotify> _listFired{};
         IAnimationNotifyListener*    _pListener{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     class AnimationClip;
     class SkeletalAnimatorComponent;
 
@@ -117,10 +111,7 @@ namespace sw
         float32              _deltaSeconds{ 0.0f };
         uint8                _bClipWrapped{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 모션을 오브젝트에 옮기기 전에 고치는 쪽입니다(모션 워핑). 게임 스레드에서 불립니다. 애니메이터가 빌립니다. */
     class IRootMotionModifier
     {

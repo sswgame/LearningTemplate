@@ -26,10 +26,7 @@ namespace sw
             static constexpr float32 kStopEpsilon = 0.05f; ///< 이보다 느리면 멈춘 것으로 본다(브레이크 → 후진 전환)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool KinematicVehicleSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadAsset( assetID, *this );
@@ -48,10 +45,7 @@ namespace sw
 
     /** @brief `KinematicVehicleSettings` 의 데이터 파일 종류입니다(`AssetRef<KinematicVehicleSettings>` 가 접미사로 가른다). */
     SW_MODULE_SHARED_ASSET_CACHE( KinematicVehicleTuning, KinematicVehicleSettings, SW_GAME_API, KinematicVehicleSettings::kAssetType.withLoader( AssetTypeLoader::of<KinematicVehicleSettings>( MemoryTag::Game ) ) );
-} // namespace sw
 
-namespace sw
-{
     KinematicVehicleMotor::KinematicVehicleMotor()
         : _settings{}
         , _eventBuffer{}

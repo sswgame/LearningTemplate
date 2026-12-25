@@ -217,10 +217,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LipSyncSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
@@ -594,10 +591,6 @@ namespace sw
             }
         }
     }
-} // namespace sw
-
-namespace sw
-{
 
     /** @brief 립싱크 분석 표 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_SHARED_ASSET_CACHE( LipSync, LipSyncSettings, LipSyncSettings::kAssetType.withLoader( AssetTypeLoader::of<LipSyncSettings>( MemoryTag::Animation ) ) );

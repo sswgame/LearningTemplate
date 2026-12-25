@@ -28,10 +28,7 @@ namespace sw
         int32 _height{ 1 };
         int32 _maxStack{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 격자에 놓인 아이템 하나입니다. `_x` 와 `_y` 는 왼쪽 위 셀의 좌표입니다. 리플렉션 구조체 — 가방의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct GridItem
@@ -51,10 +48,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bRotated{ SW_FALSE }; ///< 회전하면 가로와 세로가 바뀐다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GridInventory
      * @brief 셀마다 차지한 아이템 번호를 보관합니다. 아이템 모양(크기, 겹침)은 `initialize` 에 넘긴 델리게이트로 물어봅니다.

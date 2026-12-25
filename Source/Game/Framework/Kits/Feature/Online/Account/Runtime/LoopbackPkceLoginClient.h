@@ -39,10 +39,7 @@ namespace sw
         Duration  _timeout{ Duration::fromSeconds( 300 ) }; ///< 사용자가 브라우저에서 끝낼 때까지 기다리는 시간이다(5분)
         uint8     _bUseIDToken{ SW_TRUE };                  ///< true 이면 티켓이 id_token|nonce(OIDC)이고, 아니면 access_token(프로필 API 방식)이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoopbackPkceLoginClient
      * @brief PC 루프백과 PKCE 를 쓰는 외부 로그인 클라이언트입니다.

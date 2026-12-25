@@ -28,10 +28,7 @@ namespace sw
             vector<uint8>                _abandonedBytes; ///< OS 가 놓지 않은 채 버린 연산의 버퍼(`AsyncReadOperationList::abandonAll`)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IocpAsyncFileIOBackend
      * @brief Windows 오버랩드 IO + 완료 포트 백엔드입니다. IO 스레드 하나가 큐에서 꺼내 `ReadFile` 을 걸고(상한까지) 완료 포트에서 끝난 것을 받습니다.
@@ -259,10 +256,7 @@ namespace sw
         ScopedWindowsHandle                       _port;
         AsyncReadOperationList<IocpReadOperation> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 /*maxInFlightCount*/ )
     {
         // 상한은 큐가 지킨다(`tryPop`)

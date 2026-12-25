@@ -66,10 +66,7 @@ namespace sw
         int32    _frame{ 0 };
         Duration _duration{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartGhost
      * @brief 한 번의 주행 기록입니다. 출발 위치, 방향, 걸음 크기와 걸음마다의 입력을 가집니다.
@@ -124,10 +121,7 @@ namespace sw
         float32                _step;
         float32                _finishTime; ///< 0 이면 끝까지 달리지 않은 기록이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartGhostPlayer
      * @brief 고스트를 자기 차로 다시 돌립니다. 트랙의 땅과 부스트 패드를 기록할 때와 같이 씁니다(고스트와 트랙은 빌려 쓴다).
@@ -163,10 +157,7 @@ namespace sw
         int32                    _coinCount;
         int32                    _lastCoin;
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class ProjectileCatalog;
     struct ProjectileDef;
@@ -235,10 +226,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Battle time limit (needed when balloons are on)", Units = s )
         Duration _battleTime{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사람 차가 한 걸음에 받는 입력입니다. 눌림(`_bBoostPressed`, `_bJumpPressed`, `_bUseItem`)은 다음 걸음 하나에만 반영합니다. */
     struct KartRacerInput
     {
@@ -246,10 +234,7 @@ namespace sw
         uint8                 _bUseItem{ SW_FALSE };
         uint8                 _bGuardItem{ SW_FALSE }; ///< 누르고 있는 동안 든 아이템을 뒤에 끌어 다음 맞음을 막는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차 한 대의 경기 상태입니다. */
     struct KartRacer
     {
@@ -297,10 +282,7 @@ namespace sw
             _motor.setSettings( settings );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class KartRaceEventKind : uint8
@@ -337,10 +319,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::RaceStarted };
     };
-} // namespace sw
 
-namespace sw
-{
     class KartProjectileQuery;
 
     /**

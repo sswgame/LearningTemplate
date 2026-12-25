@@ -74,10 +74,7 @@ namespace sw
         /** @brief 탄으로 날거나 놓이는 종류(바나나 · 껍질 · 1등 공격)인지 나타냅니다. 이 종류는 `projectile` 을 적어야 합니다. */
         bool isProjectile() const { return _kind != KartItemKind::Booster && _kind != KartItemKind::Shield; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<KartItemCatalog places="8">` 루트 속성의 스키마입니다. */
     REFLECT()
     struct KartItemsRootDef
@@ -87,10 +84,7 @@ namespace sw
         PROPERTY( Name = "places", Min = 0 )
         int32 _referencePlaceCount{ 0 }; ///< 순위 표가 기준으로 삼는 참가 수(0 이면 참가 수에 맞춰 순위를 늘이지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<RankTable from="2" to="4">` 의 범위입니다(둘 다 적는다). */
     REFLECT()
     struct KartRankRangeDef
@@ -102,10 +96,7 @@ namespace sw
         PROPERTY( Name = "to", Required, Min = "_fromPlace" )
         int32 _toPlace{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 순위 구간과 뽑기 테이블의 대응입니다. */
     struct KartRankTable
     {
@@ -113,10 +104,7 @@ namespace sw
         int32         _fromPlace{ 1 };
         int32         _toPlace{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartItemCatalog
      * @brief `<KartItemCatalog places="8"><RankTable from="1" to="1"><Entry item="banana" weight="40"/></RankTable></KartItemCatalog>` 를 읽습니다.

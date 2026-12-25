@@ -432,10 +432,7 @@ namespace sw
         PROPERTY( Transient )
         unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextureLoadOperation
      * @brief 텍스처 로드 하나의 공유 상태입니다. 로드 단계(워커)는 DDS 를 읽고, 완료 단계(디바이스 스레드)는 GPU 에 올려 항목을 공개합니다.
@@ -521,10 +518,7 @@ namespace sw
         atomic<IRHIDevice*>            _pFailedSRVDevice;    ///< `_failedSRV` 를 받은 디바이스 — 놓을 때 아직 붙은 디바이스인지 본다
         uint8                          _bHoldsReference : 1; ///< 항목의 참조 하나를 쥐었는가(완료에 성공했거나 캐시 적중)
     };
-} // namespace sw
 
-namespace sw
-{
     /// 기본 몸체는 `AssetRef.h` — 특수화에는 선언만 있으면 되어 이 헤더가 공유 에셋 캐시 사슬을 끌어오지 않는다.
     template <typename T>
     struct AssetRefCache;

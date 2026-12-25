@@ -48,10 +48,7 @@ namespace sw::editor
     struct IsAccessorOnlySubsystem : std::false_type
     {
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     template <typename T>
     struct IsAccessorOnlySubsystem<T, std::void_t<decltype( T::kAccessorOnly )>> : std::bool_constant<T::kAccessorOnly>
     {

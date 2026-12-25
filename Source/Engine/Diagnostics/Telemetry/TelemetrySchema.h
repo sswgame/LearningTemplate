@@ -41,10 +41,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _version{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사건 필드 하나입니다. */
     REFLECT()
     struct SW_API TelemetryFieldDef
@@ -60,10 +57,7 @@ namespace sw
 
         TelemetryFieldDef();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사건 종류 하나입니다. */
     REFLECT()
     struct SW_API TelemetryEventDef
@@ -80,10 +74,7 @@ namespace sw
 
         const TelemetryFieldDef* findField( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파이프라인 설정입니다(`<Pipeline>`). */
     REFLECT()
     struct SW_API TelemetryPipelineSettings
@@ -109,10 +100,7 @@ namespace sw
         PROPERTY( Min = 1.0, Units = s )
         Duration _uploadRetryMax{ Duration::fromSeconds( 1800 ) }; ///< 실패가 이어질 때 기다림의 위 끝
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetrySchema
      * @brief 읽은 스키마 파일들의 합입니다. 파일 하나를 읽다 모르는 원소 · 속성 · 타입, 겹친 사건 · 필드, 범위 밖 값이 나오면 그 파일 전체를 버리고

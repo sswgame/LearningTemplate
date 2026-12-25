@@ -197,10 +197,7 @@ namespace sw
             return nullptr;
         return owner.findComponentByName<MeshComponent>( _viewModelName );
     }
-} // namespace sw
 
-namespace sw
-{
     FirstPersonLook::FirstPersonLook()
         : _yaw{ 0.0f }
         , _pitch{ 0.0f }

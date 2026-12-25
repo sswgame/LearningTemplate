@@ -339,10 +339,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     vector_reference<const uint32> FractureGraph::getChildren( uint32 node ) const
     {
         if ( node >= _listNode.size() || _listNode[node]._childCount == 0 )

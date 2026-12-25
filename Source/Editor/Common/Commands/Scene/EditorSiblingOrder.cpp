@@ -53,10 +53,7 @@ namespace sw::editor
             outListKey.push_back( static_cast<uint32>( step * ( static_cast<uint64>( index ) + 1 ) ) );
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorSiblingOrderInternal

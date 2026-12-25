@@ -30,10 +30,7 @@ namespace sw
         /** @brief 등록 목록입니다. 모듈 로더 스레드의 등록과 저장소를 여는 스레드의 찾기가 겹쳐 잠금을 든다. */
         SW_KIT_API static LockedRegistrationList<const SQLDriverEntry>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SQLDriverRegistry
      * @brief 드라이버 레지스트리입니다. 스레드 안전합니다. 올라 있는 이름 목록은 물려받은 `collectNames` 입니다.
@@ -43,10 +40,7 @@ namespace sw
         /** @brief 이름으로 찾습니다. 없으면 대상에 이 빌드 타깃과 있는 드라이버 목록을 담은 오류입니다. */
         [[nodiscard]] SW_KIT_API static expected<ISQLDriver*> findDriver( string_view driverName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SQLDriverRegistration
      * @brief 드라이버 하나를 모듈 수명 동안 레지스트리에 올리는 정적 객체입니다. 드라이버 `.cpp` 의 `namespace sw` 에 하나 둡니다.

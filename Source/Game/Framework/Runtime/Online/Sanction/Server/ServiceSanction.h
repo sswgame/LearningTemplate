@@ -59,10 +59,7 @@ namespace sw
         /** @brief 새 상태를 버전 조건(@p state 의 `_version`. 0 이면 "없어야 한다")으로 붙입니다. 모든 종류가 0 이면 레코드를 지운다. */
         static void stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제재 버스(`ServiceSanctionBus::kChangedTopic`)의 본문입니다. 제재가 바뀐 계정입니다. */
     REFLECT()
     struct SW_GAME_API ServiceSanctionChanged
@@ -72,10 +69,7 @@ namespace sw
         PROPERTY()
         uint64 _accountID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServiceSanctionBus
      * @brief 제재가 바뀌었다는 서버 버스 주제입니다. GM 키트가 쓴 뒤 내고, 제재를 묵혀 보는 키트(채팅)는 그 계정의 묵힌 값을 버린다.

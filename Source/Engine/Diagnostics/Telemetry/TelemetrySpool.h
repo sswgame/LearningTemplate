@@ -66,10 +66,7 @@ namespace sw
         uint32              _recorded{ 0 };
         TelemetrySpoolStats _spool{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetrySpool
      * @brief 스풀 파일 `telemetry_<세션>_<번호>.jsonl` 을 쓰고 올리는 전용 스레드 `TelemetrySpool`(`DedicatedWorker`)와 그 상태입니다.

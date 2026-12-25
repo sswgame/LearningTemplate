@@ -30,10 +30,7 @@ namespace sw
         /** @brief @p id 의 줄을 찾고 없으면 0 으로 만들어 돌려줍니다. */
         static int32& edit( vector<NamedCount>& list, const hashed_string& id );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 횟수와 임무가 처음으로 돌아가는 주기입니다. */
     ENUM()
     enum class LivePeriod : uint8
@@ -59,10 +56,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _restCap{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 임무 하나입니다. `_statID` 가`_goal` 만큼 쌓이면 받을 수 있고, `_title` 이 있으면 받을 때 칭호가 붙습니다. */
     REFLECT()
     struct SW_GAME_API MissionDef
@@ -80,10 +74,7 @@ namespace sw
         PROPERTY()
         LivePeriod _period{ LivePeriod::Daily };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `LiveProgress` 의 데이터입니다. */
     REFLECT()
     struct SW_GAME_API LiveProgressRules
@@ -114,10 +105,7 @@ namespace sw
         const AllowanceDef* findAllowance( const hashed_string& id ) const;
         const MissionDef*   findMission( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 계정(캐릭터)의 주기 진행 상태입니다. */
     REFLECT()
     class SW_GAME_API LiveProgress

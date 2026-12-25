@@ -26,10 +26,7 @@ namespace sw
             static constexpr const utf8* kArrCurveChild[] = { "Key" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error, const string_view firstSource )
     {
         if ( error.kind() != ErrorKind::AlreadyExists )

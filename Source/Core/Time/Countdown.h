@@ -167,10 +167,7 @@ namespace sw
 
     // 복제 배치 생성기는 남은 시간 칸을 칸 자리의 float32 하나로 싣는다(`LayoutTypeAnalyzer::classifyLayoutType`). 멤버를 더하면 그 인코딩이 틀린다.
     static_assert( sizeof( Countdown ) == sizeof( float32 ) && std::is_standard_layout_v<Countdown>, "a countdown is one float at offset 0" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RateAccumulator
      * @brief 초당(또는 스텝당) 분수 비율을 쌓아 정수 발생으로 바꿉니다.

@@ -41,10 +41,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( SocketSet, SocketSet, SocketSet::kAssetType.withLoader( AssetTypeLoader::with<SocketSet, &CharacterDataCacheInternal::loadSocketSet>( MemoryTag::Animation ) ) );
     SW_SHARED_ASSET_CACHE( BodyShapeSet, BodyShapeSet,
                            BodyShapeSet::kAssetType.withLoader( AssetTypeLoader::of<BodyShapeSet>( MemoryTag::Animation ) ) );

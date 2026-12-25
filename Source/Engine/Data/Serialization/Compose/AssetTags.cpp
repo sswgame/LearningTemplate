@@ -112,10 +112,7 @@ namespace sw
     } // namespace
 
     SW_CONDITION( assetTag, AssetTagArgument, &AssetTagsInternal::hasTag );
-} // namespace sw
 
-namespace sw
-{
     bool AssetTagName::assign( string_view text )
     {
         const string_view trimmed = StringUtil::trim( text );
@@ -135,10 +132,7 @@ namespace sw
         *this = std::move( *tag );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     AssetTagSet::AssetTagSet()
         : _listTag{}
     {

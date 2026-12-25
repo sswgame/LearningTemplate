@@ -34,10 +34,7 @@ namespace sw
     {
         return kind == ArenaUnitKind::Grunt || kind == ArenaUnitKind::Caster;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이번 프레임의 유닛 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. */
     struct ArenaUnitView
     {

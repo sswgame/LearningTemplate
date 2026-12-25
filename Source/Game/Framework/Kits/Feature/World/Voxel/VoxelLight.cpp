@@ -16,10 +16,7 @@ namespace sw
             static constexpr size_t kBlockTableSize = 256; ///< `VoxelBlockIndex` 가 담는 번호 수
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelLight::VoxelLight()
         : _listLevel{}
         , _originX{ 0 }

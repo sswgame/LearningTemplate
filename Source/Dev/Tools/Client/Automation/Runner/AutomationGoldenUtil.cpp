@@ -33,10 +33,7 @@ namespace sw
             static constexpr int32       kMetaIndent     = 4;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GoldenResult AutomationGoldenUtil::evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio )
     {
         const float64 region    = static_cast<float64>( difference._largestDeepRegionPixels );

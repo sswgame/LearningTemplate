@@ -53,10 +53,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )
         : GameComponent{ owner }
         , _notifySubscription{}

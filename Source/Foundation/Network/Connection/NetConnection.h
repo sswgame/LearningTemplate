@@ -71,10 +71,7 @@ namespace sw
         int32   _pendingReliableCount{ 0 };   ///< 확인을 기다리는 신뢰 메시지 수(`NetConnection::getPendingReliableCount`). 사본을 만들 때 채운다(`NetEndpoint::getConnectionStats`).
         float32 _sendBytesPerSecond{ 0.0f };  ///< 지금 송신 속도 상한(초당 바이트, `NetSendThrottle`). 사본을 만들 때 채운다(`NetEndpoint::getConnectionStats`).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. 보내는 쪽만 알고 와이어에는 ID 만 실립니다. */
     ENUM()
     enum class NetReliableOrder : uint8
@@ -83,10 +80,7 @@ namespace sw
         AfterReliable,   ///< 마지막 장벽까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
         Barrier          ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetConnection
      * @brief 보낼 메시지를 채널에 쌓고(`sendMessage`), 매 송신마다 `writePacket` 이 시퀀스, 확인, 메시지를 한 패킷에 담습니다.

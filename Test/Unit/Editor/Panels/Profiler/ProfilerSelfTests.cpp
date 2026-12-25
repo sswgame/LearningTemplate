@@ -55,10 +55,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( ProfilerSelfTests )
 
     SW_EDITOR_SELF_TEST( profiler, gpuMemoryTab, &ProfilerSelfTestsInternal::runProfilerGPUMemoryTabDrawsTheTracker )

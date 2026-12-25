@@ -15,10 +15,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( AutomationStepRegistration::getEntries, const AutomationStepRegistration, "AutomationStepRegistry", RegistrationOrder::Insertion )
     SW_DEFINE_REGISTRATION_LIST( AutomationBlocker::getEntries, const AutomationBlocker, "AutomationBlocker", RegistrationOrder::Insertion )
     SW_DEFINE_REGISTRATION_LIST( AutomationStageResetRegistration::getEntries, const AutomationStageResetRegistration, "AutomationStageResetRegistry", RegistrationOrder::Insertion )
-} // namespace sw
 
-namespace sw
-{
     AutomationWaitingCondition AutomationBlocker::findWaiting( AutomationBlockScope scope )
     {
         // `Finish` · `RenderStable` 은 넓은 범위에 들지 않는다(enum 순서가 그 아래다) — 같은 범위만 본다.

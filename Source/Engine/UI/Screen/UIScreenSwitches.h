@@ -35,10 +35,7 @@ namespace sw
         /** @brief 등록 목록입니다((순서, 이름) 순 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. */
         SW_API static RegistrationList<const UIScreenSwitchRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIScreenSwitches
      * @brief 화면 스위치 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다.

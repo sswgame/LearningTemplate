@@ -44,10 +44,7 @@ namespace sw
         ScreenRect,    ///< 화면의 사각형이다(분할 화면, PiP). 주 시점 위에 겹쳐 그린다
         RenderTexture, ///< 렌더 텍스처(`rendertarget/<이름>`)다. 머티리얼이 텍스처로 읽는다(CCTV 모니터, 백미러, 미니맵)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 카메라의 출력 설정입니다. 어디로(화면 사각형, 렌더 텍스처), 얼마나 자주(갱신 주기), 얼마나 크게(해상도 배율), 무엇을 끄고(그림자, 후처리),
      *        언제만(모니터가 화면에 충분히 크게 보일 때) 그릴지 정합니다. 언리얼의 SceneCapture2D, 유니티의 `Camera.targetTexture` 와 `Camera.rect` 에 해당합니다.
@@ -98,10 +95,7 @@ namespace sw
         PROPERTY( Tooltip = "Render layers this camera sees (bit n = layer n, layers 0..23); a mesh is drawn, and casts shadows, in this view only when its render layers overlap" )
         uint32 _renderLayerMask{ 0xFFFFFFFFu };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 카메라 컷 표시를 읽는 쪽입니다. 읽는 쪽마다 표시가 따로라 한 쪽이 읽어도 다른 쪽의 표시는 남습니다. */
     ENUM()
     enum class CameraCutReader : uint8

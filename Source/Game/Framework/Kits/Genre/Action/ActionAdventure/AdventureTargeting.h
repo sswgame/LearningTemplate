@@ -52,10 +52,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _evadeInvulnerable{}; ///< 회피를 시작하고 이 시간 동안은 무적이다(게임이 `isInvulnerable` 로 확인한다)
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
 
     /**

@@ -110,10 +110,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorAssetCommands::openPath( string_view relativePath )
     {
 

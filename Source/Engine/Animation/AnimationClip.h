@@ -32,10 +32,7 @@ namespace sw
         float32 _time{ 0.0f };
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationClipCurve
      * @brief 이름 붙은 실수 커브입니다(머티리얼 값, 발 고정 가중치, 속도 같은 게임 값). 키 사이는 선형이고, 바깥은 끝 키의 값을 씁니다.
@@ -48,10 +45,7 @@ namespace sw
         /** @brief @p time 의 값입니다. 키가 없으면 0 입니다. */
         float32 evaluate( float32 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationClip
      * @brief 클립 하나입니다. 트랙(본 이름 순서)은 코덱 블롭에 들어 있고, 샘플은 코덱이 트랙 순서의 포즈로 디코드합니다.

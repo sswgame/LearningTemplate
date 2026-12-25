@@ -39,10 +39,7 @@ namespace sw
             static const utf8* findIslandSlot( int32 index ) { return kIslandSlot[MathUtil::clamp( index, 0, VoxelGameModeComponent::kIslandSlotCount - 1 )]; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelGameModeComponent::VoxelGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _fluid{}

@@ -86,10 +86,7 @@ namespace sw
     {
         return MathUtil::saturate( parameter.getValueByName( _weightParameter ) );
     }
-} // namespace sw
 
-namespace sw
-{
     MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis )
         : _pInput{ &input }
         , _axis{ axis }
@@ -207,10 +204,7 @@ namespace sw
     {
         sink.accumulateCurves( *_pInput, time, weight ); // 커브는 좌우가 없다 — 입력 그대로
     }
-} // namespace sw
 
-namespace sw
-{
     MontagePoseNode::MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& listSection )
         : _pInput{ &input }
         , _listSection{ std::move( listSection ) }
@@ -324,10 +318,7 @@ namespace sw
         }
         return cursor;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct AnimationPoseNodeInternal
@@ -525,10 +516,7 @@ namespace sw
         }
         return ( type._validate == nullptr || type._validate( def, nodeName ) ) && bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     AnimationPoseNodeSet::AnimationPoseNodeSet()
         : _listEntry{}
         , _pClipSource{ nullptr }

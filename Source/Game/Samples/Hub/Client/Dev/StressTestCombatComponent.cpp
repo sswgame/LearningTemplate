@@ -29,10 +29,7 @@ namespace sw
             static constexpr const utf8* kHandSocket = "handslot.r";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     StressTestCombatComponent::StressTestCombatComponent( GameObject& owner )
         : Component{ owner }
         , _enemy{}

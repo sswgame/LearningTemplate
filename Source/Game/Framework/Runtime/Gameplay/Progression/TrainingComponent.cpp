@@ -43,10 +43,7 @@ namespace sw
     } // namespace
 
     SW_GAME_ACTION( TrainingStart, "training.start", TrainingStartParams, &TrainingComponentInternal::runStart );
-} // namespace sw
 
-namespace sw
-{
     TrainingDummyComponent::TrainingDummyComponent( GameObject& owner )
         : Component{ owner }
     {

@@ -111,10 +111,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
                                               ServiceTTLSweepReport& outReport )
     {

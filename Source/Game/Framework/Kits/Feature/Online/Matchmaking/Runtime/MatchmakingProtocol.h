@@ -52,10 +52,7 @@ namespace sw
         Match,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 초대 알림입니다. */
     REFLECT()
     struct SW_KIT_API PartyInvite
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY()
         AccountID _inviterID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief id 하나를 받는 요청입니다. 파티 초대, 수락, 내보내기는 계정이나 파티 id 이고, 로비 들어가기, 나오기, 시작은 로비 id 입니다. */
     REFLECT()
     struct MatchmakingIDRequest
@@ -79,10 +73,7 @@ namespace sw
         PROPERTY()
         uint64 _id{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 준비(`LobbyReady`)의 요청입니다. */
     REFLECT()
     struct MatchmakingReadyRequest
@@ -93,10 +84,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReady{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 내보내기(`LobbyKick`)와 투표(`LobbyVoteKick`)의 요청입니다. */
     REFLECT()
     struct MatchmakingKickRequest
@@ -109,10 +97,7 @@ namespace sw
         PROPERTY()
         KickReason _reason{ KickReason::Other };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 목록(`LobbyList`)과 줄서기(`QueueJoin`)의 요청입니다. 목록은 지역을 비웁니다. */
     REFLECT()
     struct MatchmakingModeRequest
@@ -123,10 +108,7 @@ namespace sw
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _region{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 버스(대기열 취소 주제)의 본문입니다. 권한 서버가 대기열에서 그 티켓을 뺍니다. */
     REFLECT()
     struct SW_KIT_API MatchTicketCancel
@@ -136,10 +118,7 @@ namespace sw
         PROPERTY()
         uint64 _ticketID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 메서드(만들기 · 초대 · 수락 · 나가기 · 추방)의 응답입니다. */
     REFLECT()
     struct MatchmakingPartyReply
@@ -183,10 +162,7 @@ namespace sw
         PROPERTY()
         MatchmakingResult _result{ MatchmakingResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Matchmaking 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct MatchmakingMethod : OnlineMethodTable<MatchmakingMethodName, OnlineMethodRange::kMatchmaking, MatchmakingPushName>
     {
@@ -210,10 +186,7 @@ namespace sw
         using Lobby         = Push<PushName::Lobby, LobbySnapshot>;                                                                              ///< 로비 알림이다. 멤버가 비어 있으면 나감을 뜻한다
         using Match         = Push<PushName::Match, MatchAssignment>;                                                                            ///< 매칭 결과이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MatchmakingProtocol
      * @brief 매칭의 메시지 타입 목록, 등록 항목, 캐시 기록 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

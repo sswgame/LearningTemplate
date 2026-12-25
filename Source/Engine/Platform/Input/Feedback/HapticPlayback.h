@@ -14,10 +14,7 @@
 namespace sw
 {
     struct HapticEffectDef;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IInputFeedbackDevice
      * @brief 진동을 내는 입력 장치의 출력입니다. 저주파(왼쪽 · 강) · 고주파(오른쪽 · 약) 두 모터의 세기를 받습니다(게임패드 럼블, 터치 기기 진동도 같은 자리).
@@ -38,10 +35,7 @@ namespace sw
         /** @brief 진동과 진행 중인 재생을 멈춥니다. */
         virtual void stopVibration() = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HapticPlayback
      * @brief 진동 효과들을 처음부터 끝까지 출력(`IInputFeedbackDevice`)으로 내보냅니다. 장치가 들고 프레임마다 진행합니다.

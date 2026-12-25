@@ -30,10 +30,7 @@ namespace sw
     class Inventory;
     class QuestLog;
     class ReputationState;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대화와 선물의 결과입니다. */
     ENUM()
     enum class CreatureInteractResult : uint8
@@ -98,10 +95,7 @@ namespace sw
         int32         _x{ 0 };
         int32         _y{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 마을에 사는 생물 하나입니다. */
     REFLECT()
     struct TownCreature
@@ -119,10 +113,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _arrivalDay{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 생물이 사는 집 하나입니다. */
     REFLECT()
     struct CreatureHouse
@@ -136,10 +127,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _capacity{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `CreatureTownEvent` 의 종류입니다(`CreatureTownEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class CreatureTownEventKind : uint8
@@ -164,10 +152,7 @@ namespace sw
         Kind             _kind{ Kind::HabitatFormed };
         optional<uint32> _habitat{}; ///< 서식지 번호(`HabitatInstance::_id`). 서식지와 상관없는 일은 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CreatureTown
      * @brief 포코피아와 문스톤 아일랜드 류의 생활 규칙을 구현합니다.

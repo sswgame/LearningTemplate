@@ -173,10 +173,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     template <typename TDimension>
     bool PhysicsBodyDesc<TDimension>::validate() const
     {

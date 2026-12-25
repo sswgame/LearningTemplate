@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string AccountClientReply::describeFailure() const
     {
         StringBuilder<constant::buffer::kMax256> builder;

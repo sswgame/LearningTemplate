@@ -270,10 +270,7 @@ namespace sw
         /** @brief 상점 비교 툴팁(WoW · 디아블로의 `+3` · `-1`)입니다. @p pCurrent 를 낀 자리에 이 아이템을 끼면 바뀌는 능력치를 "attack +3, armor -1" 꼴로 냅니다. 같으면 빈 글입니다. */
         string describeStatDelta( const ItemDef* pCurrent ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ItemCatalog
      * @brief `<ItemCatalog><Item id="sword" category="Weapon" slot="MainHand" maxStack="1" weight="3" value="40" rarity="1" durability="100"

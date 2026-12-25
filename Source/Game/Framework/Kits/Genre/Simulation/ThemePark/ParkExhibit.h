@@ -67,7 +67,7 @@ namespace sw
         {
             const float32 wanted = static_cast<float32>( MathUtil::max( 1, _animalCount ) ) * MathUtil::max( 1.0f, _spacePerAnimal );
             const float32 gap    = MathUtil::abs( _habitat._grass - _preferred._grass ) + MathUtil::abs( _habitat._foliage - _preferred._foliage ) +
-                                MathUtil::abs( _habitat._water - _preferred._water );
+                                   MathUtil::abs( _habitat._water - _preferred._water );
             return MathUtil::saturate( _area / wanted ) * MathUtil::saturate( 1.0f - gap / static_cast<float32>( ParkHabitat::kFeatureCount ) );
         }
     };

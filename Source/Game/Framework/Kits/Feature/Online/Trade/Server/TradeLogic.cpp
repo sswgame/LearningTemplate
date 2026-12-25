@@ -83,10 +83,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TradeLogic::TradeLogic()
         : _completionBuffer{}
         , _updateBuffer{}

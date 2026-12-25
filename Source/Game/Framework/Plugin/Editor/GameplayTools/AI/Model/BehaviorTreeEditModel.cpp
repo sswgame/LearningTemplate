@@ -63,10 +63,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void BehaviorTreeEditModel::clear()
     {
         _listNode.clear();
@@ -340,10 +337,7 @@ namespace sw::editor
         }
         outListIssue = _listIssueCache;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;

@@ -39,10 +39,7 @@ namespace sw
         vector<uint32>       _listChildIndex{}; ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_listNode`, 문서 순서).
         uint32               _sourceLine{ 0 };  ///< 요소가 시작하는 줄입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIDocumentAsset
      * @brief UI 문서 하나입니다(`UIDocumentCacheSubsystem` 가 경로별로 나눠 줍니다). 루트 `UIDocument` 아래에 화면 서술, 스타일 시트 목록, 루트 위젯 하나가 있습니다.

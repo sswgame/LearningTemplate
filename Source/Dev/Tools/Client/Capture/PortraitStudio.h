@@ -43,10 +43,7 @@ namespace sw
         uint32        _height{ 0 };
         uint32        _rowBytes{ 0 }; ///< 한 행의 바이트(너비 × 4 보다 클 수 있다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PortraitStudio
      * @brief 프리팹을 스튜디오 씬에 스폰해 경계 구에 맞춘 카메라와 키 라이트, 채움 조명으로 그리고, 화면에 나간 이미지(RGBA8)를 돌려줍니다.

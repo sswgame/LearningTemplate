@@ -60,10 +60,7 @@ namespace sw::editor
         uint8                        _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤
         uint8                        _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerSessionTab::MultiplayerSessionTab()
         : _playParams{}
         , _listLogRow{}

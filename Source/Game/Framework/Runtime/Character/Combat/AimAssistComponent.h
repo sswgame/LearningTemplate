@@ -30,10 +30,7 @@ namespace sw
         bool    _bAim{ false };
         bool    _bGamepad{ false }; ///< 마지막으로 쓴 장치가 패드다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AimAssistComponent
      * @brief 조준하는 폰에 붙습니다. `update` 는 조종 회전에 더할 만큼만 돌려주고 맞음 판정은 바꾸지 않습니다(온라인은 서버가 그 조준으로 판정한다).

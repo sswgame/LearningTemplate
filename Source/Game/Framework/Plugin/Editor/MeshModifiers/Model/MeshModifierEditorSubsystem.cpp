@@ -235,10 +235,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
         return setTarget( editor::getMainSceneSelection().getPrimaryObject() );

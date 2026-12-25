@@ -80,10 +80,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AABB NavConvexVolume::computeBounds() const
     {
         AABB bounds = AABB::empty();
@@ -104,19 +101,13 @@ namespace sw
         }
         return bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     AABB NavOffMeshLink::computeBounds() const
     {
         const float3 reach{ _radius, _radius, _radius };
         return AABB{ float3::min( _start, _end ) - reach, float3::max( _start, _end ) + reach };
     }
-} // namespace sw
 
-namespace sw
-{
     NavMeshGeometry::NavMeshGeometry()
         : _listVertex{}
         , _listIndex{}

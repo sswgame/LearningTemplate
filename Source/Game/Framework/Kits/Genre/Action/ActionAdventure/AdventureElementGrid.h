@@ -76,10 +76,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCrosswindSpread{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`getEnumName` · `tryParseEnum`). */
     ENUM()
     enum class AdventureElementEventKind : uint8
@@ -98,10 +95,7 @@ namespace sw
         int2                      _cell{};
         AdventureElementEventKind _type{ AdventureElementEventKind::Ignited };
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
 
     /**

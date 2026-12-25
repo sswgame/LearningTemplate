@@ -53,10 +53,7 @@ namespace sw
         };
 #endif
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void Futex::wait( atomic<uint32>& word, uint32 expected )
     {
 #if defined( SW_PLATFORM_WINDOWS )

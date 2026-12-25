@@ -54,10 +54,7 @@ namespace sw
             return computeVarUintBits( static_cast<uint64>( size ) ) + size * 8;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비트를 이어 씁니다. */
     class SW_API BitWriter
     {
@@ -156,10 +153,7 @@ namespace sw
         uint8         _bFailed;
         uint8         _bSecret : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비트를 이어 읽습니다. 데이터는 빌려 씁니다. */
     class SW_API BitReader
     {

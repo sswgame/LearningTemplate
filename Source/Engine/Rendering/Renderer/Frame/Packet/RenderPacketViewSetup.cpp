@@ -25,10 +25,7 @@ namespace sw
 {
     SW_GLOBAL_VARIABLE( bool, gv_autoRenderScale, false,
                         "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
-} // namespace sw
 
-namespace sw
-{
     RenderPacketViewSetup::RenderPacketViewSetup()
         : _renderViewScheduler{ nullptr }
         , _renderViewClock{ 0.0 }

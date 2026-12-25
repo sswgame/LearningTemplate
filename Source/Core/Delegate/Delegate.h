@@ -294,10 +294,7 @@ namespace sw
 
     // 칸이 늘면 버퍼(`kInlineBufferSize`)를 다시 정한다 — 상한을 넘기면 델리게이트를 값으로 든 큐마다 캐시 줄이 둘이 된다.
     static_assert( sizeof( Delegate<void()> ) == Delegate<void()>::kObjectSize, "Delegate must fill exactly one cache line (buffer + three pointers)" );
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) MulticastDelegate — add(구독) / broadcast. 구독이 풀리는 것은 broadcast 가 끝난 뒤로 미룬다.
     //    구독 번호는 인스턴스 안에서만 겹치지 않으면 된다. 구독은 자기를 낸 출처에만 풀리므로(`Subscription`) 다른 델리게이트의 번호와 섞일 길이 없다.

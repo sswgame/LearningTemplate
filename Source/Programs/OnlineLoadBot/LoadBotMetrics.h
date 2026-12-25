@@ -41,10 +41,7 @@ namespace sw
         PROPERTY()
         int64 _errorCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 같은 프로세스 서버에서 읽은 값입니다(`--server` 로 붙으면 서버를 읽을 수 없어 비어 있다 — `_bRead` 거짓). */
     REFLECT()
     struct LoadBotServerStats
@@ -69,10 +66,7 @@ namespace sw
         PROPERTY()
         uint8 _bBalanced{ SW_FALSE }; ///< 원장 감사가 균형이다(`LedgerAuditReport::isBalanced`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotMetrics
      * @brief 부하 테스트 지표입니다.

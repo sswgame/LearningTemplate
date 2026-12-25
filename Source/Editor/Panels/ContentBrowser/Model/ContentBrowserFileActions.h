@@ -14,10 +14,7 @@
 namespace sw::editor
 {
     class EditorAssetIndex;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserMoveQueue
      * @brief 참조 역색인이 따라오기를 기다리는 옮기기들입니다. 옮기기 하나가 끝나면 역색인을 다시 읽으므로, 그동안 온 옮기기는 차례로 줄을 선다.
@@ -49,10 +46,7 @@ namespace sw::editor
     private:
         vector<Move> _listMove;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserFileActions
      * @brief 콘텐츠 브라우저가 디스크의 에셋을 바꾸는 작업입니다. 실제 파일 처리는 `EditorAssetFileCommands` 가 하고, 이 클래스는 입력을 검사하고

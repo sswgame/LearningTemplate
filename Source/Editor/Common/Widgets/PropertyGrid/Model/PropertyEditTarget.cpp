@@ -218,10 +218,7 @@ namespace sw::editor
         }
         inoutListSpan.clear();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct PropertyEditStepInternal

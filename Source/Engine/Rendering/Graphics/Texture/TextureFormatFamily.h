@@ -19,10 +19,7 @@ namespace sw
     class IRHIDevice;
 
     struct TextureFormatSettings;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 텍스처의 용도입니다. 임포트 규칙의 형식에서 나오고(`TextureImportFormatTable::getUsage`) 묶음마다 쓸 형식을 정합니다. */
     ENUM()
     enum class TextureFormatUsage : uint8

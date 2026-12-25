@@ -41,10 +41,7 @@ namespace sw
 
         constexpr bool isValid() const { return _limit > 0 && _window > Duration::zero(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 창 하나를 센 결과입니다. */
     enum class SharedWindowResult : uint8
     {
@@ -75,10 +72,7 @@ namespace sw
             return OnlineError::kUnavailable;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SharedWindowCounter
      * @brief 휘발 저장소 키 하나를 창 하나로 세는 카운터입니다. 키 · 한도는 부를 때마다 받으므로 한 객체로 여러 한도를 셉니다.

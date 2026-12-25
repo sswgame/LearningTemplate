@@ -70,10 +70,7 @@ namespace sw
 
     SW_MODULE_SHARED_ASSET_CACHE( ZoneProfiles, ZoneProfile, SW_GAME_API, ZoneProfile::kAssetType.withLoader( AssetTypeLoader::of<ZoneProfile>( MemoryTag::Game ) ) );
     SW_MODULE_SHARED_ASSET_CACHE( ZoneModules, ZoneModuleDef, SW_GAME_API, ZoneModuleDef::kAssetType.withLoader( AssetTypeLoader::of<ZoneModuleDef>( MemoryTag::Game ) ) );
-} // namespace sw
 
-namespace sw
-{
     void ZoneModuleDef::validate( ValidationContext& context ) const
     {
         // 모듈 에셋은 끝이다 — 다른 모듈 에셋을 가리키면 사슬이 프로필 상속과 겹친다(변형은 모듈 에셋의 `_base` 로 한다).

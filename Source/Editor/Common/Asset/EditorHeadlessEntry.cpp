@@ -334,10 +334,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     int32 EditorHeadlessEntry::importAssets( uint32 kind, uint32 writeMode, const ISubsystemLocator* pService )
     {
         if ( writeMode > static_cast<uint32>( WriteMode::CheckOnly ) )

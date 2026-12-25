@@ -411,10 +411,7 @@ namespace sw
         Memory::copy( indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
         return PackIndexTrust{ provider, indexDigest };
     }
-} // namespace sw
 
-namespace sw
-{
     optional<PackPatchTrust> PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex )
     {
         NetPublicKey publicKey;

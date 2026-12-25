@@ -28,10 +28,7 @@ namespace sw
     template <typename TPolicy>
     class AssetLoadTable;
     struct PrefabLoadPolicy; // 정의는 PrefabCache.cpp(표 `AssetLoadTable` 의 정책 — 강한 참조)
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrefabLoadOperation
      * @brief 프리팹 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽고 중첩 원본을 확인해 캐시에 넣습니다(완료 단계 없음).
@@ -57,10 +54,7 @@ namespace sw
         PrefabCache*                  _pCache;
         shared_ptr<const PrefabAsset> _pAsset;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
      * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.

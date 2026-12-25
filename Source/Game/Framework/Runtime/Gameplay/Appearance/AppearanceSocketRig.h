@@ -41,10 +41,7 @@ namespace sw
         /** @brief 경로의 소켓 에셋입니다. 없거나 읽지 못했으면 nullptr 입니다. */
         virtual const SocketSet* findSocketSet( const hashed_string& path ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AppearanceSocketSetCache
      * @brief 엔진의 공유 소켓 캐시(`SharedAssetCache<SocketSet>`, 종류는 엔진 기본 테이블과 대조)에서 받은 소켓 에셋을 쥐는 기본 구현입니다.
@@ -69,10 +66,7 @@ namespace sw
         unordered_map<hashed_string, SharedAssetRef<SocketSet>> _mapSocketSet;    ///< 값이 null 이면 읽지 못한 경로이다
         AssetReloadWatch<SocketSet>                             _socketSetReload; ///< 마지막 `clear` 때 공유 캐시의 다시 읽은 횟수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ResolvedAppearancePlacement
      * @brief 배치(`AppearancePlacement`)를 한 해석에서 고른 소켓과 오프셋 행렬로 풀어 둔 값입니다. 둘 다 소켓 테이블을 다시 짓기 전에는 변하지 않아, 포즈마다 도는 갱신이

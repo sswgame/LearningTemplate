@@ -455,10 +455,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorAssetFileCommands::isValidAssetName( string_view name )
     {
         if ( name.empty() || name.front() == '.' )

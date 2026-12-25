@@ -18,10 +18,7 @@ namespace sw
         Neutral,      ///< 어느 한쪽이 팀 없음
         Hostile       ///< 다른 팀
     };
-} // namespace sw
 
-namespace sw
-{
     // 주인이 열거형(`TeamAttitude`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(언리얼 `FGenericTeamId::GetAttitude` 자리). 판 규칙(`MatchState`)과 장르 키트가 같은 규칙을 쓴다.
 
     inline constexpr int32 kNoTeam = constant::invalid_index::kInt32; ///< 팀 없음. 누구와도 중립이다

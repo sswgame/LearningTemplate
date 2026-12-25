@@ -142,10 +142,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     vector_reference<const MeshVertex> FractureAsset::getPieceVertices( uint32 piece ) const
     {
         if ( piece >= _listPiece.size() )

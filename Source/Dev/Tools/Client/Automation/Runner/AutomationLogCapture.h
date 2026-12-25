@@ -29,10 +29,7 @@ namespace sw
         LogLevel _level{ LogLevel::Info };
         uint8    _bRunnerLine{ SW_FALSE }; ///< 실행기 자신의 줄([Scenario])이다 — `containsLine` 만 보지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationLogCapture
      * @brief 전역 로그 리스너를 등록해 시나리오 동안의 로그 줄을 프레임 번호와 함께 모읍니다(`AutomationRunner` 의 값 멤버).

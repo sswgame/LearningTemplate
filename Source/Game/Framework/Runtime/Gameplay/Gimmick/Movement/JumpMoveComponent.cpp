@@ -25,10 +25,7 @@ namespace sw
             static constexpr float32 kProbeLength = 0.5f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JumpMoveComponent::JumpMoveComponent( GameObject& owner )
         : Component{ owner }
         , _bWasGrounded{ SW_TRUE }

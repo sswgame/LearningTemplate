@@ -233,10 +233,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AssetIDSet::addFile( string_view assetID )
     {
         const string lowered = PathText::normalizePath( assetID ).str();

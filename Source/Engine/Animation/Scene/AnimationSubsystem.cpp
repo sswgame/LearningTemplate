@@ -298,10 +298,7 @@ namespace sw
             io.end();
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     bool AnimationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const

@@ -41,10 +41,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AnimationRawClip::sample( float32 time, Pose& outPose ) const
     {
         const uint32 trackCount = getTrackCount();

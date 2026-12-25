@@ -28,10 +28,7 @@ namespace sw
         Fixed,             ///< 항상 1 입니다(픽셀 그대로).
         MatchWidthOrHeight ///< 너비 배율과 높이 배율을 `_matchWidthOrHeight` 로 섞습니다(0 이면 너비, 1 이면 높이, 그 사이는 로그 공간 보간).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIScaleSettings
      * @brief 해상도에서 UI 배율을 구하는 규칙입니다(팩 설정 `PackEngineSettings::_uiScaleSettings` 가 가리키는 파일, 엔진 판은 `engine/ui/ui_scale.xml`).

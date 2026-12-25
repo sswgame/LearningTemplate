@@ -119,10 +119,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SurvivalHorrorSession::SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox )
         : _uniqueSeenMonster{}
         , _uniqueReadDocument{}

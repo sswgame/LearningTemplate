@@ -83,10 +83,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HousingLayout::HousingLayout()
         : _settings{}
         , _pCatalog{ nullptr }

@@ -91,10 +91,7 @@ namespace sw
         PROPERTY( Min = 60, Units = s )
         Duration _historyPoll{ Duration::fromHours( 1 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     class JSONValue;
     class OnlineProviderClients;
 

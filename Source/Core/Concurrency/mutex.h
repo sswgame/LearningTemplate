@@ -50,10 +50,7 @@ namespace sw
         RecordFunc _pRecordReleased{ nullptr }; ///< 락을 풀기 직전
     };
 #endif
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) mutex — std::mutex 래퍼. 잠금 추적을 켠 실행에서 잠금 사이클을 탐지하고 검사 구성에서 쥔 잠금 수를 센다
     // ------------------------------------------------------------------------------
@@ -210,10 +207,7 @@ namespace sw
     private:
         std::shared_mutex _mutex;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이 범위에서 쓰는 로그를 잎 잠금 규칙(`mutex::getHeldLockDepth`)에서 뺍니다.
      * @details 잠금 진단(교착 검출기)과 단언 · 아래 층의 보고 · 크래시 경로는 잠금을 쥔 채 쓸 수밖에 없다. 다른 곳은 쓰지 않는다 — 로그를 잠금 밖으로 옮기거나 `ScopedDeferredLog` 로 미룬다.
@@ -226,10 +220,7 @@ namespace sw
         ScopedLeafLockExemption( const ScopedLeafLockExemption& )            = delete;
         ScopedLeafLockExemption& operator=( const ScopedLeafLockExemption& ) = delete;
     };
-} // namespace sw
 
-namespace sw
-{
 #if defined( SW_DO_CHECKS )
     /**
      * @brief 이 스레드가 잠금 관찰자 훅 안에 있는 동안 서는 재진입 가드입니다. 바깥 가드가 선 동안 잡는 잠금은 관찰자를 다시 부르지 않습니다.

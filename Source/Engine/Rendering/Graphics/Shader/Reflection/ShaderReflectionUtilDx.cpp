@@ -416,10 +416,7 @@ namespace sw
     #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectDx( const vector<uint8>& bytecode, RHIBackend targetFormat )
     {
         if ( targetFormat == RHIBackend::DirectX11 )

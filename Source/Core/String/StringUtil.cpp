@@ -423,10 +423,7 @@ namespace sw
             return textIndex == listText.size();
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 32비트 부호 있는 정수를 문자열로 바꿉니다(포맷은 스택 버퍼에서 합니다).
      */
@@ -1219,13 +1216,9 @@ namespace sw
         return result;
     }
 
-} // namespace sw
-
-// ------------------------------------------------------------------------------
-// JSON 문자열 이스케이프
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // JSON 문자열 이스케이프
+    // ------------------------------------------------------------------------------
     namespace
     {
         struct StringUtilJSONInternal
@@ -1260,10 +1253,7 @@ namespace sw
             static void appendToString( void* pContext, string_view piece ) { static_cast<string*>( pContext )->append( piece ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void StringUtil::escapeJSON( string_view text, JSONAppendFunction pAppend, void* pContext )
     {
         using Internal  = StringUtilJSONInternal;

@@ -102,10 +102,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PoseModifierComponent::isAnimationActive() const
     {
         return _bRigEnabled == SW_TRUE && _instance.isInitialized();

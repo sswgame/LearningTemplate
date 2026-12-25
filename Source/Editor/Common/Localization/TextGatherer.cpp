@@ -782,10 +782,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool TextGatherReport::hasErrors() const
     {
         return ContainerUtil::containsIf( _listIssue, [&]( const TextGatherIssue& issue )

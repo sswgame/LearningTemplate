@@ -230,10 +230,7 @@ namespace sw
         io.check( _state <= DT_CROWDAGENT_STATE_OFFMESH && _targetState <= DT_CROWDAGENT_TARGET_VELOCITY );
         io.end();
     }
-} // namespace sw
 
-namespace sw
-{
     DetourNavCrowd::DetourNavCrowd()
         : _pCrowd{ nullptr }
         , _pQuery{ nullptr }

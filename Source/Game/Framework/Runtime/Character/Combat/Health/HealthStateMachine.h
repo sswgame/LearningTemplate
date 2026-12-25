@@ -76,10 +76,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bKeepReviveProgress{ SW_FALSE }; ///< 끊겨도 진행을 남긴다(DBD 치료). 아니면 처음부터 다시 한다(배틀로얄)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체력 상태입니다. 리플렉션 열거(상태 칸 `HealthStateMachine::_state` 가 값으로 싣는다)입니다. */
     ENUM()
     enum class LifeState : uint8
@@ -113,10 +110,7 @@ namespace sw
         optional<int32> _instigatorID{}; ///< 없으면 환경(자기장 · 낙사)이나 회복
         HealthEventKind _type{ HealthEventKind::Damaged };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `applyDamage` 한 번의 결과입니다. */
     struct HealthDamageResult
     {
@@ -128,10 +122,7 @@ namespace sw
         uint8   _bDied{ SW_FALSE };
         uint8   _bPoiseBroken{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HealthStateMachine
      * @brief 한 개체의 체력입니다. 피해는 실드, 체력 순서로 깎이고, 체력이 0 이 되면 설정에 따라 기절하거나 죽습니다.

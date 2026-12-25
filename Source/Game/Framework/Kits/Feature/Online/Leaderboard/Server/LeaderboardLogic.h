@@ -64,10 +64,7 @@ namespace sw
         ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 시즌 정산 작업을 등록할 예약 테이블이다
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름 없이 낸 점수(게임 서버의 제출 — 이 프로세스에 로그인하지 않은 계정)의 표시 이름을 저장소에서 찾는다. null 이면 빈 이름으로 남는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 종류입니다. 완료가 어느 요청의 것인지 나타냅니다. */
     enum class LeaderboardOperation : uint8
     {
@@ -81,10 +78,7 @@ namespace sw
         ScoresOf,
         AchievementProgress
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로직의 결과입니다. 업무 결과(`LeaderboardResult`) 또는 공통 범주(`OnlineError` — 범위 밖 요청 · 일시 장애 · 경합)입니다. */
     using LeaderboardServiceResult = OnlineServiceResult<LeaderboardResult>;
 
@@ -112,10 +106,7 @@ namespace sw
             return completion;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 등록한 보드입니다. 정의에 저장소 키 칸으로 검사한 보드 id(`_keyID`)를 붙인다.
      * @details 키를 만드는 곳마다 `tryMake` 의 실패 분기를 두지 않으려고 `registerBoard` 에서 한 번 검사한다. 정의(`LeaderboardDef`)는 클라이언트와 함께 쓰는 키트 형식이라 저장소 형식을 넣지 않고 서버가 여기서 붙인다.
@@ -131,10 +122,7 @@ namespace sw
         AccountID _accountID{ kInvalidAccountID };
         int64     _score{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 업적 달성 하나입니다. 서버가 알림으로 보냅니다. */
     struct AchievementUnlock
     {
@@ -143,10 +131,7 @@ namespace sw
     };
 
     using SettlementDelegate = Delegate<void( bool )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LeaderboardLogic
      * @brief 순위표 로직입니다. 서비스 스레드에서 씁니다.

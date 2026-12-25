@@ -116,10 +116,7 @@ namespace sw
         thread_local ThreadInternal::SignalStackHolder t_signalStack{}; // `sigaltstack` 은 스레드마다다
 #endif
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void thread::join()
     {
         if ( ThreadInternal::isLoaderLockHeldByThisThread() )

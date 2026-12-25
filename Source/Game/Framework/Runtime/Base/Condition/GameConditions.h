@@ -117,10 +117,7 @@ namespace sw
         using Type                      = const ActionValues;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "AVAL" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 태그 하나를 받는 조건의 칸입니다(`tag(Quest.Done)`). 주체나 세계가 그 태그(하위 태그 포함)를 가지면 참입니다. */
     REFLECT()
     struct SW_GAME_API ConditionTagArgument
@@ -176,10 +173,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Name the game listens for" )
         hashed_string _event{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GameConditions
      * @brief 실행기가 공통으로 쓰는 도우미입니다.

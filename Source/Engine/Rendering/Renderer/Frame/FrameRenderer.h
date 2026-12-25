@@ -100,10 +100,6 @@ namespace sw
         DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::discardViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct RenderPipelineRequest
      * @brief 다 읽은 파이프라인 하나입니다. 게임 스레드의 엔진 코드가 골라 읽어(`FrameRendererSubsystem` · `SceneCapture`) 렌더러에 넘깁니다.

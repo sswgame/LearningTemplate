@@ -439,10 +439,7 @@ namespace sw
             Subscription                           _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetSimulationSampleGame::NetSimulationSampleGame( const NetSimulationSampleSettings& settings )
         : _settings{ settings }
     {

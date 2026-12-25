@@ -43,10 +43,7 @@ namespace sw
         NewMail,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 우편함 업무 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
      * @details 공통 범주(로그인 · 충돌 · 일시 장애 · 버전)와 키트가 함께 쓰는 실패는 `OnlineError` 이고 여기 적지 않는다. 없는 우편 · 남의 우편은 `kNotFound`,
@@ -67,10 +64,7 @@ namespace sw
         ReturnRefused,    ///< 돌려보낼 수 없는 우편이다(운영 · 보상 우편, 이미 받은 우편)
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편의 종류입니다. 와이어 값이므로 새 값은 `Count` 앞에만 더합니다. */
     ENUM()
     enum class MailboxMailKind : uint8
@@ -108,10 +102,7 @@ namespace sw
         PROPERTY()
         LedgerAssetAmount _feeDue{}; ///< 착불 요금이다. 수량 0 = 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소포 보내기 요청입니다. 보낸이 이름 · 요금 · 도착 시각 · 분실은 서버가 정합니다. 자유 본문은 받지 않는다(채팅 금칙어 필터를 거치지 않는다). */
     REFLECT()
     struct MailboxParcelRequest
@@ -198,10 +189,7 @@ namespace sw
         PROPERTY()
         MailboxResult _result{ MailboxResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 새 우편 알림의 본문입니다. 서버 간 push 중계에도 실립니다. */
     REFLECT()
     struct SW_KIT_API MailboxNewMail
@@ -213,10 +201,7 @@ namespace sw
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
         string _titleKey{}; ///< 상한은 `ServiceMailConstant::kMaxTitleSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편함 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct MailboxMethod : OnlineMethodTable<MailboxMethodName, OnlineMethodRange::kMailbox, MailboxPushName>
     {
@@ -230,10 +215,7 @@ namespace sw
         using SendParcel   = Method<MethodName::SendParcel, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using ReturnParcel = Method<MethodName::ReturnParcel, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 받은 소포를 보낸 계정에 돌려보낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MailboxProtocol
      * @brief 우편함 키트의 프로토콜 표, 메시지 목록, 등록 항목, 목록 상한입니다.

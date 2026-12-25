@@ -152,10 +152,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AssetPathRule::matches( string_view assetID ) const
     {
         if ( isEmpty() )

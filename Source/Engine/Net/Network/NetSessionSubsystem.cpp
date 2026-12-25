@@ -180,10 +180,7 @@ namespace sw
      * @note PowerShell 은 점이 든 인자를 쪼갠다 — 따옴표로 감쌀 것.
      */
     SW_GLOBAL_VARIABLE( sw::GlobalString, gv_netConnectAddress, "", "클라이언트로 붙을 게임 서버 주소 (주소:포트, 비면 끄기)" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 포트 샤드 하나 — 소켓(UDP, 스트림 샤드 · 웹 클라이언트는 스트림 전송), 그것을 감싼 데코레이터(있으면), 호스트, 네트워크 스레드입니다.
      * @details 선언 순서가 소멸 순서를 정한다: 스레드 → 호스트 → 데코레이터 → 소켓(데코레이터는 안쪽 전송을 빌려 쓰고, 호스트는 데코레이터를 빌려 쓴다).
@@ -197,10 +194,7 @@ namespace sw
         ShardMetrics              _metrics{};  ///< 서버 — 운영 지표 시리즈(`linkMetricRegistry`)
         NetEndpointCounters       _reported{}; ///< 서버 — 지표에 옮긴 엔드포인트 셈(늘어난 만큼 = 지금 − 이것). 샤드와 함께 0 에서 시작한다
     };
-} // namespace sw
 
-namespace sw
-{
     NetSessionSubsystem* NetSessionSubsystem::findListening()
     {
         NetSessionSubsystem* const pSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
@@ -1237,10 +1231,7 @@ namespace sw
             _state._lostReason  = result._reason;
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 게임 네트워크 세션 — 게임 모듈 리로드를 넘어 연결을 지킨다.
     SW_ENGINE_SUBSYSTEM_SLOT( NetSessionSubsystem );
     SW_ENGINE_SUBSYSTEM( NetSessionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )

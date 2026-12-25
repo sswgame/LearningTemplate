@@ -27,10 +27,7 @@ namespace sw
         UnixMilliseconds  _start{};
         UnixMilliseconds  _end{}; ///< 0이면 해제할 때까지이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공지 하나의 변경입니다. 같은 id 를 다시 올리면 덮어씁니다. */
     struct ServerDirectoryAnnouncementChange
     {
@@ -41,10 +38,7 @@ namespace sw
         int32            _priority{ 0 };
         uint8            _bLiteralText{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IServerDirectoryControl
      * @brief 점검과 공지를 바꾸는 창입니다. @p instigator 는 감사 기록의 GM 계정과 그 허락 확인입니다(라이브 운영 `ILiveEventControl` 과 같다).

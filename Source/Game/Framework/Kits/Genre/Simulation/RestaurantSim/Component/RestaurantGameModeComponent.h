@@ -42,10 +42,7 @@ namespace sw
         Open,        ///< 영업 중이다
         Closed       ///< 하루 결산을 보인다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantGameModeComponent
      * @brief 준비 → 영업 → 결산을 정한 날 수만큼 명령과 시간으로 진행하고 이익 합으로 승패를 정합니다.

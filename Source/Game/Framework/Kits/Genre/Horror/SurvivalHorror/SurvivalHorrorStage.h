@@ -60,10 +60,7 @@ namespace sw
         PROPERTY()
         SurvivalHorrorSpotKind _kind{ SurvivalHorrorSpotKind::Pickup };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 집 한 채입니다. */
     REFLECT()
     struct SW_KIT_API SurvivalHorrorStage

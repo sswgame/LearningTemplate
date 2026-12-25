@@ -48,10 +48,7 @@ namespace sw
         /** @brief 모양이 같은지 봅니다(위치 · 간격은 @p tolerance 안에서). 다르면 다른 볼륨의 베이크입니다. */
         bool matches( const LightProbeGridLayout& other, float32 tolerance ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `.probes` 하나의 내용입니다. 파일 머리말을 참고하세요. */
     struct SW_API LightProbeGrid
     {

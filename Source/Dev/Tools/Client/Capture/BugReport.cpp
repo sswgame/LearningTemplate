@@ -231,10 +231,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool BugReport::writeInfo( const AbsolutePath& directory ) const
     {
         using Internal = BugReportInternal;

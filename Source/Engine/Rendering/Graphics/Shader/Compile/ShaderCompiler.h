@@ -85,10 +85,7 @@ namespace sw
             return entryPoint.empty() ? string_view( find( stage )._pEntryPoint ) : entryPoint;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
         static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
@@ -189,10 +186,7 @@ namespace sw
             return text;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderEnginePolicy
      * @brief 엔진 설정 중 셰이더 컴파일에 들어가는 값의 사본입니다(`ShaderCompiler::appendEngineDefines` 가 define 으로 펼친다).
@@ -251,10 +245,7 @@ namespace sw
          */
         optional<ShaderEnginePolicy> _enginePolicy;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderCompileResult
      * @brief 셰이더 컴파일 결과입니다.
@@ -309,10 +300,7 @@ namespace sw
         /** @brief 빈 글 · 빈 까닭을 오류로 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class ShaderCompileClaims;
     class ShaderCompileSession;
 

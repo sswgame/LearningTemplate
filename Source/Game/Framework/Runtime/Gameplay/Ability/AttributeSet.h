@@ -32,10 +32,7 @@ namespace sw
         float32 _baseValue{ 0.0f };    ///< 영구 값(즉시 이펙트가 쓴다)
         float32 _currentValue{ 0.0f }; ///< base 에 지속 이펙트를 반영한 값(게임 규칙이 읽는 값)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 즉시 이펙트나 주기 이펙트가 어트리뷰트 하나의 base 를 바꾼 직후에 훅으로 넘기는 정보입니다(언리얼의 `FGameplayEffectModCallbackData` 에 해당).
      * @details 메타 어트리뷰트를 처리할 때 쓴다. 메타 어트리뷰트는 `IncomingDamage` 처럼 받자마자 다른 어트리뷰트로 옮기는 값이다.
@@ -49,10 +46,7 @@ namespace sw
         float32                  _deltaBase{ 0.0f };  ///< base 가 실제로 바뀐 양(클램프 뒤)
         AttributeModOp           _op{ AttributeModOp::Add };
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) AttributeSet. 어트리뷰트 세트와 변경 훅
     // ------------------------------------------------------------------------------

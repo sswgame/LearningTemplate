@@ -33,10 +33,7 @@ namespace sw
         PROPERTY( Tooltip = "Rotation about Z of each joint above the root at this key, in degrees" )
         float32 _sway{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class PlanarSkinComponent @brief 2D 골격 메시입니다. 파일 머리말 참고. */
     REFLECT( Category = "Animation 2D", DisplayName = "Planar Skin", Tooltip = "Builds a flat mesh skinned to a vertical bone chain and plays its sway on the sibling skeletal mesh", Meta = "Icon=Skeleton" )
     class SW_API PlanarSkinComponent : public Component

@@ -44,10 +44,7 @@ namespace sw
         /** @brief 캔버스 전체의 평균색입니다. */
         static float3 computeMeanColor( const float3& base, const vector<PaintStroke>& listStroke );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PaintColorComponent
      * @brief 스포이트가 읽고 칠하기가 쓰는 색입니다. 메시 머티리얼의 색 파라미터를 덮어씁니다. 붓 자국이 있으면 CPU 색 텍스처를 만들어 `_albedoMap` 에 겁니다.

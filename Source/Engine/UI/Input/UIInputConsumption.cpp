@@ -67,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIInputConsumption::UIInputConsumption()
         : _listConsumedSlot{}
         , _consumedStickMask{ 0 }

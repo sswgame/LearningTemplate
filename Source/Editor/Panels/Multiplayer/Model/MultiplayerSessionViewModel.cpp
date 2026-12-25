@@ -129,10 +129,7 @@ namespace sw::editor
                     &MultiplayerSessionViewModelInternal::runWait );
     SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command...>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
                     &MultiplayerSessionViewModelInternal::runServer );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
         return editor::findSubsystem<EditorNetPlaySessionSubsystem>();

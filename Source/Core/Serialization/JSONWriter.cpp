@@ -39,10 +39,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JSONWriter::JSONWriter( int32 indent )
         : JSONWriter( &_ownedText, nullptr, 0, indent )
     {

@@ -370,10 +370,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         using Internal      = DataCatalogInheritanceInternal;

@@ -877,10 +877,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LeaderboardLogic::LeaderboardLogic()
         : _boardCatalog{}
         , _pastScoreRetention{}

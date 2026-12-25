@@ -56,10 +56,7 @@ namespace sw
         Investigate, ///< 단서를 찾는다
         Hunt         ///< 괴물과 싸운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 의뢰가 열린 동안의 규칙 상태 여섯(흥정 · 조사 · 도감 · 전투 자원 · 연금술 · 변이원 슬롯)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
@@ -85,10 +82,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntGameModeComponent
      * @brief 흥정(올리기 · 받기) → 조사(걷기 · 단서) → 사냥(공격 · 회피 · 표식 · 오일 · 물약) → 승리 · 패배를 명령으로 진행합니다.

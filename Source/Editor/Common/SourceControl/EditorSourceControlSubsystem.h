@@ -33,10 +33,7 @@ namespace sw::editor
         History,  ///< 파일 하나의 최근 커밋을 읽는다
         Revert,   ///< 추적 파일 하나를 HEAD 로 되돌린다(색인 · 작업 트리)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorSourceControlSubsystem
      * @brief 버전 관리 공급자 하나와 잠금 목록을 보관합니다. 처음에는 git LFS 를 쓸 수 있는지 확인하고, 안 되면 아무것도 하지 않는 공급자로 남습니다.

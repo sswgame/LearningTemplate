@@ -71,10 +71,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CoasterTrain::CoasterTrain()
         : _params{}
         , _gForce{}

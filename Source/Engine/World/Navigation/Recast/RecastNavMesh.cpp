@@ -354,10 +354,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RecastNavMesh::RecastNavMesh()
         : _agentType{}
         , _grid{}
@@ -1094,10 +1091,7 @@ namespace sw
             }
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     void RecastNavMesh::collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const
     {
         outListCorner.clear();
@@ -1131,10 +1125,7 @@ namespace sw
             }
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     const utf8* NavMeshBackend::getBackendName()
     {
         return "recast";

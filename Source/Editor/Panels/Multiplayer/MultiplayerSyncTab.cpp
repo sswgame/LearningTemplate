@@ -23,10 +23,7 @@ namespace sw::editor
 
     // 클라이언트 답 시한 환경설정 — 값은 `MultiplayerSyncViewModel` 이 읽는다.
     SW_EDITOR_PREFERENCES( EditorSyncPreferences, "multiplayer_sync", "Editor/Multiplayer Sync", 370, nullptr );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class MultiplayerSyncTab
      * @brief Sync 탭 — 틱별 상태 해시 이력 두 벌(A · B)을 모아 처음 어긋난 틱을 보입니다(서버 디버깅 S7).
@@ -66,10 +63,7 @@ namespace sw::editor
         int32                    _replayStepCount;                                   ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
         uint8                    _bChannelNameLoaded : 1;                            ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerSyncTab::MultiplayerSyncTab()
         : _viewModel{}
         , _viewState{}

@@ -34,10 +34,7 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 서버별 열린 거래(`trade_owner`) 키 `<서버 16진>/<거래 16진>` 입니다. 서버가 죽으면 `<서버>/` 로 열거해 넘겨받는다. */
@@ -135,10 +132,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TradeStoreLogic::TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID,
                                       const TradeLogicDesc& settings )
         : _connection{ connection }

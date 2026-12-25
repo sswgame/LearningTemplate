@@ -411,10 +411,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEBUG_HUD_SECTION( fps, "fps", "Frame rate", 0, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeFPS );
     SW_DEBUG_HUD_SECTION( timing, "timing", "Thread times", 10, DebugHUDSectionFlag::kDefaultOn | DebugHUDSectionFlag::kUsesFrameProfiler,
                           &EngineDebugSectionsInternal::writeTiming );
@@ -428,10 +425,7 @@ namespace sw
     SW_DEBUG_HUD_SECTION( overlay, "overlay", "Game values", 90, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeOverlay );
     // 맨 위 — 지켜보는 사람이 가장 먼저 읽는 줄이다. 실행이 켠다(사용자 켬 · 끔 · 설정 파일과 무관).
     SW_DEBUG_HUD_SECTION( scenario, "scenario", "Scenario", EngineDebugSectionsInternal::kScenarioSectionOrder, DebugHUDSectionFlag::kAutomationRun, &EngineDebugSectionsInternal::writeScenario );
-} // namespace sw
 
-namespace sw
-{
     SW_DEBUG_HUD_CATEGORY( navstream, "navstream", "Navigation streaming (tiles, coarse graph, routes)", EngineDebugSectionsInternal::kStreamSectionOrder, DebugHUDSectionFlag::kNone,
                            &EngineDebugSectionsInternal::writeStreamSection, &EngineDebugSectionsInternal::drawStream, "Nav" );
     SW_DEBUG_HUD_CATEGORY( navmesh, "navmesh", "Navigation mesh polygons", EngineDebugSectionsInternal::kMeshSectionOrder, DebugHUDSectionFlag::kNone, nullptr, &EngineDebugSectionsInternal::drawMesh, nullptr );

@@ -110,10 +110,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TrampolineArena::TrampolineArena()
         : _listPlayer{}
         , _eventBuffer{}
@@ -718,10 +715,7 @@ namespace sw
         event._value  = value;
         _eventBuffer.push( event );
     }
-} // namespace sw
 
-namespace sw
-{
     TrampolineInput TrampolineArena::computeBotInput( int32 player ) const
     {
         TrampolineInput               input;

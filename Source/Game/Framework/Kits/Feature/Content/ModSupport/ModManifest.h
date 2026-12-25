@@ -38,10 +38,7 @@ namespace sw
         ModuleVersion _minVersion;         ///< 그 모드의 가장 낮은 판
         bool          _bOptional{ false }; ///< 선택 의존 — 없으면 무시하고, 있으면 순서 · 판을 지킨다
     };
-} // namespace sw
 
-namespace sw
-{
     // 매니페스트 원소의 속성 스키마다 — `XMLFields::readProperties` 가 필수 · 모르는 속성 · 숫자 꼴을 본다. 판(`x.y.z`) · id 꼴 · 경로 규칙은 읽은 뒤 매니페스트가 본다.
 
     /** @brief `<Mod id version minContentVersion maxContentVersion priority>` 입니다. */
@@ -95,10 +92,7 @@ namespace sw
         PROPERTY( Required )
         string _path;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ModManifest
      * @brief 모드 하나의 매니페스트입니다. 값은 `parseXMLText` 만 채운다(검증을 지난 값만 남는다).

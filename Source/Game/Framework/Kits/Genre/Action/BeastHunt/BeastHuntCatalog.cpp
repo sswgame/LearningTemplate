@@ -271,9 +271,6 @@ namespace sw
         }
         return bValid && GameDataXML::addUnique( def, context, _catalogMonster );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SHARED_ASSET_CACHE( BeastHuntCatalog, BeastHuntCatalog, SW_KIT_API, BeastHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<BeastHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

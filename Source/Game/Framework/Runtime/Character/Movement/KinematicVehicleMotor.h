@@ -44,10 +44,7 @@ namespace sw
         float32 _gripScale{ 1.0f };         ///< 옆 접지 배율(빙판은 1 미만)
         float32 _gravityScale{ 1.0f };      ///< 낙하 중력 배율(수중은 1 미만). 활공 중에는 패드의 중력이 우선한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IVehicleGround
      * @brief 차 밑의 땅입니다. 높이와 표면을 게임이 지형, 높이맵, 트랙 메시, 물리 광선으로 답합니다.
@@ -64,10 +61,7 @@ namespace sw
         virtual float32        sampleHeight( float32 x, float32 z ) const  = 0;
         virtual VehicleSurface sampleSurface( float32 x, float32 z ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 미니터보 단계 수입니다(파랑 · 주황 · 보라). */
     constexpr int32 kVehicleMiniTurboTierCount = 3;
 
@@ -174,10 +168,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Rolling resistance of the wheels on the rail (steel on steel is about 0.002)" )
         float32 _rollingResistance{ 0.002f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 탈것 한 종류의 튜닝 데이터입니다(`*.vehicle.xml`, 루트 `KinematicVehicleSettings`). 속도는 m/s, 조향은 rad/s, 힘은 N 입니다.
      * @details 프리셋 · 변형은 데이터 상속(`_base` — 무거운 썰매 = `_inertia` 의 `_mass` 한 칸), 배치는 변형 파일을 가리킨다(`KinematicVehicleComponent::_tuning`).
@@ -243,10 +234,7 @@ namespace sw
 
     /** @brief 튜닝 파일을 경로마다 한 벌 나눠 줍니다(인스턴스화는 `KinematicVehicleMotor.cpp`). */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, KinematicVehicleSettings );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 걸음의 입력입니다. */
     struct KinematicVehicleInput
     {
@@ -256,10 +244,7 @@ namespace sw
         uint8   _bBoostPressed{ SW_FALSE }; ///< 이번에 눌렀다(니트로 쓰기)
         uint8   _bJumpPressed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차에 일어난 일(이벤트)입니다. */
     struct KinematicVehicleEvent
     {
@@ -281,10 +266,7 @@ namespace sw
         int32 _value{ 0 };
         Kind  _kind{ Kind::DriftStarted };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KinematicVehicleMotor
      * @brief 관성 이동 탈것의 몸입니다. 고정 걸음(권장 1/60)으로 `update` 를 부르거나 `advance` 에 프레임 시간을 넘깁니다.

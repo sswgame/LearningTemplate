@@ -25,10 +25,7 @@ namespace sw
         uint64 _computeGPUTick{ 0 };  ///< 컴퓨트 큐 GPU 틱
         uint64 _computeCPUTick{ 0 };  ///< 그 순간의 CPU 틱
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RHITimestampFrame
      * @brief 이미 끝난 한 프레임의 타임스탬프입니다(`IRHIDevice::readTimestamps`).

@@ -33,10 +33,7 @@ namespace sw
          */
         Duration _maxWait{ Duration::fromMilliseconds( 100 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetEndpointThread
      * @brief `start` 로 스레드를 띄우고 `stop`(또는 소멸)으로 합류합니다. 엔드포인트 · 전송은 스레드보다 오래 살아야 합니다.

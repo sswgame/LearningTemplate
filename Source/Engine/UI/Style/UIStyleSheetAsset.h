@@ -35,10 +35,7 @@ namespace sw
         vector<hashed_string> _listClass{};    ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
         uint32                _stateMask{ 0 }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIStyleSelector
      * @brief 복합 선택자들을 공백(자손 결합자, 아무 조상)으로 이은 것입니다. `>`, `+`, `*`, `[속성]` 은 쓰지 않습니다(읽으면 오류).
@@ -56,10 +53,7 @@ namespace sw
         /** @brief 위젯 @p widget 에 맞는지 반환합니다. 맨 오른쪽 조각은 위젯에, 나머지는 가까운 조상부터 차례로 찾아 맞춥니다. */
         bool matches( const Widget& widget, bool bNavigationMode ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIStyleAssignment
      * @brief 규칙의 필드 하나와 텍스트 값입니다(변수는 읽을 때 해석합니다). 구조체 필드(`_font`)의 안쪽 필드면 `_nestedProperty` 가 있습니다. 시트 수명 동안 들므로 포인터가 아니라 `PropertyHandle` 이다.
@@ -71,10 +65,7 @@ namespace sw
         PropertyHandle _nestedProperty{}; ///< 구조체 필드 안의 필드입니다(비었으면 필드 전체에 텍스트를 씁니다).
         UIStyleField   _field{ UIStyleField::Count };
     };
-} // namespace sw
 
-namespace sw
-{
     // 시트 원소의 속성 스키마다. 파일의 이름은 멤버 이름 그대로다(위젯 · 스타일 PROPERTY 와 같은 철자).
 
     /** @brief `<Variable _name _value/>` 입니다. */
@@ -118,10 +109,7 @@ namespace sw
         vector<UIStyleAssignment> _listAssignment{};
         uint32                    _sourceLine{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SW_API UIStyleSheetAsset
      * @brief 스타일 시트 하나입니다(`UIDocumentCacheSubsystem::acquireStyleSheet` 가 경로별로 나눠 줍니다).

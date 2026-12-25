@@ -60,15 +60,15 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntRules&            rules = catalog.getRules();
-        const BeastHuntMonsterDef* const pDef  = catalog.findMonster( monsterID );
-        const bool                       bGear = 0 <= build._weapon && build._weapon < static_cast<int32>( catalog.getWeapons().size() ) && 0 <= build._loadout &&
-                           build._loadout < static_cast<int32>( catalog.getLoadouts().size() );
-        const bool  bParty      = 0 <= build._meal && build._meal < static_cast<int32>( catalog.getMeals().size() ) && 0 <= build._allies && build._allies <= rules._maxAllies;
-        const int32 seasonCount = MathUtil::max( 1, static_cast<int32>( catalog.getSeasons().size() ) );
-        const bool  bSeason     = 0 <= build._season && build._season < seasonCount;
-        const bool  bData       = pDef != nullptr && seed != 0;
-        const bool  bPick       = bGear && bParty && bSeason;
+        const BeastHuntRules&            rules       = catalog.getRules();
+        const BeastHuntMonsterDef* const pDef        = catalog.findMonster( monsterID );
+        const bool                       bGear       = 0 <= build._weapon && build._weapon < static_cast<int32>( catalog.getWeapons().size() ) && 0 <= build._loadout &&
+                                                       build._loadout < static_cast<int32>( catalog.getLoadouts().size() );
+        const bool                       bParty      = 0 <= build._meal && build._meal < static_cast<int32>( catalog.getMeals().size() ) && 0 <= build._allies && build._allies <= rules._maxAllies;
+        const int32                      seasonCount = MathUtil::max( 1, static_cast<int32>( catalog.getSeasons().size() ) );
+        const bool                       bSeason     = 0 <= build._season && build._season < seasonCount;
+        const bool                       bData       = pDef != nullptr && seed != 0;
+        const bool                       bPick       = bGear && bParty && bSeason;
         if ( bData == false || bPick == false )
             return false;
         const optional<float32> healthScale = catalog.findHealthScale( build._allies + 1 );
@@ -135,16 +135,16 @@ namespace sw
 
     bool BeastHuntEncounter::bind( const BeastHuntCatalog& catalog, const LootCatalog& loot )
     {
-        const BeastHuntMonsterDef* const pDef   = catalog.findMonster( _monster );
-        const bool                       bShape = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
-                            static_cast<int32>( _listAlly.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._listPart.size();
-        const size_t elementCount = catalog.getElements().size();
-        const bool   bGauge       = _listGauge.size() == elementCount && _listElementProcCount.size() == elementCount;
-        const bool   bElement     = _listElementAmmo.size() == elementCount && bGauge;
-        const bool   bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
-        const bool   bTool        = bElement && bChoice;
-        const bool   bGear        = 0 <= _loadout && _loadout < static_cast<int32>( catalog.getLoadouts().size() ) && 0 <= _meal && _meal < static_cast<int32>( catalog.getMeals().size() );
-        const bool   bChosen      = bShape && bGear;
+        const BeastHuntMonsterDef* const pDef         = catalog.findMonster( _monster );
+        const bool                       bShape       = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
+                                                        static_cast<int32>( _listAlly.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._listPart.size();
+        const size_t                     elementCount = catalog.getElements().size();
+        const bool                       bGauge       = _listGauge.size() == elementCount && _listElementProcCount.size() == elementCount;
+        const bool                       bElement     = _listElementAmmo.size() == elementCount && bGauge;
+        const bool                       bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
+        const bool                       bTool        = bElement && bChoice;
+        const bool                       bGear        = 0 <= _loadout && _loadout < static_cast<int32>( catalog.getLoadouts().size() ) && 0 <= _meal && _meal < static_cast<int32>( catalog.getMeals().size() );
+        const bool                       bChosen      = bShape && bGear;
         if ( bChosen == false || bTool == false )
             return false;
         if ( _bDiving && catalog.findWater( _water ) == nullptr )

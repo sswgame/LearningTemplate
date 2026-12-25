@@ -34,10 +34,7 @@ namespace sw
     private:
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JSONWriter
      * @brief `beginObject` · `key` · `value*` · `beginArray` 로 JSON 을 스트림처럼 씁니다.

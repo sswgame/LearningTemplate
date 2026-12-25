@@ -28,10 +28,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SplinePath::SplinePath()
         : _listControlPoint{}
         , _listTablePoint{}

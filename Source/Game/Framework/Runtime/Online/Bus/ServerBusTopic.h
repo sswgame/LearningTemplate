@@ -35,10 +35,7 @@ namespace sw
 
     class MetricCounter;
     class MetricRegistry;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerBusReadLog
      * @brief 버스 읽기 거절의 로그와 지표 `server_bus_rejected_total` 입니다. 서버 조립이 하나 들고 버스 앞(`ServerBus`)들이 나눠 받습니다.
@@ -64,10 +61,7 @@ namespace sw
     private:
         MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다. 테스트는 레지스트리에서 같은 카운터를 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief @p T 에 `static constexpr uint32 kBusVersion` 이 있는가입니다. */
     template <typename T, typename = void>
     struct HasServerBusVersion : std::false_type
@@ -78,10 +72,7 @@ namespace sw
     struct HasServerBusVersion<T, std::void_t<decltype( T::kBusVersion )>> : std::is_same<std::remove_cv_t<decltype( T::kBusVersion )>, uint32>
     {
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class ServerBusTopic @brief 고정 이름 주제입니다. */
     template <typename T>
     class ServerBusTopic
@@ -167,10 +158,7 @@ namespace sw
 
         const utf8* _pName;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class ServerBusTopicFamily @brief 접두사 뒤에 접미사가 붙는 주제입니다. 접두사는 `.` 으로 끝납니다(`"chat.channel."`). */
     template <typename T>
     class ServerBusTopicFamily

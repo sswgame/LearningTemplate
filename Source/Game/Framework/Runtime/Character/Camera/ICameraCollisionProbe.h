@@ -46,10 +46,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneCameraProbe
      * @brief 씬의 3D 물리(구 쓸기)와 2D 물리(XY 평면의 원 쓸기, 2D 콜라이더 포함) 중 가까운 쪽을 고르는 질의입니다.

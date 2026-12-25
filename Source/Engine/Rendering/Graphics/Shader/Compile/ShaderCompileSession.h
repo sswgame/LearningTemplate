@@ -13,10 +13,7 @@ namespace sw
 {
     class CookJobDesc;
     struct CookRecord;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShaderCompileSession
      * @brief 묶음 동안 소스 파일은 바뀌지 않는다고 보고 파일마다 한 번만 읽고 해시합니다. 변형 수만 개가 같은 헤더 25 개와 없는 후보를 저마다 열고 해시하던 일을 파일마다 한 번으로 줄입니다.

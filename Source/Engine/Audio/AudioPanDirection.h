@@ -25,10 +25,7 @@ namespace sw
         FrontStereo, ///< 앞 두 채널(FL FR)에 스테레오 등전력 법칙으로 낸다(2D 소리, 화면 평면 리스너).
         Surround,    ///< 레이아웃의 스피커 쌍 사이에 방위대로 낸다(3D 리스너).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioPanDirection
      * @brief 보이스가 패너에 넘기는 방향입니다. (오른쪽, 앞) 의 길이는 1 이하이며 짧을수록 퍼집니다.

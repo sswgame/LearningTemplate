@@ -17,10 +17,7 @@ namespace sw
 {
     class TextWidget;
     class UIClipboardSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextInputWidget
      * @brief 포커스를 가지면 키보드 포커스 `UI` 를 잡아(게임은 키를 보지 못합니다) 글자 이벤트를 받습니다. 확정한 텍스트는 커서 자리에 들어가고(선택이 있으면 선택을 대신하고),

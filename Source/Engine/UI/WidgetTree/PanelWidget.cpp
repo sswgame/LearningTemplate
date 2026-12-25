@@ -53,10 +53,7 @@ namespace sw
         _pRetireTree = nullptr;
         return std::move( _widget );
     }
-} // namespace sw
 
-namespace sw
-{
     PanelWidget::PanelWidget()
         : Widget{}
         , _listChild{}

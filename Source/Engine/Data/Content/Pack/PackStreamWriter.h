@@ -53,10 +53,7 @@ namespace sw
         uint64                _writeWindowBytes{ 0 };                ///< 필수. 이만큼의 원본을 모아 병렬로 압축한다(PackConfig `_writeWindowBytes`)
         INetSecurityProvider* _pDigestProvider{ nullptr };           ///< 서명 채널(패치 팩)이면 SHA-256 제공자 — 블록 해시 표를 쓰고(`PackFlag::HasBlockHash`) 색인 요약을 결과에 담는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackWriteStats
      * @brief 팩 하나를 쓰는 데 든 단계별 시간(ns)입니다. 쿠킹 요약 로그가 모아 병렬 효과를 보입니다. 단계는 겹치지 않으므로 합이 곧 쓰기에 든 시간입니다.
@@ -91,10 +88,7 @@ namespace sw
         optional<PackDigest> _indexDigest;      ///< 색인 구역의 SHA-256 — `_pDigestProvider` 를 준 쓰기만. 패치 목록이 이것에 서명한다(`PackPatchManifest::sign`)
         PackWriteStats       _stats;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PackStreamWriter
      * @brief 항목을 경로 해시 순으로 이어 쓰는 팩 쓰기입니다(`open` → `append`… → `close`). 파일 머리말 참고.

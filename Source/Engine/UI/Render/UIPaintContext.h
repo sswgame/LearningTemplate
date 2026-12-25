@@ -25,10 +25,7 @@ namespace sw
     class TextLayoutEngine;
     class Widget;
     class WidgetTree;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIPaintScratch
      * @brief 그리기 순회가 다시 쓰는 임시 목록입니다. 칠하는 쪽(`UISubsystem`)이 소유하고 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘깁니다.
@@ -47,10 +44,7 @@ namespace sw
         UIPaintScratch( UIPaintScratch&& ) noexcept;
         UIPaintScratch& operator=( UIPaintScratch&& ) noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIPaintContext
      * @brief 위젯이 칠할 때 필요한 것입니다. 텍스트 배치, 글리프 캐시, 프레임 번호, 배율, 순회 스크래치가 있습니다.
@@ -102,10 +96,7 @@ namespace sw
         static void repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const float2& targetSize, CanvasDrawList& outCache,
                                   bool bOver );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 위젯 하나의 그리기 캐시입니다(물리 픽셀 사각형이며, 조상의 자르기는 반영되어 있고 불투명도는 이어 붙일 때 곱합니다). */
     struct WidgetPaintCache
     {

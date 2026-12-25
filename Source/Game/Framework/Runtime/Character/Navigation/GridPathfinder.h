@@ -27,10 +27,7 @@ namespace sw
         uint8  _bSmooth{ SW_TRUE };        ///< 시선이 닿는 꺾임을 건너뛴다(계단 모양 → 곧은 선)
         uint8  _bAcceptPartial{ SW_TRUE }; ///< 못 닿으면 가장 가까운 곳까지라도(RTS 의 "막힌 곳 근처로")
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경로 결과입니다. */
     ENUM()
     enum class GridPathResult : uint8

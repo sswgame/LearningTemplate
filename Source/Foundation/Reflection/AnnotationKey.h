@@ -19,16 +19,13 @@ namespace sw::reflect::attr
             return *this;
         }
     };
-} // namespace sw::reflect::attr
 
-// 표 한 줄 → 스코프 하나의 키. `SW_ATTR_IN_<Scope>` 다섯을 블록마다 고른 스코프만 펼치게 다시 정의한다.
+    // 표 한 줄 → 스코프 하나의 키. `SW_ATTR_IN_<Scope>` 다섯을 블록마다 고른 스코프만 펼치게 다시 정의한다.
 #define REGISTER_ANNOTATION_FIELD( Scope, Key, Member, Emit )        SW_ATTR_IN_##Scope( Key )
 #define REGISTER_ANNOTATION_FIELD_FN( Scope, Key, Member, Fn, Emit ) SW_ATTR_IN_##Scope( Key )
 #define SW_ATTR_MEMBER( Key )                                        static constexpr AnnotationKey Key{};
 #define SW_ATTR_SKIP( Key )
 
-namespace sw::reflect::attr
-{
 #define SW_ATTR_IN_Reflect    SW_ATTR_MEMBER
 #define SW_ATTR_IN_Enum       SW_ATTR_SKIP
 #define SW_ATTR_IN_Enumerator SW_ATTR_SKIP
@@ -79,15 +76,12 @@ namespace sw::reflect::attr
 #undef SW_ATTR_IN_Enum
 #undef SW_ATTR_IN_Enumerator
 #undef SW_ATTR_IN_Property
-} // namespace sw::reflect::attr
 
 #undef REGISTER_ANNOTATION_FIELD
 #undef REGISTER_ANNOTATION_FIELD_FN
 #undef SW_ATTR_MEMBER
 #undef SW_ATTR_SKIP
 
-namespace sw::reflect::attr
-{
     /** @brief `REFLECT_CONTAINER( 종류[, 래퍼] )` 의 종류입니다. 둘째 인자는 래퍼 이름(`Deque` → DequeWrapper)입니다. */
     struct ContainerKeys
     {

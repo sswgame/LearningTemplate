@@ -100,10 +100,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bSolidBelt : 1; ///< 이번 틱에 면 속도를 준 막는 강체가 있다
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 벨트 그림 위치를 모든 게임의 상태 스냅샷에 싣는다. */

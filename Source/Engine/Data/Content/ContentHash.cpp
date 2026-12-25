@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ContentHash::isStatStable( const FileStat& fileStat )
     {
         const int64 nowFileTimeMs = WallClock::nowUnixMilliseconds().count() + ContentHashInternal::kFileTimeEpochOffsetMs;
@@ -103,10 +100,7 @@ namespace sw
     {
         return engine::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
     }
-} // namespace sw
 
-namespace sw
-{
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
         , _mapEntry{}
@@ -264,10 +258,7 @@ namespace sw
         _mapEntry = unordered_map<string, Entry>{};
         ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
     }
-} // namespace sw
 
-namespace sw
-{
     LocalContentHashCacheScope::LocalContentHashCacheScope( LocalContentHashCacheUse use )
         : _use{ use }
     {
@@ -284,10 +275,6 @@ namespace sw
             SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %#", saved.error() );
     }
 
-} // namespace sw
-
-namespace sw
-{
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( ContentHashCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( ContentHashCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );

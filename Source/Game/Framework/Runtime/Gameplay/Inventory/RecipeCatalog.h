@@ -60,10 +60,7 @@ namespace sw
 
         RecipeDef();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제작할 수 있는지, 없다면 왜 없는지 나타냅니다. */
     ENUM()
     enum class CraftResult : uint8
@@ -108,10 +105,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RecipeCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RecipeCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대기열에서 만드는 중인 작업 하나입니다. */
     struct CraftJob
     {
@@ -121,10 +115,7 @@ namespace sw
         /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. */
         vector<vector<InventorySlot>> _listUnitInput{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Crafter
      * @brief 한 캐릭터나 작업대의 제작을 담당합니다. 배운 레시피, 즉시 제작, 시간이 걸리는 대기열을 관리합니다.

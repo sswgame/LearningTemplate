@@ -42,10 +42,7 @@ namespace sw
         PROPERTY()
         string _secretEnvironment{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `ServerConfig::_mapCache` 의 키로 고르고, 드라이버는 저장소처럼 필수입니다. */
     REFLECT()
     struct SW_API ServerCacheEntry
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 10000, Units = ms )
         Duration _linkDelay{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 운영 HTTP 엔드포인트와 관측(지표 · 프레임 이력 · 생존 검사)의 시한 · 간격입니다(서버 운영 O1 · O5).
      * @details 운영자가 조정하는 정책 값이라 코드 상수가 아니라 설정의 필수 칸이다 — 빠지면 서버가 기동하지 않는다(초기값 0 은 형식이지 기본값이 아니다).

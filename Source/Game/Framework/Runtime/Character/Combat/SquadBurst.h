@@ -14,10 +14,7 @@
 namespace sw
 {
     class Duration;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대원 하나의 엄폐 상태입니다. 손을 떼면(`_bFiring` 꺼짐) 숨고 피해는 엄폐물이 받습니다. */
     REFLECT()
     struct SW_GAME_API SquadCover
@@ -34,10 +31,7 @@ namespace sw
         /** @brief 피해를 받습니다. 숨었고 엄폐물이 남았으면 엄폐물이 받고, 넘친 몫은 사라집니다. */
         void takeDamage( int32 damage );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 버스트 연계 상태입니다. */
     REFLECT()
     class SW_GAME_API SquadBurst

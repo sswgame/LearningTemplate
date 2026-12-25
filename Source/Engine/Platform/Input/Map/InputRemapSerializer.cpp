@@ -465,10 +465,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool InputRemapSerializer::save( const InputMap& map, const AbsolutePath& filePath )
     {
         if ( filePath.empty() )

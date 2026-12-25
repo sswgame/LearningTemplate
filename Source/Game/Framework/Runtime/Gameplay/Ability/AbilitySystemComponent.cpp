@@ -542,10 +542,7 @@ namespace sw
             constraint._speedScale = MathUtil::max( *scale, 0.0f );
         return constraint;
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 5) 어빌리티
     // ------------------------------------------------------------------------------
@@ -1088,10 +1085,6 @@ namespace sw
         _bHasPendingRemoval  = SW_TRUE;
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 지속 이펙트의 집계 결과입니다(언리얼의 `FAggregatorModChannel` 에 해당). */
@@ -1146,10 +1139,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 어트리뷰트
     // ------------------------------------------------------------------------------
@@ -1392,10 +1382,6 @@ namespace sw
             spawnDamageNumber( oldValue - newValue );
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
@@ -2100,10 +2086,7 @@ namespace sw
         const float3          position = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + pCueDef->_offset;
         pCueSink->presentCue( *pManager, *pCueDef, position );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
@@ -2120,10 +2103,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AbilitySystemComponent::serializeState( StateIO& io )
     {
         AbilitySaveState state;

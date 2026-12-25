@@ -90,10 +90,7 @@ namespace sw
         PROPERTY( DisplayName = "Thumb Color" )
         float4 _thumbColor;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProgressBarWidget
      * @brief 0..1 비율을 채운 막대로 그립니다(입력 없음). 오른쪽에서 왼쪽이면 오른쪽부터 찹니다.

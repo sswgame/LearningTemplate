@@ -43,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceMailCampaign>& ServiceMailCampaign::getCampaignTable()
     {
         static const ServiceRecordTable<ServiceMailCampaign> s_table{ "mail_campaign" };

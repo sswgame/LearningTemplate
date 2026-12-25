@@ -62,10 +62,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _drownDamage{ 4 }; ///< 수영 중 스태미나가 바닥나 빠졌을 때 받는 피해(4분의 1 하트)
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class ValidationContext;
 

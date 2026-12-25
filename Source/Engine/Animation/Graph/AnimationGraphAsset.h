@@ -43,10 +43,7 @@ namespace sw
          */
         OverrideMeshSpace,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationGraphLayerDef
      * @brief 그래프의 레이어 하나입니다(XML "layers" 항목). 상태 기계 결과 위에 클립 하나를 마스크 안의 본에 가중치만큼 얹습니다.
@@ -84,10 +81,7 @@ namespace sw
         PROPERTY( Name = "max_lod", Min = 0 )
         optional<int32> _maxLODGrade{}; ///< 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
     };
-} // namespace sw
 
-namespace sw
-{
     class ValidationContext;
     class XMLNode;
 
@@ -120,10 +114,7 @@ namespace sw
         hashed_string                 _parameterY;                                       /**< y 축 파라미터 이름입니다. 1D 면 비어 있습니다. */
         AnimationBlendSpaceNotifyMode _notifyMode{ AnimationBlendSpaceNotifyMode::All }; /**< 표본 클립의 알림을 내는 방법(XML "notify", 선택)입니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationMirrorAxis
      * @brief `Mirror` 포즈 노드가 모델 공간에서 뒤집는 축입니다(XML "mirror_axis" — 그 축에 수직인 면으로 비춘다). `None` 은 적지 않음이고 `Mirror` 에는 로드 오류입니다.
@@ -186,10 +177,7 @@ namespace sw
         PROPERTY( HandRead, Name = "sections" )
         vector<AnimationMontageSection> _listSection; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 애니메이션 그래프 노드입니다. */
     struct AnimationGraphNode
     {
@@ -222,10 +210,7 @@ namespace sw
         /** @brief 포즈 노드 상태인지 반환합니다. */
         bool hasPoseNode() const { return _poseNode._type.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationConditionKind
      * @brief 전이 조건의 종류입니다. XML 은 링크의 자식 원소로 가른다(없음 · `<condition>` · `<trigger>`). 유니티 AnimatorConditionMode 의 If 와 비교 모드를 나눈 것이다.
@@ -237,10 +222,7 @@ namespace sw
         Compare,  ///< 파라미터를 `_compare` 로 값과 비교합니다.
         Trigger,  ///< 트리거가 켜져 있습니다. 전이가 일어나면 끕니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationBlendMode
      * @brief 전이가 포즈를 잇는 방식입니다(XML 링크의 "blend_mode": `Crossfade` · `Inertialization`). 모르는 표기는 로드 오류입니다.
@@ -252,10 +234,7 @@ namespace sw
         Crossfade = 0,   ///< 두 재생을 함께 샘플해 "blend" 길이 동안 섞습니다.
         Inertialization, ///< 새 재생 하나만 샘플하고, 끊긴 순간과의 차이를 "half_life" 반감기로 풀어 냅니다(`PoseInertializer`).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 애니메이션 그래프 링크(상태 전이)입니다.
      * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`, `AnimationGraphLinkShape`)에서 옮겨 담는다.
@@ -286,10 +265,7 @@ namespace sw
         /** @brief 조건이 지금 파라미터 값으로 참인지 봅니다. 조건이 없으면 false 입니다(끝나면 다음은 따로 봅니다). */
         bool isConditionMet( float32 parameterValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationGraphAsset
      * @brief BlendSpace 와 SpriteAnimator 가 노드 이름을 함께 쓰는 XML 그래프입니다.

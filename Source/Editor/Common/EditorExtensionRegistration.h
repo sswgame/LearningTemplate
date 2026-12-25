@@ -51,24 +51,21 @@ namespace sw::editor
      *          `ModulePhase::ObjectsDetached` 알림이 맞출 때를 알린다(그 모듈의 코드가 살아 있을 때).
      */
     using EditorExtensionRegistrationList = RegistrationList<const EditorExtensionRegistration>;
-} // namespace sw::editor
 
-/**
- * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kKindName`(= 거절 로그의 `kEntryKind`)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
- * @details 종류는 공용 `NamedEntryRegistry<종류>` 로 읽고 올린다. 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이
- *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_EDITOR_EXTENSION_KIND` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
- *          확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
- */
+    /**
+     * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kKindName`(= 거절 로그의 `kEntryKind`)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
+     * @details 종류는 공용 `NamedEntryRegistry<종류>` 로 읽고 올린다. 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이
+     *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_EDITOR_EXTENSION_KIND` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
+     *          확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
+     */
 #define SW_EDITOR_EXTENSION_KIND( pKindName )                                                   \
     static constexpr const utf8*                                        kKindName  = pKindName; \
     static constexpr const utf8*                                        kEntryKind = pKindName; \
     SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
 
-/** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
+    /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
 #define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName )
 
-namespace sw::editor
-{
     /**
      * @class EditorExtensionRegistrar
      * @brief 확장의 코드 파일에 정적 객체로 두면, 그 모듈을 올릴 때 항목을 등록하고(`attach`) 내리기 전에 뺍니다(`detach`).

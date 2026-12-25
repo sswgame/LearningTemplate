@@ -54,10 +54,7 @@ namespace sw
         /** @brief 원(XZ)을 상자 밖으로 밀어냅니다. 상자 위(높이 이상)는 막지 않습니다. 뛰어 오른 경우입니다. */
         static float3 resolveCircle( const vector<ShooterArenaBox>& listBox, const float3& position, float32 radius );
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class GameObjectManager;
     class MaterialInstance;
@@ -83,10 +80,7 @@ namespace sw
         /** @brief 발에서 키의 @p heightFraction 만큼 올라간 점입니다(조준점, 절대). */
         float3 computeAimPoint( float32 heightFraction ) const { return _position._value + float3{ 0.0f, _height * heightFraction, 0.0f }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이번 프레임에 판을 두는 플레이어 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 적이 읽습니다. */
     struct ShooterPlayerView
     {
@@ -135,10 +129,7 @@ namespace sw
         PROPERTY( Required, Min = 0.001, Tooltip = "Speed cap" )
         float32 _maxSpeed{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 네트 클라이언트가 스냅샷에서 받아 보간한 적 하나입니다(`ShooterNetPawnComponent::collectReplicatedEnemies`). */
     struct ShooterReplicatedEnemy
     {
@@ -150,10 +141,7 @@ namespace sw
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
         uint8             _kindIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 막는 상자를 모으고 페이싱 감독(`AIDirector`, 데이터 `_pacingProfile` 과 `_spawnTable`)을 시작합니다.

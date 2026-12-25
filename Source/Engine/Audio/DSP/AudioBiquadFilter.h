@@ -43,10 +43,7 @@ namespace sw
         /** @brief @p frequencyHz 에서의 크기 응답(선형) |H(e^jω)| 을 반환합니다. 테스트가 처리 결과와 비교합니다. */
         float32 computeMagnitude( float32 frequencyHz, float32 sampleRate ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioBiquadFilter
      * @brief 계수 하나와 채널마다의 상태입니다(최대 `AudioChannelLayoutInfo::kMaxChannelCount` 채널). 평면 블록의 모든 채널을 제자리에서 거릅니다.

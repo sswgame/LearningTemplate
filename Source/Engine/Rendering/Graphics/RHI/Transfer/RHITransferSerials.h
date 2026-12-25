@@ -18,10 +18,7 @@
 namespace sw
 {
     enum class RHIStagingAllocateResult : uint8;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RHITextureTransferSerials
      * @brief 텍스처 하나에 낸 전송의 시리얼입니다 — 쓰기 전송(업로드)의 첫 · 마지막 시리얼과 마지막 되읽기 시리얼. 다섯 백엔드의 텍스처 기록이 하나씩 든다.
@@ -141,10 +138,7 @@ namespace sw
         uint32         _generation;
         atomic<uint8>  _bLost;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHITransferFenceQueue
      * @brief 제출 순서대로 쌓은 "완료 확인 대상"(Probe)을 앞에서부터 확인해 워터마크를 올립니다.
@@ -274,10 +268,7 @@ namespace sw
         vector<Job> _listFree     SW_GUARDED_BY( _mutex );
         vector<Job> _listFreeCopy SW_GUARDED_BY( _mutex ); ///< 복사 큐 작업
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIPendingReadbackTable
      * @brief 읽기 티켓의 결과(또는 결과를 담은 GPU 스테이징)를 시리얼로 보관합니다. 꺼내면 지워지므로 결과는 한 번만 나갑니다.

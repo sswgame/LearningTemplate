@@ -983,10 +983,7 @@ namespace sw::editor
         } );
         return notified;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 사본을 감시가 알리기 전에 시나리오가 콘텐츠 색인을 읽으면 낡은 색인이 맞다고 보인다 — 시작 전에 표지 사건으로 한 번 기다린다(ContentBrowserWatchAndScan CW1).
     SW_AUTOMATION_BLOCKER( contentWatchFence, "ContentWatchFence", &AssetHotReloadSubsystemInternal::getFenceReadiness, Start );
 

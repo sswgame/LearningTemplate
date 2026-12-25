@@ -35,9 +35,6 @@ namespace sw
     {
         _matchBuffer.push( body );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( MatchmakingClient );
 } // namespace sw

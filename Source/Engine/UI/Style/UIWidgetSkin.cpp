@@ -149,10 +149,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<UIWidgetSkin> UIWidgetSkin::build( const UIStyleSheetAsset& sheet )
     {
         using Reader = UIWidgetSkinInternal::Reader;
@@ -253,10 +250,7 @@ namespace sw
             (void)service.applySheet();
         return service.getSkin();
     }
-} // namespace sw
 
-namespace sw
-{
     UIWidgetSkinSubsystem::UIWidgetSkinSubsystem()
         : _cache{ "UIWidgetSkin", "UI widget skin", &UIWidgetSkinInternal::parseSkin }
         , _skin{}
@@ -315,10 +309,7 @@ namespace sw
         _skin = static_pointer_cast<const UIWidgetSkin>( *skin );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem );
     SW_ENGINE_SUBSYSTEM( UIWidgetSkinSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

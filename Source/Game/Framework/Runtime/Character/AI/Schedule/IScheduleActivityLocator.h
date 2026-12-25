@@ -31,10 +31,7 @@ namespace sw
         int32         _startMinute{ 0 };
         int32         _endMinute{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IScheduleActivityLocator
      * @brief 활동 슬롯을 예약하고 반납합니다. 같은 요청 순서에 늘 같은 답이어야 합니다. 화면 밖 시뮬레이션, 저장, 재생이 이 결정성에 기댑니다.
@@ -57,10 +54,7 @@ namespace sw
         /** @brief 지금 예약을 버리고 저장 상태의 예약으로 바꿉니다. 사라진 슬롯의 예약은 버립니다(다시 세운 계획이 새 슬롯을 고른다). */
         virtual void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 예약하는 슬롯 하나입니다. 스마트 오브젝트는 (오브젝트 id, 슬롯 번호), 카탈로그 자리는 (0, 자리 번호)입니다.
      * @details 언리얼 `FSmartObjectSlotHandle`(오브젝트 핸들 + 슬롯 번호)과 같은 꼴이다. 제공자마다 따로 두던 슬롯 칸을 하나로 모았다.
@@ -73,10 +67,7 @@ namespace sw
         bool operator==( const ScheduleSlotKey& other ) const noexcept { return _objectID == other._objectID && _index == other._index; }
         bool operator!=( const ScheduleSlotKey& other ) const noexcept { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief NPC 하나가 그날 한 시간 창 동안 슬롯 하나를 쥔 예약입니다. 시간은 그날의 분이고 창은 [시작, 끝) 입니다. */
     struct ScheduleReservation
     {
@@ -96,10 +87,7 @@ namespace sw
             return _npc == request._npc && _kind == request._objectKind && _day == request._day && overlaps( request._startMinute, request._endMinute );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleReservationList
      * @brief 활동 슬롯 제공자가 공유하는 시간 창 예약 표입니다. 예약 id 를 나눠 주고, 겹침 · 정원 판정, 멱등 예약의 창 넓히기, 저장 복원의 id 검사를 한 곳에서 합니다.
@@ -140,10 +128,7 @@ namespace sw
         vector<ScheduleReservation> _listReservation;
         IDAllocator<uint32>         _reservationIDAllocator;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleSpotLocator
      * @brief 카탈로그의 `<Spot>` 을 나눠 주는 기본 제공자입니다.

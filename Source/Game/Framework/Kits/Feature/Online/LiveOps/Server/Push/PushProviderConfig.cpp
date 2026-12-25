@@ -23,10 +23,7 @@
 namespace sw
 {
     SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, "the development push provider kind (DevFeature_Server_LiveOps)" )
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct PushProviderConfigInternal
@@ -83,10 +80,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
     {
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다

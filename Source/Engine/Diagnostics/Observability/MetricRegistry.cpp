@@ -93,10 +93,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MetricCounter::MetricCounter()
         : _value{ 0 }
     {

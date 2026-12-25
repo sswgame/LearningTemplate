@@ -119,9 +119,6 @@ namespace sw
             GameConnectSecurity*                    _pSecurity; ///< 인증기를 묶은 세션의 접속 보안 자리(묶지 않았으면 nullptr)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( AccountGameConnectOnlineServerKit, OnlineServerKitName::kGameConnect );
 } // namespace sw

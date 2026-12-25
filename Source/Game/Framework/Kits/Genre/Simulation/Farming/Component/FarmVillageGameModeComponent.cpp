@@ -46,10 +46,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmVillageGameModeComponent::FarmVillageGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCatalog{}

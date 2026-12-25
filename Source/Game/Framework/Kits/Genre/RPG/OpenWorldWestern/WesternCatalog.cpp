@@ -237,10 +237,7 @@ namespace sw
         }
         return GameDataXML::addUnique( faction, context, _honorReputation ) && bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ITEM_FRAGMENT( WesternFood, WesternFoodFragment );
     SW_ITEM_FRAGMENT( WesternClothing, WesternClothingFragment );
     SW_ITEM_FRAGMENT( WesternHuntWeapon, WesternHuntWeaponFragment );

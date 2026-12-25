@@ -34,10 +34,7 @@ namespace sw
         RHIDeviceFactoryDelegate _factory;
         DynamicLibrary           _library{}; ///< 팩토리를 내준 MODULE 입니다. 정적으로 링크한 백엔드는 빈 값이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RHIStaticBackendRegistrar
      * @brief 정적으로 링크한 백엔드(배포)가 스스로 오르는 등록자입니다(`SW_IMPLEMENT_RHI_MODULE`). 등록표가 만들어질 때 목록을 읽는다.

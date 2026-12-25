@@ -26,10 +26,7 @@ namespace sw
         WaylandTextPainter               _painter; ///< 상태 글을 그린다
         bool                             _bPainterReady{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct WaylandSplashBackendInternal

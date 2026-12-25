@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Min = 0 )
         optional<int32> _max{}; ///< 비면 `min` 과 같다. `min` 보다 작으면 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `<Table>` 속성의 스키마입니다.
      * @details `rollsMax` 를 적지 않으면 `rolls` 와 같습니다.
@@ -87,10 +84,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _none{ 0.0f }; ///< "아무것도 없음" 가중치
     };
-} // namespace sw
 
-namespace sw
-{
     struct DeterministicRandom32;
     class ItemStackList;
     class Wallet;
@@ -107,10 +101,7 @@ namespace sw
         int32         _minCount{ 1 };
         int32         _maxCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테이블 하나입니다. */
     struct LootTableDef
     {
@@ -121,10 +112,7 @@ namespace sw
         int32             _minRolls{ 1 };
         int32             _maxRolls{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LootCatalog
      * @brief `<LootCatalog><Table id="wolf" rolls="1" rollsMax="2" none="10"><Entry item="pelt" weight="10" min="1" max="2"/><Entry table="gems" weight="1"/>

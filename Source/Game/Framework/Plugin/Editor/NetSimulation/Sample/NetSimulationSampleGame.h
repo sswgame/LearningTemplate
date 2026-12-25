@@ -73,10 +73,7 @@ namespace sw
         PROPERTY( MaxCount = NetSimulationSampleLimit::kMaxAvatarCount )
         vector<NetSimulationSampleAvatarState> _listAvatar{};
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObject;
 
     /** @brief 월드의 이동 입력(x 오른쪽, y 앞, 각 −1..1)을 돌려주는 함수입니다. 입력 초점이 없는 월드의 값은 이 함수가 0 으로 거른다. */
@@ -89,10 +86,7 @@ namespace sw
         float32                       _avatarSpeed{ 5.0f };      ///< 아바타 이동 속도(m/s)
         NetSimulationSampleMoveSource _pfnMoveSource{ nullptr }; ///< 이동 입력 원천. 비우면 키보드(`NetSimulationSampleGame::readKeyboardMove`)이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationSampleGame
      * @brief 한 프로세스 재생의 본보기 게임입니다. 파일 머리말 참고.

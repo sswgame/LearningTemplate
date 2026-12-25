@@ -249,10 +249,6 @@ namespace sw::editor
         MaterialProperty                       _editedProperty;      ///< 프로퍼티 목록이 행마다 위젯으로 고치는 사본(`drawPropertyList` 안에서만 쓴다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, Material );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                                "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",

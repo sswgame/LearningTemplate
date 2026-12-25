@@ -61,10 +61,7 @@ namespace sw
         FieldFailed,    ///< 이 필드를 읽지 못했습니다(모양 · 값이 다르다). 이어 읽는 읽기는 이 필드만 넘깁니다.
         ObjectRejected, ///< 객체째 실패여야 합니다 — 저작 파일의 금지된 필드, 되돌리지 못한 필드(읽다 만 소유 포인터 목록, 코덱 결함). 넘기지 않습니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컨테이너 하나의 원소 계획입니다. 원소마다 타입 표를 다시 찾지 않게 순회 전에 한 번 만듭니다. */
     struct ContainerElementPlan
     {
@@ -77,10 +74,7 @@ namespace sw
          */
         static ContainerElementPlan make( const NestedContainerInfo& nested, ContainerSlot slot, const SerializeContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 형식 하나가 컨테이너를 적는 방법입니다. `ContainerVisitor::write` 가 이 순서로 부릅니다.
      * @details beginSequence → (원소마다 write* 하나, 원소가 컨테이너면 beginNestedContainer … endNestedContainer) → endSequence,
@@ -115,10 +109,7 @@ namespace sw
         /** @brief 스칼라 원소 하나를 적습니다. */
         virtual void writeScalar( ValueAddress value, const hashed_string& typeName, ContainerSlot slot ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원소 하나를 읽게 하는 콜백입니다. 인자는 읽는 순서의 순번(0 부터)입니다. 형식이 그 원소의 자리로 옮긴 뒤 부릅니다. */
     using ContainerElementVisitDelegate = Delegate<ContainerReadResult( size_t elementIndex )>;
 
@@ -158,10 +149,7 @@ namespace sw
         /** @brief 넣을 칸이 없는 원소(고정 배열보다 많다)를 지나갑니다. 원소 크기를 모르는 형식은 StreamBroken 입니다. */
         [[nodiscard]] virtual ContainerReadResult skipElement( size_t elementIndex ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컨테이너 순회 하나입니다. 형식은 `IContainerWriter` · `IContainerReader` 로 들어옵니다. */
     struct SW_API ContainerVisitor
     {

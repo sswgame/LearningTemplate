@@ -221,10 +221,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CookRecord CookRecord::make( const CookJob& job, uint64 outputHash )
     {
         CookRecord record;

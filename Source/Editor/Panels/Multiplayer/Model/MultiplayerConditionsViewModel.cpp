@@ -190,10 +190,7 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlayWaitResent, "netplay.waitResent", "netplay.waitResent <count> <seconds>",
                     "Ask the multiplayer session's processes for stats again and again until they resent at least that many reliable messages or the seconds run out",
                     &MultiplayerConditionsViewModelInternal::runWaitResent );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
     {
         using Internal = MultiplayerConditionsViewModelInternal;

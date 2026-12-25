@@ -36,10 +36,7 @@ namespace sw
             static constexpr uint8 kMaxWaveOrdinal = std::numeric_limits<uint8>::max();
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TickTypeDispatch TickTypeDispatchCache::resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp )
     {
         const TypeInfo* pType = pComp->findCachedTypeInfo();
@@ -53,10 +50,7 @@ namespace sw
         _mapTypeDispatch.insert_or_assign( pType, dispatch );
         return dispatch;
     }
-} // namespace sw
 
-namespace sw
-{
     TickRegistry::TickRegistry()
         : _arrListEntry{}
         , _arrListMainEntry{}

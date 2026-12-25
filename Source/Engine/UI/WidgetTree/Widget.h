@@ -42,10 +42,7 @@ namespace sw
     class UIOwnStyle;
     class UISubsystem;
     class WidgetTree;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Widget
      * @brief 런타임 UI 의 노드 하나입니다(언리얼의 SWidget/UWidget, 유니티의 VisualElement, Godot 의 Control 에 해당).

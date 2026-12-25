@@ -109,10 +109,7 @@ namespace sw::editor
         pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
         _stack.clear();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorUndoHistoryStepInternal

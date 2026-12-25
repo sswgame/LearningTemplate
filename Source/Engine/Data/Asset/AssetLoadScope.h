@@ -39,10 +39,7 @@ namespace sw
 
         uint64 computeTotalNanos() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAssetLoadListener
      * @brief 에셋 로드 기록을 받는 창구입니다. 로드 워커 · 렌더 스레드 · 게임 스레드 어디서든 불린다.
@@ -63,10 +60,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( IAssetLoadListener, Optional, HostOnly );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetLoadScope
      * @brief 로드 한 번을 측정합니다. 열 때 `IO` 단계가 시작되고, `beginPhase` 가 앞 단계를 닫고 다음을 열며, 닫힐 때 마지막 단계를 닫고 기록을 넘긴다.

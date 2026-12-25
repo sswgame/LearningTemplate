@@ -41,20 +41,14 @@ namespace sw
 
         SW_DECLARE_GAMEPLAY_EVENT( RoomClearedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 액션 룸에서 플레이어가 패배했음을 알립니다(`ActionCombatRoom::onPlayerDefeated`). */
     struct SW_KIT_API PlayerDefeatedInRoomEvent final : EventBase
     {
         string _returnMapPath; ///< 복귀할 오버월드 맵
         SW_DECLARE_GAMEPLAY_EVENT( PlayerDefeatedInRoomEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클리어 게이트의 잠금이 바뀌었음을 알립니다(`ActionCombatRoom` 에서 전투를 시작할 때 닫히고, 클리어하거나 패배하면 열립니다). */
     struct SW_KIT_API ClearGateStateChangedEvent final : EventBase
     {
@@ -71,10 +65,7 @@ namespace sw
 
         SW_DECLARE_GAMEPLAY_EVENT( ClearGateStateChangedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
 
     // ------------------------------------------------------------------------------
@@ -88,10 +79,7 @@ namespace sw
         Hall,
         Boss
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 프레임의 플레이어 입력입니다(위치, 방향, 공격과 대시). */
     struct ActionCombatRoomFrameInput
     {
@@ -108,10 +96,7 @@ namespace sw
             , _bDashPressed{ SW_FALSE }
             , _reserved{ 0 } {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 프레임의 전투 결과입니다(피격, 클리어, 대시 시작). */
     struct ActionCombatRoomFrameResult
     {
@@ -131,10 +116,7 @@ namespace sw
             , _bDashStarted{ SW_FALSE }
             , _reserved{ 0 } {}
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이 룸이 어디에 있는지 나타냅니다. 룸 이벤트에 실립니다(`ActionCombatRoom::setSite`).
      * @details 룸은 전투만 안다. 어느 맵과 존의 룸인지, 지면 어디로 돌아가는지는 룸을 연 게임이 정한다.
@@ -145,10 +127,7 @@ namespace sw
         string _zoneID;        ///< 클리어 게이트가 걸린 존(`ClearGateStateChangedEvent::_zoneID`)
         string _returnMapPath; ///< 졌을 때 돌아갈 오버월드 맵(`PlayerDefeatedInRoomEvent::_returnMapPath`)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) ActionCombatRoom: 적과 투사체를 스폰하고, 클리어하면 게이트를 연다
     // ------------------------------------------------------------------------------
@@ -177,10 +156,7 @@ namespace sw
         PROPERTY( Required, Min = 0.01, Units = m )
         float32 _attackRadius{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. 게임 모드 컴포넌트가 씬 PROPERTY 로 듭니다. */
     REFLECT()
     struct ActionCombatRoomSpawnDef
@@ -192,10 +168,7 @@ namespace sw
         PROPERTY( Units = m, Tooltip = "Room-plane position" )
         float2 _position{ 0.0f, 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 룸 종류마다 어느 종을 어디에 세울지입니다. 게임이 `setLayout` 으로 넘깁니다(언리얼의 레벨에 놓인 스폰 지점 자리).
      * @details 코드에 내장 배치가 없습니다. 비어 있는 종류로 싸움을 시작하면 오류를 남기고 적 없이 시작합니다.
@@ -206,10 +179,7 @@ namespace sw
         vector<ActionCombatRoomSpawnDef> _listHallSpawn;
         vector<ActionCombatRoomSpawnDef> _listBossSpawn;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 룸의 적 하나를 읽은 값입니다. 번호는 `collectLockCandidates` 와 같은 순번이고 싸움이 끝날 때까지 바뀌지 않는다. */
     struct ActionCombatRoomEnemy
     {

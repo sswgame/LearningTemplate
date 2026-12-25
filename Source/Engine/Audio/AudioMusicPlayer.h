@@ -23,10 +23,7 @@ namespace sw
 
     class AudioEngine;
     class AudioMusicPlayer;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 음악 레이어 · 스팅어 보이스 하나를 시작하는 요청입니다. 클립이 늦게 와도 `_startFrame` 에 맞춰 소리를 낸다. */
     struct AudioMusicVoiceRequest
     {
@@ -40,10 +37,7 @@ namespace sw
         Duration       _fadeIn{};
         LoopMode       _loopMode{ LoopMode::Once };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioMusicPlayer
      * @brief 적응형 음악 하나의 재생 위치 · 구간 전환 예약 · 세로 레이어 게인을 맡습니다.

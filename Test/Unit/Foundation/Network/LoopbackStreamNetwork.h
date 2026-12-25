@@ -19,10 +19,7 @@ namespace sw
         int32 _maxChunkBytes{ 0 };   ///< 0 = 쓴 덩어리 그대로. 아니면 1..이 값의 무작위 조각
         int32 _maxBytesPerPoll{ 0 }; ///< 0 = 상한 없음. 받는 쪽 `pollIO` 한 번이 넘겨받는 바이트 상한
     };
-} // namespace sw
 
-namespace sw
-{
     class SW_API LoopbackStreamNetwork
     {
     public:

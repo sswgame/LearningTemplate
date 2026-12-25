@@ -72,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::acquire( string_view path, const hashed_string& section )
     {
         if ( path.empty() )
@@ -195,10 +192,6 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     PhysicsMeshShapeTableSubsystem::~PhysicsMeshShapeTableSubsystem()
     {
         // 표가 사라지면(서비스 범위가 닫힘) 계측의 항목 수에서 자기 몫을 뺀다 — 칸은 프로세스 끝까지 산다.
@@ -217,10 +210,7 @@ namespace sw
         _mapFailedPathToEpoch = unordered_map<string, uint64>{};
         stats.recordClear();
     }
-} // namespace sw
 
-namespace sw
-{
     // 메시 셰이프 기하 표 — 메시 캐시(기동 단계의 에셋 매니저)가 비울 때 부르므로 그보다 오래 산다. 표의 멤버를 메시 캐시가 찾는 타입(`IMeshDerivedCache`)으로도 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( PhysicsMeshShapeTableSubsystem );
     SW_ENGINE_SUBSYSTEM( PhysicsMeshShapeTableSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )

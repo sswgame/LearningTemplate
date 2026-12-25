@@ -24,10 +24,7 @@ namespace sw
      *        위조 주소로 가는 응답 전부)에 씁니다. 에뮬레이션의 잠금 안에서 호출되므로 전송을 다시 부르지 않습니다.
      */
     using NetEmulationDropFilter = bool ( * )( const NetAddress& to, const uint8* pData, int32 size, void* pContext );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetEmulationConditions
      * @brief 한 방향(보내는 쪽) 회선의 나쁜 정도를 정합니다. 양쪽에 씌우면 왕복이 됩니다.
@@ -62,10 +59,7 @@ namespace sw
          */
         string makeOverrideText() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetEmulationReport
      * @brief 프로세스 하나의 회선 흉내 · 연결 수치를 한 줄로 주고받는 형식입니다(개발 명령 `net.emulation stats` 의 답).
@@ -88,10 +82,7 @@ namespace sw
         /** @brief @p line 에서 `kLinePrefix` 를 찾아 뒤의 값을 읽습니다. 머리가 없거나, 모르는 키가 있거나, 값이 숫자가 아니면 false 이고 @p outReport 를 바꾸지 않습니다(다른 형식의 줄을 이 형식으로 읽지 않는다). `key=value` 꼴이 아닌 뒤 글(로그 꼬리)은 건너뜁니다. */
         [[nodiscard]] static bool tryParseLine( string_view line, NetEmulationReport& outReport );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에뮬레이션이 처리한 패킷 수입니다. */
     struct NetEmulationStats
     {
@@ -106,10 +97,7 @@ namespace sw
         uint64 _incomingDroppedCount{ 0 }; ///< 받는 쪽 조건의 손실로 버린 패킷.
         uint64 _incomingDelayedCount{ 0 }; ///< 받는 쪽 조건으로 늦춰 넘긴 패킷.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetEmulationTransport
      * @brief 다른 전송을 감싸 보내는 쪽에서 회선을 흉내 냅니다. `NetEndpoint` 는 이것을 일반 전송으로 받습니다.

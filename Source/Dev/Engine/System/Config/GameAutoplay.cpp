@@ -11,10 +11,7 @@
 namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( GameAutoplayRegistration::getEntries, const GameAutoplayRegistration, "GameAutoplayRegistry", RegistrationOrder::Insertion )
-} // namespace sw
 
-namespace sw
-{
     const GameAutoplayRegistration* GameAutoplay::findActive()
     {
         const RegistrationList<const GameAutoplayRegistration>& registration = GameAutoplayRegistration::getEntries();

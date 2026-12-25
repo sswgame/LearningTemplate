@@ -64,10 +64,7 @@ namespace sw
             return protocolID != kHandshakeID ? protocolID : protocolID ^ 1u;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 채널 종류입니다. 메시지마다 고르며, 값은 와이어 형식이므로 바꾸면 `NetWireVersion::kCore` 를 올려야 합니다. */
     ENUM()
     enum class NetChannelKind : uint8
@@ -92,10 +89,7 @@ namespace sw
         Send = 0, ///< 보낸 곳(트레이스 흐름 `s`)
         Receive   ///< 받은 곳(트레이스 흐름 `f`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetSequence
      * @brief 16비트 시퀀스를 비교합니다. 65535 다음에 0으로 감겨도 "더 새 것"을 맞게 고릅니다(반 바퀴 안의 차이를 앞으로 봅니다).
@@ -124,10 +118,7 @@ namespace sw
             return difference;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메시지 첫 바이트(종류)의 영역입니다. 네트워크 키트끼리, 그리고 게임 메시지와 섞이지 않게 나눕니다. 한 게임이 키트 둘을 함께 써도 됩니다.
      *        키트의 `handleMessage` 는 자기 영역의 메시지만 처리하고 나머지는 false 를 반환합니다.

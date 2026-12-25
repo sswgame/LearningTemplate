@@ -12,10 +12,7 @@
 namespace sw
 {
     class InputMap;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CommonInputActions
      * @brief 여러 게임이 같은 뜻으로 쓰는 공용 입력 액션 이름의 표입니다. 정의(키)는 `Content/common/input/` 의 입력 맵 파일이 갖습니다.
@@ -42,10 +39,7 @@ namespace sw
         static constexpr const utf8* kFaster          = "Faster";
         static constexpr const utf8* kFastForward     = "FastForward";
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IInputCaptureQuery
      * @brief 게임 입력을 먼저 가져간 쪽(런타임 UI)에게 묻는 창구입니다. 조종자 · 카메라 · 게임 모드가 UI 를 몰라도 메뉴가 먹은 입력을 거릅니다. 게임 스레드에서 부릅니다.
@@ -66,10 +60,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( IInputCaptureQuery, Optional, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameInputView
      * @brief 입력 맵의 읽기 질의(`wasActionTriggered` · `wasActionPressed` · `isActionDown` · `getAxis1D` · `getVector2D`)와 같은 이름 · 같은 뜻인데,

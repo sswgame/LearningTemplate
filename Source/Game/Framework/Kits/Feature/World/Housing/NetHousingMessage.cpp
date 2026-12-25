@@ -81,10 +81,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HousingReplicationServer::HousingReplicationServer()
         : _listPlot{}
         , _listPending{}
@@ -630,10 +627,7 @@ namespace sw
         if ( bSent == false )
             ++_stats._sendFailedCount;
     }
-} // namespace sw
 
-namespace sw
-{
     HousingReplicationClient::HousingReplicationClient()
         : _listOp{}
         , _listAssembly{}

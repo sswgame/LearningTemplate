@@ -37,10 +37,7 @@ namespace sw
         /** @brief @p word 에서 잠든 스레드를 모두 깨웁니다. */
         static void wakeAll( atomic<uint32>& word );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FutexBroadcast
      * @brief 조건 하나를 여럿이 기다리는 대기입니다. 세대 워드 하나에서 잠들고, 조건을 바꾼 쪽이 모두 깨웁니다(C++20 `atomic::wait` · 언리얼 `FEvent` 자리).

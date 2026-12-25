@@ -307,7 +307,7 @@ namespace sw::editor
         RTSMapEditResult  result = RTSMapEditResult::Nothing;
         EditorTransaction transaction;
         const bool        bChanged = transaction.modify( &pDirector->getOwner(), "Edit RTS map", [this, pDirector, &cell, &result]()
-               {
+        {
             result = apply( pDirector->editMap(), *_catalog, *_pTileMap, cell );
             return result == RTSMapEditResult::Ok;
         } );

@@ -75,10 +75,7 @@ namespace sw::editor
         /** @brief 칸 @p slot 의 표 줄입니다. */
         [[nodiscard]] static const ToonTextureSlotInfo& get( ToonTextureSlot slot );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ToonMaterialDef
      * @brief 툰 머티리얼 하나의 값입니다. 이름과 의미는 `toon.hlsl` 의 머티리얼 구조체(MToon 1.0 이름)와 같습니다. 색은 선형입니다.

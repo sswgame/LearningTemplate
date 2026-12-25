@@ -20,10 +20,7 @@ namespace sw::editor
             return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, " -" );
         }
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorLayoutStore::sanitizeName( string_view name, string& outName )
     {
         const string_view trimmed = StringUtil::trim( name );

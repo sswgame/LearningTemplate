@@ -39,10 +39,7 @@ namespace sw
             static constexpr const utf8* kInfoExtension = ".info";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AutosaveRules::AutosaveRules()
         : _bOnAreaChange{ SW_TRUE }
         , _bOnCheckpoint{ SW_TRUE }

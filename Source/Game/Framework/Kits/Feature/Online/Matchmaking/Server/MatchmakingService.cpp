@@ -23,10 +23,7 @@ namespace sw
             static constexpr Duration kDefaultReconnectGrace = Duration::fromSeconds( 60 ); ///< 모바일 앱 전환과 짧은 끊김을 넘길 만큼이다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchmakingService::MatchmakingService()
         : _listPartyCompletionScratch{}
         , _listPartyNotificationScratch{}
@@ -447,10 +444,7 @@ namespace sw
                 (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, pushName, message );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
     const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", MatchmakingMethod::Party{}, MatchmakingProtocol::MessageTypes{} };
     const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", MatchmakingMethod::PartyInvited{}, MatchmakingProtocol::MessageTypes{} };

@@ -93,10 +93,7 @@ namespace sw
         }
         return sum;
     }
-} // namespace sw
 
-namespace sw
-{
     float32 CameraFieldOfViewKick::computeEnvelope() const
     {
         // 오르내림은 블렌드 곡선(SmoothStep)과 같은 함수다 — 끝 속도가 0 이라 툭 끊기지 않는다.

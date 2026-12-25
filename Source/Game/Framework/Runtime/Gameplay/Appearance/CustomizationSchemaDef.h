@@ -194,10 +194,7 @@ namespace sw
         PROPERTY( Name = "options" )
         vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
     struct CustomizationOptionDef
     {
@@ -210,10 +207,7 @@ namespace sw
         hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
         hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
     struct CustomizationConditionDef
     {
@@ -222,10 +216,7 @@ namespace sw
         float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
         float32               _max{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스키마 판 올림의 단계 종류입니다(`<Migration>` 의 자식 원소 이름). */
     enum class CustomizationMigrationKind : uint8
     {
@@ -253,10 +244,7 @@ namespace sw
 
         static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
     };
-} // namespace sw
 
-namespace sw
-{
     struct CustomizationSchemaDef;
 
     /** @brief 매개변수 하나입니다. */
@@ -296,10 +284,7 @@ namespace sw
         /** @brief 슬라이더 값을 대상에 보내는 출력값입니다. 범위 [min,max] 를 [from,to] 로 옮긴 값입니다. */
         float32 computeDriveValue( const CustomizationDriveDef& drive, float32 value ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스키마 하나입니다. 캐릭터 종류 하나(사람)나 아이템 종류 하나(소총)의 꾸미기 매개변수를 담습니다. 이 순서가 정규화와 조건 판정의 순서입니다.
      * @details 판(`version`, 적지 않으면 0): 매개변수의 뜻이 바뀌면(이름 · 채널 나눔 · 팔레트 번호가 색으로) 판을 올리고 `<Migration toVersion>` 에 옛 값을 옮기는 단계를 적는다.
@@ -352,10 +337,7 @@ namespace sw
          */
         [[nodiscard]] bool applyValue( const CustomizationValue& value, bool bSymmetric, CustomizationValueSet& inoutValues ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CustomizationSchemaCatalog
      * @brief `<CustomizationSchemaCatalog><Schema id="Human"><Slider name="Height" category="Body" min="0" max="1" default="0.5"><Drive kind="BoneProportion" target="Height"/></Slider>

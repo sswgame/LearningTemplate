@@ -82,10 +82,7 @@ namespace sw
             return typeName == kBitsetTypeName ? MaxCountTextKind::Bitset : MaxCountTextKind::None;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const string* PropertyInfo::findCustomMeta( const hashed_string& key ) const noexcept
     {
         return _metadata->getEditor().findCustomMeta( key );

@@ -24,10 +24,7 @@ namespace sw
             static size_t computeSettleLimit( size_t slotCount ) { return slotCount * 2 + 2; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Equipment::Equipment( const ItemCatalog& catalog, string_view slotLayout, const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext* pCharacter )
         : _listSlot{}
         , _pCatalog{ &catalog }

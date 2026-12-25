@@ -788,10 +788,7 @@ namespace sw::editor
     {
         return editor::getSubsystem<ViewportInputOverlaySubsystem>()._overlay;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct InputMapConflictsInternal

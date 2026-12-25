@@ -21,10 +21,7 @@ namespace sw
             static constexpr Duration kSecretRefreshMargin = Duration::fromHours( 1 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IPlatformLoginProvider> AppleLoginProvider::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
                                                                    HTTPClient* pAppleHTTPClient )
     {

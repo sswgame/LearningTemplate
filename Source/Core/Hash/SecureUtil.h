@@ -17,10 +17,7 @@ namespace sw
         uint64 _k0{ 0 };
         uint64 _k1{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     struct SecureUtil
     {
         /** @brief @p size 바이트를 비교합니다. 내용과 무관하게 같은 시간이 든다(어느 바이트에서 달라졌는지 시간으로 드러나지 않는다). */

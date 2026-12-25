@@ -34,10 +34,7 @@ namespace sw
     } // namespace
 
     SW_CANVAS_OVERLAY( DevScreens, "DevScreens", kDevScreensOrder, CanvasOverlayLayer::DevOverlay, &paintDevScreens );
-} // namespace sw
 
-namespace sw
-{
     DevOverlayOwnedScreen::DevOverlayOwnedScreen( DevOverlayScreensSubsystem& owner, Subscription release, uint64 key ) noexcept
         : _release{ std::move( release ) }
         , _pOwner{ &owner }

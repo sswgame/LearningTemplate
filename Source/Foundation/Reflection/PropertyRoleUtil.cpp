@@ -92,10 +92,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
         PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )

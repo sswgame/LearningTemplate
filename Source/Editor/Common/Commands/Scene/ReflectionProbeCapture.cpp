@@ -129,10 +129,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> ReflectionProbeCapture::makeProbeData( ReflectionProbeAsset& outData ) const
     {
         using Internal                        = ReflectionProbeCaptureInternal;

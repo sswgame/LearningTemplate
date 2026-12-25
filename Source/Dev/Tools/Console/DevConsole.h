@@ -31,20 +31,14 @@ namespace sw
 
     /** @brief 한 줄을 실행한 답입니다. 값은 답 글, 실패는 `DevConsoleFailure` 입니다. */
     using DevConsoleReply = expected<string, DevConsoleFailure>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 콘솔 출력 한 줄입니다. */
     struct DevConsoleLine
     {
         string _text;
         uint8  _bError{ SW_FALSE }; ///< 실패한 명령의 답(오버레이가 색을 바꾼다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DevConsole
      * @brief 개발 콘솔 한 개입니다(입력 기록 · 출력 줄을 듭니다).

@@ -111,10 +111,7 @@ namespace sw
         PROPERTY( Required )
         CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 서자마자 가입시켜 둘 개발용 계정 하나입니다. 이미 있으면 그대로 둡니다. */
     REFLECT()
     struct AccountSeedEntry

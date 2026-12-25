@@ -29,10 +29,7 @@ namespace sw::editor
         string                  _label;      ///< 어디서 읽었는가(주소 · 파일 경로) — 탭에 보인다
         vector<StateHashSample> _listSample; ///< 틱 오름차순
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 두 이력을 비교한 결과입니다. */
     struct EditorStateHashComparison
     {
@@ -40,10 +37,7 @@ namespace sw::editor
         uint32 _commonTickCount{ 0 };    ///< 두 이력에 모두 있는 틱 수 — 0 이면 비교할 것이 없었다
         bool   _bDiverged{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorStateHashCompare
      * @brief 이력 슬롯 두 개(A · B)과 그 비교입니다. 게임(UI) 스레드에서만 부릅니다. 채널 읽기는 답이 올 때까지 부른 스레드를 붙잡습니다.

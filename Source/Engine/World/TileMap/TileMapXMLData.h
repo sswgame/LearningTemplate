@@ -146,10 +146,7 @@ namespace sw
         TileFlagLayer _layer;         /**< 레이어입니다. 테이블의 순번과 같아야 합니다. */
         uint8         _defaultValue;  /**< 파일에 없을 때와 새 셀의 값(0 또는 1)입니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 플래그 레이어 테이블입니다. 레이어마다 항목이 하나이고 순서는 `TileFlagLayer` 값 순서입니다.
      * @details XML 속성 이름은 파일 형식이다. 바꾸면 기존 맵의 그 레이어가 기본값으로 읽힌다. 쓰는 순서도 이 테이블 순서라

@@ -60,10 +60,7 @@ namespace sw
         /** @brief @p desc 로 다시 구한 키가 기록의 키와 같으면 true 입니다(입력 파일은 읽지 않는다). `isFresh` = 바뀐 입력 없음 + 이것. */
         bool isKeyCurrent( const CookJobDesc& desc ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @enum DerivedDataBucket @brief DDC 를 여는 칸입니다(언리얼 `FCacheBucket`) — 칸마다 폴더와 크기 상한이 따로라 한 종류가 다른 종류의 자리를 밀어내지 않는다. 폴더 이름은 열거자 이름이다. */
     ENUM()
     enum class DerivedDataBucket : uint8

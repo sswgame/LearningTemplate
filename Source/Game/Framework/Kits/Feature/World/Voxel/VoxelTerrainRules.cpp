@@ -219,10 +219,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 VoxelTerrainRules::computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings )
     {
         const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,

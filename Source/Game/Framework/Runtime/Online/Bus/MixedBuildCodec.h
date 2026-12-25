@@ -38,10 +38,7 @@ namespace sw
         MixedBuildReadResult _result{ MixedBuildReadResult::Unreadable };
         uint32               _readVersion{ 0 }; ///< 받은 바이트의 버전 머리입니다. 머리가 없으면 0 입니다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct MixedBuildCodec @brief 혼합 빌드 사이의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 와 레이아웃 스키마를 가진 타입입니다. */
     struct SW_GAME_API MixedBuildCodec
     {

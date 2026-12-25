@@ -59,10 +59,7 @@ namespace sw
         PROPERTY( Required, Min = 1200, Max = 2400, Units = s )
         Duration _tokenRefreshMin{}; ///< 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격
     };
-} // namespace sw
 
-namespace sw
-{
     class JSONValue;
     class OnlineProviderClients;
 

@@ -69,10 +69,7 @@ namespace sw
         /** @brief 속력 @p speed 의 양력 가속 크기입니다. 실속 속력 아래에서 줄고 중력의 몇 배를 넘지 않습니다. */
         float32 computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지면 재질별 마찰 배율입니다. */
     REFLECT()
     struct SW_GAME_API SurfaceGripDef
@@ -131,10 +128,7 @@ namespace sw
         /** @brief 재질 @p surface 의 마찰 배율입니다. 적지 않은 재질은 1 입니다. */
         float32 computeSurfaceFriction( const hashed_string& surface ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동 방식의 조절 값입니다. 저작 칸이라 `CharacterMovementComponent::copyTuning` 이 서버 몸에 옮깁니다. */
     REFLECT()
     struct SW_GAME_API CharacterTraversalDef
@@ -227,10 +221,7 @@ namespace sw
         /** @brief 상태 @p state 의 손 · 발 접점입니다. */
         TraversalContacts computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다음 걸음으로 이어 가는 이동 방식 상태 전부입니다(복제 · 예측 · 스냅샷). */
     REFLECT()
     struct SW_GAME_API CharacterTraversalState
@@ -269,10 +260,7 @@ namespace sw
         /** @brief 잡은 것(로프 · 벽 · 난간)을 놓고 @p cooldown 동안 다시 잡지 않습니다. */
         void release( Duration cooldown );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 광선 결과입니다. */
     struct TraversalHit
     {

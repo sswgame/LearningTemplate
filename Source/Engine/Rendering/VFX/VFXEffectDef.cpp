@@ -115,10 +115,7 @@ namespace sw
      */
     SW_SHARED_ASSET_CACHE( VFXEffectDef, VFXEffectDef,
                            VFXEffectDef::kAssetType.withPathRule( AssetPathRule{ {}, {}, VFXEffectDef::kExtension } ).withLoader( AssetTypeLoader::of<VFXEffectDef>( MemoryTag::Asset ) ) );
-} // namespace sw
 
-namespace sw
-{
     VFXMeshRenderDef::VFXMeshRenderDef() = default;
 
     VFXEmitterDef::VFXEmitterDef() = default;
@@ -305,10 +302,7 @@ namespace sw
         if ( computeSupportedTargets().isEmpty() )
             context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorKind::CPU ), findModuleExcluding( ProcessorKind::GPU ) );
     }
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<const VFXEffectDef> VFXEffectDef::createFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();

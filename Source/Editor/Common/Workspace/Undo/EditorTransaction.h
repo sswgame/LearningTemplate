@@ -107,10 +107,7 @@ namespace sw::editor
         vector<CommandStack*> _listStack; ///< 연 구간의 스택(만들 때 한 번 모은다 — 닫기 · 취소가 같은 스택에 한다)
         uint8                 _bCanceled : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorObjectEditBindingSubsystem
      * @brief 데이터 명령의 알림(`CommandStack::ObjectEditEvent`)을 이 모듈이 받게 거는 주인입니다 — 선택에 입힐 일을 줄에 남기고(`EditorSelectionUpdateQueue`) 씬을 dirty 로 표시합니다.

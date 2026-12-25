@@ -24,10 +24,7 @@ namespace sw
         float2        _position{};
         hashed_string _kind{}; ///< `BattleRoyaleLootSpotDef` id
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바닥에 놓인 아이템 한 무더기입니다. */
     REFLECT()
     struct SW_KIT_API BattleRoyaleGroundItem

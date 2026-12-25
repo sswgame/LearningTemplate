@@ -153,10 +153,7 @@ namespace sw
     // 정의는 RigidBodyBaseComponent.cpp 한 곳에서 인스턴스화해 내보낸다(컴포넌트의 인라인 창구를 다른 모듈도 부른다, `PhysicsBodyDesc` 와 같은 꼴).
     extern template class SW_API_EXTERN_TEMPLATE RigidBodyMotion<PhysicsDimension3D>;
     extern template class SW_API_EXTERN_TEMPLATE RigidBodyMotion<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigidBodyBaseComponent
      * @brief 3D(`RigidBodyComponent`) · 2D(`RigidBody2DComponent`) 강체의 공통 속성입니다. 셰이프 목록과 힘 · 속도 API 는 차원 형식이라 각 컴포넌트에 있습니다.

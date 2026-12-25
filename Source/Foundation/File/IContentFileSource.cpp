@@ -31,10 +31,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsyncFileHandle DiskContentFileSource::open( const DiskPath& path ) const
     {
         return AsyncFileHandle::open( path );
@@ -67,10 +64,7 @@ namespace sw
     {
         return io.read( path, range, priority, std::move( onComplete ) ); // 파일 열기는 백엔드 스레드가 한다
     }
-} // namespace sw
 
-namespace sw
-{
     MemoryContentFileSource::MemoryContentFileSource()
         : _mapFile{}
     {
@@ -126,10 +120,7 @@ namespace sw
     {
         return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
     }
-} // namespace sw
 
-namespace sw
-{
     bool IContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
     {
         vector<uint8> bytes;

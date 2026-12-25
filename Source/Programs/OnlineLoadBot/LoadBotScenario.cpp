@@ -79,10 +79,7 @@ namespace sw
         PROPERTY( HandRead, ExternalKey = "_listStep" )
         string _listStep{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 단계의 칸을 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. `_action` · `_weight`(와 @p bParent 면 자식 `_listStep`)는 단계 읽기가 따로 읽는다. */
@@ -184,10 +181,7 @@ namespace sw
         };
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* toString( LoadBotAction action )
     {
         if ( action >= LoadBotAction::Count )
@@ -338,10 +332,7 @@ namespace sw
             return unexpected( steps.error() );
         return scenario;
     }
-} // namespace sw
 
-namespace sw
-{
     LoadBotSchedule::LoadBotSchedule( LoadBotPacing pacing )
         : _target{}
         , _pacing{ pacing }

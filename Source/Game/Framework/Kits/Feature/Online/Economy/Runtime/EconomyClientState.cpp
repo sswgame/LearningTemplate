@@ -94,10 +94,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void EconomyClientState::applyToWallet( const vector<LedgerBalance>& listBalance, bool bSnapshot, Wallet& inoutWallet )
     {
         for ( const LedgerBalance& balance : listBalance )

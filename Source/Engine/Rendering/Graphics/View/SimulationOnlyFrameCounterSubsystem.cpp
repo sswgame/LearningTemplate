@@ -47,10 +47,7 @@ namespace sw
         {
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 그리지 않고 진행하는 고정 걸음 — 클라이언트 전용(렌더러가 있는 호스트).
     SW_ENGINE_SUBSYSTEM_SLOT( SimulationOnlyFrameCounterSubsystem );
     SW_ENGINE_SUBSYSTEM( SimulationOnlyFrameCounterSubsystem, Shared, engine::kDefaultSubsystemFactory );

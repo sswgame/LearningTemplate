@@ -58,10 +58,7 @@ namespace sw
         const hashed_string& findRecipe( HandCraftQuality quality ) const;
         float32              getRestore( HandCraftQuality quality ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진행 중인 손 제작 하나입니다. 조각은 부르는 쪽이 도구 id 로 다시 찾아 넘깁니다(상태에는 정의 포인터를 두지 않는다). */
     REFLECT()
     class SW_GAME_API HandCraft

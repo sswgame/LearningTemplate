@@ -88,10 +88,7 @@ namespace sw
             return pTracks;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ACLAnimationCodec& ACLAnimationCodec::getInstance()
     {
         static const ACLAnimationCodec s_codec;

@@ -16,10 +16,7 @@ namespace sw
             static constexpr float32 kUnreached = -1.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FlowField::FlowField()
         : _listDistance{}
         , _listDirection{}

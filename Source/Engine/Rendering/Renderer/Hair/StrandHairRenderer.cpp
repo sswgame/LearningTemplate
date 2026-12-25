@@ -327,12 +327,12 @@ namespace sw
         const uint32     pointCount = static_cast<uint32>( listPoint.size() );
         constexpr uint32 kStride    = static_cast<uint32>( sizeof( float4 ) );
         // 상태: 머리 칸, 이번 점, 지난 점
-        const uint32 stateCount = SW_STRAND_HAIR_HEADER_COUNT + pointCount + pointCount;
-        const bool   bCreated   = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, listPoint.data() ) &&
-                              instance._state.ensureCapacity( &device, kStride, stateCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), StrandHairRendererInternal::kGridCellCount,
-                                                                kRHIStructuredReadWriteUsage, false, true, nullptr );
-        bool bParamsCreated = true;
+        const uint32 stateCount     = SW_STRAND_HAIR_HEADER_COUNT + pointCount + pointCount;
+        const bool   bCreated       = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, listPoint.data() ) &&
+                                      instance._state.ensureCapacity( &device, kStride, stateCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
+                                      instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), StrandHairRendererInternal::kGridCellCount,
+                                                                        kRHIStructuredReadWriteUsage, false, true, nullptr );
+        bool         bParamsCreated = true;
         for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )
         {
             bParamsCreated = bParamsCreated && paramsCb.create( &device, static_cast<uint32>( sizeof( shadermath::GPUStrandHairParams ) ) );

@@ -72,11 +72,8 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-// 보고서 JSON 의 모양이다. 칸 이름이 곧 키라 키를 손으로 다시 적지 않는다(`JSONSerializer::serialize`).
-namespace sw
-{
+    // 보고서 JSON 의 모양이다. 칸 이름이 곧 키라 키를 손으로 다시 적지 않는다(`JSONSerializer::serialize`).
     /** @brief 연결 사건 수입니다. */
     REFLECT()
     struct LoadBotConnectionReport
@@ -126,10 +123,7 @@ namespace sw
         PROPERTY()
         LoadBotServerStats _server{};
     };
-} // namespace sw
 
-namespace sw
-{
     LoadBotMetrics::LoadBotMetrics()
         : _listSampleByAction{}
         , _listErrorCountByAction{}

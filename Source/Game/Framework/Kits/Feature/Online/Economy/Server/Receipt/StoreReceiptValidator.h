@@ -34,10 +34,7 @@ namespace sw
 {
     class HTTPClient;
     class JSONValue;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스토어 응답의 분류입니다. */
     enum class ReceiptResponseKind : uint8
     {
@@ -46,10 +43,7 @@ namespace sw
         Refused,            ///< 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
         Answered            ///< 2xx — 본문을 읽어 판단한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증을 읽어 알게 된, 스토어에 무엇을 물었는가입니다. 스토어마다 아는 칸이 다르고 모르는 칸은 비워 둡니다. */
     struct ReceiptQuery
     {
@@ -100,10 +94,7 @@ namespace sw
         int32                    _page{ 0 };   ///< RefundPage — 몇 번째 쪽인가
         Kind                     _kind{ Kind::Validate };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReceiptPollSpan
      * @brief 환불 조회의 구간과 주기입니다. 끝까지 읽은 조회만 시작점을 옮깁니다.
@@ -150,10 +141,7 @@ namespace sw
         uint8            _bInFlight   : 1;
         uint8            _bIncomplete : 1; ///< 지금 조회(잇는 조회 포함)의 어느 쪽에 읽지 못한 것이 있었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StoreReceiptValidator
      * @brief 실제 스토어 제공자의 공통 틀입니다. 파일 머리말 참고.

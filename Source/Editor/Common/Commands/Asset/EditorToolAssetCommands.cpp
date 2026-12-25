@@ -232,10 +232,7 @@ namespace sw::editor
             static const ToolDocumentDef& getDocumentDef( const SequenceAsset& /*data*/ ) { return kSequenceDocument; }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     template <typename TDocument>
     ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TDocument& outData, string_view path, string* pOutStatus )
     {

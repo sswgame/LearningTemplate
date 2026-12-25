@@ -40,10 +40,7 @@ namespace sw
     };
 
     using AccountPresenceDelegate = Delegate<void( const AccountPresenceResult& )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AccountPresence
      * @brief 접속 상태 인터페이스입니다(서비스 스레드).

@@ -115,10 +115,7 @@ namespace sw
                        "Font and Transition must be the only non-numeric style fields; a new one needs its own comparison in isSameValue" );
         static_assert( WidgetStyleInternal::isDeclarationOrder(), "UIStyleField must follow the WidgetStyle member declaration order" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 UIStyleFieldTable::getFlags( UIStyleField field )
     {
         return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._flags : 0u;

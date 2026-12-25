@@ -290,9 +290,6 @@ namespace sw
         _listNode.push_back( std::move( node ) );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( RigAsset, RigAsset, RigAsset::kAssetType.withLoader( AssetTypeLoader::of<RigAsset>( MemoryTag::Animation ) ) );
 } // namespace sw

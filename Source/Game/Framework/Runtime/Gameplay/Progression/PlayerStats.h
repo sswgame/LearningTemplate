@@ -55,10 +55,7 @@ namespace sw
         PROPERTY()
         StatKind _kind{ StatKind::Counter };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 업적을 푸는 조건 하나(`<Condition statID threshold>`)입니다. */
     REFLECT()
     struct SW_GAME_API AchievementCondition
@@ -100,10 +97,7 @@ namespace sw
 
         vector<AchievementCondition> _listCondition{}; ///< 자식 `<Condition>`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값이 바뀐 변화 하나입니다. `PlayerStats` 가 알립니다. */
     struct StatChange
     {
@@ -112,10 +106,7 @@ namespace sw
         float64       _newValue{ 0.0 };
         StatKind      _kind{ StatKind::Counter };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StatCatalog
      * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood"><Condition statID="enemies_killed" threshold="1"/></Achievement>…</StatCatalog>` 를 읽습니다.
@@ -154,10 +145,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<StatCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, StatCatalog );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PlayerStats
      * @brief 프로필 하나의 통계 값입니다. 정의는 카탈로그가 주며 소유하지 않고 참조만 합니다. 값은 id 로 보관합니다.

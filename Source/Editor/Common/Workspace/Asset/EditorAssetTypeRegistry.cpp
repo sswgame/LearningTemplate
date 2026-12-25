@@ -152,10 +152,7 @@ namespace sw::editor
             static bool isReloadable( const EditorAssetMatchRule& rule ) { return rule._reload._pCacheKindName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorAssetMatchRule EditorAssetMatchRule::engineType( const AssetTypeDef& def, const AssetReloadRoute& reload )
     {
         EditorAssetMatchRule rule{};

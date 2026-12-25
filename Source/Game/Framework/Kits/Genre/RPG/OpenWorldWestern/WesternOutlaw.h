@@ -62,10 +62,7 @@ namespace sw
         ReputationState*      _pReputation; ///< 빌려 온 평판
         const WesternCatalog* _pCatalog;
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class GameFlags;
     class Inventory;
@@ -102,10 +99,7 @@ namespace sw
         CleanWeapon,    ///< 총포상에서 더러워진 총을 모두 닦는다(`<WeaponCare cleanCost>`)
         BuyProperty,    ///< 부동산 · 사업을 산다(`_id` 는 `<Business>`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 행동 하나입니다. */
     struct WesternDeed
     {
@@ -118,10 +112,7 @@ namespace sw
         WesternDeedKind _kind{ WesternDeedKind::HonorAction };
         uint8           _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WesternOutlaw
      * @brief 게임 디렉터가 하나 가지는 보통 클래스입니다(세이브는 디렉터가 `writeState` 로 싣는다). 지갑 · 평판 · 시계 · 플래그 · 날씨는 빌려 씁니다(필수 — 참조). 전리품 표 · 가방은 동물 정의가 켠다(`loot` 를 적은 동물이 있으면 있어야 한다).

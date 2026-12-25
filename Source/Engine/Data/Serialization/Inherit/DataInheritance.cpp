@@ -652,10 +652,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DataInheritanceAssetSource::DataInheritanceAssetSource()
         : DataInheritanceSource{ engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
     {

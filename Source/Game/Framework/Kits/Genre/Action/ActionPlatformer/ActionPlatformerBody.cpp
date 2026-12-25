@@ -44,10 +44,7 @@ namespace sw
             static constexpr float32 kMinDirectionLength = 1.0e-2f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // ActionTerrainGrid
     // ------------------------------------------------------------------------------

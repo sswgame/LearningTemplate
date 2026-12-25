@@ -85,10 +85,7 @@ namespace sw
         PROPERTY( RuntimeState )
         AnimationGraphPlayerState _playback;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalBlendSpaceState
      * @brief 그래프의 블렌드 스페이스 상태(노드의 "blend_space") 하나를 재생할 것으로 냅니다. 애니메이터가 노드마다 하나 가지고 상태 기계에 넘깁니다.
@@ -153,10 +150,7 @@ namespace sw
         optional<int32>                    _maxLODGrade; ///< 모든 표본을 섞는 가장 높은 LOD 등급(비면 항상)
         AnimationLODFade                   _lodFade;     ///< 섞는 가지의 LOD 가중치(0 이면 가장 무거운 표본 하나)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalAnimatorClipSource
      * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 블렌드 스페이스 상태 · 포즈 노드 · 클립을 그 이름으로 맞춰 줍니다.
@@ -179,10 +173,7 @@ namespace sw
         const vector<unique_ptr<SkeletalBlendSpaceState>>* _pListBlendSpace;
         const AnimationPoseNodeSet*                        _pPoseNodes;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationLinkedLayerBinding
      * @brief 그래프의 연결 레이어 슬롯(`<layer slot>`) 하나를 그래프 파일로 채우는 줄입니다. 언리얼 Linked Anim Layers 의 Link Anim Class Layers 에 해당합니다.
@@ -197,10 +188,7 @@ namespace sw
         PROPERTY( Tooltip = "Graph whose pose fills the slot; its clip names come from this animator's set" )
         AssetRef<AnimationGraphAsset> _graphPath;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalAnimatorComponent
      * @brief 같은 오브젝트의 `SkeletalMeshComponent`(유닛)에 단계 작업으로 붙어 포즈를 냅니다. 자기 onTick 에서 평가하지 않습니다.

@@ -23,10 +23,7 @@ namespace sw
             static bool isMaterial( const ElementRuleCatalog& table, int32 material ) { return VectorUtil::isValidIndex( table.getMaterials(), material ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void ElementGrid::Cell::serializeState( StateIO& io )
     {
         static_assert( kStateBytes == sizeof( Cell ), "Cell has a field that kStateBytes does not count (or padding) - update kStateBytes and this function together" );

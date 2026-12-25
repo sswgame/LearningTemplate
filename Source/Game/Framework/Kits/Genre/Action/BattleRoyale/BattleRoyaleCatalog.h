@@ -41,10 +41,7 @@ namespace sw
         PROPERTY( Name = "damage", Min = 0.0 )
         float32 _damagePerSecond{ 1.0f }; ///< 이 단계 동안 원 밖에서 받는 초당 피해(방어구를 무시한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자기장 설정입니다. */
     REFLECT()
     struct BattleRoyaleZoneDef
@@ -57,10 +54,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _centerAttempts{ 32 }; ///< 다음 원 중심을 고르는 시도 횟수(모두 실패하면 지금 중심을 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비행기 설정입니다. 거리는 m, 속도는 m/s 입니다. */
     REFLECT()
     struct BattleRoyaleFlightDef
@@ -78,10 +72,7 @@ namespace sw
         PROPERTY( Name = "offset", Min = 0.0, Max = 0.95 )
         float32 _offsetRatio{ 0.6f }; ///< 경로가 맵 중심에서 비켜나는 최대 비율(반 변 기준)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체력, 기절, 부활 설정입니다. */
     REFLECT()
     struct BattleRoyalePlayerDef
@@ -105,10 +96,7 @@ namespace sw
         PROPERTY( Name = "revivers", Min = 1 )
         int32 _maxRevivers{ 2 }; ///< 한 사람을 함께 살릴 수 있는 인원 수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방어구를 입는 자리입니다. 열거라서 슬롯 오타는 읽기 오류가 되고 말없이 조끼로 입히지 않습니다. */
     ENUM()
     enum class BattleRoyaleArmorKind : uint8
@@ -134,10 +122,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 9 )
         int32 _tier{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가방의 아이템 조각입니다(`<Item id="cape_rogue"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>`, 공통 `ItemCatalog`). */
     REFLECT()
     struct BattleRoyaleBackpackFragment
@@ -151,10 +136,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 9 )
         int32 _tier{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지점 종류(건물, 창고, 군 기지)마다의 전리품 규칙입니다. */
     REFLECT()
     struct BattleRoyaleLootSpotDef
@@ -172,10 +154,7 @@ namespace sw
         PROPERTY( Name = "rollsMax", Min = "_minRolls" )
         int32 _maxRolls{ 1 }; ///< `rolls` 보다 크게 굴리려면 함께 적는다(빠지면 1 이라 `rolls` 가 1 보다 크면 범위 오류다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보급 상자 설정입니다. */
     REFLECT()
     struct BattleRoyaleSupplyDropDef
@@ -187,10 +166,7 @@ namespace sw
         PROPERTY( Name = "table", Required )
         CatalogKey<LootTableDef> _tableID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<BattleRoyaleCatalog>` 의 속성입니다. */
     REFLECT()
     struct BattleRoyaleCatalogRootDef
@@ -200,10 +176,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _mapSize{ 1000.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자세(엎드리기 · 기울여 보기)와 1인칭 조종 설정입니다. */
     REFLECT()
     struct BattleRoyaleStanceDef
@@ -221,10 +194,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _turnRate{ 2.5f }; ///< 1인칭에서 좌우 축이 도는 속도(라디안/초)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발소리 · 총성 감지 설정입니다. */
     REFLECT()
     struct BattleRoyaleSenseDef
@@ -238,10 +208,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _farShot{ 20.0f }; ///< 이보다 먼 총성은 먼 소리 이벤트로 낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 위험 지대 종류입니다. `Bombing` 은 카탈로그 `<Bombing>` 의 것이고 투척물 정의는 쓰지 않습니다. */
     ENUM()
     enum class BattleRoyaleHazardKind : uint8
@@ -252,10 +219,7 @@ namespace sw
         Fire,     ///< 화염(남아 있는 동안 초당 피해)
         Bombing   ///< 폭격 구역
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" kind="Frag" .../>`). */
     REFLECT()
     struct BattleRoyaleThrowableDef
@@ -277,10 +241,7 @@ namespace sw
         PROPERTY( Min = 1.0, Units = m )
         float32 _range{ 15.0f }; ///< 던지는 거리
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 폭격 구역(PUBG 레드 존)입니다. */
     REFLECT()
     struct BattleRoyaleBombingDef
@@ -302,10 +263,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _damage{ 40.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차량 설정입니다. */
     REFLECT()
     struct BattleRoyaleVehicleDef
@@ -333,10 +291,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _coverChance{ 0.5f }; ///< 탄 사람을 맞힌 탄이 차체에 박힐 확률
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소모품 종류입니다. */
     ENUM()
     enum class BattleRoyaleConsumableKind : uint8
@@ -345,10 +300,7 @@ namespace sw
         Boost,     ///< 에너지 음료 — `_amount` 초 동안 빨라진다(PUBG 부스트)
         Fuel       ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소모품 하나입니다. id 는 아이템 id 입니다. */
     REFLECT()
     struct BattleRoyaleConsumableDef
@@ -366,10 +318,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _healPerSecond{ 2.0f }; ///< 음료가 도는 동안 초당 차는 체력
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배틀 패스(시즌) 경험치 설정입니다. */
     REFLECT()
     struct BattleRoyaleSeasonDef
@@ -399,10 +348,7 @@ namespace sw
             return static_cast<int64>( _xpPerMatch ) + static_cast<int64>( _xpPerKill ) * kills + ( bWon ? _xpPerWin : 0 );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase wait="60" shrink="30" ratio="0.5" damage="1"/></Zone>

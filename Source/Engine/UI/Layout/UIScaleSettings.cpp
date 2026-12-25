@@ -29,10 +29,7 @@ namespace sw
             static constexpr float32 kMaxSafeZoneRatio = 0.1f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIScaleSettings::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();

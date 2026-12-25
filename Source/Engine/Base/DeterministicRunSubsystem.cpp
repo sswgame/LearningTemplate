@@ -22,8 +22,8 @@ namespace sw
 
     uint64 DeterministicRunPolicy::makeHash() const
     {
-        const uint64 flags = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
-                             ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
+        const uint64 flags    = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
+                                ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
         const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
         return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ), pointers );
     }
@@ -76,10 +76,7 @@ namespace sw
             _fixedStepClock.advance( delta );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     // 결정적 실행 정책 — 자동화 · 개발 스위치가 채우고 런타임(렌더 · 에셋 · 애니메이션 · App 프레임 시간)이 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( DeterministicRunSubsystem );
     SW_ENGINE_SUBSYSTEM( DeterministicRunSubsystem, Shared, engine::kDefaultSubsystemFactory );

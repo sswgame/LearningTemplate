@@ -316,10 +316,7 @@ namespace sw
         FighterElementReader reader{ *this, moveCatalog, parser };
         return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kArrElement );
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<FighterCatalog>::acquire`). 접미사(`.fighters.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( FighterCatalog, FighterCatalog, SW_KIT_API, FighterCatalog::kAssetType.withLoader( AssetTypeLoader::of<FighterCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

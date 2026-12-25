@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DependencyGraph::DependencyGraph( uint32 nodeCount )
         : _listDependency( nodeCount )
     {

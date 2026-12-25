@@ -182,10 +182,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsyncLogBackend::AsyncLogBackend( AbsolutePath fixedLogFilePath )
         : _onLogWritten{}
         , _onceClaims{}

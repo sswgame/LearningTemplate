@@ -49,10 +49,7 @@ namespace sw
         TrailingData,   ///< 필드를 다 읽고도 바이트 경계 패딩보다 많은 비트가 남았습니다
         InvalidText,    ///< 글자 필드가 올바른 UTF-8 이 아니거나 NUL 이 있습니다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스키마가 의존하는 다른 타입의 스키마를 확인한 결과입니다. */
     ENUM()
     enum class LayoutSchemaDependencyState : uint8
@@ -61,10 +58,7 @@ namespace sw
         Valid,   ///< 모두 적격입니다
         Missing, ///< 하나라도 없거나 적격이 아닙니다(적격이 아닌 타입 자신도 이 상태입니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 생성기가 타입마다 만드는 스키마입니다. `TypeInfo::_pLayoutSchema` 가 가리킵니다.
      * @details 본문은 없고 서술자 표(`LayoutFieldDesc`)와 정규 문자열 · 의존 목록뿐이다. 쓰기 · 읽기 · 비교는 `LayoutSerializer` 의 해석기 하나가 이 표로 한다.
@@ -139,10 +133,7 @@ namespace sw
 
         bool isEligible() const noexcept { return _pIneligibleReason == nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스키마 결합형 직렬화의 진입점입니다. 롤백, 넷 채널, 온라인 메서드 같은 등록 API 가 이것을 부릅니다.
      * @details 타입은 컴파일러 시그니처의 FQN(`typeFqn<T>`)과 함수 지역 캐시로 한 번 찾습니다.

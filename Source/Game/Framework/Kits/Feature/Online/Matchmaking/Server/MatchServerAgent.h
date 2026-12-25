@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 4096 )
         int32 _maxRecordCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSink::submitPlayerLeft`). */
     struct MatchSeat
     {
@@ -62,10 +59,7 @@ namespace sw
         uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
         vector<LobbySetting> _listSetting{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
     };
-} // namespace sw
 
-namespace sw
-{
     struct CacheReply;
 
     class CacheStoreRouter;

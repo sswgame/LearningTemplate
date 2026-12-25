@@ -28,10 +28,7 @@ namespace sw
             static constexpr uint32 kFlagAnchorRoot = 2u;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool MeshVertexAnimation::quantize( const vector<float3>& listPosition, const vector<float3>& listNormal )
     {
         const size_t elementCount = static_cast<size_t>( _frameCount ) * _vertexCount;
@@ -173,9 +170,6 @@ namespace sw
         path.append( kExtension.data(), kExtension.size() );
         return path;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( MeshVertexAnimation, MeshVertexAnimation::kAssetType );
 } // namespace sw

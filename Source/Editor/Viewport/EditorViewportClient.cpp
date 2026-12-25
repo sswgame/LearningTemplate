@@ -39,10 +39,7 @@ namespace sw::editor
             static constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorViewportClient::EditorViewportClient()
         : _overlayBars{}
         , _toolbarState{}

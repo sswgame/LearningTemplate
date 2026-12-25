@@ -40,10 +40,7 @@ namespace sw
         /** @brief 크기나 시각이 다른지 확인합니다. */
         bool operator!=( const FileStat& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 디렉터리 순회가 항목마다 넘기는 값입니다.
      * @details `_path` 는 콜백 안에서만 유효합니다(순회가 버퍼 하나를 다시 씁니다). 남기려면 `string` 으로 복사하십시오.
@@ -152,10 +149,7 @@ namespace sw
 
     /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
     using FolderEntryVisitFn = bool ( * )( void* pContext, const FolderEntry& entry );
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathText` — `FPaths` 자리)
     //    전부 static. 성공/실패만 있는 입구는 `expected<void>`(실패 = `ExternalFailure` · 연산 이름 · 대상 경로, 까닭 로그는 입구가 남긴다)를 돌려준다
@@ -433,10 +427,7 @@ namespace sw
         template <typename PathType>
         [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AtomicFileWriter
      * @brief 큰 파일을 조각으로 이어 쓰고 끝에 원자적으로 바꿔 끼우는 쓰기입니다(`FileUtil::writeFile` 의 스트림 꼴 — 같은 임시 파일 규칙 · 쓰기 게이트 · 바꿔 끼우기).

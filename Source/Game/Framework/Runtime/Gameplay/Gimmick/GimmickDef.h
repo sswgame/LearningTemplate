@@ -70,10 +70,7 @@ namespace sw
         PROPERTY( ExtraAttributes )
         vector<GimmickParamDef> _listParam{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
     struct SW_GAME_API GimmickNodeDef
     {
@@ -91,10 +88,7 @@ namespace sw
          */
         void applyParamsText( string_view text, vector<string_view>& outListBadPair );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */
     struct GimmickWireDef
     {
@@ -104,10 +98,7 @@ namespace sw
         hashed_string _toPort{};
         uint8         _bInvert{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickDef
      * @brief 노드와 배선의 목록입니다. 같은 입력 포트로 들어오는 배선이 여럿이면 OR 입니다.

@@ -46,10 +46,7 @@ namespace sw
     private:
         SlotHandle _slot{};
     };
-} // namespace sw
 
-namespace sw
-{
     // 태그는 형식을 가르는 이름일 뿐이라 정의하지 않는다(앞 선언만으로 `PhysicsHandle<Tag>` 가 서로 다른 형식이 된다).
     struct PhysicsBodyTag;      ///< 바디
     struct PhysicsJointTag;     ///< 관절

@@ -40,10 +40,7 @@ namespace sw::editor
          */
         SW_EDITOR_API static void resetAllToFreshEditor( const SubsystemCollection& scope );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
      * @details 범위를 등록한 스레드(에디터 UI 스레드)에서만 부릅니다. 범위는 락 없이 읽고 쓰므로, 워커가 읽는 동안 종료가 범위를 허물면 해제된 범위를 본다.

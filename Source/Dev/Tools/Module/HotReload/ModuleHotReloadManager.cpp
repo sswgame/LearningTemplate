@@ -151,10 +151,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ModuleHotReloadManager::ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode )
         : _mapModule{}
         , _listSharedModule{}

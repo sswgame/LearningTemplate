@@ -144,10 +144,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AbilityClassRegistry::AbilityClassRegistry()
         : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, TextCase::IgnoreCase }
@@ -208,10 +205,7 @@ namespace sw
     {
         return _abilityFactories.findByName( className.view() ) != nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     AbilityCatalog::AbilityCatalog()
         : _effects{}
         , _abilities{}
@@ -592,10 +586,7 @@ namespace sw
         AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags, context );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AbilityCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Abilities, AbilityCatalog, SW_GAME_API, AbilityCatalog::kAssetType.withLoader( AssetTypeLoader::of<AbilityCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

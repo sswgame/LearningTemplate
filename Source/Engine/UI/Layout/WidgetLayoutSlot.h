@@ -59,10 +59,7 @@ namespace sw
         BottomRight,
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WidgetLayoutSlot
      * @brief 부모가 이 위젯을 배치하는 규칙입니다. 모든 패널의 필드를 하나에 모았고, 부모는 자기 필드만 읽습니다(Godot 컨트롤의 앵커와 크기 플래그 방식).

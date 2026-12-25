@@ -32,10 +32,7 @@ namespace sw
 
     /** @brief 에디터 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 인스턴스 경로(`EditorHostModule`)와 헤드리스 작업(`Dev/Tools/Host/EditorModuleHeadlessSession`)이 같이 씁니다. */
     inline constexpr ModuleAPISymbols kEditorModuleSymbols{ config::kTargetEditorModule, "exportEditorAPI", "Editor" };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ModuleInstanceUtil
      * @brief 모듈 라이브러리 → API 표 → 인스턴스의 공통 절차입니다. 내리는 순서(타입 등록 해제 뒤 서비스 떼기)가 에디터 · 게임에서 갈라지지 않게 한 곳에 둡니다.

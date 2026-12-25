@@ -27,10 +27,7 @@ namespace sw
         /** @brief 부품 경로 @p parentPath 아래 토막 @p key 를 이은 경로입니다(`2` + `0` → `2/0`, 부모가 비면 토막 그대로). */
         static string joinPath( string_view parentPath, string_view key );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrefabOverrides
      * @brief 씬이 프리팹 인스턴스를 저장하는 형식입니다 — 프리팹 경로와 덮어쓴 것만 적습니다(언리얼 레벨의 블루프린트 인스턴스 ·

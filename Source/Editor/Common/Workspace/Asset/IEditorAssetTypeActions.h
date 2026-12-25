@@ -19,10 +19,7 @@ namespace sw
 namespace sw::editor
 {
     struct EditorPlacementPose;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class IEditorAssetTypeActions
      * @brief 애셋 종류 하나가 에디터에서 하는 일을 정의합니다. 언리얼의 `FAssetTypeActions` 에 해당합니다.

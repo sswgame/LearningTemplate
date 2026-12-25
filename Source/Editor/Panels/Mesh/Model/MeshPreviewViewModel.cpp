@@ -25,10 +25,7 @@ namespace sw::editor
             static constexpr float32 kFrameMargin = 1.15f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshPreviewViewModel::MeshPreviewViewModel()
         : _subject{}
         , _previewMeshPath{}

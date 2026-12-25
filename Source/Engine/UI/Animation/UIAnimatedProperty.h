@@ -29,10 +29,7 @@ namespace sw
         Float,    ///< 성분 1 ~ 4 개의 실수입니다(float32, float64, float2, float3, float4).
         Discrete, ///< 정수, 불리언, 열거형, 텍스트입니다. 키 사이에서 보간하지 않고 키에서 바뀝니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIAnimatedValue @brief 움직이는 값 하나입니다. 실수 성분(보간)이거나 텍스트(단계)입니다. */
     struct SW_API UIAnimatedValue
     {
@@ -45,10 +42,7 @@ namespace sw
         /** @brief 두 값 사이의 값을 반환합니다(@p weight 0 은 @p from, 1 은 @p to). 실수 성분만 섞고, 텍스트는 @p weight 가 1 이면 @p to, 아니면 @p from 입니다. */
         static UIAnimatedValue blend( const UIAnimatedValue& from, const UIAnimatedValue& to, float32 weight, uint32 componentCount );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIAnimatedProperty
      * @brief 위젯 타입 기준으로 해석한 프로퍼티 경로(`_opacity`, `_renderTransform._translation`, `_slot._widthOverride`)입니다.

@@ -97,10 +97,7 @@ namespace sw::editor
             return summary;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct AssetImportControl
      * @brief 부른 쪽이 도는 일괄 임포트를 멈추고 진행을 읽는 자리입니다. 임포트 도중인 원본은 끝까지 가고, 남은 원본은 건너뛴다(`AssetImportSummary::_listSkippedPath`).
@@ -118,10 +115,7 @@ namespace sw::editor
                 _pFinishedCount->fetch_add( 1, std::memory_order_relaxed );
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`, 임포트 잡 결과 `EditorAssetImportResult` 의 원소). */
     struct AssetSourceBatchItem
     {
@@ -210,10 +204,7 @@ namespace sw::editor
         /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetIndex`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */
         void addAsset( string_view reference );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class IRawAssetImporter
      * @brief 원본 종류 하나가 일괄 임포트(`AssetImportDigestUtil::importAll`)에 제공하는 함수들입니다.
@@ -290,10 +281,7 @@ namespace sw::editor
          */
         [[nodiscard]] virtual bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct AssetImportDigestUtil
      * @brief 원본 폴더를 스캔해 스탬프와 대조하고 어긋난 것을 임포트합니다.
@@ -402,10 +390,7 @@ namespace sw::editor
          */
         static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class AssetImportInputIndex
      * @brief 임포트 기록(스탬프의 입력 줄)에서 지은 "입력 파일 → 그 입력을 읽는 원본들" 역참조입니다. 감시 임포트가 바뀐 파일로 다시 대조할 원본을 찾는다.

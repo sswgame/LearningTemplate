@@ -36,10 +36,7 @@ namespace sw
         uint8             _kind{ 0 };
         NetDeliveryResult _result{ NetDeliveryResult::Delivered };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 처리기가 메시지 하나를 어떻게 처리했는지 나타냅니다. */
     ENUM()
     enum class NetHandleResult : uint8

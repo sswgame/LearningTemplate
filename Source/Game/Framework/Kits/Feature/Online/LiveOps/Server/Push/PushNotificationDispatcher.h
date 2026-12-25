@@ -46,10 +46,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     enum class ServiceStoreResult : uint8;
 
     class ServiceStore;
@@ -75,10 +72,7 @@ namespace sw
         uint64 _topicClaimedCount{ 0 }; ///< 토픽 알림의 표를 써서 이 서버가 보낸 횟수이다
         uint64 _topicSkippedCount{ 0 }; ///< 다른 서버가 이미 보냈거나 저장소에 닿지 못해 보내지 않은 토픽 알림 수이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PushNotificationDispatcher
      * @brief 푸시 발송기입니다.

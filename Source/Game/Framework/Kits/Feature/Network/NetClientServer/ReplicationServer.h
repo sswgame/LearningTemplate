@@ -91,10 +91,7 @@ namespace sw
         virtual void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                                 vector<NetRelevantObject>& outList ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `ReplicationServer::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 기록 수와 입력 버퍼 크기를 쓸 때 조용히 2 · 1 로 올렸다(폴백 금지 원칙).
@@ -122,10 +119,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _dormancyTicks{ 60 }; ///< 이만큼 틱 동안 판이 오르지 않고 깨워지지도 않은 복제 객체는 휴면이다 — 연결마다의 관련성 · 우선도 평가에서 빠진다(머리말)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReplicationServer
      * @code

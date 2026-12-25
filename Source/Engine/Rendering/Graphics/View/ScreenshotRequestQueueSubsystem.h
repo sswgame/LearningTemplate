@@ -33,10 +33,7 @@ namespace sw
         Failed,  ///< 처리했지만 쓰지 못했다(읽기 · 쓰기 실패, 줄이 넘쳤다)
         Unknown  ///< 받은 적이 없거나 결과 기록 창(`kResultHistoryCount`)을 벗어났다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청한 사진을 어디로 내는지입니다. */
     ENUM()
     enum class ScreenshotOutput : uint8
@@ -112,10 +109,7 @@ namespace sw
         ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr }; ///< 우편함은 공유 단계(Shared) 서비스라 패킷을 든 렌더러 서비스(Startup)보다 오래 산다
         PacketScreenshotExposure         _exposure{ PacketScreenshotExposure::AsDrawn };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScreenshotRequestQueueSubsystem
      * @brief 스크린샷 요청 줄과 처리 결과(표마다의 결과 · 처리한 수)를 든 서비스입니다.

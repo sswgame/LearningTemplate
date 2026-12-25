@@ -53,10 +53,7 @@ namespace sw
         uint8                   _bAlternate{ SW_FALSE };
         MonsterHuntCombatResult _result{ MonsterHuntCombatResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntCombat
      * @brief 위쳐 한 명의 전투 자원입니다. 표식과 몸 동작이 같은 스태미나(기력)를 씁니다. 표식 위력 = 기본 위력 × (1 + 위력 능력치 / 100)

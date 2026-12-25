@@ -238,10 +238,7 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
         SW_DEV_ENGINE_API static RegistrationList<const AutomationStepRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 조건의 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold.<조건 이름>`)을 조건을 등록한 기능이 받아 제 자리에 둡니다. 범위 밖이면 까닭입니다.
      * @details 공용 구조체에 칸을 더하지 않는다 — 기능마다 칸을 더하던 닫힌 집합체(배포 엔진 설정의 사진 정착 문턱 칸)가 세 갈래의 충돌 자리였다.
@@ -314,10 +311,7 @@ namespace sw
         /** @brief 씬 @p pManager 의 주 화면 캡처까지 남은 일 수입니다(`IEngineRenderer::countPendingCaptureJobs`). 렌더러가 없으면(전용 서버) 찍을 그림도 없어 0 입니다. */
         [[nodiscard]] SW_DEV_ENGINE_API static uint32 countPendingCaptureJobs( const GameObjectManager* pManager );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 되돌리기 함수입니다. 게임 스레드에서 다음 단계의 실행기를 세우기 전에 부릅니다. */
     using AutomationStageResetFunction = void ( * )();
 
@@ -354,10 +348,7 @@ namespace sw
 
     /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStageResetRegistrar, AutomationStageResetRegistration );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @typedef AutomationStepRegistry
      * @brief 단계 종류 레지스트리입니다. 엔진 단계(`Tap`, `Expect` 등, `AutomationRunnerSteps.cpp`)도 여기 등록하므로 그 이름과 같은 등록은 중복으로 거절합니다.

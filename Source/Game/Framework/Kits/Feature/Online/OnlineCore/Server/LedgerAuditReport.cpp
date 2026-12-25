@@ -53,10 +53,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LedgerAuditReport::isBalanced() const
     {
         if ( _negativeEscrowCount != 0 || _unreadableRecordCount != 0 )

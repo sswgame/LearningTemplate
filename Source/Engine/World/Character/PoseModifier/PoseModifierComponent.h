@@ -56,10 +56,7 @@ namespace sw
     private:
         const PoseModifierComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PoseModifierSocketResolver
      * @brief 리그(`RigInstance::initialize`)가 자기 유닛의 소켓 이름을 풀 때 해석된 소켓 테이블이나 소켓 에셋으로 답합니다. 컴포넌트가 하나 보관합니다.
@@ -73,10 +70,7 @@ namespace sw
     private:
         const PoseModifierComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class PoseModifierComponent @brief 파일 머리말 참고. */
     REFLECT( Category = "Character", DisplayName = "Pose Modifier", Tooltip = "Post-process rig (IK, constraints, spring bones) evaluated after the animation graph and before skinning" )
     class SW_API PoseModifierComponent : public Component

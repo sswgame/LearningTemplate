@@ -122,10 +122,7 @@ namespace sw
      * @details 링크 때 목록에 달리는 객체라 정적 객체로만 둔다. 테스트처럼 범위 안에서만 올리려면 지역 `TickBatchRegistrySubsystem::Entry` 를 레지스트리에 직접 올린다.
      */
     using TickBatchRegistrar = ModuleEntryRegistrar<TickBatchRegistrySubsystem, TickBatchRegistrySubsystem::Entry>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
      * @details 서브틱 등록 · 해제 · 활성 변경은 틱 뒤로 미뤄지고, 실행 여부(원자 마스크 · `_bRunnable`)만 틱 중에 바로 바뀐다 — 그래서 원소마다 본다.

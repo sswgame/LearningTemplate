@@ -48,10 +48,7 @@ namespace sw
         Trapped, ///< 부비트랩을 걸었다
         Carried, ///< 플레이어가 옮기는 중이라 보이지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterEnemyComponent
      * @brief 적 프리팹(`prefabs/shooter_3d/quad_shell.prefab.xml` · `trilobite.prefab.xml` · `skeleton.prefab.xml` — 종류마다 하나)의 규칙 컴포넌트입니다. 디렉터가 틱 뒤에 스폰하고 `launch` 로 위치 · 체력 · 속도를 줍니다.

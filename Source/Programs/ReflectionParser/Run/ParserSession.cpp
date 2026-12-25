@@ -202,10 +202,7 @@ namespace sw
         };
         static_assert( Builtins::isOneShapePerWrapper( kArrSplitWrapperRow ) == false, "one wrapper has one shape" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void ParserSession::loadReflectBuiltins()
     {
         TypeNameMap      typeNameMap;

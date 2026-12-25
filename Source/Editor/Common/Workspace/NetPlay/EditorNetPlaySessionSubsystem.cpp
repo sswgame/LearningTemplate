@@ -61,10 +61,7 @@ namespace sw::editor
         atomic<uint32>             _exited{ 0 }; ///< 읽기 스레드가 파이프 끝을 봤다 — 1 이면 종료 코드를 거뒀고(`_exitCode`), 2 면 기다리지 못했다(까닭은 마지막 출력 줄)
         bool                       _bExitReported{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorNetPlaySessionSubsystemInternal
@@ -108,10 +105,7 @@ namespace sw::editor
             };
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 트레이스를 남겼을 프로세스 하나(이름 · 파일)입니다. */
     struct EditorNetPlayTraceSource
     {
@@ -195,10 +189,7 @@ namespace sw::editor
             return mergedPath;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetPlaySessionSubsystem::EditorNetPlaySessionSubsystem()
         : _childActivity{}
         , _processes{ *this }

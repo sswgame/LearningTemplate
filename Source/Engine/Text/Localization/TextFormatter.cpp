@@ -550,10 +550,7 @@ namespace sw
             TextParseMode           _mode;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
     {
         TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );

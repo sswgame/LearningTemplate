@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
     {
         const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
@@ -51,10 +48,7 @@ namespace sw
             return nullopt;
         return pArgument->_value;
     }
-} // namespace sw
 
-namespace sw
-{
     bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "FitTables", *this, &FitTables::readRoot, operators );

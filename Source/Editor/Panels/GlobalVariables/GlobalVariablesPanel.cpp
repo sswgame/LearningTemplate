@@ -165,10 +165,6 @@ namespace sw::editor
     constexpr ImGuiTableFlags kGlobalVarTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                                                      ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY;
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, GlobalVariables );
 
     GlobalVariablesPanel::GlobalVariablesPanel()

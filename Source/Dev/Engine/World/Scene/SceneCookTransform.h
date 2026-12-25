@@ -121,10 +121,7 @@ namespace sw
 
     /** @brief `SW_STATIC_REGISTRATION` 이 두는 렌더 기능 출처의 정적 등록자입니다. */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( RenderFeatureSourceRegistrar, RenderFeatureSource );
-} // namespace sw
 
-namespace sw
-{
     /** @class SceneCookTransformRegistrar @brief 변환 하나를 모듈이 로드된 동안 목록에 올리는 정적 등록자입니다(그 변환의 .cpp 에 하나). 항목을 제가 든다. */
     class SceneCookTransformRegistrar
     {

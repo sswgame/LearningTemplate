@@ -30,10 +30,7 @@ namespace sw
             static constexpr float32 kDefaultDamping = 0.05f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigidBodySocketPhysics::RigidBodySocketPhysics( RigidBodyComponent& owner )
         : _owner{ owner }
     {
@@ -273,9 +270,6 @@ namespace sw
             acceleration = acceleration + ( field._flowVelocity - scene.getLinearVelocity( getBodyHandle() ) ) * MathUtil::min( field._drag, 1.0f / fixedDeltaTime );
         return acceleration * scene.getBodyMass( getBodyHandle() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( RigidBodyComponent )
 } // namespace sw

@@ -56,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SheddingCardGame::SheddingCardGame()
         : _eventBuffer{}
         , _settings{}

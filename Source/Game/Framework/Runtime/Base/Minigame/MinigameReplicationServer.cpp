@@ -15,10 +15,7 @@ namespace sw
     {
         return StringUtil::isTokenText( name, kMaxNameLength, "_" );
     }
-} // namespace sw
 
-namespace sw
-{
     MinigameReplicationServer::MinigameReplicationServer()
         : _listEntry{}
         , _listBarrier{}

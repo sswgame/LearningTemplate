@@ -122,10 +122,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PortraitStudio::PortraitStudio()
         : _capture{}
         , _services{}

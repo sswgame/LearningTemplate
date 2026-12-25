@@ -23,10 +23,7 @@ namespace sw
 
 #undef SW_REGISTER_ARGUMENT
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진입점이 부르는 서버 수명 한 벌입니다(본체 `ServerApp` 은 `ServerApp.cpp` 안에만 있다). */
     struct ServerEntry
     {

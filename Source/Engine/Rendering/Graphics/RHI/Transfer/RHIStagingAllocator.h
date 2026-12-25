@@ -61,10 +61,7 @@ namespace sw
         uint32               _generation{ 0 }; ///< 잡을 때 할당기의 세대(`shutdown` · `initialize` 가 올린다)
         uint8                _bSolo{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `RHIStagingAllocator::allocate` 의 결과입니다. `RHITransferSerials::classifyStagingAllocation` 한 곳이 `RHISubmitResult` 로 옮깁니다(계약 2, 장치를 잃었으면 모두 `Rejected`). */
     ENUM()
     enum class RHIStagingAllocateResult : uint8
@@ -73,10 +70,7 @@ namespace sw
         Full,      ///< 지금은 자리가 없지만 앞선 전송이 끝나면 생긴다(단독 구간이 있거나, 단독 요청이 링이 비기를 기다린다) → `Busy`
         TooLarge,  ///< 링 용량과 단독 상한을 모두 넘어 기다려도 못 받는다(또는 0 바이트) → `Rejected`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIStagingAllocator
      * @brief 고정 용량 버퍼에서 구간을 잡고, 구간마다 따로 돌려받습니다. 돌려받은 자리는 버퍼 어디에 있든 다음 할당이 다시 씁니다.

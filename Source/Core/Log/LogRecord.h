@@ -63,10 +63,7 @@ namespace sw
     private:
         LogContext _previous;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) LogLevel / LogEvent / LogEntry / LogRecord — 심각도 · 남긴 순간의 사건 · 리스너가 받는 줄 · 비동기 큐 레코드
     // ------------------------------------------------------------------------------
@@ -117,10 +114,7 @@ namespace sw
         /** @brief @p line 이 로그 줄 모양이면 수준 · id · 본문을 @p outLine 에 담고 true 입니다. 로그 줄이 아니면(소스 위치 줄 ` -> `, 맨 출력) false 입니다. */
         [[nodiscard]] static bool tryParse( string_view line, ParsedLogLine& outLine );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 줄을 남긴 순간의 시각 · 순번 · 시계 · 스레드 · 문맥입니다. 재는 곳은 `LogEvent` 의 생성자 하나다(`captureNow` 는 비공개).
      * @details 미룬 줄(`ScopedDeferredLog`) · 백엔드 앞의 backlog · 비동기 큐가 모두 이 값을 나른다 — 쓰는 순간에 다시 재면 늦게 쓴 줄의 시각 · 프레임이 틀린다.
@@ -172,10 +166,7 @@ namespace sw
             return event;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 백엔드 · 리스너에 넘기는 로그 한 줄입니다. */
     struct LogEntry
     {
@@ -195,10 +186,7 @@ namespace sw
             return id.substr( 0, id.find( '.' ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 로그 한 줄의 완성된 글입니다. 짧은 줄(대부분)은 레코드 안 고정 칸에, 칸을 넘는 긴 줄만 힙 글에 둡니다.
      * @details 줄마다 `string` 을 할당하면 로그 한 줄이 힙 할당 하나였고, 크래시 처리기가 큐를 비울 때(`AsyncLogBackend::flushForCrash`) 레코드 소멸이 힙을 불렀다 —

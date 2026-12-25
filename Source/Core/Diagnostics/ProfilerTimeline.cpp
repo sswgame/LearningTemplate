@@ -58,10 +58,7 @@ namespace sw
             bBusy.store( false, std::memory_order_release );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스레드 하나의 사건 링입니다(쓰는 쪽은 그 스레드 하나). */
     struct ProfilerTimeline::ThreadBuffer
     {

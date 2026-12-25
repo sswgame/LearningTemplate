@@ -45,10 +45,7 @@ namespace sw
         /** @brief 시계에서 날, 계절의 날, 계절, 하루의 때를 채웁니다. 요일과 날씨는 게임의 달력이 채웁니다. */
         void fillFromClock( const WorldClock& clock );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독이 낸 이벤트의 종류입니다. */
     ENUM()
     enum class AIDirectorEventKind : uint8
@@ -75,10 +72,7 @@ namespace sw
         int32               _detail{ -1 };
         AIDirectorEventKind _kind{ AIDirectorEventKind::PhaseChanged };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 항목을 막은 까닭의 비트입니다(`AIDirector::computeBlockMask`). */
     struct SW_GAME_API AIDirectorBlock
     {
@@ -93,10 +87,7 @@ namespace sw
         static constexpr uint32 kCondition = 1u << 8; ///< 일정 조건(요일, 날씨, 때, 플래그, 태그, 확률)이 거짓
         static constexpr uint32 kCost      = 1u << 9; ///< 비용이 풀의 예산 상한보다 크다(예산 풀)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독 풀의 항목 하나의 런타임 상태입니다. 리플렉션 구조체 — 감독의 상태 칸이 풀 안의 원소로 싣는다. */
     REFLECT()
     struct AIDirectorEncounterState

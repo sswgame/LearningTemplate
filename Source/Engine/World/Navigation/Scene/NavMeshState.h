@@ -51,10 +51,7 @@ namespace sw
     private:
         explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::Fence& /*fence*/ ) {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타일 하나를 워커에서 다시 베이크하는 일입니다. 입력은 공유 사본이라 그 사이 게임 스레드가 새 입력을 만들어도 이 일은 옛 것을 끝까지 읽는다. */
     struct NavTileBakeJob
     {
@@ -72,10 +69,7 @@ namespace sw
             _bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pVolume.get(), _tileX, _tileZ, _result );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스트리밍 씬에서 쿠킹본 타일 하나의 자리 · 구간 · 단계입니다(`SceneNavigationSubsystem::updateTileStreaming`). 씬 셀과 같은 원점 · 반경으로 올리고 내린다.
      * @details 읽기는 IO 스레드가 하고 결과(`Read`)는 완료 콜백이 쥔 사본과 나눈다 — 취소하면 이쪽만 놓는다. 요청 핸들은 결과와 따로 든다(완료 콜백이 결과를 쥐어 고리가 되지 않게).
@@ -103,10 +97,7 @@ namespace sw
         const NavMeshObstacleComponent* _pObstacle{ nullptr };
         NavObstacleRef                  _ref{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에이전트 종류 하나의 내비메시 · 군중 · 입력 · 재베이크 줄입니다. */
     struct NavMeshState
     {

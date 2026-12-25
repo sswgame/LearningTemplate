@@ -26,10 +26,7 @@ namespace sw
         VoxelBlockIndex _lava{ kVoxelAirBlock };
         VoxelBlockIndex _lavaWaterResult{ kVoxelAirBlock }; ///< 용암이 물에 닿으면 굳는 블록
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelFluid
      * @brief 흐르는 유체의 상태입니다. 월드는 인자로 받고 들지 않습니다.

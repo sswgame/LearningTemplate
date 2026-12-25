@@ -40,10 +40,6 @@ namespace sw
      */
     SW_API uint32 getThreadShardIndex();
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class ShardArray
      * @brief 칸마다 @p TBlock 하나를 캐시 라인 경계에 둔 배열입니다. 칸 하나에 값 여럿(태그별 통계처럼)을 모을 때 씁니다.
@@ -69,10 +65,7 @@ namespace sw
 
         Slot _arrSlot[kThreadShardCount]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShardedCounter
      * @brief 칸마다 원자 값 하나를 둔 카운터입니다. 쓰기는 자기 칸에, 읽기(`sum`)는 칸 전체를 합칩니다.

@@ -55,10 +55,7 @@ namespace sw
         hashed_string _object{};         ///< 있어야 하는 오브젝트이다(비어 있으면 빈 셀이어야 한다)
         uint8         _bAny{ SW_FALSE }; ///< 무엇이든 된다(`.`). 셀을 차지하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서식지 레시피 하나입니다. 격자 위 오브젝트의 조합이며, 90° 회전한 모양도 같은 서식지입니다.
      * @details 패턴은 `_topology` 크기의 행 우선 배열이다. 서식지는 "무엇이든 되는 셀" 이 아닌 셀을 차지한다(한 셀은 한 서식지에만 속한다).
@@ -82,10 +79,7 @@ namespace sw
         /** @brief 차지하는 셀 수를 반환합니다(무엇이든 되는 셀은 제외합니다). 큰 서식지를 먼저 맞춥니다. */
         int32 countClaimedCells() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 능력의 셀 변환 규칙 하나입니다. `_from` 이 놓인 셀을 `_to` 로 바꾸고 `_yieldItem` 을 줍니다. */
     REFLECT()
     struct CreatureTileRule
@@ -101,10 +95,7 @@ namespace sw
         PROPERTY( Name = "count", Min = 1 )
         int32 _yieldCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 생물 능력 하나입니다(나무 심기, 물 만들기, 바위 부수기). 규칙은 위에서부터 처음 맞는 것을 씁니다. */
     REFLECT()
     struct SW_KIT_API CreatureAbilityDef
@@ -120,10 +111,7 @@ namespace sw
 
         const CreatureTileRule* findRule( const hashed_string& object ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 생물 한 종입니다. 마을에는 종마다 한 마리가 삽니다. */
     REFLECT()
     struct SW_KIT_API CreatureSpeciesDef
@@ -151,10 +139,7 @@ namespace sw
         bool canOfferRequest( const hashed_string& questID ) const;
         bool canAppearIn( DayPhase phase, const hashed_string& weatherID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 매력도 단계 하나입니다. 점수가 `_minScore` 이상이면 이 단계입니다. */
     REFLECT()
     struct TownAppealTier
@@ -166,10 +151,7 @@ namespace sw
         PROPERTY( Name = "min", Required )
         float32 _minScore{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 마을 매력도 점수는 서식지 종류 수 x `_diversityWeight` + 생물 수 x `_creatureWeight` + 호감도 평균 x `_friendshipWeight` 입니다. */
     REFLECT()
     struct TownAppealDef
@@ -185,10 +167,7 @@ namespace sw
 
         vector<TownAppealTier> _listTier{}; ///< 낮은 점수부터 나열한다(`<Tier>` 자식에서 읽는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 마을 규칙의 수치입니다. 호감도 점수 · 횟수 · 취향은 생물마다의 평판 세력(`creature.<종 id>`)의 `<Activity>` · `<Taste>` 가 정합니다.
      * @details 규칙 자산이다 — 생물 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 마을은 카탈로그에서만 받으므로
@@ -206,10 +185,7 @@ namespace sw
         PROPERTY( Name = "blockingObjects", Required )
         vector<hashed_string> _listBlockingObject{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CreatureLifeCatalog
      * @brief 카탈로그의 XML 형식입니다.

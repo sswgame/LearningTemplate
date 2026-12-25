@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( DisplayName = "Min Sight Transmittance", Min = 0.0, Max = 1.0, Tooltip = "Targets behind smoke that lets less light through than this are not seen" )
         float32 _minSightTransmittance{ SmokeCloudComponent::kBlockingTransmittance };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자극 종류입니다. 감각은 자기 종류만 본다 — 소리는 시야각 안이어도 보이지 않는다. 씬 색인도 종류마다 층이 따로 있다. */
     enum class AIStimulusKind : uint8
     {
@@ -102,10 +99,7 @@ namespace sw
         float32        _noiseRadius; ///< 소리의 반경(Hearing 만)
         AIStimulusKind _kind;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기억하는 대상입니다. */
     struct AIPerceivedTarget
     {
@@ -116,10 +110,7 @@ namespace sw
         uint8   _bHeard{ SW_FALSE };   ///< 이번 감지에서 들렸다
         uint8   _bWasSeen{ SW_FALSE }; ///< 지난 감지에서 보였다(놓치는 거리를 쓰는 판정)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AIPerception
      * @brief 언리얼 `UAIPerceptionComponent`(Sight, Hearing, Max Age)를 작게 만든 것입니다.

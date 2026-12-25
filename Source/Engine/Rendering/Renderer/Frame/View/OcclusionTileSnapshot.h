@@ -62,10 +62,7 @@ namespace sw
          */
         static bool isSphereOccluded( const OcclusionTileSnapshot& snapshot, const float3& center, float32 radius );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OcclusionTileMailbox
      * @brief 렌더 스레드가 올린 가장 최근 사본을 게임 스레드가 가져가는 우편함입니다. 락은 포인터 하나를 바꾸는 동안만 잡습니다.

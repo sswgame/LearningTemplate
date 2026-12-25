@@ -46,10 +46,7 @@ namespace sw
         uint32                          _lastTick{ 0 };
         ControlIntentTrackKind          _kind{ ControlIntentTrackKind::Pawn };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ControlIntentHistory
      * @brief 폰마다 틱 고리 하나를 둡니다. 조종 시스템이 켜진 동안(`ControlSystem::setRecording`) 틱마다 모든 폰의 의도를 넣습니다.

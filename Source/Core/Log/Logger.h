@@ -85,10 +85,7 @@ namespace sw
          */
         virtual LogOnceClaims* findOnceClaims() { return nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) Logger. 매크로가 부르는 전역 진입점이며 전역 백엔드와 상세도를 가진다. 줄의 범주는 id 의 영역(`LogEntry::getCategory`)이다 — 파일마다 따로 등록하는 호출자 이름은 없다(언리얼 `UE_LOG` 의 범주 하나와 같다). 인스턴스는 없다.
     //    기본 백엔드(비동기 큐와 출력 장치)는 `AsyncLogBackend`(Core/Log/Backend)이고, `initialize` 가 장치를 연 뒤 전역 백엔드가 비어 있으면 자신을 등록한다.
@@ -179,35 +176,32 @@ namespace sw
          */
         static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept;
     };
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// 4) SW_LOG_*. 빌드 구성으로 통째로 끄지 않고 상세도 상한으로 자른다.
-//
-//    SW_DEBUG 가 아닐 때 매크로 전체를 빈 껍데기로 만들면 배포본에서 문제가 생겼을 때 남는 것이 하나도
-//    없어서 덤프만으로 원인을 찾아야 한다. 그래서 언리얼처럼 카테고리 상세도로 자른다. 상한을 넘는 호출만 컴파일에서 사라지고, 그 아래는 Shipping 에도 남는다. 관례대로 Warning
-//    이상은 어떤 빌드에서도 남긴다.
-//
-//    SW_LOG_COMPILED_VERBOSITY 는 LogLevel 의 숫자다. 그 이름 SW_LOG_VERBOSITY_* 는 LogRecord.h 에 있고 열거자가 그 값으로 정의된다.
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // 4) SW_LOG_*. 빌드 구성으로 통째로 끄지 않고 상세도 상한으로 자른다.
+    //
+    //    SW_DEBUG 가 아닐 때 매크로 전체를 빈 껍데기로 만들면 배포본에서 문제가 생겼을 때 남는 것이 하나도
+    //    없어서 덤프만으로 원인을 찾아야 한다. 그래서 언리얼처럼 카테고리 상세도로 자른다. 상한을 넘는 호출만 컴파일에서 사라지고, 그 아래는 Shipping 에도 남는다. 관례대로 Warning
+    //    이상은 어떤 빌드에서도 남긴다.
+    //
+    //    SW_LOG_COMPILED_VERBOSITY 는 LogLevel 의 숫자다. 그 이름 SW_LOG_VERBOSITY_* 는 LogRecord.h 에 있고 열거자가 그 값으로 정의된다.
+    // ------------------------------------------------------------------------------
 
 #if !defined( SW_LOG_COMPILED_VERBOSITY )
     #if defined( SW_SHIPPING )
-  /// @brief 배포본은 Warning 까지만 컴파일합니다. Info · Trace 는 호출 자체가 사라집니다. 전용 서버 배포본은 Info 까지다(`cmake/Modules/Build/OutputLayout.cmake` 가 정의).
+        /// @brief 배포본은 Warning 까지만 컴파일합니다. Info · Trace 는 호출 자체가 사라집니다. 전용 서버 배포본은 Info 까지다(`cmake/Modules/Build/OutputLayout.cmake` 가 정의).
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_WARNING
     #elif defined( SW_DEBUG )
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_TRACE
     #else
-  /// @brief 개발(Release) 빌드는 Info 까지입니다. Trace 는 비용이 커서 뺍니다.
+        /// @brief 개발(Release) 빌드는 Info 까지입니다. Trace 는 비용이 커서 뺍니다.
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_INFO
     #endif
 #endif
 
-/// @brief 이 수준이 이 빌드에 컴파일되는지 확인합니다. 인자는 SW_LOG_VERBOSITY_* 로 적습니다.
+    /// @brief 이 수준이 이 빌드에 컴파일되는지 확인합니다. 인자는 SW_LOG_VERBOSITY_* 로 적습니다.
 #define SW_LOG_LEVEL_COMPILED( verbosity ) ( ( verbosity ) <= SW_LOG_COMPILED_VERBOSITY )
 
-namespace sw
-{
     /**
      * @brief 로그 매크로의 서식(글자 상수)을 컴파일에서 대조합니다 — 자리표 수와 인자 수가 같고 맨 printf 변환(`%d` · `%s`)이 없어야 합니다.
      * @details 매크로는 글자 상수를 그대로 받으므로 C++17 에서도 상수식으로 볼 수 있다. 실행 시점 검사(`FormatString::reportArgumentMismatch`)는 그 줄이 돌아야만 잡는다.

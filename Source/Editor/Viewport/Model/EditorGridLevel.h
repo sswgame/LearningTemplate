@@ -56,20 +56,14 @@ namespace sw::editor
         /** @brief 격자 중심에서 @p distance 떨어진 점의 가장자리 흐림을 구합니다. 1 이 또렷하고 0 이 안 보임입니다. */
         [[nodiscard]] static float32 computeEdgeFade( float32 distance, float32 radius );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 선 하나의 표시 속성입니다. */
     struct EditorGridLineStyle
     {
         float32 _visibility{ 1.0f };  ///< 0..1 범위다. 단계가 바뀌는 동안 사라지는 가는 선은 0 이 된다
         float32 _majorWeight{ 0.0f }; ///< 0..1 범위다. 1 이면 굵은 선의 색과 두께를 쓴다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 격자가 마지막으로 그린 결과입니다. 에디터 시나리오 감시 값(`Editor.Grid*`)가 읽습니다. 값은 격자를 그리는 오버레이(`EditorViewportGuides`)가 듭니다.
      * @details 굵은 선 판정이 카메라를 따라 미끄러지면 `_misplacedMajorCount` 가 0 이 아니다. 그린 선의 월드 좌표로 다시 센다.

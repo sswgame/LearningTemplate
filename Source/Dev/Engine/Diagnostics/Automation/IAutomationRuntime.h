@@ -37,10 +37,7 @@ namespace sw
         AutomationResult _result{ AutomationResult::Running };              ///< 이 단계의 결과(도는 중이면 Running)
         AutomationResult _previousStageResult{ AutomationResult::Running }; ///< 바로 앞 단계의 결과(첫 단계면 Running)
     };
-} // namespace sw
 
-namespace sw
-{
     class CommandLine;
     class Engine;
     class IAutomationShutdownWatch; // 정의는 호스트 창구 `Engine/Base/Module/IDevToolsModule.h`(배포 App 도 받는다)

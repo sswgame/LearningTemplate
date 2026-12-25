@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     XMLWriter::XMLWriter()
         : _ownedText{}
         , _pString{ &_ownedText }

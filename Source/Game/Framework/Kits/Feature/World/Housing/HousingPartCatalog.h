@@ -121,10 +121,7 @@ namespace sw
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
         ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */
     REFLECT()
     struct HousingResidentDef
@@ -168,10 +165,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _idleCapHours{ 24 }; ///< 방치 보상이 쌓이는 상한 시간
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingPartCatalog
      * @brief 하우징 부품 카탈로그입니다. 아래 형식의 XML 을 읽습니다.

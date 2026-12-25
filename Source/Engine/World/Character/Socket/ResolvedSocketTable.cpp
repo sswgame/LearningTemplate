@@ -23,10 +23,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ResolvedSocketTable::ResolvedSocketTable()
         : _listSlot{}
         , _listUnit{}

@@ -44,10 +44,7 @@ namespace sw
         int32      _maxLineBytes{ 4096 };                         ///< 요청 한 줄의 상한(넘으면 끊는다)
         int32      _maxQueuedLines{ 64 };                         ///< 게임 스레드가 아직 못 돌린 줄의 상한(넘는 줄은 `ERR busy`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class DebugChannel @brief 서버 쪽 채널입니다. 전송은 빌려 쓴다(부르는 쪽이 만들고, 이것을 내린 뒤 지운다). */
     class SW_API DebugChannel final : public IStreamHandler
     {
@@ -95,10 +92,7 @@ namespace sw
         mutex                                 _mutex;
         OnceInit<IStreamTransport*>           _pTransport;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugChannelClient
      * @brief 같은 프로토콜의 동기 클라이언트입니다 — 연결하고, 요청 하나를 보내고 답이 올 때까지 기다립니다. 스레드 하나에서 씁니다.

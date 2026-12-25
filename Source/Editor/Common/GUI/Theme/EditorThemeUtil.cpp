@@ -255,10 +255,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     const EditorThemeConfig& EditorThemeUtil::getActiveTheme()
     {
         // 테마는 에디터 범위 안에서만 뜻이 있다. 범위 밖에서 색을 물으면 지어낸 빈 테마로 답하지 않고 멈춘다.
@@ -624,16 +621,10 @@ namespace sw::editor
     {
         return EditorIconLabel{ EditorIconLabel::Plain{}, pLabel, pStableID };
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 테마는 환경설정 섹션 "Editor/Appearance" 다. 저장은 EditorPreferences.json 하나에 하고, 값을 고치면(창에서 편집하거나 파일을 다시 읽으면) 테마를 다시 적용한다.
     SW_EDITOR_PREFERENCES( EditorAppearanceConfig, "appearance", "Editor/Appearance", 200, &EditorThemeInternal::onAppearanceChanged );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ImVec4 EditorColorUtil::toImVec4( const Color& color )
     {
         return ImVec4{ color._r, color._g, color._b, color._a };

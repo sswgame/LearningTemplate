@@ -59,10 +59,7 @@ namespace sw
          */
         [[nodiscard]] static expected<AutomationImageDifference> compare( const AutomationImage& actual, const AutomationImage& golden, const AutomationImageThreshold& measure );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct AutomationImageRegion @brief 이미지 크기에 대한 비율(0..1)로 적은 사각형입니다. */
     struct AutomationImageRegion
     {
@@ -71,10 +68,7 @@ namespace sw
         float32 _x1{ 1.0f };
         float32 _y1{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct AutomationImageThreshold @brief 비교가 화소 하나를 어떻게 셀지입니다(색 거리 = R · G · B 차의 합, 0..765). 값은 정책 데이터에서 온다. */
     REFLECT()
     struct SW_DEV_TOOLS_API AutomationImageThreshold

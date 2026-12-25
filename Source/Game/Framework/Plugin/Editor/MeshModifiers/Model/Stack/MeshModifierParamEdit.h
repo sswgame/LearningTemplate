@@ -41,10 +41,7 @@ namespace sw::editor
         MeshModifierListActionKind _kind{ MeshModifierListActionKind::None };
         size_t                     _index{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 패널 매개변수 편집의 순수 도우미입니다. */
     struct MeshModifierParamEdit
     {

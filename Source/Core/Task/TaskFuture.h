@@ -342,10 +342,7 @@ namespace sw
     private:
         sw::shared_ptr<internal::SharedFutureState<T>> _pState;
     };
-} // namespace sw
 
-namespace sw
-{
     template <>
     class TaskFuture<void>
     {

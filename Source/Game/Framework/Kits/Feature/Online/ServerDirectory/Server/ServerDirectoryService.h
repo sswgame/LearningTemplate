@@ -43,10 +43,7 @@ namespace sw
         uint64                   _serverID{ 0 };
         ServerBus*               _pBus{ nullptr }; ///< 채팅 금지 뒤에 제재 변경을 알린다. 없으면 채팅은 캐시 시한이 지난 뒤에 본다(GM 제재와 같다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerDirectoryService
      * @brief 서버 디렉터리 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.

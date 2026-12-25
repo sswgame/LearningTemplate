@@ -94,10 +94,7 @@ namespace sw
         _bombing = bombing;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
     SW_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
 

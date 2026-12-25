@@ -18,10 +18,7 @@ namespace sw
             static constexpr const utf8* kStageName = "PasswordHashQueue";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PasswordHashTicket::PasswordHashTicket( PasswordHashTicket&& other ) noexcept
         : _pQueue{ other._pQueue }
     {

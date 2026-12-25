@@ -17,10 +17,7 @@ namespace sw
             static constexpr uint32 kChannelCount = 4; ///< RGBA8
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> OutfitAtlasLayout::pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect )
     {
         outListRect.clear();
@@ -83,10 +80,7 @@ namespace sw
         }
         return {};
     }
-} // namespace sw
 
-namespace sw
-{
     OutfitAtlasMergeHook::OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect )
         : _groupName{ groupName }
         , _atlasSize{ static_cast<float32>( atlasSize ) }
@@ -117,10 +111,7 @@ namespace sw
         return float2{ ( static_cast<float32>( pRect->_x ) + clampedU * static_cast<float32>( pRect->_width ) ) / _atlasSize,
                        ( static_cast<float32>( pRect->_y ) + clampedV * static_cast<float32>( pRect->_height ) ) / _atlasSize };
     }
-} // namespace sw
 
-namespace sw
-{
     void OutfitAtlasComposer::initialize( uint32 atlasSize, vector<uint8>& outListPixel )
     {
         outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasInternal::kChannelCount, 0 );

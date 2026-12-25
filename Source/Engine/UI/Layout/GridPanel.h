@@ -22,10 +22,7 @@ namespace sw
         Fixed, ///< `_value` UI 단위입니다.
         Fill   ///< 남은 길이를 `_value` 가중치로 나눕니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIGridTrack @brief 격자의 열 또는 행 하나입니다. */
     REFLECT()
     struct SW_API UIGridTrack
@@ -37,10 +34,7 @@ namespace sw
         PROPERTY( DisplayName = "Value", Tooltip = "Fixed: size in ui units. Fill: weight." )
         float32 _value{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GridPanel
      * @brief 자식 슬롯의 행, 열, 넓이(`_row`, `_column`, `_rowSpan`, `_columnSpan`)로 칸에 배치합니다.

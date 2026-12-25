@@ -44,10 +44,7 @@ namespace sw
         Duration _heldTime{};
         bool     _bFired{ false }; ///< NOLINT(sw-bool-flag): 선언 기본값이 필요한 한 칸이다
     };
-} // namespace sw
 
-namespace sw
-{
     struct MicrophoneDeviceImpl;
 
     /**

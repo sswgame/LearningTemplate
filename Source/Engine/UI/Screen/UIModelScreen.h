@@ -32,10 +32,7 @@ namespace sw
         PROPERTY( DisplayName = "Status" )
         string _status{};
     };
-} // namespace sw
 
-namespace sw
-{
     class ListViewWidget;
 
     /** @brief 목록 화면의 상태 글 키 한 벌입니다. 키는 부르는 쪽이 `SW_LOCKEYREF` 리터럴로 적는다(현지화 수집기가 그 자리를 본다). */

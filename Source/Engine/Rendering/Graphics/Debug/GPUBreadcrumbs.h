@@ -132,10 +132,7 @@ namespace sw
         uint32               _timestampBeginSlot; ///< `kNoTimestamp` 면 타임스탬프를 쓰지 않는다
         uint8                _bEventOpen;         ///< 이벤트 표지를 열었으면 1
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GPUBreadcrumbLogSubsystem
      * @brief GPU 브레드크럼의 세션 상태입니다 — 패스 이름 표(id = 칸 번호 + 1, 한 번 올린 이름은 바뀌지 않는다), CPU 가 마지막으로 기록한 패스, 소실을 보고했는지.

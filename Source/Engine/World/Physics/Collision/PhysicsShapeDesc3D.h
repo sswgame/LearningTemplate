@@ -42,10 +42,7 @@ namespace sw
         Polygon, ///< `_listPoint` 의 볼록 다각형이다(`PhysicsShapeDesc2D::kMaxPolygonPointCount` 점까지, 넘으면 오류다. 오목하면 볼록 껍질을 쓴다).
         Chain,   ///< `_listPoint` 를 이은 선분 체인이다(지형). 한쪽 면만 막고, `_bLoop` 면 닫는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 3D 셰이프 하나입니다.
      * @code
@@ -86,10 +83,7 @@ namespace sw
         /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 되어(AssetRef.h 머리말) 이 헤더가 메시 헤더 사슬을 끌어오지 않는다.
         PhysicsShapeDesc3D();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 2D 셰이프 하나입니다. 2D 물리는 XY 평면이고 각은 Z 축 둘레입니다. */
     REFLECT()
     struct SW_API PhysicsShapeDesc2D

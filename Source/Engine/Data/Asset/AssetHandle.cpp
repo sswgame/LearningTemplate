@@ -229,10 +229,7 @@ namespace sw
     {
         finish( false, toString( error ) );
     }
-} // namespace sw
 
-namespace sw
-{
     bool AssetReadySet::isComplete() const
     {
         return countState( AsyncLoadState::Pending ) == 0;

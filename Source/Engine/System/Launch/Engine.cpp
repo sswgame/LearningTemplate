@@ -692,10 +692,7 @@ namespace sw
     {
         return _pEngineRenderer != nullptr ? _pEngineRenderer->findRenderThread() : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     // 개발 도구가 구현을 거는 엔진 창구 칸 — 정의는 엔진에 있어 개발 도구를 짓지 않는 구성(배포)에서도 읽는 쪽이 링크되고 칸은 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( IDebugDrawQueue );
     SW_ENGINE_SUBSYSTEM_SLOT( IVisualLogger );

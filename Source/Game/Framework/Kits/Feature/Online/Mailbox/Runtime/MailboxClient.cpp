@@ -69,9 +69,6 @@ namespace sw
         if ( mailIndex.has_value() )
             VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 돌려보낸 소포는 우편함에 없다
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( MailboxClient );
 } // namespace sw

@@ -34,10 +34,7 @@ namespace sw::editor
         /** @brief 지금 원문의 번역이 아닌 문화권(없음 · 낡음 · 검토)이 하나라도 있으면 true 입니다. */
         bool needsWork() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로젝트 하나를 테이블로 펼친 것입니다. */
     struct LocalizationSheet
     {
@@ -48,10 +45,7 @@ namespace sw::editor
         vector<LocalizationRecord> _listRecord;
         vector<string>             _listRemovedKey; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 게임 데이터 XML 파일 항목 */
     struct GameDataFileEntry
     {

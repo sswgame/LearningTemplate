@@ -51,10 +51,7 @@ namespace sw
         uint32        _lightIndex{ 0 };
         hashed_string _texturePath{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 실시간으로 갱신할 라이트 프로브 볼륨 하나의 요청입니다(`collectSceneLights` 가 만들고 렌더 스레드의 `RealtimeProbeUpdater` 가 읽는다).
      * @details 볼륨 원소(`_volumeElement`)가 격자 모양(시작점 · 간격 · 수)과 프로브 버퍼 안의 자리를 이미 담고 있어 여기에는 갱신에만 필요한 값을 둔다.
@@ -72,10 +69,7 @@ namespace sw
         float32                              _emissiveIntensity{ 0.0f }; ///< 광선이 닿은 발광 칸(`SceneVoxelizeInput::_listEmissionPalette`)의 빛에 곱하는 배율 — 0 이면 발광을 보지 않는다(이전 그림)
         shared_ptr<const SceneVoxelizeInput> _pVoxelScene;               ///< 광선이 걷는 점유 복셀
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로브 버퍼(t13) 안 실시간 볼륨 하나의 자리입니다(`LightProbeElementBuilder::appendRealtimeVolume`). */
     struct RealtimeProbeSlot
     {
@@ -194,10 +188,7 @@ namespace sw
         vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
         vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 씬의 활성 라이트를 GPU 원소로 모읍니다(게임 스레드).
      * @details 레지스트리(`ComponentRegistry`)만 봅니다. 주의: 모든 GameObject 를 도는 경로를 만들지 않습니다

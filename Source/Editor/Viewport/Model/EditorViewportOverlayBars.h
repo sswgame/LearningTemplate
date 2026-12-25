@@ -41,10 +41,7 @@ namespace sw::editor
         /** @brief 작업 공간의 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다(`Model/EditorViewportOverlayViewState.cpp`). */
         static void gather( EditorViewportOverlayViewState& outState );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 툴바 설정 데이터 */
     struct EditorViewportOverlayBars
     {

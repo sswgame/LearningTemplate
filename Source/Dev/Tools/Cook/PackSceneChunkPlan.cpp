@@ -23,10 +23,7 @@ namespace sw
             static bool isNameLetter( const utf8 letter ) { return CharUtil::isLower( letter ) || CharUtil::isDigit( letter ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string PackSceneChunkPlan::makeSceneChunkName( string_view sceneID )
     {
         using Internal          = PackSceneChunkPlanInternal;

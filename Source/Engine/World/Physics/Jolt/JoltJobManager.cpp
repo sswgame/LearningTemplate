@@ -27,10 +27,7 @@ namespace sw
         };
         thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::invalid_index::kInt32 };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
         , _arrExecutorSlot{}

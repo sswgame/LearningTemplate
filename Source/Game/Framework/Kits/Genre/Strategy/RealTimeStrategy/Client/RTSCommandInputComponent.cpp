@@ -43,10 +43,7 @@ namespace sw
                                                                                                    : "refused"; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RTSCommandInputComponent::RTSCommandInputComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
         , _dragStart{}
@@ -639,10 +636,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct RTSSelectionInternal
@@ -677,10 +671,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void RTSSelection::serializeState( StateIO& io )
     {
         RTSSelectionInternal::serializeList( io, _listSelected );

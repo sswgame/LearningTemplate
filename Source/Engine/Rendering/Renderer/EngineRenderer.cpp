@@ -508,10 +508,7 @@ namespace sw
                         _pRHI->getDevice().supportsNativeBindlessSampling() ? 1 : 0 );
         return BackendChangeResult::Applied;
     }
-} // namespace sw
 
-namespace sw
-{
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
     SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

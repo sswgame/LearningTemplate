@@ -62,10 +62,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 에미터 자리는 그 프레임 안에서 구해 넣는다. 일이 에미터마다 트랜스폼 읽기뿐이라 사본을 떠 다음 프레임에 합류하면 사본 비용이 계산 비용과 같다.
     SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 

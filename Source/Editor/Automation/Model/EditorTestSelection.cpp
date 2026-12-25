@@ -32,10 +32,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorTestSelection::setCases( vector<string> listCase )
     {
         _listCase = std::move( listCase );
@@ -109,10 +106,7 @@ namespace sw::editor
             }
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorScenarioList::setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root )
     {
         _listPath.clear();

@@ -35,10 +35,7 @@ namespace sw
         /** @brief 머티리얼 값(방향, 파장, 진폭, 가파름)입니다. */
         float4 toVector() const { return float4{ _direction.radians(), _wavelength, _amplitude, _steepness }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WaterWaveMath
      * @brief 거스트너 변위, 노멀, 수면 높이를 계산합니다. 파도는 `kMaxWaveCount` 개까지이고, 진폭 0 인 슬롯은 빈 슬롯입니다.

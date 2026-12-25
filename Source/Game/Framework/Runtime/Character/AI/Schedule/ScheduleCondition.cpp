@@ -183,10 +183,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* toString( ScheduleConditionClause clause )
     {
         switch ( clause )

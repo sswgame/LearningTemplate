@@ -22,10 +22,7 @@ namespace sw
             static constexpr BlackboardKey<float3> kThreatKey{ "Threat" }; ///< 본진 가까이에서 공격받은 자리(지키면 지운다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RTSCommanderAI::RTSCommanderAI()
         : _tree{}
         , _runner{}

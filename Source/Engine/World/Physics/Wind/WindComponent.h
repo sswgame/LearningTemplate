@@ -49,10 +49,7 @@ namespace sw
         /** @brief @p position 에서 시각 @p time(초)의 바람 속도(m/s)입니다 — 풍속에 돌풍(`_gustStrength` 배까지 더한다)이 풀(foliage.hlsl)과 같은 위상으로 지나갑니다. */
         float3 computeVelocity( const float3& position, float32 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WindComponent
      * @brief 전역 바람 하나입니다(유니티 WindZone 의 방향성 바람, 언리얼 WindDirectionalSource). 켜진 것이 둘 이상이면 오류이고 바람을 쓰지 않습니다(`findWind`).

@@ -191,10 +191,7 @@ namespace sw::editor
     {
         return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void SequenceClipTiming::captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming )
     {
         outListTiming.clear();

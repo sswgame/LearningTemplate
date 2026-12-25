@@ -28,10 +28,7 @@ namespace sw
 
         const StatefulComponentRegistrar<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GimmickTriggerComponent::GimmickTriggerComponent( GameObject& owner )
         : Component{ owner }
         , _bCountTriggers{ SW_FALSE }
@@ -179,10 +176,7 @@ namespace sw
     {
         _seenCompletedCount.store( read._completedCount, std::memory_order_relaxed );
     }
-} // namespace sw
 
-namespace sw
-{
     void GimmickTriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );

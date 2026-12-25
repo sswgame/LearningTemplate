@@ -16,10 +16,7 @@ namespace sw
     struct TypeInfo;
 
     class TypeRegistry;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 리플렉션 → Markdown 입니다. */
     struct ReflectionDocWriter
     {

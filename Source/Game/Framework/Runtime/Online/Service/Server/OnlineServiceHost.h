@@ -77,10 +77,7 @@ namespace sw
         UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `update` 의 시각)
         uint16                 _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서비스가 어느 리슨의 연결에서 요청을 받는지입니다(노출 면).
      * @details `Admin` 서비스는 GM 리슨(`OnlineServiceHostDesc::_pAdminTransport`)의 연결만 받는다. GM 리슨 없이 `Admin` 서비스를 올리면 `initialize` · `registerServerService` 가
@@ -92,10 +89,7 @@ namespace sw
         Admin,          ///< GM 리슨만(GM 도구)
         PlayerAndAdmin, ///< 두 리슨 모두(계정 — GM 도 로그인한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IOnlineServerService
      * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `update` 스레드에서 불립니다.
@@ -154,10 +148,7 @@ namespace sw
          */
         virtual void onHostShutdown( OnlineServiceHost& /*host*/ ) {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 호스트 설정입니다. 저장소, 캐시, 버스, 원격 설정은 빌려 쓰므로 호스트보다 오래 살아야 합니다. */
     struct OnlineServiceHostDesc
     {
@@ -192,10 +183,7 @@ namespace sw
         /** @brief 로그인 전 주소의 요청 창입니다. */
         SharedWindowLimit getRemoteRequestLimit() const { return SharedWindowLimit::fromBucket( _requestBurstPerRemote, _requestRefillIntervalPerRemote ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceHost
      * @brief 서비스 호스트입니다.

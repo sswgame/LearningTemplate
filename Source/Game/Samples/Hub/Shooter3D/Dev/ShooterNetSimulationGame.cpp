@@ -46,10 +46,7 @@ namespace sw
         /** @brief `NetSimulationGameRegistry` 에 등록할 생성 함수입니다. */
         static unique_ptr<INetSimulationGame> create();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `-gv_shooterNetSimulationProjectile=1`: 서버 월드의 몸에 날아가는 탄(`marksman_round`)을 장전합니다(네트 탄도 되감기 시나리오). */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterNetSimulationProjectile, 0, "Hub shooter3d: 네트 재생의 서버 몸에 날아가는 탄 장전 (1=켜기)" );
 

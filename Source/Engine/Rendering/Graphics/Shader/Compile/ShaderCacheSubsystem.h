@@ -64,10 +64,7 @@ namespace sw
 
     /** @brief 셰이더 로드 핸들입니다(`ShaderCacheSubsystem::request`). */
     using ShaderHandle = AssetHandle<ShaderLoadOperation>;
-} // namespace sw
 
-namespace sw
-{
     /// @brief 인메모리 캐시 한 항목입니다(컴파일 요청 + 바이트코드 + 소스 지문).
     struct ShaderCacheEntry
     {
@@ -99,10 +96,7 @@ namespace sw
     using ShaderCompileRetryDialog = ShaderCompileRetryAction( const ShaderCompileDesc& desc, const string& errorMessage );
     /** @brief 창 등록 토큰입니다. 토큰이 사라지면 창이 떨어지고 실패를 그대로 돌려준다. 캐시보다 먼저 사라져야 한다. */
     using ShaderCompileRetrySubscription = ObserverSlot<ShaderCompileRetryDialog>::Subscription;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
      * @details 엔진에서는 서브시스템 `ShaderCacheSubsystem`(모든 호스트)입니다. 서버는 빈 캐시만 만듭니다(씬 쿠킹의 Headless 가 의존합니다).

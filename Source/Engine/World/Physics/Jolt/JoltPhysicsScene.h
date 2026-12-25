@@ -56,10 +56,7 @@ namespace sw
             return JPH::BroadPhaseLayer{ static_cast<JPH::BroadPhaseLayer::Type>( JoltLayerUtil::isMoving( layer ) ? 1 : 0 ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 움직이지 않는 바디는 정적 넓은 단계 레이어와 비교하지 않습니다. */
     class JoltObjectVsBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter
     {
@@ -69,10 +66,7 @@ namespace sw
             return JoltLayerUtil::isMoving( layer ) || broadPhaseLayer.GetValue() != 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔진 레이어 행렬로 오브젝트 레이어 쌍을 거릅니다. 둘 다 움직이지 않으면 비교하지 않습니다. */
     class JoltObjectLayerPairFilter final : public JPH::ObjectLayerPairFilter
     {
@@ -95,10 +89,7 @@ namespace sw
     private:
         CollisionLayers _layers;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔진 재질(마찰, 반발)을 가진 Jolt 재질입니다. 셰이프가 보관하고, 접촉이 생길 때 섞습니다. */
     class JoltPhysicsMaterial final : public JPH::PhysicsMaterial
     {
@@ -119,10 +110,7 @@ namespace sw
         float32       _friction;
         float32       _restitution;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JoltTempAllocator
      * @brief 고정 블록에서 쌓아 받고, 넘치면 힙으로 가는 Jolt 임시 할당자입니다 — Jolt `TempAllocatorImplWithMallocFallback` 과 같은 길에 최고 사용량 · 폴백 수를 더했다.
@@ -185,10 +173,7 @@ namespace sw
         size_t                   _peakBytes;
         uint32                   _fallbackCount;
     };
-} // namespace sw
 
-namespace sw
-{
     class JoltPhysicsScene;
 
     /**
@@ -210,10 +195,7 @@ namespace sw
     private:
         JoltPhysicsScene& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JoltCharacterSnapshotCollision
      * @brief 캐릭터끼리 막기를 캐릭터마다 둔 사본(속 바디 없는 `CharacterVirtual`)으로 봅니다 — 일괄 이동이 캐릭터를 청크로 나눠 돌게 하는 자리입니다(감사 S-8).

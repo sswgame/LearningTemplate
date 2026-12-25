@@ -79,10 +79,6 @@ namespace sw
     SW_MODULE_SHARED_ASSET_CACHE( Interactions, InteractionCatalog, SW_GAME_API,
                                   InteractionCatalog::kAssetType.withLoader( AssetTypeLoader::of<InteractionCatalog>( MemoryTag::Game ) ) );
 
-} // namespace sw
-
-namespace sw
-{
     InteractionDef::InteractionDef()
         : _listStep{}
         , _bLineOfSight{ SW_TRUE }

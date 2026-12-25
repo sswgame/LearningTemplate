@@ -110,10 +110,6 @@ namespace sw::editor
         uint8                    _bCatalogLoaded : 1;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     ProjectSettingsPanel::ProjectSettingsPanel()
         : EditorStateDocumentPanel( kInitialSize )
         , _listPage{}

@@ -64,10 +64,7 @@ namespace sw
         PROPERTY( Units = m, Tooltip = "Plane (x, z) position" )
         float2 _position{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VelmoraHeroGameModeComponent
      * @brief 영웅의 재주와 동행을 벨모라의 판에 잇습니다.

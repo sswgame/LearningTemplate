@@ -48,10 +48,7 @@ namespace sw
         Animated = 0, ///< `ReleasedAnimated`
         Physics,      ///< `ReleasedPhysics` 이며, 물리 바디가 있어야 한다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SocketBindingComponent
      * @brief 부품 GameObject 하나를 다른 단위의 소켓에 붙이는 컴포넌트입니다. 소켓 변환은 holder 루트 기준(유닛 공간)으로 받습니다.

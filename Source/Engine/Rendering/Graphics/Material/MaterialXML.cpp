@@ -120,10 +120,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MaterialPropertyParams::MaterialPropertyParams()
         : _bHdr{ SW_FALSE }
         , _bSrgb{ SW_TRUE }
@@ -279,10 +276,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     DataInheritanceSchema MaterialXML::makeInheritanceSchema()
     {
         const MaterialRootParams     rootShape{};

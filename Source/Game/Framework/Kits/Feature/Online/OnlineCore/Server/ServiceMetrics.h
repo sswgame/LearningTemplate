@@ -21,10 +21,7 @@ namespace sw
     class MetricGauge;
     class MetricHistogram;
     class MetricRegistry;
-} // namespace sw
 
-namespace sw
-{
     /** @class ServiceMetrics @brief 서비스 하나의 지표 그룹입니다. 메서드와 결과는 0 부터의 번호로 부릅니다. */
     class SW_ONLINE_CORE_SERVER_API ServiceMetrics
     {

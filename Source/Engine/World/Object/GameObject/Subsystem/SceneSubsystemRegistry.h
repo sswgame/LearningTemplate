@@ -44,10 +44,7 @@ namespace sw
         /** @brief 등록 목록입니다(올린 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const SceneSubsystemRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneSubsystemRegistry
      * @brief 씬 서브시스템의 레지스트리입니다. 정적 초기화에서 채우고 `GameObjectManager` 생성자가 읽습니다.
@@ -58,10 +55,7 @@ namespace sw
         /** @brief 지금까지 올라온 등록 줄입니다(올린 순서). */
         static const vector<const SceneSubsystemRegistration*>& getAll() { return SceneSubsystemRegistration::getEntries().getItems(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SceneSubsystemRegistrar, SceneSubsystemRegistration );
 

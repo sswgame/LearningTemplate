@@ -34,10 +34,7 @@ namespace sw::editor
         uint8   _bShowsLabel{ SW_FALSE }; ///< 이름을 쓸 만큼 넓다
         uint8   _bMatched{ SW_TRUE };     ///< 검색어와 맞는다(`layout` 이 정한다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief Timeline 탭의 배치 계산입니다. 보이는 시간 범위(나노초)를 폭(픽셀)에 펼칩니다. */
     struct ProfilerTimelineLayout
     {
@@ -80,10 +77,7 @@ namespace sw::editor
         Timeline = 0,
         CallTree,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ProfilerTimelineViewModel
      * @brief 타임라인과 호출 트리가 보는 녹화 사건, 보이는 범위, 불러온 트레이스를 가집니다.

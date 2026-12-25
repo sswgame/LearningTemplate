@@ -821,10 +821,6 @@ namespace sw
         return collectFoldersInto( folder, outListFolder, depth );
     }
 
-} // namespace sw
-
-namespace sw
-{
     bool FileUtil::makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
         if ( rootDir.empty() || path.empty() )
@@ -1247,10 +1243,7 @@ namespace sw
         walk._pContext = pContext;
         return FileUtilInternal::walkSorted( walk );
     }
-} // namespace sw
 
-namespace sw
-{
     AtomicFileWriter::AtomicFileWriter()
         : _pFile{ nullptr }
         , _target{}

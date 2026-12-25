@@ -26,10 +26,7 @@ namespace sw
 {
     class UIScreen;
     class UISubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 종류입니다. 겉모습(스타일 클래스 `info`, `achievement`, `warning`, `hint`)과 기본 길이가 다릅니다. */
     ENUM()
     enum class UINotificationKind : uint8
@@ -49,10 +46,7 @@ namespace sw
         UINotificationKind _kind{ UINotificationKind::Info };
         bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UINotificationSubsystem
      * @brief `UISubsystem` 의 알림과 토스트입니다(`엔진 범위 서브시스템 `UINotifications``, 언리얼 Lyra 의 CommonUI 메시지 스택과 유니티 토스트에 해당).

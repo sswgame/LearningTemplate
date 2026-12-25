@@ -119,10 +119,7 @@ namespace sw
         /** @brief 이름이 @p name 인 첨부의 번호(`_listAttachment` 자리)입니다. 선언하지 않은 이름(스왑체인)이면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findAttachmentIndex( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RenderPipelineAsset
      * @brief RenderPipelineDesc XML 을 읽고 쓰며 FrameRenderer 에 그래프 패스를 제공합니다.
@@ -298,13 +295,10 @@ namespace sw
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, RenderPipelineAsset );
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// RenderFeatureDesc — 렌더 기능 XML(여러 파이프라인이 함께 쓰는 묶음)의 서술입니다. 읽기는 `RenderPipelineAsset::mergeRenderPassRefs` 한 곳이다.
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // RenderFeatureDesc — 렌더 기능 XML(여러 파이프라인이 함께 쓰는 묶음)의 서술입니다. 읽기는 `RenderPipelineAsset::mergeRenderPassRefs` 한 곳이다.
+    // ------------------------------------------------------------------------------
     /**
      * @brief 여러 파이프라인이 함께 쓰는 묶음 서술입니다(첨부 · 프레임 자원 · 프레임 패스). 파이프라인이 `_listRenderFeatureRef` 로 가져옵니다.
      * @details 뷰 그래프(`_listPass`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).

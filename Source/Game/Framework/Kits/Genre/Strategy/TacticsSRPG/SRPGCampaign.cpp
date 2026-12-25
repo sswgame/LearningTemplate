@@ -33,10 +33,7 @@ namespace sw
             return bLost;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchResult SRPGMissionRule::evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule )
     {
         if ( field.getTurn() <= 0 )

@@ -50,10 +50,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceStoreRead<map<string, RemoteConfig::Entry>> RemoteConfig::readTable( IServiceStoreConnection& connection )
     {
         ServiceStoreRead<map<string, Entry>> read;
@@ -82,10 +79,7 @@ namespace sw
         write._value  = info._commitVersion;
         return write;
     }
-} // namespace sw
 
-namespace sw
-{
     RemoteConfig::RemoteConfig()
         : _mapEntry{}
         , _snapshotHash{ 0 }

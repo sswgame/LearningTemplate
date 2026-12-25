@@ -74,10 +74,7 @@ namespace sw
             VectorUtil::removeAt( outListPolygon, static_cast<size_t>( weakest ) );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
                                                         const hashed_string& material )
         : _pScene3D{ pScene3D }
@@ -157,10 +154,7 @@ namespace sw
         }
         return pendingBefore - _pendingCount;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SCENE_SUBSYSTEM( FractureLeafShapeTableSubsystem, FlushEnd, SceneFrameAccess{} )
 
     FractureLeafShapeTableSubsystem::FractureLeafShapeTableSubsystem( [[maybe_unused]] GameObjectManager& manager )

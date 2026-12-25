@@ -38,10 +38,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GlobalVariablesViewModel::GlobalVariablesViewModel( EditorStateTextHistory& history )
         : _history{ history }
         , _editName{}

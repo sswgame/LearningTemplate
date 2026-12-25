@@ -98,10 +98,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<MaterialInstance> MaterialInstance::create( Material* pParentMaterial )
     {
         return sw::make_shared<MaterialInstance>( CreateKey{}, pParentMaterial );

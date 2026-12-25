@@ -232,10 +232,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AppearanceMeshPart::appendReportLine( string& inoutReport, string_view line )
     {
         if ( inoutReport.empty() == false )
@@ -351,10 +348,7 @@ namespace sw
             *pOutFitResult = std::move( result );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     hashed_string AppearanceMeshPart::makeSectionName( const ResolvedPart& part )
     {
         if ( part._owner.empty() )
@@ -410,10 +404,7 @@ namespace sw
         (void)CharacterLODSettings::buildLODs( *result->_mesh, lodSettings, listLODRule );
         return std::move( result->_mesh );
     }
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceBakedMeshCache::tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh )
     {
         using Internal = AppearanceMeshAssemblyInternal;
@@ -493,9 +484,6 @@ namespace sw
         counters._entryCount  = static_cast<uint32>( pTable->_mapEntry.size() );
         return counters;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SUBSYSTEM( Engine, AppearanceBakedMeshSubsystem, AppearanceBakedMeshSubsystem );
 } // namespace sw

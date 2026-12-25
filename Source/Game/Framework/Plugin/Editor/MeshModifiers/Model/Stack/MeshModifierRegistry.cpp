@@ -48,15 +48,9 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_MODULE_SUBSYSTEM( Engine, MeshModifierRegistrySubsystem, MeshModifierRegistrySubsystem );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, optional<uint32> gpuKind )
         : _pID{ pID }
         , _pDisplayName{ pDisplayName }
@@ -77,10 +71,7 @@ namespace sw::editor
     {
         _subscription.reset(); // 거절된 중복 등록은 빈 구독이고, 종료 때 표가 먼저 내려갔으면 구독이 이미 무효다
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void MeshModifierRegistry::getRegistrations( vector<const MeshModifierRegistration*>& outListRegistration )
     {
         outListRegistration.clear();

@@ -33,10 +33,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _content{}
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }

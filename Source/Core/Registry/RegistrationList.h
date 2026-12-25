@@ -76,10 +76,7 @@ namespace sw
         const utf8*                             _pListName;
         IntrusiveListLink<RegistrationListBase> _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 목록이 항목을 늘어놓는 순서입니다. */
     enum class RegistrationOrder : uint8
     {
@@ -754,10 +751,7 @@ namespace sw
         /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<T*> _subscriptions;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LockedRegistrationListBase
      * @brief 항목 형식을 모르고 "그 항목이 아직 올라 있는가" 를 묻는 면입니다 — 항목이 만든 값을 쥔 쪽(`RegisteredParams`)이 항목 형식마다의 함수 표 없이 묻는다.
@@ -974,10 +968,7 @@ namespace sw
         /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<T*> _subscriptions;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace internal
     {
         /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */

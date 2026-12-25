@@ -58,10 +58,7 @@ namespace sw
          */
         [[nodiscard]] static bool loadManifestFile( const AbsolutePath& absManifestPath, EntryMap& outMapEntry );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShaderReflectionManifestCache
      * @brief 읽은 리플렉션 매니페스트(매니페스트 경로 → 항목)와 비운 횟수입니다. 셰이더 서브시스템(`ShaderCacheSubsystem::getReflectionManifests`)이 값으로 듭니다.

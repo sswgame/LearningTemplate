@@ -107,10 +107,7 @@ namespace sw
         /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`SW_TYPE_VERSION_PATCH` 가 부른다). */
         [[nodiscard]] static bool runStep( FormatStep pStep, vector<uint8>& inoutBody );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( FormatUpgradeRegistrar, FormatUpgradeStep );
 } // namespace sw

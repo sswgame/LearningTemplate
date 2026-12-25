@@ -30,10 +30,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Units = m, Tooltip = "How far below the stand spot the farmer steps back, to walk up into it facing up" )
         float32 _approachBack{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FarmAutoFarmerAIComponent
      * @brief 감각만 냅니다 — 농부의 자리 · 체력 · 도구 · 가방 · 밭을 블랙보드에 적고, 할 일 고르기(늦었거나 지쳤으면 출하하고 잔다, 거둘 것 → 물 → 심기 → 씨앗 사기 → 갈기)는

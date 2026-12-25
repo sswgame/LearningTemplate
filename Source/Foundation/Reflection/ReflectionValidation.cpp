@@ -240,10 +240,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const IPropertyNameCheck* IPropertyNameCheck::find()
     {
         return getNameCheckSlot().getDevRequired();

@@ -73,10 +73,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterBlockerComponent
      * @brief 씬에 놓인 벽 · 엄폐물 상자입니다. 디렉터가 플레이 시작에 모아 몸 이동 판정에 쓰고, 플레이 시작에 같은 상자의 정적 강체를 만들어

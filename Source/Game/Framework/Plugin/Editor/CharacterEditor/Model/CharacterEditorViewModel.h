@@ -57,10 +57,7 @@ namespace sw::editor
 
         bool isCut() const { return _cutTriangleCount > 0; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 단단함끼리의 관통 하나입니다. 부품 이름으로 풀어 둔다. */
     struct FitPenetrationSummary
     {
@@ -70,10 +67,7 @@ namespace sw::editor
         float32        _maxDepth{ 0.0f };
         vector<float3> _listPoint{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 피팅 요약 전체입니다. */
     struct FitCheckSummary
     {
@@ -119,10 +113,7 @@ namespace sw::editor
         string _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
         string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 캐릭터 편집 창의 문서(소켓 파일)를 읽은 새 값입니다(`CharacterEditorViewModel::readDocument`). */
     struct CharacterSocketDocument
     {

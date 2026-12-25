@@ -29,10 +29,7 @@ namespace sw
         float3        _position{};
         hashed_string _area{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ISchedulePathing
      * @brief 이동 시간 추정과 경로를 제공하는 인터페이스입니다. 일정은 출발 시각을 이 추정으로 정하므로 같은 입력에는 늘 같은 값을 반환해야 합니다.
@@ -69,10 +66,7 @@ namespace sw
     private:
         WorldPlane _plane;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StraightSchedulePathing
      * @brief 직선 경로입니다. 시간은 거리를 속도로 나눈 값입니다. 경로를 모를 때의 기본이고 어느 차원에서도 맞습니다.
@@ -85,10 +79,7 @@ namespace sw
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NavGridSchedulePathing
      * @brief `NavGrid` 와 `GridPathfinder`(A*) 경로입니다. 시간은 다듬은 셀 경로의 길이를 속도로 나눈 값입니다.
@@ -113,10 +104,7 @@ namespace sw
         const NavGrid*  _pGrid;
         GridPathfinder* _pPathfinder;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AreaGraphSchedulePathing
      * @brief 방 그래프 경로입니다. 화면 밖이거나 로드되지 않은 NPC 를 지역 단위로 다룹니다.

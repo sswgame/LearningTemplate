@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BoxCollider2DShape BoxCollider2DShape::makeAxisAligned( const float2& minB, const float2& maxB )
     {
         BoxCollider2DShape shape;
@@ -142,10 +139,7 @@ namespace sw
         outFraction = enter;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     BoxCollider2DComponent::BoxCollider2DComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _body{}

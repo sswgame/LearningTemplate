@@ -63,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterAvatarComponent::ShooterAvatarComponent( GameObject& owner )
         : Component{ owner }
         , _hitPause{ Duration::fromMilliseconds( 450 ) }

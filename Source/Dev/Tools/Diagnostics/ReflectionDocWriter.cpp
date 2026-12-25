@@ -151,10 +151,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string ReflectionDocWriter::makeModuleFileName( const hashed_string& moduleName )
     {
         StringBuilder<constant::buffer::kMax128> fileName;

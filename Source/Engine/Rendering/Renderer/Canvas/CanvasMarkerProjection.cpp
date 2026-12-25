@@ -33,10 +33,7 @@ namespace sw
             static constexpr uint32 kNoInstanceSlot = constant::invalid_index::kUint32;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CanvasMarkerProjection::CanvasMarkerProjection()
         : _listMarkerRowScratch{}
         , _markerRowBuffer{}

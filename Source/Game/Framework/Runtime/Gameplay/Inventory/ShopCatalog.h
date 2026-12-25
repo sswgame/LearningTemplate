@@ -69,10 +69,7 @@ namespace sw
         /** @brief 남은 재고 수 @p stockCount 가 끝이 있는 재고인지입니다(무한 재고는 `kUnlimitedStock` 로 든다). */
         static bool isFiniteStock( int32 stockCount ) { return stockCount != kUnlimitedStock; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가게의 조건부 할인 하나입니다(`<Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.9"/>`). 단골 · 호감 단계의 값 할인에 씁니다. */
     REFLECT()
     struct SW_GAME_API ShopDiscountDef
@@ -85,10 +82,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0, Units = ratio )
         float32 _multiplier{ 1.0f }; ///< 사는 값에 곱한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가게 하나입니다. */
     REFLECT()
     struct SW_GAME_API ShopDef
@@ -125,10 +119,7 @@ namespace sw
         const ShopStockDef* findStock( const hashed_string& itemID ) const;
         bool                isRefusedCategory( const hashed_string& category ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShopCatalog
      * @brief `<ShopCatalog><Shop id="general" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" restockDays="1" saturation="0.05"
@@ -155,10 +146,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ShopCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ShopCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사기와 팔기의 결과입니다. */
     ENUM()
     enum class ShopResult : uint8
@@ -179,10 +167,6 @@ namespace sw
         Count
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 가게에서 일어난 일 하나입니다. */
     struct ShopEvent
     {
@@ -200,10 +184,7 @@ namespace sw
         int32         _count{ 0 };
         Kind          _kind{ Kind::Bought };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 되사기 목록의 판매 하나입니다. 판 조각을 개체 상태(내구도 · 꾸미기 · 뗀 부품)째 들고, 되사면 받은 돈 그대로 돌려받고 조각을 그대로 돌려준다.
      * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`CraftJob::_listUnitInput`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
@@ -214,20 +195,14 @@ namespace sw
         hashed_string         _itemID{};
         int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장바구니 한 줄입니다. */
     struct ShopCartLine
     {
         hashed_string _itemID{};
         int32         _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시세가 떨어진 아이템 하나입니다. */
     struct ShopSellFactor
     {
@@ -248,10 +223,7 @@ namespace sw
         int32                    _daysSinceRestock{ 0 };
         int32                    _dayCount{ 0 }; ///< 지난 날 수. 교체 진열의 회차가 여기서 나온다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShopManager
      * @brief 모든 가게의 재고, 시세, 가격 배율을 관리합니다. 카탈로그 두 개는 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 합니다.

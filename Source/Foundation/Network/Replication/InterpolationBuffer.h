@@ -30,10 +30,7 @@ namespace sw
         Between,     ///< 두 표본 사이다(앞 이하, 뒤 초과). 비율은 0~1이다.
         AfterLast,   ///< 마지막 표본 이후다(같은 틱 포함). 앞과 뒤가 모두 마지막 표본이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSampleRatio
      * @brief 앞뒤 두 표본 사이의 한 시각입니다. 칸마다의 규칙(잇는 칸 · 이산 칸 · 있고 없음 · 순간 이동)을 이 형식이 정합니다.
@@ -94,10 +91,7 @@ namespace sw
         float32 _spanTicks; ///< 두 표본 사이의 틱 수. 멈춘 표본이면 0
         uint8   _bContinuous : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InterpolationBuffer
      * @brief 틱 오름차순 표본 큐입니다(틱마다 하나). `initialize` 의 상한을 넘으면 가장 오래된 표본을 버립니다.

@@ -444,10 +444,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const TypeInfo* ValueSerializer::findNestedObjectType( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
     {
         const ValueCodecs codecs = findValueCodecs( typeName, pBinding, context );

@@ -474,10 +474,7 @@ namespace sw
     {
         return shadermath::TerrainLayerMath::computeSlopeRadians( normalY );
     }
-} // namespace sw
 
-namespace sw
-{
     TerrainPlacementSurface::TerrainPlacementSurface( const TerrainHeightfield& heightfield )
         : _heightfield{ heightfield }
     {

@@ -318,10 +318,7 @@ namespace sw
         const expected<AssetReferenceTarget> target = readReferenceText( path );
         return PathText::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
     }
-} // namespace sw
 
-namespace sw
-{
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetIndexSubsystem );
     SW_ENGINE_SUBSYSTEM( AssetIndexSubsystem, Shared, engine::kDefaultSubsystemFactory );

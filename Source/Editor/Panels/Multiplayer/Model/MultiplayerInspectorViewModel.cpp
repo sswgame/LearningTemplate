@@ -103,10 +103,7 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlayInspect, "netplay.inspect", "netplay.inspect [<command line...>]",
                     "Attach the multiplayer Inspector to the session's dedicated server and read its hierarchy, or send that line over the debug channel",
                     &MultiplayerInspectorViewModelInternal::runInspect );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void MultiplayerInspectorViewModel::gather( MultiplayerInspectorViewState& outState ) const
     {
         const EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();

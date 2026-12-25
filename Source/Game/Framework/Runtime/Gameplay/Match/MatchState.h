@@ -43,10 +43,7 @@ namespace sw
         uint8    _bRespawn{ SW_TRUE };
         uint8    _bLastTeamStandingWins{ SW_FALSE }; ///< 살아 있는(부활할 수 있는) 팀이 하나 남으면 끝난다. 배틀로얄과 섬멸전에서 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 팀 하나입니다. 리플렉션 구조체 — 점수판의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct MatchTeam
@@ -66,10 +63,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bEliminated{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 참가자가 받은 피해 하나(도움 판정용)입니다. 리플렉션 구조체 — `MatchParticipant::_listDamage` 의 원소입니다. */
     REFLECT()
     struct MatchDamageRecord
@@ -111,10 +105,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bEliminated{ SW_FALSE }; ///< 더 이상 부활하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판에서 일어난 일입니다. */
     struct MatchEvent
     {
@@ -136,10 +127,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::PhaseChanged };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MatchState
      * @brief 판의 점수판입니다. 누가 누구를 죽였는지는 게임이 `reportKill` 로 알립니다. 이 클래스는 몸과 체력을 알지 못합니다.

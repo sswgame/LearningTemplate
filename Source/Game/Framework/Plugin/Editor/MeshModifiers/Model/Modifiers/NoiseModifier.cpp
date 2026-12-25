@@ -56,10 +56,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( NoiseModifier, "noise", "Noise", "Noise", SW_MODIFIER_NOISE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 정점을 법선 방향으로만 결정적 값 노이즈만큼 미는 모디파이어입니다.
      * @details 변위 = 법선 · 진폭 · noise(위치 · 주파수 + 속도 · 시간). 속도가 0 이면 시간과 무관하다. 진폭이 0 이면 항등이다.
@@ -101,10 +98,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( VertNoiseModifier, "vertnoise", "Vert Noise", "Noise", SW_MODIFIER_VERTNOISE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 한 축(기본 Z) 방향으로 늘이고 그 축 방향 노이즈를 더하는 모디파이어입니다.
      * @details 축 좌표' = 축 좌표 · (1 + 양) + 노이즈 · noise(위치 · 주파수, 시드). 기즈모 중심(원점)이 늘이기의 고정점이다. 양 · 노이즈가 0 이면 항등이다.
@@ -151,10 +145,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise", SW_MODIFIER_ZSTRETCHNOISE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 결정적 값 노이즈로 표면을 구겨뜨리는 모디파이어입니다.
      * @details 정점마다 노이즈 벡터(세 축) 와 법선 방향 노이즈(한 축)를 구해 `Normal Blend` 비율로 섞고 진폭을 곱해 더한다.

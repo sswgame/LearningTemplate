@@ -34,10 +34,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceSanctionState>& ServiceSanction::getTable()
     {
         static const ServiceRecordTable<ServiceSanctionState> s_table{ "service_sanction" };

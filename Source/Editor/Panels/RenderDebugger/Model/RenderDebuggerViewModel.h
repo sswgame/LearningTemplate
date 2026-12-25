@@ -64,10 +64,7 @@ namespace sw::editor
         /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
         static BufferViewScalar toViewScalar( ShaderScalarKind scalar );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 패스 노드 하나입니다. */
     struct RenderGraphLayoutNode
     {

@@ -533,10 +533,7 @@ namespace sw
             UnixMilliseconds            _now;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoginStoreLogic::LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
                                       const LoginTicketAuthority& ticketAuthority, LoginStoreResult& outResult )
         : _connection{ connection }
@@ -1643,10 +1640,7 @@ namespace sw
         outSessionID = sessionID;
         return LoginResult::Ok;
     }
-} // namespace sw
 
-namespace sw
-{
     ServiceStoreResult AccountNameIndex::readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity ) const
     {
         return LoginStoreLogic::readIdentityByDisplayName( connection, displayName, outIdentity );

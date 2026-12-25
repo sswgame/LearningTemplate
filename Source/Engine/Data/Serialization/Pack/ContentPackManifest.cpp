@@ -184,10 +184,6 @@ namespace sw
         return StringUtil::equals( PathText::trimTrailingSlashes( left ), PathText::trimTrailingSlashes( right ), TextCase::IgnoreCase );
     }
 
-} // namespace sw
-
-namespace sw
-{
     expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
     {
         return loadWith( gamePackRoot, []( string_view packRoot )
@@ -327,10 +323,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     bool ContentPackManifest::collectContentPackRoots( vector<string>& outListPackRoot )
     {
         outListPackRoot.clear();

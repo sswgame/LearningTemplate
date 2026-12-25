@@ -90,7 +90,7 @@ namespace sw
     {
         const auto   itFirst = std::lower_bound( _listMeshlet.begin(), _listMeshlet.end(), firstIndex,
                                                  []( const shadermath::GPUMeshlet& meshlet, uint32 value )
-          { return meshlet._firstIndex < value; } );
+        { return meshlet._firstIndex < value; } );
         const size_t first   = static_cast<size_t>( itFirst - _listMeshlet.begin() );
         const uint32 end     = firstIndex + indexCount;
         uint32       covered = firstIndex;

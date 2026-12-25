@@ -50,10 +50,7 @@ namespace sw::editor
             return emptyID;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorRegistrationScopes
      * @brief 등록 목록 하나의 줄별 계측 구간(`<머리><id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다. 목록을 도는 쪽(셸 · 뷰포트)이 든다.

@@ -262,10 +262,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PluralOperands PluralOperands::makeInteger( int64 value )
     {
         PluralOperands operands;
@@ -345,10 +342,7 @@ namespace sw
         outOperands._exponent             = static_cast<uint32>( exponent );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     expected<void> PluralRuleSet::compileRule( string_view keyword, string_view ruleText )
     {
         using Internal          = PluralRulesInternal;

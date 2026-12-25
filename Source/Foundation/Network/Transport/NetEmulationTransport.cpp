@@ -134,10 +134,7 @@ namespace sw
             return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NetEmulationConditions::isActive() const
     {
         return _latency > Duration::zero() || _jitter > Duration::zero() || _lossRate > 0.0f || _duplicateRate > 0.0f || _reorderRate > 0.0f || _corruptRate > 0.0f ||

@@ -130,10 +130,7 @@ namespace sw
         }
     };
     static_assert( sizeof( GPUInstance ) == sizeof( shadermath::InstanceData ), "GPUInstance must not add fields to the shared InstanceData" );
-} // namespace sw
 
-namespace sw
-{
     /// @brief GPU 인스턴스 LOD 그룹이 받는 메시의 최대 단계 수(LOD 0 포함)입니다. 더 많으면 그 메시는 CPU 가 단계를 고른다(`GPUSceneBuilder::applyGPULODGroup`).
     inline constexpr uint32 kGPULODMaxLevels = 8;
 
@@ -207,10 +204,7 @@ namespace sw
          */
         bool hasDrawSlots() const { return _visibleCapacity != 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUMaterialElementKey
      * @brief 머티리얼 데이터 원소 하나를 가리키는 키입니다. (머티리얼, 인스턴스) 쌍입니다.
@@ -235,10 +229,7 @@ namespace sw
             return hash;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUMaterialElement
      * @brief 머티리얼 데이터 원소 하나입니다. (머티리얼, 인스턴스) 쌍의 정체성과 렌더 쪽 (프록시, 사본)입니다.
@@ -251,10 +242,7 @@ namespace sw
         GPUMaterialElementKey _key;
         MaterialRenderBinding _binding;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUShaderPermutation
      * @brief 머티리얼이 요구하는 셰이더 변형 하나입니다. 경로와 정적 define 으로 이루어집니다.
@@ -290,10 +278,7 @@ namespace sw
          */
         uint32 _basePermutation{ kInvalidShaderPermutation };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUMaterialGroup
      * @brief (머티리얼 셰이더 경로, 원소 stride)별 머티리얼 데이터 원소 목록입니다. CPU 스냅샷의 일부입니다.
@@ -308,10 +293,7 @@ namespace sw
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
         // 프레임마다 패킷으로 복사된다(그룹마다 맵 하나와 벡터 둘).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 인스턴스 배열에서 바뀐 구간 `[_start, _start + _count)` 입니다. */
     struct GPUInstanceDirtyRange
     {
@@ -357,10 +339,7 @@ namespace sw
             inoutListRun.push_back( GPUInstanceDirtyRange{ start, count } );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUSkinPalette
      * @brief 스킨드 메시 하나의 팔레트 구간입니다. 행은 `GPUSceneSnapshot::_pListSkinPaletteRow` 의 float4 이고, 본 하나가 세 행입니다(행벡터 4x4 의 0, 1, 2번 열, 또는 `_bDualQuaternion` 이면 실수부 · 허수부 · 스케일).
@@ -378,10 +357,7 @@ namespace sw
         /// @brief 본 세 행이 듀얼 쿼터니언(실수부 · 허수부 · 스케일)이다. 아니면 행렬 세 열이다(`SkinningMethod`, mesh_skin.hlsl 가 인스턴스마다 고른다).
         uint8 _bDualQuaternion{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUTransparentParticleSlot
      * @brief 입자 그리기 하나가 투명 큐에서 그려지는 자리입니다. 메시 투명 배치와 방출기를 한 순서로 섞는 단위입니다(언리얼 · 유니티의 프리미티브 단위 정렬).
@@ -396,10 +372,7 @@ namespace sw
         /// @brief 이 뷰에서 방출기 안 입자를 그리는 순서(`GPUSceneSnapshot::_listParticleOrder` 의 구간). 정렬하지 않는 방출기(`VFXSortMode::None` · GPU 방출기)는 무효 구간이다
         VFXParticleOrder _order{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUViewTransparentOrder
      * @brief 추가 뷰 하나의 투명 그리기 순서입니다. 주 뷰의 순서(꼬리 인스턴스 배치)는 그대로 두고, 이 뷰가 다르게 그릴 것만 싣습니다.
@@ -416,10 +389,7 @@ namespace sw
         uint64                             _viewID{ 0 };      ///< `RenderViewRequest::_viewID`
         uint32                             _tailBase{ 0 };    ///< 꼬리의 첫 인스턴스 번호(불투명 인스턴스 수)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUParticleBatch
      * @brief 방출기 하나의 입자 그리기입니다. 투명 정렬 후보 하나이며, 투명 패스가 메시 투명 배치 사이의 제자리(`GPUTransparentParticleSlot`)에 빌보드로 그립니다(`VFXParticleRenderer`).
@@ -453,10 +423,7 @@ namespace sw
         /** @brief GPU 시뮬레이션의 요청입니다. CPU 시뮬레이션이면 nullptr 입니다. */
         const VFXGPUEmitterRequest* findGPURequest() const { return std::get_if<VFXGPUEmitterRequest>( &_source ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUVFXMeshEmitter
      * @brief GPU 로 시뮬레이션하는 메시 방출기 하나입니다. 입자 그리기가 아니라 메시 인스턴스 배치(`ProcessorKind::GPU`)의 인스턴스 칸에 쓴다.
@@ -471,20 +438,14 @@ namespace sw
         float32                          _meshRadius{ 0.0f }; ///< 메시 원점에서 가장 먼 바운드 모서리(크기 1)
         float32                          _sizeScale{ 1.0f };  ///< 그 행렬의 최대 축 배율
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치에 실린 동적 메시 하나와 이 프레임의 정점 벌입니다(`Mesh::setDynamicVertices`). 렌더 스레드는 지금 정점을 이 벌에서 읽습니다(메시의 `getVertices` 는 처음 정점이다). */
     struct GPUDynamicMesh
     {
         const Mesh*                           _pMesh{ nullptr }; ///< 배치가 소유권을 든다(`GPUMeshBatch::_mesh`)
         shared_ptr<const MeshDynamicVertices> _pVertices;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GPUSceneSnapshot
      * @brief 게임 스레드가 만들어 렌더 패킷에 실어 렌더 스레드로 옮기는 모든 데이터입니다.

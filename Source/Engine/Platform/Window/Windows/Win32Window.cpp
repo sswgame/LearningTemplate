@@ -84,10 +84,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Win32Window::Win32Window()
         : _hWnd{ nullptr }
         , _hMonitor{ nullptr }

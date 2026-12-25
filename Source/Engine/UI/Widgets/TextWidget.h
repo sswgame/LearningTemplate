@@ -20,10 +20,7 @@ namespace sw
     struct UIActionGlyphSource;
 
     class LocalizationSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UITextLayoutRequest
      * @brief 텍스트 위젯 하나의 배치 인자와 결과 칸입니다(`TextWidget::prepareTextLayout`). 서로 다른 요청은 서로 다른 배치기에서 함께 돌 수 있습니다.
@@ -39,10 +36,7 @@ namespace sw
         /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
         void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _maxWidth, *_pOutput, _pListSpan ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextWidget
      * @brief 텍스트를 배치(`TextLayoutEngine`)해 글리프 사각형으로 칠합니다.

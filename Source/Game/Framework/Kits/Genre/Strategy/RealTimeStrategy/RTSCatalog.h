@@ -170,10 +170,7 @@ namespace sw
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 유닛 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 월드는 카탈로그에서만 받으므로
@@ -249,10 +246,6 @@ namespace sw
         }
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief `<RTSCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct RTSCatalogRootDef
@@ -262,10 +255,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _supplyMax{ 200 }; ///< 보급 상한
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RTSCatalog
      * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/data/star_skirmish/star_skirmish.rtsunits.xml` 입니다.

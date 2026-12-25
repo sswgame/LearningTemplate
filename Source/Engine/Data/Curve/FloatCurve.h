@@ -22,10 +22,7 @@ namespace sw
         Cubic,    ///< 에르미트 — 이 키의 나가는 접선과 다음 키의 들어오는 접선
         Eased,    ///< 다음 키까지 이 키의 이징 곡선(`FloatCurveKey::_easing`, `BlendCurve`)으로 섞는다 — `Back` · `Elastic` 은 두 키 사이를 넘는다(언리얼 섹션 Easing · 트윈의 키 사이 이징)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 커브 키 하나입니다. */
     REFLECT()
     struct SW_API FloatCurveKey
@@ -54,10 +51,7 @@ namespace sw
         /** @brief 이 키부터 @p next 까지의 구간 안에서 @p time 의 값입니다. */
         float32 interpolateTo( const FloatCurveKey& next, float32 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FloatCurve
      * @brief 시간 → 값 커브입니다(언리얼 FRichCurve · 유니티 AnimationCurve). 첫 키 앞과 끝 키 뒤는 끝 값이고, 키가 없으면 값이 없습니다(부르는 쪽이 그 뜻을 정한다).

@@ -21,10 +21,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIScreenStack::UIScreenStack()
         : _listScreen{}
         , _handleAllocator{}

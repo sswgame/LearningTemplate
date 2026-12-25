@@ -220,7 +220,7 @@ namespace sw
             header.lpData         = reinterpret_cast<LPSTR>( _arrSample[index] );
             header.dwBufferLength = sizeof( _arrSample[index] );
             const bool bQueued    = _pfnPrepare( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR &&
-                                 _pfnAddBuffer( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR;
+                                    _pfnAddBuffer( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR;
             if ( bQueued == false )
             {
                 close();
@@ -306,7 +306,7 @@ namespace sw
         }
         constexpr uint32 kLatencyMicroseconds = 100000;
         const bool       bStarted             = _pfnSetParams( _pPCM, Internal::kFormatS16Le, Internal::kAccessRwInterleaved, Internal::kChannelCount, Internal::kSampleRate, Internal::kAllowResample, kLatencyMicroseconds ) == 0 &&
-                              _pfnStart( _pPCM ) == 0;
+                                                _pfnStart( _pPCM ) == 0;
         if ( bStarted == false )
         {
             close();

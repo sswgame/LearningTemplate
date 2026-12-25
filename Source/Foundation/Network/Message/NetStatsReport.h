@@ -54,19 +54,13 @@ namespace sw
     private:
         NetMessageKindStats _arrStats[kKindCount]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메시지 종류 하나의 셈입니다(보고 줄의 `kinds=`(받은 쪽) · `sentKinds=`(보낸 쪽) 칸 한 항목). */
     struct NetStatsKindEntry : NetMessageKindStats
     {
         uint8 _kind{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메시지 종류별 셈의 방향입니다. */
     ENUM()
     enum class NetStatsKindDirection : uint8
@@ -85,10 +79,7 @@ namespace sw
         uint64 _updateCount{ 0 }; ///< 보낸 갱신(스냅숏 · 델타)의 누적 수
         uint64 _byteCount{ 0 };   ///< 그 갱신들의 누적 바이트
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetStatsReport
      * @brief `kLinePrefix connections=… sentPackets=… receivedPackets=… sentBps=… receivedBps=… rttMs=… lossPercent=… resent=… kinds=<종류>:<수>:<바이트>,… sentKinds=…` 한 줄입니다.

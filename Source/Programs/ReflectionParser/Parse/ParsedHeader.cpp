@@ -55,10 +55,7 @@ namespace sw
         condition._subject = bNegate ? StringUtil::trim( subject.substr( 1 ) ) : subject;
         return condition;
     }
-} // namespace sw
 
-namespace sw
-{
     ParsedContainerNode::ParsedContainerNode() noexcept
         : _containerType{}
         , _typeName{}

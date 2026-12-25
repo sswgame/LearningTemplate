@@ -94,10 +94,7 @@ namespace sw::editor
         template <typename>
         friend class EditorGraphDocumentPanel; // 그래프 틀의 절차(주석 · 노드 옮기기 · 지우기 · 붙여 넣기)만 `recordGraphEdit` 로 알린다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorGraphDocumentPanel
      * @brief 노드 그래프 문서 패널의 공통 상태와 절차를 담당합니다. 애셋 형식의 접착만 더하고 노드 편집기 호출은 기반이 합니다.

@@ -22,10 +22,7 @@ namespace sw
         Party,
         Channel ///< 게임 채널. 그룹 id 는 채널 번호다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IGroupChannelMembership
      * @brief 그룹 채널 멤버를 바꾸는 인터페이스입니다.

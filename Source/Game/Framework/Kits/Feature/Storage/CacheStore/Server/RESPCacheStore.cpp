@@ -41,10 +41,7 @@ namespace sw
             static int64 toExpireMilliseconds( Duration ttl ) { return ( ttl.toNanoseconds() - 1 ) / constant::time::kNanosecondsPerMillisecond + 1; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RESPCacheStore::RESPCacheStore( const IClock& clock )
         : _clock{ clock }
         , _streamEvents{ *this }

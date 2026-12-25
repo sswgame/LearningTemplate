@@ -80,10 +80,7 @@ namespace sw
             return RHIMemoryKey{ static_cast<uint64>( reinterpret_cast<uintptr_t>( pObject ) ), RHIMemoryKeySpace::DeviceObject };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 살아 있는 GPU 자원 한 줄입니다(`RHIMemoryTracker::collectResources` 가 잠금 아래에서 복사한 값).
      * @details 메모리 스냅숏의 GPU 자원 표 · 렌더링 디버그의 RT 목록이 같은 줄을 읽는다(언리얼 `rhi.DumpResourceMemory` · `ListTextures` 의 줄).
@@ -97,10 +94,7 @@ namespace sw
         RHITextureInfo _shape{};    ///< 텍스처의 서술 값(`RHITextureInfo::fromDesc`). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown)
         string         _label{};    ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 추적기 항목 하나의 현재 값입니다. */
     struct RHIMemoryKindStats
     {
@@ -108,10 +102,7 @@ namespace sw
         uint32 _liveCount{ 0 };        ///< 크기를 아는 살아 있는 자원 수
         uint32 _unknownSizeCount{ 0 }; ///< 크기를 모르는 살아 있는 자원 수. 바이트 합에는 들어 있지 않다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 드라이버 사용량이 누구의 것인지 나타냅니다. */
     ENUM()
     enum class RHIMemoryScope : uint8
@@ -169,10 +160,7 @@ namespace sw
          */
         [[nodiscard]] float32 computeFragmentation() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 추적기와 드라이버 값을 맞춰 본 결과입니다. 로그 보고와 에디터 패널이 같은 계산을 씁니다.
      * @details "엔진 밖" 은 드라이버 사용량에서 추적기 합을 뺀 값이다. 스왑체인, 드라이버 내부, 추적기에 오르지 않은 디바이스 자원이 여기에 속한다.
@@ -189,10 +177,7 @@ namespace sw
         RHIMemorySizeBasis _sizeBasis{ RHIMemorySizeBasis::Allocation }; ///< 추적기 바이트의 기준
         uint8              _bOutsideKnown{ SW_FALSE };                   ///< `_outsideBytes` 를 계산했는가
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIMemoryTracker
      * @brief 디바이스 하나의 GPU 자원 크기를 키별로 기억하고 종류별로 합합니다. 여러 스레드(게임, 렌더, 로더)에서 불러도 됩니다.

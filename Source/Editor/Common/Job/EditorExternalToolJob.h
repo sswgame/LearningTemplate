@@ -23,10 +23,7 @@ namespace sw::editor
         ProcessCommand _command;
         string         _workingFolder;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 외부 도구 한 번의 결과입니다(표준 에러는 표준 출력에 합쳐져 들어옵니다). */
     struct EditorExternalToolResult
     {
@@ -34,10 +31,7 @@ namespace sw::editor
         optional<int32> _exitCode{}; ///< 띄우고 거뒀을 때만 종료 코드다. 띄우지 못했으면(`_bLaunched`) · 기다리지 못했으면(까닭은 `_listLine` 끝 줄) 없다
         bool            _bLaunched{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorExternalToolLiveOutput
      * @brief 도는 도구가 지금까지 낸 줄입니다 — 도구 스레드가 줄마다 더하고 게임 스레드가 `EditorExternalToolJob::takeLines` 로 가져간다(감사 E-15: 패키징 출력이 끝나야 보였다).

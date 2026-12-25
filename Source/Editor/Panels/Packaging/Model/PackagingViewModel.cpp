@@ -175,10 +175,7 @@ namespace sw::editor
     {
         return EditorAssetFileCommands::showInFileExplorer( _progress._outputFolder );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct PackagingProgressParserInternal
@@ -235,10 +232,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float32 PackagingProgress::computeFraction() const
     {
         if ( _state == PackagingState::Succeeded || _state == PackagingState::Failed )

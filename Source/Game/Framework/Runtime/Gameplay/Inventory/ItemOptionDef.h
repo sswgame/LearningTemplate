@@ -28,10 +28,7 @@ namespace sw
 
         bool operator==( const RolledOption& other ) const { return _id == other._id && _value == other._value; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장비 부옵션 하나의 범위와 가중치, 그리고 재설정입니다. */
     REFLECT()
     struct SW_GAME_API ItemOptionDef

@@ -29,10 +29,7 @@ namespace sw
         PROPERTY()
         int64 _amount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지갑의 변화 하나입니다. 화면의 "+20 Gold" 같은 표시에 씁니다. */
     struct WalletEvent
     {
@@ -40,10 +37,7 @@ namespace sw
         int64         _delta{ 0 };   ///< 더한 값(쓰면 음수)
         int64         _balance{ 0 }; ///< 바뀐 뒤 잔액
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Wallet
      * @brief 통화 여러 개(이름 → int64)를 담습니다. 통화 이름은 데이터이므로 장르마다 정합니다("Gold", "Credits", "Souls", "Tickets").

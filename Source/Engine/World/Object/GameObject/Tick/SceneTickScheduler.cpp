@@ -120,10 +120,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SceneTickScheduler::EntryTask::run() const
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.taskEntry" );

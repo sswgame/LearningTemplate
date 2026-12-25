@@ -32,10 +32,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이벤트 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 이 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
     struct LiveOpsStoreRun
     {
@@ -48,10 +45,7 @@ namespace sw
             return read;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     LiveOpsLogic::LiveOpsLogic()
         : _listEvent{}
         , _listEventHash{}

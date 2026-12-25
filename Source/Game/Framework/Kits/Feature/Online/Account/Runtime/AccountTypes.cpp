@@ -25,10 +25,7 @@ namespace sw
             return value;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 AccountClientInfo::compareBuildTo( string_view otherBuild ) const
     {
         const string_view left        = _build;

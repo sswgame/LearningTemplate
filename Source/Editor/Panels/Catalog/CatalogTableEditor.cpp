@@ -49,10 +49,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CatalogTableEditor::CatalogTableEditor()
         : _listCurve{}
         , _listGradient{}

@@ -70,10 +70,7 @@ namespace sw
         /** @brief 이 노드가 스폰한 부품의 키입니다(`PrefabNestedPart::_partKey`) — 펼친 노드는 `_partPath`, 저작본 노드는 지역 id 키(`#<16진>`)입니다. */
         string makePartKey() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 프리팹 에셋입니다(루트 GameObject 상태 템플릿과 그 안에 놓인 중첩 프리팹 인스턴스).
     class SW_API PrefabAsset
     {
@@ -239,18 +236,12 @@ namespace sw
         uint8                  _bValid   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };
-} // namespace sw
 
-namespace sw
-{
     class PrefabLoadOperation;
 
     /** @brief 프리팹 로드 핸들입니다. 핸들이 살아 있는 동안 프리팹도 살아 있습니다(캐시가 버려도 — 다시 읽기 · `clear`). 로드 작업은 `PrefabCache.h` 에 있습니다. */
     using PrefabHandle = AssetHandle<PrefabLoadOperation>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AssetRef<PrefabAsset>` 은 프리팹 캐시로 간다(스폰이 캐시에 묶여 있어 공유 캐시와 합치지 않았다). */
     template <>
     struct SW_API AssetRefCache<PrefabAsset>
@@ -258,10 +249,7 @@ namespace sw
         static shared_ptr<const PrefabAsset> acquire( string_view path );
         static PrefabHandle                  request( string_view path );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 중첩 프리팹(`<PrefabInstance name prefab attach>`)의 칸입니다. 덮어쓰기와 그 노드에 붙는 노드는 자식 원소다.
      * @details `PrefabAsset` 뒤에 두는 까닭: `AssetRef<PrefabAsset>` 칸을 만드는 암시 생성자가 `PrefabAsset` 을 완전한 형식으로 요구한다(내보내는 구조체는 정의 자리에서 만들어진다).

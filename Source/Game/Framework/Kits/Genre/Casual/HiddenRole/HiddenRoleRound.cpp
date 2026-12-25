@@ -608,7 +608,7 @@ namespace sw
                     const float32 signX = ( corner & 1 ) != 0 ? 1.0f : -1.0f;
                     const float32 signY = ( corner & 2 ) != 0 ? 1.0f : -1.0f;
                     const float2  point{ wall._center._x + signX * ( wall._half._x + HiddenRoleRoundInternal::kCornerGap ),
-                                        wall._center._y + signY * ( wall._half._y + HiddenRoleRoundInternal::kCornerGap ) };
+                                         wall._center._y + signY * ( wall._half._y + HiddenRoleRoundInternal::kCornerGap ) };
                     const float32 toCorner = float2::getDistance( player._position, point );
                     const float32 length   = toCorner + float2::getDistance( point, goal );
                     const bool    bCloser  = toCorner > HiddenRoleRoundInternal::kArrived && length < best;

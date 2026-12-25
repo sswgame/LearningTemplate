@@ -63,10 +63,7 @@ namespace sw
         PROPERTY()
         bool _bSuccess{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장 끝에 보이는 선택 통계입니다. */
     struct DialogueChapterStats
     {
@@ -78,10 +75,7 @@ namespace sw
         int32 _pressCount{ 0 };
         int32 _wrongPresentCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대화 기록 하나입니다. */
     REFLECT()
     class SW_GAME_API DialogueRecord

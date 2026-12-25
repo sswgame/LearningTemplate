@@ -32,10 +32,7 @@ namespace sw
     class ServiceRecordTable;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감사 줄을 쓰고 읽습니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기는 저장소 스레드(`ServiceStoreJob::run` 안)에서 합니다. */
     struct SW_GAME_API ServiceAuditLog
     {

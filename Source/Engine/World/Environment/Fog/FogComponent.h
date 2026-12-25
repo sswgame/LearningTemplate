@@ -18,10 +18,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FogComponent
      * @brief 전역 안개 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findFog`, `SkyComponent` 와 같은 규칙). 없으면 안개 패스가 돌지 않습니다(물속만 예외).

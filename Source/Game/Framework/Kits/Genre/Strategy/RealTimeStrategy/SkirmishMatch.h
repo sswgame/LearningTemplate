@@ -46,10 +46,7 @@ namespace sw
         int32 _supplyUsed{ 0 };
         int32 _supplyCap{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모두 컴퓨터인 판에서 그 자리가 쓰는 성향입니다(사람과 붙는 컴퓨터는 상대 성향 `_opponentAI` 다). */
     ENUM()
     enum class SkirmishAIRole : uint8
@@ -151,10 +148,7 @@ namespace sw
         PROPERTY( DisplayName = "Mission Triggers", Tooltip = "Fire once each, only when a human plays player 0" )
         vector<SkirmishTrigger> _listTrigger;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진영 하나의 컴퓨터 상대가 쓰는 유닛입니다(비대칭 진영 — 진영마다 일꾼 · 병영 · 병력이 다르다). */
     REFLECT()
     struct SW_KIT_API SkirmishFactionUnits
@@ -197,10 +191,7 @@ namespace sw
             return pEntry != nullptr ? pEntry->_units : _units;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 리플레이 한 줄입니다. 월드가 `_step` 걸음을 돈 뒤에 `_player` 가 낸 명령입니다. */
     struct SkirmishReplayEntry
     {

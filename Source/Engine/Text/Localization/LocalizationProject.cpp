@@ -249,10 +249,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 SourceTextEntry::computeSourceHash( string_view sourceText )
     {
         const uint64 hash = Hash::compute( sourceText, TextCase::Exact );
@@ -476,10 +473,7 @@ namespace sw
         fileName.appendFormat( "%#%#", CultureTable::normalizeCode( culture ), TranslationTable::kExtension );
         return makeSiblingPath( projectPath, fileName.view() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( SourceStringTable, SourceStringTable::kAssetType );
     SW_ASSET_TYPE( TranslationTable, TranslationTable::kAssetType );
     SW_ASSET_TYPE( LocalizationProject, LocalizationProject::kAssetType );

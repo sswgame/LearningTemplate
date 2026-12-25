@@ -42,10 +42,7 @@ namespace sw
         const float32 bias     = bSideNow ? 1.0f / MathUtil::max( sideBias, 1.0f ) : sideBias;
         return classify( velocity, yaw, bOnGround, idleSpeed, bias );
     }
-} // namespace sw
 
-namespace sw
-{
     LocomotionDirectionFilter::LocomotionDirectionFilter( Duration minHoldSeconds )
         : _minHold{ minHoldSeconds }
         , _pendingSeconds{ 0.0f }

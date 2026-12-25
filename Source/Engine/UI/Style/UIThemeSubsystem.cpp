@@ -43,10 +43,7 @@ namespace sw
 
     /** @brief UI 테마 카탈로그 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_ASSET_TYPE( UIThemes, AssetTypeDef::makeDataFile( "uithemes", AssetPathRule{ {}, {}, "ui_themes.xml" }, AssetTypeLoader::of<UIThemeCatalog>() ) );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 시트를 캐시에서 읽습니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). */
@@ -65,10 +62,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIThemeSubsystem::UIThemeSubsystem()
         : _catalog{}
         , _themeName{}
@@ -177,10 +171,7 @@ namespace sw
             pWidget->invalidate( WidgetDirty::kStyle );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 테마 — 화면 스택과 오프스크린 화면이 같이 본다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIThemeSubsystem );
     SW_ENGINE_SUBSYSTEM( UIThemeSubsystem, Startup, engine::kDefaultSubsystemFactory );

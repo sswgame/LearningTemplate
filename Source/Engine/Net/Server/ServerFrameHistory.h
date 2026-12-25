@@ -22,10 +22,7 @@ namespace sw
         uint32 _connectionCount{ 0 };  ///< 서버 서비스가 받고 있던 연결 수
         uint32 _droppedTickTotal{ 0 }; ///< 이 틱까지 밀려 버린 틱의 누적 수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class ServerFrameHistory @brief 최근 틱 기록의 링 버퍼입니다. 용량 0 이면 아무것도 남기지 않습니다. */
     class SW_API ServerFrameHistory
     {

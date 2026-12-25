@@ -323,10 +323,7 @@ namespace sw
             float3                             _wind;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _bullets{}

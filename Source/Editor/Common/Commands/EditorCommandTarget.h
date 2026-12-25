@@ -30,10 +30,7 @@ namespace sw::editor
         CurveKey,   ///< 커브 키(id 는 키 번호)
         Count
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorCommandTarget
      * @brief 명령 하나가 실행될 때 받는 대상입니다. 값으로 들고 다녀도 된다 — 포인터가 아니라 id 라 프레임을 넘겨도 낡은 주소를 가리키지 않는다.

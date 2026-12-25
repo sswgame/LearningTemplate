@@ -146,10 +146,7 @@ namespace sw
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
     using DevBoundCommandFunc = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DevCommandArgumentCounts
      * @brief 사용법 글이 받는 인자 개수의 집합입니다. 등록 줄을 지을 때 사용법 글에서 한 번 구하고(`DevCommandRegistration`), `DevCommandRegistrySubsystem::run` 이 본문 앞에서 본다.
@@ -351,10 +348,7 @@ namespace sw
     private:
         uint32 _mask; ///< 비트 n 이 서면 인자 n 개를 받는다(비트 `kManyCount` 는 그 이상 모두). 0 이면 사용법 글이 문법에 맞지 않는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
@@ -390,10 +384,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DevCommandRegistrySubsystem
      * @brief 개발 명령의 레지스트리입니다(엔진 서비스 범위가 소유한다). 엔진 · 게임 · 키트 · 에디터 모듈이 등록하고 모듈을 내리기 전에 뺀다.
@@ -477,10 +468,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_DEV_COMMAND` 가 두는 정적 등록자입니다. */
     using DevCommandRegistrar = ModuleEntryRegistrar<DevCommandRegistrySubsystem, const DevCommandRegistration*>;
 } // namespace sw

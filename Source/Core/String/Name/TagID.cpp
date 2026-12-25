@@ -14,10 +14,7 @@ namespace sw
     {
         using TagNameTable = DeclaredNameRegistry<TagID, hashed_string::computeHash( "Tag" )>;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool TagID::isSubtagOf( const TagID& parentTag ) const
     {
         return getID() == parentTag.getID() || TagNameTable::hasAncestor( getID(), parentTag.getID() );

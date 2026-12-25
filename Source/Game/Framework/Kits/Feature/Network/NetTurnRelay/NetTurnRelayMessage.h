@@ -66,10 +66,7 @@ namespace sw
         RoomClosed,    ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
         CreateDenied   ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnPolicy::canCreateRoom`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 입장(클라이언트 → 서버) 본문입니다. 필드 순서가 와이어 형식이다. */
     REFLECT()
     struct TurnJoinBody
@@ -198,10 +195,7 @@ namespace sw
         PROPERTY()
         TurnRejectReason _reason{ TurnRejectReason::RoomFull };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 턴 중계 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나오고, 본문은 스키마 결합형이라 판이 스키마 해시다(`NetMessageBodyDesc`). */
     struct NetTurnRelayMessage
     {
@@ -234,10 +228,7 @@ namespace sw
         static constexpr int32 kMaxActionBytes = TurnRelayLimit::kMaxActionBytes;
         static_assert( kMaxActionBytes + 32 <= NetConnection::kMaxReliableMessageSize, "an action and its header must fit in one reliable message" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방의 자리 하나입니다. */
     struct TurnSeat
     {
@@ -248,20 +239,14 @@ namespace sw
         int32  _sentViewActionCount{ constant::invalid_index::kInt32 }; ///< 이 자리의 연결에 마지막으로 보낸 모습이 담은 행동 수. -1 이면 아직 보내지 않았다
         uint8  _bTaken{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 행동 하나입니다. */
     struct TurnAction
     {
         vector<uint8> _buffer{};
         int32         _seat{ constant::invalid_index::kInt32 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 하나입니다. 정책이 읽는 상태입니다. */
     struct TurnRoom
     {
@@ -277,10 +262,7 @@ namespace sw
         uint8                          _bStarted{ SW_FALSE };
         uint8                          _bFinished{ SW_FALSE }; ///< 정책이 판이 끝났다고 했다 — 행동을 더 받지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITurnPolicy
      * @brief 차례 규칙입니다. 기본 규칙은 현재 차례인 자리만 행동할 수 있고, 다음 차례는 방향대로 한 자리 이동하는 것입니다.
@@ -328,10 +310,7 @@ namespace sw
             return false;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 중계에서 일어난 일을 알리는 이벤트입니다. 서버와 클라이언트가 함께 씁니다. */
     struct TurnRelayEvent
     {
@@ -360,10 +339,7 @@ namespace sw
         TurnRejectReason _reason{ TurnRejectReason::NotYourTurn };
         Kind             _kind{ Kind::Joined };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 쪽 중계기 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `TurnRelayServer::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`). */
     REFLECT()
     struct SW_KIT_API TurnRelayDesc
@@ -384,10 +360,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _abandonedRoom{ Duration::fromSeconds( 180 ) }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만들되, 정책이 허락한 주체만 만듭니다(`ITurnPolicy::canCreateRoom`). */
     class SW_KIT_API TurnRelayServer : public NetTableHandler<TurnRelayServer, NetTurnRelayMessage::Table, NetTurnRelayMessage::Join, NetTurnRelayMessage::Action, NetTurnRelayMessage::Leave>
     {
@@ -465,10 +438,7 @@ namespace sw
         uint32                             _lastGeneration;   ///< 마지막으로 만든 방의 세대
         NetMessageWriter                   _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
     REFLECT( DevOnly )
     class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined, NetTurnRelayMessage::Applied, NetTurnRelayMessage::Rejected, NetTurnRelayMessage::Started, NetTurnRelayMessage::Denied, NetTurnRelayMessage::View, NetTurnRelayMessage::Closed>

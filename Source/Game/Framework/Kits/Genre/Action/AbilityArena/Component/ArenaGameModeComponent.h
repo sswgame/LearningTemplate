@@ -75,10 +75,7 @@ namespace sw
         ArenaUnitKind       _kind{ ArenaUnitKind::Grunt };
         hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ArenaGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 플레이어와 첫 웨이브를 스폰합니다.

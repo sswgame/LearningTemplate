@@ -52,10 +52,7 @@ namespace sw
         uint64 _objectID{ 0 };
         uint64 _componentID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입 없는 핸들에서 타입 핸들을 만드는 생성자의 패스키입니다. 생성자를 `GameObjectManager` 만 부를 수 있습니다.
      * @details 타입 없는 핸들을 타입 핸들로 바꾸는 길은 대상의 타입을 확인하는 `GameObjectManager::makeTypedHandle` 하나다.
@@ -67,10 +64,7 @@ namespace sw
         friend class KeyIssuer<ComponentHandleCastKey>;
         constexpr explicit ComponentHandleCastKey() noexcept = default;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 대상 타입 @p T 를 컴파일 시간 정보로 실은 컴포넌트 핸들입니다. 크기와 복사 규칙은 `ComponentHandle` 과 같습니다(16 B, trivially copyable).
      * @details 핸들은 id 만 담으므로, 타입 없는 핸들을 찾은 뒤 `static_cast` 하면 다른 타입의 슬롯을 그 타입으로 읽을 수 있다. 타입 핸들은 그 실수를 형식으로 막는다.
@@ -128,10 +122,7 @@ namespace sw
     private:
         ComponentHandle _handle{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief @p T 가 스스로 `SW_REGISTERED_COMPONENT( T )` 로 표시한 형식(씬 레지스트리 `ComponentRegistry` 의 자기 목록을 가지는 컴포넌트)인지입니다. 조상의 표시는 조상의 목록에만 올린다.
      * @details 표시가 목록의 두 쪽을 함께 정한다 — 생성 코드(`makeTypeDesc`)가 표시를 형식의 표(`TypeInfo::getRegisteredComponentTypes`)에 싣고 `Component::dispatchRegister` 가 그 목록에 올리며,

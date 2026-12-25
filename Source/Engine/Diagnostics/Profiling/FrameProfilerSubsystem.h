@@ -86,10 +86,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FrameProfilerSubsystem
      * @brief 이름 붙은 구간의 프레임당 시간 · 호출 수를 모읍니다.
@@ -295,10 +292,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScopedFrameProfile
      * @brief 스코프 경과를 FrameProfilerSubsystem 에 더하는 RAII 도우미입니다.

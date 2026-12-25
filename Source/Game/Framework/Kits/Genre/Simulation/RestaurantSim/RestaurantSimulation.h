@@ -81,10 +81,7 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _randomSeed{ 5150u }; ///< 손님 성향, 요리 고르기, 시세에 쓰는 난수 시드
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 직원의 역할입니다. */
     ENUM()
     enum class StaffRole : uint8
@@ -115,10 +112,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHired{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손님의 상태입니다. */
     ENUM()
     enum class CustomerState : uint8
@@ -164,10 +158,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCheckingOut{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주방 주문 하나입니다. */
     REFLECT()
     struct KitchenOrder
@@ -192,10 +183,7 @@ namespace sw
         /** @brief 요리사가 맡아 아직 다 되지 않은 주문인지입니다. */
         bool isCooking() const { return _cook >= 0 && _bReady == SW_FALSE; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메뉴의 한 줄입니다. 가격은 바꿀 수 있습니다. */
     struct MenuEntry
     {
@@ -203,10 +191,7 @@ namespace sw
         int64         _price{ 0 };
         uint8         _bOnMenu{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하루 결산입니다. 이익 = 매출 + 팁 - 재료비 - 급여 - 버린 재료입니다. */
     REFLECT()
     struct RestaurantDaySummary
@@ -238,10 +223,7 @@ namespace sw
         PROPERTY()
         int32 _unservedAtClose{ 0 }; ///< 닫을 때 아직 기다리던 손님 수이다(평판은 그대로이다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `RestaurantEvent` 의 종류입니다(`RestaurantEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class RestaurantEventKind : uint8
@@ -265,10 +247,7 @@ namespace sw
         optional<uint32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음
         Kind             _kind{ Kind::CustomerArrived };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantSimulation
      * @brief 셰프 RPG 류의 식당 경영을 구현합니다. 시드와 고정 1분 걸음을 쓰므로 결과가 결정적입니다.

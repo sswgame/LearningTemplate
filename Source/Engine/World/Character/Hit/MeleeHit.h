@@ -34,10 +34,7 @@ namespace sw
         Authority = 0, ///< 혼자 하는 게임이나 서버다. 맞음을 전달한다
         Predicted,     ///< 클라이언트다. 맞음을 찾아 돌려주기만 하고 전달하지 않는다(서버가 정한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스윕 한 번의 인자입니다. 칼날 모양(반지름)과 맞음의 값(피해, 충격량, 이름)을 담습니다. */
     struct MeleeHitParams
     {
@@ -49,10 +46,7 @@ namespace sw
         uint32        _step{ 0 };                         ///< 때린 쪽의 걸음 번호다(네트 조종이면 입력 틱) — 장부가 주장을 이 번호로 맞춘다. 네트가 아니면 0
         bool          _bIs2D{ false };                    ///< 2D 물리 씬을 쓸면 true 다
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeleeSweepScratch;
 
     /** @brief 스윕이 찾은 맞음 하나입니다. */

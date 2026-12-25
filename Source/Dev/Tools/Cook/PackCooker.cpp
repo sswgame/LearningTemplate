@@ -1595,10 +1595,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
     {
         unordered_set<string> uniqueAliveStem;

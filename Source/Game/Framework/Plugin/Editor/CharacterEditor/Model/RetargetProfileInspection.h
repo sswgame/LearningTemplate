@@ -29,10 +29,7 @@ namespace sw::editor
         /** @brief 길이 비(대상 / 원본)입니다. 원본 길이가 0 이면 0 입니다. */
         float32 computeLengthRatio() const { return _sourceLength > 0.0f ? _targetLength / _sourceLength : 0.0f; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로필 점검 결과입니다(에디터 리타깃 창이 보인다). */
     struct RetargetProfileInspection
     {

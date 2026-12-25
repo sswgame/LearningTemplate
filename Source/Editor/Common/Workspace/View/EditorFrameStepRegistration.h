@@ -8,10 +8,7 @@
 namespace sw::editor
 {
     class EditorPlaySessionWriteKey;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorFrameStepOrder
      * @brief 셸이 아는 단계의 순서 값입니다. 작을수록 먼저 돕니다. 확장 모듈은 사이 값(예: 250)으로 끼어듭니다.
@@ -33,10 +30,7 @@ namespace sw::editor
         /// 6) 스크린샷 요청의 결과 알림.
         static constexpr int32 kScreenshot = 600;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorFrameStepRegistration
      * @brief UI 프레임 단계 하나입니다. 셸은 단계를 모르고 순서대로 부르기만 합니다(언리얼 에디터의 Tick 델리게이트에 해당).
@@ -49,10 +43,7 @@ namespace sw::editor
 
         void ( *_pfnRun )();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorGameStepRegistration
      * @brief 게임 스레드에서 프레임마다 도는 에디터 단계 하나입니다(`SW_EDITOR_GAME_STEP`) — 씬 · 엔진을 바꾸는 여러 프레임짜리 일(베이크)의 자리.

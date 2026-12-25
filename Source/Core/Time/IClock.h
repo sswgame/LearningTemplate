@@ -36,10 +36,7 @@ namespace sw
         /** @brief 지금 시각(밀리초)입니다. 단조 시각 형식이라 유닉스 시각을 받는 자리(`UnixMilliseconds`)에 넣으면 컴파일이 안 됩니다. */
         MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ now().count() / constant::time::kNanosecondsPerMillisecond }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 운영 시계입니다. 실제 단조 시계(`MonotonicClock`)를 읽습니다. 상태가 없어 어디서 만들어도 같은 시각을 줍니다. 정의는 MonotonicClock.cpp 에 둔다(가상 호출이라 인라인 이득이 없다). */
     class SW_API SystemMonotonicClock final : public IClock
     {
@@ -58,10 +55,7 @@ namespace sw
          */
         static void sleep( Duration duration ) noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손으로 미는 시계입니다(테스트 · 가짜 시각으로 도는 서버). 미는 쪽과 읽는 쪽이 다른 스레드여도 됩니다. */
     class ManualClock final : public IClock
     {
@@ -82,10 +76,7 @@ namespace sw
     private:
         atomic<int64> _nowNanoseconds;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Deadline
      * @brief "이 시각까지" 기다리는 루프의 기한입니다. 기다림은 횟수가 아니라 시간으로 묶는다(느린 머신에서 횟수 상한은 정상을 실패로 만든다).

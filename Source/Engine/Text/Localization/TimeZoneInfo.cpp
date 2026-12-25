@@ -65,10 +65,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void TimeZoneTable::validate( ValidationContext& context ) const
     {
         for ( size_t index = 0; index < _listZone.size(); ++index )

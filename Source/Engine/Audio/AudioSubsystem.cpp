@@ -119,10 +119,7 @@ namespace sw
     } // namespace
 
     SW_USER_SETTINGS_HANDLER_SET( Audio, &AudioSubsystemInternal::registerUserSettingsHandlers );
-} // namespace sw
 
-namespace sw
-{
     AudioBackendRegistrar::AudioBackendRegistrar( const utf8* pName, AudioOutputDeviceCreateFunction pCreate )
         : _pName{ pName }
         , _pCreate{ pCreate }
@@ -671,10 +668,7 @@ namespace sw
         _bMuted = bMute;
         _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), bMute );
     }
-} // namespace sw
 
-namespace sw
-{
     span<const utf8* const> AudioSubsystem::getSubsystemDependencies() const
     {
         // 다시 열기 간격을 엔진 설정에서 읽고, 믹서 그래프를 에셋으로 읽는다(팩 매니저 — 에셋 매니저가 마운트한 뒤라야 한다).
@@ -739,10 +733,7 @@ namespace sw
         SW_LOG_INFO_ID( "AudioSubsystem.EventLibraryReloaded", "Event library reloaded: %#", assetPath );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     // 전용 서버 호스트(클라이언트 · 게임 구성의 `-server`, `build._host`)와 헤드리스 작업(단위 테스트 · 쿠킹 · 도구)은 장치를 열지 않는다 — 들을 사람이 없고, 소리 요청은 장치 없이 받는다. 전용 서버 구성은 이 폴더를 짓지 않는다(`SW_EXCLUDED_ENGINE_FOLDERS`).
     // 시나리오 재생도 장치를 열지 않는다. 음악 시계 · 박자가 고정 걸음과 함께 배속으로 흐르게 게임 스레드가 프레임 시간만큼 렌더한다(`StartupSetup::_bScenarioPlayback`).
     SW_ENGINE_SUBSYSTEM_SLOT( AudioSubsystem );

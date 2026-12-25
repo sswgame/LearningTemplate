@@ -32,10 +32,7 @@ namespace sw
             return "unknown";
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool IServerBusTransport::isValidTopic( string_view topic )
     {
         return StringUtil::isTokenText( topic, kMaxTopicSize, "_." );

@@ -41,14 +41,11 @@ namespace sw
     private:
         vector<uint32> _listIgnored; ///< 정렬해 둔다(이진 탐색)
     };
-} // namespace sw
 
-// 금칙어 필터입니다. 아호-코라식 자동자(코드 포인트 단위)로 글을 한 번 훑어 걸린 구간을 가리거나 거절합니다.
-// 정규화는 `ChatTextNormalizer` 다(대소문자 · 전각, 건너뛸 글자는 데이터). 건너뛸 글자는 건너뛰고 맞추고, 가릴 때는 걸린 구간 안의 그 글자도 가린다
-// (`b.a.d` 는 `*****` 가 된다).
-// 낱말도 같은 정규화를 거쳐 넣는다. 만든 뒤에는 읽기만 하므로 여러 스레드가 `apply` 를 함께 불러도 된다.
-namespace sw
-{
+    // 금칙어 필터입니다. 아호-코라식 자동자(코드 포인트 단위)로 글을 한 번 훑어 걸린 구간을 가리거나 거절합니다.
+    // 정규화는 `ChatTextNormalizer` 다(대소문자 · 전각, 건너뛸 글자는 데이터). 건너뛸 글자는 건너뛰고 맞추고, 가릴 때는 걸린 구간 안의 그 글자도 가린다
+    // (`b.a.d` 는 `*****` 가 된다).
+    // 낱말도 같은 정규화를 거쳐 넣는다. 만든 뒤에는 읽기만 하므로 여러 스레드가 `apply` 를 함께 불러도 된다.
     /** @brief 걸렸을 때 할 일입니다. */
     enum class ChatFilterMode : uint8
     {
@@ -64,10 +61,7 @@ namespace sw
         Rejected,
         InvalidText ///< 잘못된 UTF-8 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ChatWordFilter
      * @brief 금칙어 필터입니다.
@@ -107,12 +101,9 @@ namespace sw
         int32              _wordCount;
         ChatFilterMode     _mode;
     };
-} // namespace sw
 
-// 도배를 막습니다. 보내는 속도는 서버 전체 창(`SharedWindowCounter`, 한도는 `ChatSpamConfig::getRateLimit`)으로 `ChatLogic` 이 세고, 같은 글 반복(정규화 해시가 창 안에서 상한에 닿음)은 이 방지기가 봅니다.
-// 반복 이력은 계정이 접속한 서버의 메모리에 둔다. 다른 서버로 다시 접속하면 비지만 반복 창이 짧고(초 단위) 다시 접속하려면 로그인 한도를 지나야 한다. 서비스 스레드 하나에서 쓴다.
-namespace sw
-{
+    // 도배를 막습니다. 보내는 속도는 서버 전체 창(`SharedWindowCounter`, 한도는 `ChatSpamConfig::getRateLimit`)으로 `ChatLogic` 이 세고, 같은 글 반복(정규화 해시가 창 안에서 상한에 닿음)은 이 방지기가 봅니다.
+    // 반복 이력은 계정이 접속한 서버의 메모리에 둔다. 다른 서버로 다시 접속하면 비지만 반복 창이 짧고(초 단위) 다시 접속하려면 로그인 한도를 지나야 한다. 서비스 스레드 하나에서 쓴다.
     /**
      * @brief 도배 방지 설정입니다(채팅 키트 설정 `_spam`, 모든 칸 필수). 코드 기본값은 0 이라 채우지 않으면 `ChatLogic::initialize` 가 거절한다(감사 O-18 — 정책 값을 C++ 상수로 두지 않는다).
      */
@@ -138,10 +129,7 @@ namespace sw
         /** @brief 모든 칸이 채워졌는가(코드로 만든 설정이 빈 채로 서비스를 세우지 않게). */
         bool isComplete() const { return _repeatSpan > Duration::zero() && _maxRepeatCount > 0 && getRateLimit().isValid(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ChatSpamGuard
      * @brief 도배 방지기입니다.

@@ -610,10 +610,7 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::getValue<bool>() const;
     extern template SW_API_EXTERN_TEMPLATE int32   GlobalVariableInfo::getValue<int32>() const;
     extern template SW_API_EXTERN_TEMPLATE float32 GlobalVariableInfo::getValue<float32>() const;
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) GlobalVariableManager. 등록, 커맨드라인 동기화, 모듈 단위 해제를 맡는다.
     // ------------------------------------------------------------------------------
@@ -764,10 +761,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( GlobalVariableManager, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) GlobalVariableRegistrar. 정적 초기화 때 하나뿐인 전역 리스트에 연결된다(타입 등록자와 같다).
     // ------------------------------------------------------------------------------

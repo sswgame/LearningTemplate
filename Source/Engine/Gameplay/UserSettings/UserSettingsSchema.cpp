@@ -511,10 +511,7 @@ namespace sw
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint8 UserSettingsPlatform::getCurrent()
     {
 #if defined( SW_PLATFORM_WINDOWS )
@@ -529,10 +526,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
     }
-} // namespace sw
 
-namespace sw
-{
     const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listOption, string_view value )
     {
         return VectorUtil::findIf( listOption, [value]( const UserSettingOption& option )

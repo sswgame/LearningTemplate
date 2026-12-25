@@ -170,9 +170,6 @@ namespace sw
             AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( LiveOpsOnlineServerKit, OnlineServerKitName::kLiveOps );
 } // namespace sw

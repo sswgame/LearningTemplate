@@ -36,10 +36,7 @@ namespace sw
         uint64         _lastUsedFrame{ 0 };   ///< 마지막으로 찾은 프레임입니다(압축 때 옮겨 살릴지의 근거).
         uint8          _bFailed{ SW_FALSE };  ///< 래스터화가 졌거나 페이지보다 커 사각형 없이 기억한 실패입니다. 조회는 `Failed` 를 돌려주고 다시 굽지 않는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임에 다시 부르면 만들어지지만 실패는 그렇지 않습니다. */
     ENUM()
     enum class GlyphLookupStatus : uint8
@@ -55,10 +52,7 @@ namespace sw
         const CachedGlyph* _pGlyph{ nullptr };                   ///< `Ready` 일 때만 있습니다.
         GlyphLookupStatus  _status{ GlyphLookupStatus::Failed }; ///< 결과 상태입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GlyphCache
      * @brief 글리프 캐시입니다. `FontSubsystem` 이 하나 듭니다(`getGlyphCache()`).

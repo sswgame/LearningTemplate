@@ -35,10 +35,7 @@ namespace sw
         const uint8* _pData{ nullptr };
         int32        _size{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     class SW_API StreamSendQueue
     {
     public:
@@ -81,10 +78,7 @@ namespace sw
         int32                _maxQueuedBytes;
         uint8                _bAboveHighWatermark;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StreamReceiveScratch
      * @brief OS 받기(WSARecv · recv)가 쓰는 자리입니다. 받은 바이트는 `deliver` 로만 위에 넘기고, 콜백이 돌아오면 넘긴 만큼 지웁니다.
@@ -119,10 +113,7 @@ namespace sw
     private:
         SecretBuffer _bytes{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연결 슬롯의 상태입니다. */
     ENUM()
     enum class StreamConnectionPhase : uint8

@@ -49,10 +49,7 @@ namespace sw
 
         SW_CONDITION( raisingStat, ConditionNameArgument, &RaisingComponentInternal::readStat );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RaisingComponent::RaisingComponent( GameObject& owner )
         : Component{ owner }
     {

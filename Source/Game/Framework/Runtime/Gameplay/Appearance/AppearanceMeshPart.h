@@ -86,10 +86,7 @@ namespace sw
             appendReportLine( inoutReport, arrMessage );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구운 메시 캐시의 셈입니다(`AppearanceBakedMeshCache::readCounters`). 찾기 수는 차림 하나의 조립마다 구운 키 · 합친 키로 두 번까지 오른다. */
     struct AppearanceBakedMeshCounters
     {
@@ -97,10 +94,7 @@ namespace sw
         uint64 _cachedBytes{ 0 }; ///< 지금 쥔 바이트
         uint32 _entryCount{ 0 };  ///< 지금 쥔 차림 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AppearanceBakedMeshCache
      * @brief 같은 차림(키 — 해석의 메시 해시 · 부품 · 원본 내용 토큰의 키 · 데이터 판)의 베이크한 메시를 나눠 줍니다. 수명은 씬이 아니라 캐시의 예산이다

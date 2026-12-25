@@ -34,10 +34,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _slot{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 몸 종류 변형입니다. 같은 슬롯의 조각을 바꿉니다. */
     REFLECT()
     struct SW_GAME_API EquipmentSetVariantDef
@@ -48,10 +45,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _bodyType{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트 효과 한 줄(`<Bonus pieces effects/>`)입니다. 조각을 `pieces` 개 이상 끼면 `effects` 가 걸린다. 여러 줄이면 채운 것이 모두 걸린다. */
     REFLECT()
     struct SW_GAME_API EquipmentSetBonusDef
@@ -63,10 +57,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _pieces{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트 하나입니다. */
     REFLECT()
     struct SW_GAME_API EquipmentSetDef
@@ -93,10 +84,7 @@ namespace sw
         PROPERTY( Name = "slots" )
         vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class EquipmentSetCatalog
      * @brief `<EquipmentSetCatalog><Set id="Recon"><Piece slot="Head" items="recon_helmet"/><Variant bodyType="Female"><Piece slot="Body" items="recon_vest_f"/></Variant>

@@ -37,10 +37,7 @@ namespace sw
 
         bool isValid() const { return _attacker >= 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공격 전에 보여 주는 예측입니다. */
     struct SRPGForecast
     {
@@ -52,10 +49,7 @@ namespace sw
         optional<int32>           _supportDefender{}; ///< 대신 맞는 아군이다(없으면 비어 있다)
         SRPGWeaponStatus          _status{ SRPGWeaponStatus::InvalidTarget };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 실제로 일어난 타격 하나입니다. */
     struct SRPGStrikeResult
     {
@@ -66,10 +60,7 @@ namespace sw
         uint8             _bCrit{ SW_FALSE };
         uint8             _bDestroyed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공격 한 번의 결과입니다. 타격 순서대로 담습니다. */
     struct SRPGCombatResult
     {

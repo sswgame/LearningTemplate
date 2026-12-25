@@ -46,10 +46,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "VehicleSeatSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct VehicleSeatComponentInternal
@@ -71,10 +68,7 @@ namespace sw
             static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizeOr( float3{}, MathUtil::kEpsilon ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float2 RideFeelSettings::computeLean( const float3& localAcceleration ) const
     {
         // 가속도를 거슬러 기운다: 앞 가속(+z)이면 뒤로(숙임 −), 오른쪽 가속(+x)이면 왼쪽(+).
@@ -338,10 +332,7 @@ namespace sw
         _pendingFieldOfViewKick = 0.0f;
         _pendingBumpShake       = 0.0f;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct VehicleSeatMountInternal
@@ -399,10 +390,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MountResult VehicleSeatComponent::mount( PawnComponent& riderPawn, VehicleSeatComponent& seat )
     {
         using Internal                   = VehicleSeatMountInternal;

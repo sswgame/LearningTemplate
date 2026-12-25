@@ -57,10 +57,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PoseInertializer::PoseInertializer()
         : _listTranslationOffset{}
         , _listTranslationVelocity{}

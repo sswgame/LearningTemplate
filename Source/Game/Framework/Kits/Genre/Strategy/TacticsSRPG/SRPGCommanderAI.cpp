@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGCommanderAI::SRPGCommanderAI()
         : _settings{}
     {

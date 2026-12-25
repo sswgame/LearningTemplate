@@ -28,10 +28,7 @@ namespace sw
     {
         [[nodiscard]] static LedgerResult make() { return LedgerResult::Conflict; }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 잔액(`ledger_balance`) 키 `<보유자 키>/<자산 id>` 입니다. 보유자의 잔액은 `<보유자 키>/` 로 열거한다. */
@@ -656,10 +653,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<LedgerBalanceRecord>& Ledger::getBalanceTable()
     {
         static const ServiceRecordTable<LedgerBalanceRecord> s_table{ "ledger_balance" };

@@ -108,10 +108,7 @@ namespace sw
         /// 키마다의 값 칸. 크래시 경로가 읽는다
         EnumArray<CrashContextKey, SeqlockCell<fixed_string<kMaxValueLength>, SeqlockWriters::Multiple>> _arrCell;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CrashBreadcrumbRing
      * @brief 크래시 직전의 최근 사건(빵부스러기: 텔레메트리 사건 · 게임 표지)을 고정 버퍼 링에 들고 있습니다. 크래시 때 할당 없이 파일로 씁니다.

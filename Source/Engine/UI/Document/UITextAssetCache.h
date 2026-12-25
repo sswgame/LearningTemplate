@@ -34,10 +34,7 @@ namespace sw
      *          @p context 는 캐시가 만든 합성 문맥이다(에셋 id = 경로, 변형이면 바꿔 끼운 태그) — 파서는 글을 이 문맥으로 합쳐 읽는다(`XMLDocument::parseComposed`).
      */
     using UITextAssetParseFunction = expected<shared_ptr<const void>> ( * )( string_view text, string_view path, const AssetComposeContext& context );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UITextAssetCache
      * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(문서 · 스타일 시트는 `UIDocumentCacheSubsystem`, 위젯 겉모습은 `UIWidgetSkinSubsystem` 이 값 멤버로 가집니다).

@@ -121,10 +121,7 @@ namespace sw
         _listPendingScreenshot.erase( _listPendingScreenshot.begin() );
         return request;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct AutomationRunnerInternal
@@ -142,10 +139,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AutomationRunner::AutomationRunner( shared_ptr<AutomationLogPolicy> pLogPolicy )
         : _scenario{}
         , _inputScript{}

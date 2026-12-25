@@ -60,10 +60,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PlatformClipboard::isAvailable()
     {
         return true;

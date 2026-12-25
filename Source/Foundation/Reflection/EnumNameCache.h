@@ -34,10 +34,7 @@ namespace sw
      * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
      */
     SW_API void reportEnumInfoMissing( const hashed_string& enumTypeFqn );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 열거형 하나의 `findEnumByTypeFqn` 결과를 타입 테이블 세대와 함께 기록해 두는 캐시입니다.
      * @details `EnumInfo` 의 주소는 레지스트리 안에서 고정이지만(묘비), 모듈 해제는 FQN 조회를 nullptr 로 바꾸고 레지스트리 파괴는 객체를 지웁니다.
@@ -53,10 +50,7 @@ namespace sw
         /** @brief @p enumTypeFqn 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
         const EnumInfo* find( const hashed_string& enumTypeFqn ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
     template <typename E>
     const EnumInfo* findEnumInfo()

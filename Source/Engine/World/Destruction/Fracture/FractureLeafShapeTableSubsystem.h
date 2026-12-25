@@ -72,10 +72,7 @@ namespace sw
         uint32                          _pendingCount;
         uint32                          _nextWarmLeaf; ///< 다음에 미리 만들 잎이다. 앞쪽 잎은 이미 시도했다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FractureLeafShapeTableSubsystem
      * @brief 씬 하나의 잎 셰이프 묶음 표입니다. 규칙은 파일 머리말을 보세요.

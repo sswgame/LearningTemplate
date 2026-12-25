@@ -40,10 +40,7 @@ namespace sw
         Submitted, ///< 일을 냈고 끝났는지는 `pollCompletion` 이 본다(업로드 중 단계 — 로드 작업은 `Loading` 으로 남는다)
         Busy,      ///< 지금은 낼 수 없다. 완료를 다시 기다리는 단계로 돌아가 다음 펌프에서 다시 낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetLoadOperation
      * @brief 로드 하나의 공유 상태입니다. 핸들 · 캐시 · 워커 태스크가 `shared_ptr` 로 나눠 가집니다. 종류별 캐시가 이것을 상속해 단계 본문을 채웁니다.
@@ -174,10 +171,7 @@ namespace sw
         atomic<uint32>         _phase;
         atomic<AsyncLoadState> _state;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetHandle
      * @brief 에셋 로드 하나를 가리키는 핸들입니다. 복사하면 같은 로드를 나눠 가집니다. 핸들이 살아 있는 동안 준비된 에셋도 살아 있습니다.
@@ -242,10 +236,7 @@ namespace sw
     private:
         shared_ptr<TOperation> _pOperation{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetReadySet
      * @brief 게임이 시작 전에 끝낼 에셋들의 준비 집합입니다. 로딩 화면은 이 집합만 묻습니다(언리얼 `FStreamableManager::RequestAsyncLoad` 의 묶음 핸들).

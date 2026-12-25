@@ -23,10 +23,7 @@ namespace sw
             static constexpr float32 kProbeLift = 0.3f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, const SurfaceKindTable& table, SurfaceSample& outSample )
     {
         GameObjectManager*    pManager = object.getMutableManager();

@@ -57,10 +57,7 @@ namespace sw::editor
             static uint32 decodePort( uint32 pinID ) { return pinID % kOutputPinBase; }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GimmickGraphPanel::GimmickGraphPanel()
         : EditorPanel( EditorPanelOpenState::Closed, GimmickGraphPanelInternal::kInitialSize )
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }

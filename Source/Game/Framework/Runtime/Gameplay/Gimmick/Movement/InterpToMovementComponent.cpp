@@ -36,10 +36,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     InterpToMovementComponent::InterpToMovementComponent( GameObject& owner )
         : Component{ owner }
         , _boundTickSource{}

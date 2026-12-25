@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIStyleResolver::UIStyleResolver()
         : _listSheet{}
         , _listRule{}

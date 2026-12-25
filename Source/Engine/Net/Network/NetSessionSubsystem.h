@@ -105,10 +105,7 @@ namespace sw
         Server,   ///< 포트를 열고 클라이언트를 받는다(전용 서버 · 리슨 호스트)
         Client    ///< 서버에 붙는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세션을 여는 인자입니다. */
     struct NetSessionParams
     {
@@ -144,10 +141,7 @@ namespace sw
         Open,     ///< 인자가 정해졌다 — 이 인자로 연다
         Invalid   ///< 실행 인자나 서버 설정이 틀렸다(로그를 남겼다) — 게임 인스턴스를 세우지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 클라이언트에 알리는 끊김 사유입니다(`NetSessionSubsystem::sendShutdownNotification`). 선 형식이라 등록 열거자 밖 값은 본문 읽기가 거절한다. */
     ENUM()
     enum class GameShutdownReason : uint8
@@ -228,10 +222,7 @@ namespace sw
         static constexpr uint8 kAssetDigest          = Table::getKindOf<AssetDigest>();
         static constexpr uint8 kTraffic              = Table::getKindOf<Traffic>();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 전역 세션의 와이어 버전에 섞는 것들입니다. 0 인 칸은 섞지 않는다(그 칸이 없는 실행의 와이어 버전은 바뀌지 않는다).
      * @details 섞는 규칙은 `NetSessionSubsystem::combineWireContent` 하나다 — 새로 섞을 것(키트 메시지 표 판 등)은 이 구조체에 칸을 더하고 그 함수에서 섞는다.

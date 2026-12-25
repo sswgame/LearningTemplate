@@ -115,10 +115,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXComponent::VFXComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _listSimulation{}
@@ -736,10 +733,7 @@ namespace sw
             _listPublished[emitterIndex] = std::move( pListParticle );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void VFXMeshSlotVisibility::reset( MeshInstanceBatch& batch )
     {
         for ( uint32 entry = 0; entry < batch.getCount(); ++entry )

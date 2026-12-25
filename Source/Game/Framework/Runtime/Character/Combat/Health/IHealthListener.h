@@ -26,10 +26,7 @@ namespace sw
         float32          _ratio{ 1.0f };
         HealthChangeKind _kind{ HealthChangeKind::Changed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IHealthListener
      * @brief 체력 변화를 받는 계약입니다. 체력 원천(어빌리티 시스템, 키트의 유닛 스탯, 게임의 적)이 `IHealthSource::notifyHealthChanged` 에서

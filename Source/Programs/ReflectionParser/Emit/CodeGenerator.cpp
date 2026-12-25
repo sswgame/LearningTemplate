@@ -311,10 +311,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, const string& sourceFilePath,
                                   const ParserSession& session, const string& moduleName )
         : _header{ header }

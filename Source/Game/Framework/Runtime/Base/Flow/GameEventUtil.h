@@ -45,10 +45,7 @@ namespace sw
         bool   _bSuccess{ true }; ///< 슬롯을 끝까지 썼으면 true
         SW_DECLARE_GAMEPLAY_EVENT( SaveGameSavedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 상태 불러오기(`SaveGameSubsystem::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
     struct SW_GAME_API SaveGameLoadedEvent final : EventBase
     {
@@ -58,10 +55,7 @@ namespace sw
         Duration _awayTime{};           ///< 이 세이브를 쓴 뒤 게임이 꺼져 있던 시간입니다. 같은 실행에서 읽었거나 실패면 0 입니다(방치 진행)
         SW_DECLARE_GAMEPLAY_EVENT( SaveGameLoadedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 레벨(씬) 로드: GameInstance
     // ------------------------------------------------------------------------------

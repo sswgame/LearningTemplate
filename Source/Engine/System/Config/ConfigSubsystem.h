@@ -41,10 +41,7 @@ namespace sw
     class ConfigFileID;
 
     struct GlobalVariableInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 설정 하나를 파일에서 다시 읽었다는 알림입니다. 인자는 설정 타입의 이름(`T::StaticType()->_fullyQualifiedName`)입니다. */
     using ConfigReloadedDelegate = MulticastDelegate<void( const hashed_string& configTypeName )>;
     /** @brief 이미 읽은 설정 객체를 제자리에서 덮기 직전에 부르는 울타리입니다 — 그 값을 읽는 다른 스레드(렌더 스레드)가 받은 일을 끝낼 때까지 기다린다. */
@@ -126,10 +123,7 @@ namespace sw
         string      _qualityTiers;
         string      _qualityTier;
     };
-} // namespace sw
 
-namespace sw
-{
     struct EngineConfig;
     struct GameConfig;
     struct RenderSettings;

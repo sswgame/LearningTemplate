@@ -71,10 +71,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _housing{ 0 }; ///< 늘려 주는 인구 한도
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병종 하나입니다. */
     REFLECT()
     struct ConquestUnitDef
@@ -103,10 +100,7 @@ namespace sw
         PROPERTY( Name = "siege" )
         ConquestSiegeRole _siegeRole{ ConquestSiegeRole::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다(`garrison="spearman:3,ram"`, 수를 빼면 하나). */
     REFLECT()
     struct ConquestGarrisonDef
@@ -118,10 +112,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거점 하나입니다. */
     REFLECT()
     struct ConquestSiteDef
@@ -152,10 +143,7 @@ namespace sw
         PROPERTY( Min = -1, Max = 1 )
         int32 _owner{ kNoTeam }; ///< 팀 번호(-1 중립, 0 플레이어, 1 적)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙 수치입니다. 시간 단위는 초, 거리 단위는 x 입니다. */
     REFLECT()
     struct ConquestRules
@@ -208,10 +196,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _basePopulation{ 5 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ConquestCatalog
      * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>

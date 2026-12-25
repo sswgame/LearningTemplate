@@ -25,10 +25,7 @@ namespace sw
         uint32 _maxViewCount{ 0 };  ///< 한 프레임에 그리는 뷰의 최대 수
         uint32 _maxPixelCount{ 0 }; ///< 한 프레임에 그리는 뷰들의 내부 해상도 픽셀 합의 최대
     };
-} // namespace sw
 
-namespace sw
-{
     struct CameraRenderOutput;
     struct RenderViewCollector;
 

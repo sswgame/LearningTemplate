@@ -65,10 +65,7 @@ namespace sw
          */
         static bool computeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LightProbeBakeJob
      * @brief 볼륨 하나의 베이크를 프로브 단위로 나눠 진행합니다(에디터의 비동기 베이크). 테스트의 한 번에 베이크도 이 길 하나로 베이크한다.

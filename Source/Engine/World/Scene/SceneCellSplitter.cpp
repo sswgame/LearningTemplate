@@ -625,10 +625,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SceneCellSplitter::split( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view sceneName,
                                    vector<StreamingCellReference>* pOutListViolation )
     {

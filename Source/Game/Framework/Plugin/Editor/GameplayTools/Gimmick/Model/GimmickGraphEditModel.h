@@ -43,10 +43,7 @@ namespace sw::editor
         uint32           _graphID{ 0 }; ///< 안정된 번호입니다. 캔버스 노드 id 로 씁니다
         bool             _bPlaced{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 그래프의 배선 하나입니다. 양 끝은 노드의 그래프 번호입니다. */
     struct GimmickGraphWire
     {
@@ -57,10 +54,7 @@ namespace sw::editor
         uint32 _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
         bool   _bInvert{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class GimmickGraphEditModel
      * @brief 편집 중인 회로 한 개의 그래프 상태입니다.

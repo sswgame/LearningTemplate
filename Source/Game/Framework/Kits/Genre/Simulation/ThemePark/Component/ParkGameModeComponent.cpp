@@ -33,10 +33,7 @@ namespace sw
             static constexpr float32 kEntranceSideDistance  = 5.0f;  ///< 스테이션에서 줄 입구까지 바깥쪽 거리(m)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ParkGameModeComponent::ParkGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _walkGrid{}

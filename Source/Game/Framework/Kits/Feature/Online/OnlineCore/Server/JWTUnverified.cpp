@@ -52,10 +52,7 @@ namespace sw
         PROPERTY( Name = "y" )
         string _y{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct JSONWebTokenInternal
@@ -96,10 +93,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JWTUnverified::JWTUnverified()
         : _payload{ make_unique<JSONDocument>( TextCase::Exact ) } // JWT 클레임 이름은 철자 그대로다(RFC 7519 4절)
         , _listCertificateDer{}

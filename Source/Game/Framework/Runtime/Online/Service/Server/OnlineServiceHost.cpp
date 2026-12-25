@@ -63,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceHost::ListenerTransport
      * @brief 리슨마다 빌린 전송 하나(플레이어 · GM)를 묶어 전송 하나로 보입니다.
@@ -207,10 +204,7 @@ namespace sw
         IStreamHandler*   _pHandler;
         uint32            _listenerCount;
     };
-} // namespace sw
 
-namespace sw
-{
     OnlineServiceHost::OnlineServiceHost()
         : _settings{}
         , _endpoint{}

@@ -1237,10 +1237,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void MeshFractureUtil::makeConvexHull( vector_reference<const MeshVertex> listVertex, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();

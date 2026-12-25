@@ -37,10 +37,7 @@ namespace sw::editor
     struct ModelImportRule;
 
     class ModelImportConfig;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 원본 해시에 섞는 실행 공통 재료입니다(`ModelImporter::computeSourceHash`). 기본 에셋 표와 견본은 한 실행에 한 번 읽습니다. */
     struct ModelImportHashInput
     {
@@ -54,10 +51,7 @@ namespace sw::editor
          */
         [[nodiscard]] static expected<ModelImportHashInput> collect();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportAttachment
      * @brief 본 아래에 붙어 있던 스킨 없는 메시 하나입니다. 무기, 투구, 방패가 해당합니다. 메시는 노드 로컬 공간이며, 부모 본 기준 변환을 함께 가집니다.
@@ -70,10 +64,7 @@ namespace sw::editor
         hashed_string _parentBone;
         BoneTransform _localTransform;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportClip
      * @brief 임포트한 클립 하나와 그 압축 결과(압축률, 최대 오차)입니다.
@@ -84,10 +75,7 @@ namespace sw::editor
         string              _fileStem; ///< 출력 파일 이름(소문자)
         AnimationCodecStats _stats;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportSection
      * @brief 본 메시의 구간 하나(머티리얼 하나 × 1인칭 가시성 하나의 삼각형 범위)입니다. 머티리얼 값은 결과의 머티리얼 표(툰 · PBR)에서 `_materialIndex` 로 찾는다.
@@ -103,10 +91,7 @@ namespace sw::editor
         string               _sourceMaterial; ///< 원본의 날 머티리얼 이름(`MeshSection::_sourceMaterial` — 다시 임포트할 때 구간 이름을 지키는 열쇠)
         string               _sourceNode;     ///< 이 구간의 첫 삼각형이 온 원본 메시 이름
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportTexture
      * @brief 머티리얼이 쓰는 glTF 텍스처 하나의 원본 이미지입니다. 내장 바이트를 그대로 담습니다.
@@ -118,10 +103,7 @@ namespace sw::editor
         string        _sourcePath; ///< 바깥 이미지 파일이면 그 디스크 경로(내장 이미지면 비어 있다)
         vector<uint8> _bytes;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief PBR 머티리얼이 읽는 텍스처 칸입니다. 읽기 · 쓰기가 모두 이 열거를 돈다(칸을 더하면 `ModelImportMaterial.cpp` 의 표가 컴파일을 멈춘다). */
     enum class PBRTextureSlot : uint8
     {
@@ -156,10 +138,7 @@ namespace sw::editor
 
         [[nodiscard]] bool isEmissive() const { return _emissiveColor._x > 0.0f || _emissiveColor._y > 0.0f || _emissiveColor._z > 0.0f; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportResult
      * @brief glTF 하나를 읽은 결과 전부입니다. 스킨이 없는 모델은 메시만 있습니다.
@@ -191,10 +170,7 @@ namespace sw::editor
         vector<string> _listIgnoredAvatarKey;
         uint8          _bSkinned{ SW_FALSE };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImporter
      * @brief cgltf 로 glTF 를 읽어 엔진 공간 에셋으로 바꿉니다. 메시는 meshoptimizer 로 인덱스 순서를 최적화한 뒤 인덱스 없는 삼각형 목록(`MeshVertex`)으로 펼칩니다.

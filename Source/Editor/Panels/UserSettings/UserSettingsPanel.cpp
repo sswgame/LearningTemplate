@@ -26,10 +26,7 @@ namespace sw::editor
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 125.0f, 28.0f );
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, UserSettings );
 
     UserSettingsPanel::UserSettingsPanel()

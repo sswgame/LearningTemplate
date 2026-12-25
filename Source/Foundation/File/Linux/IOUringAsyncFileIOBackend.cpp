@@ -44,10 +44,7 @@ namespace sw
             vector<uint8>                _abandonedBytes; ///< 커널이 놓지 않은 채 버린 연산의 버퍼(`AsyncReadOperationList::abandonAll`)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IOUringAsyncFileIOBackend
      * @brief 리눅스 io_uring 백엔드입니다(시스템 호출 직접 — liburing 없음). IO 스레드 하나가 SQE 를 채워 제출하고 CQE 를 거둡니다.

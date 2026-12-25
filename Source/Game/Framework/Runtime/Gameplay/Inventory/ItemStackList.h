@@ -42,10 +42,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ItemStackList
      * @brief 같은 아이템은 한 원소로 합치고, 개수가 0 이 되면 원소를 지웁니다. 순서는 처음 추가한 순서입니다.

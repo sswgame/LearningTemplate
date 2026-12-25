@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 CompressionStream::computeChecksum( const void* pData, size_t dataSize )
     {
         if ( pData == nullptr || dataSize == 0 )

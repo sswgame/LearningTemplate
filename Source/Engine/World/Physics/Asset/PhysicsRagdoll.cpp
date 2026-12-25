@@ -55,10 +55,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<uint32> PhysicsRagdoll::findBodyIndex( PhysicsBodyHandle body ) const
     {
         return VectorUtil::findIndex<uint32>( _listBody, body );

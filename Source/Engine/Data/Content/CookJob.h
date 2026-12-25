@@ -43,10 +43,7 @@ namespace sw
         Skipped, ///< 이 출력은 만들지 않는다(쿠킹 대상이 아니거나 바꿀 것이 없다). 기록을 남기지 않는다
         Failed,  ///< 베이크하지 못했다(이유는 함수가 오류로 남긴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 판(`_version`) 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에는 판만 든다. 표 'SWCK' 는 글에 적지 않고, 판을 다른 저장 형식과 같은 `FormatDesc` 선언에 두려고 붙인 이름이다.
@@ -103,10 +100,7 @@ namespace sw
         /** @brief `write` 가 쓴 한 줄을 읽습니다. 모르는 종류 · 깨진 값이면 false 입니다. */
         [[nodiscard]] SW_API bool read( ByteReader& reader );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookJobDesc
      * @brief 작업 키에 들어가는 쿠커 쪽 값입니다.
@@ -160,10 +154,7 @@ namespace sw
         CookerID _cooker;
         uint64   _codeDigest;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookSession
      * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 되고, 쿠킹 폴더가 콘텐츠 루트 위에 읽기 전용으로 덮입니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
@@ -187,10 +178,7 @@ namespace sw
         AssetPaths& _assetPaths;
         uint8       _bOpen : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookJob
      * @brief 파일 머리말 참고. 스택에 만들고 범위가 끝나면 사라집니다.

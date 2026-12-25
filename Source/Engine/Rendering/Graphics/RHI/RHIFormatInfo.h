@@ -26,10 +26,7 @@ namespace sw
         uint32 _blockHeight{ 1 };
         uint32 _blockBytes{ 0 }; ///< 0이면 업로드와 읽기 대상이 아니다(깊이, Unknown).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief RHIFormat 하나의 공통 사실입니다. `RHIFormatInfoTable` 이 유일한 원본입니다.
      * @details 포맷 값으로 묻는 조회 · 판정(블록 · 렌더 가능 · 깊이 · 실수)도 이 형식의 정적 함수다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
@@ -99,10 +96,7 @@ namespace sw
          */
         [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
     struct RHIFormatInfoTable
     {
@@ -171,10 +165,7 @@ namespace sw
         }
     };
     static_assert( RHIFormatInfoTable::isEveryColorSpacePairMirrored(), "RHIFormatInfoTable: a color space pair must point back, differ only in sRGB, share the block and leave the sRGB side non-renderable" );
-} // namespace sw
 
-namespace sw
-{
     constexpr RHIFormatBlockInfo RHIFormatInfo::getBlockInfo( RHIFormat format )
     {
         return RHIFormatInfoTable::find( format )._block;

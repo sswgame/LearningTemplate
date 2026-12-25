@@ -48,10 +48,7 @@ namespace sw
         TaskSubsystem* _pTaskManager;
         uint32         _serialThreshold;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetParallelScratch
      * @brief 스레드마다 하나씩 쓰는 작업 슬롯(목록 · 쓰기 버퍼)입니다. 틱마다 다시 쓰므로 용량이 남는다.

@@ -195,10 +195,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string PortableObjectFile::escapeText( string_view text )
     {
         string escaped;

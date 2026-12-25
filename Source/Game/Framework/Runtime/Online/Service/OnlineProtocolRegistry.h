@@ -80,10 +80,7 @@ namespace sw
                 return LayoutSerializer::read( reader, inoutMessage );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키트의 메서드 서술자 목록입니다(`OnlineMethodTable::Method`). */
     template <typename... TMethod>
     struct OnlineMethodList
@@ -170,10 +167,7 @@ namespace sw
             return bMethodOk && bPushOk;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineProtocolEntry
      * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
@@ -244,10 +238,7 @@ namespace sw
         uint16                                      _methodRange;
         StaticRegistrar<const OnlineProtocolEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OnlineProtocolRegistry
      * @brief 키트 프로토콜 항목의 레지스트리입니다. GameFramework 에 하나 있고 키트 모듈이 로드될 때 항목이 오릅니다.

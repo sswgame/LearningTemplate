@@ -69,10 +69,7 @@ namespace sw
         vector<UserSettingsFileEntry>        _listEntry;
         vector<UserSettingsFileOwnerVersion> _listForeignOwner; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 사용자 파일에 쓸 값 한 줄입니다. 키는 스키마의 설정 정의 자체라 모르는 키를 만들 수 없습니다.
      * @details 읽기는 플레이어 데이터(모르는 키는 경고 후 버림)이고 쓰기는 프로그램이 만든 목록이다 — 쓰기의 모르는 키는 결함이므로 글 키 대신 정의를 받아

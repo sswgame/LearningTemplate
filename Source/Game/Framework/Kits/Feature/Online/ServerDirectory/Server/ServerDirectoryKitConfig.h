@@ -27,10 +27,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _stale{}; ///< 하트비트가 이보다 오래된 서버는 고르지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 디렉터리 키트의 서버 설정입니다. */
     REFLECT()
     struct ServerDirectoryKitConfig

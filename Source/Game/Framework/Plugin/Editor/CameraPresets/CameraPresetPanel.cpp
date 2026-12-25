@@ -84,10 +84,6 @@ namespace sw::editor
         CameraPresetViewModel _model;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( CameraPresetPanel, CameraPresetPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
     SW_AUTOMATION_PANEL_WATCH( editorCameraPresetCount, "Editor.CameraPresetCount", "Presets in the file the Camera Presets panel has open (fails while the panel is closed)",
                                CameraPresetPanel, &CameraPresetPanel::getPresetCount, Simulation );

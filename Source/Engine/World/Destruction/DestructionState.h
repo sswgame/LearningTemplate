@@ -41,10 +41,7 @@ namespace sw
         uint32         _leafCount{ 0 };        ///< 포함한 잎 수다.
         uint8          _bAnchored{ SW_FALSE }; ///< 앵커까지 이어져 붙어 있다(정적).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 번의 변경(파괴, 끊김, 피해)이 낸 결과입니다. 런타임은 이 결과로 바디와 렌더링을 고칩니다. */
     struct DestructionChange
     {
@@ -65,10 +62,7 @@ namespace sw
             _overloadedLinkCount = 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class DestructionState @brief 파일 머리말을 참고하세요. */
     REFLECT( DevOnly )
     class SW_API DestructionState

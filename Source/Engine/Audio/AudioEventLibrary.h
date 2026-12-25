@@ -64,10 +64,7 @@ namespace sw
         Pitch,      ///< 반음 단위다.
         LowPass,    ///< Hz
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컨테이너의 클립 하나입니다. */
     REFLECT()
     struct SW_API AudioClipEntry
@@ -83,10 +80,7 @@ namespace sw
         PROPERTY( Tooltip = "Per-clip volume trim", Meta = "Units=dB" )
         float32 _volumeDb{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 게임 파라미터 하나입니다(Wwise RTPC, FMOD parameter). 게임이 `setParameter` 로 값을 넣고, 엔진이 `_seekSpeed` 로 따라갑니다.
      */
@@ -106,10 +100,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Units per second the value moves toward a new target; 0 jumps" )
         float32 _seekSpeed{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파라미터 하나를 이벤트의 볼륨, 피치, 로우패스로 바꾸는 곡선입니다. */
     REFLECT()
     struct SW_API AudioParameterMapping
@@ -123,10 +114,7 @@ namespace sw
         PROPERTY( Tooltip = "What the curve drives" )
         AudioParameterTarget _target{ AudioParameterTarget::Volume };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 사운드 이벤트 하나입니다.
      * @code
@@ -187,10 +175,7 @@ namespace sw
         PROPERTY( Tooltip = "Random container avoids repeating the previous clip" )
         bool _bAvoidRepeat{ true };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이벤트 라이브러리 파일 하나입니다. 파라미터, 감쇠 프리셋, 이벤트를 담으며, 게임마다 하나 이상 둡니다(`game/audio/<게임>/<이름>.audioevents.xml`).
      * @details 이름이 비었거나 겹치거나, 이벤트가 모르는 파라미터를 쓰거나, 클립이 없거나, 범위가 거꾸로면 읽기 오류다.

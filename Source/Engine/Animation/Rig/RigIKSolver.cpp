@@ -67,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float3 RigSolveSpace::projectVector( const float3& vector ) const
     {
         if ( _bPlanar == SW_FALSE )

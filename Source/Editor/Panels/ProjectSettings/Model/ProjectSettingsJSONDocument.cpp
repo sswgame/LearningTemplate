@@ -156,10 +156,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _listNode{}
         , _absolutePath{}

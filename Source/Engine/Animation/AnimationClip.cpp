@@ -43,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
         return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
@@ -360,9 +357,6 @@ namespace sw
         return AssetIO::readWholeBinaryAsset( assetID, "애니메이션 클립", [this, &assetID]( const vector<uint8>& bytes )
         { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( AnimationClip, AnimationClip, AnimationClip::kAssetType.withLoader( AssetTypeLoader::of<AnimationClip>( MemoryTag::Animation ) ) );
 } // namespace sw

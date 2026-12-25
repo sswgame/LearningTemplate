@@ -19,10 +19,7 @@ namespace sw
 {
     /** @brief 호스트의 타입 공급자 로더입니다. 라이브러리를 올리고 타입을 등록하면 true 입니다. */
     SW_DECLARE_DELEGATE( bool, ModuleTypeLoaderDelegate, void );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ModuleLoaderSubsystem
      * @brief 호스트 범위에서 모듈 라이브러리 창구를 맡는 서브시스템입니다. 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 가 `findSubsystemFrom<ModuleLoaderSubsystem>` 로 찾습니다.

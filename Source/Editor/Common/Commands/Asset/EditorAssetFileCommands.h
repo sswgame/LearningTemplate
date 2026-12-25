@@ -29,10 +29,7 @@ namespace sw::editor
         RecycleBin, ///< OS 휴지통으로 보낸다(되살릴 수 있다). 휴지통이 없는 플랫폼은 지운다
         Permanent,  ///< 바로 지운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorAssetFileCommands
      * @brief 에셋 파일을 만들고 옮기고 지웁니다. 이름은 에셋 이름 규칙(소문자, 숫자, `_`, `-`, `.`)을 지키고, 겹치면 `_2` · `_3` 을 붙입니다.

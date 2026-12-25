@@ -114,10 +114,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool X11InputMethod::appendLocaleText( const char* pMultiByte, string& outUTF8 )
     {
         if ( pMultiByte == nullptr )

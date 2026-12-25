@@ -23,10 +23,7 @@ namespace sw
     class AnimationClip;
     class IAnimationCodec;
     class Skeleton;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PoseRetargeter
      * @brief 프로필 하나를 원본과 대상 스켈레톤에 바인딩해 포즈를 옮깁니다. 언리얼 IK Retargeter 의 골반, 사슬 FK, IK 목표 단계를 한 함수로 처리합니다.

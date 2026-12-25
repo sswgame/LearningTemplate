@@ -37,10 +37,7 @@ namespace sw
         PROPERTY( DisplayName = "Status" )
         string _status{};
     };
-} // namespace sw
 
-namespace sw
-{
     class UISubsystem;
 
     /**

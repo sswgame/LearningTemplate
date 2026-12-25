@@ -110,10 +110,7 @@ namespace sw
         unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _mapEntry;  ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
         vector<ComponentPoolEntry*>                                  _listEntry; ///< 항목을 처음 나온 순서로 둔다
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObjectRegistry;
 
     /**
@@ -147,10 +144,7 @@ namespace sw
         vector<ComponentHandle> _listPending SW_GUARDED_BY( _mutex );
         vector<ComponentHandle>              _listProcessing; ///< `dispatch` 가 도는 목록이다(게임 스레드만, 할당 재사용)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class GameObjectRegistry @brief 씬 하나의 오브젝트 레지스트리입니다. 자세한 내용은 파일 머리말을 참고하십시오. */
     class SW_API GameObjectRegistry
     {

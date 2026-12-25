@@ -126,10 +126,7 @@ namespace sw
         const PropertyContainerDesc* _pContainer{ nullptr };
         const PropertyBindingDesc*   _pBinding{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 메서드 · 이벤트
     // ------------------------------------------------------------------------------
@@ -212,10 +209,7 @@ namespace sw
         return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, FunctionMetadataFlag::kConstructor,
                              FunctionNetRole::Local, 0u };
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 타입 — 플래그 비트(`TypeDescFlag`)는 `TypeInfo::_flags` 와 함께 쓰므로 `ReflectionFwd.h` 에 있다
     // ------------------------------------------------------------------------------
@@ -402,10 +396,7 @@ namespace sw
             std::destroy_at( static_cast<T*>( pInstance ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 열거형
     // ------------------------------------------------------------------------------

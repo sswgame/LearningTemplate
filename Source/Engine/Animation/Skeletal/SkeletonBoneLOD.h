@@ -80,10 +80,7 @@ namespace sw
         PROPERTY( HandRead )
         vector<SkeletonBoneLODLevel> _level{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletonBoneLOD
      * @brief 스켈레톤 옆에 두는 데이터입니다. 임포트가 다시 써도 지워지지 않게 스켈레톤 파일과 따로 둡니다.

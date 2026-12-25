@@ -66,10 +66,7 @@ namespace sw::editor
         float4 _track{ 1.0f, 1.0f, 1.0f, 1.0f };
         float4 _selected{ 1.0f, 1.0f, 1.0f, 1.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 놀이기구 하나의 미리보기입니다. */
     struct ParkRidePreview
     {
@@ -101,10 +98,7 @@ namespace sw::editor
         /** @brief 줄 입구가 자기 바닥 영역 안이면 true 입니다. 코스터는 입구가 아직 없어 false 입니다. */
         bool isEntranceInsideFootprint() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ParkLayoutViewModel
      * @brief 배치 · 코스터 파일의 글로 미리보기를 짓고, 표(거르기 · 정렬 · 고르기) · 합계 · 배치 검사 · 겹쳐 그릴 선분을 내놓습니다.

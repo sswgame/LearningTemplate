@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 ILocalStore::submitRead( string_view slot, LocalStoreSeal seal )
     {
         LocalStoreRequest request;

@@ -87,10 +87,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax512> _commandLine;             ///< 입력줄(편집 필드)
         uint8                                   _bScrollConsoleToEnd : 1; ///< 새 결과가 왔으니 다음 그리기에서 끝으로 스크롤
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerInspectorTab::MultiplayerInspectorTab()
         : _viewModel{}
         , _viewState{}

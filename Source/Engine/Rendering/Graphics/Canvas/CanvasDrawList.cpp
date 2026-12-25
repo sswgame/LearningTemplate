@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool CanvasTextureRef::isEqual( const CanvasTextureRef& other ) const
     {
         return _texture == other._texture && _texturePath == other._texturePath && _atlasPage == other._atlasPage;

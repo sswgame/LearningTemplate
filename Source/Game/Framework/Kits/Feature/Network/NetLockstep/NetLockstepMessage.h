@@ -22,10 +22,7 @@ namespace sw
     class INetMessageHandler;
     class INetPeers;
     class NetSessionSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 락스텝 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
     struct LockstepLimit
     {
@@ -74,10 +71,7 @@ namespace sw
         PROPERTY()
         uint32 _tick{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 락스텝 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetLockstepMessage
     {
@@ -102,10 +96,7 @@ namespace sw
         /** @brief 서버(@p bServer)가 받은 메시지의 플레이어 번호가 보낸 연결의 번호가 아니면 true 입니다(남의 입력 위조). 클라이언트는 서버가 나눈 메시지를 받으므로 보지 않습니다. */
         static constexpr bool isSpoofedPlayer( bool bServer, int32 connectionID, int32 player ) { return bServer && player != getConnectionPlayer( connectionID ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetLockstepDuelLink
      * @brief 2 인 대전의 넷 세션 연결입니다 — 처리기 구독, 맡은 플레이어, 상대가 판의 월드(씬)에 있는지. 락스텝 · 롤백 세션을 쓰는 쪽이 함께 씁니다.

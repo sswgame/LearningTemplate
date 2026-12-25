@@ -75,10 +75,7 @@ namespace sw
             engine::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AssetManager::addLoadTask( const TaskHandle& task )
     {
         const ScopedDeferredLog deferredLog;
@@ -474,10 +471,6 @@ namespace sw
         return *_pPackManager;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult AssetManager::initializeSubsystem()
     {
         if ( initialize() == false )
@@ -652,10 +645,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
     SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

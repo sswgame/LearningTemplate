@@ -28,10 +28,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ItemBoxComponent::ItemBoxComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
         , _bHideWhenOpened{ SW_TRUE }

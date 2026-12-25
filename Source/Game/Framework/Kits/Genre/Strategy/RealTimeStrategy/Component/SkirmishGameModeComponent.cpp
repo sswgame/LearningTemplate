@@ -45,10 +45,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SkirmishGameModeComponent::SkirmishGameModeComponent( GameObject& owner )
         : RTSGameModeComponent{ owner }
         , _pCommanderTree{}

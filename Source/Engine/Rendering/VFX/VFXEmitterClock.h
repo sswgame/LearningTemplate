@@ -20,10 +20,7 @@ namespace sw
         uint64 _firstParticleIndex{ 0 }; ///< 이 단계의 첫 입자 번호(난수 수열의 번호 — 만든 순서)
         uint32 _count{ 0 };              ///< 이 단계에 만들려는 입자 수(풀 한도 전)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VFXEmitterClock
      * @brief 프레임 시간을 고정 단계로 나누고, 단계마다 버스트와 생성률로 만들 입자 수와 첫 번호를 냅니다.

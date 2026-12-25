@@ -100,10 +100,7 @@ namespace sw
         /** @brief 메시지가 가리키는 감독 오브젝트 @p director 의 시퀀스 플레이어입니다. 오브젝트나 플레이어가 없으면 nullptr 입니다(서버 · 클라이언트가 같이 쓴다). */
         static SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낸 · 받은 횟수입니다. 테스트 · 확인 · 감시 값에 씁니다. */
     struct SequenceReplicationStats
     {
@@ -118,10 +115,7 @@ namespace sw
         uint32 _endAppliedCount{ 0 };    ///< 클라이언트 — 끝 메시지로 끝낸 재생
         uint32 _skipRequestCount{ 0 };   ///< 클라이언트 — 서버에 보낸 건너뛰기 요청
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SequenceReplicationServer
      * @brief 서버 쪽 — 새로 튼 재생의 시작을 대상에게, 끝난 재생의 끝을, 들어온 연결에는 재생 중인 전원 재생을 보내고, 건너뛰기 요청을 검증합니다.

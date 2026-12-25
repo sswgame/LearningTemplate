@@ -85,10 +85,7 @@ namespace sw
         hashed_string _id{};
         float32       _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurvivalHorrorSession
      * @brief 플레이어 한 명의 생존 공포 상태입니다. 카탈로그와 지도는 빌려 쓰므로 이 객체보다 오래 살아야 합니다.

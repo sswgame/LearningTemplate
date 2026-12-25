@@ -29,10 +29,7 @@ namespace sw
         InputMap*              _pInputMap{ nullptr };
         LocalizationSubsystem* _pLocalizationManager{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 화면 설정(창 방식, 해상도, VSync)이 요청하는 상태입니다.
      * @details 핸들러는 창과 스왑체인을 직접 건드리지 않고 여기에 적기만 한다. 실제 변경은 호스트(App)가 프레임 맨 앞(OS 리사이즈와 같은 위치)에서
@@ -49,10 +46,7 @@ namespace sw
         bool              _bHasMode{ false };
         bool              _bHasVSync{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserSettingsEngineHandlers
      * @brief 엔진 핸들러 모음입니다. `UserSettingsSubsystem` 가 하나 가지고 레지스트리에 등록합니다.

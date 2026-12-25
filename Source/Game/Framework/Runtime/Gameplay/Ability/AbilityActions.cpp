@@ -146,10 +146,7 @@ namespace sw
     SW_GAME_ACTION( AbilityGrant, "ability.grant", AbilityGrantParams, &AbilityActionsInternal::runGrant );
     SW_GAME_ACTION( AbilityActivate, "ability.activate", AbilityGrantParams, &AbilityActionsInternal::runActivate );
     SW_GAME_ACTION( HealthKill, "health.kill", HealthKillParams, &AbilityActionsInternal::runKill );
-} // namespace sw
 
-namespace sw
-{
     HealthKillParams::HealthKillParams()
         : _bIgnoreInvulnerable{ SW_FALSE }
         , _reserved{ 0 }

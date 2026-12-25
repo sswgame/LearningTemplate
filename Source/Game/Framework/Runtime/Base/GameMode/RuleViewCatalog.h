@@ -43,10 +43,7 @@ namespace sw
         PROPERTY()
         AssetRef<Material> _material{}; ///< 프리팹 머티리얼 대신 쓸 것(팔레트를 읽지 않는 모델). 비면 프리팹 그대로다. 지금은 도시 뷰만 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RuleViewCatalog
      * @brief `<RuleViewCatalog><View id="marine" mesh="common/models/kenney/space_kit/craft/craft_speeder_a.mesh" width="2.1"/></RuleViewCatalog>` 를 읽습니다(`*.views.xml`).

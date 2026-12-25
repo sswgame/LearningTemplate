@@ -137,10 +137,7 @@ namespace sw
     {
         return StringUtil::isTokenText( key, OnlineLimit::kMaxKeySize, "_./-" );
     }
-} // namespace sw
 
-namespace sw
-{
     bool ServiceLinkTable::decode( string_view key, const ServiceRecord& record, uint64& outID ) const
     {
         BitReader    reader{ record._bytes.reveal().data(), static_cast<int32>( record._bytes.size() ) };

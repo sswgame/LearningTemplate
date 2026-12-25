@@ -92,9 +92,6 @@ namespace sw
             AccountDeletionHookFunction<&MailboxStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( MailboxOnlineServerKit, OnlineServerKitName::kMailbox );
 } // namespace sw

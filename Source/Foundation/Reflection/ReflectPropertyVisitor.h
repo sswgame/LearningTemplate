@@ -280,10 +280,7 @@ namespace sw
         const TypeRegistry* _pRegistry; ///< 내려가는 걷기만 쓴다(최상위 걷기는 nullptr 이어도 된다)
         ReflectVisitParams  _params;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReflectLeafRemapVisitor
      * @brief 잎 타입 @p TLeaf 하나를 모든 깊이(구조체 값, 시퀀스 · set 원소, 맵 키 · 값, 중첩 컨테이너)에서 제자리로 바꾸는 `ReflectPropertyVisitor` 의 방문자입니다.

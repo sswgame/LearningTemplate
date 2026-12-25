@@ -204,10 +204,7 @@ namespace sw
         }
         publish( _listSource, inoutSnapshot );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct GPUSceneBuilderInternal
@@ -261,10 +258,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void GPUSceneBuilder::invalidateBuildCache()
     {
         _listBuiltCandidate.clear();

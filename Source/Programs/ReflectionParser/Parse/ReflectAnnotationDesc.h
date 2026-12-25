@@ -19,10 +19,7 @@ namespace sw
         const utf8* _pPrefix;    ///< annotate("...") 머리 글(`SW_REFLECT_ANNOTATION_REFLECT`)
         const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // parse — REFLECT/PROPERTY/FUNCTION 접두사·마커 (매크로 계약)
     // ------------------------------------------------------------------------------

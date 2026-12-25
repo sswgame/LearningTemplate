@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIDocumentCacheSubsystem::UIDocumentCacheSubsystem()
         : _documents{ "UIDocument", "UI document", &parseTextAsset<UIDocumentAsset> }
         , _styleSheets{ "UIStyleSheet", "UI style sheet", &parseTextAsset<UIStyleSheetAsset> }
@@ -109,10 +106,7 @@ namespace sw
         result.append( name.data(), name.size() );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
     // UI 문서 · 스타일 시트 캐시 — 화면 스택 · 오프스크린 화면 · 테마 · 에디터 미리보기가 같이 읽는 에셋 캐시라 화면 스택 앞에 따로 선다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIDocumentCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( UIDocumentCacheSubsystem, Startup, engine::kDefaultSubsystemFactory );

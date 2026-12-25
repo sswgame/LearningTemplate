@@ -122,10 +122,6 @@ namespace sw::editor
         int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
                                    TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );

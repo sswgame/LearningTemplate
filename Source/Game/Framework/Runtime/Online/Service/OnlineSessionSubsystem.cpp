@@ -44,10 +44,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OnlineSessionSubsystem::OnlineSessionSubsystem( const GameSettings& settings )
         : _settings{ settings }
         , _clock{}

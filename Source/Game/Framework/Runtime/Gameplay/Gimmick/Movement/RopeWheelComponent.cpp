@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Category = "Rope Wheel", DisplayName = "Load Index", Tooltip = "0 = load A, 1 = load B (turns the other way)" )
         uint32 _loadIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     void RopeWheelComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

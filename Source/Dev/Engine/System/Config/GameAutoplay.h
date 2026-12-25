@@ -35,10 +35,7 @@ namespace sw
          */
         SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameAutoplay
      * @brief 지금 올라온 게임의 자동 플레이 스위치입니다. 게임 코드는 이것을 부르지 않고 런타임 칸 `IGameAutoplayQuery` 를 읽습니다.

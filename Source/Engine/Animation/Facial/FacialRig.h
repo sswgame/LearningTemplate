@@ -37,10 +37,7 @@ namespace sw
         PROPERTY( Tooltip = "Target weight at pose weight 1" )
         float32 _weight{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 붙은 얼굴 포즈(표정, 비즘)입니다. 타깃 가중치 묶음이며, 포즈 가중치를 곱해 더합니다. */
     REFLECT()
     struct SW_API FacialPose
@@ -52,10 +49,7 @@ namespace sw
         PROPERTY( Tooltip = "Morph target weights of this pose (empty: the pose moves nothing)" )
         vector<FacialTargetWeight> _listTarget;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 눈 깜빡임입니다. 타깃(눈꺼풀)과 간격, 길이(초)를 담습니다. 타깃이 없으면 깜빡이지 않습니다. */
     REFLECT()
     struct SW_API FacialBlinkDef
@@ -71,10 +65,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Length of one blink (greater than 0)", Units = s )
         Duration _duration{ Duration::fromMilliseconds( 150 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시선입니다. 눈 본들이 목표를 봅니다(앞 축과 최대 각). 사카드(작은 튐)는 간격과 크기로 정합니다. 눈 본이 없으면 보지 않습니다. */
     REFLECT()
     struct SW_API FacialGazeDef
@@ -94,10 +85,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Size of one saccade" )
         Radians _saccadeAmplitude{ Radians::fromDegrees( 3.0f ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FacialRig
      * @brief 얼굴 리그 파일(`<얼굴>.facial.xml`) 하나입니다. 비즘 이름은 립싱크 표(`engine/animation/lip_sync.xml`)의 것과 맞춥니다.

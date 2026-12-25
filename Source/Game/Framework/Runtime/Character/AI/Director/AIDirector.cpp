@@ -36,10 +36,7 @@ namespace sw
 
     // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림을 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &sw::AIDirector::finishStateRead );
-} // namespace sw
 
-namespace sw
-{
     void AIDirectorContext::fillFromClock( const WorldClock& clock )
     {
         _condition._day         = clock.getDay();

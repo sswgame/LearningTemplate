@@ -44,10 +44,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     hashed_string ISchedulePathing::computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
     {
         return fraction < 0.5f ? from._area : to._area;

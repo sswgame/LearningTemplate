@@ -47,10 +47,7 @@ namespace sw
         World3D = 0, ///< 리스너의 오른쪽 축으로 팬을 정하고, 3D 거리로 감쇠한다.
         Screen2D,    ///< 화면 평면에서 팬을 정한다. 리스너 오른쪽 축 방향 거리를 화면 반폭으로 나눈 값을 쓰고, 화면 세로는 팬에 쓰지 않는다. 거리는 시선 성분을 뺀 화면 평면 거리다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 거리 감쇠 프리셋 하나입니다. 곡선은 엔진 공용 `FloatCurve` 다(언리얼 감쇠의 커스텀 곡선도 `FRichCurve`). 오디오 스레드가 읽으므로 키는 데이터에서 시각 순이어야 한다.
      * @code
@@ -88,10 +85,7 @@ namespace sw
         /** @brief 거리 @p distance 의 공기 흡수 컷오프(Hz)입니다. 키가 없으면 `AudioMath::kFilterOpenHz`(거르지 않음)입니다. */
         float32 computeLowPassHz( float32 distance ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가림 값(0..1)을 소리로 바꾸는 설정입니다(믹서 데이터의 전역 값). */
     REFLECT()
     struct SW_API AudioOcclusionDef
@@ -109,10 +103,7 @@ namespace sw
         PROPERTY( Min = 20.0, Max = 20000.0, Tooltip = "Low-pass cutoff when the sound bends a full 180 degrees around portals (blended on a log scale)", Units = Hz )
         float32 _diffractionLowPassHz{ 1500.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 리스너에서 에미터까지 소리가 오는 길의 측정입니다(가림 질의의 결과).
      * @details 레이캐스트 질의는 가림만 낸다. 방 · 포털 질의(`AudioRoomGraph`)는 소리가 문을 돌아 올 때 겉보기 위치(리스너 쪽 문 방향, 길 전체 길이만큼 떨어진 점)와
@@ -133,10 +124,7 @@ namespace sw
             return propagation;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 리스너 하나의 상태입니다(보통 게임 카메라). */
     struct AudioListenerState
     {
@@ -151,10 +139,7 @@ namespace sw
         /** @brief 월드 행렬 @p world 에서 자리 · 앞(+Z) · 위(+Y)를 뽑아 둡니다. 리스너 컴포넌트와 카메라 리스너가 같이 쓴다. */
         void setPose( const float4x4& world );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에미터(소리를 내는 위치) 하나의 상태입니다. */
     struct AudioEmitterState
     {
@@ -168,10 +153,7 @@ namespace sw
         float32 _playbackRate{ 1.0f };      ///< 에미터 오브젝트의 시간 배율이다(피치에 곱하고, 0 이면 들리지 않고 음수면 거꾸로 재생한다).
         bool    _bRedirected{ false };      ///< 방향 · 거리를 `_apparentPosition` 으로 정한다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 보이스의 공간화 결과입니다. */
     struct AudioSpatialResult
     {
@@ -181,10 +163,7 @@ namespace sw
         float32           _lowPassHz{ 20000.0f }; ///< 공기 흡수와 가림 중 낮은 쪽이다.
         float32           _distance{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioSpatializer
      * @brief 공간화 순수 함수입니다. 상태가 없어서 테스트가 거리와 각도마다 바로 측정할 수 있습니다.
@@ -216,10 +195,7 @@ namespace sw
         /** @brief 리스너 공간의 거리를 반환합니다. Screen2D 는 시선 성분을 뺀 화면 평면 거리이며, 옆에서 본 2D 면 XY, 위에서 본 직교면은 XZ 입니다. */
         static float32 computeDistance( const AudioListenerState& listener, const float3& emitterPosition );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAudioOcclusionQuery
      * @brief 리스너와 에미터 사이의 소리 길(가림 0..1, 문을 돌아 오는 겉보기 위치와 회절)을 묻는 인터페이스입니다. 게임 스레드에서 호출합니다.

@@ -35,10 +35,7 @@ namespace sw
         int32         _value{ 0 };
         Kind          _kind{ Kind::KnowledgeRaised };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntBestiary
      * @brief 한 위쳐의 도감입니다. 지식은 내려가지 않습니다. 책은 그 괴물의 읽기 단계까지, 처치는 정한 수마다 한 단계씩(처치 상한까지),

@@ -26,10 +26,7 @@ namespace sw
             static constexpr uint32  kToneEpoch   = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SeatNetSessionComponent::SeatNetSessionComponent( GameObject& owner )
         : NetSessionComponent{ owner }
     {

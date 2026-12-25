@@ -1188,10 +1188,7 @@ namespace sw
         }
         return false;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( LocalizationSubsystem );
     SW_ENGINE_SUBSYSTEM( LocalizationSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

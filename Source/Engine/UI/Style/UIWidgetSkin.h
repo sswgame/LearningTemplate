@@ -138,10 +138,7 @@ namespace sw
             return float4{ color._x, color._y, color._z, bEnabled ? color._w : color._w * disabledOpacity };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIWidgetSkinSubsystem
      * @brief 엔진 기본 스타일 시트를 읽어 `UIWidgetSkin` 으로 드는 엔진 범위 서브시스템입니다. 기동이 읽고, 읽지 못하거나 칸이 빠지면 기동을 멈춥니다.

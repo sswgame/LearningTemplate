@@ -627,10 +627,7 @@ namespace sw
 
         using ClientOnlyTypeNames = EngineStartupSettings<unordered_set<string>, &ObjectStateSerializerInternal::load, &ObjectStateSerializerInternal::isTableNeeded>;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     template <typename TSerializer>
     expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& params )
     {
@@ -1264,11 +1261,6 @@ namespace sw
             pScene->keepUnresolvedAttach( reference );
         }
     }
-
-} // namespace sw
-
-namespace sw
-{
 
     bool ClientOnlyTypeTable::isClientOnlyTypeSkipped( [[maybe_unused]] const string_view typeName )
     {

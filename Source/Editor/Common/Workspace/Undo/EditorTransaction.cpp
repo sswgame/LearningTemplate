@@ -125,10 +125,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorTransaction::markActiveSceneUnsaved()
     {
         EditorWorkspaceSubsystem* const pWorkspace = EditorTransactionInternal::findStoppedWorkspace();

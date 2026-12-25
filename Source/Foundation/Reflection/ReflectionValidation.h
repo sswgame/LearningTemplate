@@ -19,10 +19,7 @@ namespace sw
 {
     struct TypeInfo;
     struct TypeResolver;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 검증 결과의 안전한 고침입니다 — 그 오브젝트의 한 프로퍼티를 한 값(프로퍼티 텍스트 형식)으로 바꾼다. 데이터일 뿐이고 적용은 맵 검사 패널이 한다(되돌리기 한 단계).
      * @details 값이 분명할 때만 둔다(기본값으로 되돌리기 · 런타임이 이미 쓰는 값을 적기). 모호하거나 데이터를 잃을 수 있는 결과는 고침 없이 적는다.
@@ -64,10 +61,7 @@ namespace sw
         }
         bool operator!=( const ValidationIssue& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 검사가 결과를 적는 곳입니다. 지금 어느 타입 · 프로퍼티를 보는지는 돌리는 쪽(`ReflectionValidation`)이 채웁니다.
      * @details 검사 결과 형식은 이것 하나다(언리얼 `IsDataValid( FDataValidationContext& )`). 컴포넌트 검증 함수, 데이터 에셋 검사(`void validate( ValidationContext& ) const`),
@@ -173,10 +167,7 @@ namespace sw
         uint64                  _sourceID;
         uint64                  _componentID;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타입의 검증 함수를 돌립니다. */
     struct SW_API ReflectionValidation
     {

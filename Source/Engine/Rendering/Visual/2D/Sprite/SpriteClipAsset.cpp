@@ -27,10 +27,7 @@ namespace sw
             return value._x < 0.0f || value._y < 0.0f || value._z < 0.0f || value._w < 0.0f;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SpriteClipAsset::loadFromAsset( const AssetID& assetID )
     {
         // 빈 id 는 "클립 없음" 이다. 읽기 오류로 알리지 않는다.
@@ -276,10 +273,7 @@ namespace sw
         outKey._angle       = Radians::fromRadians( MathUtil::lerp( pBefore->_angle.radians(), pAfter->_angle.radians(), alpha ) );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SpriteClipCacheInternal

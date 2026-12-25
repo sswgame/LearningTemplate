@@ -53,10 +53,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, pMessage, detail.view() } );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> PropScatterPlacement::validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial )
     {
         for ( size_t modelIndex = 0; modelIndex < listModel.size(); ++modelIndex )

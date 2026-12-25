@@ -22,10 +22,7 @@ namespace sw
         void ( *_pOnAllocate )( const void* pPointer, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
         void ( *_pOnFree )( const void* pPointer, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `AllocationTracker::recordAllocation` 의 결과입니다. 할당기는 이 값을 블록 헤더에 적고, 해제 때 세었던 블록만 기록기에 돌려줍니다.
      * @details 기록기는 추적을 끈 동안 · 자기 안에서 잡힌 블록을 세지 않습니다. "세었는가" 를 할당 때 정해 블록에 남겨야 해제가
@@ -42,10 +39,7 @@ namespace sw
          */
         uint32 _windowRound{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 할당마다 불리는 기록기입니다(`MemoryProfiler` 가 구현합니다). `Memory::registerAllocationTracker` 로 겁니다.
      * @details 프로파일러는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있고, 할당기는 이 인터페이스만 압니다. 배포본에서는 불리지 않습니다(헤더가 없다).
@@ -79,10 +73,7 @@ namespace sw
     private:
         const uint64 _trackerID;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) Memory — 할당 · 정렬 할당 · 해제(해제 길은 하나)와 바이트 유틸리티(모두 static)
     // ------------------------------------------------------------------------------
@@ -189,10 +180,7 @@ namespace sw
         /** @brief 현재 스레드의 할당 태그를 반환합니다. 태그를 주지 않은 할당이 이 태그로 분류됩니다. */
         static MemoryTag getCurrentMemoryTag();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `T` 를 담는 블록을 정렬 할당(`allocateAligned`)으로 잡아야 하는지입니다. 할당 쪽만 본다 — 해제는 `Memory::free` 하나다.
      * @details `make_unique` · `Allocator` · `sw_new_array_func` 가 이 한 기준을 씁니다. 기준은 컴파일러가 정렬 `operator new` 를
@@ -347,13 +335,10 @@ namespace sw
             sw_delete( pPointer );
         }
     };
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// 스마트 포인터 — 기본은 자체 구현, `SW_ENABLE_STL_CONTAINER` 면 std 형식의 별칭(컨테이너와 같은 스위치). 이름 · 연산은 std 그대로다.
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // 스마트 포인터 — 기본은 자체 구현, `SW_ENABLE_STL_CONTAINER` 면 std 형식의 별칭(컨테이너와 같은 스위치). 이름 · 연산은 std 그대로다.
+    // ------------------------------------------------------------------------------
     /**
      * @brief `unique_ptr<T[]>` 의 해제자입니다. 원소 소멸자를 부르지 않으므로(개수를 모른다) 소멸자가 하는 일이 없는 원소만 담습니다.
      * @details 소멸이 필요한 원소의 배열은 `vector<T>` 로 담습니다. 그런 `T` 로 이 해제자를 만들면 `sw_delete_array_func` 의 static_assert 가 막습니다.
@@ -486,10 +471,7 @@ namespace sw
         pointer                      _pPointer;
         SW_NO_UNIQUE_ADDRESS Deleter _deleter;
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T, typename D, typename U, typename E>
     bool operator==( const unique_ptr<T, D>& lhs, const unique_ptr<U, E>& rhs ) noexcept
     {
@@ -573,10 +555,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T>
     inline constexpr MakeUniqueFunction<T> make_unique{};
 
@@ -686,10 +665,7 @@ namespace sw::internal
         atomic<int32> _strongCount;
         atomic<int32> _weakCount;
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
     template <typename T>
     class SharedCountInPlace final : public SharedCount
@@ -714,10 +690,7 @@ namespace sw::internal
     private:
         alignas( T ) uint8 _arrStorage[sizeof( T )];
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /** @brief 밖에서 지은 포인터를 해제자 · 할당자와 함께 드는 블록입니다. */
     template <typename Pointer, typename Deleter, typename BlockSource>
     class SharedCountOwner final : public SharedCount
@@ -902,10 +875,7 @@ namespace sw
         T*                     _pPointer;
         internal::SharedCount* _pCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소유하지 않고 지켜보는 참조입니다(std::weak_ptr 의 이름 · 연산). `lock` 이 살아 있을 때만 소유를 돌려줍니다. */
     template <typename T>
     class weak_ptr
@@ -973,10 +943,7 @@ namespace sw
         T*                     _pPointer;
         internal::SharedCount* _pCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 자기를 소유하는 `shared_ptr` 를 객체 안에서 얻게 하는 기반입니다. 첫 소유 `shared_ptr` 가 생길 때 묶입니다.
      * @details 소유한 `shared_ptr` 가 없으면 std(`bad_weak_ptr` 던짐)와 달리 빈 값을 돌려줍니다 — 자체 구현은 예외를 던지지 않는다.
@@ -1006,10 +973,7 @@ namespace sw
         template <typename U>
         friend class shared_ptr;
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T, typename... Args>
     shared_ptr<T> make_shared( Args&&... args )
     {

@@ -303,10 +303,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleLibraryPatch::readSoname( const vector<uint8>& bytes, string& outSoname )
     {
         ModuleLibraryPatchInternal::DynamicView view{};

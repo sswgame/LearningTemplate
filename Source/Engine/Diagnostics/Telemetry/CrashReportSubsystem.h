@@ -67,10 +67,7 @@ namespace sw
         uint32           _attempts{ 0 };
         CrashReportState _state{ CrashReportState::Local };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CrashReportSubsystem
      * @brief 엔진 서비스입니다(`game::findSubsystem<CrashReportSubsystem>()`). 클라이언트는 `CrashReportStartupSubsystem`, 전용 서버는 `ServerApp` 이 세우고 지난 크래시를 묶습니다.

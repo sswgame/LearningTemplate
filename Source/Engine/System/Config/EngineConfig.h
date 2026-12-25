@@ -46,10 +46,7 @@ namespace sw
         PROPERTY()
         bool _bVSync{}; ///< 수직 동기화 여부
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TextureFormatFamilySettings
      * @brief 압축 형식 묶음 하나입니다(BC · ASTC · ETC2). 용도마다 쓸 RHIFormat 이름을 적습니다 — 이 층은 RHI 를 모르므로 글이고 `TextureFormatFamily` 이 풀며, 모르는 이름은 오류입니다.
@@ -99,10 +96,7 @@ namespace sw
         PROPERTY()
         map<string, TextureFormatFamilySettings> _mapFamily{}; ///< 키는 묶음 이름(대상의 `_listFamily` 가 가리킨다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioSettings
      * @brief 오디오 서비스(`AudioSubsystem::initialize`)가 읽는 설정입니다 — 출력 장치 다시 열기 간격과 클립 캐시 예산.
@@ -150,10 +144,7 @@ namespace sw
                               _reopenMaxDelay.toMilliseconds() );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RigidBodyReactionSettings
      * @brief 강체 접촉 반응(`SurfaceReactionSubsystem`)의 정책 값입니다 — 충돌 · 끌림 · 구름을 내는 문턱, 같은 짝의 반복 억제, 동시 반복 소리 수, 데칼 수.
@@ -185,10 +176,7 @@ namespace sw
         PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Projection depth of a reaction decal" )
         float32 _decalDepth{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct TerrainSettings @brief 지형(`TerrainComponent`)의 정책 값입니다. */
     REFLECT()
     struct SW_API TerrainSettings
@@ -218,10 +206,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _fastForwardRate{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SubtitleSettings
      * @brief 자막 서비스(`UISubtitleSubsystem::configure`)의 표시 규칙입니다 — 동시에 보이는 줄 수, 최소 표시 시간, 읽기 속도, 크기 설정 배율.
@@ -252,10 +237,7 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _arrSizeScale[kSizeSettingCount]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CharacterMeshCacheSettings
      * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
@@ -272,10 +254,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT_CONST( CharacterMeshCacheSettings, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MinigameSettings
      * @brief 미니게임 흐름(`MinigameSubsystem`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
@@ -294,10 +273,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT_CONST( MinigameSettings, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FileServeSettings
      * @brief 장치가 PC 의 팩 폴더를 받는 개발 전용 전송(`-fileserve=<주소>` — `FileServeContentSource` + 평문 HTTP 클라이언트 `PlainHTTPClient`)의 한도입니다.
@@ -316,10 +292,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 600000, Units = ms )
         Duration _requestTimeout{}; ///< 잇기부터 응답 끝까지의 시한(요청 하나, 10 분까지 — 기다림 함수의 int32 ms 안)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TextureStreamingSettings
      * @brief 텍스처 밉 스트리밍의 정책 값입니다 — 렌더 스레드의 프레임당 제출 수, 위쪽 밉 풀 예산, 올리고 내리는 판단(`TextureStreamingPolicy`)의 값이 한 곳에 있다.
@@ -367,10 +340,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 50, Meta = "Units=%" )
         uint32 _promoteBudgetMarginPercent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SkyLightSettings
      * @brief 스카이 라이트(하늘을 거칠기 단계마다 걸러 프로브 밖 환경광으로 쓰는 것 — `SkyLightCache`)의 정책 값입니다.
@@ -416,10 +386,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 45.0 )
         Radians _captureSunAngle;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SkyCloudSettings
      * @brief 볼륨 구름(`SkyCloudMode::Volumetric`)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
@@ -454,10 +421,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 4 )
         uint32 _resolutionDivisor{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VolumetricFogSettings
      * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
@@ -487,10 +451,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 64 )
         uint32 _maxLocalVolumeCount{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ProbeVisibilitySettings
      * @brief 프로브 GI 의 빛샘 막기 계수입니다 — 소비 셰이더(lighting.hlsli `LightData::sampleProbeVolume`)가 이웃 프로브 여덟의 가중에 쓴다. 쿠킹 define `SW_PROBE_*` 로 간다.
@@ -519,10 +480,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 8.0 )
         float32 _chebyshevExponent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetSettings::_mapBudget` 의 값, 키가 태그 이름). 모르는 태그 · 대소문자만 다른 같은 태그 · 0 이하 크기는 `MemoryBudgetSettings::validate` 가 거절한다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
@@ -549,10 +507,7 @@ namespace sw
         /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderSettings
      * @brief 렌더러 정책 값입니다(감사 RN-16 — C++ 상수에 흩어졌던 렌더 정책을 이 한 자리로 옮긴다. 언리얼 `r.*` 콘솔 변수의 바탕 층 · 유니티 SRP 에셋 자리).
@@ -824,10 +779,7 @@ namespace sw
             return nullptr;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum RHIDiagnosticSwitch
      * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)의 기본값입니다. 진단마다 시작 인자(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 이긴다(`resolveRHIDiagnosticSwitch`).

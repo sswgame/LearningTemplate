@@ -75,10 +75,7 @@ namespace sw
                 return std::is_signed_v<T> ? LayoutScalarType::Int64 : LayoutScalarType::UInt64;
         }
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 한쪽 끝입니다. 없음, 숫자(생성기가 C++ 식으로 낸 값), 앞선 필드 이름 셋 중 하나입니다. */
     struct LayoutBound
     {
@@ -130,10 +127,7 @@ namespace sw
 
         constexpr bool isPresent() const noexcept { return _kind != Kind::None; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 컨테이너(`vector` · `array` · `T[N]` · `RingBuffer`)를 타입 없이 다루는 함수 묶음입니다. 컨테이너 타입마다 정적 객체 하나입니다(`LayoutVectorOpsOf` · `LayoutArrayOpsOf`).
      * @details 원소는 이어진 저장이면 `_pData` 한 번에 첫 주소를 얻어 `원소 크기 * 번호` 로 건너고, 링처럼 이어지지 않으면(`_pData` 가 nullptr) 원소마다 `_pElement` 로 주소를 얻는다.
@@ -266,10 +260,7 @@ namespace sw
 
         static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, nullptr, nullptr, sizeof( LayoutElementType<C> ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueKind` 에서 옵니다(같은 인코딩 표). */
     ENUM()
     enum class LayoutFieldKind : uint8

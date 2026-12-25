@@ -124,10 +124,7 @@ namespace sw
         /** @brief 열거자의 표시 메타입니다. 적지 않았으면 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumerator( const hashed_string& name ) const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에디터 메타데이터 줄이 붙는 대상입니다. */
     enum class EditorMetadataTarget : uint8
     {
@@ -180,10 +177,7 @@ namespace sw
         const utf8*          _pKey{ nullptr };  ///< 커스텀 메타의 키
         float32              _number{ 0.0f };   ///< 숫자 칸의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TypeEditorMetadataSet
      * @brief 타입 하나의 에디터 메타데이터 묶음입니다 — 타입 줄, 프로퍼티 · 이벤트(이름), 메서드(찾는 이름 `FunctionInfo::_hashName`).

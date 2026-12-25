@@ -33,10 +33,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SERIALIZE_POST_READ( sw::BattleRoyaleZone, BattleRoyaleZone, &BattleRoyaleZone::discardEventsAfterRead );
 
     BattleRoyaleZone::BattleRoyaleZone()

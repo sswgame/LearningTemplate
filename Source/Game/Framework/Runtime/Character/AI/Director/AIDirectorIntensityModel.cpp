@@ -21,10 +21,7 @@ namespace sw
             static float32 clampContribution( const AIDirectorSignalDef& signal, float32 value ) { return signal._max.has_value() ? MathUtil::min( *signal._max, value ) : value; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AIDirectorIntensityModel::AIDirectorIntensityModel()
         : _pDef{ nullptr }
     {

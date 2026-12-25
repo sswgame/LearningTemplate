@@ -252,10 +252,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) 수명 — 생성 · 초기화 · 종료 · 강제 정리
     // ------------------------------------------------------------------------------
@@ -1704,10 +1701,6 @@ namespace sw
         t_currentWorkerIndex = -1;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult TaskSubsystem::initializeSubsystem()
     {
         return initialize( _subsystemWorkerCount ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;

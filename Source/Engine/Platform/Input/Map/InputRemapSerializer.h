@@ -46,10 +46,7 @@ namespace sw
          */
         [[nodiscard]] static bool writeActionElement( const XMLNode& parent, const utf8* pElementName, const hashed_string& action, InputActionValueType valueType, const vector<ActionBinding>& listBinding );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct InputRemapSerializer
      * @brief 플레이어가 기본에서 바꾼 액션만 사용자 바인딩 XML 로 쓰고, 그 파일을 읽어 맵의 현재 바인딩을 바꿉니다.

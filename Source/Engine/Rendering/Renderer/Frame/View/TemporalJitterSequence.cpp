@@ -22,10 +22,7 @@ namespace sw
             return result;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TemporalJitterSequence::TemporalJitterSequence()
         : _frame{ 0 }
         , _originFrame{ 0 }

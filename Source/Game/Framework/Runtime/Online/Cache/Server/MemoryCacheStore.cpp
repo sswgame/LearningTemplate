@@ -63,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MemoryCacheDatabase::MemoryCacheDatabase( const IClock& clock )
         : _clock{ clock }
         , _mutex{}
@@ -379,10 +376,7 @@ namespace sw
             return message;
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     MemoryCacheStore::MemoryCacheStore( MemoryCacheDatabase* pDatabase )
         : _replyBuffer{}
         , _pDatabase{ pDatabase }

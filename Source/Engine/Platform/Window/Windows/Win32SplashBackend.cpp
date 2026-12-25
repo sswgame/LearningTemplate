@@ -106,10 +106,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Win32SplashBackend::Win32SplashBackend()
         : ISplashBackend{}
         , _pState{ nullptr }

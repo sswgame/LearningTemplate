@@ -647,9 +647,6 @@ namespace sw
         return cache.acquire( hashed_string( pShape->_name.data() ), []( const hashed_string& canonicalID )
         { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( PrimitiveMeshCache, AssetCache<PrimitiveMeshCachePolicy> );
 } // namespace sw

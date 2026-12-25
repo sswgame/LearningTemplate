@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavWanderComponent::NavWanderComponent( GameObject& owner )
         : Component{ owner }
         , _random{}

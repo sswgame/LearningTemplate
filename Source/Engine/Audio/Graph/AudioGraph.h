@@ -30,10 +30,7 @@
 namespace sw
 {
     struct AudioClipData;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 하나입니다(종류 표의 한 줄). */
     struct AudioGraphNodeKindInfo
     {
@@ -43,10 +40,7 @@ namespace sw
         bool                            _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
         bool                            _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 표입니다. 종류(`AudioGraphNodeKind`)마다 한 줄이고, 값 이름 · 범위 · 기본값을 담습니다. */
     struct SW_API AudioGraphRegistry
     {
@@ -58,10 +52,7 @@ namespace sw
         /** @brief 종류의 값 이름의 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] static optional<uint32> findParameterIndex( const AudioGraphNodeKindInfo& typeInfo, const hashed_string& name );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioGraph
      * @brief 검사를 통과한 그래프 데이터를 처리 순서 · 값 배열 · 파라미터 연결로 굳힌 것입니다. 만든 뒤 바뀌지 않습니다.
@@ -113,10 +104,7 @@ namespace sw
         uint32                _outputIndex{ 0 };
         uint32                _frameCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioGraphInstance
      * @brief 보이스 하나가 재생하는 그래프의 실행 상태입니다. 오디오 스레드 하나만 부릅니다.

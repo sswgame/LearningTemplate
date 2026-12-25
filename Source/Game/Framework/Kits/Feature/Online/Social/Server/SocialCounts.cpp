@@ -120,10 +120,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SocialLinkDecision SocialCounts::decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                              const SocialCounts& selfCounts, const SocialCounts& otherCounts )
     {

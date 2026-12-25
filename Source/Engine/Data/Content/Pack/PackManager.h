@@ -62,10 +62,7 @@ namespace sw
          */
         [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PackManager
      * @brief 여러 .pack 파일을 우선순위 스택으로 마운트하고 O(1) VFS 읽기를 제공하는 매니저입니다.

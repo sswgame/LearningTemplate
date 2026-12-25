@@ -402,10 +402,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     using JSONImpl = JSONDocumentInternal::JSONImpl;
 
     struct JSONDocument::Impl

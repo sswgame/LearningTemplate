@@ -36,10 +36,7 @@ namespace sw
         uint8                _bInteracting{ SW_FALSE };  ///< 진행 중이다
         uint8                _bReactionOpen{ SW_FALSE }; ///< 반응 단계가 열렸다 — 지금 누른다(느낌표 · 입질 표시)
     };
-} // namespace sw
 
-namespace sw
-{
     class InteractableComponent;
 
     /**

@@ -134,10 +134,7 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
                                                                      string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 쓸기 한 번의 결과입니다. */
     struct ServiceTTLSweepReport
     {
@@ -146,10 +143,7 @@ namespace sw
         int32 _backfilledCount{ 0 }; ///< 백필이 넣은 색인 줄 수
         uint8 _bWrapped{ SW_FALSE }; ///< 테이블 끝까지 훑어 커서를 비웠다
     };
-} // namespace sw
 
-namespace sw
-{
     template <ServiceTTLTimeFn TReadTime>
     bool ServiceTTLRecordBackfillSource<TReadTime>::makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
     {

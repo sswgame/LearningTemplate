@@ -87,10 +87,7 @@ namespace sw
         /** @brief 본 하나의 역 바인드가 허용 오차 안이면 true 입니다. 본 수가 같아야 합니다. */
         bool hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MeshMorphDelta
      * @brief 모프 타깃 하나가 정점 하나를 옮기는 양(위치와 노멀 차이)입니다. 가중치가 1이면 레스트에 차이를 더한 값이 됩니다.
@@ -101,10 +98,7 @@ namespace sw
         float3 _position{};
         float3 _normal{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum MeshPersonVisibility
      * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다.
@@ -136,10 +130,7 @@ namespace sw
         /** @brief 날 이름(머티리얼 · 노드)이 있으면 true 입니다(옛 임포트는 없다). */
         bool hasSourceNames() const { return _sourceMaterial.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief LOD 단계 안에서 구간 하나의 인덱스 범위입니다(구간 순서는 LOD 0 의 `Mesh::getSections` 와 같다 — 언리얼 스켈레탈 메시의 LOD 마다 섹션 목록). */
     struct MeshLODSectionRange
     {
@@ -165,10 +156,7 @@ namespace sw
         /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_listIndex`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
         vector<MeshLODSectionRange> _listSectionRange{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeshAssetData;
     template <typename TStage>
     class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
@@ -321,10 +309,7 @@ namespace sw
         /** @brief 구간 @p sectionIndex(`Mesh::findSectionIndex`)의 이 단계 범위입니다. 이 단계에 그 구간의 범위가 없으면 nullptr 입니다. 범위를 읽는 곳은 모두 이 함수를 지난다. */
         const MeshLODSectionRange* findSectionRange( uint32 sectionIndex ) const { return sectionIndex < _listSectionRange.size() ? &_listSectionRange[sectionIndex] : nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MeshMorphTarget
      * @brief 이름이 붙은 모프 타깃(블렌드 셰이프)입니다. 움직이는 정점만 담습니다(얼굴 타깃은 메시의 작은 일부만 옮깁니다).
@@ -334,10 +319,7 @@ namespace sw
         hashed_string          _name;
         vector<MeshMorphDelta> _listDelta;
     };
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
 
     /**
@@ -396,10 +378,7 @@ namespace sw
     private:
         const Mesh* _pMesh; ///< `Keep` 이 아니면 nullptr
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Mesh
      * @brief 인덱스 삼각형 메시입니다 — 고유 정점(위치, 노멀, UV, 색)과 삼각형마다 정점 번호 셋(uint32)입니다. GPU 정점 버퍼는 렌더 프록시(`getRenderData`)가 든다.

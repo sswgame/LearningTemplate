@@ -153,10 +153,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GameObject* EditorSceneCommands::create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent )
     {
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create GameObject" ) == false )

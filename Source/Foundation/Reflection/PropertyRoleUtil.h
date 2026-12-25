@@ -14,10 +14,7 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 플래그를 읽는 쪽(네트워크 · 세이브 · 시퀀서)의 공통 도우미입니다. */
     struct SW_API PropertyRoleUtil
     {

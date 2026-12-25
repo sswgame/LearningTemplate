@@ -53,10 +53,7 @@ namespace sw
             return MathUtil::isNan( value ) ? kImageByteMax : unorm8::fromFloat( value ).getRaw();
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RenderTargetImageFile::unpackRGBA8( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, vector<uint8>& outRGBABytes )
     {
         const RenderTargetReadback::TexelDecoder pDecode = RenderTargetReadback::findTexelDecoder( format );

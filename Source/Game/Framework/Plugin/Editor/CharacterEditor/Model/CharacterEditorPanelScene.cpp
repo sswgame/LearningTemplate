@@ -91,10 +91,7 @@ namespace sw::editor
         uint8               _bTableValid : 1; ///< `_table` · `_resolveError` 가 `_resolvedRevision` 와 지금 뼈로 푼 결과다
         uint8               _bResolved   : 1; ///< 그 풀이가 성공했다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct CharacterEditorPanelSceneInternal
@@ -209,10 +206,6 @@ namespace sw::editor
 
     SW_AUTOMATION_BLOCKER( characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelSceneInternal::readThumbnailCapture, Finish );
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SocketPreviewFrame::SocketPreviewFrame()
         : _bindBones{}
         , _poseBones{}

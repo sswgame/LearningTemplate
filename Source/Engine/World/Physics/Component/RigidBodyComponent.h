@@ -39,10 +39,7 @@ namespace sw
     private:
         RigidBodyComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigidBodyComponent
      * @brief 3D 강체입니다(유니티 Rigidbody + Collider · 언리얼 바디 인스턴스를 든 프리미티브). 셰이프는 이 컴포넌트의 속성입니다 — 둘 이상이면 컴파운드.

@@ -19,10 +19,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneValidationIssuesSubsystem
      * @brief 월드(씬)마다 하나 있는 검증 결과 표입니다. 결과를 출처(오브젝트)마다 모으고, 같은 출처를 다시 검증하면 그 출처의 결과를 바꿉니다.

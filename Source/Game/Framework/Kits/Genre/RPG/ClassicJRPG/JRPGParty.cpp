@@ -41,10 +41,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool JRPGMember::hasLearnedSpell( const hashed_string& spellID ) const
     {
         return VectorUtil::contains( _listSpell, spellID );

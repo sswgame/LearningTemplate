@@ -129,7 +129,7 @@ namespace sw
         context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
         { component.refreshTeamMarks( manager ); } );
         const bool bFollowsOwn  = VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
-         { return mark._target.isValid(); } ) != nullptr;
+        { return mark._target.isValid(); } ) != nullptr;
         const bool bFollowsTeam = VectorUtil::findIf( _listTeamMark, []( const CoopMark& mark )
         { return mark._target.isValid(); } ) != nullptr;
         if ( bFollowsOwn || bFollowsTeam )

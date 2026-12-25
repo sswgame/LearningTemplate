@@ -95,10 +95,7 @@ namespace sw
         PROPERTY( Min = 1, Max = MonsterCollectorCatalog::kMaxLevel )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 특성 · 지닌 물건의 효과입니다. 발동 시점은 효과가 정합니다. */
     ENUM()
     enum class MonsterTraitEffect : uint8
@@ -131,10 +128,7 @@ namespace sw
         PROPERTY( Name = "item" )
         bool _bItem{ false }; ///< NOLINT(sw-bool-flag): XML 칸이라 주소를 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 종 하나입니다. */
     REFLECT()
     struct SW_KIT_API MonsterSpeciesDef
@@ -167,10 +161,7 @@ namespace sw
 
         bool hasType( const hashed_string& type ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술 하나입니다. */
     REFLECT()
     struct MonsterMoveDef
@@ -214,10 +205,7 @@ namespace sw
 
         bool isDamaging() const { return _category != MonsterMoveCategory::Status && _power > 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성격 하나입니다. 올리는 능력치는 ×1.1, 내리는 능력치는 ×0.9이고, 같으면 보정이 없습니다. HP 는 받지 않습니다. */
     REFLECT()
     struct SW_KIT_API MonsterNatureDef
@@ -238,10 +226,7 @@ namespace sw
         /** @brief 이 능력치의 성격 보정(%)입니다. 올리는 값 · 100 · 내리는 값 중 하나입니다. */
         int32 computePercent( MonsterStat stat ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 하나입니다. */
     REFLECT()
     struct MonsterWeatherDef
@@ -261,10 +246,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _turns{ 5 }; ///< 기술로 부를 때의 지속 턴
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 전투 규칙의 수치(`<Rules>`)입니다. 적지 않은 칸은 초기값이다 — 초기값은 5 세대 피해 · 급소, 3 · 4 세대 포획 · 도망 공식이다.
      * @details 정수 나눗셈의 단계마다 내림하므로 배율은 백분율 · 나누는 수로 적는다.
@@ -337,10 +319,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _captureShakeCount{ 4 }; ///< 모두 넘어야 잡힌다(화면에는 하나 적게 흔들린다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조우 슬롯 하나입니다. */
     REFLECT()
     struct MonsterEncounterSlot
@@ -356,10 +335,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _weight{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조우 테이블 하나(지역 하나와 시간대 그룹)입니다. 한 지역에 시간대별로 여러 개를 둘 수 있습니다. */
     REFLECT()
     struct MonsterEncounterDef
@@ -374,10 +350,7 @@ namespace sw
         vector<hashed_string>        _listTime{}; ///< 비어 있으면 아무 때나
         vector<MonsterEncounterSlot> _listSlot{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<StatusImmunity>` 한 줄입니다. 이 타입들은 이 상태에 걸리지 않습니다. */
     REFLECT()
     struct MonsterStatusImmunityDef
@@ -389,10 +362,7 @@ namespace sw
         PROPERTY( Name = "types" )
         vector<hashed_string> _listType{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterCollectorCatalog
      * @brief `<MonsterCollectorCatalog>` 아래의 `<Rules>`, `<Move>`, `<Nature>`, `<Weather>`, `<StatusImmunity>`, `<Species>`(`<Learn>`, `<Evolve>`), `<Encounter>`(`<Slot>`)를 읽는 카탈로그입니다.

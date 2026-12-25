@@ -29,10 +29,7 @@ namespace sw
         PROPERTY( Tooltip = "Position of the node on the gimmick graph canvas; the circuit does not read it" )
         float2 _editorPosition{ 0.0f, 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배선 하나입니다. "node.Output" 에서 "node.Input" 으로 이어집니다. 컴포넌트가 저장하는 줄이고 회로 XML 의 `<Wire from to invert/>` 도 이 칸으로 읽는다(`GimmickDef::loadWire`). */
     REFLECT()
     struct SW_GAME_API GimmickWireDesc

@@ -18,10 +18,7 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
-} // namespace sw
 
-namespace sw
-{
     /*
      * 바인딩 값의 종류는 내장 타입 갈래(`ReflectBuiltinClass`)다. 종류가 같거나 바꿀 수 있으면 타입이 달라도 연결한다(`UIBindingValue::canConvert`).
      * 불리언과 숫자는 서로 바꾸고(0 이 아니면 true), 무엇이든 텍스트로는 바꾼다(리플렉션 텍스트 표기). 텍스트에서 숫자나 불리언으로는 바꾸지 않는다(변환기를 쓴다).
@@ -82,10 +79,7 @@ namespace sw
          */
         [[nodiscard]] static bool copyValue( const UIPropertyPath& sourcePath, const void* pSourceRoot, const UIPropertyPath& targetPath, void* pTargetRoot );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIPropertyPath
      * @brief 리플렉션 프로퍼티 경로(`_text`, `_slot._widthOverride`)를 해석한 결과입니다. 루트 타입부터 잎 프로퍼티까지의 연쇄입니다.

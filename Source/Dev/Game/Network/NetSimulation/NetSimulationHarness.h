@@ -50,10 +50,6 @@ namespace sw
     struct AutomationWatchValue;
     class Scene;
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 클라이언트 하나와 서버 사이 회선의 두 방향 조건입니다. */
     struct NetSimulationLinkConditions
     {
@@ -63,10 +59,7 @@ namespace sw
         /** @brief 두 방향에 같은 조건을 겁니다. */
         static NetSimulationLinkConditions makeSymmetric( const NetEmulationConditions& conditions ) { return NetSimulationLinkConditions{ conditions, conditions }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetSimulationSceneSource
      * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneSubsystem` 의 미리보기 씬을 빌려 주어(`NetSimulationPreviewSceneSource`)
@@ -88,10 +81,7 @@ namespace sw
         /** @brief 빌려 준 씬을 돌려받습니다. 월드가 플레이를 끝낸 뒤 부릅니다. */
         virtual void releaseScene( Scene& scene ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하니스 설정입니다. */
     struct NetSimulationDesc
     {
@@ -105,10 +95,7 @@ namespace sw
          */
         INetSimulationSceneSource* _pSceneSource{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔드포인트 하나가 보내고 받은 양입니다. 헤더와 체크섬을 포함한 데이터그램 바이트이고, 보낸 양은 흉내가 패킷을 버리기 전의 값입니다. */
     struct NetSimulationTraffic
     {
@@ -117,10 +104,7 @@ namespace sw
         uint64 _receivedBytes{ 0 };
         uint64 _receivedPacketCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationTrafficCounter
      * @brief 다른 전송을 감싸 보내고 받은 바이트를 셉니다. 목적지별 송신량도 셉니다.
@@ -154,10 +138,7 @@ namespace sw
         vector<Destination>  _listDestination;
         NetSimulationTraffic _traffic;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetSimulationSession
      * @brief 월드 하나 위에서 도는 게임의 네트워크 부분입니다. 복제 서버, 클라이언트, 게임 메시지를 다룹니다.
@@ -209,10 +190,7 @@ namespace sw
             return false;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetSimulationGame
      * @brief 하니스가 월드를 만들 때마다 호출하는 게임입니다. 월드의 내용(오브젝트와 씬 문서)을 만들고 그 월드의 세션을 반환합니다.
@@ -232,10 +210,7 @@ namespace sw
          */
         virtual unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationWorld
      * @brief 하니스의 월드 하나입니다. 자기 씬(오브젝트 매니저와 물리), 호스트, 메시지 라우터, 세션을 가지며 하니스가 만들고 소유합니다.
@@ -307,10 +282,7 @@ namespace sw
         NetPeerRole                       _role;
         uint8                             _bInputFocus : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSimulationHarness
      * @brief 서버 월드 1개와 클라이언트 월드 N개를 한 스레드에서 고정 스텝으로 돌립니다. 자세한 동작은 파일 머리말을 참고하세요.

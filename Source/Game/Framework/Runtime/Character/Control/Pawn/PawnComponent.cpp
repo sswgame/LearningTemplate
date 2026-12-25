@@ -66,10 +66,7 @@ namespace sw
 
         const StatefulComponentRegistrar<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PawnComponent::PawnComponent( GameObject& owner )
         : Component{ owner }
         , _intent{}

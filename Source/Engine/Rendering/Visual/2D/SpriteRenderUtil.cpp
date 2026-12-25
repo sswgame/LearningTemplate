@@ -61,10 +61,7 @@ namespace sw
             static AssetCache<TextureInstanceCachePolicy>& getTextureInstanceCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<TextureInstanceCachePolicy>>(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     hashed_string SpriteRenderUtil::getSpriteMaterialPath()
     {
         static const hashed_string s_spriteMaterial( engine::getSubsystem<EngineDefaultAssets>()._spriteMaterial.c_str() ); // 경로의 원본은 *.defaultassets.xml
@@ -85,9 +82,6 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteRenderUtil.UnknownSortingLayerDrawn", "'%#': unknown sorting layer '%#' - drawn in 'Default' (layers are listed in *.render2d.xml)", ownerLabel, layerName.c_str() );
         return sortKey;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( SpriteTextureInstanceCache, AssetCache<SpriteRenderUtilInternal::TextureInstanceCachePolicy> );
 } // namespace sw

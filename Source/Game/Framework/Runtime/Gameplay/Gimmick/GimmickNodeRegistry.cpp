@@ -712,10 +712,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 GimmickNodeContext::toSteps( float32 seconds, int32 minSteps ) const
     {
         if ( _stepTime <= 0.0f )
@@ -876,10 +873,7 @@ namespace sw
             SW_ASSERT( bAdded );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 엔진 범위 아래 GameFramework 의 자식 범위에 선다 — 기믹 컴포넌트 · 그래프 편집기가 제 타입으로 찾는다.
     SW_MODULE_SUBSYSTEM( Engine, GimmickNodeRegistrySubsystem, GimmickNodeRegistrySubsystem );
 } // namespace sw

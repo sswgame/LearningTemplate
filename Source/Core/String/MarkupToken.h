@@ -21,10 +21,7 @@ namespace sw
         CloseTag,      ///< `[/이름]`
         EscapedBracket ///< `[[` — 글자 `[` 하나
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MarkupToken
      * @brief 표기 토큰 하나와 BBCode 형식 표기 글을 토큰으로 읽기 · 태그 열 비교입니다. 뷰는 읽은 글의 부분입니다.

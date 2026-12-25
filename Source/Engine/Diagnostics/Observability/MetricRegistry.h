@@ -27,10 +27,7 @@ namespace sw
         string _name{};
         string _value{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class MetricCounter @brief 늘기만 하는 수입니다. */
     class SW_API MetricCounter
     {
@@ -43,10 +40,7 @@ namespace sw
     private:
         atomic<uint64> _value;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class MetricGauge @brief 오르내리는 현재 값입니다(실수 — 비트로 원자 저장). */
     class SW_API MetricGauge
     {
@@ -60,10 +54,7 @@ namespace sw
     private:
         atomic<uint64> _bits;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class MetricHistogram @brief 분포 — 칸 경계(오름차순, 마지막 `+Inf` 는 저절로)마다 개수, 그리고 합 · 개수입니다. */
     class SW_API MetricHistogram
     {
@@ -86,10 +77,7 @@ namespace sw
         atomic<uint64>               _count;
         atomic<uint64>               _sumBits;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScopedMetricTimer
      * @brief 만든 때부터 사라질 때까지의 초를 히스토그램에 넣습니다. 동기 구간용 — 비동기 응답은 받은 시각을 들고 다니다 `observe` 한다.
@@ -107,10 +95,7 @@ namespace sw
         MonotonicNanoseconds _start;
         MetricHistogram&     _histogram;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MetricRegistry
      * @brief 지표 모음입니다. 돌려준 포인터는 레지스트리가 사는 동안 유효합니다.

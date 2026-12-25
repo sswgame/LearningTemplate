@@ -1887,10 +1887,7 @@ namespace sw
             uint32           _pelvis{ 0 };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
@@ -1904,10 +1901,7 @@ namespace sw
         };
         return registry.registerNodes( kArrType );
     }
-} // namespace sw
 
-namespace sw
-{
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
@@ -1922,10 +1916,7 @@ namespace sw
         };
         return registry.registerNodes( kArrType );
     }
-} // namespace sw
 
-namespace sw
-{
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {

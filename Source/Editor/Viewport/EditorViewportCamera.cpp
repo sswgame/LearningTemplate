@@ -22,10 +22,7 @@ namespace sw::editor
             static constexpr float32 kFlySpeedWheelRatio = 1.2f;
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorViewportCamera::processFlyInput( float32 deltaTime, float32& inoutCameraSpeed )
     {
         const EditorPointerState pointer = EditorInputGUI::getPointerState();

@@ -37,10 +37,7 @@ namespace sw
         Duration _maxQueueDelay{};             ///< RTT 가 가장 작은 RTT 보다 이만큼 넘게 길면 막힘이다(> 0)
         Duration _adjustInterval{};            ///< 조절 간격(> 0). 연결 통계(손실률)는 0.25 초마다 갱신되므로 그보다 짧으면 같은 표본으로 여러 번 줄인다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSendThrottle
      * @brief 연결 하나의 지금 송신 속도입니다. 연결되면 상한에서 시작한다(ENet 의 스로틀 시작값과 같다).

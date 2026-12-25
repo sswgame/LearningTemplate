@@ -95,10 +95,7 @@ namespace sw
     private:
         vector<unique_ptr<T>> _list;
     };
-} // namespace sw
 
-namespace sw
-{
     struct AbilityPresentationEvent;
     struct AbilityEventData;
     struct AbilitySaveState;
@@ -119,10 +116,7 @@ namespace sw
         float32                 _oldValue{ 0.0f };          ///< 바뀌기 전 current
         float32                 _newValue{ 0.0f };          ///< 바뀐 뒤 current
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AbilitySystemComponent
      * @brief 오브젝트 하나의 어빌리티 시스템으로, 어트리뷰트 세트와 적용된 이펙트, 부여된 어빌리티, 태그 개수를 보관하고 시간을 진행합니다.

@@ -177,10 +177,7 @@ namespace sw
         VectorUtil::removeIf( _listRequest, [packedHandle]( const Request& request )
         { return request._packedHandle == packedHandle; } );
     }
-} // namespace sw
 
-namespace sw
-{
     DebugChannelClient::DebugChannelClient()
         : _transport{}
         , _token{}

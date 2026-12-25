@@ -361,10 +361,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceSelection::includesCategory( const hashed_string& category ) const
     {
         return _listCategory.empty() || VectorUtil::contains( _listCategory, category );

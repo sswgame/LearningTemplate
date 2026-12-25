@@ -29,10 +29,7 @@ namespace sw
 namespace sw::editor
 {
     struct ModelImportRule;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportGeometry
      * @brief glTF 프리미티브를 엔진 공간의 합친 메시로 읽고(변환 · 스킨 · 모프), 씬 루트를 고치고, 삼각형을 최적화해 펼치고, LOD 단계를 만듭니다.

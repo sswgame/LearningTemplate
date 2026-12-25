@@ -21,10 +21,7 @@ namespace sw
         Right,
         Airborne, ///< 발이 땅에 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동 방향 가르기 · 보는 쪽 성분 계산입니다(전부 static, 상태 없음). */
     struct SW_GAME_API LocomotionMath
     {
@@ -43,10 +40,7 @@ namespace sw
          */
         static LocomotionDirection classifyFrom( LocomotionDirection current, const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = 1.3f );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocomotionDirectionFilter
      * @brief 이동 방향이 바뀐 것을 @p minHoldSeconds 동안 이어져야 받아들입니다(공중 · 착지는 바로). 애니메이터의 이동 상태가 임계값 근처에서

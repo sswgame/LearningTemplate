@@ -25,10 +25,7 @@ namespace sw::editor
         float32       _weight{ 1.0f };
         bool          _bEnabled{ SW_TRUE };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 에디터가 리그 파일에 되써 넣는 대상 하나의 오프셋입니다(`translation` · `rotation`, 대상의 본 · 소켓 공간). 대상은 이름으로 찾습니다. 스케일은 쓰지 않습니다. */
     struct RigTargetSaveParams
     {
@@ -36,10 +33,7 @@ namespace sw::editor
         float3        _translation{};
         quaternion    _rotation{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 리그 파일 되쓰기 한 번의 값입니다. 빈 목록은 그 종류를 건드리지 않습니다. */
     struct RigSaveParams
     {

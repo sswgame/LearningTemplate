@@ -63,10 +63,7 @@ namespace sw
         uint32 _arrMatrix[kLayerCount];  ///< 무시가 아닌 쌍(막음 + 겹침)
         uint32 _arrOverlap[kLayerCount]; ///< 겹침 쌍 — 늘 `_arrMatrix` 의 부분집합
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief AABB 가 겹치고 CollisionLayers 가 그 쌍을 허용하면 true 입니다. */
     inline bool isOverlapping( const AABB& a, uint8 layerA, const AABB& b, uint8 layerB,
                                const CollisionLayers& layers )

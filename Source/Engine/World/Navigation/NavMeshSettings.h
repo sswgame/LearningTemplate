@@ -94,10 +94,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 65535, Tooltip = "Obstacles the tile cache holds at once (TileCache only)" )
         uint32 _maxCacheObstacleCount{ 256 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 영역 하나입니다. 이름과 지날 때의 비용 배율을 담습니다. 테이블의 순서가 영역 번호(0..15)이고, 0 번이 보통 땅입니다.
      * @code
@@ -114,10 +111,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 10000.0, Tooltip = "Path cost multiplier per metre (1 = plain ground)" )
         float32 _cost{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 내비게이션 테이블 하나입니다. 엔진 기본 표는 기동이 읽고(`getDefault`), 씬의 내비게이션(`SceneNavigationSubsystem`)이 덮지 않으면 그것을 쓴다.
      * @details 쿠킹본(`.navmesh`)은 베이크에 들어간 값의 해시(`computeAgentTypeHash`)를 함께 적어 두고, 테이블이 바뀌면 런타임이 다시 베이크한다.

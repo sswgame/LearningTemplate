@@ -35,10 +35,7 @@ namespace sw::editor
         const TypeInfo* ( *_pGetComponentType )();
         unique_ptr<IComponentInspector> ( *_pCreate )();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 등록 항목이 가리키는 확장 생성 함수입니다. */
     template <typename TInspector>
     unique_ptr<IComponentInspector> createInspectorComponent()
@@ -53,10 +50,7 @@ namespace sw::editor
         unique_ptr<IComponentInspector>    _pInstance;
         const EditorInspectorRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목이다(확장은 등록 줄로만 만든다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. 에디터 범위가 소유합니다. */
     class SW_EDITOR_API InspectorComponentSubsystem : public EditorSubsystem
     {

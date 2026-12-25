@@ -165,10 +165,7 @@ namespace sw
         name.appendFormat( "%#.%#.%#", getOwnerName().view(), getTypeName().c_str(), localUser );
         return hashed_string( name.view() );
     }
-} // namespace sw
 
-namespace sw
-{
     GameModeInput::GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
         : GameModeInput( &live, nullptr, outIntent, pDevices, manager, localUser )
     {

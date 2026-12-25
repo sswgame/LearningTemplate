@@ -30,10 +30,7 @@ namespace sw
         Array,
         Null
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief RESP2 값 하나입니다. */
     struct SW_KIT_SERVER_API RESPValue
     {
@@ -51,10 +48,7 @@ namespace sw
         /** @brief BulkString 의 내용을 정수로 읽습니다. `ZSCORE` 가 "20" 이나 "1e+16" 을 줄 수 있습니다. 정수가 아니거나 ±2^53 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool tryReadIntegerText( int64& outValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPCommand
      * @brief 명령 하나(벌크 문자열 배열)를 만듭니다. 인자를 추가한 뒤 `appendTo` 로 전송 바이트를 붙입니다.
@@ -80,10 +74,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _argumentCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPParser
      * @brief 증분 파서입니다. 받은 바이트를 `append` 하고 `next` 가 `NeedMore` 를 반환할 때까지 부릅니다. 한 스레드에서만 씁니다.

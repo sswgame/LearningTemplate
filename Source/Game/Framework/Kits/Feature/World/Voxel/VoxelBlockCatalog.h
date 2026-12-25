@@ -76,10 +76,7 @@ namespace sw
         constexpr bool       operator!=( const VoxelCoord& other ) const { return ( *this == other ) == false; }
         constexpr VoxelCoord operator+( const VoxelCoord& other ) const { return VoxelCoord{ _x + other._x, _y + other._y, _z + other._z }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
     SW_KIT_API VoxelCoord getVoxelFaceOffset( VoxelFace face );
 
@@ -134,10 +131,7 @@ namespace sw
         PROPERTY( Name = "station" )
         hashed_string _station{}; ///< 우클릭하면 여는 작업대 이름(레시피의 `station`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<VoxelBlockCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct VoxelBlockCatalogRootDef
@@ -151,10 +145,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _tileTexels{ 16 }; ///< 아틀라스 타일 한 변의 텍셀 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelBlockCatalog
      * @brief 블록 카탈로그입니다. 아래 형식의 XML 을 읽습니다.

@@ -194,10 +194,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GridPanel::GridPanel()
         : PanelWidget{}
         , _listArrangedColumnSize{}

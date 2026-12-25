@@ -75,10 +75,7 @@ namespace sw
         HTTP2ConnectionDesc                 _http2Settings;
         vector<unique_ptr<OwnedHTTPClient>> _listHTTPClient;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineProviderGroup
      * @brief 서버 하나의 외부 제공자 그룹입니다. 서비스 스레드에서만 씁니다. 제공자를 빌려 쓰는 쪽(로그인 서비스 · 레지스트리 · 발송기)을 내린 뒤에 `shutdown` 해야 합니다.

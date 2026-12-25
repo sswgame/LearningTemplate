@@ -75,10 +75,7 @@ namespace sw
          */
         [[nodiscard]] static uint64 getWriteSerial();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ContentHashCacheSubsystem
      * @brief 경로 → (파일 크기 · 쓰기 시각, 내용 해시) 캐시입니다(서비스 범위의 서브시스템). `ContentHash` 창구만 부릅니다.
@@ -146,10 +143,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required, HostOnly );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @enum LocalContentHashCacheUse @brief 헤드리스 작업이 로컬 영속 해시 캐시를 쓰는 방법입니다. */
     ENUM()
     enum class LocalContentHashCacheUse : uint8

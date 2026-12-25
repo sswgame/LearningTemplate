@@ -290,10 +290,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LinuxFileDialog::open( const FileDialogParams& params, vector<string>& outListPath )
     {
         outListPath.clear();

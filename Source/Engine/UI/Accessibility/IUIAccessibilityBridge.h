@@ -48,10 +48,7 @@ namespace sw
             return count;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IUIAccessibilityBridge
      * @brief 플랫폼 접근성 브리지의 계약입니다.
@@ -70,10 +67,7 @@ namespace sw
         /** @brief 글 @p text 를 읽어 달라고 알립니다. 클라이언트가 붙어 있을 때만 부릅니다. */
         virtual void announce( string_view text, UIAnnouncePriority priority ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     class GenericWindow;
     class UISubsystem;
 

@@ -121,12 +121,12 @@ namespace sw
             MeshComponent* const pComponent = pImpostor->getOwner().getComponent<MeshComponent>();
             if ( pComponent == nullptr )
                 continue;
-            const Mesh* const pMesh        = pComponent->getRawMesh();
-            const bool        bHasImpostor = pImpostor->isActiveInHierarchy() && pMesh != nullptr && pMesh->hasImpostor();
-            const bool        bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
-            const bool        bShow        = bHasImpostor && bWholeStatic &&
-                               MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), hysteresis );
-            const ImpostorDraw* const pDraw = bShow ? findOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
+            const Mesh* const         pMesh        = pComponent->getRawMesh();
+            const bool                bHasImpostor = pImpostor->isActiveInHierarchy() && pMesh != nullptr && pMesh->hasImpostor();
+            const bool                bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
+            const bool                bShow        = bHasImpostor && bWholeStatic &&
+                                                     MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), hysteresis );
+            const ImpostorDraw* const pDraw        = bShow ? findOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
             if ( pDraw != nullptr )
                 pComponent->setDrawProxy( pDraw->_card, pDraw->_lease.get(), pDraw->_instance );
             else

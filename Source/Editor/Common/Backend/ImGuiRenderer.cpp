@@ -146,10 +146,7 @@ namespace sw::editor
                          &ImGuiRendererInternal::tryGetPlatformWindows, Render );
     SW_AUTOMATION_WATCH( editorPlatformWindowFrames, "Editor.PlatformWindowFrames", "Times the editor drew a floating window into its own swap chain (cumulative)",
                          &ImGuiRendererInternal::tryGetPlatformWindowFrames, Render );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct ImGuiRenderer::Impl
     {
         /** @brief 그리기 목록 하나가 버퍼에서 시작하는 칸(uint 번호)입니다. */

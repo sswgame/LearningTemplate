@@ -26,10 +26,7 @@ namespace sw
             static FileTimeMilliseconds makeNow() { return FileUtil::toFileTimeMilliseconds( FileUtil::getCurrentFileWriteTime() ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SQLLocalStoreBackend::SQLLocalStoreBackend()
         : _connection{}
     {
@@ -120,10 +117,7 @@ namespace sw
             return unexpected( initialized.error() );
         return unique_ptr<ILocalStoreBackend>( std::move( storage ) );
     }
-} // namespace sw
 
-namespace sw
-{
     // 모듈이 로드되면 "sqlite" 바닥을 기반 공장에 올리고, 언로드되면 내린다.
     const LocalStoreFactoryRegistration s_sqliteLocalStoreFactoryRegistration{ SQLLocalStoreBackend::kBackendName, SQLLocalStoreBackend::createForLocation };
 } // namespace sw

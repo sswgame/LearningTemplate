@@ -87,10 +87,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NetReceiveCryptContext::secureZero()
     {
         Memory::secureZero( _arrIv, sizeof( _arrIv ) );
@@ -214,10 +211,7 @@ namespace sw
             return false;
         return SecureUtil::equalsConstantTime( arrExpected, pTag, NetSecurityConstant::kAEADTagSize );
     }
-} // namespace sw
 
-namespace sw
-{
     NetReplayWindow::NetReplayWindow()
         : _arrBit{}
         , _highest{ 0 }
@@ -285,10 +279,7 @@ namespace sw
         const uint64 slot = packetNumber % kWindowSize;
         _arrBit[slot / kBitsPerWord] |= 1ull << ( slot % kBitsPerWord );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NetSessionKeysInternal
@@ -298,10 +289,7 @@ namespace sw
             static constexpr int32 kKeyBlockSize   = 2 * ( NetSecurityConstant::kAEADKeySize + NetSecurityConstant::kAEADNonceSize );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NetSessionKeys::secureZero()
     {
         Memory::secureZero( this, sizeof( NetSessionKeys ) );
@@ -355,10 +343,7 @@ namespace sw
             pTail[index] ^= arrNumber[index];
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // NetSecurity.h 의 키 쌍 · 세션 비밀 지우기 — 그 헤더는 .cpp 가 따로 없어 키를 다루는 이 파일에 둔다.
     void NetX25519KeyPair::secureZero()
     {

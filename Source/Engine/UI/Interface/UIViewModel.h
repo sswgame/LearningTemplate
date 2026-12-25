@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p viewModel 이 지워집니다. 묶은 것을 풉니다. */
         virtual void onViewModelDestroyed( UIViewModel& viewModel ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIViewModel
      * @brief 화면이 보여 주는 데이터입니다. 필드는 리플렉션 PROPERTY 이고, 바뀐 필드를 알리면 그 필드에 묶인 위젯 필드만 다음 바인딩 단계에서 갱신합니다.

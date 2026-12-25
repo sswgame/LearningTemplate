@@ -67,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LocalDeviceKeyProvider::LocalDeviceKeyProvider( const AbsolutePath& keyFilePath, INetSecurityProvider* pSecurityProvider )
         : _keyFilePath{ keyFilePath }
         , _mutex{}

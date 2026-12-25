@@ -54,10 +54,7 @@ namespace sw
         /** @brief @p position 에서 @p direction 으로 갈 때 무대 밖으로 나가는 축을 뺀 방향입니다. */
         float3 limitMove( const float3& position, const float3& direction ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 생존자 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. 디렉터의 상태 칸(받아 둔 입력) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorCommand
@@ -80,10 +77,7 @@ namespace sw
 
         bool isIdle() const { return _bUseTriggered == SW_FALSE && _bUseHeld == SW_FALSE && _move._x == 0.0f && _move._y == 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 봇의 수치입니다(씬 데이터). */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorBotRules
@@ -99,10 +93,7 @@ namespace sw
         PROPERTY( Tooltip = "Match steps the killer spends on one generator of its patrol", Min = 1 )
         int32 _patrolSteps{ 180 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsymmetricHorrorBot
      * @brief 봇 하나가 판 하나의 살인마와 사람이 없는 생존자들을 맡습니다. 살인마의 기억은 디렉터 상태에 실린다(`serializeState`).

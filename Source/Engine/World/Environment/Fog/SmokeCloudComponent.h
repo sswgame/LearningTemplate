@@ -17,10 +17,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SmokeCloudComponent
      * @brief 연막 구름 컴포넌트입니다(CS2 의 총 · 수류탄으로 걷히는 연막 + 게임 시야 차단). 컴포넌트 변환의 상자에 내접한 타원체가 다 핀 크기입니다.

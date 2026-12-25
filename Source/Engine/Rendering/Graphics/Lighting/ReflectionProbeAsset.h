@@ -167,10 +167,7 @@ namespace sw
         [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount,
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ReflectionProbeFace
      * @brief 찍은 면 하나(90° 정사각 원근)입니다. 픽셀은 선형 RGB, 행 0 이 위입니다. 그린 카메라의 뷰-투영(행벡터 규약)으로 방향을 픽셀에 되짚습니다.

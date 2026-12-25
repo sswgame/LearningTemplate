@@ -26,10 +26,7 @@ namespace sw
         uint8            _kind{ 0 }; ///< 메시지 종류(첫 바이트)
         NetFlowDirection _direction{ NetFlowDirection::Send };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetFlowLog
      * @brief 프로세스 하나의 메시지 흐름 링입니다(전부 static).

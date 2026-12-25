@@ -121,10 +121,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleShadowCopy::readModuleFile( const AbsolutePath& path, vector<uint8>& outBytes )
     {
         for ( int32 retryIndex = 0; retryIndex < 10; ++retryIndex )

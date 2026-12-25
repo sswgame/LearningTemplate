@@ -88,10 +88,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ActionCombatRoom::ActionCombatRoom()
         : _site{}
         , _settings{}

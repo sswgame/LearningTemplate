@@ -35,10 +35,7 @@ namespace sw
         span<const int32>         _listParentIndex;    ///< 부모 뼈 번호(루트는 -1). 부모가 자식보다 앞이다
         span<const float4x4>      _listModelSpaceBone; ///< 뼈의 모델 공간 행렬(행 벡터)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 래그돌을 만들 때의 옵션입니다. */
     struct PhysicsRagdollParams
     {
@@ -46,10 +43,7 @@ namespace sw
         uint64                 _userData{ 0 };        ///< 바디마다 실을 사용자 값이다(엔진은 소유 오브젝트 id 를 쓰며, 이벤트가 그 오브젝트로 전달된다).
         PhysicsBodyType        _bodyType{ PhysicsBodyType::Dynamic };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 만든 래그돌입니다. 에셋 바디 순서의 핸들과 뼈 대응을 담습니다. 값이라 복사해서 보관할 수 있고, 핸들은 씬이 지울 때까지 유효합니다. */
     struct SW_API PhysicsRagdoll
     {

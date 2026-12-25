@@ -29,10 +29,7 @@ namespace sw
         /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
         const StatefulComponentRegistrar<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CityBuildInputComponent::CityBuildInputComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
         , _cursorTile{}

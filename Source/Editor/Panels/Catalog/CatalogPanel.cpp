@@ -38,10 +38,7 @@ namespace sw::editor
             static constexpr float32         kFileListColumns = 43.0f;                                    ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CatalogPanel::CatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
         , _filter{}

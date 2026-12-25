@@ -24,10 +24,7 @@ namespace sw::editor
         unique_ptr<EditorPopup>        _pInstance;
         const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(팝업은 등록 줄로만 만든다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPopupRegistration
      * @brief 팝업 한 종류의 등록 줄입니다. 팝업의 .cpp 가 `SW_EDITOR_POPUP` 으로 둡니다. id 는 팝업의 `kPopupID` 입니다.
@@ -38,10 +35,7 @@ namespace sw::editor
 
         unique_ptr<EditorPopup> ( *_pCreate )();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 등록 줄이 가리키는 팝업 생성 함수입니다. */
     template <typename TPopup>
     unique_ptr<EditorPopup> createEditorPopup()

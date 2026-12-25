@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOverheatMode{ SW_FALSE }; ///< 쓰면 오르고 최대에 닿으면 과열(캡슐파이터 부스트 · 총 과열)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RegenGauge
      * @brief 값 하나와 잠금 하나를 가진 게이지입니다. 보통형은 값이 남은 양(가득이 최대)이고, 과열형은 값이 열(0 이 식은 상태)입니다.

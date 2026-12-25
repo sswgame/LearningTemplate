@@ -40,10 +40,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시간 정책 값 넷입니다(최대 델타 · 고정 스텝 길이 · 걸음당 고정 스텝 상한 · 프레임당 게임 걸음 상한). */
     struct FrameClockParams
     {
@@ -52,10 +49,7 @@ namespace sw
         uint32  _maxFixedStepPerFrame{ 0 };
         uint32  _maxGameStepPerFrame{ 0 }; ///< 벽시계 실행에서 배속이 한 프레임에 내는 걸음 상한. 고정 프레임 시간(결정적 실행)은 자르지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FrameClock
      * @brief 실시간 경과를 가변 델타와 고정 스텝 수로 나눕니다.

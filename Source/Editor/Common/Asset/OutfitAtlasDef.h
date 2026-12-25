@@ -61,10 +61,7 @@ namespace sw::editor
         PROPERTY( Required )
         AssetRef<MeshAssetFormat> _mesh;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 정의의 텍스처 하나입니다(부품과 이미지 경로). */
     REFLECT()
     struct OutfitAtlasSourceDef
@@ -76,10 +73,7 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _texture; ///< 이미지 원본(.png 등 — 아틀라스로 굽기 전 파일이라 쿠킹본 종류가 아니다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 정의의 텍스처 종류 하나입니다(예: BaseColor) — 부품마다 이미지 하나로 아틀라스 텍스처 하나를 만든다. */
     REFLECT()
     struct OutfitAtlasMapDef
@@ -93,10 +87,7 @@ namespace sw::editor
         TextureKind                  _kind{ TextureKind::Color };
         vector<OutfitAtlasSourceDef> _listSource{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 아틀라스 굽기 정의입니다. 수치의 기본값은 이 형식의 초기값이 정본입니다. */
     REFLECT()
     struct SW_EDITOR_API OutfitAtlasDef
@@ -151,10 +142,7 @@ namespace sw::editor
         /** @brief 핫 리로드 묶음의 정의를 굽습니다(`AssetImportDigestUtil::importChangedSources`). 워커에서 불린다. */
         static void importChangedSources( AssetSourceBatch& batch );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 굽기 결과의 요약입니다. */
     struct OutfitAtlasBakeResult
     {

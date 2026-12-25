@@ -75,10 +75,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CacheStatsHandle CacheStats::getOrCreate( string_view name )
     {
         CacheStatsInternal::Registry&  registry = CacheStatsInternal::getRegistry();

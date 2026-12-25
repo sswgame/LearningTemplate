@@ -74,10 +74,7 @@ namespace sw
         /** @brief 몸의 위치 · 가방을 모든 게임의 상태 스냅샷에 싣는다(게임마다 올리지 않는다). */
         const StatefulComponentRegistrar<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelPlayerComponent::VoxelPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _body{}

@@ -43,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 SkinLayerValue::encodeFine( float32 value, float32 minValue, float32 maxValue )
     {
         return unorm16::fromFloat( ( value - minValue ) / ( maxValue - minValue ) ).getRaw();

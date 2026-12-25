@@ -93,10 +93,7 @@ namespace sw
         PROPERTY()
         hashed_string _ghost{}; ///< 유령 정의 id 다. 같은 정의는 동전 · 행동이 같아 방의 몇 번째 자리였는지는 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저택 이벤트의 종류입니다. */
     ENUM()
     enum class GhostMansionEventKind : uint8
@@ -119,10 +116,7 @@ namespace sw
         int32                 _count{ 0 };
         GhostMansionEventKind _type{ GhostMansionEventKind::RoomLit };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostMansion
      * @brief 저택 한 채의 진행을 관리합니다. 지금 방의 싸움은 `getEncounter` 로 손전등과 청소기를 씁니다.

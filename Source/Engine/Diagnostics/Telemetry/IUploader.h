@@ -36,10 +36,7 @@ namespace sw
         string       _sessionID{};
         uint32       _eventCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IUploader
      * @brief 묶음 하나를 보냅니다. 텔레메트리 스풀 파일(`TelemetryUploadBatch`)과 크래시 보고 묶음(`CrashReportPayload`)이 같은 꼴을 씁니다.
@@ -77,10 +74,7 @@ namespace sw
     extern template class SW_API_EXTERN_TEMPLATE IUploader<TelemetryUploadBatch>;
     using ITelemetryUploader    = IUploader<TelemetryUploadBatch>;
     using NullTelemetryUploader = NullUploader<TelemetryUploadBatch>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPTelemetryUploader
      * @brief 묶음을 `POST <endpoint>` 한 번으로 보냅니다 — 본문은 파일 그대로(`application/x-ndjson`), 헤더에 세션 · 사건 수 · API 키.

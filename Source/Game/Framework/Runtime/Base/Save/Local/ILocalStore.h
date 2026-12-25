@@ -32,10 +32,7 @@ namespace sw
         Invalid,  ///< 슬롯 이름 규칙이나 크기 상한(64 MiB) 위반, 또는 봉인할 암호 인터페이스가 없다
         Tampered  ///< 봉투의 봉인이 슬롯이 바라는 봉인과 다르거나 AEAD 태그가 틀렸다. 직전 세대로 돌아가지 않는다(되감기 막기)
     };
-} // namespace sw
 
-namespace sw
-{
     enum class LocalStoreOperation : uint8
     {
         Read = 0,
@@ -43,10 +40,7 @@ namespace sw
         Erase,
         List ///< 그룹 접두로 슬롯 이름, 크기, 쓴 시각을 나열한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 봉투의 봉인 방식입니다. */
     enum class LocalStoreSeal : uint8
     {
@@ -54,10 +48,7 @@ namespace sw
         Authenticated, ///< AEAD 태그. 고치면 Corrupt 다(가벼운 변조 막기, 내용은 보인다)
         Encrypted      ///< AEAD. 내용도 숨긴다(계정 연동 토큰, 결제 대기 영수증)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 슬롯 하나를 쓸 때의 선택 사항입니다. */
     struct LocalStoreWriteParams
     {
@@ -65,20 +56,14 @@ namespace sw
         CompressionCodecKind _compressionCodec{ CompressionCodecKind::None }; ///< 줄지 않으면 원문으로 둔다
         LocalStoreSeal       _seal{ LocalStoreSeal::None };
     };
-} // namespace sw
 
-namespace sw
-{
     struct LocalSlotEntry
     {
         string               _slot{};
         int64                _byteCount{ 0 }; ///< 봉투 크기
         FileTimeMilliseconds _writtenAt{};    ///< 이 기계의 파일 시계. 같은 기계 안에서만 비교한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 끝난 요청 하나입니다. */
     struct LocalStoreCompletion
     {
@@ -90,10 +75,7 @@ namespace sw
         LocalStoreResult       _result{ LocalStoreResult::Ok };
         LocalStoreOperation    _operation{ LocalStoreOperation::Read };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ILocalStoreKeyProvider
      * @brief 봉인 키(32 B)를 줍니다. 기본은 장치 키(`LocalDeviceKeyProvider`)이며, 계정 단위 키(서버가 준 것)로 바꿀 수 있습니다.
@@ -112,10 +94,7 @@ namespace sw
 
         [[nodiscard]] virtual bool tryGetSealKey( uint8 ( &outKey )[kKeySize] ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     struct LocalStoreRequest;
 
     /**

@@ -322,10 +322,7 @@ namespace sw
 
         static_assert( VoxelMesher::kTileUVStride > static_cast<float32>( kVoxelChunkHeight ), "the tile stride must exceed the longest merged face" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 VoxelMesher::getFaceShade( VoxelFace face )
     {
         switch ( face )

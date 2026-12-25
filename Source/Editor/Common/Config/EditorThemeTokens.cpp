@@ -50,10 +50,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     DiskPath EditorThemeTokens::getFolderPath()
     {
         return EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, kFolderName ) );

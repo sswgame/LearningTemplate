@@ -26,10 +26,7 @@ namespace sw
     {
         const StatefulComponentRegistrar<PickupComponent> s_pickupComponentStateRegistration{ "PickupComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PickupComponent::PickupComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
         , _bPickUpOnTouch{ SW_FALSE }

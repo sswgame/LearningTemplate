@@ -27,10 +27,7 @@ namespace sw::editor
         Ratio16x9 ENUMERATOR( DisplayName = "16:9" ),            ///< 16:9 비율이며 남는 쪽은 레터박스로 둔다
         Count
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 패널 안에서 이미지가 차지하는 사각형입니다. 패널 내용 영역의 왼쪽 위가 기준입니다. */
     struct EditorViewRect
     {

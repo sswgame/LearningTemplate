@@ -27,10 +27,7 @@ namespace sw
             static float3 flatten( const float3& direction ) { return direction.getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GhostEncounter::GhostEncounter( const GhostCatalog& catalog, uint32 seed )
         : _pCatalog{ &catalog }
         , _listGhost{}

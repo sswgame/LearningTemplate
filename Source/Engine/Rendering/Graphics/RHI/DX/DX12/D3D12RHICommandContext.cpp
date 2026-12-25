@@ -169,10 +169,7 @@ namespace sw
             {      RHIBufferState::CopySource,                                                                            D3D12_RESOURCE_STATE_COPY_SOURCE},
         } );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ID3D12GraphicsCommandList4* D3D12RHICommandContext::commandListForRecord()
     {
         if ( _pState != nullptr )

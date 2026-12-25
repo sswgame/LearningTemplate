@@ -28,10 +28,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _commanderBonus{ 0 }; ///< 표적이 지휘관이면 더하는 점수(명중률을 곱한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계획한 공격 하나입니다. */
     struct SRPGCommanderAITarget
     {
@@ -46,10 +43,7 @@ namespace sw
         optional<SRPGCommanderAITarget> _attack{};
         int32                           _score{ 0 }; ///< 기대 피해 단위이다(명중률 %를 곱한 뒤 100 으로 나눈 값)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SRPGCommanderAI
      * @brief 표적이 없으면 가장 가까운 적 쪽으로 다가갑니다. 점수가 같으면 덜 걷는 셀, 그다음 셀 번호, 무기, 표적 순서로 앞선 것을 고르므로 항상 같은 답이 나옵니다.

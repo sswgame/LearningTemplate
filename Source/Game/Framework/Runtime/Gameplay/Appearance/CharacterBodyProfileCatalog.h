@@ -56,10 +56,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 2.0 )
         float32 _scale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 눈동자 반응입니다(`<Pupil …/>`). 눈에 닿는 실제 빛(장면 노출의 휘도 — 날씨 · 시간대 · 실내 · 국소 조명이 이미 반영된 값)으로 동공 크기를 정하고,
      *        좁힐 때는 빠르게(`constrict`), 넓힐 때는 느리게(`dilate`) 따라가며, 감정 커브를 더합니다.
@@ -95,10 +92,7 @@ namespace sw
         /** @brief 지금 크기 @p current 를 목표 @p target 쪽으로 @p deltaSeconds 만큼 옮깁니다(좁힘 · 넓힘 시간 상수가 다르다 — 지수 접근). */
         float32 advance( float32 current, float32 target, float32 deltaSeconds ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 체액 방출 하나입니다(`<Fluid …/>` — 눈물 · 침). 출처 점(경로의 첫 점)에서 UV 경로를 따라 흘러내리며 표면 채널(`channel`)에 자국을 찍고, 마르면 잔여 채널(`residueChannel`)이 남습니다.
      * @details 흐름은 얼굴마다 그려 둔 UV 경로(`path`)다 — 월드 중력을 UV 로 사영하려면 텍셀마다 탄젠트 틀이 필요하고 얼굴 UV 이음새에서 흐름이 끊기는데, 얼굴 하나에 경로 몇 개면
@@ -150,10 +144,7 @@ namespace sw
 
         BodyFluidDef(); // 효과 종류가 완전한 자리(.cpp)에서 짓는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 몸 프로필 하나입니다. 상속(`_base`)은 읽기 전에 합쳐져 있다. 자식 원소는 카탈로그가 읽는다. */
     REFLECT()
     struct SW_GAME_API CharacterBodyProfileDef
@@ -175,10 +166,7 @@ namespace sw
         /** @brief 상태 태그 @p tags 의 동작 배율입니다. 맞는 것 중 가장 큰 배율, 없으면 1 입니다. */
         float32 computeActionScale( const TagContainer& tags ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class CharacterBodyProfileCatalog @brief `<BodyProfileCatalog>` 를 읽습니다. 형식은 파일 머리말에 있습니다. */
     class SW_GAME_API CharacterBodyProfileCatalog
     {

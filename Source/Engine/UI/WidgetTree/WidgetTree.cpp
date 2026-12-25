@@ -22,10 +22,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WidgetTree::WidgetTree()
         : _root{}
         , _mapIDToWidget{}

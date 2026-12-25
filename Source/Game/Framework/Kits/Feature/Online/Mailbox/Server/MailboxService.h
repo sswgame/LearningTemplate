@@ -60,10 +60,7 @@ namespace sw
         const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 소포를 받는 사람을 이름으로 찾는다(계정 키트). 없으면 소포 보내기는 kUnavailable 이다
         const IAccountBlockList* _pBlockList{ nullptr };           ///< 받는 사람이 보낸 사람을 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class MailboxService @brief 우편함 요청 처리기입니다. 서비스 스레드에서 씁니다. */
     REFLECT( DevOnly )
     class SW_KIT_SERVER_API MailboxService final : public OnlineProtocolService<MailboxService, MailboxProtocol>

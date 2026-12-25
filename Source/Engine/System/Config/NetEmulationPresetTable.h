@@ -53,10 +53,7 @@ namespace sw
         /** @brief 이 프리셋의 조건입니다(나머지 칸은 `NetEmulationConditions` 기본값). */
         NetEmulationConditions makeConditions() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 회선 프리셋 표입니다. 쓰는 쪽이 필요할 때 읽어 들고 있습니다(파일이 작고 개발 도구만 씁니다).
      * @details 읽을 때 모르는 이름 · 범위 밖 값 · 빈 표 · 이름 중복을 오류로 알립니다(`ReflectedXMLFile`). 코드에 내장 프리셋이 없습니다.

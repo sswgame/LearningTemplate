@@ -35,10 +35,7 @@ namespace sw::editor
         bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
         bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ScheduleTimelineRows
      * @brief 계획 → 표 행 변환입니다.

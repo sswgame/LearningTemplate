@@ -28,10 +28,7 @@ namespace sw::editor
         Down,
         Enter, ///< Enter 와 키패드 Enter
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorContextMenuSubject
      * @brief 맥락 메뉴를 열 자리 하나입니다. 패널이 매 프레임 채워 `drawContextMenu` 에 넘깁니다.
@@ -49,10 +46,7 @@ namespace sw::editor
         bool _bCallerDecidesOpen{ false };
         bool _bOpenRequested{ false }; ///< `_bCallerDecidesOpen` 일 때 이번 프레임에 연다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 놓을 자리가 true 를 돌려주는 때입니다(`EditorInputGUI::acceptDrop`). */
     enum class EditorDropPhase : uint8
     {
@@ -107,10 +101,7 @@ namespace sw::editor
         string            _name{};              ///< 이름이 있는 종류(에셋 id · 위젯 타입 이름)의 이름. 오브젝트는 비어 있다
         bool              _bDelivered{ false }; ///< 이번 프레임에 놓였다(`Delivered` 단계에서는 늘 true)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorPopupScope
      * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.

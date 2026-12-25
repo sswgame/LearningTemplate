@@ -25,10 +25,7 @@ namespace sw
 {
     template <typename TRecord>
     class ServiceRecordTable;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진행 저장소를 찾는 곳입니다. 지금 저장소가 없으면(조립이 서 있지 않다) nullptr 을 돌려준다. */
     using HubServiceStoreSource = Delegate<ServiceStore*()>;
 

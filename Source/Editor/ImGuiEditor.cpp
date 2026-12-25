@@ -116,10 +116,7 @@ namespace sw::editor
          */
         [[nodiscard]] static uint32 collectReasons();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 EditorRedrawUtil::collectUIReasons( const EditorRenderViewSubsystem& views )
     {
         const ImGuiContext* const pImGui = ImGui::GetCurrentContext();
@@ -163,10 +160,7 @@ namespace sw::editor
         reasons |= bLoading ? static_cast<uint32>( EditorRedrawReason::AssetsLoading ) : 0u;
         return reasons;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
     /**
      * @brief `-gv_editorStartupScene=<에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
@@ -182,10 +176,7 @@ namespace sw::editor
      *          싶을 때, 그리고 고해상도 모니터가 없는 기계에서 배율 경로를 확인할 때 씁니다.
      */
     SW_GLOBAL_VARIABLE( float32, gv_editorUiScale, 0.0f, "에디터 UI 배율 (0 = 모니터 DPI 를 따름)" );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct ImGuiEditorInternal
@@ -363,10 +354,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ImGuiEditor::ImGuiEditor()
         : _startup{}
         , _pWindow{ nullptr }

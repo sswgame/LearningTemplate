@@ -78,10 +78,7 @@ namespace sw
         RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
         uint64                                      _recordedCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진단 제공자 함수입니다. 고른 플레이어 @p player 에 대한 이 키트의 해석을 @p outText 에 적고, 붙일 것이 없으면 false 입니다. 게임 스레드에서 부릅니다. */
     using SequenceDiagnosticFunction = bool ( * )( const SequencePlayerComponent& player, string& outText );
 

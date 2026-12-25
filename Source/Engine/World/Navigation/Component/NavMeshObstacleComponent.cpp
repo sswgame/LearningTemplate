@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavMeshObstacleComponent::NavMeshObstacleComponent( GameObject& owner )
         : Component{ owner }
         , _volume{}

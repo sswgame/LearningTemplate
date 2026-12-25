@@ -127,10 +127,7 @@ namespace sw
                 return CommandLineValue{ std::move( valueSample ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) CommandLineArgument — ArgumentList.xxx 에서 만드는 표준 키
     // ------------------------------------------------------------------------------

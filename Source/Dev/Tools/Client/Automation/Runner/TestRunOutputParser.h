@@ -18,10 +18,7 @@ namespace sw
         Failed,
         Skipped,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 케이스 하나의 결과입니다. `--test_repeat` 실행은 반복마다 한 줄입니다. */
     struct SW_DEV_TOOLS_API TestRunCaseResult
     {
@@ -35,10 +32,7 @@ namespace sw
         /** @brief 결과 칸에 적는 글입니다. 끝 줄 없이 남은 케이스(프로세스가 그 케이스에서 죽었다)는 "DID NOT FINISH" 입니다. */
         const utf8* getStateText() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테스트 실행 파일의 출력 읽기입니다. */
     struct SW_DEV_TOOLS_API TestRunOutputParser
     {

@@ -22,10 +22,7 @@ namespace sw::editor
         /** @brief 지금 상태입니다. 컨텍스트가 없으면 두 값 모두 nullptr 입니다. 값은 이 모듈의 ImGui · ImPlot 이 가진 현재 컨텍스트이고, 따로 보관하지 않는다. */
         static EditorUIContextBinder getCurrent();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorUIBinderRegistration
      * @brief DLL 하나의 결속 함수입니다. 확장 모듈마다 CMake 가 만든 소스(`<모듈>UIBinder.cpp`)가 하나 둡니다.
@@ -44,10 +41,7 @@ namespace sw::editor
          */
         static void onAttached( const EditorExtensionRegistration& registration );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 확장 DLL 의 등록자가 부르므로 헤더에 둔다(이 형식은 내보내지 않는다). 컨텍스트는 에디터 모듈이 내보낸 `getCurrent` 가 준다.
     inline void EditorUIBinderRegistration::onAttached( const EditorExtensionRegistration& registration )
     {

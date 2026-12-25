@@ -143,10 +143,7 @@ namespace sw::editor
     {
         return readUndoArgument( archive, outValue._text );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 인자 바이트를 읽어 함수 하나를 부르는 처리기입니다. 인자를 다 읽지 못하면 false 입니다. */
     /**
      * @struct UndoStepContext

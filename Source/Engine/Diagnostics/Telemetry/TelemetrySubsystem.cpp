@@ -100,10 +100,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TelemetryFrameHistogram::TelemetryFrameHistogram()
         : _listBucket{}
         , _totalMs{ 0.0 }
@@ -550,10 +547,7 @@ namespace sw
         _lastSubmittedJob += 1;
         return _lastSubmittedJob;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( TelemetrySubsystem );
     SW_ENGINE_SUBSYSTEM( TelemetrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

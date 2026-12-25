@@ -14,10 +14,7 @@ namespace sw
             static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, UIAccessibilityBridgeRegistrar )
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIAccessibilityBridgeRegistrar::UIAccessibilityBridgeRegistrar( const utf8* pName, CreateFunction pCreate )
         : _pName{ pName }
         , _pCreate{ pCreate }

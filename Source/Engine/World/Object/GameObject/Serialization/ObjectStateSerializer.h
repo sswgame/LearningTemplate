@@ -119,10 +119,7 @@ namespace sw
     private:
         SerializePurpose _purpose;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ObjectLoadContext
      * @brief 오브젝트 상태 하나를 읽을 때의 문맥입니다. 목적(`SerializePurpose`)은 필수이고, 나머지 기본값은 "상태 하나를 새 id 로 읽기"입니다.
@@ -177,10 +174,7 @@ namespace sw
     private:
         SerializePurpose _purpose;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ObjectIdentity
      * @brief 오브젝트 하나와 그 컴포넌트들의 런타임 ID 입니다. 같은 오브젝트를 복원할 때 핸들이 끊기지 않게 상태와 함께 적어 둡니다.
@@ -208,10 +202,7 @@ namespace sw
         uint64                 _objectID{ 0 };
         vector<ComponentEntry> _listComponent;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 배치가 읽지 않은 오브젝트를 묻는 해석기입니다. 인자는 저장된 id, 저장된 이름입니다 — id 로 물으면 이름이 비고, 이름으로 물으면 id 가 0 입니다. 없으면 nullptr 입니다.
      * @details 이미 올라 있는 오브젝트를 배치마다 모두 기록하지 않고 가리킨 것만 묻는다(언리얼 링커가 바깥 패키지 참조를 가리킨 것만 찾는 자리).
@@ -349,10 +340,7 @@ namespace sw
         uint8                                _bFinished           : 1;
         uint8                                _bReferencesResolved : 1; ///< `finish` 의 결과다. 두 번째 호출이 그대로 돌려준다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ObjectStateSerializer
      * @brief GameObject 상태를 XML, JSON, 바이너리로 저장하고 로드합니다.
@@ -447,16 +435,13 @@ namespace sw
         template <typename DeserializeStateFunc>
         [[nodiscard]] static bool loadStateInPlace( GameObject* pGameObject, const ObjectLoadContext& context, DeserializeStateFunc&& deserializeState );
     };
-} // namespace sw
 
-/*
- * 전용 서버가 짓지 않는 소스(런타임 UI · `Client/`)의 리플렉션 형식 이름 표입니다 — 서버가 씬에서 그 컴포넌트를 만나면 `MissingComponent` 가 아니라 조용히 건너뜁니다.
- * 표는 빌드(`Source/Engine/CMakeLists.txt`)가 클라이언트 전용 헤더에서 C++ 헤더로 만들어(`Scripts/generators/client_only_types.py`) Engine 이미지에 굽는다(날 파일이 없어 이미지와 어긋나지 않는다). 서버는 그 형식을 모르므로
- *          이름 바꾸기 · 빠진 모듈(오류, 경고를 남기고 원문을 지킨다)과 클라이언트 전용(정상, 서버에는 할 일이 없다)을 이 표로 가른다.
- *          언리얼은 클래스를 서버도 지어 두고 HUD 를 띄우지 않지만, 여기는 클래스를 짓지 않으니 이름만 싣는다(기억). 클라이언트로 선 프로세스는 표를 읽지 않는다.
- */
-namespace sw
-{
+    /*
+     * 전용 서버가 짓지 않는 소스(런타임 UI · `Client/`)의 리플렉션 형식 이름 표입니다 — 서버가 씬에서 그 컴포넌트를 만나면 `MissingComponent` 가 아니라 조용히 건너뜁니다.
+     * 표는 빌드(`Source/Engine/CMakeLists.txt`)가 클라이언트 전용 헤더에서 C++ 헤더로 만들어(`Scripts/generators/client_only_types.py`) Engine 이미지에 굽는다(날 파일이 없어 이미지와 어긋나지 않는다). 서버는 그 형식을 모르므로
+     *          이름 바꾸기 · 빠진 모듈(오류, 경고를 남기고 원문을 지킨다)과 클라이언트 전용(정상, 서버에는 할 일이 없다)을 이 표로 가른다.
+     *          언리얼은 클래스를 서버도 지어 두고 HUD 를 띄우지 않지만, 여기는 클래스를 짓지 않으니 이름만 싣는다(기억). 클라이언트로 선 프로세스는 표를 읽지 않는다.
+     */
     /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 전용 서버로 선 프로세스의 기동이 한 번 이미지의 표로 집합을 만들어 둡니다(`EngineStartupSettings`). */
     struct SW_API ClientOnlyTypeTable
     {

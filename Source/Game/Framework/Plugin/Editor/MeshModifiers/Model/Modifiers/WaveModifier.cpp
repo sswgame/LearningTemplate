@@ -46,10 +46,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 한쪽 끝이 고정된 깃발처럼 펄럭이는 모디파이어입니다.
      * @details d = 고정 축 좌표 - (상자 시작 + 고정 위치), d ≤ 0 인 점은 고정(그대로). 비율 k = d / 고정 축 길이.
@@ -96,10 +93,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( WavingModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심에서 퍼지는 동심원 물결로 주축 방향을 밀어내는 모디파이어입니다.
      * @details 변위 = 진폭 · sin(2π · r / 파장 + 위상 + 속도 · 시간) · exp(-감쇠 · r), r 은 주축에 수직인 평면에서 중심까지의 거리. 진폭이 0 이면 항등이다.
@@ -135,10 +129,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심에서 바깥으로 퍼져 나가며 시간에 따라 감쇠하는 물결 모디파이어입니다.
      * @details r = 주축에 수직인 평면에서 중심까지의 거리, 파면 = 속도 · 시간.
@@ -181,10 +172,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 바람에 흔들리는 나무처럼 높이의 제곱에 비례해 옆으로 휘는 모디파이어입니다.
      * @details 높이 h = 주축 좌표 - (상자 아래 + 뿌리 높이), h ≤ 0 인 점(뿌리)은 그대로. t = h / 주축 길이.

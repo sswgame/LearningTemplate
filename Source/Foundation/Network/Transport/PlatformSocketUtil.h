@@ -37,10 +37,7 @@ namespace sw
         Exclusive = 0, ///< 이 소켓만 그 포트를 쓴다
         ReusePort      ///< 리눅스 `SO_REUSEPORT` — 같은 포트의 소켓 여럿에 커널이 4-튜플로 나눠 준다(포트 샤딩의 한 포트 판). 다른 플랫폼은 열지 못한다
     };
-} // namespace sw
 
-namespace sw
-{
     struct SW_API PlatformSocketUtil
     {
         static constexpr uint64 kInvalidSocket = ~0ull;

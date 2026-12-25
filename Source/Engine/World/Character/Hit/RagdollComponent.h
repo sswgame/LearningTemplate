@@ -55,10 +55,7 @@ namespace sw
         Partial,      ///< 부분 래그돌이다. 물리 에셋의 `_partialRootBone` 아래만 동적이다.
         BlendingBack, ///< 래그돌 자세에서 애니메이션(기상 클립)으로 섞으며 돌아가는 중이다. 바디는 키네마틱이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class RagdollComponent @brief 파일 머리말 참고. 같은 오브젝트의 `SkeletalMeshComponent`(유닛)와 그 스켈레톤을 씁니다. */
     REFLECT( Category = "Physics", DisplayName = "Ragdoll", Tooltip = "Physics asset hitboxes driven by animation; ragdoll on death, hit reactions, partial ragdoll and get-up blend" )
     class SW_API RagdollComponent : public PhysicsComponent

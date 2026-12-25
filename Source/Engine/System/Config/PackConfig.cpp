@@ -48,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PackCookRules::mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules )
     {
         vector<string> listRoot;
@@ -138,10 +135,7 @@ namespace sw
         _compression.validate( context );
         _split.validate( context );
     }
-} // namespace sw
 
-namespace sw
-{
     ScanDepth PackExcludeRule::getDepth() const
     {
         return _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;

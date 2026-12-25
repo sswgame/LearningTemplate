@@ -32,10 +32,7 @@ namespace sw
         /** @brief 서술 표 @p pParameter(@p count 줄)에서 이름이 @p name 인 줄의 번호입니다. 없으면 비어 있습니다. 이펙트 종류 · 그래프 노드 종류 · 믹서 검사가 같이 쓴다. */
         [[nodiscard]] static optional<uint32> findIndex( const AudioEffectParameterInfo* pParameter, uint32 count, const hashed_string& name );
     };
-} // namespace sw
 
-namespace sw
-{
     struct AudioEffectDef;
 
     class AudioEffect;
@@ -49,10 +46,7 @@ namespace sw
         /** @brief 만드는 함수입니다. 데이터(@p desc, 임펄스 응답 같은 자원 경로)를 읽지 못하면 오류를 남기고 nullptr 를 돌려줍니다. */
         unique_ptr<AudioEffect> ( *_pCreate )( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& desc, AudioChannelLayout layout ){ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioEffect
      * @brief 평면 블록을 제자리에서 바꾸는 이펙트입니다. 파라미터는 종류가 서술한 순서의 float 배열입니다.
@@ -95,10 +89,7 @@ namespace sw
         uint32                     _channelCount;  /**< 처리할 채널 수입니다(레이아웃의 채널 수). */
         AudioChannelLayout         _layout;        /**< 처리할 레이아웃입니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioEffectRegistry
      * @brief 이름에서 이펙트 종류로 가는 테이블입니다. LowPass, HighPass, BandPass, Peaking, LowShelf, HighShelf, Compressor, Limiter, Reverb, Delay, ConvolutionReverb 를 지원합니다.

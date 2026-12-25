@@ -38,10 +38,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SurfaceBVH::SurfaceBVH()
         : _tree{}
         , _listSurface{}

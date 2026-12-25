@@ -51,10 +51,7 @@ namespace sw
             return it;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 원소 하나를 채우는 콜백입니다. 인자는 채울 원소의 주소입니다. 실패하면 false 를 반환합니다.
      * @details 읽는 방법(바이너리 스트림, JSON 값, XML 노드)은 부르는 쪽이 알고, **그 값을 컨테이너에
@@ -126,10 +123,7 @@ namespace sw
             return fill( getElement( pContainer, elementCount - 1 ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     using MapForEachDelegate = Delegate<void( const void* pKey, const void* pValue )>;
     /** @brief 맵 항목마다 부르는 콜백입니다. 키는 정렬 키나 해시 키이므로 const 이고, 값은 고쳐 써도 됩니다. */
     using MapForEachMutableDelegate = Delegate<void( const void* pKey, void* pValue )>;
@@ -181,10 +175,7 @@ namespace sw
     {
         return getKind() == ContainerKind::Map ? static_cast<const IMapContainerWrapper*>( this ) : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시퀀스 래퍼의 공통 기반입니다(CRTP). 모양을 묻는 가상 함수를 `final` 로 두고 파생 형식의 정적 값(`kInPlaceElementWrite` · `kFixedSize`)을 돌려준다.
      * @details 런타임 답(가상 함수)과 컴파일 답(정적 값 — 표와 대조하는 `ContainerWrapperOf::matchesTable`)이 한 값이라 어긋날 수 없다. 파생은 다른 값일 때만 가린다.
@@ -318,10 +309,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TContainer>
     /// @brief set 시퀀스 래퍼입니다. 인덱스 순서로 순회합니다.
     struct SetWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<SetWrapper<TContainer>>>
@@ -399,10 +387,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief unordered_set 래퍼입니다. `SetWrapper` 와 하는 일이 같아 별칭으로 둡니다.
      * @details 정렬 여부는 컨테이너의 성질이고, 이 래퍼가 하는 일(개수, 비우기, 순회, 삽입, 키와 값 크기)은
@@ -525,10 +510,7 @@ namespace sw
             return fill( &static_cast<TOptional*>( pContainer )->emplace() );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TContainer>
     /// @brief map 키-값 래퍼입니다.
     struct MapWrapper : KeyValueWrapperBase<TContainer, MapWrapper<TContainer>>
@@ -579,10 +561,7 @@ namespace sw
                 *static_cast<const ValueType*>( pValue );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `EnumArray<E, T>` 를 열거자 → 값 맵으로 보는 래퍼입니다. 키는 열거자마다 하나로 고정이라 늘거나 줄지 않습니다.
      * @details 텍스트는 맵과 같은 모양(`<entry key="Ban">…</entry>`)으로 열거자 이름이 키다 — 열거자 순서가 바뀌어도 값이 제 칸을 찾는다
@@ -633,10 +612,7 @@ namespace sw
             ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pValue );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief unordered_map 래퍼입니다. `MapWrapper` 와 하는 일이 같아 별칭으로 둡니다.
      * @details 정렬 여부는 컨테이너의 성질이고, 이 래퍼가 하는 일(개수, 비우기, 순회, 삽입, 키와 값 크기)은

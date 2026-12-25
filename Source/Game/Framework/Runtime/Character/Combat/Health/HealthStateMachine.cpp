@@ -27,10 +27,7 @@ namespace sw
             return MathUtil::clamp( elapsed - delay.toSecondsFloat32(), 0.0f, deltaTime );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HealthStateMachine::HealthStateMachine()
         : _settings{}
         , _eventBuffer{}

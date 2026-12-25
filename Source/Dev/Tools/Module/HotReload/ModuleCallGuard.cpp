@@ -125,10 +125,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleCallGuard::run( const Delegate<void()>& call, uint32& outFaultCode )
     {
         outFaultCode = 0;

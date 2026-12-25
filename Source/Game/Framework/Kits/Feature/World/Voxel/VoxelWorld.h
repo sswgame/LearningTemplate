@@ -52,10 +52,7 @@ namespace sw
 
     /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outBlocks 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
     SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelWorld
      * @brief `chunkCountX × chunkCountZ` 청크(높이 `kVoxelChunkHeight`)로 이루어진 월드입니다. 좌표 (0,0,0) 은 첫 청크의 아래쪽 모서리입니다.

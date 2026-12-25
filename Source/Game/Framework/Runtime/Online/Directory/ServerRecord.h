@@ -22,10 +22,7 @@ namespace sw
     struct CacheReply;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     class BitReader;
     class BitWriter;
 
@@ -39,10 +36,7 @@ namespace sw
         Maintenance ENUMERATOR( DisplayName = "maintenance" ), ///< 점검 중이라 허용 계정만 받는다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버 하나의 설명(띄울 때 정해진다)입니다.
      * @details 게임 포트는 `_port` 부터 `_portCount` 개다(포트 샤딩 — `ServerConfig::_gamePortShardCount`, 한 포트를 나누면 1). 배정은 `pickPort` 로 계정마다 한 포트를 고른다.
@@ -92,10 +86,7 @@ namespace sw
             return 1 <= portCount && portCount <= kMaxPortCount && static_cast<int32>( firstPort ) + portCount - 1 <= constant::network::kMaxPort;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 하나의 상태입니다. */
     REFLECT()
     struct ServerStatus
@@ -110,10 +101,7 @@ namespace sw
         PROPERTY()
         ServerState _state{ ServerState::Starting };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServerRecord
      * @brief 키 · 형식입니다.

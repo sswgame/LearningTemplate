@@ -142,10 +142,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmAutoFarmerAIComponent::FarmAutoFarmerAIComponent( GameObject& owner )
         : AIControllerComponent{ owner }
         , _gameMode{}

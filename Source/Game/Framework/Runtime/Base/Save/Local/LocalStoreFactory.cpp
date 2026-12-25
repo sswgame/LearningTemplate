@@ -38,10 +38,7 @@ namespace sw
     // 기반 백엔드 둘 — 이 이미지(GameFramework)의 정적 등록이라 이미지를 내려도 남는다(만들기 함수가 이 이미지에 있다).
     static const LocalStoreFactoryRegistration s_fileBackendRegistration{ LocalStoreFactory::kFileBackendName, LocalStoreFactoryInternal::createFileStorage };
     static const LocalStoreFactoryRegistration s_memoryBackendRegistration{ LocalStoreFactory::kMemoryBackendName, LocalStoreFactoryInternal::createMemoryStorage };
-} // namespace sw
 
-namespace sw
-{
     expected<unique_ptr<ILocalStore>> LocalStoreFactory::createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext )
     {
         const LocalStoreBackendCreateFunction createFunction = getEntries().withLock( [&settings]( const RegistrationList<const LocalStoreFactory>& list ) -> LocalStoreBackendCreateFunction

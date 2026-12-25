@@ -36,10 +36,7 @@ namespace sw
     SW_DECLARE_DELEGATE( bool, UserSettingValueFilterDelegate, string_view );
     /** @brief 지금 고를 수 있는 선택지를 채웁니다(언어 목록 등). */
     SW_DECLARE_DELEGATE( void, UserSettingOptionProviderDelegate, vector<UserSettingOption>& );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserSettingsHandlerRegistry
      * @brief 이름에서 핸들러와 선택지 공급자를 찾는 레지스트리입니다.
@@ -106,10 +103,7 @@ namespace sw
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UserSettingsHandlerRegistry::releaseSubscription, this ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UserSettingsHandlerSetRegistrar
      * @brief 엔진 기능 폴더가 자기 사용자 설정 핸들러 묶음을 스스로 올리는 정적 등록자입니다(`SW_USER_SETTINGS_HANDLER_SET` — 오디오의 `audio.*`).

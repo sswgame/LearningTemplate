@@ -34,10 +34,7 @@ namespace sw
         /** @brief 이름의 재생할 것입니다. 없으면 nullptr 입니다. 돌려준 것은 다음 `findPlayable` 까지 살아 있어야 합니다. */
         virtual const IAnimationPlayable* findPlayable( const hashed_string& name ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationGraphPlayerState
      * @brief `AnimationGraphPlayer` 의 되살릴 값입니다(지금 상태 이름과 재생 슬롯). 노드 id 는 이름에서 다시 구한다.

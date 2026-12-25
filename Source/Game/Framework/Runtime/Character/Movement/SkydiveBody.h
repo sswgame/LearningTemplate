@@ -30,10 +30,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _autoOpenHeight{ 100.0f }; ///< 땅 위 이 높이에서 낙하산이 저절로 펴진다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 낙하 단계입니다. */
     enum class SkydiveStage : uint8
     {

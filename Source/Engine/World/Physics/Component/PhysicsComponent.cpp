@@ -186,10 +186,7 @@ namespace sw
     {
         return hasBegunPlay() && isActiveInHierarchy() && isPendingDestroy() == false && _bStreamingHeld == false;
     }
-} // namespace sw
 
-namespace sw
-{
     bool PhysicsComponent::readWorldPose( const SceneComponent& component, float3& outPosition, quaternion& outRotation, float3& outScale )
     {
         float3     position{};

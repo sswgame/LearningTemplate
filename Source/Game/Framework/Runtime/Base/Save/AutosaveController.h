@@ -41,10 +41,7 @@ namespace sw
         Quit,         ///< 게임을 끈다
         Manual        ///< 게임 코드가 직접 불렀다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutosaveRules
      * @brief 자동 저장 정책의 수치입니다. 빠진 속성은 기본값을 씁니다.
@@ -90,10 +87,7 @@ namespace sw
     private:
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 슬롯 하나의 기록입니다. 상태 슬롯 바로 뒤에 기록 슬롯(`.info`)에 원자적으로 씁니다. */
     struct AutosaveSlotRecord
     {
@@ -104,10 +98,7 @@ namespace sw
         int32           _slot{ constant::invalid_index::kInt32 };
         AutosaveTrigger _trigger{ AutosaveTrigger::Manual };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutosaveController
      * @brief 자동 저장의 시점, 위치, 되돌리기를 맡습니다.

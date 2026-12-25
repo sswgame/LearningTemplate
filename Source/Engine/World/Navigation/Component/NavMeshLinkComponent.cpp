@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavMeshLinkComponent::NavMeshLinkComponent( GameObject& owner )
         : Component{ owner }
         , _reportedBounds{ AABB::empty() }

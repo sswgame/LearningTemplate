@@ -244,10 +244,7 @@ namespace sw
     private:
         uint32 _state{ kDefaultSeed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DeterministicRandom64
      * @brief splitmix64 수열입니다. 64 비트 씨앗(오브젝트 씨앗 · 사건 번호를 섞은 값)을 그대로 받는 엔진 시스템(파괴 · 오디오)이 씁니다.

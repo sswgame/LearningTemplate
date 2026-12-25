@@ -51,10 +51,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         DataInheritanceAssetSource source;
@@ -364,10 +361,7 @@ namespace sw
         siblingPath.appendFormat( "%#%#", stemPath, Skeleton::kExtension );
         outSiblingPath.assign( siblingPath.view() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLOD::makeInheritanceSchema );
 } // namespace sw
 

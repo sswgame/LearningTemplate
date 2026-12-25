@@ -33,10 +33,7 @@ namespace sw
         uint16 _channelCount{ 0 };      ///< 파일의 채널 수(1 ~ 8)다. 재생은 3 채널 이상이면 다운믹스한 2 채널이다.
         size_t _decoderArenaBytes{ 0 }; ///< Vorbis 디코더를 연 메모리 크기. 다음에 열 때 여기서 시작해 작은 크기부터 다시 시도하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAudioStreamDecoder
      * @brief 압축된 소리 하나를 앞으로 가며 읽는 디코더입니다. 믹서 스레드 하나만 부릅니다.
@@ -58,10 +55,7 @@ namespace sw
         /** @brief 다음에 읽을 프레임을 @p frame 으로 옮깁니다. 범위 밖이거나 실패하면 false 입니다. */
         [[nodiscard]] virtual bool seekToFrame( uint32 frame ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioStreamSource
      * @brief 스트리밍하는 소리 하나의 압축 바이트와 형식입니다. 만든 뒤 바뀌지 않아 보이스들이 나눠 읽습니다.
@@ -104,10 +98,7 @@ namespace sw
         size_t                          _dataOffset{ 0 }; ///< WAV 의 data 청크 시작
         Format                          _format{ Format::Vorbis };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioStreamWindow
      * @brief 디코더 위의 미끄러지는 창입니다. 보이스가 프레임 번호로 읽으면 창 안이면 바로, 창 바로 뒤면 한 덩어리(`kChunkFrames`)를 더 풀어 이어 붙이고, 그 밖이면 되감아(seek) 새 창을 엽니다.

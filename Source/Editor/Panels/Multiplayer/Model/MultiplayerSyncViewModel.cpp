@@ -179,10 +179,7 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlaySync, "netplay.sync", "netplay.sync save|compare <path> | netplay.sync objects server|client | netplay.sync channel <name>",
                     "Save the session server's per-tick state hash history to a file, or compare it with a saved one (first divergent tick), or list the objects that differ (Which objects differ), or pick the hash line to read (scene, or a kit's such as destruction · rollback)",
                     &MultiplayerSyncViewModelInternal::runSync );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerSyncViewModel::MultiplayerSyncViewModel()
         : _pClientQuery{ make_unique<MultiplayerSyncClientQuery>() }
     {

@@ -70,10 +70,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReflectedAny ReflectedAny::makeFrom( const TypeInfo& info, const void* pValue )
     {
         ReflectedAny any;

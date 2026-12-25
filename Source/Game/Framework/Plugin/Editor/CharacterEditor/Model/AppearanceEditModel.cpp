@@ -41,10 +41,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AppearanceEditModel::AppearanceEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _selection{}
         , _state{ stack }

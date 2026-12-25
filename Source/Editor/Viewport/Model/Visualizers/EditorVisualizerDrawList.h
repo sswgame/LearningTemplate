@@ -107,10 +107,7 @@ namespace sw::editor
         float32 _radius{ 0.0f }; ///< 배지 반지름(픽셀 — DPI 배율을 먹였다)
         uint32  _codePoint{ 0 }; ///< 넘긴 글리프의 코드 포인트. 글이 한 글자가 아니면(무효 메모리를 읽은 쓰레기 문자열) 0 — 감시 값 `Editor.BillboardIcon`
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorVisualizerDrawList
      * @brief 한 프레임에 모은 시각화 도형입니다. 뷰포트가 값으로 들고 프레임마다 `clear` 해 다시 쓴다(용량은 남는다).
@@ -146,10 +143,7 @@ namespace sw::editor
         /** @brief 비운 뒤 켜진 시각화의 모으기 함수(`EditorVisualizerRegistration::_pGather`)를 차례로 불러 채웁니다(메인 스레드, 씬을 읽는다). */
         void gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorVisualizerLineSink
      * @brief 물리 · 내비메시의 디버그 선 출구(`IPhysicsDebugRenderer`)를 도형 목록으로 받습니다. 엔진은 그리는 쪽을 모르므로 선 값만 넘긴다.

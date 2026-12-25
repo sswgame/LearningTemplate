@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ConquestSimulation::ConquestSimulation( const ConquestCatalog& catalog )
         : _listSite{}
         , _listBuilding{}

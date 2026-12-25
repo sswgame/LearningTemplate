@@ -1113,10 +1113,7 @@ namespace sw::editor
             TaskSubsystem* const     _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool ModelImporter::readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager )
     {
         using Internal = ModelImporterInternal;

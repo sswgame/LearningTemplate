@@ -60,10 +60,7 @@ namespace sw
 
     template <class TRequired, class TOptional, class TUnordered, class TImplementationList>
     class OnlineServerKit;
-} // namespace sw
 
-namespace sw
-{
     namespace internal
     {
         /** @brief 인터페이스 @p T 를 여러 키트가 저마다 내는지(`T::kProviderKits`)입니다. 하나만 내는 인터페이스는 `T::kProviderKit` 을 적습니다. */
@@ -72,10 +69,7 @@ namespace sw
         template <class T>
         inline constexpr bool kIsImplementationInterface<T, std::void_t<decltype( T::kProviderKits )>> = true;
     } // namespace internal
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키트가 받는 서버 조립의 문맥입니다. 런타임이 채우는 기반 칸과 키트끼리 인터페이스를 거는 지역 범위가 있습니다. 포인터는 모두 빌려 쓰며 키트보다 오래 삽니다. */
     struct OnlineServerKitContext
     {
@@ -130,10 +124,7 @@ namespace sw
         SubsystemCollection&   _kits;               ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
         vector<Implementation> _listImplementation; ///< 키트가 `initialize` 에서 건 구현이다. 문맥과 함께 사라진다(지역 범위의 칸과 같은 수명)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IOnlineServerKit
      * @brief 키트 하나의 서버 조립입니다. 모든 함수는 서비스 스레드(서버 루프)에서 불립니다. 키트는 이것을 직접 상속하지 못하고 `OnlineServerKit<…>` 을 상속합니다.
@@ -251,10 +242,7 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 필수로 받는 인터페이스 형식 목록입니다. 제공 키트(`T::kProviderKit`)가 설정에 없으면 기동 오류이고, 걸지 않았으면 이 키트의 `initialize` 가 오류로 거절됩니다. */
     template <class... TInterface>
     struct OnlineKitRequired
@@ -472,10 +460,7 @@ namespace sw
     private:
         Dependencies _dependencies; ///< `initialize` 앞에서 채우고 `start` 에도 같은 것을 넘긴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 키트 조립 팩토리입니다. 등록자가 가진 정적 객체이고 키트 모듈이 로드될 때 오릅니다. 순서는 쓰지 않는다(이름 의존이 정한다).
      * @details 올리기 · 내리기 · 찾기는 `NamedEntryRegistry<OnlineServerKitFactory>` 가 한다. 만들기 함수가 비면 거절 로그를 남기고 올리지 않는다(`isEntryValid`).
@@ -494,10 +479,7 @@ namespace sw
         /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
         SW_GAME_API static RegistrationList<const OnlineServerKitFactory>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServerKitRegistrar
      * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_REGISTER_ONLINE_SERVER_KIT` 로 씁니다.

@@ -20,10 +20,7 @@ namespace sw::editor
             static AbsolutePath makeFolderPath( const AbsolutePath& path ) { return path.empty() ? AbsolutePath{} : path.join( {} ); }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void ContentBrowserBreadcrumb::makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outListBreadcrumb )
     {
         outListBreadcrumb.clear();
@@ -61,10 +58,7 @@ namespace sw::editor
         const AbsolutePath child = ContentBrowserLogicInternal::makeFolderPath( childAbs );
         inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathText::getFileNamePart( child.str() ) }, child } );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunc pfnScan )
         : _mapChildFolder{}
         , _pfnScan{ pfnScan }
@@ -86,10 +80,7 @@ namespace sw::editor
         _mapChildFolder.emplace( key, std::move( pListChild ) );
         return listChild;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ContentBrowserHistory::ContentBrowserHistory()
         : _listEntry{}
         , _currentIndex{ constant::invalid_index::kInt32 }

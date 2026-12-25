@@ -43,10 +43,7 @@ namespace sw
         Client = 1 << 0, ///< 플레이어 실행 파일(App)
         Server = 1 << 1, ///< 전용 서버 실행 파일(Server)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `major.minor.patch` 버전입니다. 모듈 매니페스트와 모드 매니페스트(`ModManifest`)가 함께 씁니다. */
     struct SW_API ModuleVersion
     {
@@ -66,10 +63,7 @@ namespace sw
         bool operator==( const ModuleVersion& other ) const { return _major == other._major && _minor == other._minor && _patch == other._patch; }
         bool operator!=( const ModuleVersion& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로젝트가 모듈 하나를 켜거나 끕니다(`.uproject` 의 Plugins 항목에 해당). 프로젝트 매니페스트 `_listModuleOverride` 의 원소와 같은 모양이다(에디터 모듈 창이 고쳐 쓴다). */
     REFLECT()
     struct SW_API ModuleOverride
@@ -81,10 +75,7 @@ namespace sw
         PROPERTY( Tooltip = "true turns the module on, false turns it off" )
         bool _bEnabled{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모듈 표의 `module` 줄 하나입니다. */
     struct ModuleManifest
     {
@@ -99,10 +90,7 @@ namespace sw
         bool           _bHasOverride{ false };     ///< 프로젝트 매니페스트에 이 모듈 줄이 있다
         bool           _bOverrideEnabled{ false }; ///< `_bHasOverride` 일 때 그 줄의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 도구 프로그램이 매니페스트 없이 제 것으로 올리는 모듈입니다(부하 봇의 `OnlineLoadBotCore`). `ModuleCatalog::addProgramModule` 이 고른 결과에 더합니다.
      * @details 언리얼 Program 타깃이 쓸 플러그인을 제 타깃 규칙에 적는 자리다. 매니페스트로 두면 빌드의 해석(`resolve_modules.py`)이 키트로 보고 App · Server 에도 싣는다.
@@ -112,20 +100,14 @@ namespace sw
         const utf8*             _pName;          ///< 모듈 이름(라이브러리 파일 이름 앞부분)
         span<const utf8* const> _listDependency; ///< 먼저 올라와야 하는 모듈(GameFramework · 키트). 하나라도 꺼져 있으면 실패한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 꺼진 모듈 하나와 그 이유입니다. */
     struct ModuleInactiveEntry
     {
         string _name;
         string _reason; ///< "disabled by the project" · "not available on Linux" · "not built for Shipping" · "not built for the Server target" · "disabled by default"
     };
-} // namespace sw
 
-namespace sw
-{
     class ModuleCatalog;
 
     /** @brief 호스트 하나가 올릴 모듈입니다. */
@@ -141,10 +123,7 @@ namespace sw
         /** @brief 켜진 모듈 가운데 종류가 @p kind 인 것의 매니페스트를 로드 순서대로 @p outListManifest 에 채웁니다(에디터 확장 올리기). */
         void collectLoadOrderOfKind( const ModuleCatalog& catalog, ModuleKind kind, vector<const ModuleManifest*>& outListManifest ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ModuleCatalog
      * @brief 모듈 표 하나입니다. 읽고(`parseTable`) 호스트의 몫을 고릅니다(`select`).

@@ -96,9 +96,6 @@ namespace sw
             bValid = def._statsPerLevel.readAttributes( statNode, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogEngraving );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SHARED_ASSET_CACHE( BossRaidCatalog, BossRaidCatalog, SW_KIT_API, BossRaidCatalog::kAssetType.withLoader( AssetTypeLoader::of<BossRaidCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

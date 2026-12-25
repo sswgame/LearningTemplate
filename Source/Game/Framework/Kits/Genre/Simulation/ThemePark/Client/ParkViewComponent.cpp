@@ -72,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ParkViewComponent::ParkViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ParkViewComponent::updateView, &ParkViewComponent::updateInput>() )
         , _listViewObject{}

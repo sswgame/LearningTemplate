@@ -33,10 +33,7 @@ namespace sw
         float32                      _weight{ 0.0f };
         PostProcessBlendableLocation _location{ PostProcessBlendableLocation::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderViewSettings
      * @brief 뷰 하나의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시, 보기 모드를 담습니다. 주 시점과 추가 뷰가 같은 묶음을 씁니다(값 타입이며 게임 스레드에서 렌더 스레드로 넘어갑니다).

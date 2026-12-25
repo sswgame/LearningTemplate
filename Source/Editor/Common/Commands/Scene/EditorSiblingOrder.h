@@ -39,10 +39,7 @@ namespace sw::editor
         /** @brief @p count 개를 고르게 편 키(오름차순, 첫 키는 0 이 아니다)를 @p outListKey 에 채웁니다(먼저 비운다). 틈이 다 찼을 때만 쓴다. */
         static void spread( uint32 count, vector<uint32>& outListKey );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorSiblingOrder
      * @brief 형제 순서(`GameObject::getSiblingOrder`)를 읽고 고치는 동작입니다. 유니티의 `Transform.SetSiblingIndex` 와 하이어라키 끌기, 언리얼 아웃라이너 폴더에 해당합니다.

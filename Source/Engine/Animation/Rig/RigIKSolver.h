@@ -28,10 +28,7 @@ namespace sw
         /** @brief 평면이면 @p point 를 @p origin 을 지나는 평면에 투영합니다. */
         float3 projectPoint( const float3& point, const float3& origin ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관절 제한의 종류입니다(파일에는 이름으로 적는다 — `Cone` · `Hinge`). */
     ENUM()
     enum class RigJointLimitKind : uint8
@@ -56,10 +53,7 @@ namespace sw
         float32           _maxAngle{ MathUtil::kPi };
         RigJointLimitKind _type{ RigJointLimitKind::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사슬 IK 의 반복 설정입니다. */
     struct RigChainSettings
     {
@@ -67,10 +61,7 @@ namespace sw
         float32 _maxStepAngle{ MathUtil::kPi }; ///< CCD 에서 한 관절이 한 번에 돌 수 있는 최대 회전이다(라디안). 작으면 부드럽게 휜다.
         uint32  _iterationCount{ 10 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RigIKSolver
      * @brief IK 풀이 함수 모음입니다. 본 번호는 작업 포즈의 번호이고, 사슬은 루트에서 끝으로 가는 순서입니다(각 본이 다음 본의 조상입니다).

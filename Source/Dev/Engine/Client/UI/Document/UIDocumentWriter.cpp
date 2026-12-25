@@ -136,10 +136,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string UIDocumentWriter::write( const UIScreenDef& desc, const vector<string>& listStyleSheet, const Widget& root, const vector<UIBindingDef>& listBinding,
                                     const vector<UIAnimation>& listAnimation, AssetFieldWrite fieldWrite )
     {

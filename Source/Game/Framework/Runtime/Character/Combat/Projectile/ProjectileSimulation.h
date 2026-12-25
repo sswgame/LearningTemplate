@@ -117,10 +117,7 @@ namespace sw
         /** @brief 탄을 되받아칩니다(패리 · 반사막). 속도는 반대로 @p speedScale 배, 피해는 @p damageScale 배가 되고 편이 @p team 이 됩니다. */
         void deflect( int32 team, float32 speedScale, float32 damageScale );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 맞은 것의 종류입니다. */
     enum class ProjectileHitKind : uint8
     {
@@ -194,10 +191,7 @@ namespace sw
         /** @brief 오브젝트 @p objectID 의 월드 행렬입니다. 없어진 오브젝트면 false 입니다(박힌 탄도 사라진다). */
         virtual bool findAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProjectileSimulation
      * @brief 탄 목록과 걸음입니다. 걸음 순서는 수명 → 유도 → 저항 → 중력 → 평면 제약 → 사거리로 자른 선분 → 맞음(관통 · 튕김) → 사거리 끝입니다.

@@ -43,19 +43,13 @@ namespace sw
         ChannelChanged,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키트 오류 코드입니다. `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
     struct ServerDirectoryError
     {
         static constexpr uint16 kUnknownKind = OnlineMethodRange::kServerDirectory + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 목록(`ListServers`)의 요청입니다. */
     REFLECT()
     struct ServerListRequest
@@ -64,10 +58,7 @@ namespace sw
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _kind{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 목록(`ListServers`)의 응답입니다. */
     REFLECT()
     struct ServerListReply
@@ -76,10 +67,7 @@ namespace sw
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxServerListCount )
         vector<ServerListEntry> _listEntry{}; ///< 상한은 `ServerDirectoryLimit::kMaxServerListCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief ServerDirectory 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct ServerDirectoryMethod : OnlineMethodTable<ServerDirectoryMethodName, OnlineMethodRange::kServerDirectory, ServerDirectoryPushName>
     {
@@ -93,10 +81,7 @@ namespace sw
         using ChannelChanged  = Push<PushName::ChannelChanged, ChannelReply>;                                                                                  ///< 서버가 계정의 채널을 바꿨다
         using Status          = Push<PushName::Status, ServerDirectoryStatus>;                                                                                 ///< 보이는 상태가 바뀌었다는 알림이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServerDirectoryProtocol
      * @brief 서버 디렉터리의 메시지 타입 목록, 등록 항목, 저장소 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

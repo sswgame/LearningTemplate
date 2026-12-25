@@ -44,10 +44,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AudioSnapshotMixer::startSnapshot( const AudioMixer& mixer, const hashed_string& name )
     {
         SnapshotState* pSnapshot = getOrCreateSnapshot( mixer, name );

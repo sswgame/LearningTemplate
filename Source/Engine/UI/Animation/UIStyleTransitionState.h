@@ -46,10 +46,7 @@ namespace sw
         /** @brief 필드 @p field 가 보간되는 필드(실수 성분)이면 true 입니다. */
         static bool isInterpolable( UIStyleField field );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIStyleTransitionState
      * @brief 전환 중인 위젯 하나의 상태입니다. 보이는 계산된 스타일(목표와 필드마다의 보간 값)과 필드마다의 진행을 가지며, 위젯이 소유하고 전환이 끝나면 지웁니다.

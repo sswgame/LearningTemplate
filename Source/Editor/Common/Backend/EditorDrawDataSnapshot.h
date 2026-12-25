@@ -11,10 +11,7 @@ struct ImDrawData;
 namespace sw::editor
 {
     struct EditorUICaptureJob;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorDrawDataSnapshot
      * @brief EndFrame 이후 그리기 목록을 복사합니다. 원본은 다음 NewFrame 에서 무효가 됩니다.

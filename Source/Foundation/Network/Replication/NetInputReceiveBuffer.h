@@ -57,20 +57,14 @@ namespace sw
             return _fixedEntryBytes > 0 ? byteCount == _fixedEntryBytes : 0 <= byteCount && byteCount <= _maxEntryBytes;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct NetInputEntry @brief 틱 하나의 입력입니다. 링 버퍼의 한 슬롯이며, 빈 슬롯 표시는 `KeyedRingBuffer` 가 보관합니다. */
     struct NetInputEntry
     {
         vector<uint8> _bytes{};
         uint32        _tick{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 받는 창을 누가 옮기는지 정합니다. */
     ENUM()
     enum class NetInputWindowMode : uint8
@@ -78,10 +72,7 @@ namespace sw
         Manual,       ///< 쓰는 쪽이 `setWindow` 로 옮긴다(롤백에서는 현재 프레임 ± 링 크기의 절반).
         FollowNewest, ///< 받은 가장 새 틱이 창 끝에 오도록 따라간다(권위 서버에서는 클라이언트 틱이 어디서 시작하든 받는다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetInputSendWindow
      * @brief 내 입력을 틱 순서로 보관하고, 상대가 확인한 다음 틱부터 가장 새 틱까지를 번들으로 씁니다.
@@ -135,10 +126,7 @@ namespace sw
         uint32                         _firstUnacknowledgedTick; ///< 상대가 빈틈없이 받은 다음 틱.
         uint8                          _bHasEntry;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetInputReceiveBuffer
      * @brief 상대 입력을 틱별로 모으고 "빈틈없이 받은 다음 틱"(확인)을 계산합니다. 다시 보낸 틱과 창 밖 틱은 버립니다.

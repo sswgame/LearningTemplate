@@ -21,10 +21,7 @@ namespace sw
     {
         [[nodiscard]] static ServiceAuditedWriteResult make() { return ServiceAuditedWriteResult::Busy; }
     };
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceAuditEntry>& ServiceAuditLog::getTable()
     {
         static const ServiceRecordTable<ServiceAuditEntry> s_table{ "service_audit" };
@@ -139,10 +136,7 @@ namespace sw
             outNextCursor = listRecord.back()._key;
         return ServiceStoreResult::Ok;
     }
-} // namespace sw
 
-namespace sw
-{
     void ServiceAuditedWrite::setOperatorAudit( const ServiceOperator& instigator, string_view action, string_view subject, UnixMilliseconds now, string_view memo )
     {
         _pGuard                 = instigator._pGuard;

@@ -63,10 +63,7 @@ namespace sw::editor
         Green = 0, ///< ORM · ARM(glTF 배치, G 가 거칠기)
         RGB,       ///< 회색 거칠기 맵(R = G = B). 어느 채널을 읽어도 같도록 셋을 함께 고친다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @enum TextureImportFormat
      * @brief 임포트 결과의 픽셀 형식입니다. 규칙의 `format` 은 열거자 이름(`BC7` · `B8G8R8A8` …)입니다.
@@ -88,10 +85,7 @@ namespace sw::editor
         /** @brief 1 채널(R8_UNORM, DXGI 61). 마스크 · 높이 같은 데이터 텍스처이며 원본의 R 채널만 남습니다. DDS 는 DX10 머리로 씁니다. */
         R8,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct TextureImportFormatTable
      * @brief `TextureImportFormat` 과 DXGI 이름 · 번호를 잇는 표입니다.
@@ -113,10 +107,7 @@ namespace sw::editor
          */
         [[nodiscard]] static TextureFormatUsage getUsage( TextureImportFormat format );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct TextureImportRule
      * @brief 텍스처 임포트와 압축 규칙입니다.
@@ -172,10 +163,7 @@ namespace sw::editor
         {
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 텍스처 규칙 해석의 결과입니다(`TextureImportConfig::resolveRule`). 오류가 없으면 `_bMatched` 가 참이다. */
     using TextureImportRuleMatch = AssetImportRuleMatch<TextureImportRule>;
 

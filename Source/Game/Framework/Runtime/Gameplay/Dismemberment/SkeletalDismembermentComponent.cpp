@@ -239,10 +239,7 @@ namespace sw
         /** @brief 떨어뜨린 조각을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
         const StatefulComponentRegistrar<SkeletalDismembermentComponent> s_skeletalDismembermentComponentStateRegistration{ "SkeletalDismembermentComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SkeletalDismembermentComponent::SkeletalDismembermentComponent( GameObject& owner )
         : Component{ owner }
         , _pRegionTable{}

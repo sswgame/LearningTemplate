@@ -64,10 +64,7 @@ namespace sw
         float32 _score{ 0.0f }; ///< 1 이면 정확히 같습니다.
         bool    _bExact{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TranslationMemory
      * @brief 문화권 하나의 원문 → 번역 쌍입니다. `<TranslationMemory culture="ko"><entries><entry source="…" text="…" /></entries></TranslationMemory>`

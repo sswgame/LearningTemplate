@@ -132,10 +132,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const UIStyleTransition::Entry* UIStyleTransition::findEntry( UIStyleField field ) const
     {
         return VectorUtil::findBy<&Entry::_field>( _listEntry, field );

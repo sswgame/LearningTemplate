@@ -495,10 +495,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MaterialPropertyKind MaterialPacking::stringToType( string_view str, uint32& outSize )
     {
         MaterialPropertyKind type = MaterialPropertyKind::Unknown;

@@ -162,10 +162,7 @@ namespace sw
         }
         return bWeather && bRain;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollection, AssetCache<MaterialParameterCollectionCachePolicy> );
     SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType );
 } // namespace sw

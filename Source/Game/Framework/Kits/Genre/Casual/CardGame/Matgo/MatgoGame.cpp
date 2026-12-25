@@ -97,10 +97,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatgoGame::MatgoGame()
         : _eventBuffer{}
         , _settings{}
@@ -516,10 +513,6 @@ namespace sw
         _eventBuffer.clear();
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct HwatuDeckInternal
@@ -597,10 +590,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void HwatuDeck::makeDeck( CardPile& outPile )
     {
         outPile.clear();

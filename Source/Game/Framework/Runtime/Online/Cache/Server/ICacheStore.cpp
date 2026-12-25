@@ -26,10 +26,7 @@ namespace sw
             static bool isValidMember( const string& member ) { return member.empty() == false && member.size() <= static_cast<size_t>( OnlineLimit::kMaxKeySize ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CacheRequest CacheRequest::makeGet( string_view key )
     {
         return CacheStoreInternal::makeKeyed( CacheOperation::Get, key );

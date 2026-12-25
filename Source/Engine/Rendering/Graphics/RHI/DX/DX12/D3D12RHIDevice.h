@@ -74,10 +74,7 @@ namespace sw
         uint8                       _bSRVDirty{ SW_TRUE };                       ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
         uint8                       _bUAVDirty{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct D3D12RecordingState
      * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
@@ -142,10 +139,7 @@ namespace sw
             _listOnlineBlock               = std::move( listOnlineBlock );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct D3D12CommandListEntry
      * @brief 커맨드 리스트와 그 리스트 전용 얼로케이터 한 쌍입니다.
@@ -161,10 +155,7 @@ namespace sw
         /// @brief 쌍의 종류입니다. DIRECT 는 그래픽스 큐, COMPUTE 는 비동기 컴퓨트 큐에 낸다 — 반납할 풀이 다르다(한 큐의 리스트는 다른 큐에 낼 수 없다).
         D3D12_COMMAND_LIST_TYPE _type{ D3D12_COMMAND_LIST_TYPE_DIRECT };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class D3D12RHIDevice
      * @brief Direct3D 12 그래픽스 디바이스 구현입니다(bindless 지원).

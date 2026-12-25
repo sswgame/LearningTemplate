@@ -25,10 +25,7 @@ namespace sw
             static constexpr const utf8* kPlatformFolderName = "platform";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings )
         : _settings{ settings }
         , _catalog{}

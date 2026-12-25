@@ -37,10 +37,7 @@ namespace sw
         /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceAccountTokenSource
      * @brief 액세스 토큰 하나와 그 요청 상태입니다.

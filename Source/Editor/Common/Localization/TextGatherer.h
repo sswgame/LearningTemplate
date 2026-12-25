@@ -28,10 +28,7 @@ namespace sw
         TextOrKey,   ///< 데이터이며 키이거나 텍스트 그대로입니다.
         KeyReference ///< 데이터이며 키만 가리킵니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모은 텍스트 하나입니다(같은 키는 하나로 합치고 위치만 늘어납니다). */
     struct GatheredText
     {
@@ -42,10 +39,7 @@ namespace sw
         uint32           _maxLength{ 0 };
         GatheredTextKind _kind{ GatheredTextKind::Keyed };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 수집과 합치기에서 나온 문제입니다. */
     struct TextGatherIssue
     {
@@ -53,10 +47,7 @@ namespace sw
         string   _message;
         LogLevel _severity{ LogLevel::Warning }; ///< Warning · Error 만 쓴다. 보고가 이 수준 그대로 로그에 남긴다(`TextGatherReport::hasErrors` 가 Error 를 센다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 합치기 결과입니다. 무엇이 더해지고 바뀌고 지워졌는지 나타냅니다. */
     struct SW_EDITOR_API TextGatherReport
     {
@@ -71,10 +62,7 @@ namespace sw
         /** @brief 오류가 있는지입니다. */
         bool hasErrors() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextGatherer
      * @brief 텍스트를 모으고 원문 테이블에 합칩니다. 파일 시스템을 훑는 일은 부르는 쪽(`LocalizationTools`)이 하고, 여기서는 텍스트와 파일 하나를 받습니다.

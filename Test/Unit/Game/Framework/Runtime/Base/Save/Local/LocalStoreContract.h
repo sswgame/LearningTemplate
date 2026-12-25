@@ -50,10 +50,7 @@ namespace sw::test
             return context;
         }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 계약 케이스 몸들입니다(테스트 스레드). */
     struct LocalStoreContract
     {

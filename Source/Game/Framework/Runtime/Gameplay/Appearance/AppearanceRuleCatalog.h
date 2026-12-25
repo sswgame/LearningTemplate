@@ -80,10 +80,7 @@ namespace sw
         /** @brief 같은 질문이면 true 입니다. 부정 여부는 비교하지 않으며, 서로 배타적인 규칙 짝을 찾는 데 씁니다. */
         bool isSameQuestion( const AppearanceRuleCondition& other ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 동작 하나입니다. */
     struct SW_GAME_API AppearanceRuleAction
     {
@@ -105,10 +102,7 @@ namespace sw
         /** @brief 같은 값으로 바꾸면 true 입니다. */
         bool hasSameValue( const AppearanceRuleAction& other ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙 하나입니다. 조건이 모두 맞으면 동작을 모두 적용합니다. */
     REFLECT()
     struct SW_GAME_API AppearanceRuleDef
@@ -242,10 +236,7 @@ namespace sw
         PROPERTY()
         hashed_string _name{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AppearanceRuleCatalog
      * @brief `<AppearanceRuleCatalog><Rule id="FullHelmetHidesHair" priority="10"><When target="Head" tag="Helmet.FullFace"/><Hide target="Hair"/></Rule></AppearanceRuleCatalog>` 형식으로 읽습니다.

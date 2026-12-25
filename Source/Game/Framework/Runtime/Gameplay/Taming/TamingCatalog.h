@@ -102,10 +102,7 @@ namespace sw
         /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
         [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TamingCatalog
      * @brief `<Taming>` 의 종 규칙 목록입니다. `acquire` 는 경로마다 한 번 읽어 공유합니다.

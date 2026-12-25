@@ -130,10 +130,7 @@ namespace sw
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct InventoryShopDemoInternal

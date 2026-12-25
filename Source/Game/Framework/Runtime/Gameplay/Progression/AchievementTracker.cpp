@@ -22,10 +22,7 @@ namespace sw
             static bool isPastThreshold( StatKind kind, float64 value, float64 threshold ) { return kind == StatKind::Min ? value <= threshold : value >= threshold; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
         : _listUnlocked{}
         , _mapWatchers{}

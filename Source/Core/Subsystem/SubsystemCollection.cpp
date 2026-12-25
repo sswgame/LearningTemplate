@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SubsystemCollection::SubsystemCollection( const ISubsystemLocator* pParent )
         : _listOwned{}
         , _listOrder{}

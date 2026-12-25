@@ -46,10 +46,7 @@ namespace sw
         ILiveEventControl*       _pLiveEventControl{ nullptr };    ///< 라이브 이벤트 명령을 넘긴다. 라이브 운영 키트가 없으면 null 이고 그 명령은 Unavailable 이다
         AdminRoleLimit           _roleLimit{};                     ///< 필수 — 등급마다 제재 최대 길이와 지급 최대 양(키트 설정). 없으면 `initialize` 가 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령 하나가 응답을 기다리는 동안 드는 칸입니다. 저장소 완료 뒤 세션 끊기 · 넘기기 · 알림이 읽는다. */
     struct AdminCallRecord
     {
@@ -59,10 +56,7 @@ namespace sw
         AccountID        _targetID{ kInvalidAccountID };
         uint16           _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class AdminService @brief GM 명령 처리기입니다. */
     class SW_KIT_SERVER_API AdminService final : public OnlineProtocolService<AdminService, AdminProtocol>
     {

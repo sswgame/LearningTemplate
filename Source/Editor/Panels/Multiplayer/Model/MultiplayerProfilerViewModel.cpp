@@ -65,10 +65,7 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlayProfile, "netplay.profile", "netplay.profile [<seconds>]",
                     "Collect the multiplayer Profiler tab's net.stats history for that many seconds (what the tab does while it is shown)",
                     &MultiplayerProfilerViewModelInternal::runProfile );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerProfilerViewModel::MultiplayerProfilerViewModel()
         : _listKindEntryScratch{}
     {

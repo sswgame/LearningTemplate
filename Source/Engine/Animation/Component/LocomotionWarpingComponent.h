@@ -38,10 +38,7 @@ namespace sw
         PROPERTY( Tooltip = "Share of the orientation angle (1 = full, negative counter-rotates)" )
         float32 _weight{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class LocomotionWarpingComponent @brief 파일 머리말 참고. 같은 오브젝트의 유닛 · 애니메이터에 붙습니다. */
     REFLECT( Category = "Animation", DisplayName = "Locomotion Warping", Tooltip = "Stride (play rate) and orientation (lower body yaw) adaptation to the actual movement" )
     class SW_API LocomotionWarpingComponent : public Component

@@ -40,10 +40,7 @@ namespace sw
 {
     /** @brief 성능 예산이라 배포본도 바꾼다 — 언리얼 Chaos 의 파괴 예산(`p.Chaos.*` 콘솔 변수)과 같은 자리다. */
     SW_GLOBAL_VARIABLE( int32, gv_fractureShapeWarmMicroseconds, 500, "파괴 잎 셰이프를 온전한 동안 미리 짓는 시간(us, 스레드마다 4 ms 창마다). 0 이하=처음 깨질 때 모두" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IFracturePhysics
      * @brief 조각 바디를 3D(Jolt)와 2D(Box2D) 씬에 같은 인터페이스로 만드는 어댑터입니다. 자세는 항상 3D 로 주고받으며, 2D 는 XY 평면과 Z 축 회전을 씁니다.
@@ -86,10 +83,7 @@ namespace sw
     protected:
         shared_ptr<FractureLeafShapeManager> _leafShapes; ///< 같은 에셋의 파괴물과 나눠 쓰는 잎 셰이프
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓴 시간이다. 창마다 다시 채워, 파괴물이 많아도 한 프레임에 예산만큼만 쓴다. */
@@ -361,10 +355,7 @@ namespace sw
         using FracturePhysics3D = FracturePhysics<PhysicsDimension3D, FracturePhysicsAxes3D>;
         using FracturePhysics2D = FracturePhysics<PhysicsDimension2D, FracturePhysicsAxes2D>;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FractureBaseComponent::FractureBaseComponent( GameObject& owner )
         : PhysicsComponent( owner, PhysicsComponentPhase::Body )
         , _bAuthority{ SW_TRUE }
@@ -1408,10 +1399,7 @@ namespace sw
         const float3  worldBounds = position + float3::transform( center * scale, rotation );
         return float3::getDistance( worldBounds, worldCenter ) <= radius + boundRadius;
     }
-} // namespace sw
 
-namespace sw
-{
     // --- 네트워크 ---------------------------------------------------------------------------------------------------------------
 
     void FractureBaseComponent::addDebrisBody( uint32 groupID, bool bLarge )
@@ -1677,10 +1665,7 @@ namespace sw
         rebuildLeafRuntimeMap();
         _bPoseDirty = SW_TRUE;
     }
-} // namespace sw
 
-namespace sw
-{
     void FractureBaseComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );

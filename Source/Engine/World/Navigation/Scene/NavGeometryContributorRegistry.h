@@ -44,10 +44,7 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const NavGeometryContribution>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class NavGeometryContributorRegistry @brief 파일 머리말 참고. 정적 초기화에서 채우고 기하 모으기가 읽습니다. */
     class NavGeometryContributorRegistry : public NamedEntryRegistry<NavGeometryContribution>
     {

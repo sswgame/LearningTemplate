@@ -29,10 +29,7 @@ namespace sw
             return boneModel.compose( RigidTransform{ local, offsetRotation } );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigInstance::RigInstance()
         : _asset{}
         , _listTargetDef{}

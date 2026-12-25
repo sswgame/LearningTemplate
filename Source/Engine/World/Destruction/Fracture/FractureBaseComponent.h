@@ -72,10 +72,7 @@ namespace sw
         Bottom,   ///< 가장 낮은 면에서 `_anchorTolerance` 안에 닿는 조각이다(벽, 기둥).
         World,    ///< 시작할 때 다른 오브젝트의 정적 바디에 닿은 조각이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 앵커 볼륨 하나(오브젝트 로컬 상자)입니다. 무게 중심이 안에 있는 조각은 앵커가 됩니다. */
     REFLECT()
     struct SW_API FractureAnchorVolume
@@ -87,10 +84,7 @@ namespace sw
         PROPERTY( Tooltip = "Box half size", Units = m )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 런타임 그룹 하나의 바디, 자세, 수명입니다. */
     struct FractureGroupState
     {
@@ -113,10 +107,7 @@ namespace sw
         uint8              _bDriven{ SW_FALSE }; ///< 네트워크가 자세를 정한다. 바디는 키네마틱이고 스텝마다 목표로 옮긴다.
         uint8              _layer{ 0 };          ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
     struct FracturePendingDamage
     {
@@ -138,10 +129,7 @@ namespace sw
         Kind                   _kind{ Kind::Mesh };
         uint8                  _bHasGroupPose{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     REFLECT( Abstract, Category = "Physics", DisplayName = "Fracture Base", Tooltip = "Base of the 3D and 2D destructible components" )
     class SW_API FractureBaseComponent : public PhysicsComponent
     {

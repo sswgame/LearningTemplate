@@ -33,10 +33,7 @@ namespace sw
         PROPERTY( Required, Min = 64, Max = 65536 )
         int32 _maxBytes{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     class MatchServerAgent;
     class ServiceStore;
 

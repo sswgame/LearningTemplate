@@ -31,10 +31,7 @@ namespace sw
         Left,
         Right
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 낱말 안에서 끊어도 되는가입니다(CSS word-break). */
     ENUM()
     enum class TextWordBreak : uint8
@@ -42,10 +39,7 @@ namespace sw
         Normal, ///< 한자, 가나, 한글 음절 사이는 끊어도 됩니다(UAX #14).
         KeepAll ///< 한글과 한자도 공백에서만 끊습니다(한국어 조판의 일반적인 값).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 넘침 처리입니다. */
     ENUM()
     enum class TextOverflow : uint8
@@ -53,10 +47,7 @@ namespace sw
         Clip,
         Ellipsis
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치 인자입니다(크기와 너비는 UI 단위이며 배율을 곱하기 전입니다). */
     REFLECT()
     struct SW_API TextLayoutStyle
@@ -88,10 +79,7 @@ namespace sw
          */
         string _language{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치한 글리프 하나입니다(UI 단위이며, 텍스트 상자 왼쪽 위가 원점이고 y 는 아래가 +입니다). */
     struct LaidOutGlyph
     {
@@ -104,10 +92,7 @@ namespace sw
         uint8      _bFauxBold{ SW_FALSE };      ///< SDF 임계값을 옮겨 굵게 그립니다.
         uint8      _bFauxItalic{ SW_FALSE };    ///< 기울여 그립니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치한 줄 하나입니다. */
     struct LaidOutLine
     {
@@ -119,10 +104,7 @@ namespace sw
         uint32  _firstByte{ 0 };   ///< 원문 시작 바이트입니다.
         uint32  _byteCount{ 0 };   ///< 원문 바이트 수(줄 바꿈 문자 포함)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치 결과입니다. */
     struct TextLayoutResult
     {
@@ -131,10 +113,7 @@ namespace sw
         float2               _size{};                 ///< 가장 넓은 줄 너비 × 줄 높이 합입니다.
         uint8                _bTruncated{ SW_FALSE }; ///< 줄 수나 너비 제한으로 잘렸는지 나타냅니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextLayoutEngine
      * @brief 텍스트 배치기입니다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크). 같은 입력은 같은 결과가 나옵니다(결정적).

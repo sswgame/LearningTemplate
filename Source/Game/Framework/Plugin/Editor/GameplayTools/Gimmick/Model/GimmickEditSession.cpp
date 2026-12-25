@@ -50,10 +50,7 @@ namespace sw::editor
             static uint64 computeSignature( GimmickComponent& component );
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct GimmickEditSessionInternal
@@ -151,10 +148,7 @@ namespace sw::editor
             _seenRevision = pCircuit->getContentRevision(); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
         return bCommitted;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GimmickGraphBridge::Lists GimmickGraphBridge::requireLists( GimmickComponent& component )
     {
         const TypeInfo& type      = *component.getTypeInfo();

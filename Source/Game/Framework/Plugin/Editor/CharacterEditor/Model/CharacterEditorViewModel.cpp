@@ -49,10 +49,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction )
         : _sockets{ stack, readInteraction }
         , _skeleton{}
@@ -768,10 +765,7 @@ namespace sw::editor
     {
         _status = result.has_value() ? string{} : toString( result.error() );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
     {
         FitCheckSummary summary;

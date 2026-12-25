@@ -39,10 +39,7 @@ namespace sw
         optional<uint32> _nextSibling{};      ///< 같은 부모의 뒤 형제입니다.
         uint32           _indexInParent{ 0 }; ///< 부모의 자식 가운데 몇째인지(0 부터)입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 번 뽑은 접근성 트리입니다. 노드는 읽는 순서이고 부모가 자식보다 앞에 온다. */
     struct SW_API UIAccessibilitySnapshot
     {

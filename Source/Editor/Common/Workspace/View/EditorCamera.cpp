@@ -26,10 +26,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CameraComponent* EditorCamera::find( const Scene* pScene )
     {
         if ( pScene == nullptr )

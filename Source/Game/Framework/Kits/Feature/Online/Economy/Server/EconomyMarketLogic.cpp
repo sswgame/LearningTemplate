@@ -78,10 +78,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<ServiceKeySegment> EconomyMarketPolicy::makeScopeKey() const
     {
         const bool bPrices = _minPrice >= 1 && _maxPrice >= _minPrice;
@@ -157,7 +154,7 @@ namespace sw
 
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Sell", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             EconomySellerRecord seller;
             uint64              sellerVersion = ServiceRecord::kAbsentVersion;
@@ -205,7 +202,7 @@ namespace sw
 
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Buy", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             outListSellerChange.clear();
             EconomyListingRecord     listing;
@@ -233,7 +230,7 @@ namespace sw
                 request.addPosting( buyer, LedgerHolder::makeSink(), listing._currencyID, fee );
             request.addPosting( makeEscrowHolder( input._listingID ), buyer, listing._assetID, listing._amount );
             VectorUtil::removeIf( seller._listKey, [&listingKey]( const string& key )
-                { return key == listingKey; } );
+            { return key == listingKey; } );
             ServiceTransaction transaction;
             transaction.erase( getListingTable(), listingKey, listingVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( listing._sellerID ), seller, sellerVersion );
@@ -266,7 +263,7 @@ namespace sw
 
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.CancelListing", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             EconomyListingRecord     listing;
             uint64                   listingVersion = ServiceRecord::kAbsentVersion;
@@ -282,7 +279,7 @@ namespace sw
             LedgerTransferRequest request = Internal::makeRequest( currencies, input, "market.cancel", input._listingID );
             request.addPosting( makeEscrowHolder( input._listingID ), LedgerHolder::makeAccount( input._accountID ), listing._assetID, listing._amount );
             VectorUtil::removeIf( seller._listKey, [&listingKey]( const string& key )
-                { return key == listingKey; } );
+            { return key == listingKey; } );
             ServiceTransaction transaction;
             transaction.erase( getListingTable(), listingKey, listingVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( input._accountID ), seller, sellerVersion );

@@ -71,10 +71,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 UILayoutPass::update( WidgetTree& tree, const UILayoutContext& context )
     {
         ++tree._layoutSerial;

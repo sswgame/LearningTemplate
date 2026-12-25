@@ -93,10 +93,7 @@ namespace sw
         size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
         InboxHub<CacheMessage>                            _inboxHub;               ///< 채널 구독과 받은편지함. 제 잎 잠금을 든다(맨 끝 멤버라 구독을 먼저 무효화한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MemoryCacheStore
      * @brief 메모리 데이터의 프런트입니다. `submit` 이 즉시 실행하고 답은 `pollReplies` 까지 쌓는다. 서비스 스레드 하나가 쓴다.

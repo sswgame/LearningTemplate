@@ -103,10 +103,7 @@ namespace sw
         float32               _cellSize;
         uint32                _revision;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LandBinding
      * @brief 키트 하나가 빌린 땅입니다. 땅, 키트 셀 (0, 0) 이 놓인 땅 셀, 주인 번호를 담습니다.

@@ -83,10 +83,7 @@ namespace sw
         if ( pPlayer != nullptr )
             pPlayer->stop( playingID, fadeSeconds );
     }
-} // namespace sw
 
-namespace sw
-{
     GameSoundQueue::GameSoundQueue()
         : _listEntry{}
     {

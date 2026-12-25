@@ -84,10 +84,7 @@ namespace sw
         vector<SkeletonMirrorPair> _listPair;
         IdentityToken              _revision; ///< 읽을 때마다 새로 받는다(`getRevision`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletonMirrorBoneMap
      * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.

@@ -65,10 +65,7 @@ namespace sw
         int32                  _owner{ kNoTeam };
         int32                  _captureTeam{ kNoTeam }; ///< 지금 점령 중인 편
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지은 건물 하나입니다. */
     struct ConquestBuilding
     {
@@ -79,10 +76,7 @@ namespace sw
         int32                      _siteIndex{ constant::invalid_index::kInt32 };
         int32                      _workers{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병사 하나입니다. */
     struct ConquestUnit
     {
@@ -101,10 +95,7 @@ namespace sw
         uint8                  _bAlive{ SW_TRUE };
         uint8                  _bPlanted{ SW_FALSE }; ///< 사다리가 성벽에 걸쳤다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawn`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API ConquestCommander
@@ -125,10 +116,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bAlive{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ConquestEvent` 의 종류입니다(`ConquestEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class ConquestEventKind : uint8
@@ -159,10 +147,7 @@ namespace sw
         int32            _team{ kNoTeam };
         optional<uint32> _unitID{}; ///< 병사 번호(`ConquestUnit::_unitID`). 병사와 상관없는 일은 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ConquestSimulation
      * @brief 한 판의 상태를 가집니다. 카탈로그는 빌려 씁니다.

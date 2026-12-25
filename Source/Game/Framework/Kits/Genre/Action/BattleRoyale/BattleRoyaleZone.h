@@ -38,10 +38,7 @@ namespace sw
 
         virtual bool isZoneCenterAllowed( const float2& position ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자기장의 지금 단계입니다. */
     ENUM()
     enum class BattleRoyaleZoneStage : uint8
@@ -66,10 +63,7 @@ namespace sw
         int32   _phase{ 0 };
         Kind    _kind{ Kind::NextZoneRevealed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleZone
      * @brief 원 하나(중심과 반지름)와 다음 원입니다. 맵은 [0, mapSize]² 정사각형이고 좌표는 수평면(x, z → float2)입니다.

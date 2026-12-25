@@ -154,10 +154,7 @@ namespace sw
             mutable unordered_map<FontFaceID, FontEntry> _mapFont;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<ITextShaper> ComplexTextShaperUtil::create()
     {
         return make_unique<HarfBuzzTextShaper>();

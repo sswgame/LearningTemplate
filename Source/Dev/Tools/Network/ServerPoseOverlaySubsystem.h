@@ -52,10 +52,7 @@ namespace sw
         bool             _bHasRotation{ false };
         bool             _bHasBox{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 같은 이름의 오브젝트에서 로컬과 서버 위치 · 회전 · 히트박스의 차이입니다. */
     struct AuthorityDelta
     {
@@ -72,10 +69,7 @@ namespace sw
         bool             _bHasServerBox{ false };
         bool             _bHasBoxPair{ false }; ///< 두 쪽 모두 상자가 있다(`_boxCenterDistance` 가 뜻을 가진다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerPoseOverlaySubsystem
      * @brief 서버 포즈를 읽어 고스트를 겹치는 엔진 서비스입니다(`engine::findSubsystem<ServerPoseOverlaySubsystem>()`). 서비스 범위가 소유하고, 게임 스레드가 `update` 를 부릅니다.

@@ -51,10 +51,7 @@ namespace sw
         BounceInOut,  ///< 양 끝에서 튄다
         Custom,       ///< 키(시간, 값) 사이를 직선으로 보간한다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Custom` 곡선의 키 하나입니다. 시간과 값 모두 [0, 1] 입니다. */
     REFLECT()
     struct SW_API BlendCurveKey
@@ -66,10 +63,7 @@ namespace sw
         PROPERTY( Required )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 전환 하나의 곡선과 길이입니다(카메라 프리셋의 들어오기 블렌드, 프리셋 사이 덮어쓰기, 시퀀서 컷, 소켓으로 되돌아가기).
      * @details 카메라 XML 은 `<BlendIn curve="EaseInOut" duration="0.8" exponent="2"/>` 처럼 쓰고, `Custom` 은 안에 `<Key time="0.5" value="0.8"/>` 를 적는다.
@@ -105,10 +99,7 @@ namespace sw
         /** @brief 바로 바꾸는 전환(곡선 `Cut` 이거나 길이 0)인지입니다. */
         bool isCut() const { return _curve == BlendCurve::Cut || _duration <= Duration::zero(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `TweenTiming::sample` 의 결과입니다. */
     struct TweenSample
     {

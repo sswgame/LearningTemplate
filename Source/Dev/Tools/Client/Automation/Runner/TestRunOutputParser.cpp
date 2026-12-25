@@ -69,10 +69,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* TestRunCaseResult::getStateText() const
     {
         switch ( _state )

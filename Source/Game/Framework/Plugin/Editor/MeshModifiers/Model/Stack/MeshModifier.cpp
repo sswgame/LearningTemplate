@@ -171,10 +171,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float3 MeshModifierGizmo::toModifierSpace( const float3& point ) const
     {
         return toModifierDirection( point - _center );
@@ -195,10 +192,7 @@ namespace sw::editor
     {
         return float3::transformVector( modifierDirection, MeshModifierInternal::makeGizmoRotation( _rotationDegree ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MeshModifierParamDef::hasAcceptedRangeKind() const
     {
         switch ( _rangeKind )
@@ -246,10 +240,7 @@ namespace sw::editor
         def._assetFilter         = string{ extensionList };
         return def;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     optional<MeshModifierEvaluation> MeshModifierContext::makeChildEvaluation() const
     {
         const uint32 childDepth = _pEvaluation != nullptr ? _pEvaluation->_groupDepth + 1 : 1;
@@ -269,10 +260,7 @@ namespace sw::editor
         child._pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
         return child;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifier::MeshModifier()
         : _listParamDef{}
         , _listParamValue{}
@@ -650,10 +638,7 @@ namespace sw::editor
         _listParamValue.push_back( std::move( value ) );
         return static_cast<uint32>( _listParamDef.size() - 1 );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 MeshModifier::computeChunkCount( size_t vertexCount )
     {
         return static_cast<uint32>( ( vertexCount + kChunkVertexCount - 1 ) / kChunkVertexCount );

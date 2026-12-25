@@ -207,10 +207,7 @@ namespace sw
     private:
         vector<uint8> _bytes{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SecretReceiveBuffer
      * @brief 받은 바이트를 뒤에 붙이고 앞에서 읽어 가는 버퍼입니다(프레임 해독기 `StreamFrameDecoder` · `WebSocketFrameDecoder`).

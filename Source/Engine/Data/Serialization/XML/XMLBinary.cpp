@@ -97,10 +97,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     static_assert( sizeof( XMLBinaryHeader ) == 5 * sizeof( uint32 ) && sizeof( XMLBinaryNode ) == 6 * sizeof( uint32 ) && sizeof( XMLBinaryAttribute ) == 4 * sizeof( uint32 ),
                    "the cooked document is its records in memory - no padding" );
 

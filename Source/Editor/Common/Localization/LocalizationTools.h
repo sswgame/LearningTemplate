@@ -39,10 +39,7 @@ namespace sw
         /** @brief 빠졌거나 낡았거나 검토가 남은 번역 수입니다. */
         uint32 countIncomplete() const { return _staleCount + _reviewCount + _missingCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로젝트 하나의 수집 결과입니다. */
     struct LocalizationGatherResult
     {
@@ -54,10 +51,7 @@ namespace sw
         bool                              _bOutOfDate{ false }; ///< 디스크의 테이블이 수집 결과와 다르다. 확인 모드의 실패 이유다
         bool                              _bWritten{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief PO 내보내기나 가져오기 한 번의 결과입니다. */
     struct LocalizationExchangeResult
     {
@@ -69,10 +63,7 @@ namespace sw
         uint32   _fuzzyCount{ 0 };      ///< 검토 표시가 붙은 항목 수
         uint32   _unknownKeyCount{ 0 }; ///< 가져오기에서 원문 테이블에 없는 키의 수다. 건너뛴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LocalizationTools
      * @brief 상태 없는 도구 함수 모음입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 테스트가 호출합니다. 헤드리스 진입점은 App 이 에디터 모듈을 로드한 뒤 호출합니다.

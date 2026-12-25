@@ -104,10 +104,6 @@ namespace sw::editor
         uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     namespace ed = ax::NodeEditor;
 
     MaterialGraphPanel::MaterialGraphPanel()

@@ -23,10 +23,7 @@ namespace sw::editor
         /// 첫 `App` 이 리슨 호스트이고 나머지가 `App` 클라이언트이다. 플레이어 수에 호스트가 포함된다
         ListenHost ENUMERATOR( DisplayName = "Listen Host" )
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 세션 하나의 구성입니다. 패널의 프리셋이 이 구성을 저장합니다.
      * @details 창 배치 필드(`_bArrangeWindows` …)은 `App` 프로세스(리슨 호스트 · 클라이언트)마다 창 크기와 바둑판 칸 인자(`-W` · `-H` · `-WinTile` · `-WinTileColumns`)를
@@ -75,10 +72,7 @@ namespace sw::editor
         PROPERTY( Required )
         bool _bArrangeWindows{ true }; ///< `App` 창을 나란히 놓는다. 끄면 창 크기 · 위치 인자를 주지 않는다(창은 플랫폼이 놓는다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 이름 붙인 구성 하나입니다(언리얼 Play 설정의 사용자 프리셋). */
     REFLECT()
     struct EditorNetPlayPreset
@@ -90,10 +84,7 @@ namespace sw::editor
         PROPERTY( Required )
         EditorNetPlayParams _settings{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 사용자 프리셋 파일(`State/Editor/NetPlayPresets.json`, 커밋하지 않는다) 하나의 내용입니다.
      * @details 언리얼 `EditorPerProjectUserSettings`, 유니티 `UserSettings` 와 같은 사용자별 파일이다.
@@ -108,10 +99,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _selectedPresetName{}; ///< 마지막으로 고른 프리셋. 비어 있으면 고른 것이 없다. 비어 있지 않으면 `_listPreset` 에 있어야 한다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 세션이 모은 로그 한 줄입니다. Multiplayer 창의 Session 탭도 이 줄을 값으로 받는다(MVVM 값 헤더라 여기 둔다). */
     struct EditorNetPlayLogLine
     {

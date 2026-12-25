@@ -32,10 +32,7 @@ namespace sw
         float32       _healthDamage{ 0.0f };   ///< 실제로 깎인 체력
         uint8         _bStaggered{ SW_FALSE }; ///< 이번에 강인도가 무너졌다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MetroidvaniaDuelist
      * @brief 한 전투원의 체력, 스태미나, 방어 상태입니다. 적 하나도 같은 것을 씁니다(보스의 강인도가 붕괴하면 반격할 수 있습니다).

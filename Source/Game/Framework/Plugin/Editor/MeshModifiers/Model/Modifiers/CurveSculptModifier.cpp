@@ -47,10 +47,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( CurveSculptModifier, "curvesculpt", "Curve Sculpt", "Curve", SW_MODIFIER_CURVESCULPT );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 곡선 조각 층 여러 개(목록)를 겹쳐 법선 방향으로 미는 모디파이어입니다.
      * @details 층 하나 = (u, v, 반경, 높이). u, v, 반경은 상자 수직 평면 비율 [0,1] 좌표이고, 층 중심에서의 거리 d / 반경 이 1 보다 작으면
@@ -142,10 +139,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve", SW_MODIFIER_CURVESCULPTLAYERED );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 주축 위 위치를 곡선 두 개(변위 · 단면 배율)로 읽어 정점을 옮기는 모디파이어입니다.
      * @details t = 주축 비율(상자 아래 0 · 위 1, [0,1] 로 자름). 주축에 수직인 두 성분 (u, v) 를 배율 곡선(t) 로 키우고,
@@ -183,10 +177,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve", SW_MODIFIER_CURVEDEFORM );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 3차 베지어 곡선(제어점 넷, 모디파이어 공간)으로 반경 안의 정점을 끌어당기는 모디파이어입니다.
      * @details 곡선을 kModifierBezierSegmentCount 개 선분으로 나눠 가장 가까운 점 q 를 찾고, 거리 d 가 반경보다 작으면

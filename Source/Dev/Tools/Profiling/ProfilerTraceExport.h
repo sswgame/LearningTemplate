@@ -32,10 +32,7 @@ namespace sw
         string _name;
         uint64 _nanos{ 0 }; ///< 단조 시계 나노초
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트레이스 파일 머리말에 들어가는 프로세스 정보입니다. */
     struct ProfilerTraceMeta
     {
@@ -53,10 +50,7 @@ namespace sw
          */
         vector<NetFlowEvent> _listFlow;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 합칠 트레이스 하나입니다 — 파일 내용과(비면 머리말의 프로세스 이름을 쓰는) 줄 묶음 이름입니다. */
     struct ProfilerTraceMergeInput
     {
@@ -70,10 +64,7 @@ namespace sw
         string _json;
         size_t _eventCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 불러온 트레이스 파일입니다 — 스레드마다 사건(시작 시각 순 · 깊이는 겹침으로 다시 계산), 구간 이름 표, 프레임 경계입니다. */
     struct ProfilerLoadedTrace
     {
@@ -85,10 +76,7 @@ namespace sw
         uint64                         _endNanos{ 0 };   ///< 가장 늦은 사건 끝
         string                         _sourcePath;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProfilerTraceExport
      * @brief 타임라인 사건 → Trace Event JSON 변환기와 저장 창구입니다(전부 static).

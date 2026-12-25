@@ -870,14 +870,11 @@ namespace sw
     {
         return isValidEnvironmentName( name ) && ::unsetenv( string{ name }.c_str() ) == 0;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// StandardInputReader
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // StandardInputReader
+    // ------------------------------------------------------------------------------
 
-namespace sw
-{
     bool StandardInputReader::readLinePlatform( const StopToken& stopToken, string& outLine )
     {
         for ( ;; )

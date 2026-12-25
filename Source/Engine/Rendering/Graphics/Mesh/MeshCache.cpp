@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MeshLoadOperation::MeshLoadOperation( string_view path, MeshCPUAccess cpuAccess )
         : AssetLoadOperation{ MeshCache::kAssetKindName, path, MemoryTag::Mesh }
         , _pAsset{}
@@ -126,10 +123,7 @@ namespace sw
         }
         return {};
     }
-} // namespace sw
 
-namespace sw
-{
     MeshCache::MeshCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _pState{ make_unique<State>() }
@@ -208,15 +202,9 @@ namespace sw
         getCacheStats().recordClear();
         invalidateDerivedCaches();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( MeshCache, MeshCache );
-} // namespace sw
 
-namespace sw
-{
     void MeshCache::invalidateDerivedCaches()
     {
         IMeshDerivedCache* const pDerived = engine::findSubsystem<IMeshDerivedCache>();

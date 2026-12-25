@@ -68,10 +68,7 @@ namespace sw
             return true;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AbsolutePath::isStrictAbsolute( string_view path )
     {
         if ( path.empty() || path.find( '\0' ) != string_view::npos )

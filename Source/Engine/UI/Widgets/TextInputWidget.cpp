@@ -75,10 +75,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TextInputWidget::TextInputWidget()
         : BorderPanel{}
         , _onTextChanged{}
@@ -517,10 +514,7 @@ namespace sw
         caret._color = _caretColor;
         painter.fillRect( float2{ computeEdgeX( caretDisplayByte ), top }, float2{ UIWidgetSkin::get()._textInput._caretWidth, display._size._y }, caret );
     }
-} // namespace sw
 
-namespace sw
-{
     void TextInputWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role  = AccessibleRole::TextInput;

@@ -399,10 +399,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoginLogic::LoginLogic()
         : _eventBuffer{}
         , _remoteRevokeBuffer{}

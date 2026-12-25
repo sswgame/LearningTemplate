@@ -46,10 +46,7 @@ namespace sw
         int64         _issued{ 0 }; ///< 발행에서 나간 양의 합
         int64         _burned{ 0 }; ///< 소각으로 들어간 양의 합
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 잔액 하나(`ledger_balance`, 키 `<보유자 키>/<자산>`)입니다. 0 이 되면 레코드를 지운다. */
     REFLECT()
     struct LedgerBalanceRecord
@@ -146,10 +143,7 @@ namespace sw
 
     template <typename TRecord>
     class ServiceRecordTable;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분개를 운영 롤백으로 거꾸로 적지 못하는 까닭입니다. `None` 이면 적을 수 있습니다. */
     ENUM()
     enum class LedgerRevertBlock : uint8
@@ -160,10 +154,7 @@ namespace sw
         Escrow,          ///< 맡김 다리 — 우편 · 거래 레코드는 남는데 맡긴 자산만 빠진다
         ItemInstance     ///< 인스턴스 아이템 — 소유 · 장착 레코드가 따로 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API Ledger
     {

@@ -291,7 +291,7 @@ namespace sw
             const bool bGuide = bInShip && _listThreat.empty() == false && _storage->hasItem( _radioItem.key() );
             // 들은 이가 없으면 경고가 남지 않으므로, 우주선에서 낸 소리가 남은 동안은 되풀이하지 않는다.
             const bool bSpoke       = ContainerUtil::containsIf( _listNoise, [&ship]( const ScavengerNoise& noise )
-                  { return noise._areaID == ship; } );
+            { return noise._areaID == ship; } );
             const bool bSilent      = bSpoke == false && countWarned() == 0;
             command._bTalkTriggered = bGuide && bSilent ? SW_TRUE : SW_FALSE;
         }

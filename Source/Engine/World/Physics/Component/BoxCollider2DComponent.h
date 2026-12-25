@@ -46,10 +46,7 @@ namespace sw
          */
         bool sweep( const float2& delta, const BoxCollider2DShape& other, float32& outFraction ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     struct SweptOverlap2D;
 
     class GameObjectManager;

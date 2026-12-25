@@ -88,10 +88,6 @@ namespace sw::editor
         string              _clipPath;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     AudioMixerPanel::AudioMixerPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _model{}

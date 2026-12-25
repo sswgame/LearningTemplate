@@ -27,10 +27,7 @@ namespace sw
         /** @brief Engine 이 제공하는 코덱(LZ4 · Zstd · Zlib)을 모두 등록하고 그 구독들을 돌려줍니다(부르는 쪽이 레지스트리와 같은 수명으로 든다). 같은 타입이 이미 있으면 덮어씁니다. */
         [[nodiscard]] static vector<Subscription> registerAll( CompressionCodecRegistrySubsystem& inoutRegistry );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LZ4CompressionCodec
      * @brief LZ4 압축 코덱 (외부 라이브러리 `lz4`)
@@ -60,10 +57,7 @@ namespace sw
                                  size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ZstdCompressionCodec
      * @brief Zstandard 압축 코덱 (외부 라이브러리 `zstd`)
@@ -102,10 +96,7 @@ namespace sw
         struct State;
         unique_ptr<State> _pState;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ZlibCompressionCodec
      * @brief zlib(Deflate) 압축 코덱 (외부 라이브러리 `zlib`)

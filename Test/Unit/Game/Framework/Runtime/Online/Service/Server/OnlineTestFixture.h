@@ -119,10 +119,7 @@ namespace sw::test
             (void)body;
         }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 서버 프로세스 하나입니다. 키트 서비스는 테스트가 `_host.registerServerService` 로 올린 뒤 `start` 합니다. */
     class OnlineTestServer final
     {
@@ -189,10 +186,7 @@ namespace sw::test
         /** @brief 호스트 틱(전송 · 저장소 완료 · 캐시 라우터 · 버스 · 서비스)입니다. */
         void update( UnixMilliseconds now ) { _host.update( now ); }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 클라이언트 묶음: 엔드포인트 하나 · 요청 클라이언트 하나에 연결 여럿(공유 엔드포인트 모드, 부하 테스트 봇과 같은 모양). */
     class OnlineTestClients final : public IStreamEndpointListener
     {
@@ -347,10 +341,7 @@ namespace sw::test
         writer.writeBytes( listByte.data(), byteCount );
         return writer;
     }
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 키트 @p TProtocol 의 가짜 서버 서비스입니다. 몸을 읽지 않고 `_reply` 로만 답하며(진짜 키트 서버와 같은 `respondReply`) 불린 수를 셉니다. */
     template <typename TProtocol, typename TReply>
     class TestReplyServerService final : public IOnlineServerService

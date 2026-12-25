@@ -16,10 +16,7 @@ namespace sw
     {
         const StatefulComponentRegistrar<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AutoHuntComponent::AutoHuntComponent( GameObject& owner )
         : Component{ owner }
         , _bOn{ SW_FALSE }

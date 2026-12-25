@@ -78,10 +78,7 @@ namespace sw
     SW_GAME_ACTION( GrowthRankUpSkill, "growth.rankUpSkill", GrowthSkillParams, &CharacterGrowthInternal::runRankUpSkill );
     SW_GAME_ACTION( GrowthRankDownSkill, "growth.rankDownSkill", GrowthSkillParams, &CharacterGrowthInternal::runRankDownSkill );
     SW_GAME_ACTION( GrowthAddAbilityExperience, "growth.addAbilityExperience", GrowthProficiencyParams, &CharacterGrowthInternal::runAddAbilityExperience );
-} // namespace sw
 
-namespace sw
-{
     void CharacterGrowthState::serializeState( StateIO& io )
     {
         io.header( kStateFormat );

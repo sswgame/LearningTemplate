@@ -51,10 +51,7 @@ namespace sw
         PROPERTY()
         int32 _order{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 몸 영역 하나입니다. 본 가중치(`_listBone` 의 가중치 합 ≥ `_minWeight`)나 칠한 정점 그룹(`_group`)으로 정합니다. */
     REFLECT()
     struct SW_API BodyRegionDef
@@ -70,10 +67,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _minWeight{ 0.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 피팅 프로필 하나입니다. 단단함은 0(천, 소매)에서 1(팔찌, 갑옷)까지의 연속값이고, 가죽은 중간입니다.
      * @details 조임 세기와 감쇠 폭은 이 프로필이 안쪽일 때, 밀어내기 거리는 바깥일 때, 덮임 판정 거리는 안쪽일 때 쓴다.
@@ -97,10 +91,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _coverageDistance{ 0.02f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연산 인자 하나(이름 = 수)입니다. */
     REFLECT()
     struct SW_API FitArgument
@@ -112,10 +103,7 @@ namespace sw
         PROPERTY()
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상호작용 테이블의 항목 하나입니다. (안쪽 프로필 × 바깥 프로필)에서 연산 이름과 인자로 가는 매핑이며, 같은 조합에 여러 항목을 둘 수 있습니다(테이블 순서로 실행합니다). */
     REFLECT()
     struct SW_API FitInteractionDef
@@ -134,10 +122,7 @@ namespace sw
         /** @brief 인자 값입니다. 이 상호작용이 적지 않은 인자면 비어 있습니다(연산자가 프로필 값으로 대신한다). */
         [[nodiscard]] optional<float32> findArgument( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 테이블 모음 하나입니다. */
     class SW_API FitTables
     {

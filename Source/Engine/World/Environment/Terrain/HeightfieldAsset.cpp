@@ -18,10 +18,7 @@ namespace sw
             static constexpr size_t kHeaderBytes = 16;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool HeightfieldAsset::isValid() const
     {
         if ( _resolution < 2 || _resolution > kMaxResolution )
@@ -96,9 +93,6 @@ namespace sw
         saveToMemory( bytes );
         return FileUtil::writeFile( absPath, bytes ).has_value();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( HeightfieldAsset, HeightfieldAsset::kAssetType );
 } // namespace sw

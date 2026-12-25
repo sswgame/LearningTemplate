@@ -27,18 +27,12 @@ namespace sw
         string               _sessionID{};
         string               _manifest{}; ///< manifest.json 의 글
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보고 프로세스(`App -crash-reporter=<폴더>`)에서 막고 돌아 게임 프로세스를 세우지 않습니다. */
     extern template class SW_API_EXTERN_TEMPLATE IUploader<CrashReportPayload>; // 인스턴스화는 ICrashReportUploader.cpp 한 곳(IUploader.h 와 같은 까닭)
     using ICrashReportUploader    = IUploader<CrashReportPayload>;
     using NullCrashReportUploader = NullUploader<CrashReportPayload>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPCrashReportUploader
      * @brief `POST <endpoint>` 한 번 — `multipart/form-data` 로 `manifest`(JSON)와 파일마다 한 부분. 덤프는 `upload_file_minidump` 이름으로 넣는다

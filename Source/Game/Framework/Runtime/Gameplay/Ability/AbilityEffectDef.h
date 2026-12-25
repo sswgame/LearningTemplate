@@ -73,10 +73,7 @@ namespace sw
         hashed_string         _setByCallerName{};            ///< `SetByCaller` 일 때의 이름
         uint8                 _bFromSource{ SW_TRUE };       ///< `AttributeBased` 가 쏜 쪽을 읽는지 여부(아니면 맞는 쪽)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 크기까지 계산을 마친 변경 하나입니다. 실행 계산(`IGameplayEffectExecution`)의 출력이고, 활성 이펙트가 보관하는 값이기도 합니다.
      * @details 걸린 이펙트는 적용 순간의 이 값을 그대로 세이브에 싣는다(스냅샷이라 다시 계산하지 않는다 — `SavedAbilityEffect::_listModifier`).
@@ -99,10 +96,7 @@ namespace sw
         /** @brief 즉시 실행 한 번이 base @p baseValue 에 쓰는 값입니다(스택 @p stackScale 만큼). */
         float32 applyToBase( float32 baseValue, float32 stackScale ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 정의. 데이터입니다(언리얼의 `UGameplayEffect` 에 해당). 스펙이 공유 포인터로 참조한다
     // ------------------------------------------------------------------------------
@@ -144,10 +138,7 @@ namespace sw
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
         bool isPeriodic() const { return _period > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 컨텍스트와 스펙. 적용 한 번에 해당한다(언리얼의 `FGameplayEffectContext`, `FGameplayEffectSpec`)
     // ------------------------------------------------------------------------------
@@ -169,10 +160,7 @@ namespace sw
         /** @brief 주인이 자기에게 건 이펙트를 만든 어빌리티의 id 입니다(`Ability::makeOutgoingSpec`). 그 어빌리티의 레벨이 바뀌면 이펙트 레벨이 따라가고, 거두면 끝없는 이펙트를 뗍니다. */
         hashed_string _sourceAbility{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이펙트 기록 한 줄의 종류입니다(Ability 디버거의 적용 · 거부 · 제거 원인). */
     ENUM()
     enum class AbilityEffectLogKind : uint8
@@ -194,10 +182,7 @@ namespace sw
         float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
         AbilityEffectLogKind _kind{ AbilityEffectLogKind::Applied };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이펙트를 한 번 적용하는 데이터입니다. 정의, 레벨, 컨텍스트, 코드가 넣은 수, 쏜 쪽 어트리뷰트 스냅샷을 담습니다.
      * @details `AbilitySystemComponent::makeOutgoingSpec` 이 만든다. 이때 쏜 쪽 어트리뷰트를 통째로 저장해 두므로(`_mapSourceAttribute`),
@@ -232,10 +217,7 @@ namespace sw
         /** @brief 쏜 쪽 어트리뷰트 스냅샷을 찾습니다. 없으면 false 를 반환하고 @p outValue 는 바뀌지 않습니다. */
         [[nodiscard]] bool findSourceAttribute( const hashed_string& name, float32& outValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 실행 계산. 여러 어트리뷰트를 읽어 결과를 내는 공식입니다(언리얼의 `UGameplayEffectExecutionCalculation` 에 해당)
     // ------------------------------------------------------------------------------
@@ -246,10 +228,7 @@ namespace sw
         const AbilitySystemComponent* _pTarget{ nullptr };
         int32                         _stackCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IGameplayEffectExecution
      * @brief 즉시 이펙트나 주기 이펙트가 실행될 때 도는 공식입니다. 결과는 base 에 쓸 모디파이어 목록입니다.
@@ -274,10 +253,7 @@ namespace sw
         /** @brief 공식을 돌려 base 에 쓸 변경을 @p outListModifier 에 추가합니다. 크기는 스택 하나에 해당하는 양이고, 호출하는 쪽이 스택 수를 곱합니다. */
         virtual void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DamageExecution
      * @brief 기본 피해 공식입니다. `원피해 × 100 ÷ (100 + 방어)` 를 맞는 쪽의 `IncomingDamage` 에 더합니다.
@@ -307,10 +283,7 @@ namespace sw
         float32       _attackPowerCoefficient;
         float32       _baseDamage;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 5) 활성 이펙트. 대상에 걸려 있는 지속 이펙트나 무한 이펙트 하나입니다(언리얼의 `FActiveGameplayEffect` 에 해당)
     // ------------------------------------------------------------------------------

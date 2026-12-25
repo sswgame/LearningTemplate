@@ -85,10 +85,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 점검과 공지 두 테이블을 읽은 값입니다. 둘은 따로 성공한다 — 공지 표가 넘쳐도 점검(막는 규칙 · 기동 대기)은 적용한다. */
     struct ServerDirectoryTables
     {
@@ -115,10 +112,7 @@ namespace sw
             return read;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     MaintenanceConnectAdmission::MaintenanceConnectAdmission()
         : _mutex{}
         , _listWindow{}
@@ -156,10 +150,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         return _bLoaded == SW_TRUE;
     }
-} // namespace sw
 
-namespace sw
-{
     ServerDirectoryLogic::ServerDirectoryLogic()
         : _listReader{}
         , _listMaintenance{}
@@ -530,10 +521,7 @@ namespace sw
                 (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<MaintenanceSpan>& ServerDirectoryLogic::getMaintenanceTable()
     {
         static const ServiceRecordTable<MaintenanceSpan> s_table{ "sd_maintenance" };

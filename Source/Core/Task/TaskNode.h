@@ -42,10 +42,7 @@ namespace sw
         TaskArgsDelegate _delegate;
         TaskArgs         _args;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 병렬 그룹의 부모가 시작 조건(제출 + 선행)을 채웠을 때 띄울 그룹입니다.
      * @details 부모의 의존 수가 0 이 되는 순간 티켓을 올립니다(`TaskSubsystem::resolveDependency` → `launchParallelGroup`) — README 의
@@ -57,10 +54,7 @@ namespace sw
         ParallelGroup* _pGroup{ nullptr };
         uint32         _ticketCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입을 지운 태스크 호출 대상 variant 입니다. 병렬 본문은 여기 없고 그룹이 가집니다.
      */
@@ -141,10 +135,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 동시에 살아 있는 병렬 그룹 수의 상한입니다(청크 수가 아닙니다). 넘치면 힙을 씁니다. */
     constexpr uint32 kParallelGroupPoolCapacity = 512;
     using ParallelGroupPool                     = LockFreeObjectPool<ParallelGroup, kParallelGroupPoolCapacity>;
@@ -184,10 +175,7 @@ namespace sw
         alignas( 64 ) atomic<uint64> _nextChunkStart{ 0 };
         alignas( 64 ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TaskDebugName
      * @brief 태스크 · 스테이지의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
@@ -217,10 +205,7 @@ namespace sw
         fixed_string<TaskProfileHook::kNameCapacity> _text;
 #endif
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스테이지입니다. 태스크 그룹의 완료를 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
      * @details 스테이지는 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
@@ -242,10 +227,7 @@ namespace sw
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
         void release();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct InlineSuccessorList
      * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
@@ -315,10 +297,7 @@ namespace sw
         /** @brief 목록의 모든 참조를 놓고 비웁니다. */
         void clearAndRelease();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TaskNode
      * @brief 사용자에게 보이는 태스크 하나입니다. 핸들 · 스테이지 · 후속 태스크 · 활성 수가 모두 여기에 연결됩니다.
@@ -399,10 +378,7 @@ namespace sw
         /** @brief 선행 하나가 채워졌음을 알립니다. 마지막이었으면 소유 매니저가 큐에 넣습니다. */
         void resolveOneDependency();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TaskNodePool
      * @brief 태스크 노드는 64개 슬랩으로, 스테이지는 소유 목록 + 자유 목록으로, 병렬 그룹은 lock-free 풀로 재사용합니다.

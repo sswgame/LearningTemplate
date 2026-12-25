@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigidBodyReactionResolver::RigidBodyReactionResolver( const RigidBodyReactionSettings& config )
         : _config{ config }
         , _mapLastImpact{}
@@ -197,10 +194,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 데칼을 세우고 풀의 VFX 오브젝트를 반응 자리로 옮기므로(`VFXEffectPoolSubsystem::play` — 틱 밖이라 바로 돈다) 씬을 고치는 서비스다.
     // `FlushEnd` 끝의 그리기 전 갱신(메시 LOD 사본 · 텍스처 스트리밍 · 오디오)이 씬을 읽어 그 앞 단계에 둔다. 만든 것의 트랜스폼은 같은 프레임의 `FlushEnd` 가 펼친다.
     SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )

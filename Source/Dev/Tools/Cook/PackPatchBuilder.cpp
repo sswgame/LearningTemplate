@@ -276,10 +276,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string PackPatchBuilder::makePatchPackFileName( string_view build )
     {
         StringBuilder<constant::buffer::kMax128> builder;

@@ -56,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UISubtitleSubsystem::UISubtitleSubsystem()
         : _subtitleSink{ *this }
         , _config{}
@@ -338,10 +335,7 @@ namespace sw
             pText->setTextStyle( textStyle );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UISubtitleSubsystem );
     SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

@@ -502,10 +502,7 @@ namespace sw::test
             static void runIsolated( const TestCaseRegistration& testCase, Duration timeout );
         };
     } // namespace
-} // namespace sw::test
 
-namespace sw::test
-{
     namespace
     {
         /**
@@ -1487,10 +1484,7 @@ namespace sw::test
         Internal::writeResultLine( bPassedRun ? "PASSED" : "FAILED", ranCount, failedCount, skippedCount );
         return bPassedRun;
     }
-} // namespace sw::test
 
-namespace sw::test
-{
     TestStepContext::TestStepContext( SourceLocation location )
         : _listState{}
         , _location{ location }

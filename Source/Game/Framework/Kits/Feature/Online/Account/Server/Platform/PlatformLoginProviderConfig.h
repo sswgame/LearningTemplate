@@ -50,10 +50,7 @@ namespace sw
          */
         AppleSignIn
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 제공자 하나의 설정입니다. 계정 키트 서버 조립이 옵션 `_platformProvidersFile` · `_platformTrustFile` 로 그룹(`OnlineProviderGroup<PlatformLoginProviderConfig>`)을 채웁니다.
      * @details `https://` 주소(JWKS, 프로필 API, 애플의 교환 · 철회)의 호스트마다 클라이언트 TLS 컨텍스트를 만들고 서버 체인을 신뢰 파일(CA 번들 PEM)로 검증한다.

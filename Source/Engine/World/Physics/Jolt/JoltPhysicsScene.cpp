@@ -444,10 +444,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JoltPhysicsScene::JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem )
         : _settings{ settings }
         , _broadPhaseLayers{}

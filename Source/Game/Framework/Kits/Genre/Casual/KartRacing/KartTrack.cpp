@@ -39,10 +39,7 @@ namespace sw
             static float32 computeFlatCross( float32 ax, float32 az, float32 bx, float32 bz ) { return ax * bz - az * bx; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KartTrack::KartTrack()
         : _def{}
         , _spline{}
@@ -419,10 +416,7 @@ namespace sw
         }
         return bValid && GameDataXML::addUnique( def, context, *this );
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartTrackCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( KartTrackCatalog, KartTrackCatalog, SW_KIT_API, KartTrackCatalog::kAssetType.withLoader( AssetTypeLoader::of<KartTrackCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

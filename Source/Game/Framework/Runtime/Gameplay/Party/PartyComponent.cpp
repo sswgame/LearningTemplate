@@ -51,10 +51,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PartyComponent::PartyComponent( GameObject& owner )
         : Component{ owner }
     {

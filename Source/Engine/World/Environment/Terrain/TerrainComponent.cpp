@@ -185,10 +185,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TerrainComponent::TerrainComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _heightfield{}

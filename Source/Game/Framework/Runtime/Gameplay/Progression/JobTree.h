@@ -25,10 +25,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 직업 하나입니다. 선행 조건이 없으면 처음부터 고를 수 있습니다. */
     REFLECT()
     struct SW_GAME_API JobDef
@@ -40,10 +37,7 @@ namespace sw
         PROPERTY()
         vector<JobRequirement> _listRequire{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `JobTree` 의 데이터입니다. */
     REFLECT()
     struct SW_GAME_API JobTreeRules
@@ -55,10 +49,7 @@ namespace sw
 
         const JobDef* findJob( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 하나의 직업 레벨과 주 · 부직업입니다. */
     REFLECT()
     class SW_GAME_API JobTree

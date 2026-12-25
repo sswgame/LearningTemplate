@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Name = "strobeCharge", Min = 0.0, Units = s )
         Duration _strobeChargeTime{ Duration::fromSeconds( 1 ) }; ///< 이만큼 모아야 스트로브가 터진다(덜 모으면 헛번쩍한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청소기 수치입니다. */
     REFLECT()
     struct GhostVacuumDef
@@ -70,10 +67,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _dragReduction{ 0.75f }; ///< 반대로 당기면 끌림이 이 비율만큼 줄어든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 유령 한 종류입니다. 시간 단위는 초입니다. */
     REFLECT()
     struct GhostDef
@@ -103,10 +97,7 @@ namespace sw
         PROPERTY()
         bool _bStrobeOnly{ false }; ///< 보통 손전등으로는 기절하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저택의 방 하나입니다(그래프는 `AreaGraph` 가 가집니다). */
     REFLECT()
     struct GhostRoomDef
@@ -122,10 +113,7 @@ namespace sw
         PROPERTY( Name = "ghosts" )
         vector<hashed_string> _listGhost{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가구를 뒤지는 방법입니다(`<Furniture search="Vacuum,Shake">` 의 이름이기도 하다). */
     ENUM()
     enum class GhostSearchMode : uint8
@@ -151,10 +139,7 @@ namespace sw
 
         bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _listSearch, mode ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부(Boo) 하나입니다. 가구에 숨어 있다가 들키면 `_escapeTime` 안에 잡지 못할 때 다른 방으로 달아납니다. */
     REFLECT()
     struct HidingGhostDef
@@ -172,10 +157,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _escapeTime{ Duration::fromSeconds( 5 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<GhostHunt>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct GhostHuntRootDef
@@ -185,10 +167,7 @@ namespace sw
         PROPERTY( DefaultName )
         hashed_string _currency{ "Coins" }; ///< 잡은 유령의 동전을 넣는 지갑 통화
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostCatalog
      * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeCharge="1"/>

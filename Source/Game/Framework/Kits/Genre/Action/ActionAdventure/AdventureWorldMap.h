@@ -47,10 +47,7 @@ namespace sw
         hashed_string         _region{}; ///< 탑이면 드러낼 지역(탑은 반드시 적는다), 사당이면 사당이 놓인 지역
         AdventureLandmarkKind _kind{ AdventureLandmarkKind::Shrine };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<AdventureWorld>` 의 속성입니다. */
     REFLECT()
     struct AdventureWorldRootDef
@@ -60,10 +57,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _orbsPerExchange{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 증표로 바꿀 대상입니다. */
     enum class AdventureOrbReward : uint8
     {

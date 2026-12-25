@@ -954,10 +954,7 @@ namespace sw
             line.appendFormat( "  LAYOUT schema: not eligible - %#", plan._reason );
         return line.toString();
     }
-} // namespace sw
 
-namespace sw
-{
     LayoutSchemaBound::LayoutSchemaBound() noexcept
         : _text{}
         , _ownerFqn{}

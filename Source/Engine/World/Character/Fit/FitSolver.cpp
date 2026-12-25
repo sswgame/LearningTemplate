@@ -215,10 +215,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void FitPartResult::initialize( uint32 triangleCount, uint32 vertexCount )
     {
         _triangleCount    = triangleCount;
@@ -263,20 +260,14 @@ namespace sw
         _cutTriangleCount += hiddenCount;
         return hiddenCount;
     }
-} // namespace sw
 
-namespace sw
-{
     void FitSolveState::addDisplacement( uint32 part, uint32 vertex, const float3& displacement )
     {
         FitPartState& partState = _listPart[part];
         partState._listDisplacement[vertex] += displacement;
         ++partState._listDisplacementCount[vertex];
     }
-} // namespace sw
 
-namespace sw
-{
     FitSolver::FitSolver()
         : _operatorRegistry{}
         , _iterationCount{ FitSolverInternal::kDefaultIterationCount }

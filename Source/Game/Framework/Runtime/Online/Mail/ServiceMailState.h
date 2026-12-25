@@ -24,10 +24,7 @@ namespace sw
         Claimed, ///< 첨부를 받았다(첨부가 없는 우편은 읽음과 같다)
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편의 상한 값들입니다. */
     struct ServiceMailConstant
     {

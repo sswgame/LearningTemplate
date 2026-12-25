@@ -30,10 +30,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HidingSpotComponent::HidingSpotComponent( GameObject& owner )
         : Component{ owner }
         , _usedSubscription{}

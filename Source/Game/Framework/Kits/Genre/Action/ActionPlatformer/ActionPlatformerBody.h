@@ -64,10 +64,7 @@ namespace sw
         PROPERTY( Transient )
         GridTopology _topology;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동 모드입니다. */
     ENUM()
     enum class ActionMoveMode : uint8
@@ -88,10 +85,7 @@ namespace sw
         uint8           _bGrappleHeld{ SW_FALSE };    ///< 떼면 놓는다
         uint8           _bDrillHeld{ SW_FALSE };      ///< 누른 채 흙 쪽으로 가면 파고든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱에 일어난 일(비트)입니다. 기반 몸의 일은 `PlatformerMotor2D::hasEvent( PlatformerEvent::… )` 로 확인합니다. */
     struct ActionBodyEvent
     {
@@ -105,10 +99,7 @@ namespace sw
         static constexpr uint32 kDrillAborted    = 1u << 7; ///< 흙에 닿지 못해 그만두었다
         static constexpr uint32 kWallRunStarted  = 1u << 8;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionPlatformerBody
      * @brief 기반 몸 하나와 그 위의 이동 모드입니다.

@@ -315,10 +315,7 @@ namespace sw
             return 1;
         return std::memcmp( pLhs, pRhs, size );
     }
-} // namespace sw
 
-namespace sw
-{
     AllocationTracker::AllocationTracker()
         : _trackerID{ s_nextTrackerID.fetch_add( 1, std::memory_order_relaxed ) + 1 }
     {

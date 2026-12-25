@@ -41,10 +41,7 @@ namespace sw
 
         const StatefulComponentRegistrar<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KinematicVehicleComponent::PhysicsGround::PhysicsGround()
         : _pManager{ nullptr }
         , _pSurfaceTable{}

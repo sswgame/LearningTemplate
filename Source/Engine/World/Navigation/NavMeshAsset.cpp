@@ -64,10 +64,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavMeshAsset::NavMeshAsset()
         : _listEntry{}
         , _bHeadOnly{ SW_FALSE }
@@ -281,10 +278,7 @@ namespace sw
         else
             _listEntry.push_back( std::move( entry ) );
     }
-} // namespace sw
 
-namespace sw
-{
     bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
     {
         const Stopwatch    stopwatch;
@@ -353,9 +347,6 @@ namespace sw
             float3{ 1.0f,  1.0f,  1.0f}
         };
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( NavMeshAsset, NavMeshAsset::kAssetType );
 } // namespace sw

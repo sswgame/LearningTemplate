@@ -49,10 +49,7 @@ namespace sw
             static int32 computeFragmentCount( int32 size ) { return MathUtil::max( 1, ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetConnection::NetConnection()
         : _sentPackets{}
         , _receivedPackets{}

@@ -122,10 +122,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 MeshModifierGPUProgram::getKindCount()
     {
         return SW_MODIFIER_PAINT + 1u; // 번호는 0 부터 이어지고 Paint 가 마지막이다(셰이더 switch 와 등록 인자가 같은 번호를 쓴다)

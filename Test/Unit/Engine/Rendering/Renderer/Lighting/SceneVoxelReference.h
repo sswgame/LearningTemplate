@@ -25,10 +25,7 @@ namespace sw::test
         float32 _distance{ 0.0f };           ///< 광선 시작점에서 닿은 곳까지의 거리
         float3  _normal{ 0.0f, 1.0f, 0.0f }; ///< 닿은 칸의 면 노멀(들어온 면의 바깥 방향 — 축 정렬)
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 점유 복셀 격자 하나의 CPU 기준 구현입니다. */
     struct SceneVoxelReference
     {

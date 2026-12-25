@@ -282,10 +282,7 @@ namespace sw
         const utf8*                          getName() const override { return "sqlite"; }
         expected<unique_ptr<ISQLConnection>> openConnection( string_view connection, string_view secret ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     SQLiteDriver& SQLiteDriver::getInstance()
     {
         static SQLiteDriver s_driver;
@@ -333,10 +330,7 @@ namespace sw
         }
         return unique_ptr<ISQLConnection>( make_unique<SQLiteConnection>( pDatabase ) );
     }
-} // namespace sw
 
-namespace sw
-{
     // 모듈이 로드되면 이 드라이버를 레지스트리에 올리고, 언로드되면 내린다.
     const SQLDriverRegistration s_sqliteDriverRegistration{ SQLiteDriver::getInstance() };
 } // namespace sw

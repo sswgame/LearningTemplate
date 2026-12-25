@@ -99,10 +99,7 @@ namespace sw
     {
         return kSubsystemHost;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         (void)scope.emplaceSubsystem<SceneRHISubsystem>( scope.get<RHISubsystem>() );

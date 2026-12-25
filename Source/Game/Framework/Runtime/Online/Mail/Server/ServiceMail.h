@@ -44,10 +44,7 @@ namespace sw
         ReturnToSender, ///< 에스크로에서 보낸 계정으로 돌려준다(플레이어 우편이며 재원이 계정일 때만)
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낼 우편 하나입니다. 저장 레코드(`ServiceMailStoreRecord`)에 그대로 실린다. */
     REFLECT()
     struct ServiceMailMessage
@@ -119,10 +116,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장된 우편 하나입니다. */
     struct ServiceMailRecord
     {
@@ -132,10 +126,7 @@ namespace sw
         uint64                     _version{ 0 };
         ServiceMailState           _state{ ServiceMailState::Unread };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낼 차례인 새 우편 알림 하나입니다. */
     struct ServiceMailNotification
     {
@@ -143,10 +134,7 @@ namespace sw
         string _titleKey{};
         uint64 _recipientAccountID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 우편 넣기와 레코드 형식 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API ServiceMail
     {

@@ -67,10 +67,7 @@ namespace sw
         /** @brief 낸 소리를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 페이드입니다. */
         static void stop( SoundPlayingID playingID, Duration fadeSeconds );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameSoundQueue
      * @brief 틱 안(워커)에서 낼 소리를 모았다가, 틱 뒤 게임 스레드에서 쌓은 순서대로 냅니다. 오디오는 게임 스레드에서만 부릅니다.

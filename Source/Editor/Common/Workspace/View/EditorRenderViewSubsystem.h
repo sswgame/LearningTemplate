@@ -131,10 +131,7 @@ namespace sw::editor
         EnumArray<EditorViewKind, EditorViewTargetState> _arrView{};
         vector<EditorPreviewTargetState>                 _listPreview{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 툴 창(미리보기 씬)이 가지는 뷰 렌더 타깃 하나입니다. id 로 찾습니다(`EditorRenderViewSubsystem::allocatePreviewTarget`).
      * @details 호스트에는 `FrameViewports::_arrPreviewView` 로 간다 — 보인 프레임(`submitPreviewView` 가 UI 프레임 값 묶음에 적은 눈)에만 간다.
@@ -197,10 +194,7 @@ namespace sw::editor
         /** @brief 게임 뷰 또는 게임 입력 면이 포커스였으면 true 입니다. */
         bool isGameInputFocused() const { return _bGameViewFocused == SW_TRUE || _bGameInputSurfaceFocused == SW_TRUE; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorRenderViewSubsystem
      * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`editor::getSubsystem<EditorRenderViewSubsystem>()`).

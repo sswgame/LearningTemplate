@@ -33,10 +33,7 @@ namespace sw
         ProfilerGraphicsAPI _profilerAPI;        ///< 외부 프로파일러에 알리는 GPU API 종류
         RHICapabilities     _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 백엔드마다의 정적 능력 테이블을 만듭니다. 기술자 테이블(`RHIBackendInfoTable`)의 능력 항목입니다.
      * @details 테이블과 다른 구조체에 두는 이유는, 클래스 안 정적 상수의 초기화에서는 같은 클래스의 constexpr 함수를 아직 부를 수 없기 때문입니다(클래스가 덜 정의됐습니다).
@@ -234,10 +231,7 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 백엔드 기술자 테이블입니다. 항목 순서는 RHIBackend 열거값과 같습니다.
      * @details 쿠킹 표의 열을 쓰는 C++ 쪽은 `SW_RHI_BACKEND_TABLE` 을 저마다 펼치지 않고 이 표를 돈다. 쓰는 곳마다 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
@@ -313,10 +307,7 @@ namespace sw
     static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Build/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
     // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
     static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
     struct SW_API RHIAvailability
     {

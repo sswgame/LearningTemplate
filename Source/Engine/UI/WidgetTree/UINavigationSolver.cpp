@@ -184,10 +184,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
         static constexpr auto kArrEntry = makeKeyedEnumTable<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>( {
@@ -200,10 +197,7 @@ namespace sw
         } );
         return this->*kArrEntry[direction];
     }
-} // namespace sw
 
-namespace sw
-{
     bool UINavigationSolver::canReceiveFocus( const Widget& widget )
     {
         if ( widget.supportsFocus() == false )

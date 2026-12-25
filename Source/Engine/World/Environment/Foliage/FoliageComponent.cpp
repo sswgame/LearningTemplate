@@ -259,10 +259,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FoliageComponent::FoliageComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _listCell{}

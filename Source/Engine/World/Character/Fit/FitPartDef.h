@@ -59,10 +59,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _width{ 0.02f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 부품 파일 루트(`<PartFit layer profile>`)의 칸입니다. */
     REFLECT()
     struct SW_API FitPartRootParams
@@ -96,10 +93,7 @@ namespace sw
         PROPERTY( Required )
         uint32 _vertex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손 수정 델타 조각 하나입니다. 모프가 비면 항상 적용하고, 있으면 그 체형 모프의 가중치만큼 적용합니다(체형별 보정). */
     REFLECT()
     struct SW_API FitCorrectiveDef
@@ -110,10 +104,7 @@ namespace sw
         hashed_string              _morph{};
         vector<FitCorrectiveDelta> _listDelta{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부품 하나의 피팅 데이터입니다. */
     class SW_API FitPartDef
     {

@@ -79,10 +79,7 @@ namespace sw::editor
         bool                    _bRunning{ SW_FALSE };
         bool                    _bConnected{ false }; ///< 클라이언트가 서버에 연결되었다는 줄(`Net session connected to`)을 남겼고 그 뒤 서버를 잃지 않았다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief Sync 탭이 프로세스에 묻고 답을 읽는 창구입니다(세션이 구현한다 — 프로세스 없이 기다림 상태를 시험하려는 자리). */
     class IEditorNetPlayProcesses
     {
@@ -98,10 +95,7 @@ namespace sw::editor
         [[nodiscard]] virtual bool                sendProcessCommand( int32 processIndex, string_view command ) = 0;
         [[nodiscard]] virtual bool                requestObjectHashes( int32 processIndex, uint64 minTick )     = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     template <typename TInput, typename TResult>
     class EditorBackgroundJob;
     class EditorNetProfilerHistory;

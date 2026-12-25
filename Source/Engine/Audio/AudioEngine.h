@@ -68,10 +68,7 @@ namespace sw
         AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
         LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioEngine
      * @brief 오디오 엔진 하나입니다. `AudioSubsystem` 이 하나를 가지고 있고, 테스트는 장치 없이 직접 만들어 `render` 로 버퍼에 렌더합니다.

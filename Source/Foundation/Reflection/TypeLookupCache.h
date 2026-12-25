@@ -66,10 +66,7 @@ namespace sw
 
         mutable SeqlockCell<Entry, SeqlockWriters::Multiple> _cell;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief FQN 하나의 `findType` 결과를 기록해 두는 캐시입니다.
      * @details 코드젠의 `StaticType()` 이 캐스트마다 `findType( hashed_string( "sw::Foo" ) )`(문자열 intern, shared_mutex 잠금,

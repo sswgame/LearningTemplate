@@ -44,10 +44,7 @@ namespace sw
         int32               _maxConnections{ 1024 };  ///< 받을 연결 상한(봇 수보다 크게)
         uint16              _port{ 0 };               ///< 0 이면 OS 가 고른다(`getListenPort` 로 읽는다 - 나란히 도는 테스트가 포트를 다투지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotLocalServer
      * @brief 한 프로세스 온라인 서버입니다(실행기 스레드 하나에서 `update`).

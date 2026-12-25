@@ -1363,10 +1363,7 @@ namespace sw
     {
         _onSceneObjectsInvalidated.broadcast();
     }
-} // namespace sw
 
-namespace sw
-{
     span<const utf8* const> SceneSubsystem::getSubsystemDependencies() const
     {
         // 오디오 · 물리는 그쪽이 `getSubsystemDependents` 로 씬 매니저를 자기 뒤에 둔다(씬은 기능 이름을 모른다).
@@ -1375,10 +1372,7 @@ namespace sw
                                                           AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace engine
     {
         GameObjectManager* findActiveObjectManager()
@@ -1399,10 +1393,7 @@ namespace sw
             return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;
         }
     } // namespace engine
-} // namespace sw
 
-namespace sw
-{
     // 씬 매니저가 서브시스템이다 — 씬이 바뀌면 되돌리기 기록을 비우는 구독도 그것이 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( SceneSubsystem );
     SW_ENGINE_SUBSYSTEM( SceneSubsystem, Startup, engine::kDefaultSubsystemFactory );

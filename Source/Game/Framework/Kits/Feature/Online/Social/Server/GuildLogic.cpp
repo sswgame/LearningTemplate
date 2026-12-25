@@ -1730,10 +1730,7 @@ namespace sw
             uint8                    _bGrantErasePending : 1; ///< 떠나는 멤버가 받은 허용 한 쪽만 지웠다 — 요청을 처음부터 다시 돈다(`commitMemberExit`)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GuildLogic::GuildLogic()
         : _completionBuffer{}
         , _notificationBuffer{}
@@ -2160,10 +2157,7 @@ namespace sw
         if ( _onEvent.isBound() )
             _onEvent.get()( GuildEvent{ accountID, guildID, now, kind } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<GuildStoreRecord>& GuildLogic::getGuildTable()
     {
         static const ServiceRecordTable<GuildStoreRecord> s_table{ "social_guild" };

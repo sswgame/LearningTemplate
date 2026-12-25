@@ -29,10 +29,7 @@ namespace sw
     struct TradeSessionRecord;
     template <typename TRecord>
     class ServiceRecordTable;
-} // namespace sw
 
-namespace sw
-{
     struct ServiceRecord;
     struct ServiceTTLRule;
 
@@ -52,10 +49,7 @@ namespace sw
         /** @brief 열린 거래 @p trade 가 움직임 없이 닫히는 시각입니다. 신청 중이면 신청 시한, 아니면 유휴 시한이다. */
         UnixMilliseconds computeIdleDeadline( const TradeSnapshot& trade ) const { return trade._updated + ( trade._state == TradeState::Invited ? _inviteTimeout : _idleTimeout ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TradeStoreLogic
      * @brief 거래 흐름의 저장 부분입니다. 작업 하나가 도는 동안만 사는 객체입니다.

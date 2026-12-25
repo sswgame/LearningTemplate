@@ -63,10 +63,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _sendTick; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
     };
-} // namespace sw
 
-namespace sw
-{
     NetSeaVoyageGameModeComponent::NetSeaVoyageGameModeComponent( GameObject& owner )
         : SeaVoyageGameModeComponent{ owner }
         , _session{}

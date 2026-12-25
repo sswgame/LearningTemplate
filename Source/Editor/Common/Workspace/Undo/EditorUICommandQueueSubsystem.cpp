@@ -64,10 +64,7 @@ namespace sw::editor
         command._kind = kind;
         return command;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorUICommandQueueSubsystem::EditorUICommandQueueSubsystem()
         : _queue{}
         , _collectingFrame{ 1 }
@@ -119,10 +116,7 @@ namespace sw::editor
         }
         _listTaken.resize( keptCount );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorUICommandApplyInternal

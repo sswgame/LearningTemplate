@@ -257,10 +257,7 @@ namespace sw
             return bValid;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool BehaviorTreeNames::parse( string_view text, BehaviorNodeKind& outValue )
     {
         const optional<BehaviorNodeKind> value = tryParseEnum<BehaviorNodeKind>( text );
@@ -287,10 +284,7 @@ namespace sw
         { return enumerator._name.view(); } );
         return text;
     }
-} // namespace sw
 
-namespace sw
-{
     void BehaviorTreeXML::resetNodeProperties( BehaviorNodeKind type, BehaviorTreeNodeData& inoutData )
     {
         inoutData._type         = type;
@@ -353,10 +347,7 @@ namespace sw
         const ActionEntry* const pEntry = ActionRegistry::find( task );
         inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
     }
-} // namespace sw
 
-namespace sw
-{
     BehaviorTreeAsset::BehaviorTreeAsset()
         : _tree{}
         , _pSource{ nullptr }
@@ -446,10 +437,7 @@ namespace sw
         }
         return XMLElementReadResult::makeCounted( static_cast<uint32>( _tree.getNodeCount() ), 0 ); // 틀린 노드가 있으면 위에서 멈췄다
     }
-} // namespace sw
 
-namespace sw
-{
     BehaviorSubTreeParams::BehaviorSubTreeParams() = default;
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BehaviorTreeAsset>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

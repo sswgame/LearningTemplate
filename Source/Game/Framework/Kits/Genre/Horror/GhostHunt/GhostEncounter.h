@@ -52,10 +52,7 @@ namespace sw
         uint32          _id{ 0 };
         GhostState      _state{ GhostState::Hidden };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 유령 이벤트의 종류입니다. */
     ENUM()
     enum class GhostEventKind : uint8
@@ -78,10 +75,7 @@ namespace sw
         int32          _coins{ 0 };
         GhostEventKind _type{ GhostEventKind::Appeared };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 흡입을 한 번 갱신한 결과입니다(`updateSuction`). */
     struct GhostSuctionResult
     {
@@ -91,10 +85,7 @@ namespace sw
         uint8   _bAligned{ SW_FALSE };
         uint8   _bCaught{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostEncounter
      * @brief 한 방의 유령들과 손전등, 청소기를 관리합니다. 흡입은 한 번에 한 유령에게만 합니다.

@@ -24,10 +24,7 @@ namespace sw
         string_view _file{};
         int32       _line{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JSONLinesLogOutput
      * @brief 줄마다 `{"time":…,"level":…,"tag":…,"msg":…}` 한 줄을 표준 출력에 씁니다.

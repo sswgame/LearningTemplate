@@ -63,10 +63,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIStaticBackendRegistrar::RHIStaticBackendRegistrar( RHIBackend backend, CreateFunction pCreate )
         : _backend{ backend }
         , _pCreate{ pCreate }
@@ -209,10 +206,7 @@ namespace sw
     {
         unloadModules();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RHIBackendRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

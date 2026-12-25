@@ -148,10 +148,7 @@ namespace sw
         /** @brief 요청한 스크린샷이 아직 다 써지지 않았으면 true 입니다(대기열에 남았거나 렌더 스레드가 덜 썼다). */
         [[nodiscard]] bool hasPendingScreenshot() const { return hasQueuedScreenshot() || _screenshotCompletedCount < _screenshotRequestedCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     enum class AutomationStepHold : uint8;
 
     class GameObjectManager;

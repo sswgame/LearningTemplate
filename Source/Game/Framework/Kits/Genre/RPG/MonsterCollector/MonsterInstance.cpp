@@ -36,10 +36,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 MonsterInstance::countMoves() const
     {
         int32 count = 0;

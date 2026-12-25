@@ -571,10 +571,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct SerializeContext::BuiltinHandlerTable
     {
         static constexpr size_t kCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );

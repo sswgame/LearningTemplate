@@ -56,10 +56,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _memberHP{ 100 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보스 부위 하나입니다. */
     REFLECT()
     struct SW_GAME_API SquadPartDef
@@ -79,10 +76,7 @@ namespace sw
         PROPERTY()
         bool _bCore{ false }; ///< 코어가 부서지면 이긴다 NOLINT(sw-bool-flag): 데이터 집합체다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대전 한 판의 정의입니다. */
     REFLECT()
     struct SW_GAME_API SquadSetup
@@ -108,10 +102,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _syncTopCount{ 3 }; ///< 동기화 장치가 따라가는 상위 인원
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 축복 · 층 난이도가 판에 얹는 배율입니다. */
     struct SquadModifiers
     {
@@ -129,10 +120,7 @@ namespace sw
         Win,
         Lose
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대원 하나의 상태입니다. */
     REFLECT()
     struct SW_GAME_API SquadMemberState
@@ -148,10 +136,7 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bTriggerHeld{ false }; ///< 앞 걸음에 방아쇠를 눌렀나(반자동 총의 새로 누름) NOLINT(sw-bool-flag): 상태 칸 집합체다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대전 상태입니다. */
     REFLECT()
     class SW_GAME_API SquadBattle

@@ -48,10 +48,7 @@ namespace sw
         INetSecurityProvider& _provider;
         SecretText            _privateKeyPem;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct PackPatchBuildParams @brief 패치 하나를 만드는 입력입니다. `_signer` 만 선택이고 나머지는 필수입니다. */
     struct PackPatchBuildParams
     {
@@ -62,10 +59,7 @@ namespace sw
         AbsolutePath              _outputFolder{};       ///< 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 쓸 폴더
         PackWriterDesc            _writerDesc{};         ///< 패치 팩의 압축(팩 쿠킹 설정과 같은 값을 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 패치 만들기입니다. 상태가 없습니다. */
     struct PackPatchBuilder
     {

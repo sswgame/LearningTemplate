@@ -67,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AppearanceDatabase::AppearanceDatabase()
         : _content{}
         , _reloadedMulticast{}

@@ -20,10 +20,7 @@ namespace sw
             static constexpr uint32 kSpinCount = 64;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
         : _listThread{}
         , _stepThread{}

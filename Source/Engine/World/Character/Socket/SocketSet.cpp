@@ -53,10 +53,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
@@ -111,10 +108,7 @@ namespace sw
     {
         return VectorUtil::contains( _listKind, name );
     }
-} // namespace sw
 
-namespace sw
-{
     float4x4 SocketDef::makeLocalTransform() const
     {
         return float4x4::makeTrs( _translation, _rotation, _scale );
@@ -124,10 +118,7 @@ namespace sw
     {
         return CharacterGeometryUtil::blendTransforms( from, to, _weight );
     }
-} // namespace sw
 
-namespace sw
-{
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );

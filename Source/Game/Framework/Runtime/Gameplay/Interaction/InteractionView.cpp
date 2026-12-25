@@ -35,10 +35,7 @@ namespace sw
             static float3 flatten( const float3& value, InteractionSpace space ) { return space == InteractionSpace::Space2D ? float3{ value._x, value._y, 0.0f } : value; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool InteractionView::isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance )
     {
         using Internal      = InteractionSelectorInternal;

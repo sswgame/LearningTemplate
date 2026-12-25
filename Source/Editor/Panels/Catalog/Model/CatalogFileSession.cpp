@@ -82,10 +82,7 @@ namespace sw::editor
         _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
         _status          = _document.isUnsaved() ? string{ SW_LOCKEY( "EdStatus", "CatalogValidatedSavedFileOnly" ) } : string();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
     {
         const int32 byKind = StringUtil::compare( lhs._kindLabel, rhs._kindLabel, TextCase::IgnoreCase );

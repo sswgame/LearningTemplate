@@ -42,10 +42,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         optional<float32> _weight{}; ///< 비면 그 날씨의 `weight`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 한 종류입니다. */
     REFLECT()
     struct SW_GAME_API WeatherDef
@@ -66,10 +63,7 @@ namespace sw
 
         float32 computeWeight( const hashed_string& season ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머티리얼 파라미터 묶음 칸 하나와 그 채널마다의 날씨 값 이름입니다(`<MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>`).
      * @details 비운 채널은 묶음 파일의 값 그대로다(설선 높이처럼 날씨가 정하지 않는 값). 판 상태의 쓰개(`WeatherMaterialWriter`)가 틱마다 쓴다.
@@ -90,10 +84,7 @@ namespace sw
         PROPERTY( Tooltip = "Weather value written to w (empty: the file value)" )
         hashed_string _valueW{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨가 배율로 움직이는 씬의 값입니다 — 배율은 씬 데이터에 적은 값에 곱합니다. */
     ENUM()
     enum class WeatherSceneTarget : uint8
@@ -146,10 +137,7 @@ namespace sw
         PROPERTY( Tooltip = "Audio parameter (RTPC) that receives the sky openness at the listener, 0 indoors .. 1 open sky (empty: the sound ignores roofs)" )
         hashed_string _opennessParameter{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 표 루트(`<WeatherCatalog transition>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이고, 카탈로그가 이 값을 그대로 든다. */
     REFLECT()
     struct SW_GAME_API WeatherCatalogRootParams
@@ -216,10 +204,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeatherCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeatherCatalog );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WeatherState
      * @brief 지금 날씨와 넘어가는 중인 이전 날씨를 보관합니다. 시간은 게임 초(`WorldClock` 과 같은 배율)로 넘기며, 시드가 같으면 같은 날씨가 이어집니다.

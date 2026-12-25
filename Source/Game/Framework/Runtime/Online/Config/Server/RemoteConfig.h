@@ -48,10 +48,7 @@ namespace sw
         string _name{}; ///< `[0-9a-z_]` 이다
         int32  _weightBasisPoints{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값 하나입니다. 원격 설정 표(`remote_config`)의 레코드 형식이기도 하다. */
     REFLECT()
     struct RemoteConfigValue
@@ -75,10 +72,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RemoteConfig
      * @brief 원격 설정의 사본 하나(서버 · 클라이언트)입니다.

@@ -47,10 +47,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( DisplaceModifier, "displace", "Displace", "Surface", SW_MODIFIER_DISPLACE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 앞선 변위 모디파이어가 낸 정점을 상자나 구 안으로 잘라 넣는 모디파이어입니다.
      * @details 모드 0 = 끔(항등), 1 = 상자(성분마다 [최소, 최대] 로 자름), 2 = 구(기즈모 중심에서 반경 밖이면 반경 위로 당김).
@@ -111,10 +108,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심 둘레를 주축 방향으로 볼록(양수)하거나 오목(음수)하게 찌르는 모디파이어입니다.
      * @details 무게 = (1 - (d / 반지름)²)^감쇠 (d < 반지름), d 는 중심까지의 거리. 양이 0 이면 항등이다. 상자에 맞추면 반지름이 상자 반폭이 된다.
@@ -158,10 +152,7 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface", SW_MODIFIER_POKE );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 법선 방향으로 밀어내는(Inflate) 모디파이어입니다. 음수는 안으로 줄입니다. 양이 0 이면 항등입니다.
      */

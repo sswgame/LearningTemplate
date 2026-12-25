@@ -22,10 +22,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigPoseBuffer::RigPoseBuffer()
         : _listParent{}
         , _listLocalTranslation{}

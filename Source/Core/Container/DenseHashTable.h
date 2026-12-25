@@ -195,10 +195,7 @@ namespace sw::internal
     private:
         vector<uint32> _listBucket; ///< 버킷마다 체인 첫 노드의 인덱스
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /**
      * @brief `unordered_map` 의 밀집 배열 노드입니다(키-값과, 충돌 체인에서 다음 노드의 인덱스, 해시 태그).
      * @details 인덱스는 32비트입니다(원소 수 상한은 빈 슬롯 표식 미만 — 42억 개). 태그는 해시를 32비트로 접은 값입니다.
@@ -216,10 +213,7 @@ namespace sw::internal
         SW_INLINE const Key&        getKey() const noexcept { return _keyValuePair.first; }
         SW_INLINE const value_type& getValue() const noexcept { return *reinterpret_cast<const value_type*>( &_keyValuePair ); }
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /** @brief `unordered_set` 의 밀집 배열 노드입니다(키와, 충돌 체인에서 다음 노드의 인덱스, 해시 태그). */
     template <typename Key>
     struct DenseHashSetNode

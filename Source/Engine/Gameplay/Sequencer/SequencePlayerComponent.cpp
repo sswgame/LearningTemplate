@@ -44,10 +44,7 @@ namespace sw
     } // namespace
 
     SW_COMPONENT_STATE_CODEC( SequencePlayerComponent )
-} // namespace sw
 
-namespace sw
-{
     SequencePlayerComponent::SequencePlayerComponent( GameObject& owner )
         : Component{ owner }
         , _bAutoPlay{ SW_TRUE }

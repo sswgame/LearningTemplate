@@ -111,10 +111,7 @@ namespace sw
         vector<KeyedCallback> _listTaken                         SW_GUARDED_BY( _flushThread ); ///< 슬롯 하나에서 맞바꿔 온 일(비우는 스레드만)
         vector<KeyedCallback> _listProcessing                    SW_GUARDED_BY( _flushThread ); ///< 비우는 중인 일(비우는 스레드만)
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObject;
     class GameObjectManager;
 
@@ -146,10 +143,7 @@ namespace sw
          */
         uint8 _parallelTickGroup{ kNoParallelTick };
     };
-} // namespace sw
 
-namespace sw
-{
     class StructuralChangeBuffer;
 
     /** @brief 동결 구간의 종류입니다(파일 머리말). */

@@ -127,10 +127,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HubOnlineFlow::HubOnlineFlow()
         : _listReplyScratch{}
         , _listAssignmentScratch{}

@@ -43,10 +43,7 @@ namespace sw
 
         ParsedContainerNode() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열거형 안의 개별 enumerator 입니다. 표시 메타는 열거자 뒤의 `ENUMERATOR( … )`(언리얼 `UMETA`)에서 읽습니다. */
     struct ParsedEnumeratorInfo
     {
@@ -62,10 +59,7 @@ namespace sw
 
         ParsedEnumeratorInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
     enum class RangeTermKind : uint8
     {
@@ -119,10 +113,7 @@ namespace sw
 
         bool isComparison() const noexcept { return _op.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
     enum class LayoutValueKind : uint8
     {
@@ -139,10 +130,7 @@ namespace sw
         Reflect,     ///< 다른 `REFLECT` 타입입니다. 그 타입의 필드를 씁니다
         Bitset,      ///< `DynamicBitset` 입니다. 가변 길이라 `MaxCount` 가 필요하고, 비트를 값으로 읽고 씁니다(원소 주소가 없습니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 필드가 가리키는 열거형 하나입니다. 다른 헤더의 열거형도 선언에서 읽습니다. */
     struct ParsedLayoutEnum
     {
@@ -158,10 +146,7 @@ namespace sw
         /** @brief 등록 값이 되는 열거자입니다(선언 순서). 개수 표식과, 앞 열거자와 값이 겹친 열거자는 뺀다. */
         vector<const ParsedEnumeratorInfo*> collectDistinctValues() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 필드 타입을 스키마 결합형 인코딩 표에 맞춰 분류한 결과입니다. 컨테이너는 원소를 재귀로 담습니다.
      * @details 선언(clang 타입)에서 읽습니다. 사용자는 스키마를 따로 선언하지 않습니다.
@@ -186,10 +171,7 @@ namespace sw
         /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
         const ParsedLayoutType& getLeaf() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief PROPERTY(...) 가 붙은 멤버 필드, 또는 값 참조를 돌려주는 메서드(값이 객체 밖에 있는 프로퍼티) */
     struct ParsedPropertyInfo
     {
@@ -306,10 +288,7 @@ namespace sw
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
         const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief REFLECT 타입이 선언한 메서드 하나의 모양입니다(FUNCTION 이 없어도). 애노테이션이 메서드 이름을 가리킬 때(`RepNotify` 등) 대조합니다.
      */
@@ -318,10 +297,7 @@ namespace sw
         string         _name;
         vector<string> _listParameterTypeName; ///< 정규 타입 이름 — const · 참조는 벗겼다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 함수 · 이벤트의 인자 하나입니다. */
     struct ParsedParameterInfo
     {
@@ -346,10 +322,7 @@ namespace sw
         /** @brief 글 뷰(`string_view`) 인자입니다. 호출기가 담긴 글을 가리키는 뷰로 꺼낸다(`ReflectTypeOpsOf<string_view>::read`). */
         bool _bTextView{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief FUNCTION(...) 가 붙은 메서드(또는 자동 등록 생성자) */
     struct ParsedFunctionInfo
     {
@@ -385,10 +358,7 @@ namespace sw
 
         ParsedFunctionInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드 — 이름으로 찾아 묶을 수 있는 이벤트입니다.
      * @details 값이 아니라 구독 목록이라 직렬화하지 않습니다. 애노테이션은 프로퍼티 표 그대로 읽고(`_annotation`), 표시 메타
@@ -400,10 +370,7 @@ namespace sw
         vector<ParsedParameterInfo> _listParameter;
         ParsedPropertyInfo          _annotation; ///< 프로퍼티 표로 읽은 애노테이션(표시 메타만 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
     struct ParsedInterfaceExport
     {
@@ -411,10 +378,7 @@ namespace sw
         string _interfaceFQN;      ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
         string _portMember;        ///< 포트 멤버 이름(`_healthSourcePort`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief REFLECT 가 붙은 클래스·구조체 */
     struct ParsedTypeInfo
     {
@@ -479,10 +443,7 @@ namespace sw
          */
         bool needsTickRegistration() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief ENUM(...) 가 붙은 열거형 */
     struct ParsedEnumInfo
     {
@@ -508,10 +469,7 @@ namespace sw
 
         ParsedEnumInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 입력 헤더 하나에서 모은 것입니다. `.gen.cpp` / `.gen.meta.cpp` 한 벌이 이것 하나에서 나옵니다.
      * @details 번역 단위 하나가 헤더 여럿을 담을 수 있으므로(한 TU 로 묶어 파싱) 결과는 헤더 단위로 나눠 둡니다.

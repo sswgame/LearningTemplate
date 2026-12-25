@@ -62,10 +62,7 @@ namespace sw
         PROPERTY( Transient )
         FightingRollbackSession _rollback; ///< 2 인 대전(넷 세션이 열렸을 때)의 롤백. 판 상태가 아니라 세이브에 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     RollbackFightingGameModeComponent::RollbackFightingGameModeComponent( GameObject& owner )
         : FightingGameModeComponent{ owner }
         , _pendingChoice{ constant::invalid_index::kInt32 }

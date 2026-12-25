@@ -18,10 +18,7 @@ namespace sw
             static constexpr size_t kHeaderBytes = 20;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LayerWeightsAsset::isValid() const
     {
         const bool bSizeInRange = 1 <= _width && _width <= kMaxResolution && 1 <= _height && _height <= kMaxResolution;
@@ -87,9 +84,6 @@ namespace sw
         saveToMemory( bytes );
         return FileUtil::writeFile( absPath, bytes ).has_value();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( LayerWeightsAsset, LayerWeightsAsset::kAssetType );
 } // namespace sw

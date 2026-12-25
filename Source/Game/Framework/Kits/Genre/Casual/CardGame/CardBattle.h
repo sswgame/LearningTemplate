@@ -51,10 +51,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 카드 정의입니다. */
     REFLECT()
     struct CardBattleCardDef
@@ -86,10 +83,7 @@ namespace sw
         PROPERTY()
         CardBattleEffect _effect{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 덱 하나입니다(`<Deck id="starter" cards="strike,strike,defend"/>`). */
     REFLECT()
     struct CardBattleDeckDef
@@ -101,10 +95,7 @@ namespace sw
         PROPERTY( Name = "cards", Required )
         vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`datacatalogreferences.xml`)가 본다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */
     REFLECT()
     struct CardBattleEnemyDef
@@ -120,10 +111,7 @@ namespace sw
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Encounter kind="Battle" enemy="slime"/>` — 노드 종류에서 나오는 상대 하나입니다. */
     REFLECT()
     struct CardRunEncounterDef
@@ -212,10 +200,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CardBattleCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, CardBattleCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 설정입니다. 값은 데이터(디렉터의 `_battleSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
     struct SW_KIT_API CardBattleRules
@@ -230,10 +215,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _handLimit{ 0 }; ///< 손이 넘치게 뽑은 패는 바로 버린 더미로 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 하나입니다. 의도는 턴마다 차례대로 돌아갑니다. */
     REFLECT()
     struct CardBattleEnemy
@@ -255,10 +237,7 @@ namespace sw
             return _listIntent.empty() ? nullptr : &_listIntent[static_cast<size_t>( _intentIndex ) % _listIntent.size()];
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CardBattle
      * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `findCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.

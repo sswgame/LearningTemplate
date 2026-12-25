@@ -54,10 +54,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProfilerScopeHistory::ProfilerScopeHistory( uint32 windowFrame )
         : _listTrack{}
         , _capturedFrameCount{ 0 }

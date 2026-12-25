@@ -42,10 +42,7 @@ namespace sw
 
         bool isValid() const { return _serial != 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObject;
     class GameObjectManager;
     class ISceneRenderBinding;
@@ -97,10 +94,6 @@ namespace sw
         Preview, ///< 미리보기 씬 목록에 더한다(활성 · 저장 · 전환에 끼지 않음)
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 미리보기 씬 하나와 그 키 · 정책입니다. */
     struct PreviewSceneEntry
     {
@@ -109,10 +102,7 @@ namespace sw
         ScenePreviewPolicy _policy{};
         uint64             _tickCount{ 0 }; ///< 씬 매니저가 이 씬을 틱한 횟수(`updatePreviewScenes`, 감시 값 `Editor.PreviewTickCount`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneSubsystem
      * @brief 로드된 씬들을 관리하고 활성 씬을 추적합니다.
@@ -482,10 +472,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     namespace engine
     {
         /**

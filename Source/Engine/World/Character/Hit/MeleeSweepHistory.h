@@ -42,10 +42,7 @@ namespace sw
         /** @brief 깨졌거나 모자라면 false 이고 @p outClaim 은 그대로입니다. */
         [[nodiscard]] static bool read( BitReader& reader, MeleeHitClaim& outClaim );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주장을 서버 기록과 맞춘 결과입니다. */
     ENUM()
     enum class MeleeClaimResult : uint8

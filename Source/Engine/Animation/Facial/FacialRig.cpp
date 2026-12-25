@@ -34,10 +34,7 @@ namespace sw
             return bValid;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool FacialRig::postLoad( string_view sourceLabel )
     {
         // 영 벡터를 정규화하지 않도록 검사가 먼저다.
@@ -134,10 +131,6 @@ namespace sw
     {
         return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _listViseme, name );
     }
-} // namespace sw
-
-namespace sw
-{
 
     /** @brief 얼굴 리그 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_SHARED_ASSET_CACHE( FacialRig, FacialRig, FacialRig::kAssetType.withPathRule( AssetPathRule{ {}, {}, FacialRig::kExtension } ).withLoader( AssetTypeLoader::of<FacialRig>( MemoryTag::Animation ) ) );

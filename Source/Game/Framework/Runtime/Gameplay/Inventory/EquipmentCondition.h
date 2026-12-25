@@ -79,10 +79,7 @@ namespace sw
          */
         [[nodiscard]] static bool findConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장착 조건이 참조하는 캐릭터 쪽 정보입니다. 캐릭터(장비의 주인)가 들고 장비가 빌려 봅니다. 바꾸면 `Equipment::settleCharacterChange` 를 부릅니다. */
     struct EquipmentCharacterContext
     {
@@ -90,10 +87,7 @@ namespace sw
         hashed_string _bodyShape{}; ///< 체형 id(`BodyShape` 조건)
         hashed_string _bodyType{};  ///< 몸 종류(성별, 종족). 세트의 몸 변형을 고르는 데 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트 조각을 몇 개 끼고 있는지 나타냅니다. */
     struct EquipmentSetProgress
     {
@@ -102,20 +96,14 @@ namespace sw
 
         bool isComplete() const { return _totalCount > 0 && _equippedCount >= _totalCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 낀 장비가 주는 지속 이펙트 하나입니다. 같은 이펙트를 두 곳에서 받으면 둘 다 걸린다. */
     struct EquipmentWornEffect
     {
         hashed_string _effectID{};
         hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2")
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IEquipmentSetLookup
      * @brief 장비 세트의 조각 정보를 `Equipment` 에 넘기는 인터페이스입니다. 세트 데이터는 외형 쪽(`EquipmentSetCatalog`)에 있고, 장착 규칙은 그 데이터를 참조만 합니다.

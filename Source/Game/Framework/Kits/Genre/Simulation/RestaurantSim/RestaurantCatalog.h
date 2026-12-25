@@ -53,10 +53,7 @@ namespace sw
         int32 computeQuality( int32 cookLevel ) const;
         int32 getMaxQuality() const { return _listQualityLevel.empty() ? 1 : static_cast<int32>( _listQualityLevel.size() ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 식당 재료의 아이템 조각입니다(`<Item id="harbor_fish"><RestaurantIngredient shelfLife="1"/></Item>`, 공통 `ItemCatalog`). 조각이 없는 아이템은 상하지 않습니다. */
     REFLECT()
     struct RestaurantIngredientFragment
@@ -68,10 +65,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _shelfLife{ 0 }; ///< 날 수이다(0 이면 상하지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손님 성향 하나입니다. */
     REFLECT()
     struct CustomerTypeDef
@@ -94,10 +88,7 @@ namespace sw
         PROPERTY( Name = "categories" )
         vector<hashed_string> _listCategory{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 하나의 손님 배율입니다. */
     REFLECT()
     struct RestaurantWeatherDef
@@ -109,10 +100,7 @@ namespace sw
         PROPERTY( Name = "arrival", Required, Min = 0.0 )
         float32 _arrivalScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Arrival>` 한 줄의 스키마입니다. 그 시각의 시간당 손님 수입니다. */
     REFLECT()
     struct RestaurantArrivalDef
@@ -124,10 +112,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _rate{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<RestaurantCatalog>` 루트 속성의 스키마입니다. 닫는 시각은 여는 시각보다 늦어야 합니다(읽는 쪽이 확인한다). */
     REFLECT()
     struct RestaurantCatalogRootDef
@@ -141,10 +126,7 @@ namespace sw
         PROPERTY( Name = "window", Min = 1 )
         int32 _ratingWindow{ 10 }; ///< 별점 이동 평균에 쓰는 손님 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantCatalog
      * @brief 식당 카탈로그의 XML 형식입니다.

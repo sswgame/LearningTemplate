@@ -74,10 +74,6 @@ namespace sw
     class MeshComponent;
     class PawnComponent;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class FirstPersonCameraComponent
      * @brief 같은 오브젝트의 `CameraComponent` 를 1인칭 원근 시점으로 둡니다. 슈터, 복셀 샌드박스, 걷는 시뮬레이터가 함께 씁니다.

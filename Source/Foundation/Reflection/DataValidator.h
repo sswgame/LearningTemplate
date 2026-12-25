@@ -15,10 +15,7 @@
 namespace sw
 {
     struct TypeInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @struct DataValidator @brief 형식 하나(또는 그 프로퍼티 하나)의 에디터 데이터 검증 함수 등록 줄입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
     struct SW_API DataValidator
     {

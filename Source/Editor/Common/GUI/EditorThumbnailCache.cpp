@@ -32,10 +32,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorThumbnailCache::EditorThumbnailCache()
         : _mapEntry{}
         , _listPendingID{}

@@ -202,10 +202,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void RichTextParseResult::parse( string_view markup, RichTextParseResult& outResult )
     {
         using Internal = RichTextParserInternal;

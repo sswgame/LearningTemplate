@@ -70,10 +70,7 @@ namespace sw
         /** @brief 이 클립이 메모리에 든 바이트입니다(푼 샘플 · 스트리밍 압축 바이트 · 그래프 소스 샘플). 캐시 예산이 센다. */
         size_t getByteCount() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공통 디코더가 다루지 않는 형식(MP3 등)을 디코드하는 백엔드 함수입니다. @p path 는 에셋 상대 경로이거나 절대 경로입니다. */
     using AudioFallbackDecodeFunction = bool ( * )( const AssetID& assetID, AudioPCM& outPCM );
 

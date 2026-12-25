@@ -21,10 +21,7 @@ namespace sw
         string                    _treePath{}; ///< 실행기가 쥔 트리를 읽은 `*.bt.xml` 의 에셋 id
         const BehaviorTreeRunner* _pRunner{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IBehaviorTreeDebugSource
      * @brief 행동 트리 실행기 목록을 내놓는 쪽의 계약입니다. 실행기를 쥔 컴포넌트가 포트 멤버로 내보내고(`PROPERTY( Interface )`), 행동 트리 창이

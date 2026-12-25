@@ -185,10 +185,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIBackendSwitchSubsystem::RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _rhiSubsystem{ rhiSubsystem }
         , _renderThreadSubsystem{ renderThreadSubsystem }

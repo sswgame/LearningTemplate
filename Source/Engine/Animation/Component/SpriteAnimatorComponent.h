@@ -40,10 +40,7 @@ namespace sw
     private:
         SpriteAnimatorComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SpriteAnimatorLODClient
      * @brief 스프라이트 애니메이터가 애니메이션 LOD 판정에 노출하는 인터페이스 구현입니다(`SkeletalMeshLODClient` 와 같은 방식).
@@ -61,10 +58,7 @@ namespace sw
     private:
         SpriteAnimatorComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SpriteAnimatorComponent
      * @brief 같은 오브젝트의 `SpriteComponent` 가 가진 클립(`.sprite.xml`)의 프레임을 시간에 맞춰 넘깁니다.

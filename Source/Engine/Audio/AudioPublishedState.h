@@ -42,10 +42,7 @@ namespace sw
         uint64 _publishNanoseconds{ 0 };
         uint64 _peakPublishNanoseconds{ 0 }; ///< 지금까지 한 블록의 게시 시간 최댓값(ns)이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 자막 키를 가진 클립이 실제로 시작했다는 신호입니다. 오디오 스레드가 이벤트 인스턴스를 만들 때 쌓고, 게임 스레드가 가져가 자막 서비스에 올립니다.
      * @details 쿨다운 · 동시 재생 상한으로 버려진 재생은 신호를 내지 않는다(언리얼은 활성 사운드가 시작할 때 `FSubtitleManager` 에 큐를 넣는다).
@@ -58,10 +55,7 @@ namespace sw
         AudioPlayingID _playingID{ 0 };             ///< 재생 id 다.
         bool           _bPlaysInGamePause{ false }; ///< 그 소리의 버스가 게임 일시정지 중에도 난다(`AudioBusDef::_bPlaysInGamePause`) — 자막 시간도 함께 흐른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살아 있는 이벤트 인스턴스 하나의 마지막 블록 상태입니다. 에디터의 오디오 이벤트 창이 읽습니다(언리얼 오디오 디버거의 활성 사운드 목록). */
     struct AudioInstanceStatus
     {
@@ -74,10 +68,7 @@ namespace sw
         uint32         _virtualVoiceCount{ 0 };    ///< 그중 가상 보이스 수다.
         bool           _bStopping{ false };        ///< 페이드아웃으로 멈추는 중이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 믹서 버스 하나의 마지막 블록 상태입니다. 에디터의 오디오 믹서 창이 읽습니다. */
     struct AudioBusStatus
     {
@@ -90,10 +81,7 @@ namespace sw
         bool             _bMuted{ SW_FALSE };
         bool             _bSolo{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적응형 음악의 현재 위치입니다. 마지막 블록에서 게시한 값입니다. */
     struct AudioMusicStatus
     {
@@ -103,10 +91,7 @@ namespace sw
         float32       _tempo{ 0.0f }; ///< 현재 템포(BPM)다.
         bool          _bPlaying{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오디오 스레드가 가진 적응형 음악의 재생 위치입니다. 구간 전환 예약을 함께 담습니다. */
     struct SW_API AudioMusicPlayback
     {
@@ -120,10 +105,7 @@ namespace sw
         /** @brief 음악 시계 @p musicClock 의 음악 위치를 만듭니다. 음악이 없으면 재생하지 않는 상태입니다. */
         AudioMusicStatus makeStatus( uint64 musicClock ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오디오 스레드가 블록마다 게시하고 게임 스레드가 읽는 사본입니다. 자기 잠금으로 지킵니다. */
     class SW_API AudioPublishedState
     {

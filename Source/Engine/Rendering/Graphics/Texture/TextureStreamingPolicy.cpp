@@ -26,10 +26,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 TextureStreamingCandidate::computeResidentBytes( uint32 firstMip ) const
     {
         uint64 total    = 0;

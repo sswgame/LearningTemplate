@@ -27,10 +27,7 @@ namespace sw
             static constexpr int32       kSourcePortStart  = 8; ///< 주소 안에서 출처 포트의 자리
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ProxyHeaderResult ProxyHeader::parse( const uint8* pData, int32 size, ProxyHeader& outHeader )
     {
         using Internal = ProxyProtocolInternal;
@@ -87,10 +84,7 @@ namespace sw
         ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, source._port );
         ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, destination._port );
     }
-} // namespace sw
 
-namespace sw
-{
     ProxyProtocolAcceptTransport::ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> listTrustedProxy )
         : StreamTransportDecorator{ std::move( pInner ) }
         , _innerHandler{ *this }

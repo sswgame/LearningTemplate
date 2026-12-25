@@ -260,10 +260,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceRuleCondition::isSameQuestion( const AppearanceRuleCondition& other ) const
     {
         return _kind == other._kind && _target == other._target && _tag == other._tag && _listName == other._listName;

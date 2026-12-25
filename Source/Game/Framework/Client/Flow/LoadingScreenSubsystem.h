@@ -53,10 +53,7 @@ namespace sw
         Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
         uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadingScreenSubsystem
      * @brief 로딩 화면과 화면 페이드를 그립니다. 언리얼 Lyra 의 `ULoadingScreenManager` 에 해당합니다.

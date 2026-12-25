@@ -35,10 +35,7 @@ namespace sw
         PROPERTY()
         AccountID _targetID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 하나가 드는 투표 추방의 표와 재입장 차단 목록입니다. 최소 표 수와 차단 목록 크기는 방의 설정 데이터가 정합니다. */
     REFLECT()
     struct SW_GAME_API KickBallot

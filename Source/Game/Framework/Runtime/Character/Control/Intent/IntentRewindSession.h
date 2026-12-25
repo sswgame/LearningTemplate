@@ -59,10 +59,7 @@ namespace sw
         IIntentRewindWorld( const IIntentRewindWorld& )            = delete;
         IIntentRewindWorld& operator=( const IIntentRewindWorld& ) = delete;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IntentRewindSession
      * @brief 키 상태 버퍼와 되감기 진행 상태를 가진 세션입니다. 게임 스레드에서만 씁니다.

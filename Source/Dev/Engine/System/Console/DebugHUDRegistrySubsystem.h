@@ -43,10 +43,7 @@ namespace sw
         DebugHUDLineStyle _style{ DebugHUDLineStyle::Neutral };
         GameObjectHandle  _object{}; ///< 줄이 가리키는 오브젝트(목록에서 눌러 대상으로 지정한다, 없으면 무효)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugHUDSectionWriter
      * @brief 섹션 본문이 줄과 그래프를 적는 곳입니다. HUD 가 갱신할 때마다(켜진 섹션만) 비우고 본문에 넘깁니다.
@@ -115,10 +112,7 @@ namespace sw
         uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
         uint8                _bShowAllLines;    ///< 상한을 보지 않는다(`showAllLines`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섹션 본문입니다 — 이미 있는 서비스에서 읽기만 하고 @p writer 에 적습니다(새 수집을 프레임에 더하지 않는다). 게임 스레드에서 부릅니다. */
     using DebugHUDSectionFunc = void ( * )( DebugHUDSectionWriter& writer );
 
@@ -147,10 +141,7 @@ namespace sw
         /** 그리기가 씬에 오브젝트를 세운다 — 꺼져 있을 때도 `_bShown` false 로 불러 걷게 한다. */
         static constexpr uint8 kDrawsWhileHidden = 1u << 3;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섹션 하나의 등록 줄입니다. 문자열 · 함수는 등록한 이미지(모듈)의 정적 저장소에 있습니다. */
     struct DebugHUDSectionRegistration
     {
@@ -167,10 +158,7 @@ namespace sw
         /** @brief 사용자가 켜고 끄는 섹션이면 true 입니다(자동화 실행 상태 섹션은 실행이 켠다 — 명령 · 설정 창 · 씬 뷰 HUD 의 목록에 넣지 않는다). */
         bool isUserSection() const { return hasFlag( DebugHUDSectionFlag::kAutomationRun ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugHUDRegistrySubsystem
      * @brief 디버그 HUD 섹션의 레지스트리입니다(EngineDev 이미지에 하나 — 개발 도구 · 키트 · 게임이 등록하고, 모듈을 내리면 그 섹션이 빠집니다).
@@ -268,10 +256,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DebugHUDSectionState
      * @brief 섹션 켜짐을 적은 설정 글(`debug.hudSections` · `gv_debugHUDSections`)을 읽고 씁니다.
@@ -285,10 +270,7 @@ namespace sw
         /** @brief @p stateText 에서 @p name 의 낱말을 지우고, @p bShown 이 기본과 다르면 그 낱말을 끝에 붙인 글을 만듭니다. */
         static string makeStateText( string_view stateText, string_view name, bool bShown, bool bDefaultShown );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_DEBUG_HUD_SECTION` 이 두는 정적 등록자입니다. */
     using DebugHUDSectionRegistrar = ModuleEntryRegistrar<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
 } // namespace sw

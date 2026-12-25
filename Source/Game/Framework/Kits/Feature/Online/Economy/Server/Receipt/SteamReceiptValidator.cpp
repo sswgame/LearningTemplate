@@ -91,10 +91,7 @@ namespace sw
         PROPERTY( Name = "items" )
         vector<SteamOrderItem> _listItem{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SteamReceiptValidatorInternal
@@ -118,10 +115,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SteamReceiptValidator::SteamReceiptValidator( SteamReceiptSettings settings, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._reportPollInterval, settings._reportLookback, Duration::zero() },

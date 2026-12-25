@@ -29,10 +29,7 @@ namespace sw
         uint8        _bSucceeded{ SW_FALSE };
         uint8        _bCancelled{ SW_FALSE }; ///< 사용자가 거절했거나(`error=access_denied`) 시한이 지났다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPlatformLoginClient
      * @brief 외부 로그인 티켓을 얻는 인터페이스입니다. 모든 호출은 한 스레드(게임 스레드)에서 해야 합니다.
@@ -54,10 +51,7 @@ namespace sw
         virtual void   update( MonotonicMilliseconds now )                                                          = 0;
         virtual int32  pollResults( vector<PlatformLoginClientResult>& outListResult )                              = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IExternalBrowser
      * @brief 시스템 기본 브라우저로 주소를 엽니다. 사용자가 저장해 둔 로그인, 비밀번호 관리자, 2단계 인증을 그대로 쓸 수 있습니다.

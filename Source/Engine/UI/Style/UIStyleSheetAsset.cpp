@@ -264,10 +264,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> UIStyleSelector::parse( string_view text, UIStyleSelector& outSelector )
     {
         outSelector = UIStyleSelector{};
@@ -377,9 +374,6 @@ namespace sw
         void* pNested = pProperty->getRawPointer( &inoutStyle );
         (void)PropertySerializer::applyPropertyText( *pNestedProperty, MutableObjectAddress{ pNested }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) ); // 읽을 때 이미 확인했다
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType );
 } // namespace sw

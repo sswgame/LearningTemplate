@@ -32,10 +32,7 @@ namespace sw
     struct NavConvexVolume;
     struct NavMeshSettings;
     enum class NavObstacleMode : uint8;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타일 하나의 베이크 결과입니다. 격자 위치와 백엔드의 불투명 바이트를 담습니다(바이트가 비면 그 타일에 걸을 곳이 없습니다). */
     struct NavTileData
     {
@@ -68,10 +65,7 @@ namespace sw
             };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INavCrowd
      * @brief 내비메시 하나 위의 군중입니다(경로 따라가기, 이웃 회피, 떨어지기). 언리얼의 `UCrowdManager` 와 DetourCrowd 에 해당합니다.
@@ -129,10 +123,7 @@ namespace sw
         /** @brief 에이전트의 경로(모퉁이)와 속도를 선으로 내보냅니다. */
         virtual void drawDebug( IPhysicsDebugRenderer& renderer, bool bPath, bool bVelocity ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class INavMesh @brief 에이전트 종류 하나의 내비메시입니다. 파일 머리말 참고. */
     class INavMesh
     {
@@ -229,10 +220,7 @@ namespace sw
          */
         virtual void collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 쓰는 백엔드를 고르는 곳입니다. 바꾸려면 여기 한 줄을 바꿉니다. */
     struct SW_API NavMeshBackend
     {

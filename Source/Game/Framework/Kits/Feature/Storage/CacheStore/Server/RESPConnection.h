@@ -36,10 +36,7 @@ namespace sw
         uint64 _requestID{ 0 };
         uint32 _step{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 짝지은 답 하나입니다. `_bFailed` 가 true 이면 답을 받지 못한 것이며, 연결이 끊겼거나 시한을 넘겼거나 AUTH 가 실패한 경우입니다. */
     struct RESPReplyRecord
     {
@@ -54,10 +51,7 @@ namespace sw
         Connecting,
         Open
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPConnection
      * @brief RESP 연결 하나입니다. 명령 연결과 구독 연결이 같은 타입입니다.

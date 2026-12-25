@@ -22,10 +22,7 @@ namespace sw
      *          자동화 중에도 배경 · 유휴 페이싱을 본다(`editor.idle`).
      */
     SW_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing, FramePacingRequest::Auto, "앱 루프 페이싱 요청 (Auto=실행 방식과 창 상태대로, FullSpeed=늘 전속, WindowState=자동화여도 창 상태대로)" );
-} // namespace sw
 
-namespace sw
-{
     FramePacingState FramePacer::resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames )
     {
         if ( request == FramePacingRequest::FullSpeed )

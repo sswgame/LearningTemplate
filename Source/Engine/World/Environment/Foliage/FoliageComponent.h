@@ -68,10 +68,7 @@ namespace sw
         PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
         vector<MeshSectionMaterial> _listSection{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 식생 레이어 하나입니다. 배치 규칙, 메시, 머티리얼, 그리기 값(페이드, 바람 반응, 색 흔들기)을 담습니다. */
     REFLECT()
     struct SW_API FoliageLayer
@@ -110,10 +107,7 @@ namespace sw
         PROPERTY( Tooltip = "Blades cut the instances (grass, crops); layers left off (trees, rocks) are never cut" )
         bool _bAllowCut{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FoliageComponent
      * @brief 오너 위치 둘레 `_regionSize`(0 이면 아래 지형 전체)에 레이어마다 배치를 계산하고, (레이어, 메시, 셀)마다 `MeshInstanceBatch` 하나로 그립니다.

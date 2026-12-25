@@ -27,10 +27,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceReport>& ServiceReportStore::getTable()
     {
         static const ServiceRecordTable<ServiceReport> s_table{ "service_report" };

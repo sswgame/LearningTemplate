@@ -25,10 +25,7 @@ namespace sw
             return ( bytes * 10 ) / constant::memory::kBytesPerKilobyte;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MemoryBudgetMonitor::MemoryBudgetMonitor()
         : _arrTagCounterSlot{}
         , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }

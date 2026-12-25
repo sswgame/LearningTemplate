@@ -62,10 +62,7 @@ namespace sw
         PROPERTY( Name = "max_vertical_speed", Required, Min = 0.0001, Units = "m/s" )
         float32 _maxVerticalSpeed{ 0.0f }; ///< 세로 속도(m/s)가 이 값 이하일 때 닿았다고 본다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationFootContactTracker
      * @brief 발 하나의 닿음 상태입니다. 들린 발이 `contact_height` 아래로 내려와 세로 속도가 `max_vertical_speed` 이하가 되는 프레임에 한 번 닿음을 냅니다.
@@ -92,10 +89,7 @@ namespace sw
         uint8   _bPlanted;
         uint8   _bMissingBoneReported;
     };
-} // namespace sw
 
-namespace sw
-{
     class AnimationNotifyComponent;
     class AnimationNotifyHandlerRegistrySubsystem;
     class CharacterDataReader;
@@ -127,10 +121,7 @@ namespace sw
         float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
         bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테이블 항목 하나에 적힌 인자 값 하나입니다(종류에 맞는 필드만 씁니다). */
     struct AnimationNotifyParam
     {
@@ -142,10 +133,7 @@ namespace sw
         AnimationNotifyParamKind _kind{ AnimationNotifyParamKind::Name };
         bool                     _bValue{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테이블 항목 하나입니다. 알림 이름에서 처리기와 인자로 가는 매핑입니다. 처리기 포인터는 레지스트리(엔진 수명)가 소유합니다. */
     struct SW_API AnimationNotifyEntry
     {
@@ -170,10 +158,7 @@ namespace sw
         /** @brief 선언한 인자를 찾습니다. 없으면 단언합니다. */
         const AnimationNotifyParam* findDeclaredParam( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 테이블 하나입니다. 파일 머리말을 참고하세요. */
     class SW_API AnimationNotifyTable
     {
@@ -210,10 +195,7 @@ namespace sw
         vector<AnimationNotifyEntry>    _listEntry;
         vector<AnimationFootContactDef> _listFootContact;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 열린 구간 알림 하나의 상태 슬롯입니다(처리기가 시작에서 채우고 틱마다 읽습니다). 처리기는 상태를 갖지 않으므로 여기에 둡니다.
      * @details 칼 궤적 판정은 지난 칼날 표본점(비었으면 아직 없다)과 이미 맞힌 오브젝트를(`MeleeHit::sweep` 의 상태), 모션 워핑은 창의 끝 시각을 적는다.
@@ -226,10 +208,7 @@ namespace sw
         float32                  _elapsed{ 0.0f };
         float32                  _endTime{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 처리기 한 번의 호출 문맥입니다. */
     struct AnimationNotifyContext
     {
@@ -240,10 +219,7 @@ namespace sw
         AnimationNotifyStateData*   _pState{ nullptr }; ///< 구간 알림이면 그 상태 슬롯이고, 아니면 nullptr 이다.
         float32                     _deltaSeconds{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAnimationNotifyHandler
      * @brief 알림 처리기 종류 하나입니다. 상태를 갖지 않습니다(구간의 상태는 `AnimationNotifyStateData`). 게임 스레드에서 불립니다(틱 밖).
@@ -277,10 +253,7 @@ namespace sw
         /** @brief 구간이 닫혔을 때 호출합니다(끝 시각을 지났거나, 클립이 빠졌거나, 컴포넌트가 끝났을 때). */
         virtual void onNotifyEnd( AnimationNotifyContext& /*context*/ ) const {}
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationNotifyHandlerRegistrySubsystem
      * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kArrParam`)는

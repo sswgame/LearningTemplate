@@ -65,7 +65,7 @@ namespace sw
         inoutStroke._uv     = float2{ MathUtil::clamp( inoutStroke._uv._x, 0.0f, 1.0f ), MathUtil::clamp( inoutStroke._uv._y, 0.0f, 1.0f ) };
         inoutStroke._radius = MathUtil::clamp( inoutStroke._radius, 0.0f, kMaxRadius );
         inoutStroke._color  = float3{ MathUtil::clamp( inoutStroke._color._x, 0.0f, 1.0f ), MathUtil::clamp( inoutStroke._color._y, 0.0f, 1.0f ),
-                                     MathUtil::clamp( inoutStroke._color._z, 0.0f, 1.0f ) };
+                                      MathUtil::clamp( inoutStroke._color._z, 0.0f, 1.0f ) };
         return true;
     }
 

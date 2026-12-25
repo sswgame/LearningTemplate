@@ -87,20 +87,14 @@ namespace sw
         EconomyMarketPolicy          _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
         const IAccountNameIndex*     _pNameIndex{ nullptr };                              ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */
     struct EconomyRefundCursor
     {
         string           _storeName{};
         UnixMilliseconds _lastRead{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
     struct EconomyCall
     {
@@ -125,10 +119,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 같은 프로세스의 호출(`EconomyService::submitCall` — 서버 코드 · 테스트)이 받는 답입니다. 와이어 형식이 아니다.
      * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyMethod`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
@@ -196,20 +187,14 @@ namespace sw
             _bReplayed      = reply._bReplayed;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증 검증을 기다리는 호출입니다. */
     struct EconomyReceiptCall
     {
         uint64    _callID{ 0 };
         AccountID _accountID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class EconomyService @brief 경제 요청 처리기입니다. */
     REFLECT( DevOnly )
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>

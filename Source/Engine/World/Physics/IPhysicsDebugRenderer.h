@@ -48,10 +48,7 @@ namespace sw
         /** @brief 선 하나를 그립니다(월드). */
         virtual void drawLine( const float3& from, const float3& to, const float4& color ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 디버그 선 하나입니다(월드). */
     struct PhysicsDebugLine
     {
@@ -59,10 +56,7 @@ namespace sw
         float3 _to{};
         float4 _color{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 받은 선을 목록에 모으는 출구입니다. 셰이프 시각화(에디터 기즈모, 테스트)가 선을 직접 그리지 않고 목록으로 받을 때 씁니다.
      * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `drawBody`(살아 있는 바디)에 넘긴다.
@@ -84,10 +78,7 @@ namespace sw
     private:
         vector<PhysicsDebugLine> _listLine;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
      */

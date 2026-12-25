@@ -38,10 +38,7 @@ namespace sw
 
         static constexpr int32 kNoExpiry = -1; ///< 상하지 않는 배치의 `_daysLeft`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기한이 지나 버린 배치입니다. */
     struct IngredientSpoilage
     {
@@ -49,10 +46,7 @@ namespace sw
         int64         _cost{ 0 };
         int32         _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IngredientStock
      * @brief 인벤토리(빌림)의 재료를 배치 단위로 추적합니다. 쓸 때는 기한이 가까운 배치부터(같으면 먼저 들어온 것부터) 쓰고, 인벤토리에서도 같이 뺍니다.

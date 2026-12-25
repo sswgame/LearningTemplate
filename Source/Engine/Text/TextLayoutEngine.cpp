@@ -500,10 +500,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TextLayoutEngine::TextLayoutEngine( FontSubsystem& fontService )
         : _fontService{ fontService }
         , _pShaper{ fontService.getRasterizer().createShaper() }

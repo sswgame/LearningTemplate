@@ -110,10 +110,7 @@ namespace sw
         /** @brief 손님을 태우지 않는 상태(닫힘 · 고장 · 탈출)입니다. */
         bool isStopped() const { return _bOpen == SW_FALSE || isBroken() || _bAnimalLoose != SW_FALSE; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 손님
     // ------------------------------------------------------------------------------
@@ -209,10 +206,7 @@ namespace sw
         float32 getNausea() const { return _needs.getValue( getNauseaName() ); }
         float32 getEnergy() const { return _needs.getValue( getEnergyName() ); }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 설정과 시뮬레이션
     // ------------------------------------------------------------------------------
@@ -390,10 +384,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _habitatImproveCost{ 200 }; ///< 우리 구성 한 단계 고치는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ThemeParkSimulation
      * @brief 공원 하나를 시뮬레이션합니다. 놀이기구, 손님, 돈, 평가를 시간에 따라 진행합니다.

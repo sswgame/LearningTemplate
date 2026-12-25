@@ -50,10 +50,7 @@ namespace sw
         uint16 _width{ 0 };
         uint16 _height{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 렌더러에 넘기는 업로드 한 건입니다. 페이지의 한 구간과 그 바이트 사본(빈틈없는 행)을 가집니다. */
     struct GlyphAtlasUpload
     {
@@ -69,10 +66,7 @@ namespace sw
         uint8         _bFullUpload{ SW_FALSE }; ///< 모든 페이지를 통째로 담은 묶음(`requestFullUpload` 의 답)입니다. 렌더러 거울은 앞 묶음을 놓쳤어도 이 묶음부터 다시 맞는다.
         uint64        _sequence{ 0 };           ///< 이 업로드가 속한 묶음 번호(`takeUploads` 한 번 = 한 묶음, 1 부터)입니다. 렌더러 거울은 번호가 건너뛰면 묶음을 놓친 것으로 안다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GlyphAtlas
      * @brief 글리프 거리장(SDF 는 R8, MSDF 는 RGBA8)을 담는 페이지 모음입니다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크).

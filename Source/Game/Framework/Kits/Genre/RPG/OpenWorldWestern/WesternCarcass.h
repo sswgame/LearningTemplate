@@ -25,10 +25,7 @@ namespace sw
         hashed_string _zoneID{};      ///< 죽인 한 발이 맞은 부위
         int32         _hitCount{ 1 }; ///< 맞힌 발 수(첫 발 뒤로는 한 발마다 가죽이 상한다)
     };
-} // namespace sw
 
-namespace sw
-{
     struct WesternPelt;
 
     /** @brief 땅(또는 말 등)에 있는 사체 하나입니다. */
@@ -68,10 +65,7 @@ namespace sw
         /** @brief 정육점이 사체 통째에 주는 값을 반환합니다(센트 단위이며, 가죽을 벗긴 사체는 절반이고 썩었으면 0). */
         static int32 computeCarcassPrice( const WesternCatalog& catalog, const WesternCarcass& carcass );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 벗긴 가죽 하나입니다(썩지 않습니다). */
     REFLECT()
     struct WesternPelt

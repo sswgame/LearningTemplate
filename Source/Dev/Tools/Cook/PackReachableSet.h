@@ -39,10 +39,7 @@ namespace sw
     class DataCatalogReferenceRules;
     class XMLNode;
     struct DataCatalogKeyUse;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고르기가 글 에셋을 읽는 입구입니다. */
     class IPackReachSource
     {

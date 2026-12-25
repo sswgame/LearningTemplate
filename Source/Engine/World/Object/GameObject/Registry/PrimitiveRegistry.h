@@ -51,10 +51,7 @@ namespace sw
         /// @brief 이 칸에 들어온 차례입니다(`PrimitiveRegistry::getPrimitiveSerials` 와 같은 뜻 — 칸을 다시 쓸 때마다 오른다). 지운 뒤에도 남겨 다음 차례가 이어진다.
         uint32 _serial{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrimitiveRegistry
      * @brief 등록된 프리미티브 목록과 "무엇이 바뀌었나" 신호를 관리합니다.

@@ -56,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShaderRequestLog::ShaderRequestLog()
         : _mapLine{}
     {

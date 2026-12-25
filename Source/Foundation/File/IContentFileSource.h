@@ -60,10 +60,7 @@ namespace sw
          */
         [[nodiscard]] SW_API static CurrentSubscription setCurrent( const IContentFileSource* pSource );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 실제 파일 시스템입니다. 데스크톱의 콘텐츠 소스이고 `FileUtil` 그대로입니다. */
     class SW_API DiskContentFileSource final : public IContentFileSource
     {
@@ -75,10 +72,7 @@ namespace sw
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메모리에 든 파일들입니다. 웹이 기동 때 내려받은 팩을 여기에 담습니다.
      * @details 채우기(`addFile`)는 소스를 걸기 전에 끝낸다 — 건 뒤에는 읽기만 하므로 잠금이 없다. 경로는 형식 경로(구분자 `/`)이고 대소문자는 가린다.

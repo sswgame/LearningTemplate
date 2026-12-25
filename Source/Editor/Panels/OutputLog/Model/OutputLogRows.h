@@ -26,10 +26,7 @@ namespace sw::editor
         const OutputLogEntry* _pEntry{ nullptr }; ///< 처음 나온 항목이다. 접기를 끄면 그 항목 자신이다
         uint32                _repeatCount{ 1 };  ///< 이 행으로 접힌 항목 수
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct OutputLogRows
      * @brief 필터링한 로그 항목으로 행을 만들고, 스크롤과 선택을 판정합니다.

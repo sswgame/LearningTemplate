@@ -36,10 +36,7 @@ namespace sw
         PROPERTY()
         bool _bNoRepeat{ false }; ///< 바로 앞 노드와 같은 종류가 되지 않는다. 휴식이나 상점이 연달아 나오지 않게 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Floor index="-1" kind="Boss"/>` — 층 하나를 종류 하나로 고정합니다. 음수 번호는 끝에서 셉니다(-1 이 마지막 층). */
     REFLECT()
     struct RunForcedFloorDef
@@ -51,10 +48,7 @@ namespace sw
         PROPERTY( Required )
         int32 _index{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지도 설정입니다. */
     REFLECT()
     struct SW_GAME_API RunMapRules
@@ -99,10 +93,7 @@ namespace sw
         /** @brief @p floor 층을 고정한 종류입니다. 고정하지 않았거나 표 밖이면 빈 이름입니다. */
         hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 하나입니다. */
     REFLECT()
     struct RunNode
@@ -118,10 +109,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _column{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RunMap
      * @brief 길은 아래층 노드에서 위층의 같은 열이나 옆 열의 노드로 그어지고, 이미 그은 길과 엇갈리면 다른 쪽으로 꺾습니다. 마지막 층은 노드 하나(보스)로 모입니다.

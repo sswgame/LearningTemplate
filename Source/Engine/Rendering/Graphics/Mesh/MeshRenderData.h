@@ -45,10 +45,7 @@ namespace sw
         /** @brief 살아 있는 디바이스면 핸들을 반환하고(`IRHIDevice::releaseHandle`), 아니면 버린 뒤 비웁니다. */
         void release();
     };
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
     struct MeshDynamicVertices;
 

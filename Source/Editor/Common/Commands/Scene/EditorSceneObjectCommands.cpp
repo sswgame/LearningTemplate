@@ -242,10 +242,7 @@ namespace sw::editor
             static void runMoveComponentDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, 1 ); }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorSceneObjectCommands::collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject )
     {
         outListObject.clear();
@@ -377,10 +374,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( ComponentMoveUp, "scene.component.moveUp", &EditorSceneObjectCommandsInternal::runMoveComponentUp, &EditorSceneObjectCommandsInternal::canMoveComponentUp, SceneDuringPlay, nullptr );
     SW_EDITOR_COMMAND( ComponentMoveDown, "scene.component.moveDown", &EditorSceneObjectCommandsInternal::runMoveComponentDown, &EditorSceneObjectCommandsInternal::canMoveComponentDown, SceneDuringPlay, nullptr );
     SW_EDITOR_COMMAND( ComponentRemove, "scene.component.remove", &EditorSceneObjectCommandsInternal::runRemoveComponent, &EditorSceneObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {

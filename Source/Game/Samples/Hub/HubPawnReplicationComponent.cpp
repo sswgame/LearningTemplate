@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HubPawnReplicationComponent::HubPawnReplicationComponent( GameObject& owner )
         : Component{ owner }
         , _session{ kSnapshotTypes }

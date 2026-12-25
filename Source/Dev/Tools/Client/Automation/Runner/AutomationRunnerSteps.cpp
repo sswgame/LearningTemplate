@@ -863,10 +863,7 @@ namespace sw
             return hold;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // 엔진 단계입니다. 다른 모듈의 단계와 같은 레지스트리에 올라, 같은 이름의 등록은 중복으로 거절됩니다.
     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &AutomationRunnerEngineSteps::validateSlot ), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::preparePress ), Simulation );
     SW_AUTOMATION_STEP( runnerRelease, "Release", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &AutomationRunnerEngineSteps::validateSlot ), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareRelease ), Simulation );

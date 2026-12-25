@@ -50,10 +50,7 @@ namespace sw
         BalanceChanged,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 요청의 결과입니다. 와이어 값이므로 순서를 바꾸지 않고 새 값은 끝에만 추가합니다. */
     ENUM()
     enum class EconomyResult : uint8
@@ -107,20 +104,14 @@ namespace sw
     {
         [[nodiscard]] static constexpr bool isRetryable( EconomyResult result ) { return result == EconomyResult::ReceiptPending; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래소 메시지의 상한입니다. 메시지 형식이 `EconomyProtocol` 보다 먼저 선언돼 따로 둡니다. */
     struct EconomyListingLimit
     {
         static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
         static constexpr int32 kMaxPageCount     = 100;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구매 요청입니다. */
     REFLECT()
     struct EconomyPurchaseRequest
@@ -131,10 +122,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 1000 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증 지급 요청입니다. */
     REFLECT()
     struct EconomyRedeemRequest
@@ -145,10 +133,7 @@ namespace sw
         PROPERTY( MaxCount = EconomyProtocol::kMaxReceiptPayloadSize )
         string _payload{}; ///< 스토어가 준 영수증이다. 서명된 JWS, 구매 토큰, 주문 id 가 해당하며 그 뜻은 제공자가 안다. Apple JWS 는 수 KB 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청약철회 요청입니다. 지급 응답의 스토어와 거래 id 를 그대로 보냅니다. */
     REFLECT()
     struct EconomyWithdrawRequest
@@ -159,10 +144,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxTokenBytes )
         string _transactionID{}; ///< 상한은 `LedgerConstant::kMaxTokenBytes` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 내역 요청입니다. */
     REFLECT()
     struct EconomyHistoryRequest
@@ -173,10 +155,7 @@ namespace sw
         PROPERTY( Min = 1, Max = EconomyProtocol::kMaxHistoryCount )
         int32 _maxCount{ 20 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상점 구매 환불 요청입니다. 내역 항목의 `_purchaseKey` 를 그대로 보냅니다. */
     REFLECT()
     struct EconomyRefundRequest
@@ -266,10 +245,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int64 _amount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 내역 한 줄입니다. 이 계정 쪽의 자산별 순변화이며 `_amount` 가 음수이면 나간 것입니다. */
     REFLECT()
     struct EconomyHistoryEntry
@@ -286,10 +262,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
         string _purchaseKey{}; ///< 환불 요청에 보낼 키. 상점 구매(`shop.buy`) 줄만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한도 있는 상품 하나를 이번 주기에 산 수입니다. */
     REFLECT()
     struct EconomyPurchaseUse
@@ -401,10 +374,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 잔액 변경 알림의 본문입니다. 바뀐 자산의 잔액 절댓값을 싣습니다. 서버 간 push 중계에도 실립니다. */
     REFLECT()
     struct SW_KIT_API EconomyBalanceChanged
@@ -414,10 +384,7 @@ namespace sw
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Economy 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct EconomyMethod : OnlineMethodTable<EconomyMethodName, OnlineMethodRange::kEconomy, EconomyPushName>
     {
@@ -440,10 +407,7 @@ namespace sw
         using CancelListing  = Method<MethodName::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using BrowseMarket   = Method<MethodName::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
     enum class EconomyJournalScope : uint8
     {

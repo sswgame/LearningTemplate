@@ -37,10 +37,7 @@ namespace sw
         static const hashed_string& incomingDamage();
         static const hashed_string& incomingHealing();
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) CombatAttributeSet
     // ------------------------------------------------------------------------------

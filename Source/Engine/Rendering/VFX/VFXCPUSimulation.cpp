@@ -33,10 +33,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXCPUSimulation::VFXCPUSimulation( shared_ptr<const VFXEmitterDef> pDef, uint64 seed, float32 spawnScale )
         : _clock{ std::move( pDef ), spawnScale }
         , _seed{ seed }

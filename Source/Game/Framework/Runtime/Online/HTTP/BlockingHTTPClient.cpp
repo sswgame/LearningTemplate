@@ -15,10 +15,7 @@ namespace sw
             static constexpr Duration kMaxProgressWait = Duration::fromSeconds( 1 ); ///< 사건(응답 · 해석 끝 · 요청 시한)이 없을 때 한 번 잠드는 상한 — 깨우는 것은 사건이다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BlockingHTTPClient::BlockingHTTPClient()
         : _sendMutex{}
         , _clock{}

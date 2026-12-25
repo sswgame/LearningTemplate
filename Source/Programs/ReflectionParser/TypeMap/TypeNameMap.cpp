@@ -177,10 +177,7 @@ namespace sw
         const string_view templateName = TypeSpelling::scopeLeaf( spelling.substr( 0, open ) );
         return templateName.empty() ? nullptr : findByMatch( templateName );
     }
-} // namespace sw
 
-namespace sw
-{
     BuiltinTypeTraits::BuiltinTypeTraits()
         : _listMember{}
         , _layout{ ReflectBuiltinLayout::None }

@@ -17,10 +17,7 @@ namespace sw
         float32 _real{ 0.0f };
         float32 _imaginary{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioFFT
      * @brief 크기 하나의 FFT 표입니다.

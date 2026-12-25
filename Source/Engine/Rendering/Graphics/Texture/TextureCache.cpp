@@ -436,10 +436,7 @@ namespace sw
             _cvLoaded.notify_all();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         // 텍스처 캐시가 만들 때 한 번 읽는 변수 — 익명 이름공간이라 로드 워커 · 렌더 스레드가 도는 다른 번역 단위는 이름을 볼 수 없다(사본 `Impl::_qualityMipDrop` 만 읽는다).
@@ -1768,10 +1765,7 @@ namespace sw
         _impl->_generation.fetch_add( 1, std::memory_order_release );
         getCacheStats().recordClear();
     }
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<TextureLoadOperation> TextureLoadOperation::create( string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
     {
         const CreateKey                  createKey;
@@ -2042,10 +2036,7 @@ namespace sw
             return AssetCompletionStep::Submitted;
         return concludeCompletion( *pCache, status == AsyncLoadState::Ready );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( TextureCache, TextureCache );
 
     ReloadResult TextureCache::reload( const AssetID& assetID )
@@ -2116,20 +2107,14 @@ namespace sw
         _impl->_generation.fetch_add( 1, std::memory_order_release );
         return bReloaded ? ReloadResult::Reloaded : ReloadResult::Failed;
     }
-} // namespace sw
 
-namespace sw
-{
     // 렌더 타깃 크기를 받는 쪽: 카메라(컴포넌트 모델 코어, Graphics 아래 층)가 인터페이스로 찾는다. 캐시는 에셋 매니저와 수명이 같다. 공장이 그 매니저를 받으므로 매니저 공장이 먼저 돈다.
     SW_ENGINE_SUBSYSTEM( IRenderTargetDeclarationSink, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         AssetManager& assetManager = scope.get<AssetManager>();
         (void)scope.exposeMember( assetManager, assetManager.getAssetCache<TextureCache>().getRenderTargetDeclarationSink() ); // 주인은 캐시를 가진 에셋 매니저다
     } );
-} // namespace sw
 
-namespace sw
-{
     Texture2D* AssetRefCache<Texture2D>::acquire( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().acquire( path );

@@ -23,10 +23,7 @@ namespace sw
     class Archive;
     class ConditionExpr;
     struct ConditionNameResolver;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세이브용 플래그 하나입니다. 세이브 타입이 `vector<GameFlagEntry>` PROPERTY 로 싣고, `GameFlags::fillEntries` 가 이름 순으로 채웁니다. */
     REFLECT()
     struct SW_GAME_API GameFlagEntry
@@ -39,10 +36,6 @@ namespace sw
         int32 _value{ 0 };
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class GameFlags
      * @brief 이름에서 정수로 가는 플래그 표입니다. 값이 0 인 플래그는 없는 것과 같으므로 0 을 넣으면 지웁니다.

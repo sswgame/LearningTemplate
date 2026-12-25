@@ -127,10 +127,7 @@ namespace sw
             static constexpr NetSecurityDevExtension kDevExtension{ &ensureDevCertificate };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_DEV_ONLINE_EXTENSION( NetSecurityDevExtension, "the development TLS certificate (empty certificate / trust file)" )
 
     expected<AbsolutePath> NetSecurity::resolveProjectPath( string_view path )

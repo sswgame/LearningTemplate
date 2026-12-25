@@ -725,10 +725,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AssetComposeContext AssetComposeContext::withAsset( const AssetID& assetID ) const
     {
         SW_ASSERT( _parentRule != ParentRule::RootName && "the pack cook reads files, not resources - layers are composed at load" );

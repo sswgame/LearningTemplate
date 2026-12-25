@@ -246,10 +246,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* toString( CrashReportConsent consent )
     {
         return CrashReportSubsystemInternal::kArrConsentName[consent];
@@ -652,10 +649,6 @@ namespace sw
         return sentCount;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult CrashReportStartupSubsystem::initializeSubsystem()
     {
         // App 이 -crash-reporter 를 알아듣는다(App::initialize 헤드리스 분기). 모은 수는 쓰지 않는다 — 보고 프로세스가 폴더를 다시 본다.

@@ -41,10 +41,7 @@ namespace sw
     public:
         static constexpr const utf8* kFrameSystemKey = "ThreatSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         const StatefulComponentRegistrar<ThreatComponent> s_threatStateRegistration{ "ThreatComponent" };
@@ -322,7 +319,7 @@ namespace sw
             return nullptr;
         GameObject* pObject = manager.resolveGameObject( GameObjectHandle::fromValue( pBest->_id ) );
         const bool  bClear  = pObject != nullptr &&
-                            ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
+                              ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
         return bClear ? pObject : nullptr;
     }
 
@@ -478,7 +475,7 @@ namespace sw
                 continue;
             const GameObject* pObject = manager.resolveGameObject( GameObjectHandle::fromValue( target._id ) );
             const bool        bClear  = pObject != nullptr && ThreatComponentInternal::isCaught( *pObject ) == false &&
-                                ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition, getOwner().getObjectID(), pObject->getObjectID() );
+                                        ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition, getOwner().getObjectID(), pObject->getObjectID() );
             if ( bClear == false )
                 continue;
             scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );

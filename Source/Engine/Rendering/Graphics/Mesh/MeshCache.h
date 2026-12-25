@@ -53,10 +53,7 @@ namespace sw
         shared_ptr<Mesh>      _pAsset;
         atomic<MeshCPUAccess> _cpuAccess; ///< 읽은 메시의 CPU 정점 — 읽는 동안 온 `Keep` 요청이 올린다(진행 중 표의 잠금 안)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메시 로드 핸들입니다. */
     using MeshHandle = AssetHandle<MeshLoadOperation>;
 
@@ -147,10 +144,7 @@ namespace sw
 
         unique_ptr<State> _pState;
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeshAssetFormat;
 
     /**

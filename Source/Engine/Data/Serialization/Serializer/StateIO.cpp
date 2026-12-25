@@ -654,10 +654,6 @@ namespace sw
         outAccumulator._fraction = fraction;
         return true;
     }
-} // namespace sw
-
-namespace sw
-{
 
     // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`CodeGenerator::needsStateValue`),
     // 파서는 State 역할 없는 줄을 상태 칸으로 받지 않는다. 그래서 내장 줄 형식에 단 상태 코덱은 어느 길로도 닿지 않는다.

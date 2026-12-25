@@ -46,10 +46,7 @@ namespace sw
         CanvasDrawList                   _scratch;      ///< 칠하는 중인 목록입니다(같은 내용이면 버립니다).
         uint64                           _revision;     ///< `_pCanvas` 내용의 번호입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     class UIInputRouter;
     class FrameJob;
     class UIScreen;

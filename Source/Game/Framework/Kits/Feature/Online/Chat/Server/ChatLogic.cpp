@@ -439,10 +439,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ChatLogic::ChatLogic()
         : _mapAccountToMember{}
         , _mapChannelToMember{}
@@ -1333,10 +1330,7 @@ namespace sw
                        [this, requestTag]( ChatServiceResult result )
         { completeSimple( ChatMethod::Report::kID, requestTag, result ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ChatMessage>& ChatLogic::getHistoryTable()
     {
         static const ServiceRecordTable<ChatMessage> s_table{ "chat_history" };

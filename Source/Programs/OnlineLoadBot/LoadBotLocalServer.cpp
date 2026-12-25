@@ -93,10 +93,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoadBotLocalServer::LoadBotLocalServer()
         : _metricRegistry{ make_unique<MetricRegistry>() }
         , _runtime{ make_unique<OnlineServerRuntime>() }

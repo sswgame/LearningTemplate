@@ -44,10 +44,7 @@ namespace sw
 
         const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )
         : GameComponent{ owner }
         , _listButtonIndex{}

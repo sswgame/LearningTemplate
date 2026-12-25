@@ -22,10 +22,7 @@ namespace sw
             inline static constexpr uint8 kArrSubFormatTail[12] = { 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AudioPCM::parseWAVLayout( const uint8* pBytes, size_t byteCount, AudioPCM& outFormat, size_t& outDataOffset, uint32& outDataSize )
     {
         using Internal = AudioClipDecoderInternal;
@@ -121,10 +118,7 @@ namespace sw
         }
         return false;
     }
-} // namespace sw
 
-namespace sw
-{
     void AudioPCM::encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes )
     {
         using Internal                  = AudioClipDecoderInternal;

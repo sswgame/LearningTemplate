@@ -449,10 +449,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Scene::Scene( string_view name )
         : Scene( name, SceneEngineSubsystems::makeFromBoundEngine() )
     {

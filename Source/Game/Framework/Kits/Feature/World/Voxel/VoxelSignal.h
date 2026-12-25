@@ -27,10 +27,7 @@ namespace sw
         VoxelBlockIndex _pistonOn{ kVoxelAirBlock };
         VoxelBlockIndex _sensor{ kVoxelAirBlock }; ///< 위에 서 있는 동안 켜지는 감지기(발판)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelSignal
      * @brief 놓인 회로 블록의 좌표를 들고, 걸음마다 이웃 관계에서 `Gimmick` 회로(스위치 · 감지기 = Trigger, 전선 묶음 = Or)를 만들어 값을 정합니다.

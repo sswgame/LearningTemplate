@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Name = "weight", Required, Min = 1, Max = 1000000 )
         int32 _weight{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상품 하나입니다. */
     REFLECT()
     struct SW_KIT_API OfferDef
@@ -120,10 +117,7 @@ namespace sw
         int64 computeLimitPeriodIndex( UnixMilliseconds now ) const;
         bool  isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class OfferCatalog @brief 상품 모음입니다. 읽은 뒤에는 바꾸지 않습니다. 저장소 스레드가 읽기 때문입니다. */
     class SW_KIT_API OfferCatalog : public XMLCatalog<OfferCatalog>
     {

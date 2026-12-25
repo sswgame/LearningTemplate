@@ -30,10 +30,7 @@ namespace sw
         Playing,
         Exited,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 하나의 복제 상태입니다. 인덱스는 에셋의 역할 인덱스와 같습니다. 칸 선언(`Replicated` · 범위)이 곧 바이트다. */
     REFLECT()
     struct PairedAnimationRoleSnapshot
@@ -46,10 +43,7 @@ namespace sw
         PROPERTY( Replicated )
         PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Unbound };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PairedAnimationSessionSnapshot
      * @brief 세션 상태 하나입니다. 파일 머리말 참고.

@@ -40,10 +40,7 @@ namespace sw
         RealCountdown _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
         HidGamepad    _hidPad;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct Win32RawMouseUtil
      * @brief 외부 형식 `RAWMOUSE`(WM_INPUT)를 픽셀 이동량으로 읽는 함수 묶음입니다. 등록 · 해제는 `InputSubsystemWin32.cpp` 가 잠금과 함께 한다.

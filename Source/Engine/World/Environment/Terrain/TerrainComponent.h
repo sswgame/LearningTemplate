@@ -71,10 +71,7 @@ namespace sw
         PROPERTY( Tooltip = "Physics material this layer stands for (footsteps, footprints, move scale). Empty: the terrain collider's material" )
         hashed_string _physicsMaterial{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 지형 원본 높이 위에 덮는 비파괴 덮개입니다. 지형은 덮개가 있는 동안 원본 사본을 들고, 원본 쓰기(`writeHeights`)마다 덮개를 거친 높이를 그린다.
      * @details 구현은 개발 전용 레이어 스택(EngineDev `TerrainHeightLayerStack`, 언리얼 Landscape Edit Layers 자리) 하나다. Engine 은 그 형식을 모르므로
@@ -99,10 +96,7 @@ namespace sw
     private:
         const void* _pKind;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TerrainComponent
      * @brief 높이장(`.heightfield`)을 청크로 나눠 거리 LOD 메시로 그리고, 스플랫 맵 둘(RGBA 한 장에 레이어 넷 - 레이어 0..7 가중치)로 레이어를 칠합니다.

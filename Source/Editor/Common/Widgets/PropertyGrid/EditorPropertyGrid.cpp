@@ -113,10 +113,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
         , _mapMethodArgumentSlot{}

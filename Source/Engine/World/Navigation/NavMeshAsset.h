@@ -52,10 +52,7 @@ namespace sw
         vector<uint64>       _listTileInputHash; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_listTile` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
         NavClusterGraph      _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
     };
-} // namespace sw
 
-namespace sw
-{
     struct NavMeshBakeStats;
 
     /** @class NavMeshAsset @brief 파일 머리말 참고. */
@@ -124,10 +121,7 @@ namespace sw
         vector<NavMeshAssetEntry> _listEntry;
         uint8                     _bHeadOnly : 1; ///< 머리만 읽었다(`loadHeadFromAsset`) — 타일 바이트가 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 베이크 한 번의 측정값입니다(진단과 측정용). */
     struct NavMeshBakeStats
     {

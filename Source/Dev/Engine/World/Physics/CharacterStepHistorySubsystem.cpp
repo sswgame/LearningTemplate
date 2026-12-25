@@ -71,10 +71,7 @@ namespace sw
             outListRecord.push_back( record );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief `movement.history on|off` — 캐릭터 이동 디버거(HUD 섹션 `movement`)의 스텝 기록. */
@@ -90,10 +87,7 @@ namespace sw
 
     SW_DEV_COMMAND( MovementHistory, "movement.history", "movement.history on|off",
                     "Record the last character controller steps (request, result) for the movement debugger (hud.print movement)", &runMovementHistory );
-} // namespace sw
 
-namespace sw
-{
     // 기록은 개발 도구가 들고, 엔진 창구 칸(`ICharacterStepListener` — 정의는 CharacterControllerComponent.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( CharacterStepHistorySubsystem );
     SW_ENGINE_SUBSYSTEM( CharacterStepHistorySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )

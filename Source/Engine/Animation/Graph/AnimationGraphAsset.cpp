@@ -93,10 +93,7 @@ namespace sw
         };
         SW_DATA_INHERITANCE_SCHEMA( AnimationGraphAsset, &AnimationGraphAssetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AnimationGraphLink::isConditionMet( float32 parameterValue ) const
     {
         switch ( _condition )
@@ -879,9 +876,6 @@ namespace sw
         return VectorUtil::findIf( _listLink, [&]( const AnimationGraphLink& link )
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( AnimationGraphAsset, AnimationGraphAsset::kAssetType );
 } // namespace sw

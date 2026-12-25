@@ -150,10 +150,7 @@ namespace sw
         outListSeat = std::move( listSeat );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     PartyReplicationServer::PartyReplicationServer()
         : _listEvent{}
         , _listSent{}

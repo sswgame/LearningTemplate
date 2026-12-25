@@ -29,10 +29,7 @@ namespace sw
         hashed_string _accept{};                ///< 받는 `ItemDef::_equipSlot`("Ring")
         uint8         _bSuppressed{ SW_FALSE }; ///< 장착 조건이 깨져 낀 채로 숨겨졌는지 여부(`EquipBreakPolicy::KeepHidden`). 숨겨진 슬롯은 능력치와 다른 조건에서 세지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 끼기와 벗기의 결과입니다. */
     ENUM()
     enum class EquipResult : uint8

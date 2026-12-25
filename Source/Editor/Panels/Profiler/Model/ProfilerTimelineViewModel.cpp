@@ -347,10 +347,7 @@ namespace sw::editor
             _callTreeOrderTime = now;
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         /** @brief 범위를 한도 안으로 옮깁니다. 범위가 한도보다 넓으면 한도 전체입니다. */
@@ -376,10 +373,7 @@ namespace sw::editor
             }
         }
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float32 ProfilerTimelineLayout::computeX( uint64 nanos, uint64 visibleBegin, uint64 visibleEnd, float32 width )
     {
         if ( visibleEnd <= visibleBegin )

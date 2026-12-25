@@ -131,10 +131,7 @@ namespace sw
         /** @brief 진행 중인 상호작용과 연 페어드 세션을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
         const StatefulComponentRegistrar<InteractorComponent> s_interactorComponentStateRegistration{ "InteractorComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     InteractorComponent::InteractorComponent( GameObject& owner )
         : Component{ owner }
         , _bUseLineOfSight{ SW_TRUE }

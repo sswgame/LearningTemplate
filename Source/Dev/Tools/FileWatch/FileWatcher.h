@@ -49,10 +49,7 @@ namespace sw
         /** @brief `makeRescan` 이 만든 리스캔 신호이면 true 입니다. 받는 쪽은 스냅숏과 디스크를 견준다. */
         [[nodiscard]] bool isRescan() const { return _filename.empty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `FileWatcher::pollEvents` 의 결과입니다. 형식에 `[[nodiscard]]` 를 달아 받는 쪽이 감시가 끊긴 것을 버리지 못하게 합니다.
      * @details 감시 워커는 OS 오류(디렉터리 삭제 · 핸들 오류 · inotify 읽기 실패)로 멈출 수 있습니다. 그때 이벤트가 오지 않을 뿐이면
@@ -63,10 +60,7 @@ namespace sw
         uint32 _eventCount{ 0 };     ///< 꺼낸 이벤트 수(합성 리스캔 포함)
         bool   _bWatchLost{ false }; ///< 워커가 오류로 멈췄다 — 이 뒤로는 변경이 오지 않는다. 받는 쪽이 감시를 내리고 오류로 알린다
     };
-} // namespace sw
 
-namespace sw
-{
     class FileChangeWatcher;
 
     /**

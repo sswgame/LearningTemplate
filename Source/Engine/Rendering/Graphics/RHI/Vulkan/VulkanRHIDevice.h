@@ -80,10 +80,7 @@ namespace sw
         NVCheckpoints,   ///< VK_NV_device_diagnostic_checkpoints
         AMDBufferMarker, ///< VK_AMD_buffer_marker — AMD · 인텔 Mesa 드라이버가 낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VulkanCommandListEntry
      * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
@@ -98,10 +95,7 @@ namespace sw
         /// @brief 이 버퍼 전용 슬롯 세트 풀 묶음입니다. 디바이스가 소유하고(_listCmdListDescriptorPoolSet) 쌍과 함께 빌려 줍니다.
         VulkanDescriptorPoolSet* _pDescriptorPoolSet{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다. 상수 칸(b)의 오프셋은 디스크립터에 쓰지 않고 동적 오프셋으로 겁니다.
     struct VulkanSlotBinding
     {
@@ -109,10 +103,7 @@ namespace sw
         uint64   _offset{ 0 };
         uint64   _range{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VulkanSlotState
      * @brief 바인드 포인트(그래픽스, 컴퓨트) 하나의 슬롯 세트 상태입니다. 언리얼 Vulkan RHI 의 파이프라인별 디스크립터 상태에 해당합니다.
@@ -131,10 +122,7 @@ namespace sw
         /// @brief 마지막으로 쓴 세트입니다. 오프셋만 바뀐 드로우가 이 세트를 다시 겁니다(상태가 커맨드 버퍼와 함께 비워지므로 풀 리셋 뒤에 남지 않는다).
         VkDescriptorSet _set{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VulkanRecordingState
      * @brief "지금 이 커맨드 버퍼에 무엇이 바인딩되어 있나" 를 나타냅니다. 커맨드 버퍼(기록 스트림)마다 있어야 하는 상태입니다.
@@ -165,10 +153,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VulkanRHIDevice
      * @brief Vulkan 1.2 그래픽스와 컴퓨트 디바이스 구현입니다(Descriptor Indexing, bindless).

@@ -17,10 +17,7 @@ namespace sw
 {
     struct ControlIntent;
     struct VehicleDriverInput;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WheeledVehicleDriveComponent
      * @brief 물리 차(동적 차체, `WheeledVehicleComponent`, 폰, 좌석)에 붙습니다. 의도는 키네마틱 차(바디 없는 차)와 말처럼 "가고 싶은 월드 방향" 이고, 차 방향으로

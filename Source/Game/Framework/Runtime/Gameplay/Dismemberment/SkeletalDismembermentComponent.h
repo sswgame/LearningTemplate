@@ -41,10 +41,7 @@ namespace sw
     class Mesh;
     class SkeletalMeshComponent;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalDismembermentComponent
      * @brief 파일 머리말을 참고하세요. 같은 오브젝트의 `SkeletalMeshComponent`(스킨드 메시, 스켈레톤)를 씁니다.

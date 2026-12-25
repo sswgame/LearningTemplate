@@ -26,10 +26,7 @@ namespace sw
     };
 
     using CameraShakeRequestCallback = Delegate<void( const CameraShakeRequest& )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 카메라 흔들림 요청을 듣는 쪽의 목록입니다. `add` 가 돌려주는 구독이 등록을 소유합니다.
      * @details 공용 스레드 안전 멀티캐스트(`LockedMulticastDelegate`)다 — 알림 처리기(워커)가 방송하고 카메라 매니저(게임 스레드)가 등록 · 해제한다. 방송은 잠금 밖의

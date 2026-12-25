@@ -185,10 +185,7 @@ namespace sw::editor
         EditorWidth  _width;
         EditorHeight _height;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 1) Panel Flags & Descs
     // ------------------------------------------------------------------------------
@@ -225,10 +222,7 @@ namespace sw::editor
         EditorSize         _childSize{ EditorSize::inherit() };
         EditorSectionFlags _flags{ EditorSectionFlags::None };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 3) Overlay Flags & Descs
     // ------------------------------------------------------------------------------
@@ -260,10 +254,7 @@ namespace sw::editor
         EditorPx           _borderSize{ 0.0f }; ///< 0 이면 테마 값
         float32            _bgAlpha{ -1.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 5) Search Overlay: 뷰포트 중앙의 검색 팝업(커맨드 팔레트, 퀵 런처)
     // ------------------------------------------------------------------------------
@@ -280,10 +271,7 @@ namespace sw::editor
         float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
         uint8*           _pFocusOnOpen{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 6) EditorChromeScope · EditorChrome 클래스
     // ------------------------------------------------------------------------------

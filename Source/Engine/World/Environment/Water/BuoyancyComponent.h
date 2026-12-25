@@ -69,10 +69,7 @@ namespace sw
         /** @brief 폰툰마다 그 자리의 물을 찾아 부력 · 저항 충격량을 주고, 잠긴 폰툰 수를 돌려줍니다. @p pFlood 는 폰툰마다 잃은 부력 비율(0..1)이고, 비면 모두 0 입니다. */
         uint32 applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag, const float32* pFlood = nullptr ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BuoyancyComponent
      * @brief 폰툰(구)마다 그 자리의 수면 높이(`WaterBodyComponent::computeSurfaceHeight`, 파도 포함)로 부력과 물 저항을 계산해 같은 오브젝트의 동적 강체에 줍니다.

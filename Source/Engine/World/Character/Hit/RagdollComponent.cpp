@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RagdollComponent::isAnimationActive() const
     {
         if ( _state != RagdollState::Animated || _flinchLayer.has_value() )

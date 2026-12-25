@@ -28,10 +28,7 @@ namespace sw
             uint8                 _count{ 0 };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
         uint32        notSent = 0;

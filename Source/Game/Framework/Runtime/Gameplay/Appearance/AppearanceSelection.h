@@ -107,10 +107,7 @@ namespace sw
         /** @brief 공유 코드를 해석합니다. 코드가 망가졌거나(base64 오류, 체크섬 불일치) 이 빌드가 모르는 버전이거나 꾸미기 값이 이 콘텐츠보다 새 스키마 판이면 그 까닭입니다. 값은 지금 스키마 판으로 올려 담습니다. */
         [[nodiscard]] static expected<void> decode( string_view code, const AppearanceDatabase& database, AppearanceSelection& outSelection );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 슬롯을 기본으로 되돌린 이유입니다. */
     ENUM()
     enum class AppearanceFallbackReason : uint8

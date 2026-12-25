@@ -78,10 +78,6 @@ namespace sw
         return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 같은 프레임을 다시 도는 걸음에서 입력의 눌림 · 뗌을 가립니다. 나갈 때 되돌립니다. */
@@ -178,10 +174,7 @@ namespace sw
         };
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SceneJobContext::deferPostTick( Callback func )
     {
         // 늘 큐로 간다 — 병렬 시스템은 워커에서 돌 수 있어, 얼지 않았다고 바로 실행하면(`executeOrDeferPostTick`) 워커가 씬을 바꾼다.

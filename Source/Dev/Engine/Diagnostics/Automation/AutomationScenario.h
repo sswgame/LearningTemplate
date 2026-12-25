@@ -59,20 +59,14 @@ namespace sw
         Immediately = 0, ///< 시나리오를 시작한 뒤 첫 프레임입니다. 씬이 플레이 중일 필요는 없지만 시작 차단 조건(로딩 화면 · 감시 울타리)이 풀려야 한다 — 차단된 채 시작하지 않는다.
         ScenePlaying,    ///< 활성 씬의 오브젝트 매니저가 플레이를 시작했고 로딩 화면(UI Loading 층)이 걷힌 첫 프레임(기본)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct AutomationAttribute @brief 단계 요소의 속성 하나(이름과 텍스트)입니다. 단계 처리기가 해석합니다. */
     struct AutomationAttribute
     {
         string _name{};
         string _value{};
     };
-} // namespace sw
 
-namespace sw
-{
     class ValidationContext;
     /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
     struct SW_DEV_ENGINE_API AutomationScratchFolder
@@ -83,10 +77,7 @@ namespace sw
         /** @brief 두 id 가 맞는 모양인지 봅니다(빈 값 · `..` · 사본이 `scratch/` 밖 · 원본이 `scratch/` 안이면 그 이유). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
      * @details 시나리오가 `Content/` 원본에 쓰면 추적 중인 파일이 바뀌거나 잔여 파일이 남고, 중단된 실행의 잔여물이 다음 실행을 지게 한다(`new_material_2`).
@@ -103,10 +94,7 @@ namespace sw
          */
         static string rebaseText( string_view text, string_view fromID, string_view toID );
     };
-} // namespace sw
 
-namespace sw
-{
     struct TypeInfo;
 
     /** @struct AutomationStep @brief 한 프레임에 할 일 하나입니다(엘리먼트 이름 + 속성). */
@@ -205,10 +193,7 @@ namespace sw
         }
         return static_cast<AutomationHeldProperties<TParams>*>( pState )->_params;
     }
-} // namespace sw
 
-namespace sw
-{
     class XMLNode;
 
     /**
@@ -236,10 +221,7 @@ namespace sw
         PROPERTY( Name = "movers", Tooltip = "Components each mesh moves in tick (-gv_stressTestTickMovers)" )
         uint32 _moverCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutomationScenarioRoot
      * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
@@ -275,10 +257,7 @@ namespace sw
         PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
         optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutomationTestParams
      * @brief 시나리오 파일이 실행기 · 테스트에게 하는 선언 묶음입니다. 단계 형식(시작 조건 · 시간 · 단계)과 달리 시나리오를 돌리는 쪽만 읽습니다.
@@ -314,10 +293,7 @@ namespace sw
         /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
         string makeLaunchArguments() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationScenario
      * @brief 시나리오 파일 하나를 읽은 값입니다. 단계는 프레임 순이며 같은 프레임은 파일 순입니다.

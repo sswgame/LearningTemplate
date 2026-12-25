@@ -38,10 +38,7 @@ namespace sw
         OneWay, ///< 소스에서 위젯으로만 흐릅니다.
         TwoWay  ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIBindingExpression
      * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
@@ -62,10 +59,7 @@ namespace sw
          */
         [[nodiscard]] static expected<void> parse( string_view text, UIBindingExpression& outExpression );
     };
-} // namespace sw
 
-namespace sw
-{
     struct UserSettingEvent;
 
     class LocalizationSubsystem;
@@ -82,10 +76,7 @@ namespace sw
         UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
         bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIBindingManager
      * @brief 화면(`UIScreen`) 하나의 바인딩입니다(UE5 MVVM 의 바인딩 목록, 유니티 런타임 바인딩에 해당).

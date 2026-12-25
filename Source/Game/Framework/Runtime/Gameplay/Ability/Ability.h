@@ -62,10 +62,7 @@ namespace sw
         uint8                                       _bRetriggerInstancedAbility{ SW_FALSE }; ///< 실행 중에 다시 발동하면 끝내고 새로 시작할지 여부(아니면 실패)
         uint8                                       _bActivateOnGranted{ SW_FALSE };         ///< 부여되는 순간 발동할지 여부(패시브)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) Ability
     // ------------------------------------------------------------------------------
@@ -250,10 +247,7 @@ namespace sw
         uint8                           _bRestoringActivation : 1; ///< `resumeActivation` 안이다 — 커밋 · 이펙트 적용을 건너뛴다
         [[maybe_unused]] uint8          _reserved             : 3;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) ApplyEffectsAbility. 코드 없이 데이터만으로 쓰는 어빌리티
     // ------------------------------------------------------------------------------

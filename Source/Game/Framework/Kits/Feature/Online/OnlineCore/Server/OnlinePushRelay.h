@@ -102,10 +102,7 @@ namespace sw
     private:
         static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlinePushRelayEntry
      * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.

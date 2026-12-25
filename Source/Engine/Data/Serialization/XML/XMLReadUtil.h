@@ -38,10 +38,7 @@ namespace sw
         NotLoaded,   ///< 읽지 못했거나 구문 오류다 — 이유는 `XMLDocument::getLastError`
         RootMissing, ///< 문서는 읽었지만 그 이름의 루트 원소가 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct XMLReadUtil
      * @brief 데이터 XML 읽기 도우미입니다(전부 static). 알리는 읽기는 검사 문맥에 적는다(파일 머리 주석).

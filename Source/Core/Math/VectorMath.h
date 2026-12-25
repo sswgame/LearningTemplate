@@ -16,10 +16,7 @@ namespace sw
     struct quaternion;
     /** @brief 4x4 변환 행렬입니다. 정의는 MatrixMath.h 에 있습니다. */
     struct float4x4;
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) VectorBase — float2 · float3 · float4 · double3 의 성분별 공통 연산(CRTP)
     // ------------------------------------------------------------------------------
@@ -765,10 +762,7 @@ namespace sw
         float3 toFloat3() const noexcept { return float3{ static_cast<float32>( _x ), static_cast<float32>( _y ), static_cast<float32>( _z ) }; }
     };
     static_assert( sizeof( double3 ) == 3 * sizeof( float64 ), "double3 must be 3 contiguous doubles" );
-} // namespace sw
 
-namespace sw
-{
     inline float32 float3::getHorizontalDistance( const float3& from, const float3& to ) noexcept
     {
         return MathUtil::sqrt( getHorizontalDistanceSquared( from, to ) );

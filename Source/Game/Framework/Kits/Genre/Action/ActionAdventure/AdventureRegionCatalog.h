@@ -120,10 +120,7 @@ namespace sw
         bool isBeaconLit( const GameFlags& flags ) const;
         bool isEncounterCleared( const GameFlags& flags ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AdventureRegionCatalog
      * @brief `<AdventureRegionCatalog><Region id min max respawn startQuest visitedFlag beaconFlag clearedFlag><Camp id at/><Beacon id at/><Hall monster at/><Boss monster at/></Region></AdventureRegionCatalog>` 를 읽습니다.

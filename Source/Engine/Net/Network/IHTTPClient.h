@@ -29,10 +29,7 @@ namespace sw
         /** @brief 보내지 못하면 전송 실패 응답(`HTTPResponseKind::TransportFailed`, 상태 0)입니다. */
         virtual HTTPClientResponse send( const HTTPClientRequest& request ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NullHTTPClient
      * @brief 아무것도 보내지 않고 전송 실패("network disabled")로 답합니다.

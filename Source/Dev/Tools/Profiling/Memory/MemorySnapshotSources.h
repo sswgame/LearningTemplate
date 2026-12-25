@@ -76,10 +76,7 @@ namespace sw
         /** @brief 캐시마다 한 줄(`MemoryCacheRow`)을 이름 순으로 돌려줍니다. */
         [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원천 하나를 채우는 함수입니다(게임 스레드, `MemorySnapshotSources::makeEngine` 끝에서 등록 순서로). */
     using MemorySnapshotSourceFillFunction = void ( * )( MemorySnapshotSources& inoutSources );
 

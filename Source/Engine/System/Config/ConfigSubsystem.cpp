@@ -379,10 +379,7 @@ namespace sw
         outLabel += qualityLabel.view();
         return ReadResult::Read;
     }
-} // namespace sw
 
-namespace sw
-{
     // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
     SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

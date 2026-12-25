@@ -96,7 +96,7 @@ namespace sw
     {
         const GameObjectHandle handle    = who.getHandle();
         const bool             bReleased = VectorUtil::removeIf( _listCaptive, [handle]( const GameObjectHandle& captive )
-                    { return captive == handle; } ) != 0;
+        { return captive == handle; } ) != 0;
         setCanEverTick( _listCaptive.empty() == false );
         return bReleased;
     }

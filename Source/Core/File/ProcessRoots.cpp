@@ -118,10 +118,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AbsolutePath ProcessRoots::findSourceTreeRoot( const AbsolutePath& binary, string_view buildBinaryFolder, string_view buildSourceRoot )
     {
         const optional<AbsolutePath> built        = AbsolutePath::tryMake( buildBinaryFolder );

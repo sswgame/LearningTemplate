@@ -235,9 +235,6 @@ namespace sw
         _listBanished.clear();
         _listCurse.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SHARED_ASSET_CACHE( RunUpgradeCatalog, RunUpgradeCatalog, SW_GAME_API, RunUpgradeCatalog::kAssetType.withLoader( AssetTypeLoader::of<RunUpgradeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

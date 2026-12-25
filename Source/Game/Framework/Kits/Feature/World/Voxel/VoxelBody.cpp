@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelBody::VoxelBody()
         : _settings{}
         , _position{ 0.0f, 0.0f, 0.0f }

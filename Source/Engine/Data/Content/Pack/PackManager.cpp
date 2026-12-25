@@ -184,10 +184,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan )
     {
         outScan                          = PackFolderScan{};

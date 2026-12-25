@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ScavengerFacility::ScavengerFacility( const ScavengerCatalog& catalog, GameFlags& flags )
         : _graph{}
         , _pFlags{ &flags }

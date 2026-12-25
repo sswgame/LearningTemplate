@@ -36,10 +36,7 @@ namespace sw
     class SceneSubsystem;
     class IEngineUI;
     class StaticGameModuleLoader;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameHostLoop
      * @brief 게임 호스트 루프입니다(App 과 Server 공통). 파일 머리말 참고.

@@ -84,10 +84,7 @@ namespace sw
 
     // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
     // 깨진 레코드 값은 `Corrupt` 가 아니다. 레코드 표 읽기(`CacheRecordTable::decode`)가 없는 것으로 보고 false 를 돌려준다(캐시는 다시 만든다).
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Set` 의 조건입니다. */
     enum class CacheCondition : uint8
     {
@@ -95,10 +92,7 @@ namespace sw
         IfAbsent, ///< 없을 때만(임대 얻기)
         IfPresent ///< 있을 때만
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연산 종류입니다. */
     enum class CacheOperation : uint8
     {
@@ -116,10 +110,7 @@ namespace sw
         ScoreRange, ///< 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_listMember)
         Publish     ///< 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */
     REFLECT( DevOnly )
     struct SW_GAME_API CacheRequest
@@ -164,20 +155,14 @@ namespace sw
         SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다. 테스트만 개발 구성 칸으로 쓴다
         SecretBytes _expected{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정렬 집합의 멤버 하나입니다. */
     struct CacheScoredMember
     {
         string _member{};
         int64  _score{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 답 하나입니다. */
     REFLECT( DevOnly )
     struct CacheReply
@@ -208,10 +193,7 @@ namespace sw
         PROPERTY( Transient )
         SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다. 테스트만 개발 구성 칸으로 읽고 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구독한 채널에 온 메시지입니다. */
     REFLECT( DevOnly )
     struct CacheMessage
@@ -227,10 +209,7 @@ namespace sw
         PROPERTY( Transient )
         SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다. 테스트만 개발 구성 칸으로 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ICacheStore
      * @brief 휘발성 저장의 앞입니다. 서비스 스레드 하나가 맡기고 거둡니다.

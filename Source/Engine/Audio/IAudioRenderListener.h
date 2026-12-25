@@ -44,10 +44,7 @@ namespace sw
         /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
         SW_API static RegistrationList<const AudioRenderListenerRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioRenderListenerRegistry
      * @brief 오프라인 렌더 리스너 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.

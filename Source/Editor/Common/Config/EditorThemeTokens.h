@@ -49,10 +49,7 @@ namespace sw::editor
         PROPERTY()
         unordered_map<string, float32> _metric{}; ///< `Spacing.FramePaddingX` → 96 DPI 픽셀 또는 비율(`Typography.IconScale` · `Layout.Density`)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorThemeConfig;
 
     /**

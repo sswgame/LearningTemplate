@@ -86,10 +86,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BoneProportionEntry& BoneProportion::getOrCreateEntry( const hashed_string& bone )
     {
         BoneProportionEntry* pFound = VectorUtil::findBy<&BoneProportionEntry::_bone>( _listEntry, bone );
@@ -167,10 +164,7 @@ namespace sw
             inoutPose.setBoneTransform( *boneIndex, local );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     bool BodyShapeSet::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );

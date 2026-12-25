@@ -49,10 +49,7 @@ namespace sw
             } );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HealthReading HealthReading::fromState( const HealthStateMachine& health )
     {
         HealthReading reading;

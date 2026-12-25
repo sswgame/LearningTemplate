@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AudioClipData::convertPCM( const AudioPCM& pcm, AudioClipData& outClip )
     {
         const uint32 bytesPerSample        = pcm._bitsPerSample / 8u;

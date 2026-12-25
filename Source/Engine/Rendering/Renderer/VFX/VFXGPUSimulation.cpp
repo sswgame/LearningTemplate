@@ -197,10 +197,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXGPUSimulation::EmitterState::EmitterState( shared_ptr<const VFXEmitterDef> pDef, float32 spawnScale )
         : _clock{ std::move( pDef ), spawnScale }
         , _doneStepCount{ 0 }

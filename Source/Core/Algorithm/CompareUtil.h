@@ -76,10 +76,7 @@ namespace sw
                 return left < right;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Ascending
      * @brief 멤버 키 오름차순 비교자입니다. 키를 여럿 주면 앞 키부터 차례로 봅니다(`Ascending<&T::_layer, &T::_order>`).
@@ -98,10 +95,7 @@ namespace sw
             return CompareUtil::isLessByMember<Member...>( lhs, rhs );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Descending
      * @brief 멤버 키 내림차순 비교자입니다. 키를 여럿 주면 앞 키부터 차례로, 모두 내림차순으로 봅니다.
@@ -118,10 +112,7 @@ namespace sw
             return CompareUtil::isLessByMember<Member...>( rhs, lhs );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Lexicographic
      * @brief 비교자를 차례로 연결하는 비교자입니다. 앞 비교자가 두 원소를 같다고 볼 때만 다음 비교자를 봅니다.

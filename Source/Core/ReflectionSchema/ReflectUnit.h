@@ -120,10 +120,7 @@ namespace sw
          */
         [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( kind )` 가 `kind - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
 #define SW_REFLECT_UNIT_ROW( kind, name, dimension, toBase ) { ReflectUnitKind::kind, name, ReflectUnitDimension::dimension, toBase },

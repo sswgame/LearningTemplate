@@ -62,10 +62,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     ProcessCommand ProcessCommand::at( const AbsolutePath& executable, vector<string> listArgument )
     {
         ProcessCommand command;
@@ -126,10 +122,6 @@ namespace sw
         return line;
     }
 
-} // namespace sw
-
-namespace sw
-{
     Process::Process()
         : _pNativeHandle{ nullptr }
         , _pStdOutRead{ nullptr }
@@ -227,10 +219,7 @@ namespace sw
 
         return proc.waitForExit();
     }
-} // namespace sw
 
-namespace sw
-{
     bool Process::takeBufferedLine( string& inoutBuffer, bool bEndOfStream, string& outLine )
     {
         const size_t newlinePosition = inoutBuffer.find_first_of( "\r\n" );
@@ -313,13 +302,10 @@ namespace sw
         }
         return launchURLPlatform( url );
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// 엔진 자식 명령
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // 엔진 자식 명령
+    // ------------------------------------------------------------------------------
     ProcessCommand ProcessCommand::forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument )
     {
         if ( executablePath.empty() )
@@ -332,13 +318,10 @@ namespace sw
         }
         return at( executablePath, std::move( listArgument ) );
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// Process — 환경 변수
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // Process — 환경 변수
+    // ------------------------------------------------------------------------------
     bool Process::tryReadEnvironmentNonEmpty( string_view name, string& outValue )
     {
         return tryReadEnvironment( name, outValue ) && outValue.empty() == false;
@@ -348,13 +331,10 @@ namespace sw
     {
         return name.empty() == false && name.find( '=' ) == string_view::npos;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// Process — 세션 ID
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // Process — 세션 ID
+    // ------------------------------------------------------------------------------
     namespace
     {
         /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
@@ -384,13 +364,10 @@ namespace sw
         static const ProcessSessionText s_session = makeProcessSessionText();
         return s_session._arrText;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// Process — 표준 출력
-// ------------------------------------------------------------------------------
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // Process — 표준 출력
+    // ------------------------------------------------------------------------------
     bool Process::writeStandardOutput( string_view text )
     {
         const size_t written = std::fwrite( text.data(), 1, text.size(), stdout );

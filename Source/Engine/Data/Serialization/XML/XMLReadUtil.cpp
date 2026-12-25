@@ -70,10 +70,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
     {
         return XMLReadUtilInternal::findRoot( outDocument.loadAsset( assetID, pOutOrigin ), outDocument, pRootName, outRoot );

@@ -45,10 +45,7 @@ namespace sw
     SW_API string to_string( float32 value );
     /** @brief float64 를 십진 문자열로 바꿉니다. */
     SW_API string to_string( float64 value );
-} // namespace sw
 
-namespace sw
-{
     /** @brief `StringUtil::split` 의 선택입니다. 기본은 아무것도 바꾸지 않는다(빈 토큰도 남는다 — `"a,,b"` → `a` · 빈 글 · `b`). */
     struct StringSplitParams
     {
@@ -65,10 +62,7 @@ namespace sw
         SurrogatePair,  ///< 서로게이트 쌍 두 단위(UTF-16)
         BasicPlaneOnly, ///< U+FFFD 한 단위(UCS-2)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) StringUtil — UTF 변환 · 해시 · 분할 · 트림(모두 static)
     // ------------------------------------------------------------------------------

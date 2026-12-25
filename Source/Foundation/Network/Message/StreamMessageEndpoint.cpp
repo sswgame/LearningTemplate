@@ -40,10 +40,7 @@ namespace sw
             static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 250 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔드포인트가 보는 연결 하나입니다. I/O 스레드가 열고 닫고, 보내는 스레드는 shared_ptr 로 붙잡으므로 닫힌 뒤 지워져도 안전합니다. */
     struct StreamMessageEndpoint::Connection
     {
@@ -86,10 +83,7 @@ namespace sw
         EndpointEventKind      _kind{ EndpointEventKind::Opened };
         StreamOpenOrigin       _origin{ StreamOpenOrigin::Connected };
     };
-} // namespace sw
 
-namespace sw
-{
     StreamMessageEndpoint::StreamMessageEndpoint()
         : _tableMutex{}
         , _mapConnection{}
@@ -579,10 +573,7 @@ namespace sw
         }
         return frameCount;
     }
-} // namespace sw
 
-namespace sw
-{
     bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                CompressionCodecRegistrySubsystem* pRegistry )
     {

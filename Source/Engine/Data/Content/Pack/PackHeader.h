@@ -175,10 +175,7 @@ namespace sw
         int32  _mountPriority{ 0 };    ///< 도메인 팩의 마운트 우선순위(팩 매니페스트 `mountPriority`). 패치 팩은 0 — 붙이는 쪽이 정한다 (offset 86)
         uint8  _reserved[6]{};         ///< 예약 패딩(총 96바이트) (offset 90)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackFileEntryOnDisk
      * @brief 디스크에 저장되는 파일 할당 테이블(FAT) 항목 하나(32바이트)입니다.
@@ -221,10 +218,7 @@ namespace sw
         uint32 _compressedEnd{ 0 }; ///< 항목 페이로드 시작 기준 이 블록의 저장 바이트 누적 끝 (offset 0)
         uint32 _crc32{ 0 };         ///< 압축 전 블록의 CRC32 (offset 4)
     };
-} // namespace sw
 
-namespace sw
-{
 #pragma pack( pop )
 
     // 레이아웃을 못 박는다. 디스크의 바이트가 이 구조체 그대로이므로 크기 · 오프셋이 바뀌면 이미 쿠킹된 팩을 잘못 읽는다.

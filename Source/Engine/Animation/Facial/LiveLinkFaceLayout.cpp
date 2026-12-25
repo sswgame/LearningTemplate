@@ -93,10 +93,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     void LiveLinkFaceLayout::validate( ValidationContext& context ) const
     {
         unordered_set<hashed_string> uniqueSeen;

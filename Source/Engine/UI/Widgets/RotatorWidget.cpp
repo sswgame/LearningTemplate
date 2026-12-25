@@ -25,10 +25,7 @@ namespace sw
             static constexpr float32 kArrowBaseWidth = 6.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RotatorWidget::RotatorWidget()
         : ChoiceButtonWidget{ TextAlignment::Center, AccessibleRole::SpinButton }
         , _releaseLocalX{ 0.0f }

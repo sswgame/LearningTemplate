@@ -107,10 +107,7 @@ namespace sw
          */
         static string formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PairedAnimationNetState
      * @brief 세션 하나의 복제 상태입니다 — 에셋 경로, 역할마다 참가 오브젝트 번호(에셋의 역할 순서, 0 은 바인딩 없음), 세션 스냅숏.
@@ -129,10 +126,7 @@ namespace sw
         /** @brief `write` 가 쓴 본문을 읽습니다. 깨졌으면 false 이고 @p outState 는 비웁니다. 값이 에셋에 맞는지는 복원이 봅니다. */
         [[nodiscard]] static bool read( BitReader& reader, PairedAnimationNetState& outState );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낸 · 받은 횟수입니다. 테스트와 확인에 씁니다. */
     struct PairedAnimationReplicationStats
     {
@@ -145,10 +139,7 @@ namespace sw
         uint32 _endAppliedCount{ 0 };     ///< 클라이언트 — 끝 메시지로 중단한 세션
         uint32 _deliveryFailedCount{ 0 }; ///< 서버 — 클라이언트가 참가자를 기다리다 잇지 못했다고 알려 온 메시지
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PairedAnimationReplicationServer
      * @brief 서버 쪽 — 재생 중인 세션을 처음 본 갱신에 상태를, 끝난 세션에 끝을 보내고, 들어온 연결에는 재생 중인 세션의 지금 상태를 보냅니다.

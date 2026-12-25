@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DebugHUDSectionWriter::DebugHUDSectionWriter( const SceneIterationKey& /*key*/ )
         : _listLine{}
         , _listGraph{}
@@ -116,10 +113,7 @@ namespace sw
         _listGraph.assign( pValue, pValue + count );
         _graphMax = maxValue;
     }
-} // namespace sw
 
-namespace sw
-{
     DebugHUDRegistrySubsystem::DebugHUDRegistrySubsystem()
         : _mutex{}
         , _revision{ 0 }
@@ -286,10 +280,7 @@ namespace sw
         }
         return false;
     }
-} // namespace sw
 
-namespace sw
-{
     bool DebugHUDSectionState::isSectionShown( string_view stateText, const DebugHUDSectionRegistration& registration )
     {
         bool        bShown = ( registration._flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
@@ -327,10 +318,7 @@ namespace sw
         result.append( name.data(), name.size() );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( DebugHUDRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

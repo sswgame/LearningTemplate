@@ -31,10 +31,7 @@ namespace sw
         uint64 _tick{ 0 };
         uint64 _hash{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오브젝트 하나의 해시입니다(이름 + 활성 + 컴포넌트 상태). 어긋난 틱에서 어느 오브젝트가 다른지 짚는 데 씁니다. */
     struct SW_API SceneObjectHash
     {
@@ -90,10 +87,7 @@ namespace sw
          */
         [[nodiscard]] static bool findDifferingFromDigest( const vector<uint8>& digest, const vector<SceneObjectHash>& listObject, vector<string>& outListName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IStateHashProvider
      * @brief 씬 트랜스폼 말고 키트가 가진 상태(파괴 구조 · 롤백 상태 바이트 …)의 해시를 이력에 이름 붙은 줄로 남기게 하는 제공자입니다.
@@ -112,10 +106,7 @@ namespace sw
         /** @brief 호스트 틱 @p hostTick 에 남길 샘플을 @p outSample 에 씁니다. 지금 남길 것이 없으면 false 입니다(그 틱은 이 줄에 비어 있다). 게임 스레드에서 불립니다. */
         [[nodiscard]] virtual bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StateHashHistorySubsystem
      * @brief 최근 N 틱의 해시 이력(링 버퍼)입니다. 서버가 틱마다 `record` 하고 개발 명령이 읽습니다.

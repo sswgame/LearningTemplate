@@ -63,10 +63,7 @@ namespace sw
     class ServiceStore;
     class ServerBus;
     class ServerBusMessage;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 채팅 설정입니다 — 운영 값은 키트 설정(`ChatKitConfig`, 리플렉션 필수 칸) 그대로이고, 풀어 둔 경로와 동작만 더합니다.
      * @details 칸을 다시 적어 옮기지 않는다 — 옮기다 빠진 칸이 코드 기본값으로 서던 모양이다. 필수 칸이 비면 `initialize` 가 거절한다(키트 밖에서 지은 설정).
@@ -79,10 +76,7 @@ namespace sw
         int32          _historyFlushMax{ 60 }; ///< 트랜잭션 하나에 쓰는 기록 수이다. 색인 줄과 합쳐 상한 64 안에서 자른다
         Duration       _backfillRollout{};     ///< 참여자 색인 백필의 순차 배포 창(서버 조립은 `OnlineServerConfig::getBackfillRollout`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 빌려 쓰는 객체들입니다. 서비스보다 오래 살아야 합니다. */
     struct ChatLogicDependencies
     {
@@ -95,10 +89,7 @@ namespace sw
         CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 말하기 · 신고 속도를 서버 전체 창으로 센다(`SharedWindowCounter`)
         uint64                   _serverID{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 결과입니다. `_method` 는 서술자의 번호(`ChatMethod::Xxx::kID`)이고, 바인딩이 그 메서드의 응답 타입으로 옮긴다. */
     struct ChatCompletion
     {
@@ -110,10 +101,7 @@ namespace sw
         ChatServiceResult   _result{ ChatResult::Ok };
         uint16              _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메시지 하나와 그것을 받을 사람들입니다. 받을 사람은 이 서버에 접속한 계정입니다.
      * @details 메시지는 한 번만 담고 바인딩이 한 번 인코딩해 받는 사람마다 보낸다. 받는 사람마다 메시지를 복사하면 큰 채널에서 말 한 번이 멤버 수만큼 글 할당이 된다.
@@ -123,10 +111,7 @@ namespace sw
         ChatMessage       _message{};
         vector<AccountID> _listRecipientID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ChatLogic
      * @brief 채팅 로직 서비스입니다.

@@ -108,10 +108,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LedgerHolder LedgerHolder::makeAccount( uint64 accountID )
     {
         LedgerHolder holder;

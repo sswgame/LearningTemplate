@@ -60,10 +60,7 @@ namespace sw
         string_view _text;
         uint64      _contextHash;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextMeasureCache
      * @brief 해시 키 → 측정 크기 LRU 표입니다(파일 머리말). 적중 · 실패 · 비우기 · 항목 수를 `CacheStats` 의 칸에 셉니다.

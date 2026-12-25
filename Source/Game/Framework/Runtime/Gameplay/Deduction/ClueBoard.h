@@ -53,10 +53,7 @@ namespace sw
         MissingClue, ///< 꼭 필요한 단서를 가지고 있지 않다(벌칙 없음)
         Wrong        ///< 답이 틀렸거나 필요한 연결이 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가진 단서와 연결입니다. */
     REFLECT()
     class SW_GAME_API ClueBoard

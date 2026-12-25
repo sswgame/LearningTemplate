@@ -60,10 +60,7 @@ namespace sw
         PROPERTY( Tooltip = "Growing models by stage: the first for stages 0 and 1, then one per stage, the last repeats; empty uses the default growing models" )
         vector<AssetRef<MeshAssetFormat>> _listGrowingModel{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FarmFieldViewComponent
      * @brief 농장 생활 키트의 클라이언트 쪽인 밭의 모습입니다. 판이 열리면 칸마다 흙 · 작물 오브젝트(프리팹)를 세우고 그 모습(머티리얼 · 작물 모델 표)을 들며, 카메라 리그의 초점을 밭과 농부 사이에 둡니다. 플레이가 끝나면 칸을 걷습니다(`destroyViews`).

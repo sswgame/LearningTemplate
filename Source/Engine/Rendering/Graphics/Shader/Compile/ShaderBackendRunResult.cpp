@@ -712,10 +712,7 @@ namespace sw
 #endif // SW_HAS_DXC_API
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* ShaderBackendCall::getTargetProfile( ShaderStage stage, RHIBackend targetFormat )
     {
         const ShaderStageInfo&              info    = ShaderStageInfo::find( stage );

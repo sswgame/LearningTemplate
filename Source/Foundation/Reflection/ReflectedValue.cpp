@@ -115,10 +115,7 @@ namespace sw
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -732,10 +729,7 @@ namespace sw
             return true;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReflectedValue::ReflectedValue( hashed_string typeName, TaskValue value )
         : _typeName{ typeName }
         , _value{ std::move( value ) }

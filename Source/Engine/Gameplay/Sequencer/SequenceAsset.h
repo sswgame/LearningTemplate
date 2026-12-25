@@ -161,10 +161,7 @@ namespace sw
         RestoreState = 0, /**< 재생을 시작하기 전의 활성 상태 · 트랜스폼 · 프로퍼티 · 리그 가중치 · 렌즈로 되돌립니다(언리얼 기본값과 같다). */
         KeepState    = 1, /**< 마지막 프레임의 상태를 그대로 둡니다(문이 열린 채 남는 연출). */
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 항목의 칸이 종류의 규칙과 어긋난 모양입니다(`SequenceTrackItem::findFieldIssue`). 어느 칸인지는 함께 돌려준다. */
     ENUM()
     enum class SequenceItemFieldIssue : uint8
@@ -280,10 +277,7 @@ namespace sw
         /** @brief 글(`string`)로 든 칸 @p field 입니다. 바인딩 · 에셋 칸 · 범위 밖이면 nullptr 입니다. */
         [[nodiscard]] const string* findStringField( SequenceItemField field ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SequenceKeyTrack
      * @brief 대상 하나의 값을 시각(프레임)마다 찍은 키로 몰아 가는 트랙입니다. 채널마다 `FloatCurve` 하나이고, 커브의 시각 단위는 프레임입니다.
@@ -339,10 +333,7 @@ namespace sw
         /** @brief 채널 @p channelIndex 의 @p frame 키 인덱스를 반환합니다. 없으면 비어 있습니다. */
         optional<uint32> findChannelKey( uint32 channelIndex, float32 frame ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SequenceAsset
      * @brief 바인딩 · 구간 항목(클립, 이벤트, 카메라 컷 ...) · 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)을 담는 타임라인 에셋입니다.
@@ -443,14 +434,11 @@ namespace sw
         /** @brief 카메라 컷(대기 뷰) · 스폰 항목의 프리롤 프레임입니다. 항목이 정하지 않았으면 시퀀스의 값입니다. */
         int32 getPrerollFrames( const SequenceTrackItem& item ) const;
     };
-} // namespace sw
 
-/*
- * 구간 처리기가 있는 항목 종류(애니메이션 · 소리 · 자막)의 처리기입니다. 종류 표(`SequenceAsset.cpp`)만 가리킨다 — 엔진 안의 이름이라 내보내지 않는다.
- * 언리얼 시퀀서의 Skeletal Animation · Audio · (자막은 Audio 섹션의 Subtitle) 트랙 자리다. 처리기는 바깥 시스템을 부를 뿐이고 상태는 `SequenceSpanState` 에 둔다.
- */
-namespace sw
-{
+    /*
+     * 구간 처리기가 있는 항목 종류(애니메이션 · 소리 · 자막)의 처리기입니다. 종류 표(`SequenceAsset.cpp`)만 가리킨다 — 엔진 안의 이름이라 내보내지 않는다.
+     * 언리얼 시퀀서의 Skeletal Animation · Audio · (자막은 Audio 섹션의 Subtitle) 트랙 자리다. 처리기는 바깥 시스템을 부를 뿐이고 상태는 `SequenceSpanState` 에 둔다.
+     */
     /** @brief 애니메이션: 머무는 동안 대상 애니메이터의 시퀀서 슬롯(`SkeletalAnimatorComponent::setSequencerOverride`)에 클립을 구간 시작부터의 시간으로 섞고, 나가면 끈다. */
     extern const SequenceSpanHandler kSequenceAnimationSpanHandler;
     /** @brief 소리: 들어갈 때 대상 에미터(바인딩이 없으면 화면 소리)에서 이벤트를 내고, 나갈 때 그 소리만 멈춘다. */

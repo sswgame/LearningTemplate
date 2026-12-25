@@ -28,10 +28,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetMessageRouter::NetMessageRouter()
         : _listHandler{}
         , _listNewHandler{}

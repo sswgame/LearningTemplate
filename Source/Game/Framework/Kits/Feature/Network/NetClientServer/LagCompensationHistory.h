@@ -33,10 +33,7 @@ namespace sw
         /** @brief 몸 전체(캡슐 또는 바디들)를 덮는 구에 광선이 닿을 수 있는가입니다(먼저 거르기). */
         [[nodiscard]] SW_KIT_API bool mayIntersect( const Ray& ray, float32 maxDistance ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LagCompensationHistory
      * @brief 서버 틱마다 맞을 수 있는 몸을 기억하고 과거 시각의 표본을 냅니다. 표본 규칙은 클라이언트 화면과 같은 `NetSampleRatio` 하나다.

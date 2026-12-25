@@ -106,10 +106,6 @@ namespace sw::editor
         EditorGraphRemoval  _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     namespace ed = ax::NodeEditor;
 
     AudioGraphPanel::AudioGraphPanel()

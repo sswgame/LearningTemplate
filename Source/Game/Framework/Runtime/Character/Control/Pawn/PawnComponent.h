@@ -72,10 +72,7 @@ namespace sw
         /** @brief 머리말 없이 칸만 싣습니다. 읽을 때 유한하지 않은 각을 거절한다. */
         void serializeState( StateIO& io );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PawnComponent
      * @brief 폰 오브젝트에 하나 붙습니다. 같은 오브젝트의 이동, 무기, 탑승 컴포넌트는 이 컴포넌트의 의도만 읽습니다.

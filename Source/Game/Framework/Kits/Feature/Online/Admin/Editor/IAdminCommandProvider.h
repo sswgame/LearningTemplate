@@ -32,10 +32,7 @@ namespace sw::editor
         /** @brief 명령 하나를 보냅니다. 응답은 @p onReply 로 정확히 한 번 옵니다(메모리 제공자는 호출 안에서 바로 부릅니다). */
         virtual void sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply ) = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class AdminClientProvider
      * @brief 실제 `AdminClient` 로 보내는 제공자입니다. 클라이언트는 빌려 쓰며, 없으면 `Unavailable` 응답을 돌려줍니다(`AdminClient` 와 같습니다).
@@ -55,10 +52,7 @@ namespace sw::editor
     private:
         AdminClient* _pClient;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 메모리 제공자가 가진 계정 하나입니다. */
     struct FakeAdminAccount
     {
@@ -67,10 +61,7 @@ namespace sw::editor
         ServiceSanctionState  _sanction{};
         AccountID             _accountID{ kInvalidAccountID };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class FakeAdminProvider
      * @brief 서버 없이 도는 메모리 제공자입니다. 조회, 지급과 회수, 제재, 감사 열람만 처리하고 나머지 명령은 `Unavailable` 입니다.

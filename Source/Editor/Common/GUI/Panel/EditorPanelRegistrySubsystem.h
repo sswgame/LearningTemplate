@@ -119,10 +119,7 @@ namespace sw::editor
         bool    _bFloorShown{ true };
         bool    _bAxesShown{ true };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPanelRegistration
      * @brief 패널 한 종류의 등록 항목입니다. 패널의 .cpp 가 `SW_EDITOR_PANEL` 로 둡니다.
@@ -136,10 +133,7 @@ namespace sw::editor
         EditorPanelCategory _category;
         unique_ptr<EditorPanel> ( *_pCreate )();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 등록 항목이 가리키는 패널 생성 함수입니다. */
     template <typename TPanel>
     unique_ptr<EditorPanel> createEditorPanel()
@@ -288,21 +282,18 @@ namespace sw::editor
         uint64                                      _lastPanelCreateNanos{ 0 }; ///< 마지막 등록 맞추기에서 패널을 만든 시간(ns)
         uint8                                       _bPanelTimesReported : 1;   ///< 한 번 기록했으면 더 모으지 않는다
     };
-} // namespace sw::editor
 
-/**
- * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );`
- * @param TPanel   기본 생성자가 있는 `EditorPanel` 구현입니다.
- * @param pID      가시성을 저장하는 키입니다. 패널 클래스의 `kPanelID` 를 넘긴다 — 조회(`findPanel<T>()`)가 같은 상수를 쓴다. 종류 안에서 유일해야 합니다.
- * @param category Panel 메뉴의 그룹입니다.
- * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
- */
+    /**
+     * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );`
+     * @param TPanel   기본 생성자가 있는 `EditorPanel` 구현입니다.
+     * @param pID      가시성을 저장하는 키입니다. 패널 클래스의 `kPanelID` 를 넘긴다 — 조회(`findPanel<T>()`)가 같은 상수를 쓴다. 종류 안에서 유일해야 합니다.
+     * @param category Panel 메뉴의 그룹입니다.
+     * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
+     */
 #define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
                         &::sw::editor::createEditorPanel<TPanel> )
 
-namespace sw::editor
-{
     /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
     template <typename TPanel>
     void openEditorPanelCommand()

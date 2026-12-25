@@ -55,10 +55,7 @@ namespace sw
         int32        _hitTolerance{ 5 }; ///< 이만큼 맞으면 피격 점수가 0이다
         RespawnRules _respawn{};         ///< 죽은 뒤 어디서 다시 서는지(자식 `<Respawn>`, 공통 `RespawnFlow` 의 규칙). 적지 않으면 정책이 없고, 부활 흐름을 쓰는 쪽이 시작을 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 등급 규칙입니다. 점수는 시간, 피격, 수집 점수의 가중 평균에 100을 곱한 값입니다. 등급은 하나 이상, 가중치 합은 0 보다 커야 합니다. */
     REFLECT()
     struct ActionGradingRules
@@ -73,10 +70,7 @@ namespace sw
         PROPERTY( Name = "collect", Min = 0.0 )
         float32 _collectWeight{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동 모드 수치입니다(기반 몸 위에 얹는 활공, 갈고리, 드릴). 거리는 월드 단위, 시간은 초입니다. */
     REFLECT()
     struct ActionBodyDef
@@ -112,10 +106,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _drillEntryTime{ Duration::fromSeconds( 0.2 ) }; ///< 흙에 닿지 못한 채 이 시간이 지나면 드릴을 그만둔다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 · 탄을 거는 사슬(`<Hook>`)입니다. `range` 0 은 끔입니다. */
     REFLECT()
     struct ActionHookDef
@@ -145,10 +136,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _aimRecover{ 0.5f }; ///< 쓰지 않는 1 초에 다시 차는 초
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 패턴의 상태 하나입니다. 이어지는 상태 이름은 같은 패턴 안에 있어야 합니다. */
     REFLECT()
     struct ActionPatternStateDef
@@ -176,10 +164,7 @@ namespace sw
         PROPERTY()
         bool _bAttack{ false }; ///< 이 상태 동안 근접 판정이 켜져 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보스 패턴의 단계 하나(`<Phase below="0.5" start="rage"/>`)입니다. 남은 체력 비율이 `below` 이하로 내려가면 `start` 상태로 갑니다. */
     REFLECT()
     struct ActionPatternPhaseDef
@@ -191,10 +176,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _below{ 0.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 패턴 하나입니다. 상태 목록과 시작 상태를 가집니다. */
     REFLECT()
     struct SW_KIT_API ActionPatternDef
@@ -211,10 +193,7 @@ namespace sw
         /** @brief 상태 인덱스를 반환합니다. 없으면 −1 입니다. */
         [[nodiscard]] optional<int32> findStateIndex( const hashed_string& stateID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 글자 격자 한 줄(`<Row tiles="##..O.."/>`)입니다. 방에서는 씬의 지형 글자, 컷신에서는 잉크 글자('.' 은 빈 점)입니다. */
     REFLECT()
     struct ActionRoomRowDef
@@ -366,10 +345,7 @@ namespace sw
         /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules buildMapRules() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionPlatformerCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>

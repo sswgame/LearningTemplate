@@ -76,10 +76,7 @@ namespace sw
         }
         return sendTo( resolveTarget( target ), channel, pData, size, mode );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NetEndpointInternal
@@ -139,10 +136,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -175,10 +169,7 @@ namespace sw
 
     SW_DEFINE_DEV_ONLINE_EXTENSION( NetEndpointSecurityPolicy, "the development endpoint policy (encryption without a session token authenticator, debug hold)" )
     SW_REGISTER_DEV_ONLINE_EXTENSION( NetEndpointSecurityPolicy, kDevelopmentPolicy );
-} // namespace sw
 
-namespace sw
-{
     NetEndpoint::NetEndpoint()
         : _mutex{}
         , _slotTable{}

@@ -31,10 +31,7 @@ namespace sw
 
         bool hasUnhandled() const { return _listUnhandled.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     class AutomationScenario;
 
     /**

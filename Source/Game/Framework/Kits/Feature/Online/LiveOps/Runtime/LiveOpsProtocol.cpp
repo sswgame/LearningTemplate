@@ -20,9 +20,5 @@ namespace sw
         return JSONSerializer::serialize( &definition, *LiveEventDef::StaticType() );
     }
 
-} // namespace sw
-
-namespace sw
-{
     const OnlineProtocolEntry LiveOpsProtocol::kOnlineEntry{ "LiveOps", LiveOpsProtocol::Table{} };
 } // namespace sw

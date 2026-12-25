@@ -157,10 +157,7 @@ namespace sw
         if ( bNewer )
             _snapshot = snapshot;
     }
-} // namespace sw
 
-namespace sw
-{
     TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
     {
         outListLeg.clear();
@@ -196,9 +193,6 @@ namespace sw
         }
         return static_cast<int32>( outListLeg.size() ) > TradeConstant::kMaxLegsPerSide ? TradeServiceResult{ TradeResult::TooManyLegs } : TradeServiceResult{ TradeResult::Ok };
     }
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_CLIENT( TradeClient );
 } // namespace sw

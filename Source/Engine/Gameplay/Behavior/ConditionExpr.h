@@ -75,10 +75,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 식의 그냥 이름(호출도 인자 없는 등록 조건도 아닌 이름)을 어느 조건이 읽는지 정하는 이름 표입니다. 컴파일하는 쪽이 자기 실행기가 아는 이름으로 넘깁니다.
      * @details 표에 없는 이름은 컴파일 오류다. 언리얼 GameplayTag 가 등록 표에 없는 이름을 거절하는 것과 같다.
@@ -102,16 +99,10 @@ namespace sw
          */
         static ConditionNameResolver only( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr, true }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형식을 지운 조건 함수입니다. 수를 돌려주며 0 과 NaN 은 거짓입니다. */
     using ConditionFunction = float64 ( * )( const GameplayContext& context, const void* pArgs );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 후위 배열의 명령입니다. */
     ENUM()
     enum class ConditionOpCode : uint8

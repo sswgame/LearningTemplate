@@ -44,10 +44,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoginTicketAuthority::LoginTicketAuthority()
         : _pCrypto{ nullptr }
         , _arrMasterKey{}
@@ -130,10 +127,7 @@ namespace sw
                                                              static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kSecretLabel ) - 1 ), pBody, outSecret,
                                                              NetGameTicket::kSecretSize );
     }
-} // namespace sw
 
-namespace sw
-{
     bool LoginTicketAuthority::parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] )
     {
         // 사본 없이 글자에서 바로 키 칸으로 옮긴다(대소문자 무관). 뒤에서 실패하면 앞 바이트가 이미 써 있으므로 반쯤 채운 키를 지운다.

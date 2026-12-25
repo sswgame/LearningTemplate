@@ -28,10 +28,7 @@ namespace sw
     public:
         void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override;
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<ITextShaper> ITextShaper::createDefault()
     {
 #if defined( SW_TEXT_COMPLEX_SHAPING )

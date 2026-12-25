@@ -116,10 +116,7 @@ namespace sw
          */
         static vector<string> findEnvironmentMismatches( const BugReport& recorded, const BugReport& current );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct BugReportInputs
      * @brief `BugReport::capture` 가 쓰는 입력 전부입니다. 엔진에서는 `BugReport::makeInputs` 가 채우고, 테스트는 가짜 값을 넣습니다.

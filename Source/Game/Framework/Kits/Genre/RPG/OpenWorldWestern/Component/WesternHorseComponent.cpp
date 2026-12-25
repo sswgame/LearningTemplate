@@ -60,10 +60,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WesternHorseComponent::WesternHorseComponent( GameObject& owner )
         : GameComponent{ owner }
         , _horse{}

@@ -64,10 +64,7 @@ namespace sw
             return static_cast<E>( _format );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AssetPathRule
      * @brief 데이터 파일 종류가 어느 경로의 파일인지 적은 선언입니다(접두 · 포함 · 접미, 대소문자 무시). 빈 칸은 보지 않습니다.
@@ -146,10 +143,7 @@ namespace sw
             return pfnLoad( assetID, asset );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AssetTypeDef
      * @brief 에셋 종류 하나의 정의입니다. 쿠킹이 쓰는 사실은 기능 헤더의 `static constexpr kAssetType` 에 두고, .cpp 의 `SW_ASSET_TYPE` 가 경로 규칙 · 로더를 더해 올립니다. 헤더 정의가 필요 없는 데이터 파일은 등록 줄에서 바로 만듭니다.
@@ -297,10 +291,7 @@ namespace sw
             return def;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct AssetSuffixMatch @brief 경로가 맞은 접미사입니다. 맞은 것이 없으면 둘 다 nullptr 입니다. */
     struct AssetSuffixMatch
     {
@@ -309,10 +300,7 @@ namespace sw
 
         bool isMatched() const { return _pType != nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetTypeRegistry
      * @brief 등록된 에셋 종류의 표입니다. 파일 머리말 참고. 정적 초기화와 모듈 적재 · 해제에서 고치고, 그 밖에서는 읽기만 합니다.

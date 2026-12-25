@@ -40,10 +40,7 @@ namespace sw
         TagContainer     _instigatorTags{};  ///< 일으킨 쪽의 태그(보내는 쪽이 채움)
         TagContainer     _targetTags{};      ///< 받은 쪽의 태그(보내는 쪽이 채움)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) "game" 채널 이벤트
     // ------------------------------------------------------------------------------
@@ -68,10 +65,7 @@ namespace sw
             , _magnitude{ 0.0f }
             , _phase{ AbilityPresentationPhase::Executed } {}
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 유닛이 피해를 받아 HP 가 깎였음을 알립니다(언리얼 `OnTakeAnyDamage`). 받는 쪽은 액션 룸 HUD(`ActionCombatRoomHUDComponent` — 카메라 흔들림)이고, HP 바와 피해 숫자는 체력 원천 · 피해 숫자 창구가 직접 잇는다.
      * @details 전투 어트리뷰트 세트(`CombatAttributeSet`)가 메타 피해를 체력으로 옮기는 한 곳에서만 낸다. 투사체, 공격 판정, 장치, 어빌리티 피해가 모두 그곳을 지난다. 무적이나 죽음 때문에 깎이지 않은 피해는 내지 않는다.

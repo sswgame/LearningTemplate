@@ -512,10 +512,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string ShaderReachableText::make( string_view preprocessed, string_view entryPoint )
     {
         return ShaderReachableTextInternal::Analyzer{ preprocessed }.makeReachable( entryPoint );

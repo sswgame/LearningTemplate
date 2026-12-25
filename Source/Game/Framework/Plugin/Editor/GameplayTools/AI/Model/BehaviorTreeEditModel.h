@@ -21,10 +21,7 @@
 namespace sw
 {
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     class ValidationContext;
 } // namespace sw
 
@@ -38,10 +35,7 @@ namespace sw::editor
         uint32         _parent{ 0 }; ///< 부모 번호입니다(루트는 `BehaviorTreeEditModel::kNoNode`).
         vector<uint32> _listChild{}; ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class BehaviorTreeEditModel
      * @brief 노드 트리 하나의 편집 상태입니다. 루트는 하나다.

@@ -25,10 +25,7 @@ namespace sw::editor
         uint32 _frameCount{ 0 }; ///< 쓴 단계(에디터 프레임) 수. 보통 케이스는 0 이다
         bool   _bPassed{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorSelfTestRunner
      * @brief 에디터 자체 테스트 실행의 진입점입니다(전부 static). 상태는 에디터 서브시스템이 소유해 에디터 범위와 함께 생기고 사라진다.

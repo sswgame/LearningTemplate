@@ -56,9 +56,6 @@ namespace sw
         _phase      = phase;
         _phaseStart = now;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadListener );
 } // namespace sw

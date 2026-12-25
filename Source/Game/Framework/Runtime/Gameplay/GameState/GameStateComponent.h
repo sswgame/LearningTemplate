@@ -57,10 +57,7 @@ namespace sw
         PROPERTY()
         float3 _landOrigin{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameStateComponent
      * @brief 키트 디렉터 여럿이 함께 쓰는 월드 상태(씬에 하나 — 둘째는 `onRegister` 가 거절한다)입니다. 같은 오브젝트에 디렉터들과 함께 두고 맨 앞에 붙입니다.

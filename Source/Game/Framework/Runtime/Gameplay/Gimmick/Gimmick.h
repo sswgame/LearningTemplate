@@ -44,10 +44,7 @@ namespace sw
         optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
         bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 출력이 바뀐 일 하나입니다(런타임 기믹 디버거가 읽는다 — `Gimmick::collectRecentTransitions`). */
     struct GimmickOutputTransition
     {
@@ -56,10 +53,7 @@ namespace sw
         uint32 _beforeBits{ 0 }; ///< 바뀌기 전 출력 비트
         uint32 _afterBits{ 0 };  ///< 바뀐 뒤 출력 비트
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 만들어진 회로의 매개변수 칸 하나입니다. 값이 있는 칸은 `Gimmick::resolveParam` 만 만든다(선언된 이름만 칸이 된다).
      * @details 기본 생성은 묶기 전의 빈 칸이고, 읽으면 단언으로 멈춘다. 블루프린트 핀처럼 이름은 묶을 때 한 번 대조하고 실행 중에는 번호로 읽는다.
@@ -253,10 +247,7 @@ namespace sw
         float32                                                  _stepTime;
         RingBuffer<GimmickOutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 회로의 `Flag` 노드 하나와 그 게임 플래그 이름입니다. 회로를 돌리는 쪽(던전 장치, 생존 공포 순서 퍼즐, 씬 `GimmickComponent`)이 모두 이것으로 플래그를 쓴다.
      * @details 플래그의 주인은 회로다. 스텝 뒤에 플래그를 On 출력 수준에 맞추므로, 다른 곳에서 바꾼 값은 다음 맞춤에서 회로 값으로 돌아간다(소스 엔진 env_global 이 전역 상태를 쥐는 자리).

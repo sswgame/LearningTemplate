@@ -18,10 +18,7 @@ namespace sw
             static constexpr float32 kRatePerPercent = 0.01f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetEmulationConditions NetEmulationPresetDef::makeConditions() const
     {
         using Internal = NetEmulationPresetTableInternal;

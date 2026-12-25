@@ -186,10 +186,7 @@ namespace sw
             context.addError( "Adventure.RegionSkipped", "invalid fields - the region is skipped" );
         return bValid && GameDataXML::addUnique( region, context, *this );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지역 표의 데이터 종류입니다. 쓰는 쪽은 공유 캐시의 한 벌을 받는다(게임 기능이 게임 범위에 건다). */
     SW_MODULE_SHARED_ASSET_CACHE( AdventureRegions, AdventureRegionCatalog, SW_KIT_API, AdventureRegionCatalog::kAssetType.withLoader( AssetTypeLoader::of<AdventureRegionCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

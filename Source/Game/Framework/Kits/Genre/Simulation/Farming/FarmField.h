@@ -54,10 +54,7 @@ namespace sw
         ItemStackList _bin;
         hashed_string _currency;
     };
-} // namespace sw
 
-namespace sw
-{
     struct CropDef;
 
     class Archive;
@@ -114,10 +111,7 @@ namespace sw
             _bWithered = SW_FALSE;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FarmField
      * @brief 가로 x 세로 타일의 밭입니다. 행동은 타일 좌표로 하고 결과는 `FarmActionResult` 입니다.

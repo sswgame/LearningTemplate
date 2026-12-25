@@ -49,10 +49,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GPUTimelineExporter::GPUTimelineExporter()
         : _listScratchSpan{}
         , _listScratchChildSpan{}

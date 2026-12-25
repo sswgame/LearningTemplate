@@ -83,10 +83,7 @@ namespace sw
 
     class FramePacer;
     enum class WindowLifecycleEvent : uint8;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 창의 OS 메시지를 엔진에 전달하고 메인 루프를 돌리는 얇은 래퍼입니다. */
     class App
     {
@@ -256,10 +253,7 @@ namespace sw
         uint8                  _bStepCapLogged       : 1; ///< 배속 걸음이 상한에 잘렸다고 이미 남겼다
         [[maybe_unused]] uint8 _reserved             : 3;
     };
-} // namespace sw
 
-namespace sw
-{
     App::App()
         : _launch{}
         , _pWindow{ nullptr }
@@ -755,10 +749,7 @@ namespace sw
         // Win32 OS 수준의 포커스와 활성화(DefWindowProc)가 정상적으로 동작하도록 false 를 반환한다.
         return false;
     }
-} // namespace sw
 
-namespace sw
-{
     int32 AppEntry::run( int32 argc, utf8* pArgv[] )
     {
 #if defined( SW_PLATFORM_WEB )

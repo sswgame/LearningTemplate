@@ -28,10 +28,7 @@ namespace sw
             static string makeChannel( string_view topic ) { return CacheBusChannel{ topic }.str(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CacheServerBus::CacheServerBus( CacheStoreRouter* pRouter, uint64 serverID )
         : _listSubscription{}
         , _messageBuffer{}

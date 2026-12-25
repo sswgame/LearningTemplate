@@ -29,10 +29,7 @@ namespace sw
         string             _backend;  ///< "file", "memory", 등록된 이름("sqlite")
         LocalStoreLocation _location; ///< 슬롯을 두는 자리 - 기본값을 두지 않는다(어디에 쓸지는 부르는 쪽이 고른다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 백엔드를 만드는 함수입니다. 디스크 자리면 @p location 을 `resolveDiskPath( gameName )` 으로 풉니다.
      *        열 수 없는 종류(파일 바닥에 메모리 자리)거나 실패하면 그 까닭입니다.
@@ -63,10 +60,7 @@ namespace sw
          */
         static LockedRegistrationList<const LocalStoreFactory>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalStoreFactoryRegistration
      * @brief 키트의 백엔드 하나를 모듈 수명 동안 팩토리에 등록하는 정적 객체입니다. 키트 `.cpp` 의 `namespace sw` 에 하나 둡니다.

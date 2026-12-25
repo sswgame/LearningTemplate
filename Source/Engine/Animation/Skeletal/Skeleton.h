@@ -48,10 +48,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Reference (bind) local transform from the parent" )
         BoneTransform _referencePose{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SkeletonAttachment
      * @brief 원본(glTF)에서 본 아래에 붙어 있던 스킨 없는 메시 하나입니다. 임포트가 기록하는 읽기 전용 데이터입니다.
@@ -76,10 +73,7 @@ namespace sw
         /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 된다(`PhysicsShapeDesc3D` 와 같다).
         SkeletonAttachment();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 변형이 뒤에 붙이는 본 하나입니다(머리카락 · 망토). 부모는 이름으로 적어 부모 스켈레톤의 번호가 바뀌어도 잇습니다. */
     REFLECT()
     struct SW_API SkeletonAddedBone
@@ -212,10 +206,7 @@ namespace sw
 
         SkeletonVariantState();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Skeleton
      * @brief 본 배열입니다(부모가 자식보다 앞에 옵니다). 런타임 포즈 계산(`Pose`)과 스킨 팔레트가 이것을 읽습니다.

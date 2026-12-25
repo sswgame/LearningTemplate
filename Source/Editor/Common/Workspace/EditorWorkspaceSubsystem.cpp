@@ -46,10 +46,7 @@ namespace sw::editor
             static constexpr string_view kNoScene = "(no scene)";
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     span<const utf8* const> EditorWorkspaceSubsystem::getSubsystemDependencies() const
     {
         static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName };

@@ -32,10 +32,7 @@ namespace sw
             return RandomMix::mix64( value );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetSimulationTrafficCounter::NetSimulationTrafficCounter( INetTransport* pInner )
         : _pInner{ pInner }
         , _listDestination{}
@@ -103,10 +100,7 @@ namespace sw
         const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
         return pDestination != nullptr ? pDestination->_sentBytes : 0;
     }
-} // namespace sw
 
-namespace sw
-{
     NetSimulationWorld::NetSimulationWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimulationSceneSource* pSceneSource,
                                             Scene* pBorrowedScene )
         : _counter{ pTransport }
@@ -219,10 +213,7 @@ namespace sw
         _pScene       = nullptr;
         _pSceneSource = nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     NetSimulationHarness::NetSimulationHarness()
         : _settings{}
         , _services{}

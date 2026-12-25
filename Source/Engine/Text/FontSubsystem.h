@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( DisplayName = "Slant" )
         FontSlant _slant{ FontSlant::Upright };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 폰트 하나를 찾는 순서입니다. 고른 패밀리의 면, 지금 문화권의 대체 패밀리들, 카탈로그 기본 패밀리 순서이며, 코드 포인트마다 앞에서부터 글리프가 있는 면을 씁니다.
      * @details 연쇄는 (패밀리, 굵기, 기울기, 문화권)마다 한 번 만들어 캐시한다. 값으로 주고받는다(캐시 테이블이 늘어나면 원소 위치가 옮겨지기 때문이다).
@@ -60,10 +57,7 @@ namespace sw
         uint8      _bFauxBold{ SW_FALSE };    ///< 고른 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
         uint8      _bFauxItalic{ SW_FALSE };  ///< 기운 면이 없어 기울여 그립니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FontSubsystem
      * @brief 엔진 폰트 서비스입니다(`engine::getSubsystem<FontSubsystem>()`).

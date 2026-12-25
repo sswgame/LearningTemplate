@@ -46,10 +46,7 @@ namespace sw
         PROPERTY( Required )
         float32 _z{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Checkpoint at="0.5"/>` — 체크포인트 하나입니다(비율 0..1). */
     REFLECT()
     struct KartCheckpointDef
@@ -59,10 +56,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _at{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아이템 상자의 위치입니다. `_at` 은 한 바퀴에 대한 비율(0..1)입니다. */
     REFLECT()
     struct KartItemBoxDef
@@ -74,10 +68,7 @@ namespace sw
         PROPERTY()
         float32 _offset{ 0.0f }; ///< 옆 비킴이다(m, 오른쪽이 +)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부스트 패드입니다. 중심선 거리 `_at` 을 가운데로 하고 길이 `_length`, 폭 `_width` 인 사각형입니다. */
     REFLECT()
     struct KartBoostPadDef
@@ -99,10 +90,7 @@ namespace sw
         PROPERTY( Min = 0.1, Tooltip = "Fall gravity while gliding from this pad (m/s^2)" )
         float32 _glideGravity{ 8.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표면 구간의 종류입니다. XML 에는 열거자 이름 그대로 적습니다. */
     ENUM()
     enum class KartZoneKind : uint8
@@ -145,10 +133,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost both karts get when they touch inside an anti-gravity zone (0 = none)" )
         Duration _spinBoost{ Duration::zero() };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 코인 하나입니다. 중심선 비율 `_at`, 옆 거리 `_offset` 에 놓입니다. */
     REFLECT()
     struct KartCoinDef
@@ -206,10 +191,7 @@ namespace sw
          */
         [[nodiscard]] bool applyRoad( const SplineRoadShape* pRoad );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 중심선 위로 내린 투영 결과입니다. */
     struct KartTrackProjection
     {
@@ -219,10 +201,7 @@ namespace sw
         float32 _offset{ 0.0f };   ///< 옆 비킴(오른쪽이 +)
         int32   _segment{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 중심선 위 한 지점의 좌표계입니다. */
     struct KartTrackFrame
     {
@@ -233,10 +212,7 @@ namespace sw
         /** @brief 중심선에서 오른쪽으로 @p offset 만큼 비킨 자리입니다(음수는 왼쪽). 높이는 중심선 그대로다. */
         float3 makePoint( float32 offset ) const { return float3{ _position._x + _right._x * offset, _position._y, _position._z + _right._z * offset }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 문 하나입니다. 중심선에 직각인 선분이며, 0번은 결승선이고 1번부터는 체크포인트입니다. */
     struct KartTrackGate
     {
@@ -245,20 +221,14 @@ namespace sw
         float3  _forward{ 0.0f, 0.0f, 1.0f };
         float32 _distance{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부스트 패드와 오프로드 구간을 거리(m)로 바꾼 것입니다. */
     struct KartBoostPad
     {
         KartBoostPadDef _def{};
         float32         _distance{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartTrack
      * @brief 중심선(`SplinePath`)과 정의로 거리, 투영, 문 통과를 계산합니다. 차의 땅(`IVehicleGround`)이기도 합니다.
@@ -342,10 +312,7 @@ namespace sw
         vector<KartBoostPad>  _listBoostPad;
         IdentityToken         _revision;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartTrackCatalog
      * @brief `<KartTrackCatalog><Track id="ring" name="Ring" width="12" laps="3" offroadScale="0.5" samples="16"><Point x="0" y="0" z="0"/>...

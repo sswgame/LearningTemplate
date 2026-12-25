@@ -27,10 +27,7 @@ namespace sw
         float32               _deltaTime{ 0.016667f }; ///< 녹화 때의 프레임 시간입니다. 표시와 길이 계산에만 쓰고, 재생은 프레임 번호로 합니다.
         vector<RawInputEvent> _listRawEvent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReplayRawInputTrack
      * @brief 입력 계층 QA 녹화입니다(키 바인딩과 포커스까지 재현). 게임플레이 리플레이와 네트워크가 싣는 것은 의도(`ReplayTrack::Intent`)이고 이 트랙은 선택입니다.

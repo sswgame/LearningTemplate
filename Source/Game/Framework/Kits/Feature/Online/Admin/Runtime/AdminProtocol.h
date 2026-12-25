@@ -54,10 +54,7 @@ namespace sw
         ApplyRollback,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 권한 등급입니다. 큰 등급이 작은 등급을 포함합니다. 저장 값이므로 순서를 바꾸지 않습니다. `Count` 는 누구도 가질 수 없는 등급이며 와이어에 오르지 않습니다. */
     ENUM()
     enum class AdminRole : uint8
@@ -71,10 +68,7 @@ namespace sw
     };
 
     SW_KIT_API const utf8* toString( AdminRole role );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief GM 명령 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
      * @details 회수가 잔액보다 크면 `OnlineError::kInsufficientFunds`(환불 회수가 아니면 음수가 되지 않게 막는다), 상한을 넘으면 `kCapExceeded`,
@@ -112,10 +106,7 @@ namespace sw
      *          로그인 없음은 `kUnauthenticated` 이다. 서버 로직, 같은 프로세스 호출, 에디터 도구가 같은 형식을 쓴다.
      */
     using AdminServiceResult = OnlineServiceResult<AdminResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령 하나의 입력입니다. 명령마다 쓰는 필드만 채웁니다. 문구 상한(256)은 관리자 프로토콜 공통 값입니다. */
     REFLECT()
     struct AdminRequest
@@ -190,10 +181,7 @@ namespace sw
         PROPERTY()
         uint64 _previewDigest{ 0 }; ///< ApplyRollback 이 되돌려 보내는 PreviewRollback 의 대상 요약이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 롤백 대상 분개 한 건과 거꾸로 적을 다리입니다. */
     REFLECT()
     struct AdminRollbackLine
@@ -210,10 +198,7 @@ namespace sw
         PROPERTY()
         AdminRollbackStatus _status{ AdminRollbackStatus::Ready };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조회 결과의 분개 한 줄입니다. 그 계정 쪽의 자산별 순변화입니다. */
     REFLECT()
     struct AdminJournalLine
@@ -232,10 +217,7 @@ namespace sw
         PROPERTY()
         LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브 이벤트 정의 하나입니다. 가변 길이 글의 목록이라 원소를 구조체로 감쌌습니다. */
     REFLECT()
     struct AdminLiveEventView
@@ -244,10 +226,7 @@ namespace sw
         PROPERTY( MaxCount = AdminProtocol::kMaxEventJSONSize )
         string _definitionJSON{}; ///< 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령의 응답입니다. */
     REFLECT()
     struct AdminReply
@@ -287,10 +266,7 @@ namespace sw
         uint8 _bReplayed{ SW_FALSE };
         uint8 _bRevokeSessions{ SW_FALSE }; ///< 서버 안에서만 쓴다. 정지나 영구 정지가 걸렸다는 뜻이며 `PROPERTY` 가 아니어서 와이어에 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Admin 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct AdminMethod : OnlineMethodTable<AdminMethodName, OnlineMethodRange::kAdmin, OnlineNoPushName>
     {
@@ -328,10 +304,7 @@ namespace sw
         /** @brief 다른 키트에 넘기는 명령이면 true 입니다(저장소 작업은 등급과 형식만 확인한다). */
         static constexpr bool isForwardedMethod( uint16 method ) { return isDirectoryMethod( method ) || isLiveEventMethod( method ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
     using AdminSanctionRoleTable = EnumArray<ServiceSanctionKind, AdminRole>;
     /** @brief 범위 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. */

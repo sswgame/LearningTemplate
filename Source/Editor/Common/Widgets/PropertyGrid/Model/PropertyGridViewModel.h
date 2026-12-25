@@ -96,10 +96,7 @@ namespace sw::editor
 
     class PropertyGridFavorites;
     class PropertyDrawerSubsystem;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 씬 대상의 오브젝트를 찾을 선택 범위입니다. */
     enum class EditorPropertyGridScope : uint8
     {
@@ -132,10 +129,7 @@ namespace sw::editor
         /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신) 대상입니다. */
         static EditorPropertyGridTarget makeSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class PropertyGridViewModel
      * @brief 프로퍼티 그리드 하나의 편집 모델입니다. 그리드(View)가 하나씩 들고, 대상을 그리는 동안(`beginTarget` ~ `endTarget`) 그 대상에 묶입니다.

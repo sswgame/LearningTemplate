@@ -44,10 +44,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RHIGraphicsShaderRequest
      * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들(기반 `RHIGraphicsStageShape`)입니다.
@@ -63,10 +60,7 @@ namespace sw
         /** @brief 붙는 스테이지 요청을 VS · PS · GS · HS · DS 차례로 줍니다. 붙는지 판정은 여기 하나라 define 붙이기 · 셰이더 데우기가 PSO 생성과 같은 스테이지를 본다. */
         [[nodiscard]] vector<ShaderCompileDesc*> listStages();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 디스크립터를 컴파일 요청으로 해석하고, 캐시에 없으면 컴파일합니다. 백엔드는 이 둘만 부릅니다. */
     struct SW_API RHIShaderRequest
     {

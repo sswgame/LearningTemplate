@@ -119,10 +119,7 @@ namespace sw
             _activityTarget = constant::invalid_index::kInt32;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살인마입니다. 든 생존자 · 부수는 판자 번호의 범위는 무대 · 생존자를 다시 세운 뒤 `AsymmetricHorrorMatch::serializeState` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorKiller
@@ -158,10 +155,7 @@ namespace sw
 
         bool canAct() const { return _stunRemaining.isActive() == false && _busyRemaining.isActive() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발전기 하나입니다. */
     struct AsymmetricHorrorGenerator
     {
@@ -170,20 +164,14 @@ namespace sw
         uint8               _bKicked{ SW_FALSE };  ///< 걷어차여서 아무도 없으면 줄고 있다(누가 다시 붙으면 멈춘다)
         uint8               _bBlocked{ SW_FALSE }; ///< 필요한 수가 다 고쳐져서 더는 고칠 수 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 탈출구 하나입니다. */
     struct AsymmetricHorrorGate
     {
         InteractionProgress _progress{};
         float3              _position{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 창틀 하나입니다. */
     struct AsymmetricHorrorWindow
     {
@@ -205,10 +193,7 @@ namespace sw
         float3 _position{};
         int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class AsymmetricHorrorEventKind : uint8
@@ -254,10 +239,7 @@ namespace sw
         optional<int32> _target{};
         Kind            _kind{ Kind::Hit };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 판 하나의 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AsymmetricHorrorMatch::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
@@ -273,10 +255,7 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0xD8D0u };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsymmetricHorrorMatch
      * @brief 서버가 돌리는 한 판입니다. 규칙 카탈로그는 빌려 쓰므로 판보다 오래 살아야 합니다.

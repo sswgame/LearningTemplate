@@ -26,10 +26,7 @@ namespace sw
         static constexpr int32 kSHA256Size    = 32;
         static constexpr int32 kMaxTokenSize  = 64; ///< UDP 연결 때 제시하는 세션 토큰의 상한.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief AEAD 알고리즘입니다. 양쪽이 같아야 하며 협상하지 않습니다. */
     ENUM()
     enum class NetAEADAlgorithm : uint8
@@ -55,10 +52,7 @@ namespace sw
         Failed,          ///< 핸드셰이크나 레코드 검증에 실패했다(변조, 신뢰 실패, 버전 불일치). 연결을 끊는다.
         Closed           ///< close_notify 를 보냈거나 받았다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief X25519 키 쌍입니다. 비밀 키는 다 쓰면 `secureZero` 로 지웁니다. */
     struct NetX25519KeyPair
     {
@@ -68,10 +62,7 @@ namespace sw
         /** @brief 비밀 키를 0으로 지웁니다. 컴파일러가 쓰기를 없애지 못하게 volatile 로 씁니다. */
         SW_API void secureZero();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서명 알고리즘입니다(외부 로그인 ID 토큰, 클라이언트 비밀 JWT). JWS 이름은 RS256과 ES256입니다. */
     ENUM()
     enum class NetSignatureAlgorithm : uint8
@@ -97,10 +88,7 @@ namespace sw
         vector<uint8>         _y{};        ///< EC P-256 y(32바이트).
         NetSignatureAlgorithm _algorithm{ NetSignatureAlgorithm::RsaPkcs1SHA256 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로그인 키트가 발급한 세션 비밀입니다. UDP 키 유도의 솔트가 되어 세션 키를 토큰에 묶습니다. 사라질 때 바이트를 지운다(핸드셰이크 스택 · 사본에 남지 않게). */
     struct NetSessionSecret
     {
@@ -111,10 +99,7 @@ namespace sw
         NetSessionSecret& operator=( const NetSessionSecret& ) = default;
         SW_API ~NetSessionSecret();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 느린 비밀번호 해시(Argon2id)의 매개변수입니다. 계정 레코드에 함께 기록되며, 값을 바꾸면 다음 로그인에서 새 값으로 다시 해시한다.
      * @details 기본값은 OWASP 의 첫 번째 권고(m = 19MiB, t = 2, p = 1)이며, 로그인 한 번에 수십 ms 와 19MiB 가 든다.
@@ -131,10 +116,7 @@ namespace sw
         }
         bool operator!=( const NetPasswordHashParams& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief TLS 컨텍스트 설정입니다. 인증서, 키, 신뢰 목록은 PEM 문자열이며, 파일 경로는 `NetSecurity` 가 읽어서 채웁니다.
      * @details 개인 키와 그 암호는 지우는 그릇(`SecretBuffer`)에 둔다. 이 층은 `SecretText` 를 모르고, 설정은 만들어 넘긴 뒤 버리므로 옮기기만 되는 그릇으로 넉넉하다.

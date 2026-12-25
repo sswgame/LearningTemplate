@@ -24,10 +24,7 @@ namespace sw
         Appointment, ///< 약속(`appointment`)의 장소와 시간
         Wander       ///< `place` 둘레 `radius` 안을 `wanderMinutes` 마다 옮겨 다닌다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 활동 종류 하나입니다. */
     struct ScheduleActivityDef
     {
@@ -35,10 +32,7 @@ namespace sw
         hashed_string          _animation{}; ///< 도착해 활동을 시작할 때 재생할 기본 애니메이션 이름(일정 블록의 `animation` 이 덮어쓴다)
         ScheduleActivityTarget _target{ ScheduleActivityTarget::Place };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleActivityRegistry
      * @brief 활동 이름으로 종류를 찾는 레지스트리입니다. 만들 때 기본 종류를 등록합니다.

@@ -82,10 +82,7 @@ namespace sw
         bool hasPlanePosition() const { return _bPlanePosition == SW_TRUE; }
         bool hasPlaneAngle() const { return _bPlaneAngle == SW_TRUE; }
     };
-} // namespace sw
 
-namespace sw
-{
     REFLECT( Abstract, Category = "Physics", DisplayName = "Physics Component", Tooltip = "Base of rigid body, joint and character components", Meta = "Icon=Physics, IconColor=Physics" )
     class SW_API PhysicsComponent : public SceneComponent
     {

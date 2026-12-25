@@ -25,10 +25,7 @@ namespace sw
         uint64 _id{ 0 };
         int2   _size{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 모니터 하나입니다. 좌표 · 크기는 창 시스템의 화면 좌표(픽셀)입니다.
      * @details 언리얼 `FMonitorInfo` · Godot `DisplayServer::screen_*` · GLFW `glfwGetMonitors` 와 같은 자리다.

@@ -100,10 +100,7 @@ namespace sw
             return false;
         return ConquestCatalogInternal::readResourceChild( node, "Income", context, site._income ) && GameDataXML::addUnique( site, context, _siteCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ConquestCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( ConquestCatalog, ConquestCatalog, SW_KIT_API, ConquestCatalog::kAssetType.withLoader( AssetTypeLoader::of<ConquestCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

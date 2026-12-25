@@ -45,10 +45,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "GimmickPlateSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct GimmickComponentInternal
@@ -171,10 +168,7 @@ namespace sw
         /** @brief 회로 상태 · 쉬는 자세 · 체크포인트를 모든 게임의 상태 스냅샷에 싣는다. */
         const StatefulComponentRegistrar<GimmickComponent> s_gimmickComponentStateRegistration{ "GimmickComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GimmickComponent::GimmickComponent( GameObject& owner )
         : Component{ owner }
         , _circuit{}

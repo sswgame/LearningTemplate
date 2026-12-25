@@ -29,10 +29,7 @@ namespace sw
     };
 
     SW_API const utf8* toString( HealthState state );
-} // namespace sw
 
-namespace sw
-{
     /** @class ServiceHealthRegistry @brief 서버 상태 모음입니다(프로세스에 하나 — 서버 조립이 들고 넘긴다). */
     class SW_API ServiceHealthRegistry
     {

@@ -92,10 +92,7 @@ namespace sw
         /** @brief 다른 유닛 · 오브젝트를 따라가거나 호스트 점이라 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
         bool isExternal() const { return _kind == RigTargetKind::Object || _kind == RigTargetKind::Point || _skeletalMesh.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
     struct RigTargetValue
     {
@@ -104,20 +101,14 @@ namespace sw
         float32          _weight{ 1.0f }; ///< IK 노드가 애니메이션 끝 본에서 대상으로 섞는 비율이다(`Point` 대상이 켜고 끌 때)
         uint8            _bValid{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 땅 질의의 결과입니다(월드). 법선은 기본이 0 이다 — 채우지 않은 답을 평평한 땅으로 여기지 않고 리그가 오류로 버린다(`Rig.GroundNormalMissing`). */
     struct RigGroundHit
     {
         float3 _position{};
         float3 _normal{}; ///< 닿은 면의 바깥 법선(월드, 단위)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발 디딤이 쓰는 땅 광선 질의입니다(게임 스레드). 물리 씬을 감싼 쪽이 구현합니다. */
     class IRigGroundQuery
     {
@@ -130,10 +121,7 @@ namespace sw
         /** @brief 월드 광선을 쏘아 처음 닿은 땅입니다. 없으면 false 입니다. */
         virtual bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 가중치를 움직이는 클립 커브 값입니다(애니메이터가 구현). */
     class IRigCurveSource
     {
@@ -146,10 +134,7 @@ namespace sw
         /** @brief 이번 프레임의 커브 값입니다. 없는 커브는 0 입니다. */
         virtual float32 getCurveValue( const hashed_string& curveName ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 스레드 준비 단계의 문맥입니다(프레임 시작, 단계들 앞). */
     struct RigPrepareContext
     {
@@ -163,10 +148,7 @@ namespace sw
          */
         AnimationLODState _lodState{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 워커 평가 단계의 문맥입니다. */
     struct RigEvaluateContext
     {
@@ -191,10 +173,7 @@ namespace sw
             return _modelFromWorld;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigXMLList
      * @brief 목록 요소(`<bones>`, `<feet>` …)의 원소 `<item>` 들입니다. 원소는 번호로 꺼냅니다.
@@ -218,10 +197,7 @@ namespace sw
     private:
         XMLNode _listNode;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigXMLReader
      * @brief 노드나 대상 요소 하나를 읽는 엄격한 리더입니다. 읽은 이름을 기록해 두고, `finish` 가 모르는 속성 · 자식을 오류로 냅니다.
@@ -311,10 +287,7 @@ namespace sw
         ValidationContext& _issues;
         uint8              _bOk;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드를 스켈레톤과 대상에 바인딩하는 컨텍스트입니다(게임 스레드에서 리그를 붙일 때 한 번 씁니다). */
     struct SW_API RigBindContext
     {
@@ -329,10 +302,7 @@ namespace sw
         /** @brief 본 목록을 번호로 바꿉니다. @p bChain 이면 사슬의 각 본이 다음 본의 조상인지 검사합니다. */
         [[nodiscard]] bool findBones( const vector<hashed_string>& listName, vector<uint32>& outListBone, bool bChain ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 출력 이름을 푼 자리입니다(`RigOutputPin::find`). */
     struct RigOutputPinRef
     {

@@ -878,10 +878,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float3 AeroDef::computeAcceleration( const float3& airVelocity, float32 liftScale, float32 gravity ) const
     {
         float3        acceleration{ 0.0f, -gravity, 0.0f };

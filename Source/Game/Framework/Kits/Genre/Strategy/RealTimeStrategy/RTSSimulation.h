@@ -102,18 +102,12 @@ namespace sw
         GridTopology  _topology{};      ///< 버킷 격자
         int32         _bucketSize{ 1 }; ///< 버킷 한 변의 셀 수
     };
-} // namespace sw
 
-namespace sw
-{
     struct RTSCommand;
 
     class Archive;
     class Wallet;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명령 종류입니다. */
     enum class RTSOrderKind : uint8
     {
@@ -148,10 +142,7 @@ namespace sw
         RTSOrderKind     _type{ RTSOrderKind::Move };
         float3           _origin{}; ///< 순찰의 반대쪽 끝(도착할 때마다 `_target` 과 바꾼다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명령과 생산의 결과입니다. */
     ENUM()
     enum class RTSCommandResult : uint8
@@ -227,10 +218,7 @@ namespace sw
         bool            isIdle() const { return _listOrder.empty(); }
         const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
     };
-} // namespace sw
 
-namespace sw
-{
     struct RTSStepTag;
     /** @brief RTS 월드의 고정 걸음 수입니다. */
     using RTSStep = StepCount<RTSStepTag>;
@@ -254,10 +242,7 @@ namespace sw
         uint8                 _bDefeated{ SW_FALSE };
         uint8                 _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임에 알리는 이벤트입니다. */
     struct RTSEvent
     {
@@ -288,10 +273,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::UnitCreated };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RTSSimulation
      * @brief 스타크래프트 규칙을 줄인 RTS 한 판을 진행합니다. 화면과 입력은 게임이 맡고, 이 클래스는 규칙만 돌립니다.

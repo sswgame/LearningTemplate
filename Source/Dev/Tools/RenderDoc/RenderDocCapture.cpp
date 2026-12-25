@@ -94,10 +94,7 @@ namespace sw
     SW_DEV_COMMAND( RenderDocCaptureFrame, "renderdoc.capture", "renderdoc.capture", "Capture the next frame with RenderDoc (needs -renderdoc or a RenderDoc launch)",
                     &RenderDocCaptureInternal::runCapture );
     SW_DEV_COMMAND( RenderDocReplayUI, "renderdoc.ui", "renderdoc.ui", "Open the RenderDoc replay UI attached to this process", &RenderDocCaptureInternal::runUI );
-} // namespace sw
 
-namespace sw
-{
     void RenderDocCapture::initialize( bool bLoadIfMissing )
     {
         if ( RenderDocCaptureInternal::_s_bTried.exchange( true ) ) // 첫 호출 하나만 초기화한다

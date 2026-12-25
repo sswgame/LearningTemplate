@@ -301,10 +301,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorPlayStateSnapshot::allowsSceneEdits() const
     {
         return EditorSessionPolicy::allowsSceneEdits( isStopped(), _bSceneEditsHeld == SW_TRUE );

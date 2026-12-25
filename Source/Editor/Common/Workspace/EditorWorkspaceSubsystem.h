@@ -46,10 +46,7 @@ namespace sw::editor
         float32 _orbitDistance{ 5.0f };
         bool    _bValid{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorWorkspaceSubsystem
      * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.

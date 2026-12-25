@@ -99,10 +99,7 @@ namespace sw
         void*  _pDisplay{ nullptr }; ///< X11 `Display*`
         uint64 _window{ 0 };         ///< X11 `Window`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GenericWindow
      * @brief 애플리케이션의 주 화면이나 보조 화면을 추상화하는 기본 인터페이스입니다.

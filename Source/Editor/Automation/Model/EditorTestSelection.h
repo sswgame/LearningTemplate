@@ -17,10 +17,7 @@ namespace sw::editor
         string         _name;
         vector<uint32> _listCaseIndex; ///< 이 묶음에서 검색에 맞는 케이스(`EditorTestSelection::getCases` 의 번호, 목록 순서)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorTestSelection
      * @brief 케이스 목록 하나의 체크와 검색입니다. 묶음과 패턴은 바뀔 때만 다시 만들어 그리기가 프레임마다 할당하지 않습니다.
@@ -61,10 +58,7 @@ namespace sw::editor
         string                  _selectedPattern;
         string                  _visiblePattern;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorScenarioList
      * @brief 시나리오 탭의 목록과 고른 시나리오입니다.

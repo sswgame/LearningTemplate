@@ -55,10 +55,7 @@ namespace sw::editor
                 _pFocusedSelection = nullptr;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         /** @brief 지금 에디터 범위와 그 범위를 등록한 스레드입니다. 둘은 `setEditorScope` 가 함께 바꾸는 한 칸이다. */
@@ -303,9 +300,6 @@ namespace sw::editor
         GameObjectManager* pManager = getActiveObjectManager();
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveComponent( handle ) : nullptr;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );
 } // namespace sw::editor

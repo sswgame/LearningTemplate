@@ -132,10 +132,7 @@ namespace sw
         uint8                         _bForbiddenField           : 1;
         uint8                         _bRejected                 : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename KeepOrphanFn>
     void ObjectReadSession::finishField( const FieldReadResult result, KeepOrphanFn&& keepOrphan )
     {

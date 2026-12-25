@@ -41,10 +41,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _proficiency{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 멤버 하나입니다. 장비만 리플렉션 밖이다 — 파티 본문이 슬롯 순서대로 아이템 id 를 손으로 싣는다. */
     REFLECT()
     struct SW_KIT_API JRPGMember
@@ -90,10 +87,7 @@ namespace sw
         /** @brief 읽은 멤버가 카탈로그의 id 만 가리키고 칸 사이 값이 맞는지입니다(최대 초과, 겹친 주문 · 비급, 곡선을 넘는 레벨을 거절합니다). 칸마다의 하한은 읽을 때 `PROPERTY( Min )` 이 본다. */
         [[nodiscard]] bool isStateValid( const JRPGCatalog& catalog ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전직 결과입니다. */
     enum class JRPGClassChangeResult : uint8
     {
@@ -126,10 +120,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::LevelUp };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JRPGParty
      * @brief 멤버 최대 4명과 지갑, 인벤토리를 관리합니다. 카탈로그 둘은 빌려 씁니다.

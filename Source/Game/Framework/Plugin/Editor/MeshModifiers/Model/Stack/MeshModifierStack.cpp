@@ -80,10 +80,7 @@ namespace sw::editor
         {
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct MeshModifierStackInternal
@@ -420,10 +417,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifierStack::MeshModifierStack()
         : _listModifier{}
         , _bRecomputeNormals{ SW_FALSE }

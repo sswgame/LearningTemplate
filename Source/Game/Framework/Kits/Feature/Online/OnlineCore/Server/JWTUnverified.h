@@ -49,10 +49,7 @@ namespace sw
         [[nodiscard]] static bool makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
                                               string_view privateKeyPem, string& outCompact );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct JWTClaimRule
      * @brief `JWTUnverified::verify` 가 서명과 함께 확인할 클레임입니다. 만드는 길은 아래 둘뿐이라 "무엇을 확인하는가" 가 호출부에 이름으로 남는다.
@@ -76,10 +73,7 @@ namespace sw
         Duration              _clockSkew;
         uint8                 _bCheckClaims;
     };
-} // namespace sw
 
-namespace sw
-{
     class JWTUnverified;
 
     /**
@@ -114,10 +108,7 @@ namespace sw
     private:
         unique_ptr<JSONDocument> _payload;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JWTUnverified
      * @brief 읽기만 한 JWT 하나입니다. 머리(알고리즘 · kid · x5c)만 보이고, 본문 클레임은 `verify` 가 돌려준 `JWTVerified` 에서 읽는다.
@@ -152,10 +143,7 @@ namespace sw
         string                   _keyID;
         NetSignatureAlgorithm    _algorithm;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JWKSKeyCache
      * @brief 발급자 하나의 JWKS 키(kid에서 공개 키로 가는 맵) 캐시입니다. 받은 시각과 다시 받을 시각을 보관합니다.

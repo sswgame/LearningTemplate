@@ -76,10 +76,7 @@ namespace sw
     UIPaintScratch::~UIPaintScratch()                                      = default;
     UIPaintScratch::UIPaintScratch( UIPaintScratch&& ) noexcept            = default;
     UIPaintScratch& UIPaintScratch::operator=( UIPaintScratch&& ) noexcept = default;
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct UIPaintPassInternal
@@ -150,10 +147,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIPaintContext::canReuseOutput( const WidgetTree& tree, const UIPaintContext& context, const float2& targetSize )
     {
         if ( tree._paintOutput == nullptr )

@@ -54,10 +54,7 @@ namespace sw
         /** @brief 한 프레임을 진행합니다. 입력은 플레이어 순서입니다. @p bResimulating 이 true 이면 소리와 이펙트를 내지 않습니다. */
         virtual void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 롤백 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `RollbackSession::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 범위 안으로 조용히 맞췄다. 그러면 지연 20을 준 게임이 8로 돌면서도 아무도 몰랐다(폴백 금지 원칙).
@@ -78,10 +75,7 @@ namespace sw
         PROPERTY()
         bool _bMatchFollowsWorld{ false }; ///< 판 번호가 서버 월드의 세대다(`NetMessageRouter::getWorldGeneration`) — 먼저 열려 옛 세대를 든 클라이언트가 새 세대를 받아 갈아 끼운다(`LockstepDesc` 와 같다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RollbackSession
      * @brief 롤백 세션입니다. 입력 하나는 1바이트(버튼 비트)이며 격투 게임 입력에 충분합니다.

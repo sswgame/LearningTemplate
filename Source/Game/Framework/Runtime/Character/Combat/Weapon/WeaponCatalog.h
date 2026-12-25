@@ -53,10 +53,7 @@ namespace sw
         PROPERTY()
         Radians _yaw{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 부착물 한 종류(`<Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle)" recoilScale="0.85"><Modifier .../></Attachment>`)입니다.
      * @details 같은 `_slot` 은 하나만 붙는다. 배율은 무기 값에 곱하고 `<Modifier>` 는 탄 값에 얹는다(타르코프 · 배틀필드의 부착물 슬롯).
@@ -100,10 +97,7 @@ namespace sw
         /** @brief `_fits` 를 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool compileFits( string_view sourceName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 총 한 종류입니다. 각도는 도, 시간은 초입니다.
      * @details 퍼짐은 쏠 때마다 `_spreadPerShot` 만큼 커지고(상한은 `_maxSpread`), 쏘지 않으면 초당 `_spreadRecovery` 만큼 `_minSpread` 로 돌아온다.
@@ -216,10 +210,7 @@ namespace sw
         /** @brief 이 무기가 탄 @p projectile 을 받는지 나타냅니다(탄 태그에 대한 `_accepts`). */
         bool canAccept( const ProjectileDef& projectile ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 무기가 가리키는 아이템 id 하나입니다(`findUnknownItems` 의 결과). */
     struct WeaponItemReference
     {
@@ -227,10 +218,7 @@ namespace sw
         hashed_string _itemID{};
         const utf8*   _pField{ "" }; ///< 가리킨 속성 이름("item" 또는 "ammo")
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="tag(Ammo.Rifle)" fireInterval="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
      * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
@@ -286,10 +274,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeaponCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeaponCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방아쇠를 당긴 결과입니다. */
     enum class WeaponFireResult : uint8
     {
@@ -319,10 +304,7 @@ namespace sw
         Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
         Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WeaponState
      * @brief 총 한 자루의 상태입니다. 탄창, 예비탄, 연사 쿨다운, 재장전, 퍼짐, 장전한 탄의 조합(`ResolvedShot`)을 담습니다.

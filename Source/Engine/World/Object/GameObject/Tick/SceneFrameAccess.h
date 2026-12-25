@@ -82,10 +82,7 @@ namespace sw
 
         uint64 _bits;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SceneFrameAccess
      * @brief 프레임 시스템 하나가 `runMain` · `runOnAnyThread` 에서 하는 일의 접근 선언입니다. 시스템 밖(컴포넌트 틱 · 다른 단계)이 하는 일은 적지 않습니다.

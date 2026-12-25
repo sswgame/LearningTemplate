@@ -55,10 +55,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     expected<void> LightProbeBakeInput::collectInput( const Scene& scene, const LightProbeVolumeComponent& volume, unique_ptr<IPhysicsScene3D>& outOccluders,
                                                       LightProbeBakeInput& outInput )
     {

@@ -64,10 +64,7 @@ namespace sw
     class PawnComponent;
     class RemoteControllerComponent;
     class ShooterPlayerComponent;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 적 하나의 복제 객체 상태입니다. 칸 선언(`Replicated` · 범위 · `Step`)이 곧 바이트다 — 쓰기 · 읽기 짝을 손으로 맞추지 않는다(`ReplicatedLayout`).
      * @details 양자화는 범위 + 간격(`Step`)이고 비트 수는 그 둘에서 나온다 — 언리얼 Iris 의 범위 양자화 실수 서술자(범위 + 비트 수)와 같은 자리이되, 간격을 적어 정밀도가 단위(m · 라디안)로 읽힌다.
@@ -155,10 +152,7 @@ namespace sw
         PROPERTY( Replicated, Min = -100000, Max = 100000 )
         float32 _health{ 0.0f }; ///< 범위는 NaN · 무한대를 읽기에서 거절하는 경계다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterNetPawnComponent
      * @brief 플레이어 오브젝트에 두는 네트워크 이동입니다. 같은 오브젝트의 `ShooterBodyMovementComponent` · `ShooterPlayerComponent`(감독의 막는 상자)를 씁니다.

@@ -33,10 +33,7 @@ namespace sw
         PROPERTY( Min = 1.0, Tooltip = "Damage multiplier while awakened" )
         float32 _damageScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게이지 상태입니다. 각성 중에는 차지 않고, 각성하면 게이지가 비워집니다. */
     REFLECT()
     class SW_GAME_API AwakeningGauge

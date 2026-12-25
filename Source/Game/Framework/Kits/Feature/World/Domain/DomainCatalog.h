@@ -58,10 +58,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DomainCatalog
      * @brief `<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" scene="…"/></DomainCatalog>` 를 읽습니다.

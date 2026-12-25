@@ -16,10 +16,7 @@
 namespace sw
 {
     struct ItemDef;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계 활동 한 번의 결과입니다. */
     ENUM()
     enum class BondResult : uint8
@@ -30,10 +27,7 @@ namespace sw
         WeeklyLimit,     ///< 그 활동을 이번 주에 더 못 한다
         DailyCap         ///< 오늘 오를 수 있는 양을 다 채웠다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */
     REFLECT()
     struct SW_GAME_API ReputationTier
@@ -45,10 +39,7 @@ namespace sw
         PROPERTY( Name = "min" )
         int32 _minValue{ 0 }; ///< 적지 않으면 관계의 하한(읽기가 채운 뒤 읽는다) — 범위 안인지는 읽기가 본다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계를 올리거나 내리는 활동 하나입니다(대화 · 선물 · 함께 싸움). */
     REFLECT()
     struct SW_GAME_API BondActivityDef
@@ -66,10 +57,7 @@ namespace sw
         PROPERTY( Name = "firstBonus", Min = 0 )
         int32 _firstBonus{ 0 }; ///< 그 상대에게 그 활동을 처음 했을 때 더 주는 점수(첫 선물 보상)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 선물 취향 하나입니다. 그 아이템을 주면 활동의 점수 대신 이 점수입니다(싫어하는 것은 음수). */
     REFLECT()
     struct SW_GAME_API BondTasteDef
@@ -81,10 +69,7 @@ namespace sw
         PROPERTY( Name = "points", Required )
         int32 _points{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 활동 하나를 언제 몇 번 했는지입니다. */
     REFLECT()
     struct BondUse
@@ -100,10 +85,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _weekCount{ 0 }; ///< `_day` 가 든 주의 횟수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계 하나의 상태입니다. 범위는 규칙(주인)이 줍니다. */
     REFLECT()
     struct SW_GAME_API BondValue
@@ -124,10 +106,7 @@ namespace sw
         /** @brief 더해 [@p minValue, @p maxValue] 로 자르고 실제로 바뀐 양을 돌려줍니다. 64 비트로 셈해 int32 끝값도 넘치지 않는다. */
         int64 add( int64 delta, int32 minValue, int32 maxValue );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계 규칙입니다. 범위, 단계, 활동 제한, 취향, 감소를 데이터로 가집니다. */
     REFLECT()
     struct SW_GAME_API BondRules

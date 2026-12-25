@@ -89,10 +89,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LinuxGamepadBackend::LinuxGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
         , _fdJoystick{ constant::invalid_index::kInt32 }

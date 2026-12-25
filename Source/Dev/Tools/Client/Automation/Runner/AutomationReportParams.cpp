@@ -97,10 +97,7 @@ namespace sw
             writer.endObject();
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AutomationReportRun::write( JSONWriter& writer ) const
     {
         writer.key( AutomationReportKey::kBackend );

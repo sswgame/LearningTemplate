@@ -29,10 +29,7 @@ namespace sw
             return s_name;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PairedAnimationSession::PairedAnimationSession( uint32 sessionID, shared_ptr<const PairedAnimationDef> def )
         : _def{ std::move( def ) }
         , _listRole{}

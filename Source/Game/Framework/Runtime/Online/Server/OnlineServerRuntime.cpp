@@ -208,10 +208,7 @@ namespace sw
             const utf8*                  _pName;        ///< 팩토리의 이름(키트 모듈 라이브러리의 상수, 노드보다 오래 산다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조립의 부품입니다. 키트 범위가 키트와 기반 노드를 소유하고, `shutdown` 이 범위를 비운 뒤에야 나머지 부품이 사라집니다. */
     struct OnlineServerRuntime::Parts
     {
@@ -312,10 +309,7 @@ namespace sw
         OnlineServerRuntimeDesc& _settings;
         UnixMilliseconds         _now;
     };
-} // namespace sw
 
-namespace sw
-{
     OnlineServerRuntime::OnlineServerRuntime()
         : _parts{}
         , _bInitialized{ SW_FALSE }

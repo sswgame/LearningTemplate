@@ -102,10 +102,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ModuleBuildID ModuleBuildID::find( [[maybe_unused]] const void* pAddressInside )
     {
         using Internal = ModuleBuildIDInternal;

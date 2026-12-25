@@ -41,10 +41,7 @@ namespace sw
         /// @brief StructuredBuffer<T> 원소의 멤버(이름, 타입, 오프셋)입니다. `_elementStride` 와 같이 채웁니다.
         vector<ShaderVariableInfo> _listElementMember;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderEngineCbMember
      * @brief 엔진 CB 멤버 하나를 채우는 데 필요한 정보입니다. 드로우 전에 미리 계산해 둡니다.
@@ -76,10 +73,7 @@ namespace sw
 
         bool isEmpty() const { return _size == 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderResourceBindOp
      * @brief 셰이더가 선언한 엔진 구조 버퍼(`shaderslot::kEngineStructuredBufferNames`) 슬롯 하나를 프레임 레지스트리의 버퍼로 거는 정보입니다. 레이아웃을 만들 때 계산해 둡니다.
@@ -92,10 +86,7 @@ namespace sw
         uint32                 _registerIndex{ 0 };
         uint32                 _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShaderBindingLayout
      * @brief PSO 하나(VS+PS 혹은 CS)의 합쳐진 바인딩 레이아웃입니다. 이름과 레지스터로 조회합니다.

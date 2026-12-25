@@ -40,10 +40,7 @@ namespace sw
          */
         SecretText _bearerToken{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class OpsHTTPEndpoint @brief 운영 HTTP 엔드포인트입니다. */
     class SW_API OpsHTTPEndpoint final
     {

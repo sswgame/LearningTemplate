@@ -47,10 +47,7 @@ namespace sw
          */
         static AbsolutePath findEnvironmentFolder( const utf8* pEnvironment, const utf8* pHomeRelative );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalStoreLocation
      * @brief 로컬 저장(세이브 · 슬롯 저장소)을 두는 자리입니다. 종류(메모리 · 사용자 데이터 폴더 아래 · 절대 경로)는 만드는 쪽이 고른다.

@@ -238,10 +238,7 @@ namespace sw
         // 라우터의 판 알림 종류(엔진 영역 0x0F)를 표 메시지가 쓰면 받는 라우터가 그 메시지를 판 알림으로 읽는다(상대 판을 빈 목록으로 덮어 판 맞춤이 꺼진다).
         static_assert( ( ( NetMessageRange::isRouterKind( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the table version and world generation kinds" );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 월드(씬)의 것을 가리키는 메시지의 표입니다 — 오브젝트 번호 · 복제 객체 번호 · 부지처럼 씬이 바뀌면 다른 것을 뜻하는 값을 싣는 표는 이 형식이다.
      * @details 종류 뒤에 보낸 쪽 월드의 세대 한 바이트가 저절로 실리고(`NetMessageWriter`), 라우터가 처리기에 넘기기 전에 가른다. 서버는 같은 월드에 들어온

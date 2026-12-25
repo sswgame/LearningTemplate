@@ -21,10 +21,7 @@ namespace sw
         Weather, ///< `MaterialGlobals::_weather`
         Rain,    ///< `MaterialGlobals::_rain`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct MaterialGlobals @brief 한 프레임의 전역 머티리얼 값입니다(파일 머리말 참고). */
     struct MaterialGlobals
     {

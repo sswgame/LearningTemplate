@@ -145,9 +145,6 @@ namespace sw
             AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_service` 를 빌린다(뒤에 선언)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( LeaderboardOnlineServerKit, OnlineServerKitName::kLeaderboard );
 } // namespace sw

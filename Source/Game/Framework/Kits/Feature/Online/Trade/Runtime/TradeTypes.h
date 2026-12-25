@@ -30,10 +30,7 @@ namespace sw
         static constexpr int32    kMaxPeerNameSize = 64;                         ///< 신청 요청의 상대 표시 이름(UTF-8 바이트)이다
         static constexpr Duration kExpiryRetry     = Duration::fromSeconds( 5 ); ///< 시한 처리가 저장소 실패로 졌을 때 다시 시도할 간격이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 상태입니다. 와이어와 저장에 쓰는 값입니다. */
     ENUM()
     enum class TradeState : uint8
@@ -84,10 +81,7 @@ namespace sw
      *          규칙 밖 값(자기 자신 · 0 · 범위 밖 양 · 겹친 자산)은 `kInvalidRequest`, 저장소 장애는 `kUnavailable`(같은 멱등 키로 다시 한다)이다.
      */
     using TradeServiceResult = OnlineServiceResult<TradeResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래의 한쪽입니다. */
     REFLECT()
     struct TradeSide
@@ -107,10 +101,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bConfirmed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 하나의 스냅샷입니다. 두 당사자에게 알리는 값입니다. */
     REFLECT()
     struct SW_KIT_API TradeSnapshot

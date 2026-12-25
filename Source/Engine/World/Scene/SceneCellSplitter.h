@@ -18,20 +18,14 @@ namespace sw
 
     class Scene;
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셀 하나의 미리보기 — 쿠킹이 그 셀에 실을 씬 오브젝트(열린 씬의 오브젝트 id)입니다. */
     struct StreamingCellPreviewCell
     {
         StreamingCellCoord _cell{};
         vector<uint64>     _listObjectID;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
@@ -48,10 +42,7 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool build( Scene& scene, StreamingCellPreview& outPreview );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SceneMeshTypeNames
      * @brief 씬 쿠킹(HLOD 대리 · 정적 메시 묶기 `SceneCooker::packStaticMeshes`)이 타입 표에서 이름으로 찾는 메시 형식 이름입니다.

@@ -85,10 +85,7 @@ namespace sw
             } );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCropCatalog{}

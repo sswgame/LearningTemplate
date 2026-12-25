@@ -231,10 +231,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BlendSpace::BlendSpace()
         : _listSample{}
         , _listNormalized{}

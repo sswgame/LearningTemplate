@@ -105,10 +105,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LoadingScreenSubsystem::LoadingScreenSubsystem()
         : _loadingScreenPort{ *this }
         , _settings{}

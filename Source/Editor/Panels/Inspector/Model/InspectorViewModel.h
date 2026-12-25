@@ -31,10 +31,7 @@ namespace sw::editor
 {
     struct ComponentInspectorSet;
     struct EditorCommandTarget;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 인스펙터가 이번 프레임에 그리는 것입니다. */
     enum class InspectorContent : uint8
     {

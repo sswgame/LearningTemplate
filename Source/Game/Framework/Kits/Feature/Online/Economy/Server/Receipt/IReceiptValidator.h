@@ -40,20 +40,14 @@ namespace sw
         AccountToken, ///< 스토어 답이 구매 때 찍은 계정 토큰(`ReceiptBuyerToken`)을 되풀이해야 한다(구글의 난독화 계정 id, 애플의 `appAccountToken`). 없으면 거절한다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제공자 하나의 구매자 규칙입니다. */
     struct ReceiptBuyerRule
     {
         string              _loginProvider{}; ///< `LinkedLogin` — 잇는 외부 로그인 제공자 이름(계정 키트의 저장 키)
         ReceiptBuyerBinding _binding{ ReceiptBuyerBinding::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 요청입니다. */
     struct ReceiptValidationRequest
     {
@@ -62,10 +56,7 @@ namespace sw
         uint64 _accountID{ 0 };
         uint64 _ticket{ 0 }; ///< 레지스트리가 매기는 번호이다. 결과가 같은 번호로 돌아온다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주문의 줄 하나(상품과 산 수)입니다. 수의 기본값은 0(모름)이다 — 제공자가 스토어 답에서 옮겨 적지 않으면 하나로 치지 않고 거절한다. */
     struct ReceiptLineItem
     {
@@ -75,10 +66,7 @@ namespace sw
         /** @brief 지급할 수 있는 줄(상품이 있고 1 개 이상)이면 true 입니다. */
         [[nodiscard]] bool isValid() const { return _productID.empty() == false && _quantity >= 1; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 결과입니다. */
     struct ReceiptValidationResult
     {
@@ -96,10 +84,7 @@ namespace sw
         ReceiptStatus           _status{ ReceiptStatus::Invalid };
         uint8                   _bSandbox{ SW_FALSE }; ///< 테스트 결제이다. 샌드박스나 테스트 카드가 해당한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 환불 알림이 거두는 범위입니다. */
     enum class ReceiptRefundExtent : uint8
     {
@@ -130,10 +115,7 @@ namespace sw
         /** @brief 거래 id 가 있고, Units 면 id(`kMaxRefundIDSize` 이하)와 1 이상의 수가 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief "지급했다" 를 스토어에 알리는 일 하나입니다. 지급과 한 트랜잭션으로 저장소(`econ_delivery`)에 남아, 끝날 때까지 재시작을 넘어 다시 보냅니다. */
     struct ReceiptDeliveryTask
     {
@@ -158,10 +140,7 @@ namespace sw
         string                _recordKey{};
         ReceiptDeliveryStatus _status{ ReceiptDeliveryStatus::Retry };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IReceiptValidator
      * @brief 스토어 하나의 검증 제공자입니다. 서비스 스레드가 `submitValidation` · `update` · `pollCompletions` 를 부릅니다.
@@ -212,10 +191,7 @@ namespace sw
         virtual void pollDeliveryResults( vector<ReceiptDeliveryResult>& /*outListServiceResult*/ ) {}
         virtual void shutdown() {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 맡기기의 결과입니다. */
     enum class ReceiptSubmitStatus : uint8
     {

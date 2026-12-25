@@ -50,10 +50,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
         : _listTerrain{}
         , _listUnit{}
@@ -796,10 +793,7 @@ namespace sw
         }
         return nearest;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SRPGCombatInternal
@@ -979,10 +973,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGStrikePreview SRPGBattlefield::computeStrike( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
                                                       const int2& defenderCell, int32 damagePercent ) const
     {

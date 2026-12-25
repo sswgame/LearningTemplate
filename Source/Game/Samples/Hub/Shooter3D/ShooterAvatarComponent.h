@@ -41,10 +41,7 @@ namespace sw
         uint8            _bOnGround{ SW_TRUE };
         uint8            _bTwoHanded{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterAvatarComponent
      * @brief 몸 프리팹(`prefabs/player_body.prefab.xml` — 스킨드 메시 · 애니메이터 · 외형과 같은 오브젝트)의 컴포넌트입니다. 플레이어가 세우고 `setPlayer` 로 잇습니다.

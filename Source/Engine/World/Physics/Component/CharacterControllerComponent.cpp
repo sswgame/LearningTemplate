@@ -835,9 +835,6 @@ namespace sw
         _bGrounded     = false;
         _gravityFrame  = quaternion{};
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepListener );
 } // namespace sw

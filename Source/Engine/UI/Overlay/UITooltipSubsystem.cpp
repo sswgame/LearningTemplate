@@ -187,9 +187,6 @@ namespace sw
         _screen.reset();
         _shownOwner = kInvalidWidgetID;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM( UITooltipSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

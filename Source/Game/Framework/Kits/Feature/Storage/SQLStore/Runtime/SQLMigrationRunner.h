@@ -46,10 +46,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SQLMigrationRunner
      * @brief 마이그레이션을 읽고 적용합니다.

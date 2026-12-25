@@ -228,10 +228,7 @@ namespace sw::editor
             uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem, 9500 );
 
     bool EditorSelfTestRunner::requestRun( string_view filter )

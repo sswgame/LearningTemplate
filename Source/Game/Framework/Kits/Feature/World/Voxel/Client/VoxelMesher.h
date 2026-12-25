@@ -32,10 +32,7 @@ namespace sw
             _listTranslucentVertex.clear();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VoxelMesher
      * @brief 청크 메시를 만듭니다.

@@ -64,10 +64,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorViewportPreview::applyAnimationNode( string_view nodeName, string_view graphPath )
     {
         if ( nodeName.empty() )

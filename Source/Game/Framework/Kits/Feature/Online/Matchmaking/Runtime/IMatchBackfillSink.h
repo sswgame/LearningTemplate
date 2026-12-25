@@ -25,10 +25,7 @@ namespace sw
         uint64        _matchID{ 0 };
         int32         _averageRating{ 0 }; ///< 남은 사람들의 평균 실력이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IMatchBackfillSink
      * @brief 경기 중 빈 슬롯을 맡기는 인터페이스입니다. 서비스 스레드(서버 루프)에서 부릅니다.

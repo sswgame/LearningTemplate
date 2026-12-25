@@ -51,10 +51,7 @@ namespace sw
         Intermission, ///< 다음 라운드를 기다린다
         Finished
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 라운드 시리즈 설정입니다. 시간은 정수 스텝이고 0 은 "없음" 입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고, 벗어난 값은 `RoundSeries::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 고치지 않는다(폴백 금지 원칙).
@@ -74,10 +71,7 @@ namespace sw
         PROPERTY()
         RoundSeriesTieRule _tieRule{ RoundSeriesTieRule::SuddenDeath };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RoundSeries
      * @brief 여러 라운드의 점수표입니다. 라운드 결과는 키트가 `reportRound`(라운드 점수이며 높을수록 앞 순위)나 `reportRoundWinner`(이긴 쪽 하나 또는 무승부)로 넣습니다.

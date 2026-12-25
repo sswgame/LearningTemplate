@@ -51,10 +51,7 @@ namespace sw::editor
 
         [[nodiscard]] bool isEmpty() const { return _listLinkID.empty() && _listNodeID.empty() && _listCommentID.empty(); }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorNodeGraph
      * @brief 노드 그래프 캔버스를 호스팅합니다. 언리얼의 SGraphEditor, 유니티의 GraphView 에 해당하며 패널, 팝업, 섹션이 멤버로 소유합니다.

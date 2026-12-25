@@ -73,10 +73,7 @@ namespace sw
         outPart._partKey = std::move( loadedPartKey );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ObjectSnapshotInternal
@@ -174,10 +171,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<ObjectSnapshot> ObjectSnapshot::captureSnapshot( const GameObject* pObject )
     {
         if ( pObject == nullptr )

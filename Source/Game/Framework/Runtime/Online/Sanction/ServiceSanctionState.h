@@ -27,10 +27,7 @@ namespace sw
         MatchBan,     ///< 매칭 제한. 줄 서기와 로비 입장을 거절한다(로그인 · 세션은 그대로)
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 제재의 종류입니다. 저장 값이라 순서를 바꾸지 않는다. 추방은 짧은 `EntryBan`(재입장 대기)이다. */
     ENUM()
     enum class ServiceScopedSanctionKind : uint8
@@ -50,10 +47,7 @@ namespace sw
     {
         static constexpr const utf8* kLayout = "server.%x";
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_arrUntil` 입니다. */
     REFLECT()
     struct SW_GAME_API ServiceScopedSanction
@@ -68,10 +62,7 @@ namespace sw
         PROPERTY()
         ServiceScopedSanctionKind _kind{ ServiceScopedSanctionKind::EntryBan };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 하나의 제재 상태입니다. 관리자 조회 응답에 스키마 결합형으로 실립니다. `_version` 은 레코드 버전이라 `PROPERTY` 가 아니며 와이어에 싣지 않습니다. */
     REFLECT()
     struct SW_GAME_API ServiceSanctionState

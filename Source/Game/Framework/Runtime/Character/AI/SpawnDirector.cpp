@@ -287,16 +287,9 @@ namespace sw
             context.addError( "spawn director alive counts do not match its alive list" );
     }
 
-} // namespace sw
-
-namespace sw
-{
     // 감독을 칸으로 든 형식(`AIDirector` · 키트)의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::SpawnDirector, SpawnDirector, &sw::SpawnDirector::discardEvents );
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SpawnTable` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( SpawnTable, SpawnTable, SW_GAME_API, SpawnTable::kAssetType.withLoader( AssetTypeLoader::of<SpawnTable>( MemoryTag::Game ) ) );
 } // namespace sw

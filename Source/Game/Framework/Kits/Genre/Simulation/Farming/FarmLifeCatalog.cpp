@@ -46,10 +46,7 @@ namespace sw
         const bool bNeeds      = project._needs.readLines( node, "Need", context );
         return bValid && bNeeds && GameDataXML::addUnique( project, context, _projectCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `FarmLifeCatalog` 의 데이터 파일 종류입니다. */
     SW_MODULE_SHARED_ASSET_CACHE( FarmLife, FarmLifeCatalog, SW_KIT_API, FarmLifeCatalog::kAssetType.withLoader( AssetTypeLoader::of<FarmLifeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

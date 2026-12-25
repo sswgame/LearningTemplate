@@ -45,10 +45,7 @@ namespace sw
         engine::unregisterGlobalVariableEnumNames();
         return SubsystemInitResult::Failed;
     }
-} // namespace sw
 
-namespace sw
-{
     // 타입 표
     SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {

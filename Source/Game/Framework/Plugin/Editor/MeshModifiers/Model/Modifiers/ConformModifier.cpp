@@ -165,10 +165,7 @@ namespace sw::editor
         uint32         _nodeCount{ 0 };
         uint8          _bBuilt : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 표면 맞추기입니다. */
     class ConformModifier final : public MeshModifier
     {
@@ -416,10 +413,7 @@ namespace sw::editor
         mutable ConformGPUTable _gpuTable; ///< GPU 프로그램에 싣는 BVH 캐시(같은 삼각형이면 다시 짓지 않는다)
         mutable SurfaceBVH      _surface;  ///< 대상 삼각형이 안 바뀌면 BVH 를 다시 만들지 않는다(같은 인스턴스를 두 스레드에서 동시에 적용하지 않는다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         unique_ptr<MeshModifier> createConformMulti()

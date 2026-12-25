@@ -34,10 +34,7 @@ namespace sw
         Rig,       ///< `-gv_stressTestRig` 후처리 리그 기사.
         Face,      ///< `-gv_stressTestFaces` 테스트 머리 줄.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FramingInput
      * @brief 카메라 맞춤이 읽는 입력 값을 모은 구조입니다. 마지막으로 맞춘 값과 달라지면 다시 맞춥니다.
@@ -66,10 +63,7 @@ namespace sw
     {
         return static_cast<uint32>( requested ) > static_cast<uint32>( current ) ? requested : current;
     }
-} // namespace sw
 
-namespace sw
-{
     class CameraComponent;
     class DirectionalLightComponent;
     class GameObject;

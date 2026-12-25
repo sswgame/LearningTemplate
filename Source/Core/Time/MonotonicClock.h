@@ -45,10 +45,7 @@ namespace sw
          */
         static void sleepUntil( MonotonicNanoseconds deadline ) noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Stopwatch
      * @brief 만들 때(또는 `restart` · `lap` 때)부터 지난 시간을 잽니다. 구간 하나 · 구간마다의 길이(랩)를 잰다 — 프레임 시간 정책은 `FrameClock` 이다.

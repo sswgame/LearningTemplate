@@ -89,10 +89,7 @@ namespace sw
         }
         return bestJoint;
     }
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceGeometry::isValid() const
     {
         const size_t vertexCount = _listPosition.size();
@@ -153,10 +150,7 @@ namespace sw
         _listTrianglePart.clear();
         _listMorph.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     expected<int32> CharacterBoneArray::addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform )
     {
         const int32 boneCount = static_cast<int32>( _listName.size() );
@@ -194,10 +188,7 @@ namespace sw
             _listModel[boneIndex]   = parentIndex < 0 ? _listLocal[boneIndex] : _listLocal[boneIndex] * _listModel[static_cast<size_t>( parentIndex )];
         }
     }
-} // namespace sw
 
-namespace sw
-{
     float3 CharacterGeometryUtil::makeUnitOr( const float3& value, const float3& fallback )
     {
         const float32 lengthSquared = value.getLengthSquared();
@@ -314,10 +305,7 @@ namespace sw
             normal = makeUnitOr( normal, float3::UnitY );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void AppearanceGeometry::applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight )
     {
         const uint32 vertexCount     = getVertexCount();
@@ -384,10 +372,7 @@ namespace sw
                 outGeometry._listNormal[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _listNormal[vertex] );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void AppearanceGeometry::extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
                                                vector<uint32>* pOutListVertexRemap )
     {

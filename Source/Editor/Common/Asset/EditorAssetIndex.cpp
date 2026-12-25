@@ -241,10 +241,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorAssetIndex::EditorAssetIndex()
         : _data{}
         , _bReady{ SW_FALSE }
@@ -646,10 +643,7 @@ namespace sw::editor
         }
         VectorUtil::sort( outListPath );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     optional<EditorAssetIndexData> EditorAssetIndexScanInput::scan( const EditorAssetIndexScanInput& input, const StopToken& stopToken )
     {
         EditorAssetIndexData data{};

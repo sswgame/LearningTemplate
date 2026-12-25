@@ -48,10 +48,7 @@ namespace sw
         string     _connection{}; ///< 저장소의 접속 문자열 · 캐시의 엔드포인트
         SecretText _secret{};     ///< 런타임이 드라이버에 넘긴 뒤 지운다. 설정 사본도 사라질 때 지운다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 런타임 설정입니다. 전용 서버는 서버 설정과 온라인 설정에서 채우고, 테스트와 봇은 직접 채웁니다. */
     struct OnlineServerRuntimeDesc
     {
@@ -75,10 +72,7 @@ namespace sw
         uint8                  _bAdminListener{ SW_FALSE };              ///< GM 리슨을 따로 연다(`OnlineServiceExposure`). 끄면 GM 서비스를 올리지 못한다
         uint8                  _bReverseIndependentKitOrder{ SW_FALSE }; ///< 의존이 없는 키트끼리를 이름 역순으로 세운다(테스트 — 적지 않은 의존을 이름 순서가 가리는지 잡는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServerRuntime
      * @brief 온라인 서비스 서버 하나입니다.

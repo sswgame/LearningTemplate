@@ -28,10 +28,7 @@ namespace sw::editor
         /** @brief 조합을 받는 동안 에디터 명령 실행을 멈춥니다. */
         virtual void setCommandsSuspended( bool bSuspended ) = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ShortcutCaptureViewModel
      * @brief 파일 머리말을 참고하세요. 받기 → (겹치면) 묻기 → 끝의 세 상태이고, 받기 · 묻기 동안만 명령 실행이 멈춘다.

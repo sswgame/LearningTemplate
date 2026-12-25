@@ -45,10 +45,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceMailStoreRecord>& ServiceMail::getMailTable()
     {
         static const ServiceRecordTable<ServiceMailStoreRecord> s_table{ "mail_item" };

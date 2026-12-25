@@ -645,10 +645,7 @@ namespace sw
         /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
         [[nodiscard]] static constexpr bool isSupportedResolutionDivisor( uint32 divisor );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 프레임 그래프의 자원 하나(이름, 수명 종류)입니다. 파이프라인 XML 의 `_listResource` 원소입니다.
      * @details 첨부가 아닌 자원, 곧 서브시스템이 가진 버퍼(인스턴스 · 라이트 · 컬링 결과)와 프레임을 넘는 히스토리(깊이 히스토리 · 가림 타일 · 입자 상태 · 프로브)의 이름이다.

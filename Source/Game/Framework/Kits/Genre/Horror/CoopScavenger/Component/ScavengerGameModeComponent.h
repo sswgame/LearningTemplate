@@ -85,10 +85,7 @@ namespace sw
             return bNoTarget && bNoPress && _bHitTriggered == SW_FALSE && _bTalkTriggered == SW_FALSE;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScavengerGameModeComponent
      * @brief 궤도 → 착륙 → 고철 나르기 → 이륙 → 회사 매입 → 할당량 판정을 승무원 명령과 봇으로 진행합니다.

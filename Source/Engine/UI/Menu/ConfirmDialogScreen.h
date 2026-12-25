@@ -35,10 +35,7 @@ namespace sw
         string _acceptText{};
         string _cancelText{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class ConfirmDialogViewModel @brief 대화 상자 문서가 `{bind:_title}` · `_message` · `_acceptText` · `_cancelText` 로 읽는 값입니다. */
     REFLECT()
     class SW_API ConfirmDialogViewModel : public UIViewModel
@@ -58,10 +55,7 @@ namespace sw
         PROPERTY( DisplayName = "Cancel Text" )
         string _cancelText{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnswerDialogScreen
      * @brief 확인 · 취소로 한 번 답하는 모달 창의 바탕입니다(`ConfirmDialogScreen` · `QuantityDialogScreen`). 명령 `Accept` · `Cancel` 과 뒤로 가기를 답으로 바꾼다.

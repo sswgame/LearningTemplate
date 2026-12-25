@@ -44,10 +44,7 @@ namespace sw
         const PlatformTileMap* _pMap; ///< 빌림(생성자가 받은 참조)
         float2                 _halfExtents;
     };
-} // namespace sw
 
-namespace sw
-{
     struct ActionStageDef;
 
     class ActionPlatformerCatalog;
@@ -76,10 +73,7 @@ namespace sw
         int32         _secretFound{ 0 };
         int32         _secretTotal{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionStageRun
      * @brief 스테이지 하나의 진행 상태입니다. 정의는 카탈로그에서 빌려 씁니다.

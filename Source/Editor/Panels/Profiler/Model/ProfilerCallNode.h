@@ -32,10 +32,7 @@ namespace sw::editor
         /** @brief 루트 노드 번호(불린 적이 있는 것만)를 스레드 순 · 합 시간이 큰 순으로 @p outListRoot 에 담습니다. */
         static void collectRoots( const vector<ProfilerCallNode>& listNode, vector<uint32>& outListRoot );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ProfilerCallTreeVisibleRange
      * @brief 최근 N 프레임의 호출 트리를 슬라이딩 합으로 듭니다 — 새 프레임이 들어오면 그 프레임만 접어 더하고, 창을 벗어난 프레임은 기록해 둔 몫을 뺍니다.

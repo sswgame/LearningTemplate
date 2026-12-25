@@ -104,10 +104,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool TerrainMeshBuilder::makeLayout( uint32 resolution, uint32 chunkCells, TerrainChunkLayout& outLayout )
     {
         outLayout                      = TerrainChunkLayout{};

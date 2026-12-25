@@ -22,10 +22,6 @@ namespace sw
     class TerrainHeightfield;
     class ValidationContext;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class TerrainColliderComponent
      * @brief 같은 오브젝트의 `TerrainComponent` 높이장을 렌더 청크마다 정적 바디 하나로 만듭니다(언리얼 랜드스케이프의 컴포넌트별 충돌과 같다).

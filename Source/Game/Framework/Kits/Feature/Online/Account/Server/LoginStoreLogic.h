@@ -62,10 +62,7 @@ namespace sw
 
     template <typename TItem>
     struct ServiceScanPage;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해시를 마친 새 비밀번호입니다(가입 · 연동 · 매개변수가 바뀐 계정의 다시 해시). 해시 줄이 새 솔트로 계산한다. */
     struct PasswordHashRecord
     {
@@ -124,10 +121,7 @@ namespace sw
         uint64            _sessionID{ 0 };
         LoginRevokeReason _reason{ LoginRevokeReason::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 부분이 서비스에 넘기는 부작용입니다. `applyCompletion` 이 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
     struct LoginStoreResult
     {
@@ -139,10 +133,7 @@ namespace sw
         uint64                  _suspendedAccountID{ 0 }; ///< 자격을 확인했지만 정지라 거절한 계정이다. 이 연결의 이의 신청 자격이 된다
         UnixMilliseconds        _appealExpiry{};          ///< 그 자격이 끝나는 시각
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoginStoreLogic
      * @brief 로그인 흐름의 저장 부분입니다. 작업 하나가 도는 동안만 사는 객체입니다.
@@ -295,10 +286,7 @@ namespace sw
         const LoginTicketAuthority& _ticketAuthority;
         LoginStoreResult&           _result;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AccountExternalLinks
      * @brief 외부 로그인 연동 조회입니다. @p pCrypto 는 빌려 쓰며 주체를 저장할 때와 같은 다이제스트를 계산합니다.

@@ -89,10 +89,7 @@ namespace sw
         int32             _player;
         int32             _maxCount;
     };
-} // namespace sw
 
-namespace sw
-{
     class CameraDirectorComponent;
     struct CameraPresetDef;
     class GameModeInput;

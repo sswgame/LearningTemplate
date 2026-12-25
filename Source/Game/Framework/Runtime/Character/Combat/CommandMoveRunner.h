@@ -42,10 +42,7 @@ namespace sw
         PROPERTY( Tooltip = "What the move does when it becomes active" )
         CommandMoveEffect _effect{ CommandMoveEffect::Attack };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CommandMoveRunner
      * @brief 걸음마다 입력을 받아 완성된 커맨드의 기술을 진행합니다. 진행 중이면 후딜 캔슬 창에 든 기술만 끼어듭니다.

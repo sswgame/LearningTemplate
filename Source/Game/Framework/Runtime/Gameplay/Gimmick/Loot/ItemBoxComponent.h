@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ItemBoxComponent
      * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemCollector`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.

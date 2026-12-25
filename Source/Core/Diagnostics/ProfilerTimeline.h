@@ -26,20 +26,14 @@ namespace sw
         /** @brief 구간 길이(나노초)입니다. 끝이 시작보다 앞이면(불러온 트레이스 · 닫히지 않은 구간) 0 이다 — 부호 없는 뺄셈이 큰 수로 돌지 않게 한 곳에서 막는다. */
         constexpr uint64 getDurationNanos() const { return _endNanos > _beginNanos ? _endNanos - _beginNanos : 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 스레드의 사건 목록입니다(시작 시각 순). 이름은 OS 스레드 이름, 없으면 "Thread <번호>" 입니다. */
     struct ProfilerTimelineThread
     {
         string                        _name;
         vector<ProfilerTimelineEvent> _listEvent;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProfilerTimeline
      * @brief 계측 구간을 스레드마다 링 버퍼(스레드당 `kEventCapacity` 사건)에 남깁니다. 꺼져 있으면 스코프의 비용은 bool 하나 읽기입니다.

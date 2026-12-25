@@ -54,10 +54,7 @@ namespace sw
             const TOwner released{ std::move( owner ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VulkanOwned
      * @brief 핸들 하나와 그것을 놓을 부모 핸들을 듭니다. 이동만 되고, 든 핸들은 소멸 · 이동 대입 · `reset` 가운데 먼저 오는 것이 한 번 놓습니다.

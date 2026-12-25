@@ -527,10 +527,6 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     WesternHonor::WesternHonor( const WesternCatalog& catalog, ReputationState& reputation )
         : _pReputation{ &reputation }
         , _pCatalog{ &catalog }

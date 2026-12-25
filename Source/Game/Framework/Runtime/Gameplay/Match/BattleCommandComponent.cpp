@@ -134,7 +134,7 @@ namespace sw
                 return;
             const float3 position = pScene->getWorldPosition();
             const bool   bSeen    = ContainerUtil::containsIf( listEye, [this, &position]( const float3& eye )
-                 { return ( position - eye ).getLength() <= _spotRadius; } );
+            { return ( position - eye ).getLength() <= _spotRadius; } );
             if ( bSeen )
                 _listFoundEnemy.push_back( soldier.getOwner().getHandle() );
         } );

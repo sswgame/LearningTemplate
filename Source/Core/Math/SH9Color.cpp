@@ -36,10 +36,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SH9Color::computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] )
     {
         using Internal      = SphericalHarmonicsInternal;

@@ -72,10 +72,7 @@ namespace sw::editor
         bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
         bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorCommandDesc;
 
     /**
@@ -164,10 +161,7 @@ namespace sw::editor
         string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class HeldKeyForwarder
      * @brief 에디터 창의 키 사건을 엔진 입력에 넣으면서 "누름을 넣고 아직 뗌을 넣지 않은 키" 를 기억해, 큐가 뗌을 거절하거나 포커스를 잃어도 짝 뗌을 넣게 합니다.

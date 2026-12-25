@@ -61,10 +61,7 @@ namespace sw
         /** @brief 살아 있는 수 @p aliveCount 에서 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 aliveCount ) const { return _max == kUnlimitedAlive || aliveCount < _max; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스폰 감독이 언제 낼지 정하는 방식입니다.
      * @details 언리얼 Lyra 의 무기 받침대(`ALyraWeaponSpawner`, 주운 뒤 `CoolDownTime` 이 지나면 다시 낸다)는 간격 방식이고, L4D 감독 식 몬스터 · 웨이브는 예산 방식이다.
@@ -168,10 +165,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SpawnTable>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, SpawnTable );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독이 낸 이벤트입니다. */
     struct SpawnEvent
     {
@@ -187,10 +181,7 @@ namespace sw
         uint32        _spawnID{ 0 };
         Kind          _kind{ Kind::Spawned };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SpawnDirector` 의 살아 있는 개체 하나입니다. 리플렉션 구조체 — 감독의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct SpawnAlive

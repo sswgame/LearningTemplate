@@ -99,10 +99,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool DialogueGraphAsset::loadFromAsset( const AssetID& assetID )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
@@ -387,9 +384,6 @@ namespace sw
     {
         return type < DialogueAssetNodeKind::Count ? &kArrDialogueNodeInfo[type] : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( DialogueGraphAsset, DialogueGraphAsset::kAssetType );
 } // namespace sw

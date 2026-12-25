@@ -111,10 +111,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ThemeParkSimulation::ThemeParkSimulation()
         : _settings{}
         , _needCatalog{}
@@ -746,10 +743,7 @@ namespace sw
         const auto guestIter = ThemeParkInternal::lowerBoundGuest( _listGuest, guestID );
         return ( guestIter != _listGuest.end() && guestIter->_id == guestID ) ? &*guestIter : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 상태 쓰기와 읽기(핫 리로드, 세이브)
     // ------------------------------------------------------------------------------

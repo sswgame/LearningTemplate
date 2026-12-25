@@ -189,10 +189,7 @@ namespace sw
         /** @brief 지역 프로필이 붙은 표면인지입니다. */
         bool hasZoneProfile() const { return _zoneProfile.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurfaceKindTable
      * @brief 표면 종류 표입니다. 엔진 기본 에셋 표의 `_surfaceKinds` 경로 하나를 공유 캐시로 읽습니다(`findDefault`).

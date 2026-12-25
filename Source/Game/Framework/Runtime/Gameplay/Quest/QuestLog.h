@@ -79,10 +79,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAwaitingChoice{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일지에서 일어난 일입니다. 보상은 정의 쪽을 가리키므로 카탈로그가 살아 있는 동안만 유효합니다. */
     struct QuestEvent
     {
@@ -105,10 +102,7 @@ namespace sw
         int32              _value{ 0 };
         Kind               _kind{ Kind::Started };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuestLog
      * @brief 한 플레이어의 퀘스트입니다. 게임은 일어난 일을 `notify( "Kill", "wolf" )` 로 알리기만 하면 됩니다. 어느 퀘스트의 어느 목표가 그 일을 세는지는 일지가 판단합니다.

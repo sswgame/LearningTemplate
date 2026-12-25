@@ -43,10 +43,7 @@ namespace sw
             return count;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배달 하나의 결과입니다. */
     enum class PushDeliveryStatus : uint8
     {
@@ -56,10 +53,7 @@ namespace sw
         RateLimited,  ///< 제공자가 늦추라고 했다. 기다릴 시간은 `_retryAfter` 이다
         Rejected      ///< 메시지가 틀렸거나 인증에 실패했다. 다시 보내지 않고 로그를 남긴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제공자가 돌려주는 결과 하나입니다. */
     struct PushDeliveryResult
     {
@@ -67,10 +61,7 @@ namespace sw
         Duration           _retryAfter{};
         PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PushDeliveryQueue
      * @brief 제공자가 끝난 배달의 결과를 `pollResults` 까지 쌓고, HTTP 로 보낸 요청 id 를 배달 id 로 이어 두는 곳입니다. 제공자 기반(`IPushNotificationProvider`)이 든다(서비스 스레드 하나).
@@ -100,10 +91,7 @@ namespace sw
         EventBuffer<PushDeliveryResult> _resultBuffer{};
         unordered_map<uint64, uint64>   _mapRequestToDelivery{}; ///< HTTP 요청 id → 배달 id
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPushNotificationProvider
      * @brief 푸시 제공자입니다. 서비스 스레드 하나에서 씁니다.

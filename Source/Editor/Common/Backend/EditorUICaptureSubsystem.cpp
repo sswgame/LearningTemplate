@@ -37,10 +37,7 @@ namespace sw::editor
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshotEditor, "", "에디터 UI 전체(ImGui 패널 + 플로팅 창)를 이 경로(.png)에 한 장 찍는다 (비면 사용 안 함)" );
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotEditorFrame, 60, "-gv_screenshotEditor 를 찍을 에디터 UI 프레임 번호 (기본 60)", 1, MathUtil::kMaxInt32 );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorUICaptureSubsystemInternal
@@ -179,10 +176,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 EditorUICaptureSubsystem::request( const AbsolutePath& path )
     {
         EditorUICaptureJob job{};

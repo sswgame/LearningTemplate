@@ -24,10 +24,7 @@ namespace sw
             static constexpr float32 kMinAuthoredSpeed = 0.05f; ///< 클립 속도가 이보다 작으면 보폭을 맞추지 않는다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AnimationPoseAccess LocomotionWarpingComponent::getPoseAccess() const
     {
         return isOrientingPose() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;

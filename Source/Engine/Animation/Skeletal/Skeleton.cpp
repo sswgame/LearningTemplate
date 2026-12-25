@@ -447,14 +447,8 @@ namespace sw
     {
         return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_DATA_INHERITANCE_MERGE( SkeletonVariant, &Skeleton::mergeVariantText );
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( Skeleton, Skeleton, Skeleton::kAssetType.withLoader( AssetTypeLoader::of<Skeleton>( MemoryTag::Animation ) ) );
 } // namespace sw

@@ -122,10 +122,7 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Gold in the wreck (0: a port)" )
         int32 _treasure{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SeaVoyageCatalog
      * @brief `<SeaVoyageCatalog><Ship id=".." name=".."/><Site id=".." name=".." x=".."/></SeaVoyageCatalog>` 를 읽습니다.

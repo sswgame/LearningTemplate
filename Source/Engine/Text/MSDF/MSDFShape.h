@@ -66,19 +66,13 @@ namespace sw
             return 2;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 닫힌 윤곽 하나입니다. 간선은 이어지고 마지막 끝이 처음 시작과 같다. */
     struct MSDFContour
     {
         vector<MSDFEdge> _listEdge{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct MSDFParams;
 
     /** @brief 글리프 모양입니다(윤곽 여럿). 좌표는 래스터 픽셀이고 y 가 위입니다. */
@@ -102,10 +96,7 @@ namespace sw
          */
         static void computeBitmap( const MSDFShape& shape, const MSDFParams& params, vector<uint8>& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief MSDF 비트맵 인자입니다. 텍셀 (열, 행)의 중심은 모양 좌표 (`_origin._x` + 열 + 0.5, `_origin._y` − 행 − 0.5) 입니다. */
     struct MSDFParams
     {

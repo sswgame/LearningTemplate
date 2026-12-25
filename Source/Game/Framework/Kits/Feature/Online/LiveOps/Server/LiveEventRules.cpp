@@ -33,10 +33,7 @@ namespace sw
             return schedule;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LiveEventRules::findOpenSpan( const LiveEventDef& definition, UnixMilliseconds now, UnixMilliseconds& outWindowStart, UnixMilliseconds& outWindowEnd )
     {
         if ( now < definition._start || now >= definition._end )

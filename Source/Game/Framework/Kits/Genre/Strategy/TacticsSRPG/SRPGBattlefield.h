@@ -52,10 +52,7 @@ namespace sw
         OutOfRange,
         InvalidTarget
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
     struct SRPGUnit
     {
@@ -82,10 +79,7 @@ namespace sw
 
         int32 computeStat( SRPGPilotStat stat ) const { return _pPilot != nullptr ? _pPilot->computeStat( stat, _pilotLevel.getLevel() ) : 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class SRPGEventKind : uint8
@@ -116,10 +110,7 @@ namespace sw
         Kind            _kind{ Kind::PhaseStarted };
         int32           _team{ kSRPGPlayerTeam };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SRPGBattlefield
      * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.

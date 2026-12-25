@@ -39,10 +39,7 @@ namespace sw
     class ServiceRecordTable;
     template <typename TItem>
     struct ServiceScanPage;
-} // namespace sw
 
-namespace sw
-{
     class CurrencyCatalog;
     class OfferCatalog;
     class ItemCatalog;
@@ -81,10 +78,7 @@ namespace sw
         int32              _count{ 1 };
         uint8              _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상점 구매 환불 입력입니다. */
     struct EconomyRefundInput
     {
@@ -103,10 +97,7 @@ namespace sw
         UnixMilliseconds _now{};
         int32            _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증 지급 입력입니다. 검증이 끝난 결과를 담습니다. */
     struct EconomyRedeemInput
     {
@@ -116,10 +107,7 @@ namespace sw
         UnixMilliseconds             _now{};
         uint8                        _bAcceptSandbox{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청약철회 입력입니다. */
     struct EconomyWithdrawInput
     {
@@ -129,10 +117,7 @@ namespace sw
         UnixMilliseconds _now{};
         Duration         _window{}; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 창고 넣기 · 빼기 입력입니다. 창고는 요청한 계정의 것이며 다른 계정을 적을 칸이 없다. */
     struct EconomyStashMoveInput
     {
@@ -143,10 +128,7 @@ namespace sw
         UnixMilliseconds _now{};
         uint8            _bDeposit{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 창고 확장 입력입니다. */
     struct EconomyStashExpandInput
     {
@@ -154,10 +136,7 @@ namespace sw
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API EconomyStoreLogic
     {

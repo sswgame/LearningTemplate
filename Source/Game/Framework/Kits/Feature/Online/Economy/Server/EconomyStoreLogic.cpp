@@ -647,10 +647,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool EconomyLedgerPolicy::needsInstance( string_view assetID ) const
     {
         const optional<LedgerAssetID> parsed     = LedgerAssetID::tryParse( assetID );

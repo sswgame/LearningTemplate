@@ -27,10 +27,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TagIndex::TagIndex()
         : _mutex{}
         , _mapKeyToObject{}

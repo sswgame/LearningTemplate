@@ -65,10 +65,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModManifest::isValidID( string_view id )
     {
         return CharUtil::isBoundedText( id, kMaxIDLength, []( utf8 ch )

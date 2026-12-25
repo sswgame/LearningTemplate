@@ -30,10 +30,7 @@ namespace sw
     {
         constexpr int32 kMatchQueueIDShift = 32; ///< 티켓 · 경기 id 의 위 32 비트가 낸 서버 id 이다
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchQueueLogic::MatchQueueLogic()
         : _listModeID{}
         , _mapModeState{}

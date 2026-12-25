@@ -60,10 +60,7 @@ namespace sw
         /** @brief 링크 수 상한(데이터 실수로 간격이 아주 작을 때 메모리를 지킨다). */
         static constexpr uint32 kMaxLinkCount = 4096;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 체인이 흐른 거리를 모든 게임의 상태 스냅샷에 싣는다. */

@@ -87,10 +87,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorInputGUI::drawContextMenu( const EditorContextMenuSubject& subject )
     {
         EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();

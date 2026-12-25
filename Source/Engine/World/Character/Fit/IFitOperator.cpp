@@ -431,10 +431,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FitOperatorRegistry::FitOperatorRegistry()
         : _registry{ "FitOperatorRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {

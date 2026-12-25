@@ -34,10 +34,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "CaptureFieldSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CaptureFieldComponentInternal

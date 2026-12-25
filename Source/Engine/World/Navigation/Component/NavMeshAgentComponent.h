@@ -28,10 +28,7 @@ namespace sw
         CharacterController, ///< 같은 오브젝트의 캐릭터 컨트롤러에 원하는 속도를 넘긴다 — 벽 · 턱 · 경사는 물리가 맡는다
         SteerOnly,           ///< 아무것도 움직이지 않는다 — 속도(`getVelocity`)만 낸다. AI 조종자가 그것을 의도로 바꾸고 폰 이동이 움직인다(빙의)
     };
-} // namespace sw
 
-namespace sw
-{
     struct NavAgentTypeDef;
     struct WorldOrigin;
 
@@ -56,10 +53,7 @@ namespace sw
     private:
         NavMeshAgentComponent& _agent;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NavMeshAgentComponent
      * @brief 유니티 `NavMeshAgent` · 언리얼 `UCrowdFollowingComponent` 의 자리입니다. 씬의 내비게이션(`SceneNavigationSubsystem`)에 등록되고, 그것이 틱마다

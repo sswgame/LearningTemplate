@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WeaponAttachmentDef::WeaponAttachmentDef()
         : _fitsExpr{}
         , _listModifier{}
@@ -510,10 +507,6 @@ namespace sw
     // 무기를 칸으로 든 형식의 상태 읽기도 되돌리기 전에 생긴 소리를 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::WeaponState, WeaponState, &sw::WeaponState::discardQueuedSound );
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief `WeaponCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Weapons, WeaponCatalog, SW_GAME_API, WeaponCatalog::kAssetType.withLoader( AssetTypeLoader::of<WeaponCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

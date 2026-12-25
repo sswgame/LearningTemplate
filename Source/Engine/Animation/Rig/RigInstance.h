@@ -50,20 +50,14 @@ namespace sw
         /** @brief 소켓의 부모 본과 부모 기준 로컬 변환입니다(자기 유닛일 때). 다른 유닛 소켓이면 `OtherUnit` 만 알립니다. */
         virtual RigSocketLookup findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 붙은 가중치 하나입니다(포즈 구동이 낸 모프 가중치 · 시퀀서 슬롯 가중치). */
     struct RigNamedWeight
     {
         hashed_string _name{};
         float32       _weight{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class RigInstance @brief 파일 머리말 참고. */
     REFLECT( DevOnly )
     class SW_API RigInstance

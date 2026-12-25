@@ -52,10 +52,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PokerPot::makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot )
     {
         outListPot.clear();
@@ -576,10 +573,6 @@ namespace sw
         _eventBuffer.clear();
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct PokerHandInternal
@@ -629,10 +622,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PokerHandValue PokerHandValue::evaluateFive( const Card* pCard )
     {
         PokerHandValue value;

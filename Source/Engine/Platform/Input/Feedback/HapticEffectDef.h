@@ -37,10 +37,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "High-frequency (right, weak) motor strength" )
         float32 _high{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 진동 효과 하나입니다. 길이는 마지막 키의 시각입니다.
      * @code

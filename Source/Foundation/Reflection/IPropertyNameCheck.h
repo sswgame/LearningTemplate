@@ -17,10 +17,7 @@ namespace sw
     class ValidationContext;
 
     struct PropertyInfo;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 검증 한 번(`ReflectionValidation::validateObject`) 동안 출처 이름마다 모은 이름 표입니다. 이름 칸마다 출처 표를 다시 모으지 않는다.
      * @details 표는 검증 사이에 다시 읽힐 수 있어(설정 핫 리로드) 검증 한 번을 넘겨 들지 않는다(`hasAnyValidatorCached` 의 표와 같은 수명).

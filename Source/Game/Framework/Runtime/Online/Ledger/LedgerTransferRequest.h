@@ -47,10 +47,7 @@ namespace sw
         Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `tryMakeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
     REFLECT()
     struct SW_GAME_API LedgerHolder
@@ -92,10 +89,7 @@ namespace sw
         /** @brief 분개 내용 해시(`Ledger` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
         static void write( BitWriter& outWriter, const LedgerHolder& holder );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LedgerAssetID
      * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 이거나 빈 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
@@ -153,10 +147,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 데이터 원소의 `asset` 속성 글입니다. 원장 자산 id 는 글에서 만드는 검사(`LedgerAssetID::tryParse`)가 있어 카탈로그가 글로 받아 넘깁니다. */
     REFLECT()
     struct SW_GAME_API LedgerAssetAttribute
@@ -268,10 +259,7 @@ namespace sw
         PROPERTY()
         LedgerItemState _state{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 잔액 하나입니다. 계정 잔액은 환불 회수로 음수(빚)가 될 수 있습니다.
      * @details 온라인 메시지(경제, 관리자, 우편함 응답)에 스키마 결합형으로 실립니다. 규칙 밖 자산 id 는 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`).
@@ -289,10 +277,7 @@ namespace sw
 
         bool isDebt() const { return _amount < 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동을 요청한 쪽입니다. 감사와 내역 표시에 쓰며, 저장 값이라 순서를 바꾸면 안 됩니다. */
     ENUM()
     enum class LedgerInstigatorKind : uint8
@@ -317,10 +302,7 @@ namespace sw
         AccountDeleted,    ///< 다리의 계정이 탈퇴로 지워졌다(묘비 `ledger_tombstone`). 받을 이도 거둘 잔액도 없다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자산마다 계정 잔액 상한과 계정 사이 이전 가능 여부를 알려 주는 인터페이스입니다. 화폐 카탈로그가 구현합니다. */
     class ILedgerPolicy
     {
@@ -344,10 +326,7 @@ namespace sw
         /** @brief 발행처(Mint)에서 수량으로 내보낼 수 없고 개체로만 발행하는 자산이면 true 입니다(장비). 원장이 그 수량 다리를 `Invalid` 로 거절한다. 아이템 정의를 모르는 정책은 false. */
         virtual bool needsInstance( string_view /*assetID*/ ) const { return false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원장의 상한 값들입니다. */
     struct LedgerConstant
     {
@@ -365,10 +344,7 @@ namespace sw
         /// `makeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
         static constexpr int32 kMaxTokenBytes = ( kMaxJournalKeySize - 1 - kMaxJournalScopeSize ) / 2;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이동 요청 하나입니다. 다리 여럿이 모두 적용되거나 아무것도 적용되지 않습니다.
      * @details `_journalKey` 가 멱등 키이다. 같은 키로 다시 오면 다시 적용하지 않고 처음 결과를 돌려준다. 다리나 사유가 다르면 `JournalKeyReused` 이다.
@@ -417,10 +393,7 @@ namespace sw
     private:
         const ILedgerPolicy* _pPolicy;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동으로 잔액이 바뀐 계정 하나와 그 자산의 이동 뒤 잔액입니다. 키트 서비스가 이 계정에 잔액 바뀜을 알린다. */
     struct LedgerBalanceChange
     {
@@ -455,10 +428,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분개 한 건입니다. */
     struct LedgerJournalEntry
     {
@@ -489,10 +459,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분개 키를 만듭니다. 형식은 `<범위>/<꼬리>` 이며, 범위는 `[0-9a-z_.]` 32 자 이하입니다. */
     struct SW_GAME_API LedgerJournalKey
     {

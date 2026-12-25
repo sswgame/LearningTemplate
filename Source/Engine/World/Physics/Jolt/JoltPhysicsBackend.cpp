@@ -111,10 +111,7 @@ namespace sw
         JoltJobManager* JoltPhysicsBackendInternal::s_pJobSystem{ nullptr };
         atomic<bool>    JoltPhysicsBackendInternal::s_bInitialized{ false };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PhysicsBackend::initialize3D()
     {
         if ( JoltPhysicsBackendInternal::s_bInitialized.load() )

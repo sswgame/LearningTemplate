@@ -137,10 +137,7 @@ namespace sw::editor
         PROPERTY( Transient )
         SnapshotSaveFunc _pfnSnapshotSaveForTest;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPlayStateSnapshot
      * @brief UI 가 읽는 플레이 세션 상태 값입니다 — 게임 스레드가 세션을 바꾼 뒤 넘기고(`EditorPlaySessionSubsystem::publishState`), UI 프레임 시작이 받는다(`beginUIFrame`).

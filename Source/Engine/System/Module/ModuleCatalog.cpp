@@ -56,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleVersion::parse( string_view text, ModuleVersion& outVersion )
     {
         uint64      arrPart[3]{};
@@ -134,10 +131,7 @@ namespace sw
                 outListManifest.push_back( pManifest );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     string ModuleCatalog::getBuildTableText()
     {
         string text;

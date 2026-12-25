@@ -183,10 +183,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HubCardTurnPolicy::HubCardTurnPolicy()
         : _shuffleKey{}
     {
@@ -354,10 +351,7 @@ namespace sw
         }
         return chosen;
     }
-} // namespace sw
 
-namespace sw
-{
     HubCardTableComponent::HubCardTableComponent( GameObject& owner )
         : Component{ owner }
         , _server{}

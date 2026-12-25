@@ -31,10 +31,7 @@ namespace sw
         PROPERTY( DisplayName = "Style Sheets" )
         vector<AssetRef<UIStyleSheetAsset>> _listStyleSheet{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIThemeCatalog
      * @brief 선택할 수 있는 테마들과 기본 테마입니다(언리얼 Slate 스타일 세트, Godot Theme 에 해당). `UIThemeSubsystem::setTheme` 이 이름으로 고릅니다.
@@ -54,10 +51,7 @@ namespace sw
         /** @brief 이름의 테마입니다. 없으면 nullptr 입니다. */
         const UIThemeDef* findTheme( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class UIDocumentCacheSubsystem;
     class UIScreen;
 

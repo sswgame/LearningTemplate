@@ -408,10 +408,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SkinInfluence CharacterMeshUtil::toSkinInfluence( const MeshSkinVertex& skin )
     {
         SkinInfluence influence;

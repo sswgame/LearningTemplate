@@ -32,10 +32,7 @@ namespace sw
         friend class ConsumerLock;
         ConsumerLock* _pConsumerLock{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ConsumerLock
      * @brief 꺼내기 권한을 한 표에만 줍니다.

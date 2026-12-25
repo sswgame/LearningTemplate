@@ -28,10 +28,7 @@ namespace sw
         /// 습보(질주). 질주 버튼을 누르고 앞 방향 입력이 절반 이상이며 허용될 때만 쓴다(스태미나)
         Gallop ENUMERATOR( DisplayName = "Gallop" ),
     };
-} // namespace sw
 
-namespace sw
-{
     struct ControlIntent;
 
     /**
@@ -63,10 +60,7 @@ namespace sw
 
         MountGait getGait() const { return static_cast<MountGait>( _gait ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MountMovementComponent
      * @brief 말 오브젝트(폰, 캐릭터 컨트롤러, 외형과 애니메이터, 좌석)에 붙어서 의도를 걸음새로 바꿉니다. 의도의 월드 이동(조종 요 기준이며 3인칭과 같음)의

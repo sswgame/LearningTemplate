@@ -91,10 +91,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ComboBoxWidget::ComboBoxWidget()
         : ChoiceButtonWidget{ TextAlignment::Start, AccessibleRole::ComboBox }
         , _popupScreen{ kInvalidUIScreenHandle }

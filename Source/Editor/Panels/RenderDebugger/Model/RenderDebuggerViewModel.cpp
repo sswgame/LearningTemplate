@@ -250,10 +250,7 @@ namespace sw::editor
         _scalar              = scalar;
         _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, scalar, findSelectedMembers() );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     RenderGraphLayout RenderGraphLayout::make( const RenderGraphSnapshot& snapshot )
     {
         RenderGraphLayout layout{};
@@ -301,10 +298,7 @@ namespace sw::editor
         }
         return layout;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     BufferViewLayout BufferViewLayout::make( uint32 elementSize, BufferViewScalar scalar, const vector<RenderBufferEntry::Member>& listMember )
     {
         BufferViewLayout layout{};

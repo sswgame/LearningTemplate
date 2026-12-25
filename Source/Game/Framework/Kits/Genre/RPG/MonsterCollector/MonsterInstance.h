@@ -40,10 +40,7 @@ namespace sw
 
         bool isEmpty() const { return _moveID.empty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     struct MonsterGrowthEvent;
 
     /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
@@ -153,10 +150,7 @@ namespace sw
         [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
                                                               DeterministicRandom32& random );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성장에서 일어난 일입니다. */
     struct MonsterGrowthEvent
     {
@@ -172,10 +166,7 @@ namespace sw
         int32         _level{ 0 };
         Kind          _kind{ Kind::LevelUp };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보관한 곳입니다. */
     enum class MonsterStoragePlace : uint8
     {

@@ -13,10 +13,7 @@ namespace sw
         /** @brief 이 스레드의 칸 번호입니다. 아직 받지 않았으면 `constant::invalid_index::kUint32` 입니다. */
         thread_local uint32 t_threadShard = constant::invalid_index::kUint32;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 getThreadShardIndex()
     {
         if ( t_threadShard == constant::invalid_index::kUint32 )

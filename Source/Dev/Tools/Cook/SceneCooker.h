@@ -25,10 +25,7 @@ namespace sw
     class TypeRegistry;
 
     enum class RenderPipelineFeature : uint8;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookProvider::findMissingRenderFeatures`). */
     struct SceneRenderFeatureGap
     {

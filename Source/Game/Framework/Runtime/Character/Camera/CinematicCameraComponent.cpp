@@ -50,10 +50,7 @@ namespace sw
     } // namespace
 
     SW_SEQUENCE_DIAGNOSTIC( cinematicCamera, "Cinematic camera", &CinematicCameraComponentInternal::describeForSequenceDebugger );
-} // namespace sw
 
-namespace sw
-{
     CinematicCameraComponent::CinematicCameraComponent( GameObject& owner )
         : Component{ owner }
         , _currentCutCamera{}

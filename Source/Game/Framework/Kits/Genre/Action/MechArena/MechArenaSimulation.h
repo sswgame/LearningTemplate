@@ -76,10 +76,7 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0x5D6C0F1u }; ///< 탄 퍼짐 시드(조종사 번호를 섞는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사 한 명의 한 걸음 입력입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다. */
     REFLECT()
     struct SW_KIT_API MechInput
@@ -121,10 +118,7 @@ namespace sw
                 _skillSlot = queued._skillSlot;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사가 판에 들고 나오는 것입니다. */
     struct MechPilotDesc
     {
@@ -133,10 +127,7 @@ namespace sw
         float3                _spawnPosition{};
         int32                 _team{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사의 상태입니다. */
     ENUM()
     enum class MechPilotState : uint8
@@ -187,10 +178,7 @@ namespace sw
         optional<int32> _other{};
         Kind            _kind{ Kind::Fired };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
     struct SW_KIT_API MechPilot
     {
@@ -246,10 +234,7 @@ namespace sw
             _bMeleeQueued = SW_FALSE;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     class MechArenaProjectileQuery;
 
     /**

@@ -68,10 +68,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIMemoryBudget::RHIMemoryBudget() noexcept
         : _usageBytes{ 0 }
         , _budgetBytes{ 0 }

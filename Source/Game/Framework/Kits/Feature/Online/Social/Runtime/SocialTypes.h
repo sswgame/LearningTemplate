@@ -58,10 +58,7 @@ namespace sw
      *          꺼내면 계정 잔액 상한을 넘으면 `kCapExceeded` 이다. 자기 자신 · 0 · 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy`, 로그인 없음은 `kUnauthenticated` 이다.
      */
     using SocialServiceResult = OnlineServiceResult<SocialResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief "나에서 상대로" 가는 한 줄의 상태입니다. 와이어와 레코드에 쓰는 값입니다. */
     ENUM()
     enum class SocialLinkState : uint8
@@ -73,10 +70,7 @@ namespace sw
         Blocked,  ///< 내가 막았다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계 한 줄입니다. 응답(`SocialLinksReply`)에 스키마 결합형으로 실립니다. */
     REFLECT()
     struct SocialLink
@@ -89,10 +83,7 @@ namespace sw
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 접속 상태입니다. 와이어 값입니다. */
     ENUM()
     enum class SocialPresenceStatus : uint8
@@ -104,10 +95,7 @@ namespace sw
         InGame  ENUMERATOR( DisplayName = "in game" ),
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 한 계정의 접속 상태입니다. 친구에게 보이는 값입니다.
      * @details 응답과 알림에는 스키마 결합형으로, 서버 버스(`SocialBus::kPresenceTopic`)에는 자기 기술형으로 실립니다.
@@ -125,10 +113,7 @@ namespace sw
         PROPERTY()
         SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 종류입니다. 와이어 값이므로 새 값은 끝에만 추가합니다. */
     ENUM()
     enum class SocialNotificationKind : uint8
@@ -141,10 +126,7 @@ namespace sw
         GuildChanged,    ///< 멤버, 역할, 공지가 바뀌었다. 다시 조회해야 하며, 내보내졌다면 조회 결과가 NotInGuild 이다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 하나입니다. 알림(`SocialMethod::Notification`)의 본문입니다. 받는 사람(`_recipientID`)은 `PROPERTY` 가 아니어서 와이어에 싣지 않으며, 서버가 고른 연결로 전달됩니다. */
     REFLECT()
     struct SW_KIT_API SocialNotification
@@ -161,10 +143,7 @@ namespace sw
         PROPERTY()
         SocialNotificationKind _kind{ SocialNotificationKind::FriendRequested };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상한 값들입니다. 상한은 저장소 트랜잭션이 버전 조건으로 지키므로 경합이 나도 넘지 않습니다. */
     struct SocialLimit
     {
@@ -172,10 +151,7 @@ namespace sw
         static constexpr int32 kMaxActivitySize = 64;   ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxLinkPage     = 1000; ///< 와이어 상한(`ListLinks` 응답)이다. 서버 설정의 친구 · 받은 신청 · 보낸 신청 · 막음 상한의 합이 이것을 넘으면 기동 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 역할입니다. 와이어와 레코드에 쓰는 값입니다. */
     ENUM()
     enum class GuildRole : uint8
@@ -185,10 +161,7 @@ namespace sw
         Master,  ///< 길드에 하나뿐이다. 역할 바꾸기와 길드장 넘기기를 할 수 있고, 혼자일 때만 떠날 수 있으며 그러면 길드가 해산된다
         Count
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 멤버 하나입니다. */
     REFLECT()
     struct GuildMember
@@ -201,10 +174,7 @@ namespace sw
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 정보입니다. 조회는 멤버 목록까지 담고, 만들기 응답은 id 와 이름만 담습니다. 응답(`GuildInfoReply`)에 스키마 결합형으로 실립니다. */
     REFLECT()
     struct GuildInfo
@@ -231,10 +201,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpenToApply{ SW_FALSE }; ///< 누구나 가입 신청을 낼 수 있는 공개 길드이면 1 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 길드 창고의 자산 하나입니다. 자산 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같은 값입니다.
      * @details 이전 가능 자산은 공용 맡김(`esc/guild/<길드 16진>`)이고 `_depositorID` 가 없다. 이전 불가 자산(유료 재화)은 맡긴 사람별 맡김
@@ -282,10 +249,7 @@ namespace sw
 
         [[nodiscard]] bool isEnd() const { return _assetID.isEmpty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공개 길드의 가입 신청 하나입니다. 임원 이상이 목록으로 받습니다. */
     REFLECT()
     struct GuildApplication
@@ -296,10 +260,7 @@ namespace sw
         PROPERTY( Name = "_appliedMs" )
         UnixMilliseconds _applied{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 버프 · 거점이 주는 효과입니다. 값은 %이며 서버가 적용합니다. */
     ENUM()
     enum class GuildEffect : uint8

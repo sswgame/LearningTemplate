@@ -83,10 +83,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Zone.SinkVisual", Units = m, Tooltip = "Metres the target's look is lowered by its SinkOffsetComponent" )
         float32 _appliedDepth{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SinkOffsetInternal

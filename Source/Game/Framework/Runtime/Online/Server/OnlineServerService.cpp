@@ -92,10 +92,7 @@ namespace sw
             OnlineServerService _service;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OnlineServerService::OnlineServerService()
         : _clock{}
         , _runtime{}

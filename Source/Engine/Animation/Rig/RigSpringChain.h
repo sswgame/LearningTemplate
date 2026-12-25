@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Name = "shape", Required )
         RigSpringColliderShape _shape{ RigSpringColliderShape::Sphere };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 입자 하나(루트 다음 본)의 물성입니다. 사슬 값(`RigSpringSettings`)을 이 입자에서만 바꿉니다 — VRM 스프링 본은 관절마다 값이 다르다.
      * @details 입자 i 는 본 i 의 위치이고 본 i − 1 을 돌린다. VRM 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 의 값이다.
@@ -75,10 +72,7 @@ namespace sw
         PROPERTY( Name = "radius", Min = 0.0, Units = m )
         float32 _radius{ 0.02f }; ///< 입자 반지름(충돌)이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스프링 사슬의 물성입니다.
      * @details PROPERTY 칸은 리그 데이터 `SpringChain` 노드의 키 · 기본값 · 범위의 정본이다. 지글 노드는 묶음 값으로 직접 채운다(`RigJiggleNode::makeSettings`).
@@ -113,10 +107,7 @@ namespace sw
          */
         vector<RigSpringParticleSettings> _listParticle;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigSpringChain
      * @brief 사슬 하나의 상태(월드 공간 입자)와 시뮬레이션입니다. 첫 본은 애니메이션에 묶이고 나머지가 흔들립니다.

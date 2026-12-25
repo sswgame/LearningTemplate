@@ -85,10 +85,7 @@ namespace sw
     {
         return Skeleton::makeSidePath( skeletonPath, kExtension );
     }
-} // namespace sw
 
-namespace sw
-{
     SkeletonMirrorBoneMap::SkeletonMirrorBoneMap()
         : _table{}
         , _listMirroredBone{}

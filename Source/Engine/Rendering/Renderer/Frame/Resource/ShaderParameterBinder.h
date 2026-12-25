@@ -31,10 +31,7 @@ namespace sw
     class EngineConstantValues;
     class ShaderBindingLayout;
     class SharedConstantBufferTable;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct EngineConstantBufferSlots
      * @brief 드로우가 거는 엔진 상수 버퍼 셋입니다. PassCB 는 이 드로우가 올릴 링 슬롯이고, ViewCB · FrameCB 는 이미 올라간 공유 슬롯입니다.

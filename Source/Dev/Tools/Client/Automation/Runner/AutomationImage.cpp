@@ -86,10 +86,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<AutomationImage> AutomationImage::loadPpm( const AbsolutePath& path )
     {
         vector<uint8> bytes;

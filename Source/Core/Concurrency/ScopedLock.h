@@ -39,10 +39,7 @@ namespace sw
     private:
         TLock& _lock;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 생성에서 @p TLock 을 공유로 잡고 소멸에서 풉니다.
      */
@@ -67,10 +64,7 @@ namespace sw
     private:
         TLock& _lock;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 범위 안에서 놓았다 다시 잡을 수 있는 독점 가드입니다(`std::unique_lock` 자리). 조건 변수(`condition_variable_any::wait`)에 넘기고,
      *        잠금 밖에서 할 일 앞뒤로 `unlock` · `lock` 합니다. 늦게 잡을 때는 `std::defer_lock` 으로 만들고 `lock` · `try_lock` 합니다.
@@ -125,10 +119,7 @@ namespace sw
         TLock& _lock;
         uint8  _bOwned : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 같은 종류의 잠금 둘을 교착 없이(`std::lock`) 독점으로 잡고 소멸에서 풉니다(`std::scoped_lock<A, A>` 자리).
      */

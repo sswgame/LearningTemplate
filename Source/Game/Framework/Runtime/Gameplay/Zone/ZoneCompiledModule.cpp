@@ -272,15 +272,9 @@ namespace sw
     SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_impactSpeed> );
     SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_contactNormalUp> );
     SW_CONDITION( zoneAttribute, ZoneAttributeArgument, &ZoneModuleInternal::readAttribute );
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_LOCKED_REGISTRATION_LIST( IZoneModuleProcessor::getEntries, const IZoneModuleProcessor, "ZoneModuleRegistry", RegistrationOrder::Insertion )
-} // namespace sw
 
-namespace sw
-{
     const ZoneCompiledParam* ZoneCompiledModule::findParam( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&ZoneCompiledParam::_name>( _listParam, name );

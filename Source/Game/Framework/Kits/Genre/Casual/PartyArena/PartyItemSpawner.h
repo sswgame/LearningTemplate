@@ -40,10 +40,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _effect{}; ///< 미니 게임이 읽는 효과 이름이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아이템이 나오는 규칙(루트 속성)입니다. 간격 · 상한은 카탈로그의 스폰 표(`SpawnTable` 간격 방식)에 옮긴다. 놓을 원판(가운데 · 반지름)은 무대가 정한다. */
     REFLECT()
     struct PartyItemSpawnRules
@@ -61,10 +58,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxActive{ 2 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PartyItemSpawner
      * @brief `<PartyItems minInterval="4" maxInterval="8" lifetime="10" height="1.5" maxActive="2"><Spawn item="spring" weight="3"/><Spawn item="anvil" weight="2"/></PartyItems>` 를 읽습니다.

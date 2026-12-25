@@ -136,10 +136,7 @@ namespace sw
             static AssetCache<SlicedMeshCachePolicy>& getSlicedMeshCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<SlicedMeshCachePolicy>>(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SlicedSpriteDef::operator==( const SlicedSpriteDef& other ) const
     {
         return Memory::compare( &_size, &other._size, sizeof( _size ) ) == 0 && Memory::compare( &_border, &other._border, sizeof( _border ) ) == 0 &&
@@ -207,9 +204,6 @@ namespace sw
         const ScopedMemoryTag memoryScope{ PrimitiveMeshBuilder::kMemoryTag };
         return SpriteMeshBuilderInternal::getSlicedMeshCache().acquire( desc, &SpriteMeshBuilderInternal::createSlicedMesh );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SpriteMeshBuilderInternal::SlicedMeshCachePolicy> );
 } // namespace sw

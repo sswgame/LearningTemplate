@@ -173,10 +173,7 @@ namespace sw
     {
         return _state->_listFailed;
     }
-} // namespace sw
 
-namespace sw
-{
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
         : _mapEntry{}
         , _budgetBytes{ budgetBytes }

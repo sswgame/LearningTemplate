@@ -49,10 +49,6 @@ namespace sw
         return true;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( UIGlobalCommandRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

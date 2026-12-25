@@ -37,10 +37,7 @@ namespace sw
             return static_cast<uint64>( static_cast<uint32>( shapeID.index1 ) ) | ( static_cast<uint64>( shapeID.generation ) << 32 );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct Box2DPhysicsSceneInternal
@@ -325,10 +322,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Box2DPhysicsScene::Box2DPhysicsScene( const PhysicsSettings& settings, const ThreadCreationKey& threadKey )
         : _settings{ settings }
         , _layers{}
@@ -1290,10 +1284,6 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     // 2D 백엔드(Box2D v3)의 입구. Box2D 는 전역 상태가 없어(월드마다 따로 있다) 초기화하고 해제할 것이 없다. 월드는 기본으로 한 스레드로 돈다.
     // Box2D 의 솔버 태스크는 워커들이 동시에 돌며 바쁘게 기다리므로(스테이지 동기화), 엔진의 공유 작업 풀에 넘기면 다른 일을 할 워커가 묶인다. 바디가 수천이면 설정(`PhysicsSettings::_workerCount2D`)으로 씬마다 전용 워커를 붙인다(`Box2DWorkerPool`).
     unique_ptr<IPhysicsScene2D> PhysicsBackend::createScene2D( const PhysicsSettings& settings )

@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BoneTransform BoneTransform::makeFromMatrix( const float4x4& matrix )
     {
         BoneTransform transform{};

@@ -60,10 +60,7 @@ namespace sw
         /** @brief 음수이면 @p lhs 가 약하고, 0 이면 무승부이고, 양수이면 @p lhs 가 센 것입니다. */
         static int32 compareHands( const PokerHandValue& lhs, const PokerHandValue& rhs );
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
 
     /** @brief 스트리트입니다. */
@@ -100,10 +97,7 @@ namespace sw
         PROPERTY( Min = "_smallBlind" )
         int32 _bigBlind{ 2 }; ///< 작은 블라인드보다 작을 수 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자리 하나입니다. */
     REFLECT()
     struct PokerSeat
@@ -129,10 +123,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bActed{ SW_FALSE }; ///< 마지막 레이즈 뒤에 행동했는지 나타낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 팟 하나(메인 또는 사이드)입니다. */
     REFLECT()
     struct SW_KIT_API PokerPot
@@ -155,10 +146,7 @@ namespace sw
          */
         static void distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
     struct PokerEvent
     {
@@ -178,10 +166,7 @@ namespace sw
         int32           _amount{ 0 };
         Kind            _kind{ Kind::Blind };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `PokerTable` 이 다음 자리를 찾을 때 거르는 조건입니다. */
     enum class PokerSeatFilter : uint8
     {

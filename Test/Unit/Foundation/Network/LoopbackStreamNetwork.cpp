@@ -453,10 +453,7 @@ namespace sw
             uint8                                                        _bInitialized;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct LoopbackStreamNetwork::State : LoopbackNetworkState
     {
     };

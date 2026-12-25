@@ -108,10 +108,7 @@ namespace sw
         outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감시 값이 오브젝트 하나를 기준 오브젝트(시나리오가 고른 오브젝트 · 선택)와 견준 결과입니다. 감시 값은 이 이름을 낸다(`Editor.HoveredObject` 등). */
     ENUM()
     enum class AutomationObjectMatch : uint8

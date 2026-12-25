@@ -68,10 +68,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     InstancedStruct::InstancedStruct()
         : _pOps{ nullptr }
         , _pInstance{}
@@ -103,10 +100,7 @@ namespace sw
     {
         return _pOps != nullptr ? _pOps->_pfnGetType() : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     vector<string_view> InstancedStructText::splitList( string_view text, utf8 separator )
     {
         StringSplitParams params;

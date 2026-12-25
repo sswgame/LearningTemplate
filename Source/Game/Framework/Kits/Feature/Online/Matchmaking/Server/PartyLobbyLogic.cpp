@@ -165,10 +165,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ICacheRecordMutation
      * @brief 기록 하나를 바꾸는 규칙입니다(`PartyLobbyLogic::updateRecord`).
@@ -200,10 +197,7 @@ namespace sw
         uint8                            _bExists{ SW_FALSE };
         uint8                            _bErase{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 기록 하나를 바꾸는 규칙입니다. 연산마다 순수한 규칙이며 끝나면 서비스에 넘깁니다. 계정 인덱스는 서비스가 성공이나 실패 뒤에 따로 맞춥니다. */
     class PartyMutation final : public ICacheRecordMutation
     {
@@ -313,10 +307,7 @@ namespace sw
         AccountID                _removedID;
         uint64                   _brokenTicketID;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 기록 하나를 바꾸는 규칙입니다. 파티와 같은 구조입니다. */
     class LobbyMutation final : public ICacheRecordMutation
     {
@@ -452,10 +443,7 @@ namespace sw
         AccountID                _removedID;
         uint8                    _bErased;
     };
-} // namespace sw
 
-namespace sw
-{
     PartyLobbyLogic::PartyLobbyLogic()
         : _mapListIDToList{}
         , _mapAccountToLobby{}

@@ -69,10 +69,7 @@ namespace sw
         Notification,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 하나를 가리키는 요청입니다(친구 신청 · 지우기 · 차단, 길드 초대 · 내보내기 · 신청 처리). */
     REFLECT()
     struct SocialAccountRequest
@@ -185,10 +182,7 @@ namespace sw
         PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
         string _id{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 활동의 응답입니다(조회 · 출석 · 납품 · 버프 · 거점). 거절이면 `_activity` 는 비어 있습니다. */
     REFLECT()
     struct GuildActivityReply
@@ -296,10 +290,7 @@ namespace sw
         PROPERTY()
         SocialResult _result{ SocialResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 버스 `SocialBus::kLinksTopic` 의 본문입니다. 관계가 바뀐 두 사람이며, 받은 서버는 그 계정이 자기에게 있으면 관계를 다시 읽습니다. 버스에만 쓰므로 `MessageTypes` 에 없습니다(A). */
     REFLECT()
     struct SW_KIT_API SocialLinkChanged
@@ -311,10 +302,7 @@ namespace sw
         PROPERTY()
         AccountID _secondID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Social 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
     struct SocialMethod : OnlineMethodTable<SocialMethodName, OnlineMethodRange::kSocial, SocialPushName>
     {
@@ -354,10 +342,7 @@ namespace sw
         using GuildInviteByName     = Method<MethodName::GuildInviteByName, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;               ///< 표시 이름(정식 계정)으로 초대한다. `GuildInvite` 와 같은 판정이다
         using Notification          = Push<PushName::Notification, SocialNotification>;                                                                                    ///< 알림 하나이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SocialProtocol
      * @brief 친구 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

@@ -136,10 +136,7 @@ namespace sw
         INavGeometrySource( const INavGeometrySource& )            = default;
         INavGeometrySource& operator=( const INavGeometrySource& ) = default;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
     struct NavDebugDrawFlag
     {
@@ -150,10 +147,7 @@ namespace sw
         /** @brief 스트리밍 월드의 대략 그래프(클러스터 · 간선, 타일이 오른 클러스터는 초록 · 읽는 중 노랑 · 내려감 회색)와 에이전트의 먼 경로(중간 목표 · 대략 점). */
         static constexpr uint32 kCluster = 1u << 4;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에이전트 종류 하나의 스트리밍 길찾기 상태입니다(디버그 HUD `navstream` · 감시 값). */
     struct NavStreamStats
     {
@@ -168,10 +162,7 @@ namespace sw
         uint32        _virtualAgentCount{ 0 };     ///< 내려간 타일 위를 가상 이동하는 에이전트 수
         uint64        _replanCount{ 0 };           ///< 먼 경로를 새로 정한 수(누적)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class SceneNavigationSubsystem @brief 파일 머리말 참고. */
     class SW_API SceneNavigationSubsystem : public ISceneSubsystem
     {

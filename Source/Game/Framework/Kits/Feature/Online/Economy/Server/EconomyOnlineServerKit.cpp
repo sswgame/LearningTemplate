@@ -110,9 +110,9 @@ namespace sw
                 // 원장 정책은 우편함 · GM · 거래가, 잔액 변경 알림은 GM 키트가 지급 · 회수 뒤에 쓴다.
                 EconomyLedgerPolicy& ledgerPolicy = _ledgerPolicy.emplace( _pCurrencyCatalog->getLedgerPolicy(), _pItemCatalog.get() );
                 expected<void>       exposed      = registerServerService( context, entry, &service )
-                                             .and_then( [&]
+                                                        .and_then( [&]
                 { return exposeInterface<const ILedgerPolicy>( context, entry, ledgerPolicy ); } )
-                                             .and_then( [&]
+                                                        .and_then( [&]
                 { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceNotification() ); } );
                 if ( exposed.has_value() == false )
                 {
@@ -185,9 +185,6 @@ namespace sw
             AccountDeletionHookFunction<&EconomyStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_REGISTER_ONLINE_SERVER_KIT( EconomyOnlineServerKit, OnlineServerKitName::kEconomy );
 } // namespace sw

@@ -174,10 +174,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( InspectorSelfTests )
 
     SW_EDITOR_SELF_TEST( inspector, drawLeavesTheObjectAlone, &InspectorSelfTestsInternal::InspectorTestState::runInspectorDrawLeavesTheObjectAlone )

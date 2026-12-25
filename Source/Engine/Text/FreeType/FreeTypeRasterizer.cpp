@@ -95,10 +95,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FreeTypeRasterizer
      * @brief FreeType 로 면을 열고 SDF 를 래스터화합니다. SDF 는 FreeType 2.11+ 의 `sdf` 렌더러(윤곽에서 정확한 거리)입니다.
@@ -422,10 +419,7 @@ namespace sw
         IDAllocator<uint32>                  _faceIDAllocator;
         uint32                               _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IFontRasterizer> IFontRasterizer::createDefault()
     {
         unique_ptr<FreeTypeRasterizer> rasterizer = make_unique<FreeTypeRasterizer>();

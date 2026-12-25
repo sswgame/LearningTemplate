@@ -61,10 +61,7 @@ namespace sw
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 친구 신청할 때와 id 로 받은 신청 · 차단 상대가 있는 계정인지 볼 때 쓴다. null 이면 둘 다 NotFound 로 끝낸다
         SocialLinkPolicy         _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 완료입니다. */
     struct SocialCompletion
     {
@@ -74,20 +71,14 @@ namespace sw
         AccountID              _otherID{ kInvalidAccountID }; ///< 관계를 바꾼 상대이다. 이름으로 찾았으면 찾은 계정이다
         SocialServiceResult    _result{ SocialResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다. 지연 로드 모듈에서는 데이터를 가져올 수 없기 때문입니다. */
     struct SocialBus
     {
         static constexpr ServerBusTopic<SocialLinkChanged> kLinksTopic{ "social.links" };       ///< 관계가 바뀐 두 사람이다
         static constexpr ServerBusTopic<SocialPresence>    kPresenceTopic{ "social.presence" }; ///< 접속 상태이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SocialLogic
      * @brief 친구 로직입니다. 서비스 스레드에서 씁니다.

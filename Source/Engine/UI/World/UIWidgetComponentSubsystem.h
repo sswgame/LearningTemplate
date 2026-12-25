@@ -61,10 +61,7 @@ namespace sw
         WidgetComponent* _pCaptured; ///< 포인터를 잡은 위젯이 든 컴포넌트입니다.
         float2           _lastPoint; ///< `_pHovered` 안의 마지막 위젯 좌표입니다(변화량 계산).
     };
-} // namespace sw
 
-namespace sw
-{
     class UISubsystem;
     class Widget;
     class WidgetComponent;

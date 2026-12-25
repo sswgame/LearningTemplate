@@ -168,10 +168,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     optional<uint32> CatalogXMLElement::findAttribute( string_view name ) const
     {
         for ( size_t index = 0; index < _listAttribute.size(); ++index )
@@ -193,10 +190,7 @@ namespace sw::editor
         const string* pValue = findAttributeValue( name );
         return pValue != nullptr ? string_view( *pValue ) : string_view{};
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<void> CatalogXMLText::parse( string_view text )
     {
         // 읽다가 실패하면 앞에서 채운 요소와 루트 번호가 남아 `isParsed()` 가 참이 된다 — 실패하면 모두 비워 "깨진 문서는 테이블이 없다" 를 지킨다.

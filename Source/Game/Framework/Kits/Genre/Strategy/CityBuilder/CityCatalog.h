@@ -135,10 +135,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _price{ 0 }; ///< 하나의 값(이웃마다 다르다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구역의 수요를 재는 방식입니다(심시티의 RCI). 종류마다 수요의 식이 다르다. */
     ENUM()
     enum class CityZoneDemand : uint8
@@ -267,10 +264,7 @@ namespace sw
 
         bool needsTerrain() const { return _terrainIndex >= 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 집 한 단계입니다. 단계 번호가 곧 배열 index 입니다(0 은 처음 짓는 오두막). */
     REFLECT()
     struct CityHouseLevelDef
@@ -296,10 +290,7 @@ namespace sw
         vector<hashed_string> _listRequiredUtility{};
         vector<int32>         _listUtilityIndex{}; ///< `_listRequiredUtility` 의 행 번호 — 읽을 때 푼다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 도시 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 도시 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 도시는 카탈로그에서만 받으므로
@@ -343,10 +334,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _currency{}; ///< 빌린 지갑에서 쓰는 통화
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<CityCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct CityCatalogRootDef
@@ -356,10 +344,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _roadCost{ 2 }; ///< 도로 한 칸의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CityCatalog
      * @brief `<CityCatalog roadCost="2"><Terrain .../><Service .../><Good .../><Building .../><HouseLevel .../></CityCatalog>` 를 읽습니다. 키 이름은 `Content/game/data/nile_city/nile_city.city.xml` 입니다.

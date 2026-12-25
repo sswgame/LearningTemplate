@@ -263,10 +263,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* CultureInfo::getPluralKeyword( PluralCategory category )
     {
         return category < PluralCategory::Count ? CultureInfoInternal::kArrCategoryName[category] : "other";
@@ -678,9 +675,6 @@ namespace sw
             outListCode.push_back( code );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType );
 } // namespace sw

@@ -238,10 +238,7 @@ namespace sw
 
         [[nodiscard]] constexpr bool isRead() const { return _result == SerializeReadResult::Read; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 스크래치 인스턴스: 임시 버퍼 생성과 파괴
     //    $ctor 가 있으면 placement new 와 _destroyInstance 를 쓰고, 없으면 멤버별로 처리한다
@@ -356,10 +353,7 @@ namespace sw
      */
     [[nodiscard]] SW_API bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString,
                                                         const SerializeContext& context );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum SchemaVersionSource
      * @brief 버전 번호를 어디서 얻는지 나타냅니다. 포맷마다 다릅니다.

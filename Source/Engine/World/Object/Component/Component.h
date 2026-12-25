@@ -107,10 +107,7 @@ namespace sw
         /** @brief 해시 표 키의 해시입니다(`DefaultHash` 가 부른다, 프로세스 안에서만 쓴다). `operator==` 와 같은 두 칸만 섞는다. */
         [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _componentID, _subTickID ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TickPrerequisiteKind
      * @brief 틱 선행 조건이 무엇을 기다리는지입니다(`Component::addTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
@@ -131,10 +128,7 @@ namespace sw
         SubTickHandle        _handle{};
         TickPrerequisiteKind _kind{ TickPrerequisiteKind::ReadsWrites };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 부모에 붙이거나 뗄 때 무엇을 유지할지 정합니다(언리얼의 `EAttachmentRule`, 유니티의 `SetParent( parent, worldPositionStays )`).
      * @details `KeepRelative` 는 로컬 값을 그대로 두므로 새 부모를 따라 월드 위치가 바뀐다. 상태 로드와 코드의 기본값이며, 저장된 로컬은 부모 기준이기 때문이다.
@@ -184,10 +178,7 @@ namespace sw
         /** @brief 실행 여부를 바로 바꿉니다. 틱 중에도 부를 수 있습니다. */
         void setRunnable( bool bRunnable ) { _bRunnable.store( bRunnable ? SW_TRUE : SW_FALSE, std::memory_order_release ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OverlapInfo
      * @brief 겹침 시작과 끝 이벤트 하나의 정보입니다. 상대 오브젝트, 어느 콜라이더끼리 겹쳤는지(트리거 여부), 닿은 시점을 담습니다(언리얼 `OnComponentBeginOverlap` 의 인자).
@@ -213,10 +204,7 @@ namespace sw
             , _bOtherSpawnedInside{ SW_FALSE }
             , _reserved{ 0 } {}
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CollisionInfo
      * @brief 강체 물리의 막는 접촉 하나의 정보입니다(유니티의 `Collision`, 언리얼의 `FHitResult` 에 해당). 2D 접촉은 Z = 0 입니다.
@@ -234,10 +222,7 @@ namespace sw
         float32           _impulse{ 0.0f };   ///< 접촉 충격량 크기(뉴턴초)
         bool              _bIs2D{ false };    ///< 2D 물리 씬의 접촉이면 true
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct HitInfo
      * @brief 이 오브젝트가 맞았을 때의 정보입니다. 근접 판정(애니메이션 알림의 칼 궤적)이나 무기 레이캐스트가 만듭니다(언리얼의 `FHitResult` 와 `TakeDamage` 인자에 해당).
@@ -260,10 +245,7 @@ namespace sw
         optional<uint32>  _bodyIndex{};              ///< 래그돌이나 히트박스의 바디 번호(물리 에셋 순서). 없으면 비어 있다
         bool              _bIs2D{ false };           ///< 2D 물리 씬에서 맞았으면 true
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationNotifyInfo
      * @brief 애니메이션 알림이 이 오브젝트의 컴포넌트에 보내는 게임플레이 이벤트입니다(알림 테이블의 `AbilityEvent` 처리기이며, 언리얼 AnimationNotify 의 이벤트에 해당).
@@ -275,10 +257,7 @@ namespace sw
         float32              _weight{ 1.0f };                         ///< 알림을 울린 클립의 블렌딩 가중치
         AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant }; ///< 구간 알림이면 시작인지 끝인지 나타낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 풀 반환 계약의 답입니다(`Component::resetToSpawnState`). 언리얼 Lyra 의 풀 반환 · 유니티 `IPoolable.OnReturn` 의 자리입니다.
      * @details 기본은 `Unsupported` 다 — 되돌리기를 구현하지 않은 컴포넌트가 붙은 프리팹은 풀(`PrefabPool`)이 받지 않는다(오류로 멈추고 매번 스폰으로 물러서지 않는다).
@@ -289,10 +268,7 @@ namespace sw
         Unsupported = 0, ///< 되돌리기를 모른다 — 이 컴포넌트가 붙은 프리팹은 풀 정책으로 쓸 수 없다
         Reset,           ///< 스폰 상태로 되돌렸다
     };
-} // namespace sw
 
-namespace sw
-{
     class DerivedKey;
 
     /**
@@ -798,10 +774,7 @@ namespace sw
         PROPERTY( Transient )
         Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컴포넌트의 틱 재정의를 묻는 통로의 태그입니다(`ReflectAccess<ComponentTickAccessTag>`). */
     struct ComponentTickAccessTag;
 

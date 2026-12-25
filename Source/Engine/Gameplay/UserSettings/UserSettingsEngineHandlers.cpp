@@ -79,10 +79,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UserSettingsEngineHandlers::UserSettingsEngineHandlers()
         : _targets{}
         , _listBindingInputMap{}

@@ -61,10 +61,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _ratingWait{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct CacheReply;
 
     class CacheStoreRouter;
@@ -76,10 +73,7 @@ namespace sw
     class ServerBusMessage;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 빌려 쓰는 객체들입니다. 대기열보다 오래 살아야 합니다. */
     struct MatchQueueDependencies
     {
@@ -95,10 +89,7 @@ namespace sw
         MatchQueuePolicy       _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
         Duration               _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 완료입니다. */
     struct MatchQueueCompletion
     {
@@ -106,20 +97,14 @@ namespace sw
         uint64                   _ticketID{ 0 };
         MatchmakingServiceResult _result{ MatchmakingResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 하나에게 갈 결과입니다. 이 서버에 접속하지 않은 파티 멤버와 로비 멤버도 포함하며, 바인딩이 접속 상태 관리자를 통해 전달합니다. */
     struct MatchQueueNotification
     {
         MatchAssignment _assignment{};
         AccountID       _recipientID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MatchQueueLogic
      * @brief 매칭 대기열 서비스입니다.
@@ -377,10 +362,7 @@ namespace sw
         UnixMilliseconds                         _now;      ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
         uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 매칭의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
     struct MatchQueueBus
     {

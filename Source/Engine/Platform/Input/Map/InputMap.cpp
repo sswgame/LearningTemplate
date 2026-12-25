@@ -2536,10 +2536,7 @@ namespace sw
 
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     InputActionBuffer::InputActionBuffer()
         : _listBufferedAction{}
         , _listCommandHistory{}
@@ -2684,12 +2681,9 @@ namespace sw
 
         return wasCommandSequenceTriggered( listExpected, maxWindow );
     }
-} // namespace sw
 
-// InputAccessibilitySettings — 플레이어마다의 입력 설정(토글 액션 목록).
+    // InputAccessibilitySettings — 플레이어마다의 입력 설정(토글 액션 목록).
 
-namespace sw
-{
     InputAccessibilitySettings::InputAccessibilitySettings()
         : _mouseSensitivity{ 1.0f, 1.0f }
         , _gamepadSensitivity{ 1.0f, 1.0f }

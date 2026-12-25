@@ -70,10 +70,7 @@ namespace sw
     private:
         void* _pSurface;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OpenGLRecordingState
      * @brief "지금 GL 컨텍스트에 무엇이 바인딩되어 있나" 를 담는 바인딩 캐시입니다.
@@ -101,10 +98,7 @@ namespace sw
         /// @brief GL_SCISSOR_TEST 를 켜 두었는지 나타냅니다. 렌더 패스 안에서만 켜지고, blitTexture 는 그동안만 끕니다.
         uint8 _bScissorEnabled{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다. */
     struct OpenGLRHIDeviceFormat
     {
@@ -115,10 +109,7 @@ namespace sw
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OpenGLRHIDevice
      * @brief OpenGL 4.6 그래픽스와 컴퓨트 디바이스 구현입니다(SSBO, UBO 바인딩).
@@ -653,10 +644,7 @@ namespace sw
         uint8                  _bWaveOperations : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).
         [[maybe_unused]] uint8 _reservedFlags   : 2;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ScopedOpenGLContext
      * @brief 배타적 GL 컨텍스트 바인딩이 필요한 작업 동안 컨텍스트를 가져오고 놓는 RAII 가드입니다.

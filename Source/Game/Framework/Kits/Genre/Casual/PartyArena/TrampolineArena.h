@@ -125,10 +125,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Units = s )
         Duration _botJumpLead{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 걸음의 입력입니다. 눌림은 다음 걸음 하나에만 반영합니다. */
     struct TrampolineInput
     {
@@ -138,10 +135,7 @@ namespace sw
         uint8   _bAttackPressed{ SW_FALSE };
         uint8   _bPoundPressed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사람의 상태입니다. */
     enum class TrampolinePlayerState : uint8
     {
@@ -180,10 +174,7 @@ namespace sw
         /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
         bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class TrampolineEventKind : uint8
@@ -211,10 +202,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::Bounced };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TrampolineArena
      * @brief 한 라운드의 아레나입니다. 점수, 부활 대기, 시간 제한은 안의 `MatchState`(사람마다 팀 하나)가 가지고 있습니다.

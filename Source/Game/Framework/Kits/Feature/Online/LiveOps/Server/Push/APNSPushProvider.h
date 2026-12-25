@@ -43,10 +43,7 @@ namespace sw
         Duration   _requestTimeout{ HTTPConstant::kDefaultTimeout };
         Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMin`). 0 이면 생성자가 멈춘다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class APNSPushProvider
      * @brief id 가 `kProviderID` 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.

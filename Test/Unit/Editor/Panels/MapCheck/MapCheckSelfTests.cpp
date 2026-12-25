@@ -157,10 +157,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( MapCheckSelfTests )
 
     SW_EDITOR_SELF_TEST( mapCheck, selectsIssueObject, &MapCheckSelfTestsInternal::MapCheckTestState::runMapCheckSelectsIssueObject )

@@ -110,10 +110,7 @@ namespace sw
     private:
         CustomizationValueSet _customization{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Inventory
      * @brief 정한 수의 슬롯에 아이템을 담습니다. 아이템 정의(겹침, 무게, 내구도)는 카탈로그에서 읽습니다. 카탈로그는 소유하지 않고 참조만 하므로 인벤토리보다 오래 살아 있어야 합니다.

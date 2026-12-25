@@ -31,10 +31,7 @@ namespace sw
         Unspent,  ///< 남은 잔액 안에서만 회수한다. 빚을 만들지 않는다(이미 쓴 몫은 운영이 따로 처리한다)
         Count     ///< 정하지 않음 — 서비스가 기동을 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 환불 · 지급 알림 · 보존 검사 · 영수증 요청 창의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
     struct SW_KIT_SERVER_API EconomyPolicy
@@ -58,10 +55,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _receiptRedeemLimit{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 공유 창고의 칸(담는 자산 종류)과 확장 값입니다. 코드 기본값이 없다. */
     REFLECT()
     struct SW_KIT_SERVER_API EconomyStashPolicy
@@ -83,10 +77,7 @@ namespace sw
         /** @brief 끝까지 확장한 칸 수가 응답 목록 상한 안이면 true 입니다. */
         [[nodiscard]] bool isValidTotalSlotCount() const { return static_cast<int64>( _slotsPerExpansion ) * _maxExpansionCount + _baseSlotCount <= OnlineLimit::kMaxBalanceCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     class ServiceKeySegment;
 
     /** @brief 거래소 판매처의 범위입니다. 같은 저장소를 쓰는 서버들 가운데 누구까지 같은 목록을 보는지 정합니다. */
@@ -130,10 +121,7 @@ namespace sw
         /** @brief 수수료입니다(내림). */
         int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
     REFLECT()
     struct EconomyKitConfig

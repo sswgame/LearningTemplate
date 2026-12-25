@@ -103,10 +103,7 @@ namespace sw
             static constexpr size_t kMaskWordCount = ( NetSnapshot::kMaxNetObjectBytes / NetSnapshot::kDeltaChunkBytes + kBitsPerMaskWord ) / kBitsPerMaskWord;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const NetObjectState* NetSnapshot::findNetObject( uint32 netObjectID ) const
     {
         return VectorUtil::findSortedBy<&NetObjectState::_netObjectID>( _listNetObject, netObjectID );

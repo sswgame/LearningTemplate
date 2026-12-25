@@ -19,10 +19,7 @@ namespace sw
             static void writeBytes( BitWriter& writer, const vector<uint8>& bytes ) { writer.writeBlob( bytes.data(), static_cast<int32>( bytes.size() ) ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SeatSessionServer::SeatSessionServer()
         : _listPeer{}
         , _listAction{}
@@ -276,10 +273,7 @@ namespace sw
                 sendRecord( peer._connectionID, *pRecord ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SeatSessionClient::SeatSessionClient()
         : _state{}
         , _listRecord{}

@@ -60,10 +60,7 @@ namespace sw
         PROPERTY( RuntimeState )
         ShooterHackState _state{ ShooterHackState::Idle };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병동 판정의 순수 함수입니다. */
     struct ShooterWardRules
     {

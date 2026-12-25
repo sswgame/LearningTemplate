@@ -34,10 +34,7 @@ namespace sw
 {
     class TelemetryEvent;
     class UserSettingsSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief `record` 의 결과입니다. */
     ENUM()
     enum class TelemetryRecordResult : uint8
@@ -49,10 +46,7 @@ namespace sw
         UnknownEvent,   ///< 스키마에 없는 사건
         InvalidField    ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetryFrameHistogram
      * @brief 프레임 시간 히스토그램입니다(0.1 ms 칸 2500 개 — 250 ms 넘는 것은 넘침 칸). 백분위는 칸 가운데 값이라 오차가 0.05 ms 안입니다.
@@ -79,10 +73,7 @@ namespace sw
         float32        _maxMs;
         uint32         _count;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetrySubsystem
      * @brief 엔진 서비스입니다(`engine::getTelemetrySubsystem`, 게임은 `game::findSubsystem<TelemetrySubsystem>()`). `record` 는 아무 스레드에서나 부릅니다(잠금 하나).

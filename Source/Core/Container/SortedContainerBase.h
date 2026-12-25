@@ -42,10 +42,7 @@ namespace sw::internal
         template <typename K>
         bool operator()( const K& left, const Value& right ) const { return _comp( left, right.first ); }
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /** @brief 키가 겹치지 않는 정렬 벡터입니다. @p T 가 void 면 원소 자신이 키(집합)이고, 아니면 원소가 키 · 값 쌍입니다. */
     template <typename Key, typename T, typename Compare, typename Allocator>
     class SortedStorage
@@ -239,10 +236,7 @@ namespace sw::internal
         Container _data;
         ValueLess _less;
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /**
      * @brief 키가 겹치지 않는 정렬 컨테이너입니다.
      * @tparam T       값 형식. void 면 키만 든 집합입니다(원소를 바꿀 수 없다).

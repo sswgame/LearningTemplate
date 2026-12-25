@@ -154,10 +154,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterNetPawnComponent::ShooterNetPawnComponent( GameObject& owner )
         : Component{ owner }
         , _session{ kSnapshotTypes }

@@ -45,10 +45,7 @@ namespace sw
     using AttributeSetFactoryFunc = unique_ptr<AttributeSet> ( * )();
     /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityCatalog::registerExecutionClass`). */
     using ExecutionFactoryFunc = shared_ptr<const IGameplayEffectExecution> ( * )( const XMLNode& node );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityPresentationManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityPresentation tag=… prefab=… sound=… shake=…/>`.
      * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityPresentation.Hit.Fire" 정의가 없으면 "AbilityPresentation.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
@@ -66,10 +63,7 @@ namespace sw
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 어빌리티 데이터(`<AbilityCatalog>`)의 원소마다 받는 칸입니다(파일 스키마 — 런타임 구조체로 옮기기 전의 글 그대로).
      * @details 초기값은 런타임 구조체의 초기값을 그대로 가져온다(기본값의 정본은 하나). 태그 자식 · 매개변수 · 실행 클래스의 인자는 원소마다 따로 읽는다.
@@ -257,20 +251,14 @@ namespace sw
         PROPERTY( Name = "max" )
         optional<float32> _maxValue{}; ///< 비면 위로 막지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 붙일 어트리뷰트 세트 하나입니다. */
     struct AbilitySetAttributeSetEntry
     {
         hashed_string                    _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
         vector<AbilitySetAttributeEntry> _listAttribute{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 줄 어빌리티 하나입니다. */
     REFLECT()
     struct SW_GAME_API AbilitySetAbilityEntry
@@ -284,10 +272,7 @@ namespace sw
         PROPERTY( Name = "input", Min = -1 )
         int32 _inputID{ AbilitySpecHandle::kNoInputID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 시작할 때 걸 이펙트 하나입니다. */
     REFLECT()
     struct SW_GAME_API AbilitySetEffectEntry
@@ -299,10 +284,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 오브젝트 한 종류에 한 번에 주는 어빌리티 세트입니다(언리얼 Lyra 의 `ULyraAbilitySet` 에 해당). 어트리뷰트 세트, 어빌리티, 시작 이펙트, 태그가 들어 있습니다.
      * @details 컴포넌트의 `_abilitySetID` 가 이 세트를 가리키면 플레이를 시작할 때 한 번 받는다. 플레이어와 몬스터 종류마다 하나씩 둔다.
@@ -315,10 +297,7 @@ namespace sw
         vector<AbilitySetEffectEntry>       _listEffect{};
         TagContainer                        _looseTags{};
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) AbilityClassRegistry · AbilityCatalog
     // ------------------------------------------------------------------------------
