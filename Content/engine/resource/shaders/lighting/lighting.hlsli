@@ -291,10 +291,14 @@ static bool Shadow::usesSoftFilter()
     return (uint)( g_ShadowFilter.x + 0.5f ) == SW_SHADOW_FILTER_PCSS;
 }
 
-/** @brief 이 패스가 방향광 그림자를 깊이 대신 모멘트 맵(shadow_moment.hlsl)으로 읽는지입니다. 모멘트 패스가 없는 파이프라인은 거짓이라 필터 값과 상관없이 깊이를 읽는다. */
+/** @brief 이 패스가 방향광 그림자를 깊이 대신 모멘트 맵(shadow_moment.hlsl)으로 읽는지입니다. 모멘트 패스가 돌지 않은 뷰는 칸이 비어 필터 값과 상관없이 깊이를 읽는다. */
 static bool Shadow::usesMomentMap()
 {
-    return ( g_Flags & SW_PASS_FLAG_SHADOW_MOMENT ) != 0u;
+#if defined( SW_SURFACE_READS_SHADOW_MOMENT )
+    return g_ShadowMomentIndex != kInvalidIndex;
+#else
+    return false;
+#endif
 }
 
 /**
@@ -316,7 +320,7 @@ static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, flo
         const float2 axis   = lerp( 1.0f - blend, blend, offset );
         const float  weight = axis.x * axis.y;
         const float2 tapUv  = clamp( ( base + offset + 0.5f ) * texelUv, clampMin, clampMax );
-        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMap ), int2( tapUv / texelUv ) ).rg;
+        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMoment ), int2( tapUv / texelUv ) ).rg;
         moment += stored * weight;
         exponential += ShadingMath::computeExponentialShadowVisibility( stored.x, receiver, g_ShadowFilter.z ) * weight;
     }

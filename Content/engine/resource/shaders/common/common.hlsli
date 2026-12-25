@@ -57,6 +57,7 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_SURFACE_READS_DBUFFER           1 // 포워드 불투명의 DBuffer 데칼 셋
     #define SW_SURFACE_READS_CLOUD_SHADOW      1 // 방향광에 곱하는 구름 그림자 맵
     #define SW_SURFACE_READS_RAIN_OCCLUSION    1 // 날씨 표면의 비 가림 맵
+    #define SW_SURFACE_READS_SHADOW_MOMENT     1 // 방향광 그림자의 모멘트 맵(지수 · 분산 필터). 빼면 깊이를 PCF 로 읽는다
 #endif
 #if defined( SW_STAGE_STORAGE_BUFFER_LIMIT ) && SW_STAGE_STORAGE_BUFFER_LIMIT <= 8
     #define SW_STAGE_STORAGE_BUFFER_LIMIT_8 1

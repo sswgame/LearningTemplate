@@ -55,7 +55,7 @@
 ### 그림자 필터
 
 - `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
-- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 다음 `ShadowMoment` 를 적는다. 역할이 같아 나중 것이 걸리고, 셰이더는 `SW_PASS_FLAG_SHADOW_MOMENT` 로 가린다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
+- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 과 `ShadowMoment` 를 함께 적는다. 역할이 달라 칸이 따로이고, 셰이더는 `ShadowMoment` 칸이 걸렸으면 그것을, 비었으면 깊이를 읽는다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
 
 ### 실시간 반사
 

@@ -1942,9 +1942,6 @@ namespace sw
         if ( attachment._texture == nullptr )
             return;
         context._resourceRegistry.registerTexture( role, attachment._texture, attachment._srv );
-        // 방향광 그림자 칸은 깊이와 모멘트 맵이 나눠 쓴다(역할 칸이 32 개로 꽉 찼다). 나중에 건 것이 이기고, 셰이더는 이 비트로 어느 쪽인지 안다(lighting.hlsli Shadow::usesMomentMap).
-        if ( role == EngineTextureRole::ShadowMap )
-            setPassFlag( context, shaderslot::kPassFlagShadowMoment, RHIFormatInfo::isDepth( attachment._format ) == false );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
         const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
         if ( texel.has_value() )

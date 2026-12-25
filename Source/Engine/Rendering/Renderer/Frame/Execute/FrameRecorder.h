@@ -572,7 +572,7 @@ namespace sw
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
         RenderResolutionSpace findPassResolutionSpace( RenderPassKind type ) const;
         /**
-         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀 · 그림자 모멘트 비트)도 맞춘다.
+         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀)도 맞춘다.
          */
         void registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName );
         /** @brief 에뮬 백엔드(DX11 · GL · WebGPU)의 엔진 텍스처 칸(t32..)에 이 패스가 이름으로 건 텍스처를 겁니다. 네이티브 bindless 는 셰이더가 번호로 읽어 할 일이 없습니다. PSO 를 건 뒤 `bindForDraw` 가 부릅니다. */
@@ -645,7 +645,7 @@ namespace sw
          *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
          */
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
-        /** @brief 물 잔물결 층의 최신 상태 버퍼를 겁니다. 에뮬 백엔드의 물 픽셀이 읽습니다. 층이 없으면 걸지 않습니다(창 `g_WaterRippleParams` 도 0 이라 읽지 않는다). */
+        /** @brief 물 잔물결 층의 상태 텍스처를 `WaterRipple` 역할로 겁니다. 층이 없으면 걸지 않습니다(창 `g_WaterRippleParams` 도 0 이라 읽지 않는다). */
         void registerWaterRippleLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
         void registerPostProcessTextures( FramePassContext& context );

@@ -2216,10 +2216,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 그림자 모멘트를 읽는 패스는 깊이 그림자 맵을 먼저, 모멘트 맵을 뒤에 적는다 — 같은 역할이라 나중 것이 걸린다. 모바일 · 2D 에는 패스가 없다
- * @details 변이: 두 줄의 차례를 바꾸면 지수 · 분산 필터가 돌아도 셰이더가 깊이를 읽어 PCF 그림이 된다.
+ * @brief [RenderPipelineAssetTest] 그림자 모멘트 맵은 제 역할의 칸에 걸리고, 읽는 패스는 깊이 그림자 맵도 함께 적는다(모멘트 패스가 돌지 않는 뷰가 읽는다). 모바일 · 2D 에는 패스가 없다
+ * @details 변이: 모멘트 첨부의 역할을 ShadowMap 으로 되돌리면 깊이와 같은 칸을 덮어쓴다. 깊이를 빼면 필터 0 · 1 의 그림자가 사라진다.
  */
-SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
+SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentHasItsOwnRoleBesideTheDepth )
 {
     uint32 readerCount{ 0 };
     for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
@@ -2229,18 +2229,26 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
         uint32 momentPassCount{ 0 };
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
-            momentPassCount += pass._type == RenderPassKind::ShadowMoment ? 1u : 0u;
-            uint32 momentIndex = constant::invalid_index::kUint32;
-            uint32 depthIndex  = constant::invalid_index::kUint32;
-            for ( uint32 inputIndex = 0; inputIndex < static_cast<uint32>( pass._listInput.size() ); ++inputIndex )
+            const bool bMomentPass = pass._type == RenderPassKind::ShadowMoment;
+            momentPassCount += bMomentPass ? 1u : 0u;
+            bool bReadsMoment{ false };
+            bool bReadsDepth{ false };
+            for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
             {
-                momentIndex = pass._listInput[inputIndex] == hashed_string( "ShadowMoment" ) ? inputIndex : momentIndex;
-                depthIndex  = pass._listInput[inputIndex] == hashed_string( "ShadowMap" ) ? inputIndex : depthIndex;
+                if ( input._attachment == hashed_string( "ShadowMoment" ) )
+                    SW_EXPECT_TRUE_MSG( input._role == EngineTextureRole::ShadowMoment, id.c_str() );
+                bReadsMoment = bReadsMoment || input._role == EngineTextureRole::ShadowMoment;
+                bReadsDepth  = bReadsDepth || input._role == EngineTextureRole::ShadowMap;
             }
-            if ( momentIndex == constant::invalid_index::kUint32 )
+            if ( bMomentPass )
+            {
+                SW_EXPECT_TRUE_MSG( bReadsMoment != bReadsDepth, id.c_str() ); // 첫 패스는 깊이만, 둘째는 첫 패스의 모멘트만
+                continue;
+            }
+            if ( bReadsMoment == false )
                 continue;
             ++readerCount;
-            SW_EXPECT_TRUE_MSG( depthIndex < momentIndex, id.c_str() );
+            SW_EXPECT_TRUE_MSG( bReadsDepth, id.c_str() );
         }
         const bool bNoMoment = id.find( "mobile" ) != string::npos || id.find( "2d" ) != string::npos;
         SW_EXPECT_TRUE_MSG( bNoMoment == false || momentPassCount == 0, id.c_str() );

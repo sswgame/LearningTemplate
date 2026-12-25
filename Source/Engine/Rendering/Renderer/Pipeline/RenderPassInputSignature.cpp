@@ -51,6 +51,7 @@ namespace sw
             {         EngineTextureRole::CloudShadow,  true},
             {           EngineTextureRole::FogVolume,  true},
             {         EngineTextureRole::WaterRipple, false},
+            {        EngineTextureRole::ShadowMoment,  true},
         } );
     } // namespace
 
