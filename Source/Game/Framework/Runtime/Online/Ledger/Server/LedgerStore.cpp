@@ -835,6 +835,22 @@ namespace sw
         return LedgerStoreInternal::stageTransfer( connection, request, LedgerStoreInternal::TombstoneRule::Refuse, inoutTransaction, outResult );
     }
 
+    LedgerResult LedgerStore::stageReturnOrBurn( IServiceStoreConnection& connection, string_view burnReason, LedgerTransferRequest& inoutRequest, ServiceTransaction& inoutTransaction,
+                                                 LedgerTransferResult& outResult, bool& outbBurned )
+    {
+        outbBurned                = false;
+        const LedgerResult staged = stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
+        if ( staged != LedgerResult::AccountDeleted )
+            return staged;
+        inoutRequest._reason = string( burnReason );
+        for ( LedgerPosting& posting : inoutRequest._listPosting )
+        {
+            posting._to = LedgerHolder::makeSink();
+        }
+        outbBurned = true;
+        return stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
+    }
+
     LedgerResult LedgerStore::resolveConflict( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult )
     {
         ServiceRecord            journalRecord;

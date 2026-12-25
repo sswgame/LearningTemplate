@@ -68,6 +68,12 @@ namespace sw::editor
          */
         void prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
         /**
+         * @brief 그리기 목록들을 목록마다 정점(uint 다섯) 뒤에 16비트 인덱스(uint 하나에 둘) 차례로 @p pDestination 에 잇습니다. `prepareFrame` 이 목록의 시작 칸을 정할 때와 같은 순회를 지난다.
+         * @details `prepareFrame` 이 버퍼의 업로드 메모리에 바로 쓰는 본문이다 — 받는 메모리는 쓰기 결합일 수 있어 읽지 않는다. 홀수 인덱스의 남는 반 칸은 0 이다. nullptr 항목은 건너뛴다.
+         * @param pDestination 모든 목록의 칸 수 합(정점 수 × 5 + 올림(인덱스 수 / 2))만큼 쓸 수 있는 자리
+         */
+        static void writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination );
+        /**
          * @brief @p drawData 를 지금 열린 렌더 패스에 그립니다. `prepareFrame` 이 이번 프레임에 올린 목록만 그린다(올리지 않은 목록은 오류를 남기고 건너뛴다).
          * @param listExcludedTexture 그리지 않을 텍스처 ID — 에디터 UI 캡처가 개발 겹치기(게임 뷰 위 디버그 HUD)를 빼고 다시 그릴 때 넘긴다(`EditorUICaptureSubsystem::setTextureExcluded`)
          */

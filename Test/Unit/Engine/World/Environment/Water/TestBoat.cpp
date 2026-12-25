@@ -250,4 +250,24 @@ SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
     SW_EXPECT_TRUE( pUpwind->getState()._forwardSpeed < 0.3f );
 }
 
+/** @brief [BoatTest] 바람 컴포넌트가 없는 씬에서는 돛을 펴도 나아가지 않는다(천과 같은 규칙 — 엔진 기본 바람을 쓰지 않는다) */
+SW_TEST_CASE( BoatTest, SailWithoutWindComponentGivesNoForce )
+{
+    using Internal = TestBoatInternal;
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, false, 0.0f ) );
+    BoatComponent* pBoat = Internal::spawnBoat( manager, "Becalmed", float3{ 0.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
+    SW_REQUIRE_NOT_NULL( pBoat );
+    pBoat->setSail( 30.0f, Internal::makeSailCurve() );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 120 ); // 내려앉는다
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        pBoat->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
+        SW_EXPECT_NEAR( 0.0f, pBoat->getState()._sailForce, 1.0f ); // 기본 바람(2 m/s)이면 70 N 쯤이다
+    }
+    SW_EXPECT_NEAR( 0.0f, pBoat->getState()._forwardSpeed, 0.1f );
+}
+
 SW_TEST_FILE_END()

@@ -481,7 +481,7 @@ namespace sw
             FrameViewResources::ViewPassSceneState sceneState{};
             {
                 SW_PROFILE_SCOPE( "RT.Packet.sceneState" );
-                sceneState = prepareViewPassSceneState( phase );
+                sceneState = prepareViewPassSceneState( phase, packet );
                 // 시드는 씬 경로와 같은 updateEngineConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
                 // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
                 updateEngineConstants( phase, _state._frameContext, packet._viewProj, sceneState );
@@ -611,7 +611,7 @@ namespace sw
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 
-    void FrameRenderer::prepareFrameDecals( const RHIUploadPhase& phase )
+    void FrameRenderer::prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet )
     {
         _state._listFrameDecalDraw.clear();
         if ( _state._listFrameDecal.empty() )
@@ -625,6 +625,11 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
         _state._listDecalUploadScratch.clear();
+        // 이번 프레임에 그리는 뷰(주 시점 · 그리는 추가 뷰)의 절두체. 컬링을 멈춘 진단 실행(`_bFreezeCulling`)은 거르지 않는다 — 멈춘 절두체로 패스를 고르는 쪽과 목록이 어긋나지 않게.
+        vector<Frustum>& listViewFrustum = _state._listDecalViewScratch;
+        const bool       bCullToViews    = _state._settings._bFreezeCulling == SW_FALSE;
+        if ( bCullToViews )
+            RenderViewRequest::collectDrawnFrustums( packet._viewProj, packet._listView, listViewFrustum );
         for ( const DecalDrawData& decal : _state._listFrameDecal )
         {
             // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).
@@ -635,7 +640,9 @@ namespace sw
             if ( bAlbedoPending || bNormalPending )
                 continue;
             FrameRenderState::FrameDecalDraw draw;
-            draw._element._world        = decal._world;
+            draw._element._world = decal._world;
+            if ( bCullToViews && draw._element.overlapsAny( listViewFrustum ) == false )
+                continue; // 어느 뷰에도 닿지 않는다 — 덮을 픽셀이 없다(텍스처는 위에서 청해 쥐고 있다)
             draw._element._worldToLocal = decal._worldToLocal;
             draw._element._color        = decal._color;
             draw._element._surface      = decal._surface;
@@ -957,11 +964,11 @@ namespace sw
         _state._shadowCache.update( _state._frameShadow._listLocalTile, atlasResolution, _state._gpuScene.getStaticShadowGeneration(), _state._settings._bShadowCache != SW_FALSE );
     }
 
-    FrameViewResources::ViewPassSceneState FrameRenderer::prepareViewPassSceneState( const RHIUploadPhase& phase )
+    FrameViewResources::ViewPassSceneState FrameRenderer::prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet )
     {
         // 지난 프레임 어느 뷰도 묻지 않은 텍스처(후처리 · 데칼)를 놓는다 — 이번 프레임의 데칼과 뷰들이 묻기 전에 한 번.
         _state._pathTextures.pruneUnused();
-        prepareFrameDecals( phase );
+        prepareFrameDecals( phase, packet );
         FrameViewResources::ViewPassSceneState sceneState{};
         sceneState._bObjectMotion      = _state._gpuScene.hasObjectMotion() ? SW_TRUE : SW_FALSE;
         sceneState._bContactShadows    = _state._frameShadow.hasContactShadows() ? SW_TRUE : SW_FALSE;
@@ -1069,6 +1076,12 @@ namespace sw
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
+        static_assert( EngineConstantInfo::getRunLength( EngineConstant::MaterialGlobalFoliageInfluencer0, EngineConstant::MaterialGlobalFoliageInfluencer3 ) == MaterialGlobals::kFoliageInfluencerCount,
+                       "식생을 눕히는 구의 상수 열거자 수가 MaterialGlobals 의 수와 다르다" );
+        for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+        {
+            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
+        }
         context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );

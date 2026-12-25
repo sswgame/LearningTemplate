@@ -415,8 +415,11 @@ namespace sw
                                                                   : VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT };
         if ( desc._bIsRenderTarget )
             usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+        // 깊이 첨부는 전송 대상이 되지 않는다 — 업로드 · 블릿은 색 aspect 만 쓰고(`submitTextureUploadNative` · `submitTextureRegionUploadNative` · `blitTextureNative`)
+        // 깊이의 전송은 되읽기 원본(`submitTextureReadbackNative`)뿐이다. 쓰지 않는 용도는 주지 않는다
+        // ("Make sure to always use the minimum set of resource usage flags" — https://developer.nvidia.com/blog/vulkan-dos-donts/).
         if ( desc._bIsDepthStencil )
-            usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+            usage = ( usage & ~VkImageUsageFlags{ VK_IMAGE_USAGE_TRANSFER_DST_BIT } ) | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
         if ( desc._bIsUnorderedAccess )
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 

@@ -364,6 +364,51 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
+/** @brief [TradeLogicTest] 시한이 이른 거래가 뒤에 열려도 제때 닫고, 먼저 열린 거래의 시한도 잊지 않는다(틱이 훑지 않는 것은 `DeadlineQueueTest` 가 본다) */
+SW_TEST_CASE( TradeLogicTest, LaterTradeWithEarlierDeadlineClosesFirst )
+{
+    TradeWorld    world;
+    TradeFixture& rig     = world._rig;
+    const uint64  firstID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, firstID )._result == TradeResult::Ok ); // 시한이 긴 거래다(300 초)
+    rig._service.update( kNow + rig._settings._inviteTimeout );                 // 신청 때의 시한은 수락으로 밀렸다
+    SW_EXPECT_EQUAL( 1, rig._service.getOpenTradeCount() );
+
+    rig._now              = kNow + Duration::fromSeconds( 60 );
+    const uint64 secondID = rig.invite( kCarol, kCarol + 1 )._snapshot._tradeID; // 뒤에 열렸지만 시한은 앞이다(90 초)
+    (void)rig.takeUpdates();
+    rig._service.update( kNow + Duration::fromSeconds( 90 ) );
+    vector<TradeSnapshot> listClosed = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
+    SW_EXPECT_EQUAL( secondID, listClosed[0]._tradeID );
+    rig._service.update( kNow + rig._settings._idleTimeout );
+    listClosed = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
+    SW_EXPECT_EQUAL( firstID, listClosed[0]._tradeID );
+    SW_EXPECT_EQUAL( 0, rig._service.getOpenTradeCount() );
+}
+
+/** @brief [TradeLogicTest] 벽시계가 되돌아가도 거래 시한은 그대로다 — 저장소가 마지막 변경 시각으로 판정하므로 일찍 꺼내면 닫지 못할 일만 맡긴다 */
+SW_TEST_CASE( TradeLogicTest, ClockStepBackKeepsTheTradeDeadline )
+{
+    TradeWorld    world;
+    TradeFixture& rig = world._rig;
+    (void)rig.invite( kAlice, kBob );
+    (void)rig.takeUpdates();
+
+    const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 3600 );
+    rig._service.update( kNow );
+    rig._service.update( stepped );
+    rig._service.update( stepped + rig._settings._inviteTimeout ); // 시한을 당겼다면 여기서 닫기를 맡긴다
+    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, rig._service.getOpenTradeCount() );
+
+    rig._service.update( kNow + rig._settings._inviteTimeout );
+    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
+    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
+}
+
 /** @brief [TradeLogicTest] 시한 처리가 저장소 실패로 지면 잊지 않고 다시 시도해 닫는다 */
 SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
 {

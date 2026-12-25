@@ -116,6 +116,10 @@ namespace sw
             static const RenderGraphTextureSRV& getPreviousSceneDepth() { return names()._previousSceneDepth; }
             /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
             static const RenderGraphTextureSRV& getRainOcclusionDepth() { return names()._rainOcclusionDepth; }
+            /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)입니다. */
+            static const vector<hashed_string>& getMeshInput() { return names()._listMeshInput; }
+            /** @brief 메시 입력에 라이트 버퍼를 더한 것입니다(입자 라이트를 쓰는 프레임). */
+            static const vector<hashed_string>& getMeshInputAndLights() { return names()._listMeshInputAndLights; }
 
         private:
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
@@ -129,6 +133,8 @@ namespace sw
                 hashed_string         _canvasMarkers{ "CanvasMarkers" };
                 RenderGraphTextureSRV _previousSceneDepth{ hashed_string( "PreviousSceneDepth" ) };
                 RenderGraphTextureSRV _rainOcclusionDepth{ hashed_string( "RainOcclusionDepth" ) };
+                vector<hashed_string> _listMeshInput{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices };
+                vector<hashed_string> _listMeshInputAndLights{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices, VFXGPUSimulation::getLightBufferUAV()._name };
             };
 
             static const Names& names()
@@ -147,9 +153,9 @@ namespace sw
     {
     }
 
-    bool FramePassRecorder::isMeshInputPending( const RenderGraph& frameGraph )
+    const vector<hashed_string>& FramePassRecorder::getReadsAfterFrameGraph() const
     {
-        return frameGraph.isPendingResource( VFXGPUSimulation::getInstanceBufferUAV()._name ) || frameGraph.isPendingResource( FrameResource::deformVertices() );
+        return _state._particleRenderer.getGPUSimulation().writesParticleLights() ? FrameResource::getMeshInputAndLights() : FrameResource::getMeshInput();
     }
 
     void FramePassRecorder::ensureResources()

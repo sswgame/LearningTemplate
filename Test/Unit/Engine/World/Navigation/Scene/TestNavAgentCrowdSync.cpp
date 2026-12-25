@@ -14,6 +14,7 @@
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -130,8 +131,8 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
     // `SceneNavigationSubsystem::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
     constexpr float32           kDeltaTime = 0.1f;
     vector<SceneTransformWrite> listWrite;
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pLooseAgent ) );
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pChildAgent ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pLooseAgent, *runtime._pCrowd ) );
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pChildAgent, *runtime._pCrowd ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
     SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, runtime, kDeltaTime, listWrite ) );
     SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, runtime, kDeltaTime, listWrite ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWrite.size() ); // 부모 있는 쪽은 세터로 이미 썼다
@@ -251,7 +252,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }
 
-/** @brief [NavAgentCrowdSyncTest] 워커가 부르는 `writeAgentResult` 는 군중을 바꾸지 않는다 — 닿은 에이전트의 목표 풀기는 `finishAgentResult` 가 한다. 컨트롤러 방식은 워커 몫이 아니다 */
+/** @brief [NavAgentCrowdSyncTest] 워커가 부르는 `writeAgentResult` 는 군중을 바꾸지 않는다 — 닿은 에이전트의 목표 풀기는 `finishAgentResult` 가 한다 */
 SW_TEST_CASE( NavAgentCrowdSyncTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinished )
 {
     NavCrowdAgentState state;
@@ -274,9 +275,39 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinish
     SW_EXPECT_EQUAL( 0u, pCrowd->_resetTargetCount );
     NavAgentCrowdSync::finishAgentResult( *pAgent, runtime, result );
     SW_EXPECT_EQUAL( 1u, pCrowd->_resetTargetCount );
+}
 
+/**
+ * @brief [NavAgentCrowdSyncTest] 결함: 컨트롤러 방식 에이전트의 결과 쓰기가 모두 게임 스레드에 남아 캐릭터 수만큼 직렬이었다
+ *        — 걷는 중이면 워커가 쓰고(속도는 컨트롤러의 잠근 입력 칸에 든다), 링크를 건너는 중이면 게임 스레드가 쓴다(부모 아래 에이전트는 `BatchedWriteMatchesSetterWrite` 가 본다)
+ */
+SW_TEST_CASE( NavAgentCrowdSyncTest, ControllerAgentWritesOnWorkerUnlessOnLink )
+{
+    NavCrowdAgentState groundState;
+    groundState._bOnNavMesh = true;
+    groundState._velocity   = float3{ 1.5f, 0.0f, -0.5f };
+    NavMeshState runtime;
+    runtime._pCrowd                 = make_unique<FixedStateCrowd>( groundState );
+    NavCrowdAgentState crossingLink = groundState;
+    crossingLink._bOnOffMeshLink    = true;
+    NavMeshState linkRuntime;
+    linkRuntime._pCrowd = make_unique<FixedStateCrowd>( crossingLink );
+
+    GameObjectManager             manager;
+    GameObject*                   pObject     = manager.createGameObject( hashed_string( "Walker" ) );
+    CharacterControllerComponent* pController = pObject->addComponent<CharacterControllerComponent>();
+    NavMeshAgentComponent*        pAgent      = pObject->addComponent<NavMeshAgentComponent>();
+    SW_REQUIRE_NOT_NULL( pController );
+    SW_REQUIRE_NOT_NULL( pAgent );
     pAgent->setDriveMode( NavAgentDriveMode::CharacterController );
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent ) == false );
+
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent, *runtime._pCrowd ) );
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent, *linkRuntime._pCrowd ) == false ); // 컨트롤러를 군중의 자리로 옮긴다(세터)
+    const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( *pAgent, runtime, 0.1f );
+    SW_EXPECT_TRUE( result._bWritten );
+    const float3 requested = pController->getRequestedMoveVelocity();
+    SW_EXPECT_EQUAL( groundState._velocity._x, requested._x );
+    SW_EXPECT_EQUAL( groundState._velocity._z, requested._z );
 }
 
 /** @brief [NavAgentCrowdSyncTest] 결함: 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)이 드는 갱신에서 버려졌다 */

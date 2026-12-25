@@ -45,6 +45,10 @@ namespace
 
     constexpr const utf8* kBackfillField = "_listBackfill"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
 
+    constexpr const utf8* kAnchorAttemptField = "_anchorAttemptCount"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
+
+    uint64 getAnchorAttemptCount( const Matchmaker& maker ) { return test::ReflectedFieldRead::readReference<DevCounter>( maker, kAnchorAttemptField ).get(); }
+
     int32 getBackfillCount( const Matchmaker& maker ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<MatchBackfillRequest>>( maker, kBackfillField ).size() ); }
 
     Matchmaker makeMaker( int32 teamCount, int32 teamSize )
@@ -273,6 +277,61 @@ SW_TEST_CASE( MatchMakerTest, OutOfOrderTicketsKeepTheAgeOrder )
     SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
     SW_EXPECT_EQUAL( uint64( 8 ), listBackfilled[0]._ticket._ticketID );
     SW_EXPECT_TRUE( backfillMaker.hasTicket( 7 ) );
+}
+
+/** @brief [MatchMakerTest] 티켓이 그대로면 창이 닿는 시각까지 앵커를 다시 짜 보지 않고, 그 시각에 바로 묶는다(결함: 틱마다 모드마다 앵커 전부를 다시 훑었다) */
+SW_TEST_CASE( MatchMakerTest, UnchangedTicketsAreNotReexaminedUntilTheWindowReaches )
+{
+    Matchmaker maker = makeMaker( 2, 1 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1650, "eu", 300 ) ) == MatchmakingResult::Ok ); // 실력 차 150 — 1 의 창이 2 초에 닿는다
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 300 }, listMatch, listTimedOut );
+    SW_EXPECT_EQUAL( uint64( 2 ), getAnchorAttemptCount( maker ) );
+    for ( int64 now = 316; now < 2000; now += 16 )
+    {
+        maker.process( UnixMilliseconds{ now }, listMatch, listTimedOut );
+    }
+    maker.process( UnixMilliseconds{ 1999 }, listMatch, listTimedOut );
+    SW_EXPECT_EQUAL( uint64( 2 ), getAnchorAttemptCount( maker ) );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    maker.process( UnixMilliseconds{ 2000 }, listMatch, listTimedOut );
+    SW_EXPECT_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( 0, maker.getTicketCount() );
+}
+
+/** @brief [MatchMakerTest] 새 티켓은 건너뛰던 앵커를 다시 깨운다 — 앵커는 여전히 가장 오래 기다린 티켓이다 */
+SW_TEST_CASE( MatchMakerTest, ArrivingTicketWakesTheOldestAnchor )
+{
+    Matchmaker maker = makeMaker( 2, 1 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 15000 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "us", 15000 ) ) == MatchmakingResult::Ok );
+    maker.process( UnixMilliseconds{ 15000 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region );
+}
+
+/** @brief [MatchMakerTest] 인원이 넘쳐 진 앵커는 티켓이 빠지면 다시 본다 — 1 · 2 · 2 명은 네 자리를 못 채우고, 혼자가 빠지면 2 · 2 가 묶인다 */
+SW_TEST_CASE( MatchMakerTest, RemovedTicketRetriesAnOversizedPick )
+{
+    Matchmaker maker = makeMaker( 2, 2 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 1, 2 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1500, "eu", 2, 2 ) ) == MatchmakingResult::Ok );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 10 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    SW_REQUIRE_TRUE( maker.removeTicket( 1 ) );
+    maker.process( UnixMilliseconds{ 11 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listMatch[0]._listTicket.size() );
+    SW_EXPECT_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 20, 2 ) ) == MatchmakingResult::Ok ); // 경기에 쓴 티켓의 id 는 비었다
 }
 
 SW_TEST_FILE_END()

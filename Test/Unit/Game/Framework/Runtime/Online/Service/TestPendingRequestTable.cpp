@@ -74,7 +74,7 @@ SW_TEST_CASE( PendingRequestTableTest, DiscardIsSilentAndAnswerAllReachesEveryRe
     SW_EXPECT_TRUE( table.track( 3, 8, complete ) );
     SW_EXPECT_EQUAL( 2, table.getOpenCountOf( 8 ) );
     table.discardOwnedBy( 7 );
-    SW_EXPECT_FALSE( table.hasOwnedBy( 7 ) );
+    SW_EXPECT_EQUAL( 0, table.getOpenCountOf( 7 ) );
     SW_EXPECT_EQUAL( 2, table.getOpenCount() );
     table.answerAll( 5 );
     SW_EXPECT_EQUAL( 10, answeredSum );
