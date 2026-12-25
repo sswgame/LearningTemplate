@@ -5,9 +5,20 @@
 ## 00. 진행 중인 물결
 
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
-- 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`GameObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다.
+- 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞.
 - 저장소의 데이터 읽기에서 손 읽기를 0 으로 한다(사용자 지시 2026-12-25). XML · JSON 유틸은 데이터를 가공하는 쪽이 쓰도록 남기고, 저장소의 로더는 모두 리플렉션으로만 읽는다. 린트에 예외 표를 두지 않는다. 리플렉션에 빠진 것(동적 키 맵 · 글 매개변수의 형식 · 적었는지 여부 · 곡선)은 리플렉션에 더한다.
-- 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `GameObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<node>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
+- 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
+- `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
+- 콘텐츠 안쪽 정리(2026-12-25 조사, 뿌리를 옮긴 뒤 `move-asset`): 미니게임 폴더 이름 = 콘텐츠 묶음 이름, dev 맵 · 미니게임 시나리오는 주제 폴더 하나, 형식 폴더에는 파일과 하위 폴더를 섞지 않고 하위 폴더 이름이 형식 폴더 이름과 겹치지 않는다, 배포 도메인의 테스트 자료는 dev 로, 원본 팩은 `<배포처>/<팩>` 두 단, 셰이더는 기능 폴더(`#include` 함께), 파일 이름은 snake_case, 낱개를 세는 형식 폴더는 복수형. 재발은 린트로 막는다.
+- 정적 접근자 예외(`_staticAccessors`) 38 곳을 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지).
+- 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
+- 말 안장을 말 뼈 소켓에 붙인다(지금은 말 뿌리에 붙어 달릴 때 밑이 최대 0.15 m 뜬다).
+- `*.module.json` 149 개는 모듈 소스 옆에 둔다(언리얼 `.uplugin` · 유니티 `asmdef` 처럼 모듈과 함께 옮겨지고 지워진다). 이 이유를 FolderLayout 에 적고, 모두 같은 `_version` · `_bEnabledByDefault` 는 기본값으로 두고 파일에서 뺀다.
+- 헤더 하나를 cpp 둘 이상이 나눠 구현하는 곳을 합친다(사용자 지시 2026-12-22, 라이브러리 래퍼 · 플랫폼 종속 제외): `ThemeParkSimulation`, `CharacterEditorPanel`, `EditorCommandGUI`+`EditorDefaultCommands`, 에디터 `EditorDebugHUDControls` · `EditorDockLayout` · `EditorDocumentPanel` · `EditorFontSetup` · `EditorNodeGraph` · `EditorPreviewGizmo` · `EditorPreviewPanel` · `EditorPreviewViewport` · `EditorViewportCamera` · `EditorWidgets` 와 `Model/` 짝. 남의 cpp 에 든 멤버(`EditorChrome` · `AssetIdentityRules` · `ServerRecord` · `ShaderCompiler` · `AutomationRunner`)도 제 파일로 옮긴다.
+- 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), 파이썬 전용 함수 `_` 611 · 형식 주석 195 · `os.path`, CMake 위반 18 · 중복 16 · 과분할 6. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다(HLSL 이름 · 파이썬 `_` 검사는 아직 없다). 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
+- 에셋 참조 표기를 하나로 맞춘다(사용자 지적 2026-12-23): 곁 `.meta` 가 있는 에셋을 경로로 가리키는 손 데이터(약 430, 그중 시나리오 398)를 `guid:` 로 바꾸고 린트로 막는다. `.meta` 없는 임포트 산출물 참조(약 820)는 guid 를 주거나 예외를 AssetLoading 에 적어 문서와 `AssetIdentity.json` 을 맞춘다.
+- 워크트리의 소스를 열면 `clangd` 가 컴파일 정보 없이 "too many errors" 를 낸다(사용자 지적 "방치할건 아니잖아"). 워크트리에서도 컴파일 정보를 찾거나 진단을 끄게 `.clangd` 를 고친다.
+- `main` 에 병합된 로컬 갈래 189 개를 지운다.
 
 - 서드파티 · 도구를 최신 판으로 올린다(vcpkg 기준선 · overlay 포트 · 벤더링 · `SearchPaths.defaults.json` 도구 · Android SDK/NDK/Gradle, 사용자 지시 2026-12-24). vcpkg 최신 기준선보다 상류 안정 릴리스가 새로우면 overlay 포트로 상류 판까지 올린다(OpenSSL 처럼 기준선이 내려가는 것도 상류 최신으로). 기준선 밖 대상: OpenSSL 4.1.1 · glad 2.0.8 · Tracy 0.15.1(뷰어 포함) · Vulkan 1.4.370 · Dawn 20261222 · HarfBuzz 15.2.0 · mimalloc 3.7.3 · ACL 2.2.0 · RTM 2.4.0 · libpq 19.0 · imgui-node-editor 0.9.4. 판 고정은 그대로 두고 해시를 함께 바꾸며, 성능 갈래의 전 · 후를 잰 뒤에 빌드해 섞이지 않게 한다.
 
