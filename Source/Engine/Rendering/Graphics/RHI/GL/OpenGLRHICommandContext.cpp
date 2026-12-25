@@ -199,29 +199,6 @@ namespace sw
             {   RHIPrimitiveTopology::PointList,    GL_POINTS},
             {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
         } );
-
-        /**
-         * @brief 범위 동안 GL_SCISSOR_TEST 를 끄고 끝나면 setScissorRect 가 걸어 둔 상태로 되돌립니다.
-         * @details glBlitFramebuffer 는 가위를 따른다 — D3D · Vulkan 의 복사는 가위를 모르므로 blitTexture 는 가위 없이 옮긴다.
-         */
-        struct ScopedScissorTestOff
-        {
-            uint8 _bRestore;
-
-            explicit ScopedScissorTestOff( const OpenGLRecordingState& state )
-                : _bRestore{ state._bScissorEnabled }
-            {
-                if ( _bRestore == SW_TRUE )
-                    glDisable( GL_SCISSOR_TEST );
-            }
-            ~ScopedScissorTestOff()
-            {
-                if ( _bRestore == SW_TRUE )
-                    glEnable( GL_SCISSOR_TEST );
-            }
-            ScopedScissorTestOff( const ScopedScissorTestOff& )            = delete;
-            ScopedScissorTestOff& operator=( const ScopedScissorTestOff& ) = delete;
-        };
     } // namespace
 
     OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList )
@@ -276,13 +253,18 @@ namespace sw
         // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
         // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다. 창을 읽어 보던 GPU 테스트(옛 RenderPassGPUTest.PresentedBackBufferMatchesTheCapture)는 3f70e665f3 에서 지워져 지금은 없다.
         // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
-        const GLint                width  = static_cast<GLint>( blit.getWidth() );
-        const GLint                height = static_cast<GLint>( blit.getHeight() );
-        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
+        const GLint width  = static_cast<GLint>( blit.getWidth() );
+        const GLint height = static_cast<GLint>( blit.getHeight() );
+        // glBlitFramebuffer 는 가위를 따른다. D3D · Vulkan 의 복사는 가위를 모르므로 가위 없이 옮기고, 끝에 setScissorRect 가 걸어 둔 상태로 되돌린다.
+        const bool bScissorEnabled = _pDevice->_recordingState._bScissorEnabled != SW_FALSE;
+        if ( bScissorEnabled )
+            glDisable( GL_SCISSOR_TEST );
         glBindFramebuffer( GL_READ_FRAMEBUFFER, sourceFbo );
         glBindFramebuffer( GL_DRAW_FRAMEBUFFER, destinationFbo );
         glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDestination ? height : 0, width, bFlipDestination ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+        if ( bScissorEnabled )
+            glEnable( GL_SCISSOR_TEST );
     }
 
     void OpenGLRHICommandContext::beginRecording()
