@@ -18,7 +18,8 @@ namespace sw
      *          하우징 배치 뷰, 복셀 청크 뷰)를 이것 하나로 모은다(감사 K-10). 언리얼 Mass Representation 이 엔티티 → 액터를, Godot `MultiplayerSpawner` 가 안정 id → 노드를
      *          맞추듯 안정 번호로 견준다. 틱(워커)에서는 `beginCollect` · `show` · `endCollect` 만, 틱 뒤에는 `respawnMissing` · `flush` 만 부른다
      *          (구조 쓰기는 틱 밖, `scheduleFlush` 계약). 단계 · 색 같은 같은 오브젝트 안의 변화는 뷰 컴포넌트가 맞추고, 여기는 오브젝트를 바꿀 때만 쌓는다.
-     *          shortcut: 슬롯은 가장 큰 번호까지 빽빽한 배열이고 보이던 슬롯이 사라졌을 때만 `endCollect` 가 모두 훑는다. 번호가 수만을 넘는 쓰는 쪽(큰 복셀 월드, 세이브를 넘어 자라는 하우징 배치 id)이 생기면 정렬된 성긴 키로 바꾼다.
+     *          shortcut: 슬롯은 가장 큰 번호까지 빽빽한 배열이고 보이던 슬롯이 사라졌을 때만 `endCollect` 가 모두 훑는다. 번호가 수만을 넘는 쓰는 쪽(큰 복셀 월드)이 생기면 정렬된 성긴 키로 바꾼다.
+     *          끝없이 자라는 안정 id(하우징 배치 id — 세이브 · 서버가 적은 값이기도 하다)는 슬롯 번호로 쓰지 않고, 쓰는 쪽이 다시 쓰는 슬롯에 짝지어 넘긴다(`HousingPlotComponent::assignViewSlots`).
      */
     template <typename TID>
     class SimulationViewSync

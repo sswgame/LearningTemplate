@@ -74,6 +74,14 @@ namespace sw
         _listMob.erase( _listMob.begin() + static_cast<ptrdiff_t>( index ) );
     }
 
+    void VoxelMobManager::removeAll()
+    {
+        while ( _listMob.empty() == false )
+        {
+            removeAt( _listMob.size() - 1 );
+        }
+    }
+
     bool VoxelMobManager::trySpawn( const VoxelWorld& world, const float3& target, uint8 skyLevel, uint32 spawnID )
     {
         VoxelLight light;
@@ -92,6 +100,9 @@ namespace sw
             const bool  bFeetClear = world.getBlock( column._x, feetY, column._z ) == kVoxelAirBlock;
             const bool  bHeadClear = world.getBlock( column._x, feetY + 1, column._z ) == kVoxelAirBlock;
             if ( bFeetClear == false || bHeadClear == false )
+                continue;
+            // 하늘이 트인 칸은 하늘빛보다 어둡지 않다. 낮에는 광원 채우기를 돌리지 않고 버린다(낮의 생성 사건마다 시도 수만큼 채우지 않는다)
+            if ( skyLevel > _rules._spawnMaxLight && VoxelMobInternal::isOpenToSky( world, VoxelCoord{ column._x, feetY, column._z } ) )
                 continue;
             light.compute( world, column._x, column._z, 1, 1, skyLevel );
             if ( light.getLevel( column._x, feetY, column._z ) > _rules._spawnMaxLight )

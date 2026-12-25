@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelShiftComponent.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -37,10 +38,12 @@ namespace sw
 
     bool ParallelShiftComponent::isShifted() const
     {
-        const SceneComponent* const pRoot = findOwnerScene();
-        if ( pRoot == nullptr )
+        const SceneComponent* const    pRoot    = findOwnerScene();
+        const GameObjectManager* const pManager = getOwner().getManager();
+        if ( pRoot == nullptr || pManager == nullptr )
             return false;
-        const float3 fromFirst = pRoot->getWorldPosition() - _firstCenter;
+        // 가운데는 절대 자리로 적혀 있다. 씬 자리와 바로 빼면 월드 원점이 옮겨진 뒤 어느 세계인지가 뒤집힌다
+        const float3 fromFirst = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() ) - _firstCenter;
         return ( fromFirst - _offset ).getLengthSquared() < fromFirst.getLengthSquared();
     }
 

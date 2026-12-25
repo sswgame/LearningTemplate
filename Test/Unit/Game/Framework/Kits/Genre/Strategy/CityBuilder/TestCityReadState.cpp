@@ -376,6 +376,62 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
 }
 
 /**
+ * @brief [CitySimulationTest] 길 위의 수레가 창고 자리를 차지한다. 꽉 찰 창고로는 두 번째 수레가 나서지 않고, 중간에 쓰고 읽은 도시도 그렇다. 우물은 반경 안의 집에만 닿는다
+ */
+SW_TEST_CASE( CitySimulationTest, CartsReserveStorageAndWellsServeTheirRadius )
+{
+    constexpr const utf8* kXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="0.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Good id="grain" name="Grain"/>
+  <Service id="Water" name="Water" color="0.1,0.4,0.9,1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="well" name="Well" kind="Service" service="Water" delivery="Radius" range="2" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+</CityCatalog>)";
+    sw::CityCatalog       catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "CitySimulationTest" ) );
+    sw::Wallet wallet;
+    wallet.add( catalog.getRules()._currency, 100 );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, 8, 6, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
+    SW_REQUIRE_EQUAL( 8, city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ 7, 0 } ) );
+    SW_REQUIRE_TRUE( city.placeBuilding( "farm", 0, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "farm", 1, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "yard", 7, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "well", 3, 3 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "hut", 5, 5 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "hut", 6, 3 ) == sw::CityPlaceResult::Ok );
+    const auto run = []( sw::CitySimulation& target, int32 stepCount )
+    {
+        for ( int32 step = 0; step < stepCount; ++step )
+        {
+            (void)target.update( sw::GameSeconds{ 0.25f }, 1.0f );
+        }
+    };
+    run( city, 12 ); // 첫 짐은 1 초, 수레는 일곱 칸을 14 초에 간다
+    SW_EXPECT_EQUAL( size_t( 1 ), city.getWalkers().size() );
+    SW_EXPECT_EQUAL( 4, city.findBuildingAt( 7, 1 )->_incomingCargo );
+    SW_EXPECT_TRUE( city.isHouseServed( *city.findBuildingAt( 5, 5 ), 0 ) );
+    SW_EXPECT_FALSE( city.isHouseServed( *city.findBuildingAt( 6, 3 ), 0 ) );
+
+    sw::Archive written;
+    city.writeState( written );
+    sw::optional<sw::CitySimulation> restoredMade = sw::CitySimulation::make( catalog, 8, 6, wallet );
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restoredMade->readState( reading ) );
+    run( *restoredMade, 4 );
+    SW_EXPECT_EQUAL( size_t( 1 ), restoredMade->getWalkers().size() );
+
+    SW_REQUIRE_TRUE( city.demolish( 0, 1 ) ); // 보낸 쪽이 허물리면 수레와 잡아 둔 자리가 함께 풀린다
+    SW_EXPECT_EQUAL( 0, city.findBuildingAt( 7, 1 )->_incomingCargo );
+}
+
+/**
  * @brief [CityReadStateTest] 결함: 타일의 건물 번호를 타일 수로만 막아 건물 목록의 범위 밖을 읽었고, 살아 있는데 정의가 없는 건물은 `_pDef` 를 바로 찔렀고, 격자 밖 건물은 `demolish` 가 범위 밖에 썼다. 거절하고 도시를 둔다
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
@@ -418,6 +474,8 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
 
     CityFixture componentBroken( _catalog );
     componentBroken._listTile[0]._roadComponent = -2;
+    SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
+    componentBroken._listTile[0]._roadComponent = 1 << 30; // 조각 수만큼 공급망 표를 잡으므로 타일 수를 넘는 번호는 깨진 상태다
     SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
 
     CityFixture aliveNoDef( _catalog );

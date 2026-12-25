@@ -366,6 +366,35 @@ SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
     SW_EXPECT_FALSE( same.hasChanged( rig._world, 1, 0 ) );
 }
 
+// 가림 · 발광이 그대로인 편집(공기 ↔ 물)은 빛이 번지지 않으니 제 청크와, 가장자리 칸이면 맞닿은 이웃만 다시 메싱한다.
+SW_TEST_CASE( VoxelWorldTest, EditThatKeepsTheLightAdvancesOnlyTouchingChunks )
+{
+    VoxelFixture                              rig;
+    const VoxelFixture::ChunkRevisionSnapshot inner( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._water ) );
+    SW_EXPECT_TRUE( inner.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 1 ) );
+
+    const VoxelFixture::ChunkRevisionSnapshot edge( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 5, rig._water ) ); // 청크 (1, 0) 과 맞닿은 칸
+    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 1, 1 ) );
+
+    const VoxelFixture::ChunkRevisionSnapshot corner( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 15, rig._water ) ); // 모서리 칸은 대각선 이웃의 꼭짓점 그늘에도 닿는다
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 1 ) );
+
+    const VoxelFixture::ChunkRevisionSnapshot opaque( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._stone ) ); // 가림이 바뀌면 둘레 청크의 광량이 바뀐다
+    SW_EXPECT_TRUE( opaque.hasChanged( rig._world, 1, 1 ) );
+}
+
 // 내렸다 다시 올리거나 월드를 다시 연 청크는 앞 판의 번호를 되풀이하지 않는다 — 뷰가 옛 메시를 같은 판으로 보지 않게.
 SW_TEST_CASE( VoxelWorldTest, RevisionIsNeverReused )
 {
@@ -1218,6 +1247,35 @@ SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
     SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 20, 1, 16 ) );
 }
 
+// 이웃 청크가 내려가 있는 가장자리의 흐름은 마르거나 멈춘 채 잊히지 않고, 이웃이 올라오면 이어서 흐른다.
+SW_TEST_CASE( VoxelFluidTest, EdgeFlowWaitsForTheNeighborChunk )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
+    (void)rig._world.updateResidency( 0, 0, 0, 4 ); // 청크 (0, 0) 만 남긴다
+    SW_REQUIRE_TRUE( rig._world.isAwaitingChunk( 16, 8 ) );
+    const VoxelCoord source{ 13, 1, 8 };
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint8( 2 ), fluid.getLevel( VoxelCoord{ 15, 1, 8 } ) );
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 15, 1, 8 ) );
+
+    (void)rig._world.updateResidency( 0, 0, 2, 4 ); // 이웃이 올라온다(바닥은 저장본에서 돌아온다)
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 16, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 20, 1, 8 } ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 21, 1, 8 ) );
+}
+
 SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
 {
     VoxelFixture          rig;
@@ -1293,6 +1351,14 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_EXPECT_EQUAL( 1, restored.getCount() );
     SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
     SW_EXPECT_EQUAL( 0, restored.getCount() );
+
+    // 섬을 불러오면 앞 섬의 몹을 걷는다. 준 피해의 합은 남아 플레이어가 줄어든 만큼 회복하지 않는다.
+    mobs.add( 98u, target );
+    mobs.add( 99u, target );
+    SW_EXPECT_EQUAL( 2, mobs.getCount() );
+    mobs.removeAll();
+    SW_EXPECT_EQUAL( 0, mobs.getCount() );
+    SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() );
 }
 
 namespace
@@ -1446,26 +1512,84 @@ SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove 
         SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
         signal.notifyEdit( rig._world, coord );
     };
-    const VoxelCoord farFeet{ 20, 1, 20 };
+    const VoxelCoord   farFeet{ 20, 1, 20 };
+    vector<VoxelCoord> listMoved;
     place( VoxelCoord{ 2, 1, 2 }, leverOff );
     place( VoxelCoord{ 3, 1, 2 }, wire );
     place( VoxelCoord{ 4, 1, 2 }, piston );
     SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
 
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_EQUAL( uint32( 0 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( listMoved.empty() );
 
     place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOff ).value() );
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == rig._stone );
+    // 옮긴 두 칸을 알린다 — 부르는 쪽이 유체의 흐름 단계를 고친다
+    SW_REQUIRE_TRUE( listMoved.size() == 2 );
+    SW_EXPECT_TRUE( listMoved[0] == ( VoxelCoord{ 4, 2, 2 } ) && listMoved[1] == ( VoxelCoord{ 4, 3, 2 } ) );
+
+    // 입력이 그대로인 걸음은 아무것도 바꾸지 않고 켜진 수를 그대로 둔다
+    signal.step( rig._world, farFeet, listMoved );
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( listMoved.empty() );
+    SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
 
     place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOn ).value() );
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
+}
+
+// 피스톤은 단단하고 부술 수 있는 블록만 옮긴다. 기반암과 물은 밀리지 않고, 막고 있던 것이 사라지면 다음 걸음에 펴진다.
+SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex bedrock = rig.tryAddBlock( "bedrock", true, true, false ).value();
+    const auto            addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
+    const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
+    VoxelSignal           signal;
+    signal.setBlocks( rig._catalog );
+    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
+        signal.notifyEdit( rig._world, coord );
+    };
+    const VoxelCoord   farFeet{ 20, 1, 20 };
+    vector<VoxelCoord> listMoved;
+    place( VoxelCoord{ 2, 1, 2 }, leverOn );
+    place( VoxelCoord{ 3, 1, 2 }, piston );
+    place( VoxelCoord{ 2, 1, 6 }, leverOn );
+    place( VoxelCoord{ 3, 1, 6 }, piston );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, bedrock ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, rig._water ) );
+
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( listMoved.empty() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 2 } ) == bedrock );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 6 } ) == rig._water );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == piston );
+
+    // 물이 마르면(회로 블록이 아닌 칸이라 알림이 없다) 피스톤 위 칸이 입력이라 다음 걸음이 다시 계산한다
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, kVoxelAirBlock ) );
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == pistonOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
 }
 
 SW_TEST_FILE_END()

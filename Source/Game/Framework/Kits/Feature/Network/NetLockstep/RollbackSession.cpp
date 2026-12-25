@@ -36,6 +36,8 @@ namespace sw
         , _hostStateFrame{ constant::invalid_index::kInt32 }
         , _sentStateFrame{ 0 }
         , _correctionCount{}
+        , _bStateTooLargeReported{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -75,8 +77,9 @@ namespace sw
         _correctionCount.reset();
         _stallCount = 0;
         _listHostState.clear();
-        _hostStateFrame = constant::invalid_index::kInt32;
-        _sentStateFrame = 0;
+        _hostStateFrame         = constant::invalid_index::kInt32;
+        _sentStateFrame         = 0;
+        _bStateTooLargeReported = SW_FALSE;
         moveReceiveWindows();
         const uint8 neutralInput = 0;
         for ( int32 frame = 0; frame < _settings._inputDelay; ++frame )
@@ -230,8 +233,18 @@ namespace sw
             return;
         const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
         const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
-        if ( bNoState || pRecord->_listState.size() > kMaxStateBytes )
+        if ( bNoState )
             return;
+        if ( pRecord->_listState.size() > kMaxStateBytes )
+        {
+            // 넘는 상태는 한 메시지에 실리지 않아 보내지 않는다. 알리지 않으면 호스트 정정이 꺼진 줄 모른 채 어긋난 판이 이어진다(판마다 한 번).
+            if ( _bStateTooLargeReported == SW_TRUE )
+                return;
+            _bStateTooLargeReported = SW_TRUE;
+            SW_LOG_ERROR_ID( "Rollback.StateTooLargeToCorrect", "RollbackSession: 프레임 상태가 %# 바이트라 상한 %# 바이트를 넘습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다",
+                             pRecord->_listState.size(), kMaxStateBytes );
+            return;
+        }
         BitWriter& writer = _messageWriter.beginMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>();
         writer.writeVarUint( _settings._matchID );
         writer.writeVarUint( static_cast<uint64>( frame ) );

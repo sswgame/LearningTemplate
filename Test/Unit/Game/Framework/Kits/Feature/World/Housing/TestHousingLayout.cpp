@@ -281,6 +281,28 @@ SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
                                       HousingPlacementMode::Grid ) == HousingPlaceResult::SupportsOthers );
 }
 
+// 받침은 제 발자국 칸에 걸친 것만 본다: 위층 바닥을 받치는 벽 · 벽을 받치는 바닥은 못 치우고, 얹힌 것이 없는 벽과 맨 위층 벽은 치운다.
+SW_TEST_CASE( HousingLayoutTest, SupportIsJudgedOnThePartsOwnCells )
+{
+    HousingFixture rig;
+    rig.layFloors( 3 );
+    uint32 heldWall   = 0;
+    uint32 freeWall   = 0;
+    uint32 upperFloor = 0;
+    uint32 topWall    = 0;
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), heldWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 2.5f, 2.5f, 0, 0.0f ), freeWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 1, 0.0f ), upperFloor ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 1, 0.0f ), topWall ) == HousingPlaceResult::Ok );
+
+    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( rig._layout.remove( freeWall ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( topWall ) == HousingPlaceResult::Ok ); // 맨 위층 구조물 위에는 층이 없다
+    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::Ok );
+}
+
 // 꾸밈 점수는 지금 놓인 부품의 합이다 — 치우면 빠지고 되돌리면 돌아온다.
 SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
 {

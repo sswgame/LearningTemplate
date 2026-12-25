@@ -94,27 +94,31 @@ namespace sw
 
     void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const
     {
-        outListRecord.clear();
-        const vector<LagRecord>* pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
-        if ( pNewest == nullptr )
-            return;
-        const optional<FramePair> found = findFrames( tick );
+        const vector<LagRecord>*  pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
+        const optional<FramePair> found   = pNewest != nullptr ? findFrames( tick ) : nullopt;
         if ( found.has_value() == false )
+        {
+            outListRecord.clear();
             return;
+        }
         const FramePair& frames = *found;
         // 몸은 틱마다 같은 순서로 쌓이므로 앞 몸의 다음 칸부터 찾는다(할당 없이 몸 수에 비례). 순서가 깨지면(몸이 생기거나 쓰러짐) 그 자리만 findRecord 로 처음부터 찾는다.
-        size_t lowCursor  = 0;
-        size_t highCursor = 0;
+        // 받는 목록의 원소에 바로 쓴다 — 원소마다 든 바디 목록이 용량을 이어 써, 같은 목록으로 되감기를 되풀이하는 쪽은 몸 수만큼 할당하지 않는다.
+        size_t lowCursor    = 0;
+        size_t highCursor   = 0;
+        size_t writtenCount = 0;
         for ( const LagRecord& current : *pNewest )
         {
             if ( current._netObjectID == ignoreNetObjectID )
                 continue;
             const LagRecord* pLowRecord  = findRecordFrom( frames._pLow, lowCursor, current._netObjectID );
             const LagRecord* pHighRecord = findRecordFrom( frames._pHigh, highCursor, current._netObjectID );
-            LagRecord        past;
-            if ( tryInterpolate( frames, pLowRecord, pHighRecord, past ) )
-                outListRecord.push_back( std::move( past ) );
+            if ( outListRecord.size() <= writtenCount )
+                outListRecord.emplace_back();
+            if ( tryInterpolate( frames, pLowRecord, pHighRecord, outListRecord[writtenCount] ) )
+                ++writtenCount;
         }
+        outListRecord.resize( writtenCount );
     }
 
     const LagRecord* LagCompensationHistory::findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID )

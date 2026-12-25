@@ -243,6 +243,8 @@ namespace sw
         bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
         /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
         vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
+        /** @brief 새 판을 열지 못했을 때 `takeReplayLog` 로 꺼낸 기록을 되돌려, 다음에 다시 리플레이할 수 있게 합니다. */
+        void restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry );
         /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
         void playReplay( vector<SkirmishReplayEntry>&& listEntry );
         bool isReplaying() const { return _bReplaying != SW_FALSE; }

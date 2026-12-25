@@ -382,7 +382,10 @@ namespace sw
             return false;
         vector<SkirmishReplayEntry> listEntry = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
-            return false; // 까닭은 남았다
+        {
+            _match.restoreReplayLog( std::move( listEntry ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
+            return false;
+        }
         _match.playReplay( std::move( listEntry ) );
         SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
         return true;

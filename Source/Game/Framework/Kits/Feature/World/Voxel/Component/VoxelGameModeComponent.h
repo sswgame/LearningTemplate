@@ -111,8 +111,12 @@ namespace sw
         int32 getCenterChunkZ() const { return _centerChunkZ; }
         /** @brief 뷰가 그릴 반경(청크)입니다 — 상주 반경보다 한 칸 안쪽이라 그리는 청크의 이웃은 늘 올라와 있다. */
         int32 getViewChunkRadius() const { return _residentChunkRadius - 1; }
-        /** @brief 가운데에서 시작해 나선으로 찾은 첫 땅(물이 아닌 곳)의 위쪽 위치입니다. */
-        AbsolutePosition findSpawnPosition() const;
+        /**
+         * @brief 처음 자리입니다: 판을 열 때 가운데에서 나선으로 찾아 둔 첫 땅(물이 아닌 곳)의 위쪽 위치입니다.
+         * @details 부를 때마다 찾으면 가운데 청크가 내려간 뒤(멀리서 죽은 몸)에는 올라와 있는 청크의 가장자리를 고르고, 내려간 기둥을 반경만큼 훑는다.
+         *          그 사이 처음 자리에 블록이 쌓였을 수 있으니 돌아온 몸은 청크가 올라온 뒤 블록 위로 올린다(`VoxelPlayerComponent`).
+         */
+        AbsolutePosition findSpawnPosition() const { return _spawnPosition.has_value() ? *_spawnPosition : searchSpawnPosition(); }
         void             logStatus() const override;
         FUNCTION( Watch = "Voxel.FlowingCells", Tooltip = "Cells of flowing water or lava (sources are not counted)" )
         uint32 getFlowingCellCount() const { return _fluid.getFlowingCellCount(); }
@@ -157,6 +161,8 @@ namespace sw
     private:
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
+        /** @brief 올라와 있는 청크에서, 가운데에서 시작해 나선으로 찾은 첫 땅의 위쪽 위치입니다. */
+        AbsolutePosition searchSpawnPosition() const;
 
         /** @brief 유체 블록을 카탈로그 번호로 풀어 `_fluid` 에 넣습니다. 없는 블록이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool resolveFluidBlocks();
@@ -223,6 +229,8 @@ namespace sw
         VoxelWorld _world;
         PROPERTY( Transient )
         AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 오브젝트라 정리 목록에 든다)
+        PROPERTY( Transient )
+        optional<AbsolutePosition> _spawnPosition{}; ///< 판을 열 때(가운데 둘레가 올라와 있을 때) 찾아 둔 처음 자리. 멀리서 죽어도 여기로 돌아온다
         PROPERTY( Transient )
         int32 _centerChunkX; ///< 상주 범위의 가운데 청크입니다(몸이 든 청크).
         PROPERTY( Transient )
