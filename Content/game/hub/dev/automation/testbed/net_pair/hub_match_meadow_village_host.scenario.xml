@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   초원 마을 협동의 리슨 호스트 — `py -3 -m Scripts hub-match-session meadowvillage` 가 클라이언트(`hub_match_meadow_village_client`)와 함께 띄운다. 둘 다 자동 플레이를 끈다.
-  호스트가 접속 앞에 협동 자리 0(씬의 PlayerController)을 잡아 첫 원격 연결은 자리 1 에 앉는다(서버가 CoopPlayer1 을 세운다). 그 뒤 플레이 중에 떨군 픽업이 클라이언트에도 선다.
+  호스트가 접속 앞에 협동 자리 0(씬의 PlayerController)을 잡아 첫 원격 연결은 자리 1 에 앉는다(서버가 CoopPlayer1 을 세운다). 그 뒤 플레이 중에 떨군 픽업이 클라이언트에도 서고, 호스트가 주운 씬 약초(HerbBundleA)는 클라이언트에서도 사라진다.
   클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 주고, 나간 뒤에도 호스트 자리는 남는다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_meadow_village_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
@@ -12,6 +12,8 @@
 	<WaitUntil watch="Object.Exists" target="CoopPawn1" equals="1" timeoutFrames="120"/>
 	<DevCommand line="item.spawn guid:035aa9cc6dce4590b4c25dd89d9d9e67 herb_wild 1 -4 0 -4"/>
 	<WaitUntil watch="Object.Exists" target="Pickup" equals="1" timeoutFrames="60"/>
+	<DevCommand line="pickup.give HerbBundleA CoopPawn0"/>
+	<WaitUntil watch="Object.Exists" target="HerbBundleA" equals="0" timeoutFrames="60"/>
 	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="180"/>
 	<WaitUntil watch="Coop.HumanCount" target="VillageState" equals="1" timeoutFrames="120"/>
 	<Pass/>

@@ -193,7 +193,7 @@ namespace sw
         const auto                          findOccupant = [&manager, occupant]() -> GameObject*
         {
             GameObject* const pOccupant = manager.resolveGameObject( occupant );
-            return pOccupant != nullptr && pOccupant->isPendingDestroy() == false ? pOccupant : nullptr;
+            return pOccupant != nullptr && pOccupant->isDestroyed() == false ? pOccupant : nullptr;
         };
 
         // 1. 대상이 바뀐 모듈의 이탈 · 진입
@@ -253,7 +253,7 @@ namespace sw
                 if ( listHeld[heldIndex]._module != moduleIndex )
                     continue;
                 GameObject* const pTarget = manager.resolveGameObject( listHeld[heldIndex]._target );
-                if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                if ( pTarget != nullptr && pTarget->isDestroyed() == false )
                     dispatch( manager, listModule[moduleIndex], source, occupancy, *pTarget, listHeld[heldIndex]._memory, Event::Stay, deltaTime );
             }
         }

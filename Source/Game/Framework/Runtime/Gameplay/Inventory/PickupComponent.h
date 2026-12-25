@@ -83,7 +83,7 @@ namespace sw
         /**
          * @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다.
          * @details @p bagObject 는 그 가방의 주인 오브젝트다(되감기가 그 `IItemCollector` 에서 도로 뺀다). 다 들어가지 않으면 `NoRoom`, 전리품을 서버가 지급하는
-         *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다.
+         *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다. 협동 파티의 서버에서는 `giveTo` 와 같이 전리품 규칙이 고른 사람의 가방에 들어간다.
          */
         [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, const GameObject& bagObject );
         /**

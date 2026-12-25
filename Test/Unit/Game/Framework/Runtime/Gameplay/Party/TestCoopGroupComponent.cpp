@@ -654,6 +654,19 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
     SW_EXPECT_FALSE( spawnPickup( "GemC" )->giveTo( collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
 
+    // 가방 명령(PickUp)으로 주워도 같은 규칙이다 — 둘째가 주워도 첫 자리 차례면 첫 가방에 들어가고 차례가 넘어간다
+    Inventory& secondBag = arrBag[1]->requireInventory();
+    SW_REQUIRE_TRUE( secondBag.consumeItem( gem, 1 ) );
+    PickupComponent* const pForSecond = spawnPickup( "GemF" );
+    SW_EXPECT_TRUE( pForSecond->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::NoRoom ); // 첫 가방이 가득 찼다
+    SW_EXPECT_TRUE( pForSecond->getItem().isEmpty() == false && secondBag.getItemCount( gem ) == 0 );
+    SW_REQUIRE_TRUE( arrBag[0]->requireInventory().consumeItem( gem, 1 ) );
+    SW_EXPECT_TRUE( pForSecond->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( arrBag[0]->countItem( gem ) == 1 && secondBag.getItemCount( gem ) == 0 );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    SW_EXPECT_TRUE( spawnPickup( "GemG" )->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( secondBag.getItemCount( gem ) == 1 );
+
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
     SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
 

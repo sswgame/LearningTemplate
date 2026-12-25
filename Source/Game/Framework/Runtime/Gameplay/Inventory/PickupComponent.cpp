@@ -200,8 +200,12 @@ namespace sw
             return InventoryCommandResult::EmptySlot;
         const GameObjectManager* const  pWorld = findMutableManager();
         const CoopGroupComponent* const pGroup = pWorld != nullptr ? CoopGroupComponent::find( *pWorld ) : nullptr;
-        if ( pGroup != nullptr && pGroup->canGrantLoot() == false )
-            return InventoryCommandResult::NotUsable; // `giveTo` 와 같다 — 서버의 것이 남아 두 번 줍는다
+        if ( pGroup != nullptr )
+        {
+            if ( pGroup->canGrantLoot() == false )
+                return InventoryCommandResult::NotUsable;                                             // `giveTo` 와 같다 — 서버의 것이 남아 두 번 줍는다
+            return giveTo( bagObject ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom; // 받는 사람은 파티의 규칙(차례 · 굴림)이 정한다
+        }
         if ( bag.addStack( _item ) == false )
             return InventoryCommandResult::NoRoom;
         consume( bagObject, false );
