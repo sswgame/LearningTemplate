@@ -17,9 +17,9 @@ namespace sw
     {
         struct AsymmetricHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "AHGM" };
-            static constexpr int32      kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
-            static constexpr int32      kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
+            static constexpr StateFormatDesc kStateFormat{ "AHGM" };
+            static constexpr int32           kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
+            static constexpr int32           kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
         };
     } // namespace
 
@@ -94,6 +94,14 @@ namespace sw
         if ( command._bUseTriggered == SW_TRUE )
             pending._bUseTriggered = SW_TRUE;
         return true;
+    }
+
+    void AsymmetricHorrorGameModeComponent::releaseSurvivor( int32 survivor )
+    {
+        if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, survivor ) == false )
+            return;
+        _humanMask &= ~( 1u << static_cast<uint32>( survivor ) );
+        _listCommand[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
     }
 
     bool AsymmetricHorrorGameModeComponent::isHuman( int32 survivor ) const

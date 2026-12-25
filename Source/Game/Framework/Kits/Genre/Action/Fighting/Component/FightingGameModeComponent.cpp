@@ -20,8 +20,8 @@ namespace sw
     {
         struct FightingGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FGHT", 2 }; ///< 2: 밴픽으로 고른 캐릭터 둘을 대전 앞에 싣는다. 옛 판은 읽지 않는다
-            static constexpr float32    kDraftThink = 1.0f;        ///< 컴퓨터가 밴픽 차례에서 고르기까지(초)
+            static constexpr StateFormatDesc kStateFormat{ "FGHT" };
+            static constexpr float32         kDraftThink = 1.0f; ///< 컴퓨터가 밴픽 차례에서 고르기까지(초)
 
             // 넘패드 방향 표기다(격투 게임 공용).
             static constexpr uint8 kNeutral = 5;

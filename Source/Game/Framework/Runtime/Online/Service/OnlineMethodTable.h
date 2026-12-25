@@ -8,9 +8,12 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
@@ -175,7 +178,7 @@ namespace sw
         static constexpr uint16 kOk                = 0;
         static constexpr uint16 kUnauthenticated   = 1; ///< 로그인이 필요한 메서드
         static constexpr uint16 kForbidden         = 2; ///< 제재 · 권한
-        static constexpr uint16 kRateLimited       = 3; ///< 몸: varuint 기다릴 ms
+        static constexpr uint16 kRateLimited       = 3; ///< 몸: 기다릴 시간(`writeRetryAfter` · `readRetryAfter`)
         static constexpr uint16 kInvalidRequest    = 4; ///< Hello 전 요청, 깨진 본문, 상한 초과
         static constexpr uint16 kUnavailable       = 5; ///< 저장소나 캐시 오류. 멱등 키로 다시 한다
         static constexpr uint16 kVersionMismatch   = 6; ///< 온라인 스키마 해시가 다르다. 몸: 서버 해시 u64 리틀 엔디언(`kSchemaHashSize`). 클라이언트는 다시 접속하지 않는다
@@ -188,8 +191,19 @@ namespace sw
         static constexpr uint16 kCapExceeded       = 13; ///< 받으면 계정 잔액 상한을 넘는다(`LedgerResult::CapExceeded`)
         static constexpr uint16 kInternal          = 255;
 
+        static constexpr Duration kMaxRetryAfter = Duration::fromHours( 24 ); ///< 받은 기다릴 시간의 상한이다. 와이어 값을 그대로 곱하면 나노초가 넘친다
+
         /** @brief 같은 멱등 키로 다시 시도할 오류(`kRateLimited` · `kUnavailable` · `kBusy`)인지입니다. 서버는 이 오류를 멱등 응답으로 기억하지 않는다(`OnlineServiceHost::respondError`). */
         static constexpr bool isRetryable( uint16 errorCode ) { return errorCode == kRateLimited || errorCode == kUnavailable || errorCode == kBusy; }
+
+        /** @brief `kRateLimited` 의 자세한 몸(varuint 기다릴 ms)을 씁니다. 음수는 0 입니다. */
+        static void writeRetryAfter( BitWriter& writer, Duration retryAfter ) { writer.writeVarUint( static_cast<uint64>( MathUtil::max<int64>( 0, retryAfter.toMilliseconds() ) ) ); }
+        /** @brief `writeRetryAfter` 로 쓴 몸을 읽습니다. 비었거나 깨졌으면 0 이고 `kMaxRetryAfter` 로 자릅니다. */
+        [[nodiscard]] static Duration readRetryAfter( const uint8* pDetail, int32 detailSize )
+        {
+            BitReader detail( pDetail, detailSize );
+            return Duration::fromMilliseconds( MathUtil::min( detail.readVarUint<int64>(), kMaxRetryAfter.toMilliseconds() ) );
+        }
 
         /** @brief @p errorCode 의 이름(상수 이름에서 `k` 를 뺀 글)입니다. GM 도구 로그 · 시나리오 감시 값이 씁니다. 표에 없으면 "Error" 입니다. */
         static constexpr const utf8* getName( uint16 errorCode )

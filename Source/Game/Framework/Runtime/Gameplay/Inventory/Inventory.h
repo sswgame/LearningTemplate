@@ -122,7 +122,7 @@ namespace sw
     class SW_GAME_API Inventory
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "INVT", 4 }; ///< 4: 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "INVT" };
 
         /**
          * @brief 빈 슬롯 @p slotCount 개의 가방을 만듭니다. 카탈로그는 빌리므로 가방보다 오래 살아야 한다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1).
@@ -227,7 +227,7 @@ namespace sw
         /**
          * @brief 슬롯 하나의 상태(이름 · 개수 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 실패 누적 · 어빌리티 칸 · 진화 기록 · 부옵션)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
          *        읽다 깨지면 io 가 거절 상태다. 꾸미기 값은 쓴 판 그대로 싣고, 스키마를 아는 쪽(외형 해석 · 염색)이 지금 판으로 올린다(`CustomizationSchemaDef::migrate`).
-         * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)의 판을 모두 올린다(배포 전에는 옛 판을 읽지 않는다).
+         * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)이 모두 바뀐다. 배포 뒤에는 그 형식마다 올리기 단계를 더한다(`StateFormatDesc`).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
         /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 서버 개체 id(8) + 끼운 것 수 · 진화 기록 수 · 부옵션 수(12). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */

@@ -157,9 +157,11 @@ namespace sw
                 transfer._instigatorKind = LedgerInstigatorKind::Admin;
                 transfer._bAllowDebt     = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
                 if ( bGrant )
-                    transfer.addPosting( LedgerHolder::makeMint(), account, request._assetID, magnitude );
+                    transfer.addPosting( LedgerHolder::makeMint(), account, request._assetID, magnitude ); // 장비는 아래에서 개체마다 한 다리가 된다
                 else
                     transfer.addPosting( account, LedgerHolder::makeSink(), request._assetID, magnitude );
+                if ( transfer.issueInstances( command._policy, command._issueSeed ) == false )
+                    return AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 LedgerTransferResult serviceResult;
                 const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
@@ -170,6 +172,8 @@ namespace sw
                     outReply._listBalance.push_back( holderBalance._balance );
                     after = holderBalance._balance._amount;
                 }
+                if ( transfer._listMintItem.empty() == false )
+                    after = before._amount + magnitude; // 잔액은 개체마다 1 이다. 감사에는 발행한 수를 적고 개체 id 는 같은 분개에 있다
                 inoutAudit._action = transfer._reason;
                 inoutAudit._before = formatAmount( request._assetID.getText(), before._amount );
                 inoutAudit._after  = formatAmount( request._assetID.getText(), after );
@@ -371,16 +375,17 @@ namespace sw
             /**
              * @brief 명령이 자산 하나에 새로 만들어 내는 양이 @p role 의 지급 상한 안이면 true 입니다. 회수는 양을 만들지 않아 보지 않는다.
              * @details 우편(SendMail · BulkMail · CreateCampaign)은 같은 자산의 첨부를 더해 본다. 첨부 여럿으로 나눠 상한을 넘지 못하게 한다. 일괄 우편 · 캠페인의 상한은 받는 사람 하나의 몫이다.
-             *          합은 상한을 넘기 전에 멈추므로 넘치지 않는다.
+             *          합은 상한을 넘기 전에 멈추므로 넘치지 않는다. 장비는 종류를 가리지 않고 개수의 합을 따로 둔 상한(`getMaxEquipmentGrant`)으로도 본다.
              */
             static bool isGrantWithinLimit( const AdminCommand& command, AdminRole role )
             {
                 const AdminRequest& request  = command._request;
                 const int64         maxGrant = command._roleLimit.getMaxGrant( role );
+                const int64         maxEquip = MathUtil::min( maxGrant, command._roleLimit.getMaxEquipmentGrant( role ) );
                 switch ( command._method )
                 {
                     case AdminMethod::AdjustAsset::kID:
-                        return request._amount <= maxGrant;
+                        return request._amount <= ( command._policy.needsInstance( request._assetID.getText() ) ? maxEquip : maxGrant );
                     case AdminMethod::SendMail::kID:
                     case AdminMethod::BulkMail::kID:
                     case AdminMethod::CreateCampaign::kID:
@@ -388,8 +393,15 @@ namespace sw
                     default:
                         return true;
                 }
+                int64 equipTotal = 0;
                 for ( const LedgerAssetAmount& attachment : request._listAttachment )
                 {
+                    if ( attachment._amount > 0 && command._policy.needsInstance( attachment._assetID.getText() ) )
+                    {
+                        if ( attachment._amount > maxEquip - equipTotal )
+                            return false;
+                        equipTotal += attachment._amount;
+                    }
                     int64 total = 0;
                     for ( const LedgerAssetAmount& sameAsset : request._listAttachment )
                     {
@@ -486,12 +498,9 @@ namespace sw
                 const AdminServiceResult checked = validateTargets( connection, command );
                 if ( checked != AdminResult::Ok )
                     return checked;
-                // 장비를 수량으로 붙인 발행 우편 · 캠페인은 받을 때마다 원장이 거절해 함께 든 것까지 못 받는다 — 만들 때 거절한다
-                for ( const LedgerAssetAmount& attachment : request._listAttachment )
-                {
-                    if ( command._policy.needsInstance( attachment._assetID.getText() ) )
-                        return AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                }
+                // 장비 첨부는 받을 때 한 개가 다리 하나로 발행된다. 한 이동에 다 들지 않는 우편 · 캠페인은 받을 때마다 거절돼 함께 든 것까지 못 받는다 — 만들 때 거절한다
+                if ( LedgerTransferRequest::computeIssuePostingCount( command._policy, request._listAttachment ) > LedgerConstant::kMaxPostingCount )
+                    return AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 ServiceAuditEntry audit;
                 audit._instigator         = ServiceAuditLog::makeOperatorInstigator( command._adminID );
                 audit._subject            = ServiceAuditLog::makeAccountInstigator( request._accountID );

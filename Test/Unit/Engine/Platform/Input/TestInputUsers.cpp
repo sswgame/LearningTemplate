@@ -87,6 +87,33 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
     input.shutdown();
 }
 
+/** @brief [InputUsersTest] 패드가 없거나 끊긴 사용자는 연결되지 않은 것으로 답하고 다시 꽂으면 돌아온다. 사용자 0 은 키보드가 있어 늘 연결돼 있다 */
+SW_TEST_CASE( InputUsersTest, UnpluggedPadLeavesItsUserDisconnected )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unplug.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "unplug.input.xml" ) } ) );
+    VirtualInputScript script;
+    script.addGamepadConnection( 1, 1 );
+    script.addEvent( 2, RawInputEvent::makeGamepadConnection( 1, false ) );
+    script.addGamepadConnection( 3, 1 );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive ); // 이 컴퓨터에 꽂힌 패드가 끼지 않는다
+    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    for ( const bool bExpected : { false, true, false, true } )
+    {
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_EQUAL( bExpected, input.isLocalUserConnected( 1 ) );
+        SW_EXPECT_TRUE( input.isLocalUserConnected( 0 ) );
+        input.endFrame();
+    }
+    SW_EXPECT_FALSE( input.isLocalUserConnected( 2 ) ); // 열지 않은 사용자다
+    attachment.reset();
+    input.closeLocalUsers();
+    input.shutdown();
+}
+
 /** @brief [InputUsersTest] 로컬 멀티가 열린 동안 바꾼 플레이어 설정은 다른 사용자의 맵에도 바로 듣는다 */
 SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
 {

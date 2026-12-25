@@ -30,10 +30,10 @@ namespace sw
     {
         struct MedievalDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDMV" };
-            static constexpr uint16     kPunchButton = 1; ///< 커맨드 "1"
-            static constexpr uint16     kHeavyButton = 2; ///< 커맨드 "2"
-            static constexpr int32      kRightFacing = 1;
+            static constexpr StateFormatDesc kStateFormat{ "FDMV" };
+            static constexpr uint16          kPunchButton = 1; ///< 커맨드 "1"
+            static constexpr uint16          kHeavyButton = 2; ///< 커맨드 "2"
+            static constexpr int32           kRightFacing = 1;
 
             static const hashed_string& getDirtSurface()
             {

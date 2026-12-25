@@ -23,7 +23,7 @@ namespace sw
         struct ReflectionProbeAssetInternal
         {
             /// @brief 머리말 바이트 수 — 매직 · 버전 · 찍은 위치 · 한 변 텍셀 수 · 단계 수.
-            static constexpr FormatDesc kProbeFormat{ "SWRP" };
+            static constexpr FormatDesc kProbeFormat{ "SWEP" };
             static constexpr FormatDesc kRadianceMapFormat{ "SWRM" };
             static constexpr size_t     kHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 3 + sizeof( uint32 ) * 2;
             /// @brief 텍셀 하나의 바이트 수입니다(float32 RGB).

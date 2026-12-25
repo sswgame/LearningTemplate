@@ -95,6 +95,8 @@ namespace sw
         bool  canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
         /** @brief 열린 길로 몇 걸음인지입니다(같은 곳이면 0). 길이 없으면 값이 없다. */
         [[nodiscard]] optional<int32> computeStepDistance( const hashed_string& fromID, const hashed_string& toID ) const;
+        /** @brief @p fromID 에서 열린 길로 닿는 모든 방까지의 길입니다. 목표가 여럿이면 `computeStepDistance` 를 되풀이하지 않고 이것을 한 번 만듭니다. */
+        AreaRoutes computeRoutes( const hashed_string& fromID ) const { return _graph.computeRoutes( fromID, *_pFlags ); }
         /** @brief 지도에서 @p fromID 가 @p toID 를 보는 단위 방향(x, y = 월드 x, z)입니다. 같은 자리거나 없는 곳이면 0 입니다. */
         float2 computeDirection( const hashed_string& fromID, const hashed_string& toID ) const;
         /** @brief @p areaID 에서 @p facing 다음의(@p step 이 양수면 시계 방향) 이웃을 보는 방향입니다. 이웃이 없으면 @p facing 입니다. */

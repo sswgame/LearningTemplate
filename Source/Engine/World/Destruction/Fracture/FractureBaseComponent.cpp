@@ -137,7 +137,7 @@ namespace sw
                     outListAnchor[leaf] = bAnchored ? 1 : 0;
                 }
             }
-            static constexpr FormatDesc kStateFormat{ "FRST" };
+            static constexpr StateFormatDesc kStateFormat{ "FRST" };
 
             static constexpr uint32   kBakeAfterStillFrames = 30;
             static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.

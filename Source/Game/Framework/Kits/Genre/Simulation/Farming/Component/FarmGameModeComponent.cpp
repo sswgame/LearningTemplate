@@ -42,8 +42,8 @@ namespace sw
         struct FarmGameModeComponentInternal
         {
             /** @brief 이 길이보다 짧은 이동 의도는 걷지 않는다(스틱 떨림) — 걸음 판정과 이동이 같은 문턱을 쓴다. */
-            static constexpr float32    kMinMoveLength = 1.0e-4f;
-            static constexpr FormatDesc kStateFormat{ "FARM" };
+            static constexpr float32         kMinMoveLength = 1.0e-4f;
+            static constexpr StateFormatDesc kStateFormat{ "FARM" };
 
             static constexpr float32 kRainingWetness   = 0.5f;
             static constexpr float32 kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)

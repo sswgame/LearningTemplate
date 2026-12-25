@@ -44,7 +44,7 @@ namespace sw
     {
         struct ArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ARNA", 3 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 2: 탄 상태에 박힘 · 유체 칸. 3: 유닛 기록에 편성 일원 id. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "ARNA" };
             // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`SpawnedChildKey::make`).
             static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
             static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)

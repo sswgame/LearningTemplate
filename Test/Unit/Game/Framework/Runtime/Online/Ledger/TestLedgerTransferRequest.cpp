@@ -11,6 +11,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestLedgerTransferRequest )
 
@@ -308,6 +309,69 @@ SW_TEST_CASE( LedgerTransferRequestTest, TokenJournalKeyIsAlwaysAValidJournalKey
     SW_EXPECT_TRUE( LedgerJournalKey::isValid( key ) );
     SW_EXPECT_FALSE( LedgerJournalKey::tryMakeFromToken( Util::repeat( LedgerConstant::kMaxJournalScopeSize + 1, 's' ), "ab", key ) );
     SW_EXPECT_TRUE( key.empty() );
+}
+
+/** @brief [LedgerTransferRequestTest] 장비 발행 다리는 한 개마다 새 개체 다리가 되고 상태가 함께 실린다. 난수가 없거나(0) 다리가 상한을 넘으면 거절하고 요청은 그대로다 */
+SW_TEST_CASE( LedgerTransferRequestTest, IssueInstancesSplitsEquipmentPostings )
+{
+    // 틀리면: seed 0 을 받으면 모든 발행이 같은 id 를 내고, 상한을 안 보면 원장이 커밋에서 거절해 우편이 영영 남는다.
+    const ILedgerPolicy& policy = test::OpenLedgerPolicy::get();
+    const auto           make   = [&policy]( int64 amount )
+    {
+        LedgerTransferRequest request{ policy };
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( 7 ), LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset ), amount );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( 7 ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 5 );
+        return request;
+    };
+    LedgerTransferRequest request = make( 2 );
+    SW_EXPECT_FALSE( request.issueInstances( policy, 0 ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), request._listPosting.size() );
+    SW_EXPECT_TRUE( request._listMintItem.empty() );
+
+    SW_REQUIRE_TRUE( request.issueInstances( policy, 9 ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), request._listPosting.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), request._listMintItem.size() );
+    for ( size_t index = 0; index < 2; ++index )
+    {
+        SW_EXPECT_TRUE( request._listPosting[index]._assetID == request._listMintItem[index]._assetID );
+        SW_EXPECT_TRUE( request._listPosting[index]._assetID.getKind() == LedgerAssetKind::ItemInstance );
+        SW_EXPECT_EQUAL( int64( 1 ), request._listPosting[index]._amount );
+    }
+    SW_EXPECT_TRUE( request._listMintItem[0]._assetID != request._listMintItem[1]._assetID );
+    LedgerTransferRequest again = make( 2 );
+    SW_REQUIRE_TRUE( again.issueInstances( policy, 9 ) );
+    SW_EXPECT_TRUE( again._listMintItem[0]._assetID == request._listMintItem[0]._assetID ); // 충돌 재시도가 같은 개체를 짠다
+
+    LedgerTransferRequest full = make( LedgerConstant::kMaxPostingCount - 1 );
+    SW_EXPECT_TRUE( full.issueInstances( policy, 9 ) );
+    LedgerTransferRequest over = make( LedgerConstant::kMaxPostingCount );
+    SW_EXPECT_FALSE( over.issueInstances( policy, 9 ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), over._listPosting.size() );
+
+    LedgerTransferRequest goldOnly{ policy };
+    goldOnly.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( 7 ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 5 );
+    SW_EXPECT_TRUE( goldOnly.issueInstances( policy, 0 ) ); // 발행할 장비가 없으면 난수를 묻지 않는다
+}
+
+/** @brief [LedgerTransferRequestTest] 발행 다리 수는 장비 한 개가 한 다리이고, 수량이 아무리 커도 상한 + 1 에서 멈춘다. 상태 비교는 칸 하나만 달라도 다르다 */
+SW_TEST_CASE( LedgerTransferRequestTest, IssuePostingCountIsClamped )
+{
+    // 틀리면: 수량을 그대로 더하면 int64 상한 근처의 위조 첨부가 넘쳐 작은 수로 돌아온다.
+    const ILedgerPolicy&            policy    = test::OpenLedgerPolicy::get();
+    const LedgerAssetID             equipment = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
+    const LedgerAssetAmount         gold{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 500 };
+    const vector<LedgerAssetAmount> listSmall{ gold, LedgerAssetAmount{ equipment, 3 } };
+    SW_EXPECT_EQUAL( 4, LedgerTransferRequest::computeIssuePostingCount( policy, listSmall ) );
+    const LedgerAssetAmount         huge{ equipment, LedgerConstant::kMaxAmount };
+    const vector<LedgerAssetAmount> listHuge{ huge, huge, gold };
+    SW_EXPECT_EQUAL( LedgerConstant::kMaxPostingCount + 1, LedgerTransferRequest::computeIssuePostingCount( policy, listHuge ) );
+
+    LedgerItemState left;
+    left._durability      = 10.0f;
+    LedgerItemState right = left;
+    SW_EXPECT_TRUE( LedgerItemState::isSame( left, right ) );
+    right._durability = 9.5f;
+    SW_EXPECT_FALSE( LedgerItemState::isSame( left, right ) );
 }
 
 SW_TEST_FILE_END()

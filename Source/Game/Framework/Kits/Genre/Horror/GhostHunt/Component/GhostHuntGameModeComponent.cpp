@@ -21,11 +21,11 @@ namespace sw
     {
         struct GhostHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "GHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
-            static constexpr float32    kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
-            static constexpr float32    kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
-            static constexpr float32    kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
-            static constexpr float32    kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
+            static constexpr StateFormatDesc kStateFormat{ "GHGM" };
+            static constexpr float32         kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
+            static constexpr float32         kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
+            static constexpr float32         kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
+            static constexpr float32         kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
 
             /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
             static bool isHaunted( const GhostCatalog& catalog, const AreaDef& area ) { return catalog.findRoom( area._id ) != nullptr; }

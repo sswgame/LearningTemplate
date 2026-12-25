@@ -480,7 +480,10 @@ namespace sw
             return false;
         if ( inoutCall._retryCount == 0 )
             inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
-        const MonotonicMilliseconds retryAt = _now + inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
+        Duration delay = inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
+        if ( errorCode == OnlineError::kRateLimited )
+            delay += OnlineError::readRetryAfter( response._pBody + 2, response._bodySize - 2 ); // 창이 닫히기 전에 보내면 또 거절된다. 지터는 그 뒤에 더해 한꺼번에 돌아오지 않게 한다
+        const MonotonicMilliseconds retryAt = _now + delay;
         if ( retryAt >= inoutCall._deadline )
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;

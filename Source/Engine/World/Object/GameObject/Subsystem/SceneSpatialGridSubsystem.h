@@ -164,6 +164,11 @@ namespace sw
          * @details 다음 `SpatialIndex` 단계까지 두면 그 사이 질의(지역 볼륨 — `ApplyPrePhysics`)가 옛 자리 격자로 골라 안의 대상이 모두 나갔다 다음 프레임에 다시 든다(가짜 이탈 · 진입).
          */
         void onWorldOriginShifted( const float3& delta ) override;
+        /**
+         * @brief 앞 버퍼의 모든 항목을 지금 자리로 고쳐 넣습니다. 몸을 한꺼번에 옮기거나 다시 만든 쪽(원점 이동 · 상태 복원)이 게임 스레드, 틱 밖에서 부릅니다.
+         * @details 복원은 오브젝트를 기본 자리에 등록한 뒤 자리를 되돌린다. 다음 `SpatialIndex` 단계까지 두면 첫 프레임의 질의가 빈 자리를 골라 리플레이가 기록과 갈린다.
+         */
+        void refreshFrontBuffer();
 
         /** @brief 지금까지 뒤 버퍼에 고쳐 넣은 항목 수입니다(증분을 보는 테스트 · 진단). */
         const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }

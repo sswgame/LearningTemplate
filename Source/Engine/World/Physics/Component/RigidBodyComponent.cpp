@@ -25,7 +25,7 @@ namespace sw
     {
         struct RigidBodyComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RBST" };
+            static constexpr StateFormatDesc kStateFormat{ "RBST" };
             /** @brief 감쇠 기본값입니다(Jolt `BodyCreationSettings` 의 기본 감쇠). */
             static constexpr float32 kDefaultDamping = 0.05f;
         };

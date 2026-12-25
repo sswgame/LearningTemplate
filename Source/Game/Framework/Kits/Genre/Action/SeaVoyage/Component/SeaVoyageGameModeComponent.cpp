@@ -26,7 +26,7 @@ namespace sw
     {
         struct SeaVoyageGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SEAV" };
+            static constexpr StateFormatDesc kStateFormat{ "SEAV" };
         };
     } // namespace
 

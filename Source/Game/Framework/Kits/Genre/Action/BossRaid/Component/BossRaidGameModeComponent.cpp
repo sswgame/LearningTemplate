@@ -22,9 +22,9 @@ namespace sw
     {
         struct BossRaidGameModeComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "BRAD" };
-            static constexpr const utf8* kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
-            static constexpr int64       kMillisecondsPerSecond = 1000;
+            static constexpr StateFormatDesc kStateFormat{ "BRAD" };
+            static constexpr const utf8*     kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr int64           kMillisecondsPerSecond = 1000;
 
             static int32 wrap( int32 value, int32 count ) { return count > 0 ? MathUtil::wrapIndex( value, count ) : 0; }
 

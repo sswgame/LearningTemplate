@@ -1253,4 +1253,30 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount );
 }
 
+/** @brief [OnlineServiceHostTest] 도배 제한에 걸린 요청은 서버가 답한 시간(창이 닫힐 때)만큼 기다렸다가 다시 보낸다. 백오프만 따르면 창 안에서 재시도를 다 쓴다 */
+SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
+{
+    OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+    settings._requestBurstPerAccount = 6; // 창은 3 개 · 0.3 초다(기본 보충 간격 100 ms)
+    HostFixture rig( settings );
+    ClientSide  client( rig._network, rig.getPort(), OnlineRetryPolicy::make( 1 ) ); // 첫 백오프는 0.1 초 안이다
+    rig._listClient.push_back( &client );
+    rig.step( 10 );
+    (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 12 );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( rig.call( client, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
+    }
+
+    ResponseRecord over;
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, BitWriter{}, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &over ) );
+    for ( int32 index = 0; index < 60 && over._bAnswered == false; ++index )
+    {
+        rig._cache._clock.advance( Duration::fromMilliseconds( 10 ) ); // 창은 캐시 시계로 닫힌다. 리그의 한 걸음과 같은 길이다
+        rig.step( 1 );
+    }
+    SW_REQUIRE_TRUE( over._bAnswered );
+    SW_EXPECT_EQUAL( OnlineError::kOk, over._errorCode );
+}
+
 SW_TEST_FILE_END()

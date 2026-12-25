@@ -49,7 +49,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WALT" };
+        static constexpr StateFormatDesc kStateFormat{ "WALT" };
 
         /** @brief 통화를 적지 않으면 쓰는 기본 통화 "Gold" 입니다. */
         static hashed_string getDefaultCurrency();

@@ -23,7 +23,7 @@ namespace sw
     {
         struct SmartObjectDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDSO" };
+            static constexpr StateFormatDesc kStateFormat{ "FDSO" };
         };
     } // namespace
 

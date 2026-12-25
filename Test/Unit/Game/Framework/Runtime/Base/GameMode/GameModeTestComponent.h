@@ -89,7 +89,7 @@ namespace sw
         }
         void serializeGameState( StateIO& io ) override
         {
-            io.header( FormatDesc{ "TGMC" } );
+            io.header( StateFormatDesc{ "TGMC" } );
             io.value( _handValue );
             io.validate( _handValue >= 0 );
             io.end();

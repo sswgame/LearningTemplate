@@ -231,8 +231,13 @@ namespace sw
 
     void ScavengerViewComponent::submitInput( const GameModeInput& input, ScavengerGameModeComponent& director )
     {
-        const uint32               user   = input.getLocalUser(); // 로컬 사용자 n 이 승무원 n 을 잡는다(클라이언트는 받은 자리부터)
-        const int32                player = director.getLocalCrew() + static_cast<int32>( user );
+        const uint32 user   = input.getLocalUser(); // 로컬 사용자 n 이 승무원 n 을 잡는다(클라이언트는 받은 자리부터)
+        const int32  player = director.getLocalCrew() + static_cast<int32>( user );
+        if ( input.isUserPresent() == false )
+        {
+            director.releaseCrew( player ); // 빈 명령을 넘기지 않으므로 접속한 사람이 그 자리를 잡았을 때 받아 둔 걸음도 지우지 않는다
+            return;
+        }
         ScavengerCommand           command;
         const float2               axis    = input.getVector2D( _moveAction );
         const ScavengerExpedition& crew    = director.getExpedition();

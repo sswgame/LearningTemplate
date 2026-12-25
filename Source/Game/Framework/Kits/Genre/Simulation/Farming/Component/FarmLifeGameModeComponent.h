@@ -41,7 +41,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "FLIF" };
+        static constexpr StateFormatDesc kStateFormat{ "FLIF" };
 
         explicit FarmLifeGameModeComponent( GameObject& owner );
         ~FarmLifeGameModeComponent() override;

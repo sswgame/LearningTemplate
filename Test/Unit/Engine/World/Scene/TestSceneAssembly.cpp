@@ -75,7 +75,7 @@ namespace
         static void restoreNothing( Component& /*component*/, vector<uint8>&& /*bytes*/, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) {}
 
         // 오브젝트 id 둘을 상태 바이트에 싣는 코덱이다. 앞의 것은 구간 안에 놓는다.
-        static constexpr FormatDesc kReferenceSection{ "SARF", 0 };
+        static constexpr StateFormatDesc kReferenceSection{ "SARF" };
         static inline uint64        s_writtenTargetID{ 0 };
         static inline uint64        s_writtenOtherID{ 0 };
         static inline uint64        s_restoredTargetID{ 0 };

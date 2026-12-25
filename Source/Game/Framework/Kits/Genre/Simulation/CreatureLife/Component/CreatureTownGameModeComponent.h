@@ -63,7 +63,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "MVTN", 1 };
+        static constexpr StateFormatDesc kStateFormat{ "MVTN" };
 
         explicit CreatureTownGameModeComponent( GameObject& owner );
         ~CreatureTownGameModeComponent() override;

@@ -323,11 +323,13 @@ namespace sw
         DepletionUtil::take( _health, amount );
     }
 
-    SurvivalHorrorSaveResult SurvivalHorrorSession::trySave()
+    SurvivalHorrorSaveResult SurvivalHorrorSession::trySave( const WriteSaveFunction& writeSave )
     {
         const SurvivalHorrorRules& rules = _pCatalog->getRules();
         if ( rules._saveMode == SurvivalHorrorSaveMode::Limited && _saveCount >= rules._maxSaves )
             return SurvivalHorrorSaveResult::NoSavesLeft;
+        ScopedRollback<GridInventory> bagRollback{ *_pInventory };
+        ScopedRollback<int32>         countRollback{ _saveCount };
         if ( rules._saveMode == SurvivalHorrorSaveMode::InkRibbon )
         {
             // 가방에서 처음 찾은 SaveItem 하나를 쓴다(놓은 순서이므로 결정적이다).
@@ -346,6 +348,10 @@ namespace sw
             (void)_pInventory->takeFromInstance( ribbonInstance, 1 );
         }
         ++_saveCount;
+        if ( writeSave() == false )
+            return SurvivalHorrorSaveResult::WriteFailed;
+        bagRollback.commit();
+        countRollback.commit();
         pushEvent( SurvivalHorrorEvent::Kind::Saved, hashed_string(), static_cast<float32>( _saveCount ) );
         return SurvivalHorrorSaveResult::Ok;
     }

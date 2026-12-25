@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
@@ -222,6 +223,11 @@ namespace sw
                 updated._itemID                = hashed_string( definition.getName() );
                 updated._count                 = 1;
                 updated._instanceID            = *instanceID;
+                if ( inoutBag.getCatalog().find( updated._itemID ) == nullptr )
+                {
+                    ++skippedCount; // 이 게임의 카탈로그에 없는 장비다. 정의 없는 칸은 쓸 수도 뺄 수도 없이 자리만 차지한다
+                    continue;
+                }
             }
             EconomyBalanceSyncUtilInternal::applyState( pItem->_state, updated );
             if ( pWorn != nullptr )

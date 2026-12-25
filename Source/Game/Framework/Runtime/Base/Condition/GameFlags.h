@@ -45,8 +45,8 @@ namespace sw
     class SW_GAME_API GameFlags
     {
     public:
-        static constexpr FormatDesc  kStateFormat{ "FLAG" };
-        static constexpr const utf8* kConditionName = "flag"; ///< 플래그 값을 읽는 조건(등록은 `GameConditions.cpp`)
+        static constexpr StateFormatDesc kStateFormat{ "FLAG" };
+        static constexpr const utf8*     kConditionName = "flag"; ///< 플래그 값을 읽는 조건(등록은 `GameConditions.cpp`)
 
         /**
          * @brief 팩의 플래그 표에 선언된 이름을 플래그로 읽는 이름 표입니다. 게임 데이터의 조건식을 컴파일하는 실행기는 모두 이것을 넘긴다.

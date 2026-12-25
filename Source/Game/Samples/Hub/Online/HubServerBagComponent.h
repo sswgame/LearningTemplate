@@ -1,6 +1,6 @@
 /**
  * @file HubServerBagComponent.h
- * @brief 같은 오브젝트의 `CharacterEquipmentComponent`(가방 · 장비)에 서버 원장의 장비 개체를 비춥니다. 원장이 원본이라 지갑 응답 · 알림을 받을 때마다 다시 맞춥니다.
+ * @brief 같은 오브젝트의 가방(`CharacterEquipmentComponent` 의 가방 · 장비, 없으면 `InventoryComponent`)에 서버 원장의 장비 개체를 비춥니다. 원장이 원본이라 지갑 응답 · 알림을 받을 때마다 다시 맞춥니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,7 +19,7 @@ namespace sw
      * @class HubServerBagComponent
      * @brief 플레이어의 가방에 서버 장비 개체가 나타나게 합니다. 로그인하지 않았거나 지갑을 아직 받지 못했으면 아무것도 바꾸지 않습니다.
      */
-    REFLECT( Category = "FeatureDemo", DisplayName = "Hub Server Bag", Tooltip = "Mirrors the server ledger's equipment into this object's Character Equipment", TickMode = Main )
+    REFLECT( Category = "FeatureDemo", DisplayName = "Hub Server Bag", Tooltip = "Mirrors the server ledger's equipment into the bag on this object (Character Equipment, or else Inventory)", TickMode = Main )
     class HubServerBagComponent : public Component
     {
     public:
@@ -32,7 +32,7 @@ namespace sw
         /** @brief 원장 사본이나 가방이 바뀌었으면 틱 뒤에 다시 비춥니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief 비추는 가방입니다. 장비 컴포넌트가 없거나 시작 전이면 nullptr 입니다. */
+        /** @brief 비추는 가방입니다. 가방 컴포넌트가 없거나 아직 열리지 않았으면 nullptr 입니다. */
         const Inventory* findBag() const;
         /** @brief 가방에 든 정의 @p itemID 의 서버 장비 개체 수입니다. */
         FUNCTION( Watch = "Hub.OnlineBag", Tooltip = "Server equipment of the item key held in the bag" )
