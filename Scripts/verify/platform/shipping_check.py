@@ -12,6 +12,7 @@ Scripts/verify/platform/shipping_check.py
 | `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server` | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping-Server`(Windows, 관리자 권한) | `Server -service` 를 이 실행만의 이름으로 등록해 시작하고, RUNNING 이 되면 정지를 청한 뒤 등록을 지운다 | 종료 코드 0 으로 STOPPED 가 되고 등록이 남지 않는다. 권한이 없으면 등록하지 않고 SKIP 으로 적는다 |
 | `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |
 | `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
@@ -48,6 +49,7 @@ import re
 import signal
 import socket
 import subprocess
+import time
 import urllib.request
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -119,6 +121,11 @@ class SmokeResult:
     passed: bool
     reason: str
     list_expected_error: list[str] = field(default_factory=list)
+    skipped: bool = False   # 이 기계에서 돌릴 수 없어 보지 않았다(까닭은 `reason`) — 통과로 찍지 않는다
+
+    @property
+    def label(self) -> str:
+        return "SKIP" if self.skipped else "PASS" if self.passed else "FAIL"
 
 
 # 빌드의 쿠킹 단계(CookAssets — cmake/Modules/Build/CookTargets.cmake 의 `-log-file`)가 남기는 로그 이름이다. 두 곳이 같은 이름을 쓴다.
@@ -332,7 +339,7 @@ def _send_shutdown_signal(process: subprocess.Popen) -> None:
         process.send_signal(signal.SIGTERM)
 
 
-def _write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
+def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
     """
     서버 설정(`Config/Server/<게임>.json`) 사본에 운영 포트(`_opsPort`, 루프백 빈 포트)를 연 파일을 로그 옆에 쓴다. 준비는 그 포트의 `/readyz` 로 본다
     (틱이 돌고 드레인 중이 아니면 200 — `ServiceHealthRegistry::isReadyLocked`). 배포 로거는 경고 이상만 써서 준비 줄을 기다릴 수 없다.
@@ -363,7 +370,7 @@ def run_server(project_root: Path) -> SmokeResult:
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
-    config_path, ops_port = _write_server_config_with_ops_port(project_root, log_path)
+    config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
     process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
                             environment=_make_run_environment(project_root, preset), creationflags=creation_flags)
@@ -380,6 +387,84 @@ def run_server(project_root: Path) -> SmokeResult:
         process.kill()
         return SmokeResult("Server", log_path, False, f"did not exit within {EXIT_TIMEOUT_SECONDS}s after the shutdown signal")
     return SmokeResult("Server", log_path, exit_code == 0, f"exit code {exit_code}")
+
+
+#: `sc queryex` 의 상태 · 종료 코드 줄. `STATE` 칸 이름은 Windows 표시 언어로 번역되므로(한국어 `상태`) 번역되지 않는 상태 낱말로 찾는다.
+SERVICE_STATE_PATTERN = re.compile(r":\s*\d\s+(STOPPED|START_PENDING|STOP_PENDING|RUNNING|CONTINUE_PENDING|PAUSE_PENDING|PAUSED)\b")
+SERVICE_EXIT_CODE_PATTERN = re.compile(r"\b(WIN32|SERVICE)_EXIT_CODE\s*:\s*(\d+)")
+#: 등록한 서비스가 도는 계정 — 기본값(LocalSystem)은 이 기계의 모든 권한이라 빌드 산출물을 그 계정으로 띄우지 않는다.
+SERVICE_ACCOUNT = "NT AUTHORITY\\LocalService"
+
+
+def parse_service_state(text: str) -> tuple[str, int]:
+    """`sc queryex` 의 출력에서 (상태 낱말, 0 이 아닌 첫 종료 코드)를 뽑는다. 상태 줄이 없으면(등록이 없다) 빈 글이다."""
+    state = SERVICE_STATE_PATTERN.search(text)
+    list_code = [int(code) for _, code in SERVICE_EXIT_CODE_PATTERN.findall(text)]
+    return (state.group(1) if state else ""), next((code for code in list_code if code != 0), 0)
+
+
+def is_elevated() -> bool:
+    import ctypes
+    return bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+
+def _query_service(name: str) -> tuple[str, int]:
+    return parse_service_state(run_process(["sc.exe", "queryex", name]).stdout)
+
+
+def set_service_environment(name: str, project_root: Path, preset: str) -> None:
+    """SCM 은 이 프로세스의 환경을 넘기지 않는다 — 사용자 데이터 폴더를 빌드 폴더 아래로 돌리는 값을 서비스 등록에 적는다."""
+    import winreg
+    value = f"{ENV_SW_USER_DATA_ROOT}={(_make_run_environment(project_root, preset) or {})[ENV_SW_USER_DATA_ROOT]}"
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, rf"SYSTEM\CurrentControlSet\Services\{name}", 0, winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, "Environment", 0, winreg.REG_MULTI_SZ, [value])
+
+
+def _run_registered_service(name: str, project_root: Path) -> tuple[bool, str]:
+    """등록해 둔 서비스를 시작 → RUNNING → 정지 → STOPPED 로 돌린다. (통과, 까닭)을 돌려준다."""
+    set_service_environment(name, project_root, SHIPPING_SERVER_PRESET)
+    started = run_process(["sc.exe", "start", name])
+    if started.return_code != 0:
+        return False, f"sc start failed ({started.return_code}): {started.stdout.strip()}"
+    if wait_until(lambda: _query_service(name)[0] == "RUNNING", START_TIMEOUT_SECONDS, stop=lambda: _query_service(name)[0] == "STOPPED") is False:
+        state, exit_code = _query_service(name)
+        return False, f"did not reach RUNNING within {START_TIMEOUT_SECONDS}s (state {state}, exit code {exit_code})"
+    stopped = run_process(["sc.exe", "stop", name])
+    if stopped.return_code != 0:
+        return False, f"sc stop failed ({stopped.return_code}): {stopped.stdout.strip()}"
+    if wait_until(lambda: _query_service(name)[0] == "STOPPED", EXIT_TIMEOUT_SECONDS) is False:
+        return False, f"did not stop within {EXIT_TIMEOUT_SECONDS}s (state {_query_service(name)[0]})"
+    exit_code = _query_service(name)[1]
+    return exit_code == 0, f"RUNNING then STOPPED, exit code {exit_code}"
+
+
+def run_windows_service(project_root: Path) -> SmokeResult:
+    """배포 서버를 Windows 서비스로 등록해 시작 · 정지를 본다(`WindowsServiceHost`). 등록 이름은 이 실행만의 것이고, 어떻게 끝나든 지운다."""
+    preset = SHIPPING_SERVER_PRESET
+    log_path = _make_log_path(project_root, preset, "WindowsService")
+    if is_windows_host() is False or is_elevated() is False:
+        reason = "Windows only" if is_windows_host() is False else "registering a service needs an elevated (administrator) shell"
+        return SmokeResult("WindowsService", log_path, True, reason, skipped=True)
+    executable = get_bin_dir(preset, project_root) / executable_name("Server")
+    if executable.is_file() is False:
+        return SmokeResult("WindowsService", log_path, False, f"{executable} is missing")
+    config_path, _ = write_server_config_with_ops_port(project_root, log_path)
+    name = f"SwServerShippingCheck-{os.getpid()}-{time.time_ns()}"
+    command_line = subprocess.list2cmdline([str(executable), app_arguments.flag("service"), app_arguments.option("log-file", log_path),
+                                            app_arguments.option("server-config", config_path)])
+    created = run_process(["sc.exe", "create", name, "binPath=", command_line, "start=", "demand", "obj=", SERVICE_ACCOUNT])
+    if created.return_code != 0:
+        return SmokeResult("WindowsService", log_path, False, f"sc create failed ({created.return_code}): {created.stdout.strip()}")
+    try:
+        passed, reason = _run_registered_service(name, project_root)
+    finally:
+        if _query_service(name)[0] != "STOPPED":
+            run_process(["sc.exe", "stop", name])   # 진 실행이 띄운 채 남긴 서버 — 멈추지 않으면 등록이 "삭제 예정" 으로 남는다
+            wait_until(lambda: _query_service(name)[0] == "STOPPED", EXIT_TIMEOUT_SECONDS)
+        deleted = run_process(["sc.exe", "delete", name])
+    if deleted.return_code != 0:
+        return SmokeResult("WindowsService", log_path, False, f"{reason}, but sc delete {name} failed ({deleted.return_code})")
+    return SmokeResult("WindowsService", log_path, passed, reason)
 
 
 def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
@@ -598,7 +683,7 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
     # 리플레이 넷은 이 차례로 돈다 — 녹화 줄이 쓴 파일을 뒤 셋이 읽는다.
-    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
+    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_windows_service, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
                 (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
                 (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
     if skip_build is False:
@@ -617,7 +702,9 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     list_failed_preset: list[str] = []
     for run, preset in list_run:
         result = evaluate_result(run(project_root))
-        print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
+        print(f"[shipping-check] {result.name}: {result.label} - {result.reason} ({result.log_path})", flush=True)
+        if result.skipped:
+            continue
         report_log_lines(result)
         if result.passed is False:
             all_passed = False
