@@ -241,4 +241,34 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
 }
 
+/**
+ * @brief [StreamEndpointTest] 끄면 꺼내지 않은 사건도 버린다 — 다시 켠 뒤의 첫 poll 이 옛 연결의 메시지 · 닫힘을 알리지 않는다(감사 N)
+ * @details 받은 줄이 남으면 다시 켠 엔드포인트가 옛 전송의 메시지를 새 전송의 것처럼 넘긴다.
+ */
+SW_TEST_CASE( StreamEndpointTest, ShutdownDropsUnpolledEvents )
+{
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{} );
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+
+    const vector<uint8> body( 16, 0x5A );
+    SW_EXPECT_TRUE( pair._client.sendMessage( pair._clientHandle, body.data(), 16 ) != StreamSendResult::Closed );
+    for ( int32 index = 0; index < 4; ++index ) // 서버는 poll 하지 않고 전송만 돈다 — 메시지가 받은 줄에 남는다
+    {
+        (void)pair._clientTransport->pollIO( 0 );
+        (void)pair._serverTransport->pollIO( 0 );
+    }
+    pair._serverTransport->shutdown(); // 소유자가 전송을 먼저 내린다
+    pair._server.shutdown();
+
+    SW_REQUIRE_TRUE( pair._server.initialize( pair._serverTransport.get(), StreamEndpointDesc{} ) );
+    SW_EXPECT_EQUAL( 0, pair._server.poll( serverRecord ) );
+    SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+}
+
 SW_TEST_FILE_END()

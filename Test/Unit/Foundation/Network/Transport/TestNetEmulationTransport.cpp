@@ -164,6 +164,51 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
 }
 
 /**
+ * @brief [NetEmulationTest] 회선 상태는 덮어쓴 조건이나 줄 선 패킷이 있는 목적지만 든다 — 그대로 넘긴 목적지와 줄이 빈 목적지는 남기지 않는다
+ * @details 남기면 한 번이라도 보낸 주소(위조 주소로 가는 답 포함)가 모두 쌓이고, 목록이던 때는 보낼 때마다 그 수만큼 훑었다.
+ */
+SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
+{
+    NetEmulationTestLink link;
+    const uint8          byte = 1;
+    for ( uint16 port = 8000; port < 8100; ++port ) // 조건이 꺼져 있으면 목적지가 몇이든 칸을 만들지 않는다
+    {
+        SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( port ), &byte, 1 ) );
+    }
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getLinkCount() );
+
+    NetEmulationConditions conditions;
+    conditions._latency = Duration::fromMilliseconds( 50 );
+    link._sender.setDefaultConditions( conditions );
+    for ( uint16 port = 8000; port < 8100; ++port )
+    {
+        SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( port ), &byte, 1 ) );
+    }
+    SW_EXPECT_EQUAL( size_t( 100 ), link._sender.getLinkCount() ); // 줄 선 동안은 든다
+    SW_EXPECT_EQUAL( size_t( 100 ), link._sender.getQueuedCount() );
+    link._sender.update( kStart + Duration::fromMilliseconds( 60 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getLinkCount() ); // 줄이 비면 지운다
+
+    // 덮어쓴 목적지는 줄이 비어도 남는다. 덮어쓰기를 풀면 기본 조건으로 돌아가고, 줄 선 패킷이 나간 뒤에 지운다.
+    const NetAddress       slowAddress = NetAddress::makeLoopback( 8000 );
+    NetEmulationConditions slow;
+    slow._latency = Duration::fromMilliseconds( 200 );
+    link._sender.setConditions( slowAddress, slow );
+    SW_EXPECT_EQUAL( size_t( 1 ), link._sender.getLinkCount() );
+    SW_REQUIRE_TRUE( link._sender.send( slowAddress, &byte, 1 ) );
+    link._sender.clearConditions( slowAddress );
+    SW_EXPECT_EQUAL( size_t( 1 ), link._sender.getLinkCount() );
+    SW_EXPECT_TRUE( link._sender.findConditions( slowAddress )._latency == conditions._latency );
+    link._sender.update( kStart + Duration::fromMilliseconds( 300 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getLinkCount() );
+
+    link._sender.clearConditions( NetAddress::makeLoopback( 8001 ) ); // 덮어쓴 적 없는 목적지를 풀어도 칸을 만들지 않는다
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getLinkCount() );
+}
+
+/**
  * @brief [NetEmulationTest] 깨짐은 정한 비율 근처로 패킷마다 한 바이트를 뒤집어 넘기고(버리지 않는다) 그 수를 센다 — 받는 쪽 체크섬 테스트가 이것을 쓴다
  */
 SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )

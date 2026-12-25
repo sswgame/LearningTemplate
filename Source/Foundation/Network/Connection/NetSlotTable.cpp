@@ -16,6 +16,7 @@ namespace sw
         , _uniqueFreeSlot{}
         , _mapSlotByToken{}
         , _mapSlotByAddress{}
+        , _mapLiveCountByRemote{}
     {
     }
 
@@ -28,6 +29,7 @@ namespace sw
         _mapSlotByToken.clear();
         _mapSlotByAddress.clear();
         _mapSlotByAddress.reserve( _listSlot.size() * 2 );
+        _mapLiveCountByRemote.clear();
         _listLiveSlot.clear();
         _listLiveSlot.reserve( _listSlot.size() );
         _uniqueFreeSlot.clear();
@@ -46,6 +48,7 @@ namespace sw
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
         const auto liveIter                                     = VectorUtil::lowerBoundBy<&NetLiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
         _listLiveSlot.insert( liveIter, NetLiveSlot{ MonotonicNanoseconds::min(), slotIndex } );
+        ++_mapLiveCountByRemote[_listSlot[static_cast<size_t>( slotIndex )]._address.makeLimitKey()];
     }
 
     void NetSlotTable::close( int32 slotIndex, bool bHoldUntilReleased )
@@ -53,8 +56,9 @@ namespace sw
         const optional<size_t> livePosition = findLive( slotIndex );
         SW_ASSERT( livePosition.has_value() && "NetSlotTable::close takes a live slot" );
         VectorUtil::removeAt( _listLiveSlot, *livePosition );
-        NetEndpointSlot& slot      = _listSlot[static_cast<size_t>( slotIndex )];
-        const auto       tokenIter = _mapSlotByToken.find( static_cast<uint32>( slot.getConnectionToken() ) );
+        NetEndpointSlot& slot = _listSlot[static_cast<size_t>( slotIndex )];
+        removeLiveRemoteCount( slot._address );
+        const auto tokenIter = _mapSlotByToken.find( static_cast<uint32>( slot.getConnectionToken() ) );
         if ( tokenIter != _mapSlotByToken.end() && tokenIter->second == slotIndex )
             _mapSlotByToken.erase( tokenIter );
         slot._state           = NetConnectionState::Disconnected;
@@ -166,8 +170,26 @@ namespace sw
 
     void NetSlotTable::bindAddress( int32 slotIndex, const NetAddress& address )
     {
-        _listSlot[static_cast<size_t>( slotIndex )]._address = address;
-        _mapSlotByAddress[address]                           = slotIndex;
+        NetEndpointSlot& slot = _listSlot[static_cast<size_t>( slotIndex )];
+        // 살아 있는 슬롯의 주소가 바뀌면(경로 이전) 주소별 수도 새 주소로 옮긴다. 아직 열지 않은 슬롯은 `open` 이 센다.
+        if ( findLive( slotIndex ).has_value() )
+        {
+            removeLiveRemoteCount( slot._address );
+            ++_mapLiveCountByRemote[address.makeLimitKey()];
+        }
+        slot._address              = address;
+        _mapSlotByAddress[address] = slotIndex;
+    }
+
+    void NetSlotTable::removeLiveRemoteCount( const NetAddress& address )
+    {
+        const auto iter = _mapLiveCountByRemote.find( address.makeLimitKey() );
+        SW_ASSERT( iter != _mapLiveCountByRemote.end() && "NetSlotTable: a live slot's address was never counted" );
+        if ( iter == _mapLiveCountByRemote.end() )
+            return;
+        --iter->second;
+        if ( iter->second == 0 )
+            _mapLiveCountByRemote.erase( iter ); // 지나간 주소의 0 칸이 쌓이지 않게 한다
     }
 
     void NetSlotTable::unbindAddress( int32 slotIndex )
@@ -192,9 +214,8 @@ namespace sw
 
     int32 NetSlotTable::countLiveFromRemote( const NetAddress& remote ) const
     {
-        const uint64 limitKey = remote.makeLimitKey();
-        return ContainerUtil::countIf( _listLiveSlot, [this, limitKey]( const NetLiveSlot& live )
-        { return _listSlot[static_cast<size_t>( live._slotIndex )]._address.makeLimitKey() == limitKey; } );
+        const auto iter = _mapLiveCountByRemote.find( remote.makeLimitKey() );
+        return iter != _mapLiveCountByRemote.end() ? iter->second : 0;
     }
 
     void NetSlotTable::collectConnected( vector<int32>& outListConnection ) const

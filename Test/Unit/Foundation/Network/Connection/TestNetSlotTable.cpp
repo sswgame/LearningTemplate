@@ -239,6 +239,48 @@ SW_TEST_CASE( NetSlotTableTest, ReleasePendingCountsHeldClosedSlots )
 }
 
 /**
+ * @brief [NetSlotTableTest] 주소별 살아 있는 수는 열기 · 닫기 · 살아 있는 슬롯의 주소 바꾸기를 따르고, 포트가 달라도 한 주소로 센다
+ * @details 수를 표로 들고 있어(접속 응답마다 살아 있는 슬롯을 다 세지 않는다) 세 곳이 표를 맞추지 않으면 주소당 상한이 틀린 수로 거절하거나 통과시킨다.
+ */
+SW_TEST_CASE( NetSlotTableTest, LiveCountPerRemoteFollowsOpenCloseAndRebind )
+{
+    NetSlotTable table;
+    table.reset( 4 );
+    const NetAddress first      = NetAddress::make( 10, 0, 0, 1, 5000 );
+    const NetAddress firstOther = NetAddress::make( 10, 0, 0, 1, 5001 ); // 같은 호스트의 다른 포트
+    const NetAddress second     = NetAddress::make( 10, 0, 0, 2, 5000 );
+    table.bindAddress( 0, first );
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) ); // 묶기만 한 슬롯은 아직 살아 있지 않다
+    table.open( 0, NetConnectionState::Connected );
+    table.bindAddress( 1, firstOther );
+    table.open( 1, NetConnectionState::Connecting );
+    table.bindAddress( 2, second );
+    table.open( 2, NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( first ) );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( firstOther ) );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( second ) );
+
+    // 살아 있는 슬롯이 주소를 옮기면(경로 이전) 수도 따라 옮긴다.
+    table.unbindAddress( 1 );
+    table.bindAddress( 1, second );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( first ) );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( second ) );
+
+    table.unbindAddress( 0 );
+    table.close( 0, true ); // 끊김 사건을 기다리며 붙잡힌 슬롯은 살아 있는 것이 아니다
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) );
+    table.close( 1, false );
+    table.close( 2, false );
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( second ) );
+
+    table.bindAddress( 3, first );
+    table.open( 3, NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( first ) );
+    table.reset( 4 ); // 다시 채우면 수도 비운다
+    SW_EXPECT_EQUAL( 0, table.countLiveFromRemote( first ) );
+}
+
+/**
  * @brief [NetSlotTableTest] 주소 맵은 IPv6 주소 전체로 가른다 — 끝 바이트만 다른 두 상대가 한 슬롯에 묶이지 않는다(감사 N-14)
  */
 SW_TEST_CASE( NetSlotTableTest, Ipv6PeersThatDifferInTheLastByteAreDistinct )
