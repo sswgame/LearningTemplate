@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  장르 키트 시연 — 택틱스 SRPG 전투 하나(maps/kitdemo_tactics)의 지형 · 무기 · 기체 · 파일럿.
-  시연 시나리오(automation/kitdemo_tactics)가 기대는 값: 칼은 반드시 맞고(hit 999 · crit -999) 경비병(HP 1000 · 장갑 0)을 한 번에 쓰러뜨린다.
+  장르 키트 시연 — 택틱스 SRPG 전투 하나(maps/kit_demos/kit_demo_tactics)의 지형 · 무기 · 기체 · 파일럿.
+  시연 시나리오(automation/kit_demos/kit_demo_tactics)가 기대는 값: 칼은 반드시 맞고(hit 999 · crit -999) 경비병(HP 1000 · 장갑 0)을 한 번에 쓰러뜨린다.
   경비병은 이동 0 이라 제자리에 서고, 이웃한 아군만 칠 수 있다.
   기사는 기체 레벨 2 에서 기사 EX(demo_knight_ex)로 개발할 수 있고(KitDemo.Develop), EX 는 MAP 병기 demo_blast 를 더 든다. 숲(forest)은 씬의 지형 칠하기가 쓴다.
   2 작전의 지휘관 demo_brute 는 높은 칸(ledge)에 서고, 밀치기(KitDemo.Shove)의 낙하 · MAP 병기(Fire) · 풀밭(grass)에 붙은 불을 더해 쓰러뜨린다.

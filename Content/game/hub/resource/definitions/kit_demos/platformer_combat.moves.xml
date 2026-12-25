@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  액션 플랫포머 싸움 시연(maps/kitdemo_platformercombat)의 근접 기술(60 Hz). 아래 콤보 slash · spear 가 순서대로 잇는다.
+  액션 플랫포머 싸움 시연(maps/kit_demos/kit_demo_platformer_combat)의 근접 기술(60 Hz). 아래 콤보 slash · spear 가 순서대로 잇는다.
   첫 기술의 캔슬 창(6 ~ 18 프레임)에서 공격을 다시 누르면 다음 기술로, 무기 전환을 누르면 다른 콤보의 진입 공격(kd_*_in)으로 이어진다.
 -->
 <MoveCatalog>

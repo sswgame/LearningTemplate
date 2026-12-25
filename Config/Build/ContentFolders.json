@@ -214,6 +214,26 @@
         "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹을 곁에 둔다(개발 전용 dev/<도메인>/automation/<묶음>/ 만. CTest 체인이 묶음마다 고른다). 골든 · 테스트 입력 파일은 Test/Integration/Scenario/Fixtures",
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
+    "_layout": {
+        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(minigames/ 의 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
+        "_mixedFolders": {
+            "automation": "시나리오 묶음 — 곁에 제 시험 자료 폴더와 이어 도는 sequence/ 를 둔다",
+            "localization": "언어 파일과 plugins/ · po/ · tm/ — 현지화 도구가 정한 배치"
+        },
+        "_packFolders": [ "sounds", "music" ],
+        "_vendors": [ "artisticdude", "bart", "bretbernhoft", "h3r2tic", "hael_db", "independent_nu", "kaykit", "kenney", "poly_pizza", "polyhaven", "quaternius", "rubber_duck", "sprite_fusion", "star_ninjas", "usc_optical" ],
+        "_testFolders": [ "sample", "samples", "test", "tests" ],
+        "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
+        "_gameFolders": {
+            "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
+            "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다",
+            "wild_west": "서부 맵 묶음 — 미니게임 정의 없이 맵으로 바로 연다"
+        },
+        "_scenarioGroups": {
+            "engine": "엔진 · 에디터 기능 시나리오",
+            "testbed": "실행 방식(부하 · 온라인 · 연속 기동)으로 나눈 체인"
+        }
+    },
     "_singleWords": {
         "_comment": "낱말 둘로 나뉘어 보여도 한 낱말인 이름 토막(lint assets 의 snakeCase). 사전 · 업계에서 붙여 쓰는 낱말과 바깥 제품 이름만 까닭 아래에 적는다. 두 낱말이면 여기 올리지 않고 파일을 `_` 로 나눈다.",
         "영어 사전의 한 낱말": ["aircraft", "antigravity", "breakdown", "breakpoint", "campfire", "cardboard","carpet", "carrot", "charcoal", "crossbow", "doorway","everyday", "firearm", "fishnet", "handcart", "minecart", "moonless", "outfits", "overcast", "reptile", "rowboat", "sailboat", "sandstorm","showcase", "sinking", "stainless", "substance", "superhero", "tripwire", "waterfall", "wildlife", "wireless"],

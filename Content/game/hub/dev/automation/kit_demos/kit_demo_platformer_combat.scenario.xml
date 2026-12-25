@@ -2,7 +2,7 @@
 <!--
   액션 플랫포머 키트(Game_ActionPlatformer)의 이동 모드와 싸움 — 글라이드 · 갈고리 · 드릴로 길을 열고, 적 넷(근접 · 총 · 패리 · 맞고 되받기)을 차례로 쓰러뜨린다.
   플레이어와 같은 입력(Key.D 달리기, Key.Space 점프, Key.G 글라이드, Key.F 갈고리, Key.R 드릴, Key.J 공격, Key.K 사격, Key.L 패리)으로만 움직인다.
-  씬(maps/kitdemo_platformercombat): 바닥 윗면 y 1, 갈고리 지점 (2.5, 3.5), 흙 벽 x 6..9(높이 3), 적 dummy x 13(1 방) · dummy x 21(2 방, 총) · shooter x 31(깨어나 쏜다, 패리로 되받는다) · striker x 38(다가와 내리친다).
+  씬(maps/kit_demos/kit_demo_platformer_combat): 바닥 윗면 y 1, 갈고리 지점 (2.5, 3.5), 흙 벽 x 6..9(높이 3), 적 dummy x 13(1 방) · dummy x 21(2 방, 총) · shooter x 31(깨어나 쏜다, 패리로 되받는다) · striker x 38(다가와 내리친다).
   방어 규칙(*.actionplatformer.xml <Defense>)은 반사 창이 2.5 초라 적 탄이 오는 때를 맞추지 않아도 된다. 감시 값: ActionPlatformer.MoveMode(Normal · Glide · Grapple · Drill) · .EnemiesAlive · .Hits.
   실행: ctest -R Scenario.game.testbed.kitdemo_platformercombat
 -->

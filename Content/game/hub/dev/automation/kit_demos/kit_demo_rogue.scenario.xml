@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   액션 플랫포머의 갈림길 판(<Rogue>): 방 갈림길, 대가가 붙는 축복, 판마다 콤보 · 주문, 판을 넘는 영구 강화, 보스 패턴 단계.
-  씬(maps/kitdemo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 이긴다.
+  씬(maps/kit_demos/kit_demo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 이긴다.
   실행: ctest -R Scenario.game.testbed.kit_demo_rogue
 -->
 <Scenario name="game.kit_demos.kit_demo_rogue" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

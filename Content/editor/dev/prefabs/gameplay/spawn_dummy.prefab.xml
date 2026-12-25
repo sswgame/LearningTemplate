@@ -1,4 +1,4 @@
-<!-- 스폰 감독 시나리오(automation/spawndirector)가 세우는 것 — 상자 하나. -->
+<!-- 스폰 감독 시나리오(automation/gameplay/spawn_director)가 세우는 것 — 상자 하나. -->
 <Prefab formatVersion="0" name="SpawnDummy">
 	<GameObject _schemaVersion="0" _name="SpawnDummy" _bActive="true">
 		<_listComponent>

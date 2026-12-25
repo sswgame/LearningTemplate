@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  장르 키트 시연 — 액션 플랫포머 스테이지(maps/kitdemo_actionplatformer · maps/kitdemo_respawn · maps/kitdemo_platformercombat). 체크포인트 · 비밀의 자리는 씬이 이 id 순서대로 놓는다.
+  장르 키트 시연 — 액션 플랫포머 스테이지(maps/kit_demos/kit_demo_action_platformer · maps/kit_demos/kit_demo_respawn · maps/kit_demos/kit_demo_platformer_combat). 체크포인트 · 비밀의 자리는 씬이 이 id 순서대로 놓는다.
   기준 시간 30 초 안에 깨고 맞지 않고 비밀을 주우면 100 점(S).
 -->
 <ActionPlatformer>
@@ -8,7 +8,7 @@
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <!-- 갈고리 지점이 없어도 벽 타일 겉면에 건다(지점이 있으면 지점이 먼저다) -->
   <Body grappleAnySurface="true" grappleReelSpeed="9" wallRunSpeed="7" wallRunTime="0.6"/>
-  <!-- 사슬 팔(maps/kitdemo_hook): 눈앞 7 m 의 적 · 적 탄에 걸어 끌어오고, 놓으면 던진다. 건 채 공격은 돌진 베기, 쥔 동안 · V 를 누른 동안 세상이 느려진다 -->
+  <!-- 사슬 팔(maps/kit_demos/kit_demo_hook): 눈앞 7 m 의 적 · 적 탄에 걸어 끌어오고, 놓으면 던진다. 건 채 공격은 돌진 베기, 쥔 동안 · V 를 누른 동안 세상이 느려진다 -->
   <Hook range="7" pullSpeed="18" holdDistance="0.9" throwSpeed="18" throwRange="8" throwDamage="1" dashDamage="3" aimScale="0.35" aimTime="1.5" aimRecover="0.5"/>
 	<Grading time="1" hits="1" collect="1">
 		<Grade id="S" min="90"/>
@@ -56,7 +56,7 @@
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
-	<!-- 부활 시연(maps/kitdemo_respawn): 0.5 초 뒤 제자리(두 번까지 — 낭떠러지면 5 m 안 가장 가까운 설 자리), 그다음은 지난 체크포인트, 없으면 시작 지점 -->
+	<!-- 부활 시연(maps/kit_demos/kit_demo_respawn): 0.5 초 뒤 제자리(두 번까지 — 낭떠러지면 5 m 안 가장 가까운 설 자리), 그다음은 지난 체크포인트, 없으면 시작 지점 -->
 	<Stage id="respawn-1" name="Respawn Run" parTime="60" lives="9" hitTolerance="9" checkpoints="rcp1">
 		<Respawn delay="0.5">
 			<Policy kind="InPlace" maxUses="2" safeRadius="5"/>
