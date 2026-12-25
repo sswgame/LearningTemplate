@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
@@ -99,6 +100,39 @@ namespace sw
         if ( apply( command ) == false )
             return false;
         ReplayUtil::record( _listLog, command, _stepCount );
+        return true;
+    }
+
+    Survivor* AreaSurvivalMatch::findLiving( int32 survivor )
+    {
+        Survivor* pSurvivor = _bEnded ? nullptr : VectorUtil::findAt( _listSurvivor, survivor );
+        return pSurvivor != nullptr && pSurvivor->isAlive() ? pSurvivor : nullptr;
+    }
+
+    bool AreaSurvivalMatch::giveItem( int32 survivor, const hashed_string& itemID, int32 count )
+    {
+        Survivor* pSurvivor = findLiving( survivor );
+        return pSurvivor != nullptr && pSurvivor->_bag.addItem( itemID, count );
+    }
+
+    bool AreaSurvivalMatch::placeSurvivor( int32 survivor, const float2& position )
+    {
+        Survivor* pSurvivor = findLiving( survivor );
+        if ( pSurvivor == nullptr )
+            return false;
+        pSurvivor->_position    = position;
+        pSurvivor->_destination = position;
+        pSurvivor->_bMoving     = false;
+        pSurvivor->_target      = kNoSurvivalIndex;
+        pSurvivor->_wildTarget  = kNoSurvivalIndex;
+        return true;
+    }
+
+    bool AreaSurvivalMatch::hurtSurvivor( int32 survivor, float32 damage )
+    {
+        if ( findLiving( survivor ) == nullptr || damage <= 0.0f )
+            return false;
+        hitSurvivor( survivor, damage );
         return true;
     }
 
