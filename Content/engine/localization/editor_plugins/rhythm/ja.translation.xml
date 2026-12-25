@@ -1,0 +1,21 @@
+<TranslationTable culture="ja">
+	<entries>
+		<entry key="EdRhythmChart.Judgments" text="判定" sourceHash="e5e13f50b63c8ba6" />
+		<entry key="EdRhythmChart.Length" text="長さ" sourceHash="202fffd5a2e1c595" />
+		<entry key="EdRhythmChart.LongNotes" text="ロングノート" sourceHash="a2b17727b786e4d6" />
+		<entry key="EdRhythmChart.MakeLong" text="ロングノートに" sourceHash="ebfc94aee0a480a1" />
+		<entry key="EdRhythmChart.MakeTap" text="タップノートに" sourceHash="25e989d1931b2742" />
+		<entry key="EdRhythmChart.NoFileHint"
+		       text="Open... でリズム譜面(*.chart.xml)を開くとノートを配置できます。"
+		       sourceHash="dbd2c838ffa77ca7" />
+		<entry key="EdRhythmChart.Notes" text="ノート" sourceHash="005053d82b712e0a" />
+		<entry key="EdRhythmChart.PickNoteHint"
+		       text="レーンをクリックするとノートを配置します。ノートをクリックで選択し、ドラッグで移動します。"
+		       sourceHash="716176d6ba2303d9" />
+		<entry key="EdRhythmChart.RemoveNote" text="ノートを削除" sourceHash="000b93e04482d2b7" />
+		<entry key="EdRhythmChart.Snap" text="スナップ" sourceHash="82ecc924edf6cb1d" />
+		<entry key="EdRhythmChart.SnapTip"
+		       text="配置・ドラッグするノートがスナップする拍の分数です(1/3 と 1/6 は三連符)"
+		       sourceHash="2a902d9a9ba6bb50" />
+	</entries>
+</TranslationTable>
