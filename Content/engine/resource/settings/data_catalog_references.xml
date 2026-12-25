@@ -36,6 +36,9 @@
 		<Reference owner="Quest" attribute="requires" target="Quest"/>
 		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
+	<Catalog root="WeatherCatalog">
+		<Reference owner="ColorKey" attribute="weather" target="Weather"/>
+	</Catalog>
 	<Catalog root="SkillTreeCatalog">
 		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
 	</Catalog>

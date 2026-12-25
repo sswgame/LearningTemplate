@@ -7,6 +7,7 @@
   ③ 폭풍(cheat.weather storm): 해가 0.25 배, 풍속 8 m/s, 천이 크게 날리고, 빗소리 · 바람 소리가 나며, 웅덩이가 차고(Weather.y), 비가 시점 앞에 떨어진다.
   ④ 실내 차폐: 시점을 지붕 아래로 옮기면 하늘 열림 0(소리가 먹먹해진다), 지붕 아래 칸에는 빗방울이 없고 처마 밖에는 있다. 비가 태어나는 높이보다 높은 지붕(Hall) 아래에서도 생기지 않는다.
   ⑤ 눈(cheat.weather snow): 비와 빗소리가 그치고 눈이 내리며 땅에 눈이 쌓인다(Weather.z).
+  ⑥ 색조: 노을 · 한밤 · 폭풍의 안개 · 하늘 · 색 보정이 시각과 날씨로 달라진다(cheat.hour).
   실행: App -scenario=dev/game/automation/outdoor/weather_garden.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -111,5 +112,22 @@
 	<WaitUntil watch="DeepGround.RefillSpeed" atLeast="0.05" timeoutFrames="10"/> <!-- 강설이 골을 빨리 덮는다 -->
 	<DevCommand line="cheat.weather clear"/>
 	<WaitUntil watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001" timeoutFrames="10"/>
+
+	<!-- ⑥ 시간대 x 날씨 색조: 시각을 붙들고 본다. 맑은 노을은 따뜻하고 한밤은 차다. 같은 노을 시각이라도 폭풍은 잿빛이고, 맑음으로 돌아오면 다시 따뜻하다 -->
+	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
+	<DevCommand line="cheat.hour 18.5"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="0.55" tolerance="0.01"/>
+	<Expect watch="Weather.TintWarmth" key="gain" near="0.25" tolerance="0.01"/>
+	<AdvanceSimulation frames="2"/> <!-- 틱 뒤에 쓴 색조가 다음 프레임 그림에 든다 -->
+	<Screenshot file="weathergarden_dusk.ppm"/>
+	<DevCommand line="cheat.weather storm"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="-0.15" tolerance="0.01"/>
+	<DevCommand line="cheat.weather clear"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="0.55" tolerance="0.01"/>
+	<DevCommand line="cheat.hour 0"/>
+	<Expect watch="Weather.TintWarmth" key="ambient" near="-0.5" tolerance="0.01"/>
+	<AdvanceSimulation frames="2"/>
+	<Screenshot file="weathergarden_night.ppm"/>
+	<ExpectImagesDiffer first="weathergarden_dusk.ppm" second="weathergarden_night.ppm" region="0,0,1,1" minDiffering="0.2"/>
 	<Pass/>
 </Scenario>
