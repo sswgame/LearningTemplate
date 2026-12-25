@@ -105,7 +105,8 @@ namespace sw
             pManager->destroyGameObject( _fillObject );
         }
         _listPoint.clear();
-        _bActive = SW_FALSE;
+        _bActive      = SW_FALSE;
+        _shownFillRow = kNotShown;
         Component::onEndPlay();
     }
 
@@ -127,8 +128,9 @@ namespace sw
 
     void AreaIndicatorComponent::activate()
     {
-        _elapsed = 0.0f;
-        _bActive = SW_TRUE;
+        _elapsed      = 0.0f;
+        _bActive      = SW_TRUE;
+        _shownFillRow = kNotShown;
         _listPoint.clear();
     }
 
@@ -267,14 +269,21 @@ namespace sw
         const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
         if ( fill >= 1.0f )
         {
-            _bActive = SW_FALSE;
+            _bActive      = SW_FALSE;
+            _shownFillRow = kNotShown;
             applyHits( manager );
             showLayer( manager, _baseObject, 0, 0.0f );
             showLayer( manager, _fillObject, 0, 0.0f );
             return;
         }
-        showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
-        showLayer( manager, _fillObject, static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) ), 1.0f );
+        // 띠는 행 단위로 차므로 행 수가 바뀐 때만 다시 만든다(프레임마다 정점 수천 개를 올리지 않는다).
+        const uint32 fillRow = static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) );
+        if ( fillRow == _shownFillRow )
+            return;
+        if ( _shownFillRow == kNotShown )
+            showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
+        _shownFillRow = fillRow;
+        showLayer( manager, _fillObject, fillRow, 1.0f );
     }
 
     void AreaIndicatorComponent::applyHits( GameObjectManager& manager )
