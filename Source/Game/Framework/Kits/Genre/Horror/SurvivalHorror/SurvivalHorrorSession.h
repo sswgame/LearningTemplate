@@ -10,6 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -52,8 +53,9 @@ namespace sw
     enum class SurvivalHorrorSaveResult : uint8
     {
         Ok = 0,
-        NoSaveItem, ///< 잉크 리본이 없다
-        NoSavesLeft ///< 정해진 횟수를 다 썼다
+        NoSaveItem,  ///< 잉크 리본이 없다
+        NoSavesLeft, ///< 정해진 횟수를 다 썼다
+        WriteFailed  ///< 쓰기가 거절됐다(저장 아이템과 횟수는 그대로다)
     };
 
     /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -129,8 +131,13 @@ namespace sw
         /** @brief 회복, 진정, 배터리 아이템 하나를 씁니다. 쓸 수 없는 아이템이거나 이미 죽었으면 false 를 반환합니다. */
         [[nodiscard]] bool tryUseItem( uint32 instanceID );
         void               applyDamage( float32 amount );
-        /** @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다. */
-        [[nodiscard]] SurvivalHorrorSaveResult trySave();
+        /** @brief 세이브를 실제로 쓰는 함수입니다. 쓰지 못하면 false 입니다. */
+        using WriteSaveFunction = Delegate<bool()>;
+        /**
+         * @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다.
+         * @details 저장 아이템과 횟수를 먼저 쓰고 @p writeSave 를 부른다(세이브에는 쓴 뒤의 상태가 담겨야 불러와서 아이템을 되찾지 못한다). 쓰기가 실패하면 둘 다 되돌리고 `WriteFailed` 다.
+         */
+        [[nodiscard]] SurvivalHorrorSaveResult trySave( const WriteSaveFunction& writeSave );
 
         // ── 공포, 빛 ─────────────────────────────────────────────────────
         /** @brief 손전등을 켜고 끕니다. 배터리가 없으면 켜지지 않고 false 를 반환합니다. */

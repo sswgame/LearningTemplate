@@ -65,8 +65,8 @@ namespace sw
             static bool isKnownPoly( const dtNavMesh& navMesh, uint64 polyRef ) { return polyRef == 0 || navMesh.isValidPolyRef( static_cast<dtPolyRef>( polyRef ) ); }
             /** @brief 군중 통로가 담는 폴리곤 수입니다(`dtCrowd::init` 이 통로를 256 으로 연다 — `setCorridor` 는 그보다 작아야 한다). */
             static constexpr uint32 kPathCapacity = 256;
-            /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. 칸을 더하거나 바꾸면 판을 올린다 — 옛 리플레이 키는 칸을 잘못 읽지 않고 거절된다. */
-            static constexpr FormatDesc kAgentStateFormat{ "SWCA" };
+            /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. */
+            static constexpr StateFormatDesc kAgentStateFormat{ "SWCA" };
             /** @brief 경로 줄의 노드 풀 크기입니다. `dtCrowd::init` 이 줄을 여는 값(`MAX_PATHQUEUE_NODES`)과 같아야 다시 연 줄이 같은 탐색을 한다. */
             static constexpr int32 kPathQueueNodeCount = 4096;
             /** @brief 다시 세운 탐색을 끝까지 돌리는 반복 예산입니다. 탐색 하나는 열린 목록이 비면 끝나므로 예산이 먼저 바닥나지 않는다. */
@@ -75,57 +75,14 @@ namespace sw
             /** @brief 링크 건너기 칸의 폴리곤 참조가 0 · "어느 링크인지 모름" · 이 내비메시의 폴리곤이면 true 입니다. */
             static bool isKnownLinkPoly( const dtNavMesh& navMesh, NavPolyRef polyRef ) { return polyRef == kUnknownLinkPoly || isKnownPoly( navMesh, static_cast<uint64>( polyRef ) ); }
 
-            /** @brief 회피 샘플을 나누는 청크 수의 상한이자 스크래치 질의 수입니다. */
-            static constexpr uint32 kAvoidanceChunkCount = 32;
-            /** @brief 청크 하나의 최소 에이전트 수입니다 — 더 잘게 나누면 일을 넘기는 비용이 샘플보다 크다. */
-            static constexpr uint32 kMinAgentsPerAvoidanceChunk = 32;
-            /** @brief 스크래치 질의가 담는 벽 선분 수입니다. `dtCrowd::init` 이 제 질의를 여는 값과 같아야 같은 장애물을 담는다(`dtLocalBoundary` 의 선분 상한). */
-            static constexpr int32 kAvoidanceSegmentCount = 8;
-
-            /** @brief `dtCrowd::update` 의 회피 샘플 단계를 청크로 나눠 작업 풀에 냅니다. 갱신 하나 동안만 삽니다. */
-            class VelocityPlanner final : public dtCrowdVelocityPlanner
-            {
-            public:
-                explicit VelocityPlanner( const vector<dtObstacleAvoidanceQuery*>& listQuery )
-                    : _listQuery{ listQuery }
-                    , _pCrowd{ nullptr }
-                    , _agentCount{ 0 }
-                    , _chunkCount{ 0 }
-                    , _sampleCount{ 0 }
-                {
-                }
-
-                int planAll( dtCrowd& crowd, const int count ) override
-                {
-                    SW_PROFILE_SCOPE( "Task.Navigation.avoidance" );
-                    if ( count <= 0 )
-                        return 0;
-                    _pCrowd     = &crowd;
-                    _agentCount = static_cast<uint32>( count );
-                    _chunkCount = MathUtil::min( static_cast<uint32>( _listQuery.size() ), MathUtil::divideAndRoundUp( _agentCount, kMinAgentsPerAvoidanceChunk ) );
-                    engine::parallelFor( _chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &VelocityPlanner::planChunks, this ) );
-                    return _sampleCount.load( std::memory_order_relaxed );
-                }
-
-            private:
-                /** @brief 병렬 본문 — 청크는 자기 질의와 자기 구간 에이전트의 새 속도만 씁니다(군중의 나머지는 읽기). */
-                void planChunks( uint32 chunkStart, uint32 chunkEnd )
-                {
-                    for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
-                    {
-                        const int32 begin = static_cast<int32>( static_cast<uint64>( _agentCount ) * chunk / _chunkCount );
-                        const int32 end   = static_cast<int32>( static_cast<uint64>( _agentCount ) * ( chunk + 1 ) / _chunkCount );
-                        _sampleCount.fetch_add( _pCrowd->planVelocities( begin, end, _listQuery[chunk] ), std::memory_order_relaxed );
-                    }
-                }
-
-            private:
-                const vector<dtObstacleAvoidanceQuery*>& _listQuery;
-                dtCrowd*                                 _pCrowd;
-                uint32                                   _agentCount;
-                uint32                                   _chunkCount;
-                atomic<int32>                            _sampleCount;
-            };
+            /** @brief 처음 여는 에이전트 칸 수입니다. 칸 하나가 통로까지 약 3 KB 라 상한(`_maxCrowdAgentCount`)만큼 미리 잡지 않고, 차면 두 배로 늘린다. */
+            static constexpr uint32 kInitialAgentCapacity = 256;
+            /** @brief 갱신 단계를 나누는 청크 수의 상한입니다(스크래치 질의 수의 상한이기도 하다). */
+            static constexpr uint32 kMaxStepChunkCount = 32;
+            /** @brief 탐색 · 회피 단계에서 청크 하나의 최소 에이전트 수입니다 — 더 잘게 나누면 일을 넘기는 비용이 일보다 크다. */
+            static constexpr uint32 kMinAgentsPerChunk = 32;
+            /** @brief 적분 · 밀어내기처럼 탐색도 샘플도 없는 단계의 최소 에이전트 수입니다. */
+            static constexpr uint32 kMinAgentsPerLightChunk = 256;
         };
     } // namespace
 
@@ -167,6 +124,92 @@ namespace sw
         bool           _bAnimActive{ false };
 
         SW_DECLARE_STATE_IO();
+    };
+
+    /** @brief `dtCrowd::update` 의 에이전트별 단계를 청크로 나눠 작업 풀에 냅니다. 갱신 하나 동안만 삽니다. */
+    class DetourNavCrowd::StepRunner final : public dtCrowdStepRunner
+    {
+    public:
+        explicit StepRunner( const vector<StepScratch>& listScratch )
+            : _listScratch{ listScratch }
+            , _pCrowd{ nullptr }
+            , _step{ DT_CROWD_STEP_PATH }
+            , _agentCount{ 0 }
+            , _chunkCount{ 0 }
+            , _sampleCount{ 0 }
+        {
+        }
+
+        int runAll( dtCrowd& crowd, const dtCrowdStep step, const int count ) override
+        {
+            using Internal = DetourNavCrowdInternal;
+            _pCrowd        = &crowd;
+            _step          = step;
+            _agentCount    = static_cast<uint32>( count );
+            switch ( step )
+            {
+                case DT_CROWD_STEP_PATH:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.crowdPath" );
+                    return runChunks( Internal::kMinAgentsPerChunk );
+                }
+                case DT_CROWD_STEP_STEER:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.crowdSteer" );
+                    return runChunks( Internal::kMinAgentsPerChunk );
+                }
+                case DT_CROWD_STEP_PLAN:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.avoidance" );
+                    return runChunks( Internal::kMinAgentsPerChunk );
+                }
+                case DT_CROWD_STEP_INTEGRATE:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.crowdIntegrate" );
+                    return runChunks( Internal::kMinAgentsPerLightChunk );
+                }
+                case DT_CROWD_STEP_COLLIDE:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.crowdCollide" );
+                    return runChunks( Internal::kMinAgentsPerLightChunk );
+                }
+                case DT_CROWD_STEP_MOVE:
+                {
+                    SW_PROFILE_SCOPE( "Task.Navigation.crowdMove" );
+                    return runChunks( Internal::kMinAgentsPerChunk );
+                }
+            }
+            return 0;
+        }
+
+    private:
+        int32 runChunks( uint32 minAgentsPerChunk )
+        {
+            _chunkCount = MathUtil::min( static_cast<uint32>( _listScratch.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
+            _sampleCount.store( 0, std::memory_order_relaxed );
+            engine::parallelFor( _chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepRunner::runChunkRange, this ) );
+            return _sampleCount.load( std::memory_order_relaxed );
+        }
+
+        /** @brief 병렬 본문 — 청크는 자기 스크래치 질의와 자기 구간 에이전트만 씁니다. 남의 에이전트는 그 단계가 쓰지 않는 값만 읽는다. */
+        void runChunkRange( uint32 chunkStart, uint32 chunkEnd )
+        {
+            for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
+            {
+                const int32        begin   = static_cast<int32>( static_cast<uint64>( _agentCount ) * chunk / _chunkCount );
+                const int32        end     = static_cast<int32>( static_cast<uint64>( _agentCount ) * ( chunk + 1 ) / _chunkCount );
+                const StepScratch& scratch = _listScratch[chunk];
+                _sampleCount.fetch_add( _pCrowd->runStep( _step, begin, end, scratch._pNavQuery, scratch._pObstacleQuery ), std::memory_order_relaxed );
+            }
+        }
+
+    private:
+        const vector<StepScratch>& _listScratch;
+        dtCrowd*                   _pCrowd;
+        dtCrowdStep                _step;
+        uint32                     _agentCount;
+        uint32                     _chunkCount;
+        atomic<int32>              _sampleCount;
     };
 
     void DetourNavCrowd::LinkTraversal::serializeState( StateIO& io )
@@ -235,7 +278,7 @@ namespace sw
         : _pCrowd{ nullptr }
         , _pQuery{ nullptr }
         , _pNavMesh{ nullptr }
-        , _listAvoidanceQuery{}
+        , _listStepScratch{}
         , _listFailed{}
         , _listTarget{}
         , _listLink{}
@@ -257,10 +300,12 @@ namespace sw
         dtNavMesh* pNavMesh = navMesh.getDetourNavMesh();
         if ( pNavMesh == nullptr || maxAgentCount == 0 )
             return false;
+        const uint32 capacity       = MathUtil::min( maxAgentCount, Internal::kInitialAgentCapacity );
+        _pNavMesh                   = pNavMesh;
         _pCrowd                     = dtAllocCrowd();
         _pQuery                     = dtAllocNavMeshQuery();
-        const bool bCrowdInitFailed = _pCrowd == nullptr || _pQuery == nullptr || _pCrowd->init( static_cast<int32>( maxAgentCount ), maxAgentRadius, pNavMesh ) == false ||
-                                      dtStatusFailed( _pQuery->init( pNavMesh, Internal::kQueryNodeCount ) );
+        const bool bCrowdInitFailed = _pCrowd == nullptr || _pQuery == nullptr || _pCrowd->init( static_cast<int32>( capacity ), maxAgentRadius, pNavMesh ) == false ||
+                                      dtStatusFailed( _pQuery->init( pNavMesh, Internal::kQueryNodeCount ) ) || reserveStepScratch( capacity ) == false;
         if ( bCrowdInitFailed )
         {
             shutdown();
@@ -275,25 +320,12 @@ namespace sw
             avoidance.adaptiveDepth             = Internal::kArrAdaptiveDepth[quality];
             _pCrowd->setObstacleAvoidanceParams( static_cast<int32>( quality ), &avoidance );
         }
-        _listAvoidanceQuery.reserve( Internal::kAvoidanceChunkCount );
-        for ( uint32 chunk = 0; chunk < Internal::kAvoidanceChunkCount; ++chunk )
-        {
-            dtObstacleAvoidanceQuery* pAvoidanceQuery = dtAllocObstacleAvoidanceQuery();
-            if ( pAvoidanceQuery == nullptr || pAvoidanceQuery->init( DT_CROWDAGENT_MAX_NEIGHBOURS, Internal::kAvoidanceSegmentCount ) == false )
-            {
-                dtFreeObstacleAvoidanceQuery( pAvoidanceQuery );
-                shutdown();
-                return false;
-            }
-            _listAvoidanceQuery.push_back( pAvoidanceQuery );
-        }
         _maxAgentCount                 = maxAgentCount;
-        _pNavMesh                      = pNavMesh;
         _pathSearchIterationsPerUpdate = static_cast<int32>( navMesh.getAgentType()._pathSearchIterationsPerUpdate ); // PROPERTY 상한(2^20)이 int32 안이다
         _bRestartPathSearches          = SW_FALSE;
-        _listFailed.assign( maxAgentCount, SW_FALSE );
-        _listTarget.assign( maxAgentCount, float3{} );
-        _listLink.assign( maxAgentCount, LinkTraversal{} );
+        _listFailed.assign( capacity, SW_FALSE );
+        _listTarget.assign( capacity, float3{} );
+        _listLink.assign( capacity, LinkTraversal{} );
         return true;
     }
 
@@ -304,11 +336,12 @@ namespace sw
         _pCrowd   = nullptr;
         _pQuery   = nullptr;
         _pNavMesh = nullptr;
-        for ( dtObstacleAvoidanceQuery* pAvoidanceQuery : _listAvoidanceQuery )
+        for ( const StepScratch& scratch : _listStepScratch )
         {
-            dtFreeObstacleAvoidanceQuery( pAvoidanceQuery );
+            dtFreeNavMeshQuery( scratch._pNavQuery );
+            dtFreeObstacleAvoidanceQuery( scratch._pObstacleQuery );
         }
-        _listAvoidanceQuery.clear();
+        _listStepScratch.clear();
         _listFailed.clear();
         _listTarget.clear();
         _listLink.clear();
@@ -317,19 +350,58 @@ namespace sw
         _bRestartPathSearches          = SW_FALSE;
     }
 
+    bool DetourNavCrowd::reserveStepScratch( uint32 agentCount )
+    {
+        using Internal          = DetourNavCrowdInternal;
+        const uint32 chunkCount = MathUtil::min( Internal::kMaxStepChunkCount, MathUtil::divideAndRoundUp( agentCount, Internal::kMinAgentsPerChunk ) );
+        while ( _listStepScratch.size() < chunkCount )
+        {
+            _listStepScratch.push_back( StepScratch{ dtAllocNavMeshQuery(), dtAllocObstacleAvoidanceQuery() } );
+            const StepScratch& scratch = _listStepScratch.back();
+            const bool         bOpened = scratch._pNavQuery != nullptr && scratch._pObstacleQuery != nullptr &&
+                                         dtStatusSucceed( scratch._pNavQuery->init( _pNavMesh, DT_CROWD_MAX_COMMON_NODES ) ) &&
+                                         scratch._pObstacleQuery->init( DT_CROWDAGENT_MAX_NEIGHBOURS, DT_CROWD_MAX_AVOIDANCE_SEGMENTS );
+            if ( bOpened )
+                continue;
+            dtFreeNavMeshQuery( scratch._pNavQuery );
+            dtFreeObstacleAvoidanceQuery( scratch._pObstacleQuery );
+            _listStepScratch.pop_back();
+            return false;
+        }
+        return true;
+    }
+
+    bool DetourNavCrowd::reserveAgentSlots( uint32 slotCount )
+    {
+        const uint32 slotCapacity = static_cast<uint32>( _listLink.size() );
+        if ( slotCount <= slotCapacity )
+            return true;
+        if ( slotCount > _maxAgentCount )
+            return false;
+        const uint32 grownCapacity = MathUtil::min( _maxAgentCount, MathUtil::max( slotCount, slotCapacity * 2 ) );
+        if ( reserveStepScratch( grownCapacity ) == false || _pCrowd->reserveAgents( static_cast<int32>( grownCapacity ) ) == false )
+        {
+            SW_LOG_ERROR_ID( "DetourNavCrowd.AgentSlotsNotGrown", "군중 칸을 %# 개에서 %# 개로 늘리지 못했다(메모리 부족). 새 에이전트는 들어가지 못하고 있던 에이전트는 그대로 움직인다", slotCapacity, grownCapacity );
+            return false;
+        }
+        _listFailed.resize( grownCapacity, SW_FALSE );
+        _listTarget.resize( grownCapacity, float3{} );
+        _listLink.resize( grownCapacity, LinkTraversal{} );
+        return true;
+    }
+
     bool DetourNavCrowd::isActiveAgent( NavCrowdAgentID agentID ) const
     {
-        const bool bInvalidAgentID = _pCrowd == nullptr || agentID.getValue() < 0 || static_cast<uint32>( agentID.getValue() ) >= _maxAgentCount;
-        if ( bInvalidAgentID )
+        if ( _pCrowd == nullptr )
             return false;
-        const dtCrowdAgent* pAgent = _pCrowd->getAgent( agentID.getValue() );
+        const dtCrowdAgent* pAgent = _pCrowd->getAgent( agentID.getValue() ); // 칸 밖이면 null 이다
         return pAgent != nullptr && pAgent->active;
     }
 
     template <typename TFunction>
     void DetourNavCrowd::forEachActiveAgent( TFunction&& function ) const
     {
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _listLink.size() ); ++agentIndex )
         {
             if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) )
                 function( agentIndex );
@@ -340,35 +412,17 @@ namespace sw
     {
         if ( _pCrowd == nullptr )
             return NavCrowdAgentID{};
-        const bool bSlotRequested = slot != NavCrowdAgentID{};
-        const bool bSlotOutside   = bSlotRequested && ( slot.getValue() < 0 || static_cast<uint32>( slot.getValue() ) >= _maxAgentCount );
-        if ( bSlotOutside || isActiveAgent( slot ) )
+        const bool bSlotRequested = slot.getValue() >= 0;
+        if ( bSlotRequested && reserveAgentSlots( static_cast<uint32>( slot.getValue() ) + 1 ) == false )
             return NavCrowdAgentID{};
-        // `dtCrowd::addAgent` 는 빈 첫 슬롯을 준다. 요청한 슬롯 앞의 빈 슬롯을 잠시 찬 것으로 막았다가 넣은 뒤 푼다(그 사이 군중을 읽는 일은 없다).
-        vector<int32> listBlocked;
-        for ( int32 blockIndex = 0; bSlotRequested && blockIndex < slot.getValue(); ++blockIndex )
-        {
-            dtCrowdAgent* pBlocked = _pCrowd->getEditableAgent( blockIndex );
-            if ( pBlocked->active )
-                continue;
-            pBlocked->active = true;
-            listBlocked.push_back( blockIndex );
-        }
         dtCrowdAgentParams detourParams{};
         DetourNavCrowdInternal::toDetourParams( params, detourParams );
-        const int32 agentIndex = _pCrowd->addAgent( &position._x, &detourParams );
-        for ( const int32 blockIndex : listBlocked )
-        {
-            _pCrowd->getEditableAgent( blockIndex )->active = false;
-        }
+        int32      agentIndex     = _pCrowd->addAgent( &position._x, &detourParams, slot.getValue() );
+        const bool bEverySlotUsed = agentIndex < 0 && bSlotRequested == false;
+        if ( bEverySlotUsed && reserveAgentSlots( static_cast<uint32>( _listLink.size() ) + 1 ) )
+            agentIndex = _pCrowd->addAgent( &position._x, &detourParams, slot.getValue() );
         if ( agentIndex < 0 )
             return NavCrowdAgentID{};
-        if ( bSlotRequested && agentIndex != slot.getValue() )
-        {
-            SW_LOG_ERROR_ID( "DetourNavCrowd.SlotNotKept", "Detour 가 요청한 슬롯 %# 대신 슬롯 %# 에 에이전트를 넣었다. 빈 슬롯 고르기가 바뀌어 리플레이 키가 군중 차례를 지키지 못한다", slot.getValue(), agentIndex );
-            _pCrowd->removeAgent( agentIndex );
-            return NavCrowdAgentID{};
-        }
         // Detour 는 목표 자리 · 모퉁이 수 · 링크 애니메이션을 채우지 않아 앞 할당의 힙 값(NaN 일 수 있다)이 남는다. 리플레이 키가 그 값을 실으면 읽는 쪽이 거절한다.
         dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentIndex );
         dtVset( pAgent->targetPos, 0.0f, 0.0f, 0.0f );
@@ -480,20 +534,22 @@ namespace sw
         if ( _pCrowd == nullptr )
             return; // 줄을 다시 열지 못해 군중을 내렸다(`restartQueuedSearches`)
         // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
-        forEachActiveAgent( [this]( uint32 agentIndex )
+        engine::parallelFor( span<LinkTraversal>( _listLink ), ParallelSchedule::byCost(), [this]( uint32 agentIndex, LinkTraversal& traversal )
         {
-            const dtCrowdAgent* pAgent      = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
-            LinkTraversal&      traversal   = _listLink[agentIndex];
-            const bool          bLastIsLink = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
-            traversal._previousPosition     = float3( pAgent->npos );
-            traversal._pendingPoly          = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
+            const dtCrowdAgent* pAgent = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
+            if ( pAgent->active == false )
+                return;
+            const bool bLastIsLink      = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
+            traversal._previousPosition = float3( pAgent->npos );
+            traversal._pendingPoly      = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
         } );
-        DetourNavCrowdInternal::VelocityPlanner planner{ _listAvoidanceQuery };
-        _pCrowd->update( deltaTime, nullptr, &planner );
-        forEachActiveAgent( [this, deltaTime]( uint32 agentIndex )
+        StepRunner runner{ _listStepScratch };
+        _pCrowd->update( deltaTime, nullptr, &runner );
+        engine::parallelFor( span<LinkTraversal>( _listLink ), ParallelSchedule::byCost(), [this, deltaTime]( uint32 agentIndex, LinkTraversal& traversal )
         {
-            const dtCrowdAgent* pAgent    = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
-            LinkTraversal&      traversal = _listLink[agentIndex];
+            const dtCrowdAgent* pAgent = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
+            if ( pAgent->active == false )
+                return;
             if ( pAgent->state != DT_CROWDAGENT_STATE_OFFMESH )
             {
                 traversal._linkPoly = NavPolyRef::Invalid;
@@ -536,7 +592,7 @@ namespace sw
             shutdown();
             return;
         }
-        // 줄의 칸은 8 개이고 경로를 기다리는 에이전트는 저마다 칸 하나를 쥐고 있었으므로 빈 줄에는 모두 들어간다. 그래도 못 들면 Detour 처럼 줄을 기다린다.
+        // 줄의 칸은 `DT_PATHQ_MAX_REQUESTS` 개이고 경로를 기다리는 에이전트는 저마다 칸 하나를 쥐고 있었으므로 빈 줄에는 모두 들어간다. 그래도 못 들면 Detour 처럼 줄을 기다린다.
         forEachActiveAgent( [this, &pathQueue]( uint32 agentIndex )
         {
             dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( static_cast<int32>( agentIndex ) );

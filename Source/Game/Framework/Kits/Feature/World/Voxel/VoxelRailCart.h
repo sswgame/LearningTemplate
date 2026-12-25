@@ -43,9 +43,9 @@ namespace sw
     class SW_KIT_API VoxelRailCart
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXRC" };
-        static constexpr float32    kHalfWidth = 0.45f;
-        static constexpr float32    kHeight    = 0.7f;
+        static constexpr StateFormatDesc kStateFormat{ "VXRC" };
+        static constexpr float32         kHalfWidth = 0.45f;
+        static constexpr float32         kHeight    = 0.7f;
 
         VoxelRailCart();
 

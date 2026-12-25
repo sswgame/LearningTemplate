@@ -131,10 +131,11 @@ namespace sw
 
         /**
          * @brief 범죄를 저지릅니다. 후보 중 @p sight 가 보았다고 한 사람만 목격자입니다.
+         * @param pOutWitnessed 주면 누가 보았는지를 적습니다(시야 판정은 레이캐스트라 호출자가 다시 하지 않는다).
          * @return 사건 번호(1부터 시작)입니다. 범죄나 지역이 없거나 그 지역에서 죄가 아니면(`LawRegionDef::_listIgnoredCrime`) 0 입니다. 목격자가 없어도 번호는 붙습니다(평판은 게임이 바꿉니다).
          */
         uint32 commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate,
-                            const ILawWitnessSight& sight, bool bMasked );
+                            const ILawWitnessSight& sight, bool bMasked, bool* pOutWitnessed = nullptr );
         /**
          * @brief 목격 없이 법이 바로 아는 범죄입니다(탈옥). 그 자리에서 현상금과 수배가 오릅니다.
          * @return 사건 번호입니다. 범죄나 지역이 없거나 그 지역에서 죄가 아니면 0 입니다.

@@ -36,9 +36,9 @@ namespace sw
     /** @brief 서버가 클라이언트에 보내는 폰 상태입니다. 받은 값은 읽을 때 개수와 범위를 검사합니다. */
     struct CoopPawnNetState
     {
-        static constexpr FormatDesc kFormat{ "COPW" };
-        static constexpr float32    kMaxPosition = 100000.0f;                    ///< 이보다 먼 자리는 거절한다(m)
-        static constexpr uint32     kNoSeat      = CoopGroupComponent::kMaxSeat; ///< 받는 연결이 앉은 협동 자리가 없다
+        static constexpr StateFormatDesc kFormat{ "COPW" };
+        static constexpr float32         kMaxPosition = 100000.0f;                    ///< 이보다 먼 자리는 거절한다(m)
+        static constexpr uint32          kNoSeat      = CoopGroupComponent::kMaxSeat; ///< 받는 연결이 앉은 협동 자리가 없다
 
         vector<CoopPawnNetBody> _listBody{}; ///< 협동 자리 차례
         uint32                  _serverTick{ 0 };
@@ -76,9 +76,9 @@ namespace sw
      */
     struct CoopPickupNetState
     {
-        static constexpr FormatDesc kFormat{ "COPU" };
-        static constexpr uint32     kRecordKey  = 0;
-        static constexpr uint32     kMaxPickups = 256; ///< 8 바이트씩이라 레코드 하나(`kMaxRecordBytes`)에 든다
+        static constexpr StateFormatDesc kFormat{ "COPU" };
+        static constexpr uint32          kRecordKey  = 0;
+        static constexpr uint32          kMaxPickups = 256; ///< 8 바이트씩이라 레코드 하나(`kMaxRecordBytes`)에 든다
         static_assert( kMaxPickups * sizeof( uint64 ) < SeatSessionMessage::kMaxRecordBytes, "the pickup record must fit in one seat record" );
 
         vector<uint64> _listAliveID{};

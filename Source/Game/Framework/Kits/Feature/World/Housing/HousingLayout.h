@@ -214,8 +214,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "HOUS" };
-        static constexpr int32      kMaxVisitors = 64; ///< 한 번 연 동안 세는 방문자 수
+        static constexpr StateFormatDesc kStateFormat{ "HOUS" };
+        static constexpr int32           kMaxVisitors = 64; ///< 한 번 연 동안 세는 방문자 수
 
         HousingLayout();
 

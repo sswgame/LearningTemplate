@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminService.h"
 
+#include "Core/Math/SecureRandom.h"
+
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
@@ -34,7 +36,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _rollbackRole (Operator or higher), _rollbackMaxDays)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _operatorMaxEquipmentGrant, _superMaxEquipmentGrant, _rollbackRole (Operator or higher), _rollbackMaxDays)" );
             return false;
         }
         _store.linkStore( &store );
@@ -94,6 +96,7 @@ namespace sw
         command._adminID    = adminID;
         command._keyHigh    = idempotencyKey.getHigh();
         command._keyLow     = idempotencyKey.getLow();
+        command._issueSeed  = SecureRandom::nextUint64();
         command._now        = now;
         command._method     = method;
         _store.submit( [command = std::move( command )]( IServiceStoreConnection& connection )

@@ -219,7 +219,7 @@ namespace
     };
 } // namespace
 
-/** @brief [ReflectionProbeAssetTest] 쓴 바이트를 그대로 읽고, 길이는 머리말 + 텍셀마다 12 바이트이며, 파일 앞은 글자 그대로 SWRP 다 */
+/** @brief [ReflectionProbeAssetTest] 쓴 바이트를 그대로 읽고, 길이는 머리말 + 텍셀마다 12 바이트이며, 파일 앞은 글자 그대로 SWEP 다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, BytesRoundTrip )
 {
     const ReflectionProbeAsset source   = Util::makeAsset();

@@ -117,6 +117,15 @@ namespace sw
                     outListKey.push_back( pKey );
             }
         }
+        /** @brief 월드 자리 @p center 를 @p layer 의 평면에 내린 점 둘레 반 크기 @p halfSize 상자로 `query` 합니다(0 이면 점 질의). 계약은 `query` 와 같습니다. */
+        template <typename KeyList>
+        void queryAround( const SpatialGridLayerDesc& layer, const float3& center, float32 halfSize, KeyList& outListKey ) const
+        {
+            float32 planeX{ 0.0f };
+            float32 planeY{ 0.0f };
+            projectToPlane( layer, center, planeX, planeY );
+            query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outListKey );
+        }
         /**
          * @brief @p layer 에서 평면 점 (@p planeX, @p planeY) 를 덮을 수 있는 T 가운데 @p isMatch 가 참인 첫 것입니다(올린 순서). 없으면 nullptr 입니다.
          * @details 격자가 꺼져 있으면(항목이 `_minUserCount` 보다 적다) @p viewAll(레지스트리의 `getAll<T>()`)을 등록 순서로 돈다. 두 길 모두 꺼진 컴포넌트와 지울 컴포넌트를 건너뛴다.
@@ -164,6 +173,11 @@ namespace sw
          * @details 다음 `SpatialIndex` 단계까지 두면 그 사이 질의(지역 볼륨 — `ApplyPrePhysics`)가 옛 자리 격자로 골라 안의 대상이 모두 나갔다 다음 프레임에 다시 든다(가짜 이탈 · 진입).
          */
         void onWorldOriginShifted( const float3& delta ) override;
+        /**
+         * @brief 앞 버퍼의 모든 항목을 지금 자리로 고쳐 넣습니다. 몸을 한꺼번에 옮기거나 다시 만든 쪽(원점 이동 · 상태 복원)이 게임 스레드, 틱 밖에서 부릅니다.
+         * @details 복원은 오브젝트를 기본 자리에 등록한 뒤 자리를 되돌린다. 다음 `SpatialIndex` 단계까지 두면 첫 프레임의 질의가 빈 자리를 골라 리플레이가 기록과 갈린다.
+         */
+        void refreshFrontBuffer();
 
         /** @brief 지금까지 뒤 버퍼에 고쳐 넣은 항목 수입니다(증분을 보는 테스트 · 진단). */
         const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }

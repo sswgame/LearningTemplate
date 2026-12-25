@@ -277,7 +277,7 @@ namespace sw
     /**
      * @brief 버전 읽기(`SerializeReadParams::versioned`)의 마지막 단계입니다. 읽은 판이 현재 판과 정확히 같은지, orphan 이 정책(@p orphanPolicy)에 맞는지 판정합니다.
      * @details soft 역직렬화가 끝난 뒤의 공통 로직이다. 세 포맷 모두 `runVersionedDeserialize` 를 거쳐 여기로 온다. 판이 다르면 이관하지 않고
-     *          오류를 알린 뒤 false 이다(첫 출시 전이라 옛 판 리더가 없다). 판이 같을 때 `Reject` 정책이면 orphan 이 하나라도 있으면 false 이다.
+     *          오류를 알린 뒤 false 이다. 판이 같을 때 `Reject` 정책이면 orphan 이 하나라도 있으면 false 이다.
      *          orphan 의 운명이 정해지는 유일한 곳이기도 하다. 로드가 성공으로 끝나는데 남은 orphan(읽지 못한 값, 타입에 없는 필드)은
      *          버려진 것이므로, 타입 이름과 필드 이름을 담아 로드마다 한 번 경고한다. JSON 과 XML 의 Ignore 정책도 여기서 알린다
      *          (숫자 필드의 "abc" 가 말없이 기본값으로 남지 않게 하려는 것이다).

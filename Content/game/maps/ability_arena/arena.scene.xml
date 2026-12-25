@@ -6446,6 +6446,7 @@
 					<PlayerStateComponent _localID="5205000000000000001" _componentName="PlayerStateComponent" _bActive="true" />
 					<ReputationComponent _localID="5205000000000000002" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:c41e8b07d29a4f6395a2d7e14b0f8c36" />
 					<InventoryComponent _localID="5205000000000000003" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
+					<HubServerBagComponent _localID="6208417593021874421" _componentName="HubServerBagComponent" _bActive="true" />
 					<PartyComponent _localID="5205000000000000004" _componentName="PartyComponent" _bActive="true" _maxActive="1">
 						<_listDefinition>
 							<PartyMemberDef _id="squire" _kind="Companion" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" _coopWhen="reputationTier(squire) >= 1" _coopEffect="GE_SquireBond" />

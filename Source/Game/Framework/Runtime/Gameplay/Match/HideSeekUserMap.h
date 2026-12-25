@@ -23,9 +23,9 @@ namespace sw
     /** @brief 사용자 맵 하나입니다. 파일은 손댈 수 있으므로 읽을 때 개수와 값을 검사합니다. */
     struct HideSeekUserMap
     {
-        static constexpr FormatDesc kFormat{ "HSMP" };
-        static constexpr uint32     kMaxProps  = 64;
-        static constexpr float32    kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
+        static constexpr StateFormatDesc kFormat{ "HSMP" };
+        static constexpr uint32          kMaxProps  = 64;
+        static constexpr float32         kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
 
         vector<HideSeekUserMapProp> _listProp{};
 

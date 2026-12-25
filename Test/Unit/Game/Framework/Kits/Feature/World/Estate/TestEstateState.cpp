@@ -5,6 +5,8 @@
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 
@@ -106,6 +108,41 @@ SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
     SW_EXPECT_EQUAL( expected, state.computePrice( catalog, kHarbor, kHerb, pLife ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 1, wallet, pLife ) == EstateResult::Ok );
     SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+}
+
+/** @brief [EstateStateTest] 결함: 산출이 둘인 작업은 하나만 담을 자리가 있어도 돌아 나머지가 사라졌다. 모두 담지 못하면 재료 · 기운을 쓰지 않는다 */
+SW_TEST_CASE( EstateStateTest, JobWithTwoOutputsNeedsRoomForBoth )
+{
+    EstateCatalog catalog;
+    ItemCatalog   items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<EstateCatalog contribution="3" transportSpeed="5" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
+        <Node id="village" town="village" x="0" y="0"/>
+        <Job id="saw" skill="Processing" energy="1" xp="1"><In item="wood" count="1"/><Out item="board"/><Out item="stone"/></Job>
+    </EstateCatalog>)",
+                                                   "estate" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" maxStack="9"/><Item id="board" maxStack="9"/><Item id="stone" maxStack="9"/></ItemCatalog>)", "estate" ) );
+    GameObjectManager         manager;
+    LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
+    SW_REQUIRE_TRUE( pLife != nullptr );
+    const int32         energy = pLife->getEnergy();
+    const hashed_string saw( "saw" );
+    const hashed_string wood( "wood" );
+    const hashed_string board( "board" );
+    const hashed_string stone( "stone" );
+    EstateState         state;
+    Inventory           bag( items, 2 );
+    SW_REQUIRE_EQUAL( 2, bag.addItem( wood, 2 ) ); // 나무가 하나 남아 빈 칸은 하나다
+
+    SW_EXPECT_TRUE( state.runJob( catalog, saw, bag, *pLife ) == EstateResult::NoRoom );
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( wood ) );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( board ) );
+    SW_EXPECT_EQUAL( energy, pLife->getEnergy() );
+
+    SW_REQUIRE_TRUE( bag.consumeItem( wood, 1 ) );
+    SW_EXPECT_TRUE( state.runJob( catalog, saw, bag, *pLife ) == EstateResult::Ok ); // 나무를 쓴 칸까지 두 칸이 빈다
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( board ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( stone ) );
+    SW_EXPECT_EQUAL( energy - 1, pLife->getEnergy() );
 }
 
 /** @brief [EstateStateTest] 화제는 대화 중에, 아는 것만, 한 번씩 꺼낸다. 흥미가 차야 친밀도가 오르고 같은 묶음이 이어지면 더 오른다 */

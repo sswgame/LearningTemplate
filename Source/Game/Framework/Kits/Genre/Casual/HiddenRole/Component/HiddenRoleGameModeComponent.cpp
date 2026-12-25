@@ -19,7 +19,7 @@ namespace sw
     {
         struct HiddenRoleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "HRGM" };
+            static constexpr StateFormatDesc kStateFormat{ "HRGM" };
         };
     } // namespace
 

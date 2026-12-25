@@ -172,7 +172,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CTWN" };
+        static constexpr StateFormatDesc kStateFormat{ "CTWN" };
 
         /**
          * @brief 크기를 정하고 모든 셀을 비운 마을을 만듭니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). 평판, 부탁 일지, 시계를 빌립니다.

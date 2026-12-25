@@ -65,8 +65,8 @@ namespace sw
     class SW_KIT_API VoxelMobManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXMB" };
-        static constexpr int32      kMaxMobs = 32; ///< 저장본에서 받는 상한
+        static constexpr StateFormatDesc kStateFormat{ "VXMB" };
+        static constexpr int32           kMaxMobs = 32; ///< 저장본에서 받는 상한
 
         VoxelMobManager();
 

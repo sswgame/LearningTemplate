@@ -30,9 +30,9 @@ namespace sw
 
         struct HordeSpawnerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "HRDE", 1 };
-            static constexpr float32    kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
-            static constexpr int32      kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
+            static constexpr StateFormatDesc kStateFormat{ "HRDE" };
+            static constexpr float32         kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
+            static constexpr int32           kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
 
             /** @brief 쓰러지지 않고 깨어 있는 감염체가 하나라도 있으면 true 입니다. */
             static bool hasLivingInfected( const GameObjectManager& manager )
@@ -96,18 +96,21 @@ namespace sw
             return;
         const float3 center = pScene->getWorldPosition();
         int32        near   = 0;
-        for ( const InfectedComponent* pThreat : manager.getComponentRegistry().getAll<InfectedComponent>() )
+        InfectedComponent::collectNear( manager, center, _spawnRadius, _listNearScratch );
+        for ( const Component* pKey : _listNearScratch )
         {
-            const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
-            if ( pOther == nullptr || pThreat->isHarmless() )
+            const InfectedComponent* pThreat = static_cast<const InfectedComponent*>( pKey );
+            const SceneComponent*    pOther  = pThreat->getOwner().getPrimarySceneComponent();
+            const bool               bCounts = pThreat->isHarmless() == false && pThreat->isPendingDestroy() == false;
+            if ( pOther == nullptr || bCounts == false )
                 continue;
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;
         }
         (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( near ) );
         _director.update( _frameTime );
-        vector<AIDirectorEvent> listEvent; // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
-        _director.pollEvents( listEvent );
+        _listEventScratch.clear();
+        _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
     }
 
     int32 HordeSpawnerComponent::computeBatch() const

@@ -67,7 +67,7 @@ namespace sw
     class SW_KIT_API VoxelWorld
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXWL" };
+        static constexpr StateFormatDesc kStateFormat{ "VXWL" };
 
         VoxelWorld();
 

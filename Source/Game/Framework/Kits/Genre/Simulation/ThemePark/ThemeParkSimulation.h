@@ -504,10 +504,13 @@ namespace sw
         // ---- 운영(`ThemeParkSimulationOperations.cpp`) ----
         static float32 computeExhibitExcitement( const ParkExhibit& exhibit );
         void           updateStaff( float32 deltaTime );
-        void           cleanLitter( ParkStaff& inoutStaff, vector<float3>& inoutListClaimed, float32 deltaTime );
-        void           serviceRide( ParkStaff& inoutStaff, float32 deltaTime );
-        void           entertainQueue( ParkStaff& inoutStaff, float32 deltaTime );
-        void           tendExhibit( ParkStaff& inoutStaff, float32 deltaTime );
+        /** @brief 같은 일을 하는 다른 직원이 이번 걸음에 맡지 않은 놀이기구인지 봅니다(직원마다 다른 대상으로 간다). */
+        [[nodiscard]] bool isRideFree( size_t rideIndex, ParkStaffRole role ) const;
+        void               claimRide( size_t rideIndex, ParkStaffRole role );
+        void               cleanLitter( ParkStaff& inoutStaff, float32 deltaTime );
+        void               serviceRide( ParkStaff& inoutStaff, float32 deltaTime );
+        void               entertainQueue( ParkStaff& inoutStaff, float32 deltaTime );
+        void               tendExhibit( ParkStaff& inoutStaff, float32 deltaTime );
         /** @brief @p target 으로 걷습니다. 닿았으면 true 입니다. */
         [[nodiscard]] bool walkStaff( ParkStaff& inoutStaff, const float3& target, float32 deltaTime );
         void               updateExhibits( float32 deltaTime );
@@ -533,6 +536,10 @@ namespace sw
         vector<float3> _listLitter{};
         PROPERTY( RuntimeState )
         vector<ParkExhibit> _listExhibit{};
+        PROPERTY( Transient )
+        vector<uint8> _listLitterClaim{}; ///< `_listLitter` 와 같은 번호 — 이번 걸음에 맡은 청소부가 있으면 SW_TRUE. `updateStaff` 가 걸음마다 비운다
+        PROPERTY( Transient )
+        vector<uint8> _listRideClaim{}; ///< `_listRide` 와 같은 번호 — 이번 걸음에 맡은 직원의 일(`ParkStaffRole`)마다 한 비트. `updateStaff` 가 걸음마다 비운다
         PROPERTY( RuntimeState, Min = 0 )
         float32 _accidentPenalty{ 0.0f }; ///< 사고가 깎고 있는 평가(시간이 지나며 돌아온다)
         PROPERTY( RuntimeState )

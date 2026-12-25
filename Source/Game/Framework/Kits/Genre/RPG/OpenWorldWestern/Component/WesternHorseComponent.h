@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 걸음새는 PrePhysics 의 탈것 이동이 고른다. 그 뒤에 질주로 스태미나를 쓰고 회복 · 코어 감소를 흘린다.
 
-        static constexpr FormatDesc kStateFormat{ "WWHS", 2 };
+        static constexpr StateFormatDesc kStateFormat{ "WWHS" };
 
         explicit WesternHorseComponent( GameObject& owner );
         ~WesternHorseComponent() override;

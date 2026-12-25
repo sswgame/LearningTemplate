@@ -5,7 +5,7 @@
  *          따로 붙은 메시일 수 있다 — 첫 메시만 내리면 모자가 지면에 남는다. 매달린 것은 부모를 따라 내려가므로 두 번 내리지 않는다). 처음 내릴 때 원래 로컬 자리를 적고,
  *          속성이 0 이 되거나 컴포넌트가 끝날 때 되돌린다(겹쳐 쌓이지 않는다). 캡슐은 지면에 남는다(Jolt 캐릭터는 정적 바닥 아래로 갈 수 없다) —
  *          대신 같은 오브젝트의 캐릭터 컨트롤러 캡슐 키를 깊이만큼 줄여(`CharacterControllerComponent::setHeightReduction`, 언리얼 웅크림과 같다) 빠진 캐릭터를 쏘거나 베는 판정이 깊이를 따른다.
- *          키는 `_capsuleStep` 단위로 바꾼다(가라앉는 동안 프레임마다 캡슐을 다시 짓지 않게). 외형이 다시 조립되어 메시 수가 바뀌면 원래 자리를 다시 적는다.
+ *          키는 `_capsuleStep` 단위로 바꾼다(가라앉는 동안 프레임마다 캡슐을 다시 짓지 않게). 외형이 다시 조립되어 메시가 바뀌면 원래 자리를 다시 적는다.
  */
 #include "pch.h"
 
@@ -126,11 +126,18 @@ namespace sw
             restoreVisuals();
             return;
         }
-        // 처음 내릴 때(또는 외형이 다시 조립돼 메시 수가 바뀌면) 다른 메시에 매달리지 않은 메시를 모두 고르고 원래 자리를 적는다.
-        uint32 rootMeshCount = 0;
-        owner.forEachComponentOfType<MeshComponent>( [&rootMeshCount]( MeshComponent* pMesh )
-        { rootMeshCount += hasMeshAncestor( *pMesh ) ? 0u : 1u; } );
-        if ( rootMeshCount != _listVisual.size() )
+        // 처음 내릴 때(또는 외형이 다시 조립돼 메시가 바뀌면) 다른 메시에 매달리지 않은 메시를 모두 고르고 원래 자리를 적는다.
+        // 수만 견주면 부품 하나를 다른 부품으로 바꾼 것을 놓쳐 새 부품이 내려가지 않는다.
+        size_t rootMeshCount = 0;
+        bool   bSame         = true;
+        owner.forEachComponentOfType<MeshComponent>( [this, &rootMeshCount, &bSame]( MeshComponent* pMesh )
+        {
+            if ( hasMeshAncestor( *pMesh ) )
+                return;
+            bSame = bSame && rootMeshCount < _listVisual.size() && _listVisual[rootMeshCount]._mesh.getComponentID() == pMesh->getComponentID();
+            ++rootMeshCount;
+        } );
+        if ( bSame == false || rootMeshCount != _listVisual.size() )
         {
             restoreVisuals();
             owner.forEachComponentOfType<MeshComponent>( [this]( MeshComponent* pMesh )

@@ -26,8 +26,8 @@ namespace sw
     {
         struct DestructionStateInternal
         {
-            static constexpr FormatDesc kFormat{ "SWDS", 1 }; // 1: 머리에 중력
-            static constexpr uint32     kNoActiveNode = constant::invalid_index::kUint32;
+            static constexpr StateFormatDesc kFormat{ "SWDS" };
+            static constexpr uint32          kNoActiveNode = constant::invalid_index::kUint32;
 
             /** @brief 0 또는 1 인 바이트 목록을 비트로 씁니다. */
             static void writeFlagBits( BitWriter& writer, const vector<uint8>& listFlag )

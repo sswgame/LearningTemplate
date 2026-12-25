@@ -652,8 +652,29 @@ namespace sw
             if ( pType->_parentFQN.empty() == false && pType->getTypeChain().isLoop() )
                 SW_LOG_ERROR_ID( "Reflection.ParentChainLoop", "Reflection parent chain loops at '%#' - returning own properties only.", pType->_fullyQualifiedName.c_str() );
         }
+        reportHiddenBaseProperties( listType );
         reportFieldNameHashClashes( listType );
         TypeRegistryInternal::reportInterfaceProblems( listType );
+    }
+
+    void TypeRegistry::reportHiddenBaseProperties( const vector<TypeInfo*>& listType )
+    {
+        // 상속 목록은 같은 이름의 기반 칸을 파생 칸으로 바꾼다(`TypeInfo::rebuildDerivedCaches`). 기반 칸은 저장되지 않고 파일의 그 값은 파생 칸으로 읽힌다 —
+        // `AreaIndicatorComponent` 의 옛 `_bActive` 가 컴포넌트 활성 칸을 가려 프리팹이 통째로 거절됐다. 언리얼 UHT 도 기반 UPROPERTY 와 같은 이름을 오류로 막는다.
+        for ( const TypeInfo* pType : listType )
+        {
+            const TypeChain chain = pType->getTypeChain();
+            if ( chain.isLoop() || chain.size() < 2 )
+                continue;
+            const TypeInfo* const pParent = chain[1];
+            for ( const PropertyInfo& prop : pType->_listProperty )
+            {
+                if ( pParent->findProperty( prop._name ) == nullptr )
+                    continue;
+                SW_LOG_ERROR_ID( "Reflection.PropertyHidesBase", "%#::%# hides a property of base type %# - the base value is neither saved nor read; rename the derived property",
+                                 pType->_fullyQualifiedName.c_str(), prop._name.c_str(), pParent->_fullyQualifiedName.c_str() );
+            }
+        }
     }
 
     void TypeRegistry::reportFieldNameHashClashes( const vector<TypeInfo*>& listType )

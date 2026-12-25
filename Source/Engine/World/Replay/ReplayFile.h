@@ -10,7 +10,7 @@
  *          CRC 는 그 레코드의 앞 칸 전부(덩이는 머리 칸과 바이트)의 IEEE CRC32 다. 끝 뒤에 남은 바이트는 깨진 파일이다.
  *
  *          거절(읽기는 실패하면 이전 내용 그대로이고 로그 하나를 남긴다):
- *          - 다른 표 · 다른 판: `Format.HeadRefused`(`FormatDesc`). 옛 판을 읽지 않는다 — 리플레이는 같은 빌드에서만 같은 궤적이라 올리기 단계가 뜻이 없다.
+ *          - 다른 표 · 다른 판: `Format.HeadRefused`(`FormatDesc::check`).
  *          - 기록한 빌드 id 가 읽는 쪽의 것과 다름: `Replay.BuildMismatch`(언리얼 `ReplayCompatibleChangeList` 대조 자리). 빌드 id 는 `ModuleRegistrationHostSubsystem::findThisBuildID`
  *            이고 링크마다 바뀐다(체인지리스트 번호는 같은 번호의 로컬 빌드끼리 못 가른다).
  *          - 잘림 · CRC 틀림 · 끝 표시 없음 · 끝 뒤 바이트 · 모르는 트랙 · 덩이 수 틀림: `Replay.Truncated`.
@@ -31,7 +31,7 @@ namespace sw
 {
     class DiskPath;
 
-    /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 순서를 바꾸면 판을 올린다. */
+    /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 새 트랙은 `Count` 앞에만 더한다. */
     ENUM()
     enum class ReplayTrack : uint8
     {
@@ -64,7 +64,7 @@ namespace sw
     class SW_API ReplayFile
     {
     public:
-        static constexpr FormatDesc kFormat{ "SWRP" };
+        static constexpr StateFormatDesc kFormat{ "SWRP" };
         /** @brief 머리 바이트 수입니다(표 · 판 · 빌드 id · CRC). */
         static constexpr size_t kHeadBytes = FormatDesc::kHeadBytes + sizeof( uint64 ) + sizeof( uint32 );
         /**

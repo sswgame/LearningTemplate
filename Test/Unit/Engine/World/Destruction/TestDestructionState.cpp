@@ -129,7 +129,7 @@ namespace
         static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& listGroup, float32 nodeStrain = 0.0f )
         {
             BitWriter writer;
-            FormatDesc{ "SWDS", 1 }.write( writer ); // 파괴 상태 스냅샷의 머리(판 1)다
+            StateFormatDesc{ "SWDS" }.write( writer ); // 파괴 상태 스냅샷의 머리다
             writer.writeFloat( kGravity );
             writer.writeVarUint( graph._listNode.size() );
             writer.writeVarUint( graph._listLink.size() );

@@ -163,6 +163,37 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     manager.endPlay();
 }
 
+/** @brief [ScavengerGameModeTest] 로컬 사용자가 떠난 승무원은 봇이 이어받는다. 승무원 0 은 늘 사람이고, 접속한 사람이 잡은 승무원의 받아 둔 명령은 지우지 않는다 */
+SW_TEST_CASE( ScavengerGameModeTest, ReleasedCrewIsPlayedByTheBot )
+{
+    ScavengerGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope       scopedScope( bench._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_crewCount", "2" ) );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    ScavengerCommand talk;
+    talk._bTalkTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    pDirector->releaseCrew( 1 );
+    pDirector->releaseCrew( 0 );
+    pDirector->releaseCrew( 2 ); // 없는 승무원은 아무 일도 없다
+    SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
+    SW_EXPECT_TRUE( pDirector->takeCrewCommand( 1 ).isIdle() );
+
+    pDirector->setRemoteSeats( 1u << 1u );
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
+    pDirector->releaseCrew( 1 ); // 이 화면의 둘째 패드가 없다 — 접속한 사람의 자리다
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_FALSE( pDirector->takeCrewCommand( 1 ).isIdle() );
+    manager.endPlay();
+}
+
 /** @brief [ScavengerGameModeTest] 자동 플레이 봇 혼자 자물쇠 따개를 사고 잠긴 문을 열어 고철을 모두 싣고 회사에 팔아 할당량을 채우면 이기고, 번 돈이 결과로 나간다 */
 SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
 {

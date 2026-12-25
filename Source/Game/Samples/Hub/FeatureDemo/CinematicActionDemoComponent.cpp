@@ -32,21 +32,21 @@ namespace sw
     {
         struct CinematicActionDemoComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "FDCA", 1 };
-            static constexpr float32     kHandHeight       = 1.0f;
-            static constexpr float32     kEnemyRadius      = 0.6f;
-            static constexpr float32     kBarrelDamage     = 100.0f;
-            static constexpr float32     kWalkSpeed        = 4.0f;
-            static constexpr float32     kFollowDistance   = 2.0f;
-            static constexpr float32     kArriveDistance   = 0.3f;
-            static constexpr float32     kPickupDistance   = 1.0f;
-            static constexpr float32     kBenchDistance    = 2.5f;
-            static constexpr float32     kFallSpeed        = 6.0f;
-            static constexpr float32     kBreathRadius     = 3.0f;
-            static constexpr float32     kUpgradeSpinSpeed = 6.0f;
-            static constexpr Duration    kFinisherShotTime = Duration::fromMilliseconds( 1200 );
-            static constexpr float3      kHeardColor{ 0.4f, 0.9f, 1.0f };
-            static constexpr const utf8* kStation = "Workbench"; ///< 무기 손질 레시피의 작업대 종류
+            static constexpr StateFormatDesc kStateFormat{ "FDCA" };
+            static constexpr float32         kHandHeight       = 1.0f;
+            static constexpr float32         kEnemyRadius      = 0.6f;
+            static constexpr float32         kBarrelDamage     = 100.0f;
+            static constexpr float32         kWalkSpeed        = 4.0f;
+            static constexpr float32         kFollowDistance   = 2.0f;
+            static constexpr float32         kArriveDistance   = 0.3f;
+            static constexpr float32         kPickupDistance   = 1.0f;
+            static constexpr float32         kBenchDistance    = 2.5f;
+            static constexpr float32         kFallSpeed        = 6.0f;
+            static constexpr float32         kBreathRadius     = 3.0f;
+            static constexpr float32         kUpgradeSpinSpeed = 6.0f;
+            static constexpr Duration        kFinisherShotTime = Duration::fromMilliseconds( 1200 );
+            static constexpr float3          kHeardColor{ 0.4f, 0.9f, 1.0f };
+            static constexpr const utf8*     kStation = "Workbench"; ///< 무기 손질 레시피의 작업대 종류
 
             static float3 readPosition( const GameObject* pObject )
             {

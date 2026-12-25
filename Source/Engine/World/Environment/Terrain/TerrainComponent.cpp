@@ -47,8 +47,8 @@ namespace sw
             /** @brief 청크 메시 정점 만들기를 워커로 나누는 최소 청크 수입니다. 청크 하나가 디스패치 비용(수십 us)보다 훨씬 크다. */
             static constexpr uint32 kParallelChunkMeshCount = 2;
             /** @brief `findEditedArea` 가 바뀐 청크 둘레로 더 넓히는 칸 수입니다. 높이 질의는 셀의 두 샘플을, 노멀은 그 이웃 샘플을 읽는다. */
-            static constexpr uint32     kEditedAreaMarginCells = 2;
-            static constexpr FormatDesc kStateFormat{ "TERS" };
+            static constexpr uint32          kEditedAreaMarginCells = 2;
+            static constexpr StateFormatDesc kStateFormat{ "TERS" };
             /**
              * @brief 위치로 지형을 찾는 색인 층입니다(`findTerrainAt`). 지형 하나가 항목 하나이자 사용자 하나다 — 질의는 정적 함수라 읽는 쪽을 셀 수 없다.
              * @details 지형이 8 개보다 적으면 목록을 도는 편이 싸다. 언리얼 랜드스케이프도 섹션 좌표 → 컴포넌트 맵(`XYtoComponentMap`)으로 찾는다.

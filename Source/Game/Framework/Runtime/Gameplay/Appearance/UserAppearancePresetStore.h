@@ -68,7 +68,7 @@ namespace sw
     class SW_GAME_API UserAppearancePresetStore
     {
     public:
-        static constexpr FormatDesc kFormat{ "UAPP" };
+        static constexpr StateFormatDesc kFormat{ "UAPP" };
 
         UserAppearancePresetStore();
 
