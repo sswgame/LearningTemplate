@@ -454,6 +454,14 @@ namespace sw
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
         PROPERTY( Transient )
         string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
+        /**
+         * @brief 지금 높이 · 구멍이 나온 높이장 파일의 내용 해시입니다(`HeightfieldAsset::_sourceHash`). 읽은 것이 없으면 0 입니다.
+         * @details 저장하지 않은 편집은 제가 나온 파일의 해시를 상태에 함께 싣는다. 다시 읽은 뒤 편집을 되돌려 쓰면 디스크가 그 사이 바뀌었어도 값은 옛 파일에서 나온 것이다.
+         */
+        PROPERTY( CustomState )
+        uint64 _heightfieldSourceHash;
+        PROPERTY( CustomState )
+        uint64 _layerWeightsSourceHash; ///< 지금 스플랫이 나온 가중치 파일의 내용 해시(`LayerWeightsAsset::_sourceHash`)
         PROPERTY( Transient )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
     };

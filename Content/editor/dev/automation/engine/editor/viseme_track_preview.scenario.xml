@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 얼굴 리그 창의 비즘 트랙 미리보기: 리그 사본을 열고 시험 머리를 놓은 뒤, 음성(dev/game/voice/test_line.wav)의 비즘 트랙(임포트 산출물 test_line.visemes.xml — 71 프레임, 30 fps)을 읽는다.
+  ① 시각 0 은 무음뿐이다(가장 큰 무음 아닌 비즘 = 0) ② 시각 칸에 0.4 를 치면 그 시각의 비즘이 AA(트랙 번호 1)이고 머리의 jawOpen 모프가 트랙의 AA 가중(0.398)만큼 열린다
+  ③ 0.9 를 치면 EE(번호 2)이고 mouthWide 모프가 EE 가중 0.336 × 리그의 타깃 가중 0.8 이다. 문서는 고치지 않는다(트랙은 임포트 산출물이라 보기만 한다).
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/viseme_track_preview.scenario.xml -unattended
+-->
+<Scenario name="editor.viseme_track_preview" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/facial_edit" as="scratch/visemetrackpreview"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus facial"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/visemetrackpreview/head.facial.xml"/>
+	<WaitUntil watch="Editor.FacialPoseCount" equals="9" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<EditorClick mark="facial.bodyField"/>
+	<EditorText value="guid:a3e0fe0f882855375a8f3555db882417"/>
+	<EditorWaitStable/>
+	<EditorClick mark="facial.spawn"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- ① 트랙 읽기 -->
+	<Expect watch="Editor.FacialTrackFrameCount" equals="0"/>
+	<EditorClick mark="facial.voiceField"/>
+	<EditorText value="guid:e329cca25c1a5837f300bc436b023dac"/>
+	<EditorWaitStable/>
+	<EditorClick mark="facial.loadTrack"/>
+	<WaitUntil watch="Editor.FacialTrackFrameCount" equals="71" timeoutFrames="120"/>
+	<Expect watch="Editor.FacialTrackViseme" equals="0"/>
+	<EditorWaitStable/>
+	<!-- ② 0.4 초 — AA -->
+	<EditorClick mark="facial.trackTime" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="0.4"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.FacialTrackViseme" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.398" tolerance="0.01" timeoutFrames="300"/>
+	<EditorWaitStable/>
+	<!-- ③ 0.9 초 — EE -->
+	<EditorClick mark="facial.trackTime" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="0.9"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.FacialTrackViseme" equals="2" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.269" tolerance="0.01" timeoutFrames="300"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

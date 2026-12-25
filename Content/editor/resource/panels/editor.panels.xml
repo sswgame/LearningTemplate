@@ -25,6 +25,7 @@
 		<EditorPanelTitles _title="Debug Stats" _label="Debug Stats" _icon="Chart" />
 		<EditorPanelTitles _title="Destruction Preview" _label="Destruction Preview" _icon="Fracture" />
 		<EditorPanelTitles _title="Dialogue Graph" _label="Dialogue Graph" _icon="Dialogue" />
+		<EditorPanelTitles _title="Facial Rig" _label="Facial Rig" _icon="Character" />
 		<EditorPanelTitles _title="GM Tool" _label="GM Tool" _icon="Wrench" />
 		<EditorPanelTitles _title="Game" _label="Game" _icon="Controller" />
 		<EditorPanelTitles _title="Gimmick Graph" _label="Gimmick Graph" _icon="Trigger" />

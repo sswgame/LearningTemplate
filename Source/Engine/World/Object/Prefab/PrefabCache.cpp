@@ -656,7 +656,7 @@ namespace sw
                 continue;
             }
             PrefabCacheInternal::attachNestedInstance( pPart, pParent, node._attachKey );
-            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey );
+            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey, pSource != nullptr ? pSource->getSourceHash() : 0 );
             inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
             --result._skippedCount;

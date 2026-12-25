@@ -31,7 +31,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
 {
     const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPageUnsaved" ).join( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
-    AssetWriter                             writer;
+    AssetWriter                             writer{ AssetWriteBaseline::Captured };
     CommandStack                            stack{ kTestLimit };
     vector<unique_ptr<ProjectSettingsPage>> listPage;
     SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
@@ -57,7 +57,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
 // 형식을 찾지 못하면 열었다고 표시하되 형식 없음으로 남고, 표시를 켜지 않는다.
 SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
 {
-    AssetWriter         writer;
+    AssetWriter         writer{ AssetWriteBaseline::Captured };
     CommandStack        stack{ kTestLimit };
     ProjectSettingsPage page{ stack, readCommit() };
     page._entry._typeName = "NoSuchSettingsType";
@@ -73,7 +73,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
 {
     const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
-    AssetWriter         writer;
+    AssetWriter         writer{ AssetWriteBaseline::Captured };
     CommandStack        stack{ kTestLimit };
     ProjectSettingsPage page{ stack, readCommit() };
     page._entry._page  = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다

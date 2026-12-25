@@ -167,6 +167,11 @@ namespace sw
          * @details 오버라이드는 칸 이름으로 얹히므로 원형에 없는 칸은 더해진다. 짓지 못하면 nullopt 입니다.
          */
         [[nodiscard]] optional<string_view> viewXMLBaseState( string& outConverted ) const;
+        /**
+         * @brief `load` 가 읽은 저작 원본 바이트의 해시입니다(`ContentHash::computeBytesHash`). 쿠킹본 · 디스크 경로로 읽은 것 · 오브젝트에서 채운 것은 0 입니다.
+         * @details 인스턴스가 어느 판에서 나왔는지를 이 값으로 든다(`Scene::PlacedPrefab` · `PrefabNestedPart`). 변형의 부모가 바뀐 것은 세지 않는다 — 이 프리팹의 파일은 그대로다.
+         */
+        uint64 getSourceHash() const { return _sourceHash; }
         /** @brief 로드에 성공했으면 true 입니다. */
         bool isValid() const { return _bValid == SW_TRUE; }
         /**
@@ -228,6 +233,7 @@ namespace sw
         vector<PrefabPartOverride> _listVariantPart;         ///< 변형 사슬이 물려받은 부품에 덮어쓴 것(`getVariantPartOverrides`)
         vector<uint8>              _spawnTemplate;           ///< 루트 상태의 스폰 원형(`createSpawnTemplate`). 캐시 밖 자산과 상태가 빈 자산은 비어 있다
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
+        uint64                     _sourceHash;              ///< `getSourceHash`
         SerializeFormat            _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
         // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.

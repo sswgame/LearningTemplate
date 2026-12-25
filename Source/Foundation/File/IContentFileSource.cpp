@@ -6,7 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -119,15 +118,6 @@ namespace sw
     AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
         return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
-    }
-
-    bool IContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
-    {
-        vector<uint8> bytes;
-        if ( readFile( path, ByteRange::whole(), bytes ) == false )
-            return false;
-        StringUtil::assignTextWithoutBom( outText, bytes );
-        return true;
     }
 
     const IContentFileSource& IContentFileSource::getCurrent()

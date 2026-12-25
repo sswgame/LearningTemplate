@@ -65,7 +65,7 @@ SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
 {
     EditorSelectionSubsystem selection;
     PrefabEditorViewModel    model;
-    AssetWriter              writer;
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( model.exitPrefabLevel( writer, nullptr, selection, false ) == PrefabExitResult::Failed );
     model.selectObject( nullptr, selection, 1 );
     SW_EXPECT_FALSE( model.savePrefabLevel( writer, nullptr ) );
@@ -108,7 +108,7 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
         SW_REQUIRE_NOT_NULL( pRoot );
 
         pScene->getObjectManager()->destroyGameObject( pRoot );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_EXPECT_LOG( "PrefabEditorPanel.PrefabWindowCouldNot" );
         SW_EXPECT_TRUE( model.exitPrefabLevel( writer, pScene, selection, true ) == PrefabExitResult::Failed );
         SW_EXPECT_TRUE( model.isIsolating() );

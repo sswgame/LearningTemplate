@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetReadRemapHook.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
@@ -143,15 +144,16 @@ namespace sw
         return getContentSource() == ContentSource::Source || CookJob::findCurrent() != nullptr;
     }
 
-    bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin )
+    bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
         const string_view relativePath = id.view();
-        const bool        bRead        = readAssetCommon(
+        vector<uint8>     bytes; // 해시와 쿠킹 입력은 파일의 바이트로 센다. BOM 을 뗀 글로 세면 디스크 해시(`ContentHash::computeFile`)와 어긋난다
+        const bool        bRead = readAssetCommon(
             relativePath, pOutOrigin,
-            [&outText]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readTextFile( absPath, outText ); },
-            [&outText]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
-        { return packManager.readTextFile( key, outText, pOutPackOrigin ); } );
+            [&bytes]( const DiskPath& absPath )
+        { return IContentFileSource::getCurrent().readFile( absPath, ByteRange::whole(), bytes ); },
+            [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
+        { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
         // 찾지 못한 것도 입력이다(해시 없음) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
@@ -159,17 +161,22 @@ namespace sw
             CookJob::recordMissingRead( id );
             return false;
         }
-        return CookJob::recordReadInput( id, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
+        StringUtil::assignTextWithoutBom( outText, bytes );
+        if ( pOutContentHash != nullptr )
+            *pOutContentHash = ContentHash::computeBytesHash( bytes );
+        return CookJob::recordReadInput( id, bytes.data(), bytes.size() );
     }
 
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
-        if ( FileUtil::readTextFile( filePath, outText ).has_value() == false )
+        vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
+        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
         {
             CookJob::recordMissingDiskRead( filePath );
             return false;
         }
-        return CookJob::recordDiskReadInput( filePath, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
+        StringUtil::assignTextWithoutBom( outText, bytes );
+        return CookJob::recordDiskReadInput( filePath, bytes.data(), bytes.size() );
     }
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )

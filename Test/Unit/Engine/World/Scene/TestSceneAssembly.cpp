@@ -404,7 +404,7 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
     snapshot._mapSceneInstancePath.insert_or_assign( uint64{ 7 }, string( "scratch/remap/inner.scene.xml" ) );
     snapshot._mapSceneInstancePath.insert_or_assign( uint64{ 8 }, string( "scratch/remap/kept.scene.xml" ) );
     scene.restoreAssembly( std::move( snapshot ) );
-    scene.setGameObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml" );
+    scene.setGameObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml", 77 );
 
     unordered_map<string, string> mapOldToNew;
     mapOldToNew.insert_or_assign( string( "scratch/remap/base.scene.xml" ), string( "scratch/moved/base.scene.xml" ) );
@@ -415,6 +415,8 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
     SW_EXPECT_TRUE( scene.getSceneInstancePath( 7 ) == "scratch/moved/inner.scene.xml" );
     SW_EXPECT_TRUE( scene.getSceneInstancePath( 8 ) == "scratch/remap/kept.scene.xml" );
     SW_EXPECT_TRUE( scene.getGameObjectPrefabPath( 9 ) == "scratch/moved/crate.prefab.xml" );
+    SW_REQUIRE_NOT_NULL( scene.findGameObjectPrefab( 9 ) );
+    SW_EXPECT_EQUAL( uint64{ 77 }, scene.findGameObjectPrefab( 9 )->_sourceHash ); // 파일을 옮겼을 뿐 내용은 그대로다
 }
 
 /**
@@ -884,7 +886,7 @@ SW_TEST_CASE( SceneAssemblyTest, DetachedNestedPartGetsTheFileIDItIsSavedWith )
     SW_REQUIRE_TRUE( pOwner != nullptr && pPart != nullptr );
     objects.mergePendingAdds();
     // 주인은 프리팹 씬 오브젝트도 부품도 아니다 — 다시 스폰할 인스턴스가 없다.
-    objects.getSubsystem<PrefabInstanceRegistrySubsystem>().registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), "scratch/part.prefab.xml", "1" );
+    objects.getSubsystem<PrefabInstanceRegistrySubsystem>().registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), "scratch/part.prefab.xml", "1", 0 );
 
     const uint64 partFileID = scene.getOrAssignFileID( pPart->getObjectID() );
     SW_EXPECT_NOT_EQUAL( uint64{ 0 }, partFileID );

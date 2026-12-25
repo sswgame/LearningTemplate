@@ -151,9 +151,8 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == toBytes( "0123456789" ) );
-    string text;
-    SW_REQUIRE_TRUE( source.readTextFile( makeRootedPath( "app/Packs/game.pack" ), text ) );
-    SW_EXPECT_TRUE( text == "game" ); // BOM 을 뗀다
+    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/game.pack" ), ByteRange::whole(), bytes ) );
+    SW_EXPECT_TRUE( bytes == toBytes( "\xEF\xBB\xBFgame" ) ); // 바이트 그대로 준다. BOM 은 글로 읽는 쪽(`AssetIO::readTextAsset`)이 뗀다
 }
 
 /** @brief [BundledContentFileSourceTest] 묶음 안 구간 파일도 비동기 읽기가 파일 기준 위치 · 구간 끝으로 끝납니다(두 백엔드). */

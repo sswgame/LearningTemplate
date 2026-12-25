@@ -60,6 +60,7 @@ namespace sw::editor
         VFXPreview,
         MeshPreview,
         AnimationClipPreview,
+        Facial,
         RagdollPreview,
         DestructionPreview,
         CollisionResponse,

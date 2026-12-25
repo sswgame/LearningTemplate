@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -50,7 +51,7 @@ namespace sw::editor
     {
     }
 
-    AssetWriter::AssetWriter()
+    AssetWriter::AssetWriter( AssetWriteBaseline /*baseline*/ )
         : _listEntry{}
     {
     }
@@ -156,6 +157,13 @@ namespace sw::editor
         return pEntry != nullptr ? pEntry->_hash : 0;
     }
 
+    void AssetWriter::captureLoaded( const DiskPath& path, const uint64 contentHash )
+    {
+        const Entry* const pEntry = find( path.str() );
+        if ( pEntry == nullptr || pEntry->_hash != contentHash )
+            setBaseline( path, contentHash );
+    }
+
     bool AssetWriter::readText( const DiskPath& path, string& outText )
     {
         const AssetReadBaseline baseline{ path };
@@ -190,10 +198,18 @@ namespace sw::editor
                                bExists ? "exists where none was" : "is gone" );
             return AssetWriteResult::Refused;
         }
-        AssetWriter   writer;
-        const string& expectedText = expected.getText();
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         if ( bExists )
-            writer.setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+        {
+            // 기대 글은 대개 `readTextFile` 이 BOM 을 뗀 글이다. 글이 같으면 디스크의 바이트를 기준으로 둔다 — BOM 만 다른 파일을 밖에서 바뀐 것으로 보지 않는다.
+            const string_view expectedText = expected.getText();
+            const string_view expectedBody = StringUtil::skipUTF8Bom( expectedText );
+            vector<uint8>     diskBytes;
+            const bool        bRead     = FileUtil::readFile( path, diskBytes ).has_value();
+            const string_view diskText  = string_view{ reinterpret_cast<const utf8*>( diskBytes.data() ), diskBytes.size() };
+            const bool        bSameText = bRead && StringUtil::skipUTF8Bom( diskText ) == expectedBody;
+            writer.setBaseline( path, bSameText ? ContentHash::computeBytesHash( diskBytes ) : ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+        }
         return writer.writeText( path, text );
     }
 

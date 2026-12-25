@@ -260,10 +260,10 @@ namespace sw::editor
         //    `findPrefabPath` 하나로 묻는다. 놓은 인스턴스 기록만 따로 보는 일(복사 · 중첩으로 옮기기)만 `getPlacedPrefabPath` 를 쓴다.
         // ------------------------------------------------------------------------------
         /**
-         * @brief 놓은 인스턴스의 프리팹 경로를 오브젝트가 사는 씬(활성 씬이나 미리보기 씬)에 기록합니다. 빈 경로는 연결을 끊습니다. 어느 씬에도 없으면 기록하지 않고 오류 로그를 남깁니다.
+         * @brief 놓은 인스턴스의 프리팹 경로와 그것이 나온 판(`Scene::PlacedPrefab::_sourceHash`)을 오브젝트가 사는 씬(활성 씬이나 미리보기 씬)에 기록합니다. 빈 경로는 연결을 끊습니다. 어느 씬에도 없으면 기록하지 않고 오류 로그를 남깁니다.
          * @details 오브젝트 id 만 받으면 활성 씬으로 읽고 써서 미리보기 창(프리팹 창)의 인스턴스를 놓친다 — 그래서 id 가 아니라 오브젝트를 받는다.
          */
-        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath );
+        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash );
         /** @brief 놓은 인스턴스로 기록된 프리팹 경로입니다(오브젝트가 사는 씬의 테이블). 중첩 부품은 여기 없습니다(`findPrefabPath`). 없으면 빈 문자열입니다. */
         string_view getPlacedPrefabPath( const GameObject& object ) const;
         /**
@@ -273,6 +273,12 @@ namespace sw::editor
         string_view findPrefabPath( const GameObject* pObject ) const;
         /** @brief @p pObject 가 바깥 프리팹 인스턴스가 스폰한 중첩 부품(아직 그 아래에 붙음)이면 true 입니다. 부품은 연결을 따로 끊을 수 없습니다(바깥 인스턴스가 다시 스폰한다). */
         bool isNestedPrefabPart( const GameObject* pObject ) const;
+        /** @brief @p object 가 나온 프리팹 파일의 판입니다(`findPrefabPath` 와 같은 기록 — 붙은 부품이면 부품 기록, 아니면 놓은 인스턴스 기록). 인스턴스가 아니거나 판을 모르면 0 입니다. */
+        static uint64 findPrefabSourceHash( const GameObject& object );
+        /** @brief @p object 의 내용을 프리팹의 다른 판에 맞춘 뒤(적용 · 되돌리기 · 퍼뜨리기) 그 판을 기록합니다. 프리팹 인스턴스가 아니면 아무것도 하지 않습니다. */
+        static void setPrefabSourceHash( const GameObject& object, uint64 sourceHash );
+        /** @brief 씬의 인스턴스에서 바로 프리팹에 적용할 때 쓰는 문입니다. 거절한 디스크 내용을 기억해야 다시 적용이 덮어쓰므로 호출마다 만들지 않는다(`EditorInspectorCommands::applyToPrefab`). */
+        AssetWriter& getPrefabApplyWriter() { return _prefabApplyWriter; }
 
         // ------------------------------------------------------------------------------
         // 8) 뷰포트 카메라 북마크. 인덱스는 0~8이고 슬롯은 1~9다
@@ -344,6 +350,7 @@ namespace sw::editor
         EditorDocument                                         _sceneDocument;                  ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
         optional<AssetReadBaseline>                            _requestedSceneBaseline;         ///< 마지막으로 요청된 씬 파일의 읽기 앞 내용(`acceptOpenedScene` 이 받는다)
         Subscription                                           _sceneLoadRequestedSubscription; ///< `onSceneLoadRequested`
+        AssetWriter                                            _prefabApplyWriter;              ///< `getPrefabApplyWriter`
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;

@@ -7,6 +7,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
+#include "Engine/Data/Content/ContentHash.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
@@ -67,7 +69,7 @@ SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "locked.material" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( writer.writeText( path, "kept" ) == AssetWriteResult::Written );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
@@ -103,12 +105,30 @@ SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
     SW_REQUIRE_TRUE( FileUtil::setWritable( readOnly, true ).has_value() );
 }
 
+/** @brief [AssetWriterTest] 엔진 객체가 읽은 때의 해시를 기준으로 적으면 그 뒤 바깥 변경을 막고, 같은 해시를 다시 적어도 거절한 기억이 남아 다음 저장이 덮는다 */
+SW_TEST_CASE( AssetWriterTest, LoadedHashBaselineKeepsTheRefusal )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              path = domain.makeDiskPath( "loaded.bin" );
+    const vector<uint8>             loaded{ 1, 2, 3 };
+    const uint64                    loadedHash = ContentHash::computeBytesHash( loaded );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside" ).has_value() );
+
+    AssetWriter writer{ AssetWriteBaseline::Captured };
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    writer.captureLoaded( path, loadedHash );
+    SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( path ), string( "changed outside" ) );
+    writer.captureLoaded( path, loadedHash );
+    SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Written );
+}
+
 /** @brief [AssetWriterTest] 기준이 없거나 같은 파일은 막지 않고, 밖에서 바뀐 파일은 한 번 막는다. 알린 내용이 또 바뀌면 다시 막는다 */
 SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "doc.xml" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( writer.validateSave( path ) ); // 아직 없는 새 자리
 
     string text;
@@ -145,14 +165,14 @@ SW_TEST_CASE( AssetWriterTest, AWriteBetweenBaselineAndReadIsNotOverwritten )
     const AssetReadBaseline baseline{ path };
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     writer.acceptRead( baseline );
     SW_EXPECT_TRUE( writer.isChangedOnDisk( path ) );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
 
-    AssetWriter nextInstance; // 에디터 모듈 리로드가 맡긴 기준도 같은 답을 낸다
+    AssetWriter nextInstance{ AssetWriteBaseline::Captured }; // 에디터 모듈 리로드가 맡긴 기준도 같은 답을 낸다
     nextInstance.acceptRead( AssetReadBaseline{ path, writer.getBaselineHash( path ) } );
     SW_EXPECT_TRUE( nextInstance.isChangedOnDisk( path ) );
 }
@@ -166,7 +186,7 @@ SW_TEST_CASE( AssetWriterTest, WrittenBytesBecomeTheDiskBaseline )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              textPath  = domain.makeDiskPath( "doc.xml" );
     const AbsolutePath              bytesPath = domain.makeDiskPath( "doc.bin" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     for ( const string_view text : { string_view{ "\xEF\xBB\xBFline\r\nnext\n" }, string_view{} } )
     {
         SW_REQUIRE_TRUE( writer.writeText( textPath, text ) == AssetWriteResult::Written );
@@ -183,7 +203,7 @@ SW_TEST_CASE( AssetWriterTest, MissingFolderIsMadeAndAFailedSaveKeepsTheBaseline
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "deep/new/asset.xml" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( writer.saveAsset( path, FakeAsset{} ) == AssetWriteResult::Written );
     SW_EXPECT_EQUAL( readText( path ), string( "asset" ) );
 
@@ -198,7 +218,7 @@ SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
 {
     const test::ScopedScratchDomain domain;
     const DiskPath                  arrPath[] = { domain.makeDiskPath( "a.xml" ), domain.makeDiskPath( "b.xml" ), domain.makeDiskPath( "c.xml" ) };
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     for ( const DiskPath& path : arrPath )
     {
         SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
@@ -232,6 +252,21 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteReplacesOnlyTheTextItWrote )
     SW_EXPECT_EQUAL( readText( path ), string( "edited outside" ) );
 }
 
+/** @brief [AssetWriterTest] BOM 을 떼고 읽은 글을 기대해도 BOM 있는 그 파일을 바꾼다 — 글이 다르면 BOM 이 있어도 거절한다 */
+SW_TEST_CASE( AssetWriterTest, ReplaceTextIgnoresTheByteOrderMark )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              path = domain.makeDiskPath( "bom.meta" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFopened" ).has_value() );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( readText( path ) ), "saved" ) == AssetWriteResult::Written );
+    SW_EXPECT_EQUAL( readText( path ), string( "saved" ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFoutside" ).has_value() );
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "saved" ), "again" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
+}
+
 /** @brief [AssetWriterTest] 기대한 파일이 없으면(옮겼거나 지웠다) 되돌리기가 옛 자리에 되살리지 않는다 — 되살리면 같은 GUID 가 두 벌이다. 없던 자리 기대는 있는 파일을 덮지 않는다 */
 SW_TEST_CASE( AssetWriterTest, UndoWriteDoesNotRecreateAGoneFile )
 {
@@ -254,7 +289,7 @@ SW_TEST_CASE( AssetWriterTest, RefusalIsNotAWriteFailure )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "doc.json" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
 

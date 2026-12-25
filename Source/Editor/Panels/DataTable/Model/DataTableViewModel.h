@@ -81,8 +81,8 @@ namespace sw::editor
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
 
-        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. */
-        void pollBackgroundJobs();
+        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. 현지화 표를 읽기 앞에 @p writer 에 기준을 뜹니다. */
+        void pollBackgroundJobs( AssetWriter& writer );
 
         /**
          * @brief 고친 현지화 표와 열린 게임 데이터 파일을 저장합니다. 둘 다 깨끗해졌으면 true 입니다.
@@ -91,8 +91,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief `saveDocument` 가 쓸 파일입니다 — 고친 현지화 프로젝트의 표들과 열린 게임 데이터 파일(디스크 경로). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const;
-        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌립니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
-        void revertLocalization();
+        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌리고 그 내용을 @p writer 의 기준으로 삼습니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
+        void revertLocalization( AssetWriter& writer );
         bool isLocalizationDirty() const { return _bLocalizationDirty; }
         bool isGameDataDirty() const { return _bGameDataDirty; }
         bool isAnyDirty() const { return _bLocalizationDirty || _bGameDataDirty; }

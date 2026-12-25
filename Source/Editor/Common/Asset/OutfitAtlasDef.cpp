@@ -320,7 +320,7 @@ namespace sw::editor
                                                   const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
                                                   OutfitAtlasBakeResult& outResult )
             {
-                AssetWriter writer;
+                AssetWriter writer{ AssetWriteBaseline::None };
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     const OutfitAtlasMapDef& map  = def._listMap[mapIndex];

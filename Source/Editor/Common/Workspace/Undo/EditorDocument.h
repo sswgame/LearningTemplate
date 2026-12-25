@@ -18,7 +18,7 @@ namespace sw::editor
         /** @brief 빈 기록으로 시작합니다. 한도는 설정 값이다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
         explicit EditorDocument( const UndoBufferLimit& limit )
             : _stack{ limit }
-            , _writer{}
+            , _writer{ AssetWriteBaseline::Captured }
         {
         }
         EditorDocument( const EditorDocument& )            = delete;

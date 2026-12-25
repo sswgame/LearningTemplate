@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 얼굴 리그 창의 포즈 편집: 리그 사본(시험 머리의 리그 — 표정 둘 · 비즘 일곱)을 열고 그 리그의 경로를 가진 시험 머리 프리팹(사본)을 미리보기 씬에 놓는다.
+  ① 표정 Happy 를 고르면 머리의 smile 모프가 1 이다(리그의 타깃 가중 1 × 미리보기 가중 1) ② 미리보기 가중 칸에 0.5 를 치면 모프가 0.5 이고 문서는 그대로다(저장하지 않는 값)
+  ③ 타깃 smile 의 가중 칸에 0.25 를 치면 모프가 0.125 이고 문서가 dirty 다. Ctrl+Z 하나로 0.5 로 돌아오고 Ctrl+Y 로 다시 0.125 다 ④ Ctrl+S 가 리그 파일에 0.25 를 쓰고, 저장한 리그를 다시 읽는 알림이 지나가도 모프가 0.125 그대로다
+  ⑤ 저장 왕복: 그 글을 붙잡고(asset.snapshotScratch) 디스크에서 다시 읽어(panel.reloadDocument) 또 저장하면 같은 바이트다(틀은 save_round_trip_material 과 같다).
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/facial_pose_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.facial_pose_edit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/facial_edit" as="scratch/facialposeedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus facial"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/facialposeedit/head.facial.xml"/>
+	<WaitUntil watch="Editor.FacialPoseCount" equals="9" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<EditorClick mark="facial.bodyField"/>
+	<EditorText value="scratch/facialposeedit/rigged_head.prefab.xml"/>
+	<EditorWaitStable/>
+	<EditorClick mark="facial.spawn"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- ① 표정 고르기 → 미리보기 머리의 모프 -->
+	<EditorClick mark="facial.pose.0" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="facial.pose.0" state="Up"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="1" tolerance="0.001" timeoutFrames="300"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<!-- ② 미리보기 가중 — 문서가 아니다 -->
+	<EditorClick mark="facial.previewWeight" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="0.5"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.5" tolerance="0.001" timeoutFrames="120"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<!-- ③ 타깃 가중 편집 = 되돌리기 한 단계 -->
+	<EditorClick mark="facial.target.0.weight" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="0.25"/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.125" tolerance="0.001" timeoutFrames="120"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+Z"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.5" tolerance="0.001" timeoutFrames="120"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorKey key="Ctrl+Y"/>
+	<WaitUntil watch="Editor.FacialPreviewMorphWeight" near="0.125" tolerance="0.001" timeoutFrames="120"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<!-- ④ 저장 -->
+	<EditorKey key="Ctrl+S"/>
+	<WaitUntil watch="Editor.DirtyDocumentCount" equals="0" timeoutFrames="120"/>
+	<DevCommand line="asset.expectScratchContains scratch/facialposeedit/head.facial.xml 0.25"/>
+	<AdvanceSimulation frames="10"/> <!-- 저장 앞 값이 이미 0.125 라 기다리는 조건으로는 재지 못한다 — 알림이 지나간 뒤에 잰다 -->
+	<Expect watch="Editor.FacialPreviewMorphWeight" near="0.125" tolerance="0.001"/>
+	<EditorWaitStable/>
+	<!-- ⑤ 저장 왕복 -->
+	<DevCommand line="asset.snapshotScratch scratch/facialposeedit/head.facial.xml"/>
+	<DevCommand line="panel.reloadDocument facial"/>
+	<WaitUntil watch="Editor.FacialPoseCount" equals="9" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument facial"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/facialposeedit/head.facial.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

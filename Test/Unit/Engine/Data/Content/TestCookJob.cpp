@@ -63,6 +63,28 @@ SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
     }
 }
 
+/** @brief [CookJobTest] BOM 이 있는 글을 읽은 입력도 지금 파일의 해시와 같다 — BOM 을 뗀 글로 기록하면 바뀌지 않은 에셋을 늘 다시 굽는다 */
+SW_TEST_CASE( CookJobTest, TextWithByteOrderMarkStaysFresh )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              diskFile = test::makeScratchPath( "bom.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bom.xml" ), "\xEF\xBB\xBF<A/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskFile, "\xEF\xBB\xBFone" ).has_value() );
+
+    const CookJob job{ CookJobDesc::make( CookerID::Scene, 0 ) };
+    string        text;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( test::ScopedScratchDomain::makeID( "bom.xml" ), text ) );
+    SW_EXPECT_EQUAL( string( "<A/>" ), text );
+    SW_REQUIRE_TRUE( AssetIO::readTextFile( diskFile, text ) );
+    SW_EXPECT_EQUAL( string( "one" ), text );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, job.getInputs().size() );
+    for ( const CookInput& input : job.getInputs() )
+    {
+        SW_EXPECT_TRUE( input._contentHash.has_value() );
+        SW_EXPECT_TRUE( input._contentHash == input.computeCurrentHash().value() );
+    }
+}
+
 /** @brief [CookJobTest] 작업 안에서 "없음" 을 물은 것도 입력(해시 없음)이다 — 있을 때만 읽는 에셋(층 파일)이 나중에 생기면 다시 굽는다. 있는 것은 뒤따르는 읽기가 기록한다 */
 SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
 {
