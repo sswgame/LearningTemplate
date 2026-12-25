@@ -737,7 +737,7 @@ namespace sw
         activateTop();
     }
 
-    void MinigameSubsystem::requestLeave( const hashed_string& resultName, vector<MinigameResultValue> listValue )
+    void MinigameSubsystem::requestLeave( const hashed_string& resultName )
     {
         if ( _pendingLeave.has_value() )
         {
@@ -745,6 +745,8 @@ namespace sw
                                resultName.c_str(), _pendingLeave->_resultName.c_str() );
             return;
         }
+        vector<MinigameResultValue> listValue;
+        collectDirectorResults( listValue );
         _pendingLeave = MinigameResult{ hashed_string{}, resultName, std::move( listValue ) };
     }
 
@@ -757,14 +759,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.NothingToLeave", "There is no minigame to leave" );
             return;
         }
-        requestLeaveWithResults( hashed_string( kQuitResult ) );
-    }
-
-    void MinigameSubsystem::requestLeaveWithResults( const hashed_string& resultName )
-    {
-        vector<MinigameResultValue> listValue;
-        collectDirectorResults( listValue );
-        requestLeave( resultName, std::move( listValue ) );
+        requestLeave( hashed_string( kQuitResult ) );
     }
 
     void MinigameSubsystem::collectDirectorResults( vector<MinigameResultValue>& outListValue ) const

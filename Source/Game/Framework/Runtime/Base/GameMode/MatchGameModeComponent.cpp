@@ -90,6 +90,6 @@ namespace sw
                              getTypeName().c_str(), findResultName( _matchResult ) );
             return;
         }
-        pFlow->requestLeaveWithResults( hashed_string( findResultName( _matchResult ) ) );
+        pFlow->requestLeave( hashed_string( findResultName( _matchResult ) ) );
     }
 } // namespace sw
