@@ -721,9 +721,15 @@
 	<WaitUntil watch="Minigame.Active" is="pixelgallery" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 미니게임의 uiTheme(neodgm)이 자막 글꼴을 정하고, 나오면 풀린다 -->
+	<DevCommand line="audio.post SubtitleGuideLine"/>
+	<WaitUntil watch="UI.SubtitleFont" is="NeoDunggeunmo" timeoutFrames="60"/>
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_pixelgallery" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="audio.post SubtitleGuideLine"/>
+	<WaitUntil watch="UI.SubtitleFont" is="Pretendard" timeoutFrames="60"/>
 
 	<Pass/>
 </Scenario>

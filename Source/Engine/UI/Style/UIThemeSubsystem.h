@@ -26,7 +26,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Name" )
+        PROPERTY( InheritKey, DisplayName = "Name" )
         hashed_string _name{};
         PROPERTY( DisplayName = "Style Sheets" )
         vector<AssetRef<UIStyleSheetAsset>> _listStyleSheet{};
@@ -94,7 +94,12 @@ namespace sw
          * @details 읽지 못한 시트는 오류를 남기고 제외한다(나머지 시트로 그린다).
          */
         [[nodiscard]] bool setTheme( const hashed_string& name );
-        /** @brief 사용자 설정 `gv_uiTheme` 이 지난번과 다르면 그 테마로 바꿉니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
+        /**
+         * @brief 게임 내용(미니게임 `MinigameDef::_uiTheme`)이 고른 테마를 겁니다. 빈 이름이면 풉니다. 목록에 없으면 오류를 남기고 false 이며 그대로 둡니다.
+         * @details 사용자가 기본이 아닌 테마(고대비)를 골랐으면 그것이 이기고, 설정을 기본으로 되돌리면 건 테마가 보인다 — 접근성 설정이 연출보다 앞선다.
+         */
+        [[nodiscard]] bool setGameTheme( const hashed_string& name );
+        /** @brief 사용자 설정 `gv_uiTheme` 이 지난번과 다르면 지금 테마를 다시 고릅니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
         void syncSetting();
         /** @brief 지금 테마가 바뀔 때마다 부르는 칸입니다(`add` 가 돌려준 구독을 든다). */
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
@@ -106,10 +111,13 @@ namespace sw
     private:
         /** @brief 기억한 설정 값의 테마가 목록에 있으면 그 이름, 아니면 빈 이름입니다. */
         hashed_string findSettingTheme() const;
+        /** @brief 지금 보여야 할 테마입니다: 기본이 아닌 설정 테마 → 게임 테마 → 기본 테마(목록에 없는 게임 테마는 건너뛴다). */
+        hashed_string findEffectiveTheme() const;
 
     private:
         UIThemeCatalog            _catalog;
         hashed_string             _themeName;      ///< 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다).
+        hashed_string             _gameTheme;      ///< 게임 내용이 건 테마입니다(없으면 빈 이름, `setGameTheme`).
         string                    _setting;        ///< 마지막으로 본 `gv_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
         UIDocumentCacheSubsystem* _pStyleSheets;   ///< 테마 · 문서 시트를 읽는 캐시(기동이 찾는다)
         UIThemeChangedEvent       _onThemeChanged; ///< 테마가 바뀐 알림(화면 스택 · 오프스크린 화면)

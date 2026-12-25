@@ -35,6 +35,8 @@
     </_mapUserSettingDefault>
     <_listAssetLayer>
       <item>game/layers/hub/zones</item>
+      <!-- 픽셀 미니게임(pixeltown · pixelgallery)의 글꼴 가족과 UI 테마 -->
+      <item>game/layers/hub/pixel_fonts</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
       <item>game/layers/shooter_3d/surface_reactions</item>
     </_listAssetLayer>
