@@ -22,7 +22,7 @@ import io
 import re
 import tokenize
 from pathlib import Path
-from typing import AbstractSet, Callable, Iterable, Mapping
+from typing import AbstractSet, Callable, Collection, Iterable, Mapping
 
 from common import cpp_text
 from common.content_roots import SOURCE, get_content_layout
@@ -30,7 +30,7 @@ from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
-from lint.index_cache import open_facts
+from lint.index_cache import Facts, open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, get_repo_digest, list_repo_files
 
@@ -153,8 +153,9 @@ def extract_facts(path: str, text: str) -> dict:
 
 
 def fold_tokens(path: str, facts: dict) -> list[str]:
+    """요약 토큰. 가리킴의 줄은 담지 않는다 — 줄만 밀린 커밋에 판정을 다시 내지 않고, 줄은 걸린 것만 사실에서 찾는다(`find_claim_lines`)."""
     list_token = [f"{key}\t{name}" for key in ("word", "type", "enum") for name in facts.get(key, ())]
-    list_token += [f"claim\t{path}\t{line}\t{kind}\t{owner}\t{name}" for line, kind, owner, name in facts.get("claim", ())]
+    list_token += [f"claim\t{path}\t{kind}\t{owner}\t{name}" for _, kind, owner, name in facts.get("claim", ())]
     return list_token
 
 
@@ -181,38 +182,40 @@ def _make_path_index(list_alias: Iterable[str], set_claim: AbstractSet[str]) -> 
     return has_path
 
 
-def find_missing(list_token: Iterable[str], list_repo: Iterable[str]) -> list[tuple[str, int, str, str, str]]:
-    """저장소에 없는 가리킴 (파일, 줄, 종류, owner, 이름)."""
-    map_known: dict[str, set[str]] = {"word": set(), "type": set(), "enum": set()}
-    list_claim: list[tuple[str, int, str, str, str]] = []
-    for token in list_token:
-        row = token.split("\t")
-        if row[0] == "claim":
-            list_claim.append((row[1], int(row[2]), row[3], row[4], row[5]))
-        else:
-            map_known[row[0]].add(row[1])
-    list_alias: list[str] = []   # 저장소 경로와 그 별칭(콘텐츠 id)
-    for path in list_repo:
-        map_known["word"].update(WORD_PATTERN.findall(path))
-        list_path = [path]
-        if (asset_id := LAYOUT.find_asset_id(path)) is not None:
-            list_path.append(asset_id)   # 주석은 디스크 경로뿐 아니라 에셋 id 로도 가리킨다
-        for alias in list_path:
-            list_alias.append(alias)
-    has_path = _make_path_index(list_alias, {claim[4] for claim in list_claim if claim[2] == "path"})
-
-    def is_missing(kind: str, owner: str, name: str) -> bool:
+def find_missing(tokens: Collection[str], list_repo: Collection[str]) -> list[tuple[str, str, str, str]]:
+    """저장소에 없는 가리킴 (파일, 종류, owner, 이름). @p tokens 는 요약(`fold_tokens`)이고 `in` 이 빨라야 한다(집합 · 사전)."""
+    list_word: list[tuple[str, ...]] = []   # 코드에 그 낱말이 없는 것
+    list_path: list[tuple[str, ...]] = []
+    for token in tokens:
+        if not token.startswith("claim\t"):
+            continue
+        claim = tuple(token.split("\t")[1:])
+        _, kind, owner, name = claim
         if kind == "path":
-            return not has_path(name)
-        if kind == "name":
-            return name not in map_known["word"]
-        if owner != "sw" and owner not in map_known["type"]:
-            return False   # 저장소 것이 아닌 형식
-        if not MEMBER_PATTERN.fullmatch(name) and owner not in map_known["enum"]:
-            return False
-        return name not in map_known["word"]
+            list_path.append(claim)
+        elif f"word\t{name}" not in tokens:
+            if kind == "member" and owner != "sw" and f"type\t{owner}" not in tokens:
+                continue   # 저장소 것이 아닌 형식
+            if kind == "member" and not MEMBER_PATTERN.fullmatch(name) and f"enum\t{owner}" not in tokens:
+                continue
+            list_word.append(claim)
+    if list_word:   # 파일 경로의 낱말도 있는 이름이다
+        set_path_word = set(WORD_PATTERN.findall("\n".join(list_repo)))
+        list_word = [claim for claim in list_word if claim[3] not in set_path_word]
+    if list_path:
+        has_path = _make_path_index(list_repo, {claim[3] for claim in list_path})
+        list_path = [claim for claim in list_path if not has_path(claim[3])]
+    if list_path:   # 주석은 디스크 경로뿐 아니라 에셋 id 로도 가리킨다
+        has_path = _make_path_index([asset_id for path in list_repo if (asset_id := LAYOUT.find_asset_id(path)) is not None], {claim[3] for claim in list_path})
+        list_path = [claim for claim in list_path if not has_path(claim[3])]
+    return sorted([*list_word, *list_path])
 
-    return sorted(claim for claim in list_claim if is_missing(*claim[2:]))
+
+def find_claim_lines(list_missing: Iterable[tuple[str, str, str, str]], map_fact: Mapping[str, dict]) -> list[tuple[str, int, str, str, str]]:
+    """걸린 가리킴마다 그것이 적힌 줄 모두 (파일, 줄, 종류, owner, 이름). @p map_fact 는 걸린 파일의 사실(`extract_facts`)이다."""
+    set_missing = set(list_missing)
+    return sorted({(path, line, kind, owner, name) for path in {claim[0] for claim in set_missing} for line, kind, owner, name in map_fact[path]["claim"]
+                   if (path, kind, owner, name) in set_missing})
 
 
 def _list_ignored(root: Path, list_path: list[str]) -> set[str]:
@@ -237,20 +240,27 @@ class CommentRefsRule(LintRule):
         if not scope.whole_repo and not any(_is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         list_repo = list_repo_files(self.root)
-        facts = open_facts(self.root, self.id, [__file__, cpp_text.__file__], [path for path in list_repo if _is_vocabulary_path(path)],
-                           extract_facts, errors="ignore", contribute=fold_tokens)
+        list_vocabulary = [path for path in list_repo if _is_vocabulary_path(path)]
 
-        # 낱말 · 가리킴 토큰과 파일 목록이 그대로면(낱말을 더하거나 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
-        list_missing = self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))
+        def open_vocabulary(want: Iterable[str]) -> Facts:
+            return open_facts(self.root, self.id, [__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want, contribute=fold_tokens, in_processes=True)
+
+        facts = open_vocabulary(())
+        # 있는 낱말 · 가리킴과 파일 목록이 그대로면(낱말을 처음 더하거나 마지막 것을 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
+        list_missing = [tuple(row) for row in self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))]
         # git 의 무시 목록(`.gitignore` 여럿 · `info/exclude` · 전역 설정)은 지문으로 다 담을 수 없어 기억 밖에서 늘 묻는다. 없는 경로가 없으면 git 을 띄우지 않는다.
-        set_ignored = _list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
+        set_ignored = _list_ignored(self.root, sorted({name for _, kind, _, name in list_missing if kind == "path"}))
+        list_missing = [row for row in list_missing if not (row[1] == "path" and row[3] in set_ignored)]
+        if not list_missing:
+            return []
+        map_fact = open_vocabulary({row[0] for row in list_missing}).map_fact   # 걸린 때만 — 줄 번호를 낸다
         return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
                 f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
-                for path, line, kind, owner, name in list_missing if not (kind == "path" and name in set_ignored)]
+                for path, line, _, owner, name in find_claim_lines(list_missing, map_fact)]
 
     def self_check(self) -> None:
         source = ("class Widget : public Base { void draw(); }; enum class Mode { Fast };\n"
                   "// `Widget::draw` · `Widget::paint` · `Mode::Slow` · `Unity::Paint` · `Material.SetColor` · `_oldName` · `SW_GONE_*`\n")
         facts = extract_facts("Source/A/Widget.h", source)
-        missing = find_missing(fold_tokens("Source/A/Widget.h", facts), ["Source/A/Widget.h"])
-        assert [(owner, name) for _, _, _, owner, name in missing] == [("Mode", "Slow"), ("Widget", "paint"), ("", "_oldName")], missing
+        missing = find_missing(set(fold_tokens("Source/A/Widget.h", facts)), ["Source/A/Widget.h"])
+        assert [(owner, name) for _, _, owner, name in missing] == [("Mode", "Slow"), ("Widget", "paint"), ("", "_oldName")], missing

@@ -550,7 +550,7 @@ def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool
     """
     인덱스의 `.meta` 글 색인(`index_cache`). 사실은 `.meta` 글(커밋 훅이 스테이지 밖 짝을 파일 대신 여기서 읽는다), 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
     GUID 글로 찾으면(`git grep`) 그 에셋을 `guid:` 로 가리키는 참조 파일(씬 · 프리팹)까지 걸려 그 파일들을 읽어야 한다. 요약은 manifest 만 읽는다.
-    `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 조각을 읽는다.
+    `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 사실을 읽는다.
     """
     map_key = get_index_keys(project_root)
     list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
@@ -604,7 +604,7 @@ def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
 def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str], rules: Rules) -> dict[str, list[str]]:
     """
     인덱스에서 GUID 들을 정체성으로 든 파일: GUID → 에셋 id 목록. @p set_own 은 이 커밋의 파일이 든 GUID 다(색인에 한 번씩 들어 있다).
-    색인 요약으로 그보다 많은 GUID 가 없으면 조각을 읽지 않는다.
+    색인 요약으로 그보다 많은 GUID 가 없으면 사실을 읽지 않는다.
     """
     summary = _open_index_identities(project_root, rules).summary
     if not any(summary[guid] > (guid in set_own) for guid in list_guid):

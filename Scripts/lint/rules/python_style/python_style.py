@@ -1,9 +1,9 @@
 """
 Scripts/lint/rules/python_style/python_style.py
 
-`Scripts/` · `.claude/hooks/` 파이썬의 꼴(docs/agents/NamingCpp.md "Python"). 갈래 둘이다.
-- form: 파일 하나만 보는 꼴 — 모듈 docstring 과 future import, 형식 주석, 옛 typing 이름, `os.path`, `raise SystemExit`, 텍스트 I/O 의 encoding, 환경 변수 기본값.
-- visibility: 파일 사이의 참조 — 정의한 파일만 쓰는 최상위 함수의 `_`, 명령 · 규칙 모듈끼리의 import.
+`Scripts/` · `.claude/hooks/` 파이썬의 꼴(docs/agents/NamingCpp.md "Python"). 판정 둘이 파일마다 한 번 파싱한 사실(`_extract_module`, 색인 `index_cache`)을 나눠 쓴다.
+- 꼴: 파일 하나만 본다 — 모듈 docstring 과 future import, 형식 주석, 옛 typing 이름, `os.path`, `raise SystemExit`, 텍스트 I/O 의 encoding, 환경 변수 기본값.
+- 참조: 파일 사이를 본다 — 정의한 파일만 쓰는 최상위 함수의 `_`, 명령 · 규칙 모듈끼리의 import.
 
 왜 린트인가: 파이썬에는 private 함수도 빌드도 없다. 형식 검사기를 의존으로 들이지 않아 빠진 형식 주석을 막을 자리가 여기뿐이다.
 """
@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import ast
 import re
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterable, Iterator, Mapping
 
 from lint.index_cache import fold_facts, open_facts, expand_facts
-from lint.lint_rule import LintRule, RulePart, SourceFile
+from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
 
 _MODULE_ROOTS = ("Scripts/", ".claude/hooks/")   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더)
@@ -29,10 +29,29 @@ _UNIT_BASES = frozenset({"Command", "LintRule"})   # 파일 하나가 명령 · 
 _Function = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-def _find_annotation_problems(tree: ast.Module) -> Iterator[tuple[int, str]]:
-    set_bound = {id(method) for owner in ast.walk(tree) if isinstance(owner, ast.ClassDef) for method in owner.body if isinstance(method, _Function)
-                 and not any(isinstance(decorator, ast.Name) and decorator.id == "staticmethod" for decorator in method.decorator_list)}
-    for node in ast.walk(tree):
+def _read_dotted(node: ast.AST) -> str | None:
+    """이름 · 속성 사슬의 글(`os.path`). 그 밖의 식은 None. `ast.unparse` 는 파일마다 100 번 넘게 불려 이 규칙 시간의 5% 였다."""
+    list_part: list[str] = []
+    while isinstance(node, ast.Attribute):
+        list_part.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return None
+    return ".".join([node.id, *reversed(list_part)])
+
+
+def _read_last_name(node: ast.AST) -> str:
+    """이름 · 속성 식의 끝 이름(`mock.patch` 의 `patch`, `make().patch` 도). 그 밖의 식은 빈 글."""
+    return node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
+
+
+def _find_annotation_problems(list_node: Iterable[ast.AST]) -> Iterator[tuple[int, str]]:
+    """@p list_node 는 `ast.walk` 차례다(클래스가 제 메서드보다 앞)."""
+    set_bound: set[int] = set()
+    for node in list_node:
+        if isinstance(node, ast.ClassDef):
+            set_bound.update(id(method) for method in node.body if isinstance(method, _Function)
+                             and not any(isinstance(decorator, ast.Name) and decorator.id == "staticmethod" for decorator in method.decorator_list))
         if not isinstance(node, _Function):
             continue
         arguments = node.args
@@ -71,16 +90,12 @@ def _find_node_problems(node: ast.AST) -> Iterator[tuple[int, str]]:
     elif isinstance(node, ast.Call):
         if _is_text_open_without_encoding(node):
             yield node.lineno, '텍스트 I/O 에 `encoding="utf-8"` 이 없다 — 기본값은 기계마다 다르다'
-        if len(node.args) + len(node.keywords) > 1 and ast.unparse(node.func) in ("os.environ.get", "os.getenv"):
+        if len(node.args) + len(node.keywords) > 1 and _read_dotted(node.func) in ("os.environ.get", "os.getenv"):
             yield node.lineno, "환경 변수에 기본값을 주지 않는다 — 없으면 `None` 으로 가르거나 멈춘다"
 
 
-def _find_form_problems(text: str) -> list[tuple[int, str]]:
+def _find_form_problems(tree: ast.Module, list_node: list[ast.AST], text: str) -> list[tuple[int, str]]:
     """파일 하나의 (줄, 까닭) 목록."""
-    try:
-        tree = ast.parse(text)
-    except SyntaxError as error:
-        return [(error.lineno or 1, f"파이썬으로 읽지 못한다: {error.msg}")]
     if not tree.body:
         return []   # 빈 `__init__.py`
     list_problem: list[tuple[int, str]] = []
@@ -88,15 +103,20 @@ def _find_form_problems(text: str) -> list[tuple[int, str]]:
         list_problem.append((1, "모듈 docstring 이 없다"))
     if not any(isinstance(node, ast.ImportFrom) and node.module == "__future__" and node.names[0].name == "annotations" for node in tree.body):
         list_problem.append((1, "`from __future__ import annotations` 가 없다"))
-    list_problem += _find_annotation_problems(tree)
-    has_measured_reason = any(_MEASURED_REASON_RE.match(line) for line in text.split("\n"))
-    for node in ast.walk(tree):
+    list_problem += _find_annotation_problems(list_node)
+    list_path_import: list[int] = []
+    list_path_call: list[int] = []
+    for node in list_node:
         list_problem += _find_node_problems(node)
-        is_path_call = isinstance(node, ast.Attribute) and node.attr not in _OS_PATH_ONLY_NAMES and ast.unparse(node.value) == "os.path"
-        is_path_import = (isinstance(node, ast.ImportFrom) and (node.module == "os.path" or node.module == "os" and any(name.name == "path" for name in node.names))
-                          or isinstance(node, ast.Import) and any(name.name == "os.path" for name in node.names))
-        if is_path_import or is_path_call and not has_measured_reason:
-            list_problem.append((node.lineno, "`os.path` 대신 `pathlib.Path` 를 쓴다 — 재 보고 느린 길이면 이유와 수치를 주석에 적는다"))
+        if isinstance(node, ast.Attribute):
+            if node.attr not in _OS_PATH_ONLY_NAMES and _read_dotted(node.value) == "os.path":
+                list_path_call.append(node.lineno)
+        elif (isinstance(node, ast.ImportFrom) and (node.module == "os.path" or node.module == "os" and any(name.name == "path" for name in node.names))
+              or isinstance(node, ast.Import) and any(name.name == "os.path" for name in node.names)):
+            list_path_import.append(node.lineno)
+    if list_path_call and any(_MEASURED_REASON_RE.match(line) for line in text.split("\n")):
+        list_path_call = []
+    list_problem += [(line, "`os.path` 대신 `pathlib.Path` 를 쓴다 — 재 보고 느린 길이면 이유와 수치를 주석에 적는다") for line in (*list_path_import, *list_path_call)]
     return sorted(list_problem)
 
 
@@ -106,18 +126,24 @@ def _get_module_name(path: str) -> str:
     return path[len(root):].removesuffix(".py").replace("/", ".").removesuffix(".__init__")
 
 
-def _extract_references(path: str, text: str) -> dict[str, Any]:
-    """파일 하나가 정의한 최상위 함수, 밖의 모듈에서 가리킨 이름(모듈 → 이름), 명령 · 규칙 파일인가. 색인(`index_cache`)에 둔다."""
+def _extract_module(path: str, text: str) -> dict[str, Any]:
+    """파일 하나의 사실 — 꼴의 (줄, 까닭), 정의한 최상위 함수, 밖의 모듈에서 가리킨 이름(모듈 → 이름), 명령 · 규칙 파일인가. 한 번 파싱하고 한 번 걷는다."""
+    text = text.removeprefix("\ufeff")
     try:
         tree = ast.parse(text)
-    except SyntaxError:
-        return {"defined": [], "used": [], "unit": False}   # 구문 오류는 form 갈래가 낸다
+    except SyntaxError as error:
+        return {"form": [(error.lineno or 1, f"파이썬으로 읽지 못한다: {error.msg}")], "defined": [], "used": [], "unit": False}
+    list_node = list(ast.walk(tree))
+    return {"form": _find_form_problems(tree, list_node, text), **_extract_references(path, tree, list_node)}
+
+
+def _extract_references(path: str, tree: ast.Module, list_node: list[ast.AST]) -> dict[str, Any]:
     list_package = _get_module_name(path).split(".")
     if not path.endswith("/__init__.py"):
         list_package.pop()
     map_alias: dict[str, str] = {}
     set_used: set[tuple[str, str]] = set()
-    for node in ast.walk(tree):
+    for node in list_node:
         if isinstance(node, ast.Import):
             for name in node.names:
                 map_alias[name.asname or name.name] = name.name
@@ -128,29 +154,30 @@ def _extract_references(path: str, text: str) -> dict[str, Any]:
             for name in node.names:
                 map_alias[name.asname or name.name] = f"{module}.{name.name}"
                 set_used |= {(module, ""), (module, name.name), (f"{module}.{name.name}", "")}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and (module := map_alias.get(ast.unparse(node.value))) is not None:
+    for node in list_node:
+        if isinstance(node, ast.Attribute) and (module := map_alias.get(_read_dotted(node.value) or "")) is not None:
             set_used.add((module, node.attr))
         elif isinstance(node, ast.Call) and node.args:
-            called = ast.unparse(node.func)
+            called = _read_last_name(node.func)
             target = node.args[0]
             if called.endswith("patch") and isinstance(target, ast.Constant) and isinstance(target.value, str):
                 module, _, attribute = target.value.rpartition(".")
                 set_used.add((module, attribute))
-            elif called.endswith(("patch.object", "patch.multiple")) and (module := map_alias.get(ast.unparse(target))) is not None:
-                if called.endswith("multiple"):
+            elif (called in ("object", "multiple") and isinstance(node.func, ast.Attribute) and _read_last_name(node.func.value).endswith("patch")
+                  and (module := map_alias.get(_read_dotted(target) or "")) is not None):
+                if called == "multiple":
                     set_name = {str(keyword.arg) for keyword in node.keywords}
                 elif len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
                     set_name = {str(node.args[1].value)}
                 else:   # 이름을 표에서 돌며 바꾼다 — 그 파일의 식별자 꼴 문자열을 모두 가리킨 것으로 본다
-                    set_name = {text.value for text in ast.walk(tree) if isinstance(text, ast.Constant) and isinstance(text.value, str) and text.value.isidentifier()}
+                    set_name = {text.value for text in list_node if isinstance(text, ast.Constant) and isinstance(text.value, str) and text.value.isidentifier()}
                 set_used |= {(module, name) for name in set_name}
-    is_unit = "/tests/" not in path and any(isinstance(node, ast.ClassDef) and any(ast.unparse(base).rsplit(".", 1)[-1] in _UNIT_BASES for base in node.bases) for node in tree.body)
+    is_unit = "/tests/" not in path and any(isinstance(node, ast.ClassDef) and any(_read_last_name(base) in _UNIT_BASES for base in node.bases) for node in tree.body)
     return {"defined": [node.name for node in tree.body if isinstance(node, _Function)], "used": sorted(set_used), "unit": is_unit}
 
 
 def _evaluate_references(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """파이썬 파일(경로 → `_extract_references`) 전부에서 `_` 가 쓰이는 범위와 어긋난 함수와, 명령 · 규칙끼리의 import 를 "파일: 까닭" 줄로 돌려준다."""
+    """파이썬 파일(경로 → `_extract_module`) 전부에서 `_` 가 쓰이는 범위와 어긋난 함수와, 명령 · 규칙끼리의 import 를 "파일: 까닭" 줄로 돌려준다."""
     map_user: dict[tuple[str, str], set[str]] = {}
     for path, fact in map_fact.items():
         for module, name in fact.get("used", ()):
@@ -170,46 +197,47 @@ def _evaluate_references(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]
     return list_problem
 
 
-class PythonFormPart(RulePart):
-    key = "form"
-    roots = _MODULE_ROOTS
-    suffixes = (".py",)
+class PythonStyleRule(LintRule):
+    id = "python-style"
+    group = "모양"
+    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 명령끼리의 import"
+    why_not_type = "파이썬에는 private 함수도 빌드도 없고, 형식 검사기를 의존으로 들이지 않는다"
 
-    def inspect(self, file: SourceFile) -> list[tuple[int, str]]:
-        return _find_form_problems(file.text)
-
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[str]:
-        return [f"{path}:{line}: {reason}" for path, list_problem in found.items() for line, reason in list_problem]
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        """꼴은 범위의 파일만, 참조는 저장소 전체를 본다. 사실은 색인에 있어 바뀐 파일만 파싱한다(`inspect` 로 꼴을 따로 보면 같은 파일을 두 번 파싱한다)."""
+        if not scope.whole_repo and not scope.touches(_MODULE_ROOTS, suffixes=(".py",)):
+            return []
+        list_python = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
+        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_module, contribute=fold_facts, in_processes=True)
+        map_fact = expand_facts(facts.summary)
+        list_problem: list[str] = []
+        for path in scope.list_file:
+            if path.startswith(_MODULE_ROOTS) and path.endswith(".py"):
+                if path not in map_fact:   # 건너뛰면 검사 없이 지나간다
+                    list_problem.append(f"{path}: UTF-8 이 아니거나 git 이 무시하는 파일이라 보지 못했다")
+                    continue
+                list_problem += [f"{path}:{line}: {reason}" for line, reason in map_fact[path]["form"]]
+        return list_problem + self.remember(scope, "visibility", (facts.digest,), lambda: _evaluate_references(map_fact))
 
     def self_check(self) -> None:
+        def find_form(text: str) -> list[tuple[int, str]]:
+            return _extract_module("Scripts/a.py", text)["form"]
+
         head = '"""모듈"""\nfrom __future__ import annotations\n'
         for clean in ("", head, head + "class A:\n    def run(self, path: str, *rest: int) -> None: ...\n    @staticmethod\n    def make(name: str) -> str: ...\n",
                       head + 'import os, tarfile\nos.path.normpath("a")\ntarfile.open(path)\npath.open("rb")\npath.read_text(encoding="utf-8")\nos.environ.get("X")\n',
                       head + "import os\n# pathlib 은 호출마다 5 ms 더 든다\nos.path.join(a, b)\n", head + "class ConfigError(SystemExit): ...\nraise ConfigError(1)\n"):
-            assert _find_form_problems(clean) == [], (clean, _find_form_problems(clean))
+            assert find_form(clean) == [], (clean, find_form(clean))
         for bad, word in (("def run(path): ...\n", "path, 반환"), ("class A:\n    def run(self): ...\n", "반환"), ("def run(*rest) -> None: ...\n", "rest"),
                           ("from typing import Iterator, Optional\n", "Optional"), ("import os\nos.path.join(a, b)\n", "pathlib"), ("from os.path import join\n", "pathlib"),
                           ("raise SystemExit(1)\n", "CommandError"), ("path.read_text()\n", "encoding"), ('path.write_text("a")\n', "encoding"), ("open(path)\n", "encoding"),
                           ('path.open("w")\n', "encoding"), ('os.environ.get("X", "1")\n', "기본값"), ("def (\n", "읽지 못한다")):
-            list_problem = _find_form_problems(head + bad)
+            list_problem = find_form(head + bad)
             assert len(list_problem) == 1 and word in list_problem[0][1], (bad, list_problem)
-        assert len(_find_form_problems("import json\n")) == 2
+        assert len(find_form("import json\n")) == 2
 
-
-class PythonVisibilityPart(RulePart):
-    key = "visibility"   # 다른 파일의 참조에 달린 판정이라 `inspect` 를 쓰지 않는다
-
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        """파이썬 파일이 바뀌었거나 지워졌을 때만 색인 요약으로 저장소 전체를 본다."""
-        if not scope.whole_repo and not scope.list_removed and not scope.touches(_MODULE_ROOTS, suffixes=(".py",)):
-            return []
-        list_python = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
-        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_references, contribute=fold_facts)
-        return self.remember(scope, (facts.digest,), lambda: _evaluate_references(expand_facts(facts.summary)))
-
-    def self_check(self) -> None:
         def evaluate(map_text: Mapping[str, str]) -> list[str]:
-            return _evaluate_references({path: _extract_references(path, text) for path, text in map_text.items()})
+            return _evaluate_references({path: _extract_module(path, text) for path, text in map_text.items()})
 
         map_text = {"Scripts/common/__init__.py": "from .tool import add_path as _add_path\n", "Scripts/common/tool.py": "def add_path(): ...\ndef _split(): ...\n",
                     "Scripts/lint/a.py": "import common.tool as tool\ndef shown(): ...\ndef read(): ...\ndef patched(): ...\ndef listed(): ...\ndef main(): ...\n",
@@ -220,12 +248,3 @@ class PythonVisibilityPart(RulePart):
                                  "Scripts/c.py": "import a\n", "Scripts/tests/test_a.py": "import a\nclass Fixture(LintRule): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
         assert [line.split(":")[0] for line in list_problem] == ["Scripts/a.py", "Scripts/b.py", "Scripts/d.py"], list_problem
         assert "붙인다" in list_problem[0] and "라이브러리" in list_problem[1] and "뗀다" in list_problem[2], list_problem
-
-
-class PythonStyleRule(LintRule):
-    id = "python-style"
-    group = "모양"
-    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 명령끼리의 import"
-    why_not_type = "파이썬에는 private 함수도 빌드도 없고, 형식 검사기를 의존으로 들이지 않는다"
-    caches_inspect = True
-    parts = (PythonFormPart, PythonVisibilityPart)

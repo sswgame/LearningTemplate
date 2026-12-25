@@ -293,7 +293,7 @@ class KillOrderPart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
-        `result.json` 에 둔다. 본문 조각은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
+        `result.json` 에 둔다. 본문(사실)은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
         """
         if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
             return []
@@ -306,8 +306,7 @@ class KillOrderPart(RulePart):
 
         list_row = [_parse_row(token) for token in open_functions(()).summary]
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
-        # 판 폴더 안에 둔다(사실 조각과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
-        # 확장자가 .json 이 아닌 것은 판 폴더 청소(`_remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
+        # 판 폴더 안에 둔다(사실과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
         result_path = get_cache_root(self.root) / "shaders-kill-order" / version / "results.cache"
         with lock_shared_file(result_path):   # 워크트리끼리 같은 파일을 읽고 고쳐 쓴다. 잠금 밖이면 겹친 실행이 서로 더한 판정을 지운다
             try:
