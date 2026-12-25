@@ -121,6 +121,8 @@ namespace sw::editor
         float32 _timeScale{ 1.0f };
         bool    _bFloorShown{ true };
         bool    _bAxesShown{ true };
+        bool    _bSkyPrefab{ false };   ///< 하늘 프리팹(HDRI)을 골랐다
+        bool    _bModelSphere{ false }; ///< 대상이 기본 도형(구)이다
     };
 
     /**

@@ -14,6 +14,8 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/preview_swap.scenario.xml -unattended (백엔드 vk · gl 로 시작해도 같다)
 -->
 <Scenario name="editor.preview_swap" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="Immediately" input="exclusive">
+	<!-- 콘텐츠 브라우저가 앞 단계의 폴더를 보이고 있으면 그 카드의 렌더 썸네일이 미리보기 씬 · 렌더러를 더한다 — 이 시나리오는 창의 것만 센다 -->
+	<Variable name="gv_editorRenderedThumbnails" value="0"/>
 	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

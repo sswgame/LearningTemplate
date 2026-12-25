@@ -236,6 +236,8 @@ namespace sw
         bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 메시 공간의 경계(`Mesh::getLocalBoundsMin/Max`, 메시가 없으면 단위 상자)를 월드로 옮긴 상자를 반환합니다. */
         bool getWorldBox( AABB& outBox ) const override;
+        /** @brief 씬 @p manager 의 보이는 메시를 모두 덮는 월드 상자를 @p outBounds 에 담습니다(초상화 · 썸네일의 카메라 맞춤). 메시가 읽힌 것이 하나도 없으면 false 입니다. 게임 스레드에서 부릅니다. */
+        [[nodiscard]] static bool tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds );
         /** @brief 메시가 아직 없으면 그 자리에서 읽어 잽니다. 읽지 못하면 크기가 없다(false). */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
 

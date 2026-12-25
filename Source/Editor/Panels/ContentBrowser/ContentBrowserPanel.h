@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
+#include "Editor/Common/GUI/Model/EditorRenderedThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
@@ -127,6 +128,8 @@ namespace sw::editor
         uint32 getFallbackGlyphCount() const { return _lastFallbackGlyphCount; }
         /** @brief 지난 그리기에서 공 모양 이미지(그 에셋이 적은 색 텍스처 — 머티리얼)로 그린 타일 수입니다(감시 값 `Editor.ThumbnailRoundImageCount`). */
         uint32 getRoundImageCount() const { return _lastRoundImageCount; }
+        /** @brief 지난 그리기에서 3D 로 렌더한 그림(머티리얼 · 메시 · 프리팹)으로 그린 타일 수입니다(감시 값 `Editor.ThumbnailRenderedImageCount`). */
+        uint32 getRenderedImageCount() const { return _lastRenderedImageCount; }
         /** @brief 지난 그리기에서 원본 아래에 보인 하위 에셋(임포트 산출물) 수입니다(감시 값 `Editor.ContentVisibleSubAssetCount`). */
         uint32 getVisibleSubAssetCount() const { return _model.getVisibleSubAssetCount(); }
         /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다(타일 · 줄의 화살표와 같다). */
@@ -240,8 +243,9 @@ namespace sw::editor
         void drawEntryTooltip( const AssetEntry& entry );
 
     private:
-        ContentBrowserViewModel _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
-        EditorThumbnailCache    _thumbnailCache;
+        ContentBrowserViewModel      _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
+        EditorThumbnailCache         _thumbnailCache;
+        EditorRenderedThumbnailCache _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */
         /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대나 색인 번호(`ContentBrowserViewModel::getPreviewSourceRevision`)가 바뀌면 비운다. */
         unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
@@ -253,6 +257,8 @@ namespace sw::editor
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         uint32                                  _roundImageCount;        /**< 이번 그리기에서 공 모양 이미지로 그린 타일 수 */
         uint32                                  _lastRoundImageCount;    /**< 지난 그리기의 값. 감시 값이 읽는다 */
+        uint32                                  _renderedImageCount;     /**< 이번 그리기에서 3D 로 렌더한 그림으로 그린 타일 수 */
+        uint32                                  _lastRenderedImageCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
         EditorDeferredPopup                     _openDeleteConfirm;           /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
         EditorDeferredPopup                     _openReferenceResults;        /**< 다음 그리기에서 참조 결과 창을 연다 */

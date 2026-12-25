@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
@@ -39,9 +38,7 @@ namespace sw::editor
         , _listLoading{}
         , _listFailedID{}
         , _uniqueKnownID{}
-        , _lookupKey{}
         , _textureGeneration{ 0 }
-        , _frame{ 0 }
     {
     }
 
@@ -87,18 +84,15 @@ namespace sw::editor
     {
         if ( assetID.empty() )
             return nullptr; // 경로를 정하지 않은 칸 — 읽기를 예약하지 않는다(부르는 쪽이 비었는지 먼저 묻지 않는다)
-        // 보이는 칸마다 프레임마다 부른다 — 키를 새로 할당하지 않고 버퍼를 다시 쓴다. 새로 예약할 때만 사본을 만든다.
-        PathText::normalizePathInto( assetID, _lookupKey );
-        const string& key    = _lookupKey;
-        Entry*        pEntry = _mapEntry.touch( key );
+        const Entry* pEntry = _mapEntry.findVisible( assetID );
         if ( pEntry != nullptr )
         {
-            pEntry->_lastUsedFrame = _frame;
             if ( pOutAspect != nullptr )
                 *pOutAspect = pEntry->_aspect;
             return pEntry->_pTextureID;
         }
         // 예약 · 읽는 중 · 실패는 한 집합에 있다 — 프레임마다 보이는 모든 칸이 부르므로 목록을 훑지 않는다.
+        const string& key = _mapEntry.getLookupKey();
         if ( ContainerUtil::contains( _uniqueKnownID, key ) )
             return nullptr; // 예약 · 읽는 중 · 실패 — 대부분의 프레임
         _uniqueKnownID.insert( key );
@@ -108,7 +102,7 @@ namespace sw::editor
 
     void EditorThumbnailCache::update()
     {
-        ++_frame;
+        _mapEntry.beginFrame();
         if ( EditorThumbnailCacheInternal::findRenderer() == nullptr )
             return;
 
@@ -134,7 +128,7 @@ namespace sw::editor
 
         startLoads();
         finishLoads();
-        evictOverCapacity();
+        _mapEntry.evictOverCapacity( &EditorThumbnailCache::releaseEntry );
     }
 
     void EditorThumbnailCache::startLoads()
@@ -194,24 +188,10 @@ namespace sw::editor
         entry._pOperation    = pOperation;
         entry._textureHandle = pTexture->getHandle();
         entry._pTextureID    = pBackend->registerTexture( entry._textureHandle, pTexture->getRenderTargetColorSpace() );
-        entry._lastUsedFrame = _frame;
         entry._aspect        = static_cast<float32>( pTexture->getWidth() ) / static_cast<float32>( pTexture->getHeight() ); // 위에서 RHI 가 산 텍스처만 받았다 — 크기가 있다
         if ( entry._pTextureID == nullptr )
             return false;
-        _mapEntry.insertOrAssign( assetID, std::move( entry ) );
+        _mapEntry.insertVisible( assetID, std::move( entry ) );
         return true;
-    }
-
-    void EditorThumbnailCache::evictOverCapacity()
-    {
-        while ( _mapEntry.size() > kCapacity )
-        {
-            const auto itOldest = _mapEntry.begin();
-            // 이번 프레임에 그린 것은 놓지 않는다 — 화면에 보이는 수가 용량보다 많으면 잠시 넘친다.
-            if ( itOldest->_value._lastUsedFrame + 1 >= _frame )
-                return;
-            releaseEntry( _mapEntry.valueAt( itOldest ) );
-            (void)_mapEntry.erase( itOldest );
-        }
     }
 } // namespace sw::editor

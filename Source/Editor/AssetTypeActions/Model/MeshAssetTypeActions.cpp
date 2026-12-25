@@ -17,11 +17,17 @@ namespace sw::editor
     {
         /**
          * @brief 메시(`.mesh`) — 뷰포트에 끌어 놓으면 그 메시를 그리는 오브젝트를 마우스 아래 바닥에 만든다(언리얼 StaticMeshActor · 유니티 MeshRenderer 끌어 놓기).
-         * @details 썸네일과 더블클릭(열기)은 기본 동작 그대로다. 끌어 놓기만 맡는다.
+         * @details 썸네일은 그 메시를 렌더한 그림이다. 더블클릭(열기)은 기본 동작 그대로다.
          */
         class MeshAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
+            /** @brief 이 종류에는 임포트 원본(모델 · 아틀라스 정의)과 그룸도 든다 — 메시 컴포넌트가 읽는 `.mesh` 만 렌더한다. */
+            EditorThumbnailSubject findThumbnailSubject( string_view path ) const override
+            {
+                return MeshAssetFormat::isMeshAssetPath( path ) ? EditorThumbnailSubject::Mesh : EditorThumbnailSubject::None;
+            }
+
             [[nodiscard]] bool canPlaceInViewport() const override { return true; }
 
             void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override

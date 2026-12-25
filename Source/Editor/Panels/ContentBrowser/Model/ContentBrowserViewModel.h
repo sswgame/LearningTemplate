@@ -367,6 +367,8 @@ namespace sw::editor
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
         /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReloadSubsystem::getReferenceIndex`). */
         static const EditorAssetIndex& getReferenceIndex();
+        /** @brief 임포트가 기다리거나 돌고 있으면 true 입니다(`AssetHotReloadSubsystem::isImportBusy`). */
+        static bool isImportBusy();
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
         /**

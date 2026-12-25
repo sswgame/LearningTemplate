@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
@@ -19,6 +20,9 @@
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Object/Prefab/SpawnLifetime.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -37,7 +41,8 @@ namespace sw::editor
             static constexpr float32 kDefaultPitch        = 0.35f;
             static constexpr float32 kDefaultFieldOfViewY = 0.8f;
             static constexpr float32 kNearPlane           = 0.05f;
-            static constexpr float32 kFarPlane            = 200.0f;
+            static constexpr float32 kFarPlane            = 200.0f; ///< 가장 가까운 먼 면. 대상이 크면 오빗 거리의 `kFarDistanceRatio` 배나 맞춘 대상의 뒤쪽 끝까지 민다
+            static constexpr float32 kFarDistanceRatio    = 2.0f;   ///< 맞춤 거리(반지름 / sin( 시야각 / 2 ))에서 대상 뒤쪽 끝까지 담는 배수
         };
     } // namespace
 
@@ -53,12 +58,16 @@ namespace sw::editor
         , _imageSize{}
         , _orbitTarget{ 0.0f, 0.0f, 0.0f }
         , _freeEye{ 0.0f, 0.0f, 0.0f }
+        , _framedCenter{ 0.0f, 0.0f, 0.0f }
+        , _framedRadius{ 0.0f }
         , _orbitDistance{ EditorPreviewViewportInternal::kDefaultDistance }
         , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
         , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
         , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
         , _sceneKey{}
         , _floor{}
+        , _sky{}
+        , _skyPrefab{}
         , _targetID{ 0 }
         , _submittedFrameCount{ 0 }
         , _bFreeCamera{ SW_FALSE }
@@ -116,6 +125,7 @@ namespace sw::editor
         _bOwnsScene          = SW_FALSE;
         _sceneKey            = nullopt;
         _floor               = GameObjectHandle{};
+        _sky                 = GameObjectHandle{};
         _submittedFrameCount = 0;
     }
 
@@ -148,8 +158,10 @@ namespace sw::editor
 
     void EditorPreviewViewport::frameSphere( const float3& center, float32 radius )
     {
-        const float32 distance = MathUtil::max( radius, kMinDistance ) / MathUtil::sin( _fieldOfViewY * 0.5f );
+        const float32 distance = radius / MathUtil::sin( _fieldOfViewY * 0.5f );
         setOrbit( center, distance, _orbitYaw, _orbitPitch );
+        _framedCenter = center;
+        _framedRadius = radius;
     }
 
     void EditorPreviewViewport::computeViewProjection( float32 aspectRatio, float4x4& outViewProj, float3& outEye ) const
@@ -170,7 +182,11 @@ namespace sw::editor
         outEye                  = _bFreeCamera ? _freeEye : _orbitTarget - forward * _orbitDistance;
         const float3 lookTarget = _bFreeCamera ? _freeEye + forward : _orbitTarget;
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
-        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, EditorPreviewViewportInternal::kFarPlane );
+        // 맞춘 대상의 뒤쪽 끝은 휠로 다가가도 먼 면 안이다 — 오빗 거리만 보면 다가갈수록 먼 면이 줄어 큰 대상의 뒤가 잘린다.
+        const float32 framedDepth = ( _framedCenter - outEye ).getLength() + _framedRadius;
+        const float32 orbitDepth  = _orbitDistance * EditorPreviewViewportInternal::kFarDistanceRatio;
+        const float32 farPlane    = MathUtil::max( EditorPreviewViewportInternal::kFarPlane, MathUtil::max( orbitDepth, framedDepth ) );
+        outProjection             = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, farPlane );
     }
 
     void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const
@@ -236,6 +252,7 @@ namespace sw::editor
 
     void EditorPreviewViewport::submitView()
     {
+        syncEnvironmentSky();
         EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorRenderViewSubsystem>();
         const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
         if ( pTarget == nullptr || _sceneKey.has_value() == false )
@@ -247,23 +264,38 @@ namespace sw::editor
         computeViewProjection( aspect, viewProj, eye );
         views.submitPreviewView( _targetID, *_sceneKey, viewProj, eye );
         ++_submittedFrameCount;
-        requestScreenshotIfAsked();
     }
 
     void EditorPreviewViewport::requestScreenshotIfAsked()
     {
-        // 다 그려진 그림만 찍는다. 주 화면 캡처와 같은 판정(`CaptureReadiness`: 이 씬의 에셋 일, 이 씬을 그린 하위 렌더러가 PSO 때문에 빠뜨린 배치). 프레임 수를 어림하지 않는다.
+        // 다 그려진 그림만 찍는다(`isImageReady`). 프레임 수를 어림하지 않는다.
         // 프레임마다 오는 길이라 요청이 없으면(경로가 빔) 준비 판정(씬 훑기)을 하지 않는다.
         const AbsolutePath path = gv_editorPreviewScreenshot.getPath();
         if ( path.empty() )
             return;
-        const bool bNotReady = _pScene == nullptr || _sceneKey.has_value() == false || CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), *_sceneKey ) != 0;
-        if ( bNotReady )
+        if ( isImageReady() == false )
             return;
         if ( requestImageFile( path ) == 0 )
             return;
         SW_LOG_INFO_ID( "PreviewViewport.Screenshot", "Preview viewport screenshot (scene key %#) -> %#", _sceneKey->getPreviewKey(), path.c_str() );
         gv_editorPreviewScreenshot.set( {} ); // 한 번만
+    }
+
+    bool EditorPreviewViewport::isImageReady() const
+    {
+        // 이 씬의 에셋 일과, 이 씬을 그린 하위 렌더러가 PSO 때문에 빠뜨린 배치를 본다.
+        const bool bHasScene = _pScene != nullptr && _sceneKey.has_value();
+        return bHasScene && CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), *_sceneKey ) == 0;
+    }
+
+    uint32 EditorPreviewViewport::takeRenderTarget()
+    {
+        const uint32 takenID = _targetID;
+        if ( takenID == 0 )
+            return 0;
+        _targetID            = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _submittedFrameCount = 0; // 새 타깃에는 아직 그리지 않았다
+        return takenID;
     }
 
     uint32 EditorPreviewViewport::requestImageFile( const AbsolutePath& path ) const
@@ -304,6 +336,61 @@ namespace sw::editor
         GameObject* pFloor = findObjectInScene( _pScene, _floor );
         if ( pFloor != nullptr && pFloor->isActiveSelf() != bVisible )
             pFloor->setActive( bVisible );
+    }
+
+    bool EditorPreviewViewport::hasSky() const
+    {
+        return findObjectInScene( _pScene, _sky ) != nullptr;
+    }
+
+    GameObject* EditorPreviewViewport::spawnSky( GameObjectManager& manager, string_view prefabPath )
+    {
+        if ( prefabPath.empty() )
+        {
+            GameObject* pSkyObject = manager.createGameObject( hashed_string( "PreviewSky" ) );
+            if ( pSkyObject == nullptr || pSkyObject->addComponent<SkyComponent>() != nullptr )
+                return pSkyObject;
+            EditorObjectRemoval::remove( manager, pSkyObject );
+            return nullptr;
+        }
+        GameObject* pSkyObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent );
+        if ( pSkyObject == nullptr )
+            return nullptr; // 까닭은 프리팹 캐시가 남겼다
+        if ( pSkyObject->getComponent<SkyComponent>() != nullptr )
+            return pSkyObject;
+        SW_LOG_ERROR_ID( "EditorPreviewViewport.SkyPrefabWithoutSky", "미리보기 하늘 프리팹 '%#' 의 뿌리에 SkyComponent 가 없다", prefabPath );
+        EditorObjectRemoval::remove( manager, pSkyObject );
+        return nullptr;
+    }
+
+    bool EditorPreviewViewport::setSkyPrefab( string_view prefabPath )
+    {
+        GameObjectManager* pManager = Scene::findObjectManager( _pScene );
+        GameObject*        pOldSky  = findObjectInScene( _pScene, _sky );
+        if ( pManager == nullptr || pOldSky == nullptr )
+            return false;
+        GameObject* pNewSky = spawnSky( *pManager, prefabPath );
+        if ( pNewSky == nullptr )
+            return false;
+        _sky       = pNewSky->getHandle();
+        _skyPrefab = prefabPath;
+        EditorObjectRemoval::remove( *pManager, pOldSky );
+        return true;
+    }
+
+    void EditorPreviewViewport::syncEnvironmentSky()
+    {
+        GameObject* pSkyObject = findObjectInScene( _pScene, _sky );
+        if ( pSkyObject == nullptr )
+            return;
+        bool bSubjectHasSky = false;
+        for ( const SkyComponent* pSky : Scene::findObjectManager( _pScene )->getComponentRegistry().getAll<SkyComponent>() )
+        {
+            const bool bSubjectSky = &pSky->getOwner() != pSkyObject && pSky->isPendingDestroy() == false && pSky->isActiveInHierarchy();
+            bSubjectHasSky         = bSubjectHasSky || bSubjectSky;
+        }
+        if ( pSkyObject->isActiveSelf() == bSubjectHasSky )
+            pSkyObject->setActive( bSubjectHasSky == false );
     }
 
     bool EditorPreviewViewport::spawnEnvironment( const EditorPreviewEnvironment& environment )
@@ -347,10 +434,16 @@ namespace sw::editor
         }
         if ( environment._bSky )
         {
-            GameObject*   pSkyObject = pManager->createGameObject( hashed_string( "PreviewSky" ) );
-            SkyComponent* pSky       = pSkyObject != nullptr ? pSkyObject->addComponent<SkyComponent>() : nullptr;
-            if ( pSky != nullptr )
+            const GameObject* pSkyObject = spawnSky( *pManager, _skyPrefab );
+            if ( pSkyObject != nullptr )
+            {
+                _sky = pSkyObject->getHandle();
                 ++spawnedCount;
+            }
+            else
+            {
+                _skyPrefab.clear(); // 고른 하늘 파일이 사라졌으면 다음에 열 때는 기본 하늘이다
+            }
         }
         if ( spawnedCount != requestedCount )
         {

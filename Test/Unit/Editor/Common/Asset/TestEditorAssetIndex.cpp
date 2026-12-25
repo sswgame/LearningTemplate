@@ -96,6 +96,25 @@ SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 }
 
 /**
+ * @brief [EditorAssetIndexTest] 의존 다이제스트는 자신과 사슬로 적은 대상이 바뀌거나 생길 때만 바뀌고 순환에서도 끝난다.
+ */
+SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
+{
+    EditorAssetIndex index;
+    index.applyText( "game/a/unit.prefab.xml", "<Prefab>\n  <Mesh _material=\"game/a/skin.material\"/>\n</Prefab>\n", FileStat{ 1, 1 } );
+    index.applyText( "game/a/skin.material", "<MaterialDef _albedo=\"game/a/skin.png\" _owner=\"game/a/unit.prefab.xml\"/>\n", FileStat{ 1, 1 } );
+    const uint64 initial = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
+
+    index.applyText( "game/a/other.xml", "<Data/>", FileStat{ 1, 1 } );
+    SW_EXPECT_EQUAL( initial, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
+    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 1 } ); // 적어 둔 대상이 생겼다
+    const uint64 withTexture = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
+    SW_EXPECT_NOT_EQUAL( initial, withTexture );
+    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 2 } );
+    SW_EXPECT_NOT_EQUAL( withTexture, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
+}
+
+/**
  * @brief [EditorAssetIndexTest] 사라진 파일은 그 줄 · 그 파일이 적은 참조 · 정체성 줄이 빠진다. 사라진 폴더는 그 아래 줄이 모두 빠진다.
  */
 SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
