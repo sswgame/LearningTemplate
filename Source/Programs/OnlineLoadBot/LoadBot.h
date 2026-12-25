@@ -87,6 +87,61 @@ namespace sw
         State               _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
     };
 
+    /**
+     * @class LoadBotTradeProgress
+     * @brief 거래 단계 하나의 상태 — 이 단계의 거래 id 와 답을 기다리는 명령 하나입니다. 보내기는 봇이 하고, 받은 답 · 스냅샷이 이 단계의 것인지는 여기서만 가린다.
+     */
+    class LoadBotTradeProgress
+    {
+    public:
+        ENUM()
+        enum class ReplyKind : uint8
+        {
+            Ignored = 0, ///< 기다리는 명령의 답이 아니다(지난 단계의 취소 · 시한을 넘긴 명령)
+            LateInvite,  ///< 지난 단계가 시한까지 답을 못 받은 신청이 성사됐다 — 그 거래를 닫아야 두 계정이 다음 신청에서 `AlreadyTrading` · `PeerBusy` 를 받지 않는다
+            Accepted,
+            Failed
+        };
+
+        /** @brief 새 단계를 시작합니다. 짝은 이 봇이 단계에 온 뒤에만 신청하므로 @p lastSnapshot 의 거래는 지난 것이다. */
+        void start( const TradeSnapshot& lastSnapshot );
+        /** @brief 거래 명령 하나를 냈다 — @p requestID 의 답이 올 때까지 다음 명령을 내지 않는다. 클라이언트가 보내지 않고 거절한 명령(`TradeClient::refuse`)은 0 이다. */
+        void awaitReply( uint64 requestID );
+        /** @brief 답 하나를 가립니다. 기다리던 답이면 기다림을 풀고, 신청의 답이면 그 거래를 이 단계의 거래로 삼는다. */
+        [[nodiscard]] ReplyKind applyReply( const TradeClientReply& reply );
+        /** @brief 받는 쪽 — @p snapshot 이 @p accountID 가 받은 새 신청이면 이 단계의 거래로 삼는다. */
+        void applyInvite( const TradeSnapshot& snapshot, AccountID accountID );
+
+        /** @brief 이 단계의 거래입니다(0 이면 아직 없다). */
+        uint64 getTradeID() const { return _tradeID; }
+        bool   hasTrade() const { return _tradeID != 0; }
+        bool   isAwaitingReply() const { return _bAwaitingReply == SW_TRUE; }
+
+    private:
+        uint64 _tradeID{ 0 };
+        uint64 _staleTradeID{ 0 }; ///< 단계를 시작할 때 스냅샷에 남아 있던 지난 거래
+        uint64 _requestID{ 0 };    ///< 답을 기다리는 명령의 요청 번호(`_bAwaitingReply` 일 때만 뜻이 있다)
+        uint8  _bAwaitingReply{ SW_FALSE };
+    };
+
+    /**
+     * @class LoadBotMatchProgress
+     * @brief 봇이 선 줄의 티켓 하나입니다. 받은 매칭 결과가 이 줄의 것인지는 여기서만 가린다.
+     */
+    class LoadBotMatchProgress
+    {
+    public:
+        /** @brief 줄을 섰다 — 줄서기 응답의 티켓입니다. */
+        void start( uint64 ticketID ) { _ticketID = ticketID; }
+        void clear() { _ticketID = 0; }
+        bool hasTicket() const { return _ticketID != 0; }
+        /** @brief 이 줄의 결과를 찾아 줄을 끝냅니다. 지난 줄의 늦은 결과는 건너뜁니다. 없으면 nullptr 이고 줄은 그대로다. 반환값은 @p listAssignment 의 항목입니다. */
+        [[nodiscard]] const MatchAssignment* takeResult( const vector<MatchAssignment>& listAssignment );
+
+    private:
+        uint64 _ticketID{ 0 };
+    };
+
     class LoadBotRunner;
     class NetRequestClient;
     class StreamMessageEndpoint;
@@ -128,7 +183,7 @@ namespace sw
         AccountID              getAccountID() const { return _accountID; }
         const string&          getDisplayName() const { return _displayName; }
         /** @brief 거래 단계에서 짝의 신청을 기다리는 중인가 — 신청하는 짝이 이것을 보고 신청을 낸다(받을 쪽이 단계에 오기 전에 내면 그 쪽이 단계를 지나 버린다). */
-        bool isWaitingTradeInvite() const { return _awaitKind == AwaitKind::Trade && _tradeID == 0; }
+        bool isWaitingTradeInvite() const { return _awaitKind == AwaitKind::Trade && _tradeProgress.hasTrade() == false; }
 
     private:
         struct Frame
@@ -199,6 +254,10 @@ namespace sw
         void onGuildCreated( const OnlineResult<GuildInfoReply>& result );
         /** @brief 친구 신청 응답입니다. 무작위로 고른 상대가 이미 친구이거나 이미 신청한 사람이면(`AlreadyFriend` · `AlreadyRequested`) 성공으로 센다 — 상한 초과 같은 나머지는 오류다. */
         void onFriendRequested( const OnlineResult<SocialLinkReply>& result );
+        /** @brief 줄서기 응답입니다. 성공이면 그 티켓을 적어 `wait_match` 가 그 결과만 받는다. */
+        void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
+        /** @brief 결과를 받지 못한 `wait_match` 가 줄에서 빠진 응답입니다. 여기서 단계가 실패로 끝난다. */
+        void onQueueLeft( const OnlineResult<MatchmakingTicketReply>& result );
 
     private:
         OnlineServiceClient        _client;
@@ -238,7 +297,8 @@ namespace sw
         LoadBotRunner*             _pRunner;
         StreamConnectionHandle     _connection;
         AccountID                  _accountID;
-        uint64                     _tradeID; ///< 이 거래 단계의 거래(0 이면 아직 없다)
+        LoadBotTradeProgress       _tradeProgress;
+        LoadBotMatchProgress       _matchProgress;
         MonotonicNanoseconds       _waitUntil;
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;
@@ -250,7 +310,6 @@ namespace sw
         uint8                      _bConnecting; ///< 연결을 걸었고 열림 · 닫힘을 기다린다
         uint8                      _bConnectionOpen;
         uint8                      _bFinished;
-        uint8                      _bTradeCallPending; ///< 거래 명령 하나의 답을 기다린다 — 한 번에 하나만 낸다
-        uint8                      _bTradeInvited;     ///< 신청하는 봇이 신청을 냈다
+        uint8                      _bTradeInvited; ///< 신청하는 봇이 신청을 냈다
     };
 } // namespace sw

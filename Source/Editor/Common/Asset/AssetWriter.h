@@ -84,6 +84,15 @@ namespace sw::editor
     };
 
     /**
+     * @brief 쓰기 문을 만드는 쪽이 덮을 파일의 기준을 두는지 밝히는 값입니다. 생성자의 필수 인자라, 읽고 고쳐 쓰면서 기준을 빠뜨린 자리가 빈 생성자 뒤에 숨지 않는다.
+     */
+    enum class AssetWriteBaseline : uint8
+    {
+        Captured, ///< 읽어서 고친 파일을 쓴다. 읽기 앞에 잰 값을 `acceptRead` 에 넘기거나 `readText` · `captureLoaded` 를 부른다
+        None,     ///< 읽지 않고 새로 만드는 산출물 · 내보내기 · 이름 붙인 프리셋이다. 읽기 전용만 본다
+    };
+
+    /**
      * @class AssetWriter
      * @brief 연(읽은) 파일의 디스크 내용을 기준으로 들고, 쓸 때 그 기준과 읽기 전용을 확인합니다. 문서 패널이 하나 쥐고(`EditorDocumentPanelBase`), 읽고 고쳐 쓰는 명령은 지역 값으로 쓴다.
      * @details 에셋 id 를 푼 경로(`DiskPath`)는 쓰는 함수(`FileUtil::write*` · `saveToFile`)에 들어가지 않고 이 문이 `AbsolutePath` 로 연다(`AssetWriteKey`) — 확인을 빠뜨린 쓰기가 컴파일되지 않는다.
@@ -95,7 +104,7 @@ namespace sw::editor
     class SW_EDITOR_API AssetWriter
     {
     public:
-        AssetWriter();
+        explicit AssetWriter( AssetWriteBaseline baseline );
 
         /** @brief @p path(파일, 또는 폴더면 그 아래 모든 파일)에서 처음 만난 읽기 전용 파일의 경로입니다. 없거나 모두 쓸 수 있으면 빈 값입니다. */
         [[nodiscard]] static optional<string> findReadOnlyAtOrUnder( const DiskPath& path );
@@ -117,6 +126,13 @@ namespace sw::editor
         void captureWritten( const DiskPath& path );
         /** @brief @p path 의 기준 해시입니다. 기준이 없으면 0 입니다(다음 에디터 인스턴스에 맡긴다 — `AssetReadBaseline`). */
         [[nodiscard]] uint64 getBaselineHash( const DiskPath& path ) const;
+        /** @brief @p path 의 지금 디스크 내용을 기준으로 적습니다(읽은 직후). 없는 파일의 기준은 지웁니다. */
+        void capture( const DiskPath& path );
+        /**
+         * @brief 엔진 객체가 이미 읽은 파일의 기준을 그 객체가 적어 둔 내용 해시 @p contentHash 로 적습니다(`ContentHash::computeBytesHash`, 지형의 높이장 · 가중치). 0 이면 기준을 지웁니다.
+         * @details 저장할 때 디스크를 새로 재면 읽은 뒤 밖에서 바뀐 내용이 기준이 되어 말없이 덮인다. 같은 해시를 다시 적으면 거절한 기억이 남아 다음 저장이 덮어쓴다.
+         */
+        void captureLoaded( const DiskPath& path, uint64 contentHash );
         /** @brief @p path 의 글을 읽고 그 내용을 기준으로 적습니다 — 읽고 고쳐 쓰는 명령의 앞 절반입니다. */
         [[nodiscard]] bool readText( const DiskPath& path, string& outText );
         /** @brief @p path 가 기준과 다른 내용이면 true 입니다(밖에서 바뀜). 기준이 없거나 파일이 없으면 false 입니다 — 알리지 않는다. */

@@ -179,6 +179,8 @@ namespace sw
         [[nodiscard]] const GameObject& chooseLootRecipient( const GameObject& collector );
         /** @brief 지급에 성공했을 때 차례를 넘깁니다(`TakeTurns`). 가방이 차서 못 받으면 차례가 그대로다. */
         void commitLootTurn() { ++_lootCursor; }
+        /** @brief 넘긴 차례 하나를 되돌립니다(주운 것의 파괴를 되감았다 — `PickupComponent::undoPickUp`). 마지막 차례 하나만 물리므로 그 사이 다른 줍기가 차례를 넘겼으면 순서가 어림이고, 굴림 규칙의 난수는 되돌리지 않습니다. */
+        void revertLootTurn() { _lootCursor = _lootCursor > 0 ? _lootCursor - 1 : 0; }
         /** @brief 이 월드가 전리품을 지급해도 되는지입니다. 협동 파티의 넷 월드는 규칙과 무관하게 권위만 지급합니다(클라이언트가 자기에게 주면 서버의 것이 남아 두 번 줍는다). */
         [[nodiscard]] bool canGrantLoot() const;
         /** @brief 자리 @p seat 의 플레이어 오브젝트입니다. 씬에 적은 것, 없으면 접속이 세운 것입니다(둘 다 없으면 무효 핸들). */

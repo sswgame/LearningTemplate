@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
@@ -16,6 +17,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -45,11 +47,20 @@ namespace sw::editor
                 const optional<string>   prefabPath = prefab.resolve();
                 const optional<DiskPath> filePath   = prefabPath.has_value() ? editor::getSubsystem<AssetPaths>().toDiskPath( *prefabPath ) : nullopt;
                 if ( filePath.has_value() == false )
-                    return;                                                                                                                        // 풀기 · 경로 풀기가 이유를 남겼다
-                if ( AssetWriter::replaceText( *filePath, AssetFileExpectation::existingText( expectedText ), text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                    return; // 풀기 · 경로 풀기가 이유를 남겼다
+                const AssetWriteResult written = AssetWriter::replaceText( *filePath, AssetFileExpectation::existingText( expectedText ), text );
+                if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
                     SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath->c_str() );
                 // 이 단계는 에셋 관리자가 있을 때만 기록된다(`applyToPrefab`) - 여기서는 필수다.
                 (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ *prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
+            }
+
+            /** @brief 적용한 인스턴스 @p objectID 의 프리팹 판을 @p sourceHash 로 둡니다("Write Prefab" 의 인스턴스 쪽 단계). 그사이 없어졌으면 할 일이 없습니다. */
+            static void restorePrefabSourceHash( SceneKey sceneKey, uint64 objectID, uint64 sourceHash )
+            {
+                GameObject* const pApplied = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
+                if ( pApplied != nullptr )
+                    EditorWorkspaceSubsystem::setPrefabSourceHash( *pApplied, sourceHash );
             }
 
             /**
@@ -94,6 +105,7 @@ namespace sw::editor
                         pNewRoot->setLocalRotation( rotation );
                     }
                 }
+                EditorWorkspaceSubsystem::setPrefabSourceHash( *pInstance, pAsset->getSourceHash() ); // 이제 이 판에서 나온 내용이다
                 return true;
             }
 
@@ -133,8 +145,27 @@ namespace sw::editor
 
     bool EditorInspectorCommands::applyToPrefab( GameObject* pObject, const AssetID& assetID )
     {
-        AssetWriter writer; // 씬의 인스턴스에서 바로 적용한다 — 연 문서가 없어 읽은 때의 기준이 없다
-        return applyToPrefab( writer, pObject, assetID );
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Apply to prefab" ) == false )
+            return false;
+        const bool bNothingToApply = pObject == nullptr || assetID.view().empty();
+        if ( bNothingToApply )
+            return false;
+        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        if ( pWorkspace == nullptr )
+        {
+            AssetWriter writer{ AssetWriteBaseline::None }; // 인스턴스 기록이 없는 도구다 — 파일만 쓴다
+            return applyToPrefab( writer, pObject, assetID );
+        }
+        const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID.view() );
+        if ( filePath.has_value() == false )
+            return false; // 이유는 toDiskPath 가 남겼다
+        // 연 문서가 없으므로 기준은 인스턴스가 나온 판이다. 지금 디스크를 기준으로 뜨면 밖에서 바뀐 내용을 옛 인스턴스가 말없이 덮는다.
+        const bool   bInstanceOfPrefab = PathText::isSameAssetID( pWorkspace->findPrefabPath( pObject ), assetID.view() );
+        const uint64 sourceHash        = bInstanceOfPrefab ? EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject ) : 0;
+        if ( sourceHash == 0 && AssetWriter::validateCreate( *filePath ) == false )
+            return false; // 판을 모르는 채 이미 있는 프리팹을 덮지 않는다(이유는 문이 알렸다)
+        pWorkspace->getPrefabApplyWriter().captureLoaded( *filePath, sourceHash );
+        return applyToPrefab( pWorkspace->getPrefabApplyWriter(), pObject, assetID );
     }
 
     bool EditorInspectorCommands::applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID )
@@ -154,16 +185,17 @@ namespace sw::editor
         const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
-        string           oldFileText;
-        string           oldBaseState;
-        const ReadResult oldRead = FileUtil::readOptionalTextFile( *filePath, oldFileText );
-        if ( oldRead == ReadResult::Invalid )
+        // 바이트 그대로 든다(BOM 포함). 되돌린 파일이 원래 바이트여야 인스턴스가 든 옛 판과 디스크가 맞는다.
+        vector<uint8> oldFileBytes;
+        string        oldBaseState;
+        const bool    bHadFile = FileUtil::exists( *filePath );
+        if ( bHadFile && FileUtil::readFile( *filePath, oldFileBytes ).has_value() == false )
         {
             // 있는데 못 읽은 파일을 없는 것으로 보면 변형의 `_base` 와 되돌리기 단계를 잃은 채 덮는다.
             SW_LOG_ERROR_ID( "EditorInspectorCommands.ApplyPrefabUnreadable", "Apply to prefab refused: could not read the existing '%#'", string{ prefabPath }.c_str() );
             return false;
         }
-        const bool                          bHadFile   = oldRead == ReadResult::Read;
+        const string                        oldFileText{ reinterpret_cast<const utf8*>( oldFileBytes.data() ), oldFileBytes.size() };
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
         if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
             oldBaseState.clear();
@@ -173,7 +205,7 @@ namespace sw::editor
         asset.setFromGameObject( pObject );
         // 변형은 변형으로 남는다 — 전체 상태로 쓰면 부모와의 연결이 끊긴다(유니티 Apply 도 Variant 를 Variant 로 저장한다).
         if ( bHadFile )
-            asset.setBasePath( DataInheritance::findBasePath( oldFileText ) );
+            asset.setBasePath( DataInheritance::findBasePath( StringUtil::skipUTF8Bom( oldFileText ) ) );
         const AssetWriteResult written = writer.saveAsset( *filePath, asset );
         if ( written == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
@@ -182,6 +214,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorInspectorCommands.ApplyPrefabRefusedCould", "Apply to prefab refused: could not write '%#'", string{ prefabPath }.c_str() );
             return false;
         }
+        const uint64 oldSourceHash = pOldPrefab != nullptr ? pOldPrefab->getSourceHash() : 0;
         // 다시 실행이 쓸 글이다. 방금 쓴 파일을 못 읽으면 파일 단계를 기록하지 않는다 — 빈 글로 기록하면 다시 실행이 프리팹 파일을 비운다.
         string     newFileText;
         const bool bCanRedo = FileUtil::readTextFile( *filePath, newFileText ).has_value() && newFileText.empty() == false;
@@ -198,7 +231,14 @@ namespace sw::editor
         // (`PrefabInstanceRegistrySubsystem`). 부품은 씬에 저장되지 않고 바깥 프리팹이 다시 스폰하므로 지금 보이는 부품만 고치면 된다(언리얼 차일드 액터).
         EditorWorkspaceSubsystem& workspace = *pWorkspace;
         GameObjectManager*        pManager  = pObject->getMutableManager();
-        vector<GameObject*>       listInstance;
+        // 적용한 인스턴스는 이제 쓴 판과 같은 내용이다. 쓴 글을 다시 읽지 못했으면 옛 판으로 남아 다음 적용이 거절하고 묻는다.
+        const bool   bInstanceOfPrefab = PathText::isSameAssetID( workspace.findPrefabPath( pObject ), prefabPath );
+        const uint64 appliedSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        const uint64 newSourceHash     = bCanRedo ? ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( newFileText.data() ), newFileText.size() ) : 0;
+        const bool   bAdvanceApplied   = bInstanceOfPrefab && bCanRedo;
+        if ( bAdvanceApplied )
+            EditorWorkspaceSubsystem::setPrefabSourceHash( *pObject, newSourceHash );
+        vector<GameObject*> listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pOther )
@@ -218,11 +258,27 @@ namespace sw::editor
             {
                 const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
                 transaction.pushAssetText<&EditorInspectorCommandsInternal::writePrefabFile>( savedPrefab, oldFileText, newFileText, "Write Prefab" );
+                // 적용은 인스턴스의 상태를 바꾸지 않아 오브젝트 단계가 없다. 파일과 함께 인스턴스의 판도 되돌린다. 파일 쓰기가 거절되면 판이 디스크와 달라 다음 적용이 묻는다.
+                const SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+                const optional<SceneKey>    sceneKey      = bInstanceOfPrefab && pSceneManager != nullptr ? pSceneManager->findSceneKeyOf( pManager ) : nullopt;
+                if ( sceneKey.has_value() )
+                {
+                    transaction.pushSceneStep( SW_UNDO_STEP( EditorInspectorCommandsInternal::restorePrefabSourceHash, *sceneKey, pObject->getObjectID(), appliedSourceHash ),
+                                               SW_UNDO_STEP( EditorInspectorCommandsInternal::restorePrefabSourceHash, *sceneKey, pObject->getObjectID(), newSourceHash ), "Write Prefab" );
+                }
             }
             for ( GameObject* pInstance : listInstance )
             {
                 if ( transaction.modify( pInstance, "Update Prefab Instance", [&]()
-                { return EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ); } ) == false )
+                {
+                    // 고치기 전 판에서 나온 인스턴스만 새 판이 된다. 더 옛 판의 인스턴스는 그 사이 바뀐 칸이 덮어쓴 값으로 남으므로, 새 판으로 적으면 그 적용이 바깥 변경을 말없이 되돌린다.
+                    const bool bFromOldVersion = oldSourceHash != 0 && EditorWorkspaceSubsystem::findPrefabSourceHash( *pInstance ) == oldSourceHash;
+                    if ( EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ) == false )
+                        return false;
+                    if ( bFromOldVersion && bCanRedo )
+                        EditorWorkspaceSubsystem::setPrefabSourceHash( *pInstance, newSourceHash );
+                    return true;
+                } ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot2", "Prefab instance '%#' could not take the new prefab state", pInstance->getName().c_str() );
                     continue;
@@ -276,7 +332,7 @@ namespace sw::editor
         }
         if ( pTarget != pObject )
             SW_LOG_INFO_ID( "EditorInspectorCommands.NestedPrefabPartOutermost", "'%#' is a nested prefab part - its outermost instance '%#' is unpacked one level", pObject->getName().c_str(), pTarget->getName().c_str() );
-        workspace.setPlacedPrefabPath( *pTarget, "" );
+        workspace.setPlacedPrefabPath( *pTarget, "", 0 );
         workspace.markSceneUnsaved();
         return true;
     }
@@ -362,8 +418,8 @@ namespace sw::editor
         for ( GameObject* pChild : listAttach )
         {
             const string childPrefab{ workspace.getPlacedPrefabPath( *pChild ) };
-            registry.registerNestedPart( pChild->getObjectID(), pRoot->getObjectID(), childPrefab, {} ); // 노드는 프리팹을 쓸 때 생기므로 키는 다음 로드에서 얻는다
-            workspace.setPlacedPrefabPath( *pChild, "" );
+            registry.registerNestedPart( pChild->getObjectID(), pRoot->getObjectID(), childPrefab, {}, EditorWorkspaceSubsystem::findPrefabSourceHash( *pChild ) ); // 노드는 프리팹을 쓸 때 생기므로 키는 다음 로드에서 얻는다
+            workspace.setPlacedPrefabPath( *pChild, "", 0 );
         }
         result._attachedCount = static_cast<uint32>( listAttach.size() );
         if ( result._attachedCount > 0 )

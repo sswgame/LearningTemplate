@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrations
 from common.host_platform import executable_name
 from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
 from common.project_paths import get_bin_dir, is_test_path
@@ -16,8 +17,9 @@ from verify.platform.shipping_result import SmokeResult
 
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
 TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
-#: 개발 등록(개발 명령 · 감시 값 · 디버그 HUD)의 이름 — 둘째 인자가 문자열 하나인 줄만 뽑는다(`SW_DEV_COMMAND( 변수, "이름", …)`, 이어 붙인 글은 이름이 정해지지 않는다).
-DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_|RENDER_STABLE_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
+#: 배포 실행 파일에 이름이 남으면 안 되는 개발 등록의 종류(개발 명령 · 감시 값 · 디버그 HUD) — 등록 줄 읽기는 린트 feature-refs 와 같은 `common.cpp_text.find_dev_registrations` 다.
+#: 자동화 단계는 뺀다: 이름이 흔한 낱말(`Press` · `Fail`)이라 런타임 글과 겹쳐도 등록이 남은 것이 아니다.
+ABSENT_DEV_REGISTRATION_KINDS = (DEV_COMMAND, DEV_WATCH, DEV_HUD)
 #: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.
 STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
 #: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
@@ -53,7 +55,7 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
         text = path.read_text(encoding="utf-8", errors="replace")
         if path.suffix == ".cpp":
             set_test.update(TEST_VARIABLE_PATTERN.findall(text))
-        set_dev.update(DEV_REGISTRATION_PATTERN.findall(text))
+        set_dev.update(registration.name for registration in find_dev_registrations(text) if registration.kind in ABSENT_DEV_REGISTRATION_KINDS)
         if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
             set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
             set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))

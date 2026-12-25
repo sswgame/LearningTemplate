@@ -25,6 +25,23 @@ namespace sw::editor
     {
         struct EditorLocalizationCommandsInternal
         {
+            /** @brief 프로젝트 파일을 읽어 @p outSheet 의 경로 · 문화권 · 원문 표 자리를 채웁니다. 표는 읽지 않습니다. */
+            [[nodiscard]] static expected<void> readProjectLayout( const DiskPath& projectPath, LocalizationSheet& outSheet )
+            {
+                LocalizationProject  project;
+                const expected<void> read = project.loadFromFile( projectPath );
+                if ( read.has_value() == false )
+                    return read;
+                outSheet._projectPath   = projectPath;
+                outSheet._sourceCulture = project._sourceCulture;
+                outSheet._listCulture   = project._listCulture;
+                for ( const string& tableName : project._listStringTable )
+                {
+                    outSheet._listTablePath.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
+                }
+                return read;
+            }
+
             /** @brief 원문 테이블들을 읽습니다. 못 읽은 테이블이 있으면 false 입니다. */
             [[nodiscard]] static bool readSourceTables( const LocalizationSheet& sheet, vector<SourceStringTable>& outListTable )
             {
@@ -190,20 +207,12 @@ namespace sw::editor
     bool EditorLocalizationCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
     {
         const DiskPath projectPath( FileUtil::toDiskPath( projectPathView ) ); // @p outSheet 의 경로를 넘겨받았을 수 있으므로 비우기 전에 복사한다
-        outSheet = LocalizationSheet{};
-        LocalizationProject  project;
-        const expected<void> read = project.loadFromFile( projectPath );
+        outSheet                  = LocalizationSheet{};
+        const expected<void> read = EditorLocalizationCommandsInternal::readProjectLayout( projectPath, outSheet );
         if ( read.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLocalizationCommands.LocalizationProjectCannotRead", "Localization project cannot be read: %#", read.error() );
             return false;
-        }
-        outSheet._projectPath   = projectPath;
-        outSheet._sourceCulture = project._sourceCulture;
-        outSheet._listCulture   = project._listCulture;
-        for ( const string& tableName : project._listStringTable )
-        {
-            outSheet._listTablePath.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
         }
 
         vector<SourceStringTable> listTable;
@@ -246,6 +255,19 @@ namespace sw::editor
         for ( const string& culture : sheet._listCulture )
         {
             outListPath.push_back( LocalizationProject::makeTranslationPath( sheet._projectPath, culture ) );
+        }
+    }
+
+    void EditorLocalizationCommands::captureLocalizationBaseline( AssetWriter& writer, string_view projectPathView )
+    {
+        LocalizationSheet sheet;
+        if ( EditorLocalizationCommandsInternal::readProjectLayout( FileUtil::toDiskPath( projectPathView ), sheet ).has_value() == false )
+            return; // 이어지는 읽기가 이유를 알린다
+        vector<DiskPath> listPath;
+        collectLocalizationFiles( sheet, listPath );
+        for ( const DiskPath& path : listPath )
+        {
+            writer.acceptRead( AssetReadBaseline{ path } );
         }
     }
 

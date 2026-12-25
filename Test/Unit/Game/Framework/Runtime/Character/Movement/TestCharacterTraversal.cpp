@@ -332,6 +332,53 @@ SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
     SW_EXPECT_TRUE( rig._state._anchor._x >= 4.0f );
 }
 
+/**
+ * @brief [CharacterTraversalTest] 당겨 붙기(갈고리)는 고정점으로 곧장 끌려간다. 고정점 바로 위가 설 수 있는 턱이면 그 위로 올라서고(세키로의 갈고리),
+ *        턱이 없는 높은 벽이면 절반 속도로 놓는다. `_zipLedgeReach` 가 0 이면 턱이 있어도 놓는다
+ */
+SW_TEST_CASE( CharacterTraversalTest, ZipPullsToTheAnchorAndPerchesOnALedge )
+{
+    struct ZipCase
+    {
+        float32 _wallTop;
+        float32 _ledgeReach;
+        bool    _bOnTop;
+    };
+    const ZipCase arrCase[]{ { 6.0f, 1.0f, true }, { 30.0f, 1.0f, false }, { 6.0f, 0.0f, false } };
+    for ( const ZipCase& zipCase : arrCase )
+    {
+        TraversalTestRig rig;
+        rig.addFloor();
+        rig._world.add( sw::float3{ -5.0f, 0.0f, 10.0f }, sw::float3{ 5.0f, zipCase._wallTop, 20.0f } ); // 앞(+Z) 10 m 의 건물
+        rig._body._bGrounded       = true;
+        rig._tuning._zipLedgeReach = zipCase._ledgeReach;
+        sw::TraversalInput zip;
+        zip._bZipPressed = true;
+        zip._pitch       = 0.4f; // 손(1.4 m)에서 벽의 5.6 m 높이를 겨눈다 — 6 m 지붕의 0.4 m 아래
+
+        (void)rig.step( zip );
+        SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Zip );
+        SW_EXPECT_NEAR( 10.0f, rig._state._anchor._z, 0.01f );
+        zip._bZipPressed = false;
+        for ( int32 stepIndex = 0; stepIndex < 120 && rig._state._mode == sw::TraversalMode::Zip; ++stepIndex )
+        {
+            (void)rig.step( zip );
+        }
+        SW_EXPECT_TRUE( rig._body._position._z > 8.5f ); // 고정점 1 m 앞까지 끌려왔다
+        if ( zipCase._bOnTop == false )
+        {
+            SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
+            SW_EXPECT_NEAR( rig._tuning._zipSpeed * 0.5f, rig._state._velocity.getLength(), 0.5f );
+            continue;
+        }
+        SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Mantle );
+        rig.runUntilReleased( zip, 120 );
+        SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
+        SW_EXPECT_TRUE( rig._body._position._y > 5.8f ); // 지붕 위
+        SW_EXPECT_TRUE( rig._body._position._z > 10.0f );
+    }
+}
+
 // 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
 SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMomentum )
 {

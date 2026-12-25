@@ -288,8 +288,11 @@ namespace sw
             {
                 LocalizationCultureReport& cultureReport = inoutResult._listCulture.emplace_back();
                 cultureReport._culture                   = culture;
-                const DiskPath       path                = LocalizationProject::makeTranslationPath( projectPath, culture );
-                const DiskPath       memoryPath          = makeMemoryPath( projectPath, culture );
+                const DiskPath      path                 = LocalizationProject::makeTranslationPath( projectPath, culture );
+                const DiskPath      memoryPath           = makeMemoryPath( projectPath, culture );
+                editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+                writer.acceptRead( editor::AssetReadBaseline{ path } );
+                writer.acceptRead( editor::AssetReadBaseline{ memoryPath } );
                 TranslationTable     translation;
                 const expected<void> read = loadTranslation( path, culture, translation );
                 if ( read.has_value() == false )
@@ -316,7 +319,7 @@ namespace sw
                     return;
                 }
                 const bool               bHasTranslations = translation.getEntries().empty() == false || FileUtil::exists( path );
-                const optional<DiskPath> failedPath       = writeTranslation( path, translation, bHasTranslations, memoryPath, memory, bMemoryChanged );
+                const optional<DiskPath> failedPath       = writeTranslation( writer, path, translation, bHasTranslations, memoryPath, memory, bMemoryChanged );
                 if ( failedPath.has_value() )
                     inoutResult._report._listIssue.push_back( { failedPath->str(), "translation table or memory could not be written - neither was changed", LogLevel::Error } );
             }
@@ -324,14 +327,14 @@ namespace sw
             /**
              * @brief 번역 표 @p translation(@p bWriteTable 일 때)과 번역 메모리 @p memory(@p bWriteMemory 일 때)를 파일 저널 하나로 씁니다(`EditorFileTransaction::writeFile`).
              * @details 둘 중 하나라도 지면 모두 되돌린다. 표와 메모리 가운데 한쪽만 새것으로 남지 않는다.
+             * @param writer 두 파일을 읽기 앞에 기준을 뜬 쓰기 문. 읽은 뒤 밖에서 바뀐 파일은 거절한다
              * @return 못 쓴 파일의 경로입니다(저널을 열거나 끝내지 못했으면 표 경로). 다 썼으면 빈 값입니다.
              */
-            [[nodiscard]] static optional<DiskPath> writeTranslation( const DiskPath& path, const TranslationTable& translation, bool bWriteTable, const DiskPath& memoryPath,
+            [[nodiscard]] static optional<DiskPath> writeTranslation( editor::AssetWriter& writer, const DiskPath& path, const TranslationTable& translation, bool bWriteTable, const DiskPath& memoryPath,
                                                                       const TranslationMemory& memory, bool bWriteMemory )
             {
                 if ( bWriteTable == false && bWriteMemory == false )
                     return nullopt;
-                editor::AssetWriter           writer;
                 editor::EditorFileTransaction transaction{ editor::EditorFileTransaction::getDefaultJournalRoot(), "write translation" };
                 if ( transaction.begin() == false )
                     return path;
@@ -700,6 +703,9 @@ namespace sw
         }
         outResult._projectName = project._name;
 
+        outResult._gatherTablePath = LocalizationProject::makeSiblingPath( absolute, project._listStringTable.front() ); // 빈 목록은 프로젝트 읽기가 거절한다
+        editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+        writer.acceptRead( editor::AssetReadBaseline{ outResult._gatherTablePath } ); // 표를 읽기 앞이다 — 코드 훑기가 도는 동안 밖에서 고친 표를 덮지 않는다
         vector<SourceStringTable> listTable;
         if ( Internal::loadGatherTables( absolute, project, listTable ) == false )
             return false;
@@ -732,7 +738,6 @@ namespace sw
                 listOtherTable.push_back( &table );
             }
         }
-        outResult._gatherTablePath = LocalizationProject::makeSiblingPath( absolute, project._listStringTable.front() );
 
         // 1) 코드 2) 데이터
         TextGatherer gatherer;
@@ -749,7 +754,6 @@ namespace sw
         {
             if ( mode == WriteMode::Apply )
             {
-                editor::AssetWriter writer;
                 outResult._bWritten = writer.saveAsset( outResult._gatherTablePath, gatherTable ) == editor::AssetWriteResult::Written;
                 // 쓰지 못한 원문 표는 수집 오류다 — 보고에 없으면 `--gather-text` 가 종료 코드 0 으로 끝나 낡은 표가 남은 줄 모른다(번역 표 쓰기와 같은 규칙).
                 if ( outResult._bWritten == false )
@@ -900,7 +904,7 @@ namespace sw
             const string             text = file.toText();
             string                   existing;
             const bool               bSame = FileUtil::readOptionalTextFile( result._path, existing ) == ReadResult::Read && existing == text;
-            editor::AssetWriter      writer;
+            editor::AssetWriter      writer{ editor::AssetWriteBaseline::None };
             if ( bSame )
                 continue;
             const editor::AssetWriteResult written = writer.writeText( result._path, text );
@@ -938,7 +942,11 @@ namespace sw
         }
         outResult._culture = culture;
 
-        const DiskPath       translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+        const DiskPath      translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+        const DiskPath      memoryPath      = LocalizationToolsInternal::makeMemoryPath( absolute, culture );
+        editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+        writer.acceptRead( editor::AssetReadBaseline{ translationPath } );
+        writer.acceptRead( editor::AssetReadBaseline{ memoryPath } );
         TranslationTable     translation;
         const expected<void> read = LocalizationToolsInternal::loadTranslation( translationPath, culture, translation );
         if ( read.has_value() == false )
@@ -947,7 +955,6 @@ namespace sw
             return false;
         }
         TranslationMemory memory;
-        const DiskPath    memoryPath = LocalizationToolsInternal::makeMemoryPath( absolute, culture );
         if ( LocalizationToolsInternal::loadMemoryOrLog( memoryPath, culture, "ImportPo", memory ) == false )
             return false;
 
@@ -976,7 +983,7 @@ namespace sw
                 (void)memory.addPair( poEntry._source, poEntry._translation );
         }
         // 쓰지 못한 이유(거절 · 쓰기 실패)는 쓰기 문과 저널이 이미 알렸다.
-        return LocalizationToolsInternal::writeTranslation( translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
+        return LocalizationToolsInternal::writeTranslation( writer, translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
     }
 
     bool LocalizationTools::runExportCommand( string_view projectArgument )

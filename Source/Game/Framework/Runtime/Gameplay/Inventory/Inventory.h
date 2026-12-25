@@ -111,6 +111,13 @@ namespace sw
         CustomizationValueSet _customization{};
     };
 
+    /** @brief 서버 개체 하나가 로컬에서 닳은 양입니다. 원장에는 아직 적히지 않았다(`Inventory::takeServerWear`). */
+    struct InventoryServerWear
+    {
+        uint64  _instanceID{ 0 };
+        float32 _wear{ 0.0f };
+    };
+
     /**
      * @class Inventory
      * @brief 정한 수의 슬롯에 아이템을 담습니다. 아이템 정의(겹침, 무게, 내구도)는 카탈로그에서 읽습니다. 카탈로그는 소유하지 않고 참조만 하므로 인벤토리보다 오래 살아 있어야 합니다.
@@ -168,6 +175,12 @@ namespace sw
          */
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
         /**
+         * @brief `addStack` 으로 넣은 조각 @p stack 을 도로 뺍니다(넣기를 되돌릴 때). 내용이 같은 것이 그 수만큼 없으면 아무것도 빼지 않고 false 입니다.
+         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 같은 id 를 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
+         *          같은 id 의 다른 개체(닳은 정도 · 강화가 다른 것)를 빼지 않고, 넣은 뒤 닳았거나 바뀐 것은 이미 쓴 것으로 본다. 서버 개체는 빼지 않는다.
+         */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack );
+        /**
          * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
          * @details 아이템을 써야 하는 저장(킹덤 컴의 구원의 슈납스, 잉크 리본): 저장 내용에 이미 빠진 상태가 실려야 하므로 먼저 쓴다.
          */
@@ -180,8 +193,13 @@ namespace sw
         optional<int32> splitSlot( int32 slot, int32 count );
         /** @brief 분류, 희귀도(높은 것 먼저), id 순으로 정렬하고, 겹칠 수 있는 것은 합칩니다. */
         void sortSlots();
-        /** @brief 슬롯의 내구도를 깎습니다. 0 이 되어 부서졌으면 true 이고, 그 슬롯은 비워집니다. */
+        /**
+         * @brief 슬롯의 내구도를 깎습니다. 0 이 되어 부서졌으면 true 이고, 그 슬롯은 비워집니다.
+         * @details 서버 개체는 0 이 되어도 칸에 남고 늘 false 입니다(원장이 가진 것이라 로컬이 없앨 수 없고, 작업장에서 고친다). 닳은 양은 `takeServerWear` 로 넘어간다.
+         */
         bool reduceSlotDurability( int32 slot, float32 amount );
+        /** @brief 지난번에 가져간 뒤로 서버 개체가 닳은 양을 가져갑니다(개체마다 하나). 온라인 쪽이 서버에 보고합니다. 세이브에는 싣지 않는다. */
+        [[nodiscard]] vector<InventoryServerWear> takeServerWear();
         /** @brief 슬롯의 내구도를 아이템의 최대(`ItemDef::_maxDurability`)까지 채웁니다(숫돌 · 수리). 늘었으면 true 입니다. */
         bool restoreSlotDurability( int32 slot, float32 amount );
         /** @brief 슬롯과 넘침 목록을 비웁니다. */
@@ -255,22 +273,29 @@ namespace sw
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool placeInEmptySlot( const InventorySlot& stack );
+        /**
+         * @brief 조건 @p matches( 칸 ) 를 지난 칸에서 뒤부터 @p count 개를 덜어 냅니다. 모자라면 아무것도 바꾸지 않고 false 입니다.
+         * @param pOutListTaken 덜어 낸 조각을 받을 목록입니다(개체 상태째). 필요 없으면 nullptr 입니다.
+         */
+        template <typename TMatch>
+        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken );
         /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
         void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;
         float32 getItemWeight( const hashed_string& itemID ) const;
 
     private:
-        vector<InventorySlot> _listSlot;
-        vector<InventorySlot> _listOverflow; ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
-        const ItemCatalog*    _pCatalog;     ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
-        float32               _maxWeight;
-        float32               _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
-        uint32                _revision;
-        Identity              _identity;
-        uint8                 _bSlotLimit   : 1;
-        uint8                 _bWeightLimit : 1;
-        uint8                 _bDurability  : 1;
+        vector<InventorySlot>       _listSlot;
+        vector<InventorySlot>       _listOverflow;   ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
+        vector<InventoryServerWear> _listServerWear; ///< 아직 가져가지 않은 서버 개체의 마모(`takeServerWear`)
+        const ItemCatalog*          _pCatalog;       ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
+        float32                     _maxWeight;
+        float32                     _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
+        uint32                      _revision;
+        Identity                    _identity;
+        uint8                       _bSlotLimit   : 1;
+        uint8                       _bWeightLimit : 1;
+        uint8                       _bDurability  : 1;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

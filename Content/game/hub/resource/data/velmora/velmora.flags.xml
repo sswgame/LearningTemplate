@@ -20,7 +20,9 @@
 	<Flag name="velmora.relic.pond_plate" />
 	<Flag name="velmora.relic.wire_plate" />
 	<Flag name="velmora.tool.billhook" />
+	<Flag name="velmora.tool.moon_charm" />
 	<Flag name="velmora.visited.cinderhold" />
 	<Flag name="velmora.visited.fernwood" />
 	<Flag name="velmora.visited.hearth" />
+	<Flag name="velmora.world.shadow" />
 </Flags>

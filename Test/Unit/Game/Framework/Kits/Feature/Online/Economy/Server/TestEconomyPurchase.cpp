@@ -432,7 +432,7 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
     SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
 }
 
-/** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다. 환불 · 선물 상품은 기동 검사가 거절한다 */
+/** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다 */
 SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
 {
     Fixture     fixture;
@@ -471,10 +471,39 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
 
-    SW_EXPECT_FALSE( offers.findUndefinedAsset( fixture.currencies, &items ).has_value() );
-    OfferCatalog gift;
-    SW_REQUIRE_TRUE( gift.loadFromDetachedText( R"(<OfferCatalog><Offer id="core" giftable="true"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
-    SW_EXPECT_TRUE( gift.findUndefinedAsset( fixture.currencies, &items ).has_value() );
+}
+
+/** @brief [EconomyPurchaseTest] 장비 상품은 선물 · 환불 · 결제 상품이어도 기동 검사를 지난다. 한 번에 발행할 개체 수나 분개의 다리 수를 넘는 상품은 거절한다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentOffersMustFitOneJournal )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/><Item id="ore" category="Material" maxStack="99"/></ItemCatalog>)", "test" ) );
+    const auto isAccepted = [&fixture, &items]( const string& offerXML )
+    {
+        string catalogXML{ "<OfferCatalog>" };
+        catalogXML.append( offerXML ).append( "</OfferCatalog>" );
+        OfferCatalog offers;
+        SW_EXPECT_TRUE( offers.loadFromDetachedText( catalogXML, "test" ) );
+        return offers.findUndefinedAsset( fixture.currencies, &items ).has_value() == false;
+    };
+    SW_EXPECT_TRUE( isAccepted( R"(<Offer id="a" giftable="true" refundDays="7"><Price asset="cur.gold" amount="1"/><Grant asset="item.core" amount="8"/></Offer>)" ) );
+    SW_EXPECT_TRUE( isAccepted( R"(<Offer id="a" payAmount="1200"><Product store="fake" id="p"/><Grant asset="item.core" amount="1"/></Offer>)" ) );
+    SW_EXPECT_FALSE( isAccepted( R"(<Offer id="a"><Price asset="cur.gold" amount="1"/><Grant asset="item.core" amount="9"/></Offer>)" ) );
+
+    // 가상 화폐 값은 재원마다 한 다리(둘)라 장비 8 + 값 2 에 다른 지급은 여섯까지 든다
+    const auto makeOfferXML = []( int32 oreGrantCount )
+    {
+        string offerXML{ R"(<Offer id="a"><Price asset="cur.gem" amount="1"/><Grant asset="item.core" amount="8"/>)" };
+        for ( int32 index = 0; index < oreGrantCount; ++index )
+        {
+            offerXML.append( R"(<Grant asset="item.ore" amount="1"/>)" );
+        }
+        offerXML.append( "</Offer>" );
+        return offerXML;
+    };
+    SW_EXPECT_TRUE( isAccepted( makeOfferXML( 6 ) ) );
+    SW_EXPECT_FALSE( isAccepted( makeOfferXML( 7 ) ) );
 }
 
 /** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */
@@ -593,6 +622,7 @@ namespace
     const utf8* const kShopOfferXML = R"(<OfferCatalog>
   <Offer id="hat" refundDays="7" giftable="true"><Price asset="cur.gold" amount="30"/><Grant asset="item.hat" amount="1"/></Offer>
   <Offer id="kept"><Price asset="cur.gold" amount="1"/><Grant asset="item.stone" amount="1"/></Offer>
+  <Offer id="core" refundDays="7"><Price asset="cur.gold" amount="10"/><Grant asset="item.core" amount="1"/></Offer>
 </OfferCatalog>)";
 
     struct ShopFixture : Fixture
@@ -631,6 +661,29 @@ namespace
         input._now         = kNow;
         EconomyPurchaseReply reply;
         return EconomyStoreLogic::giftPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
+    }
+
+    /** @brief 장비 `core` 를 사고 받은 개체 id 를 돌려줍니다. 구매 키는 `makeKey( kBuyer, idempotencyLow )` 입니다. */
+    LedgerAssetID buyCore( ShopFixture& fixture, uint64 idempotencyLow )
+    {
+        ItemCatalog items;
+        SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "test" ) );
+        EconomyPurchaseInput input;
+        input._offerID      = "core";
+        input._journalKey   = makeKey( kBuyer, idempotencyLow );
+        input._accountID    = kBuyer;
+        input._now          = kNow;
+        input._pItemCatalog = &items;
+        input._randomRoll   = 0x1000 + idempotencyLow;
+        input._bRandomReady = SW_TRUE;
+        EconomyPurchaseReply reply;
+        SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, fixture.shop, input, reply ) == EconomyResult::Ok );
+        for ( const LedgerBalance& balance : reply._listBalance )
+        {
+            if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                return balance._assetID;
+        }
+        return LedgerAssetID{};
     }
 
     /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
@@ -719,6 +772,56 @@ SW_TEST_CASE( EconomyPurchaseTest, RefundReversesOnceWithinTheWindow )
     const uint64 hashRefunded = fixture.database.computeContentHash();
     SW_EXPECT_TRUE( refund( fixture, kBuyer, hatKey, tooLate ) == EconomyResult::Ok ); // 재시도는 기한이 지나도 지난 결과다
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashRefunded );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 산 장비는 손대지 않았을 때만 환불한다. 닳거나 창고에 있거나 남에게 넘긴 적이 있으면 ItemUsed 이고 아무것도 바뀌지 않는다
+ * @details 변이: 손댄 표시를 보지 않으면 쓰던 검을 고쳐 되팔고, 넘겼다 돌려받은 장비도 환불된다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, OnlyUntouchedEquipmentIsRefunded )
+{
+    ShopFixture         fixture;
+    const LedgerAssetID fresh = buyCore( fixture, 1 );
+    SW_REQUIRE_EQUAL( int64( 1 ), getBalanceOf( fixture.database, fresh.getText() ) );
+    SW_REQUIRE_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 1 ), kNow ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), getBalanceOf( fixture.database, fresh.getText() ) );
+    SW_EXPECT_EQUAL( int64( 100 ), getBalanceOf( fixture.database, "cur.gold" ) );
+    SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 1 ), kNow ) == EconomyResult::Ok ); // 재시도는 개체가 없어도 지난 결과다
+    SW_EXPECT_EQUAL( int64( 100 ), getBalanceOf( fixture.database, "cur.gold" ) );
+
+    const LedgerAssetID worn = buyCore( fixture, 2 );
+    LedgerItemState     state;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, worn, state ) == ServiceStoreResult::Ok );
+    ServiceTransaction wear;
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture.database, kBuyer, worn, state, wear ) == ServiceStoreResult::Ok ); // 닳은 뒤 새것처럼 고쳐도 쓴 것이다
+    SW_REQUIRE_TRUE( fixture.database.commit( wear ) == ServiceStoreResult::Ok );
+
+    const LedgerAssetID stored = buyCore( fixture, 3 );
+    EconomyStashReply   stash;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, stored.getText(), 1, true, 1, stash ) == EconomyResult::Ok );
+
+    const LedgerAssetID handed   = buyCore( fixture, 4 );
+    const auto          handOver = [&fixture, &handed]( uint64 from, uint64 to, const utf8* pKey )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.hand";
+        request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), handed, 1 );
+        LedgerTransferResult moved;
+        return LedgerStore::executeTransfer( fixture.database, request, moved );
+    };
+    SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Ok );
+
+    const uint64 hashUsed = fixture.database.computeContentHash();
+    for ( uint64 idempotencyLow = 2; idempotencyLow <= 4; ++idempotencyLow )
+    {
+        SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, idempotencyLow ), kNow ) == EconomyResult::ItemUsed );
+    }
+    SW_EXPECT_EQUAL( hashUsed, fixture.database.computeContentHash() );
+
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, stored.getText(), 1, false, 2, stash ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 3 ), kNow ) == EconomyResult::Ok ); // 본인 창고 왕복은 쓴 것이 아니다
 }
 
 /** @brief [EconomyPurchaseTest] 이번 주기에 산 수는 한도 있는 상품만 싣고, 다음 주기에는 비어 있다 */

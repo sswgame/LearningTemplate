@@ -517,6 +517,11 @@ namespace sw
          * @return 성공하면 true, 실패하면 false(outValue 는 바꾸지 않습니다)
          */
         [[nodiscard]] static bool parseDouble( string_view token, float64& outValue );
+        /**
+         * @brief 유한한 float32 를 사람이 적은 십진 값의 float64 로 넓힙니다(가장 짧은 왕복 글을 float64 로 읽은 값 — 0.27f 는 0.27).
+         * @details 그대로 넓히면 0.27f 가 0.27000001072883606 이다. 다른 float32 는 다른 값이 되고 float32 로 좁히면 원래 값이다(자릿수로 반올림하면 이웃 값이 합쳐진다).
+         */
+        [[nodiscard]] static float64 toWrittenDouble( float32 value );
 
         /**
          * @brief string_view 토큰을 32비트 정수로 파싱합니다(할당 없음).

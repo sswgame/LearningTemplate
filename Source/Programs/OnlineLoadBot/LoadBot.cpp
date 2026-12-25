@@ -116,6 +116,53 @@ namespace sw
         finishStep( errorKey.view() );
     }
 
+    void LoadBotTradeProgress::start( const TradeSnapshot& lastSnapshot )
+    {
+        *this         = LoadBotTradeProgress{};
+        _staleTradeID = lastSnapshot._tradeID;
+    }
+
+    void LoadBotTradeProgress::awaitReply( uint64 requestID )
+    {
+        _requestID      = requestID;
+        _bAwaitingReply = SW_TRUE;
+    }
+
+    LoadBotTradeProgress::ReplyKind LoadBotTradeProgress::applyReply( const TradeClientReply& reply )
+    {
+        const bool bOk = reply._errorCode == 0 && reply._result == TradeResult::Ok;
+        if ( _bAwaitingReply == SW_FALSE || reply._requestID != _requestID )
+        {
+            const bool bOtherTrade = reply._snapshot._tradeID != 0 && reply._snapshot._tradeID != _tradeID;
+            return bOk && bOtherTrade && reply._method == TradeMethod::Invite::kID ? ReplyKind::LateInvite : ReplyKind::Ignored;
+        }
+        _bAwaitingReply = SW_FALSE;
+        if ( bOk == false )
+            return ReplyKind::Failed;
+        if ( _tradeID == 0 )
+            _tradeID = reply._snapshot._tradeID;
+        return ReplyKind::Accepted;
+    }
+
+    void LoadBotTradeProgress::applyInvite( const TradeSnapshot& snapshot, AccountID accountID )
+    {
+        const bool bNewInvite = _tradeID == 0 && snapshot._tradeID != _staleTradeID && snapshot._state == TradeState::Invited;
+        if ( bNewInvite && snapshot.findSideIndex( accountID ).value_or( 0 ) == 1 )
+            _tradeID = snapshot._tradeID;
+    }
+
+    const MatchAssignment* LoadBotMatchProgress::takeResult( const vector<MatchAssignment>& listAssignment )
+    {
+        for ( const MatchAssignment& assignment : listAssignment )
+        {
+            if ( assignment.isForTicket( _ticketID ) == false )
+                continue;
+            clear();
+            return &assignment;
+        }
+        return nullptr;
+    }
+
     LoadBot::LoadBot( LoadBotRunner* pRunner, int32 botIndex )
         : _client{}
         , _accountClient{}
@@ -146,7 +193,8 @@ namespace sw
         , _pRunner{ pRunner }
         , _connection{}
         , _accountID{ kInvalidAccountID }
-        , _tradeID{ 0 }
+        , _tradeProgress{}
+        , _matchProgress{}
         , _waitUntil{}
         , _requestStart{}
         , _botIndex{ botIndex }
@@ -158,7 +206,6 @@ namespace sw
         , _bConnecting{ SW_FALSE }
         , _bConnectionOpen{ SW_FALSE }
         , _bFinished{ SW_FALSE }
-        , _bTradeCallPending{ SW_FALSE }
         , _bTradeInvited{ SW_FALSE }
     {
         AccountClientInfo clientInfo;
@@ -252,6 +299,7 @@ namespace sw
         if ( _bFinished == SW_FALSE )
             pollAccountReplies(); // 닫힘과 함께 온 답이 버퍼에 있다 — 마지막 로그아웃의 답이면 이 봇은 다 돌았다
         _client.shutdown();       // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
+        _matchProgress.clear();   // 서버는 떠난 계정을 줄에서 뺀다
         if ( _awaitKind == AwaitKind::Closed )
         {
             finishStep( string_view{} );
@@ -585,7 +633,7 @@ namespace sw
                 MatchmakingModeRequest request;
                 request._modeID = step.getParams<LoadBotModeParams>()._mode;
                 request._region = region;
-                callKit<MatchmakingMethod::QueueJoin>( _matchmakingClient, request );
+                (void)_matchmakingClient.call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &LoadBot::onQueueJoined, this ) );
                 return true;
             }
             case LoadBotAction::PartyCreate:
@@ -742,8 +790,6 @@ namespace sw
             advance(); // 짝이 없다(홀수 마지막 봇) — 건너뛴다(지표에 적지 않는다)
             return;
         }
-        _listTradeReply.clear();
-        (void)_tradeClient.pollReplies( _listTradeReply ); // 지난 거래의 늦은 답(취소 등)을 버린다
         _listTradeLeg.clear();
         const LoadBotTradeParams& params = step.getParams<LoadBotTradeParams>();
         if ( ( _botIndex & 1 ) == 0 )
@@ -752,11 +798,10 @@ namespace sw
             leg._assetID           = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
             leg._amount            = params._amount;
         }
-        _tradeID           = 0;
-        _bTradeCallPending = SW_FALSE;
-        _bTradeInvited     = SW_FALSE;
-        _awaitKind         = AwaitKind::Trade;
-        _waitUntil         = now + params._timeout;
+        _tradeProgress.start( _tradeClient.getSnapshot() );
+        _bTradeInvited = SW_FALSE;
+        _awaitKind     = AwaitKind::Trade;
+        _waitUntil     = now + params._timeout;
     }
 
     void LoadBot::pollTrade( MonotonicNanoseconds now )
@@ -765,26 +810,24 @@ namespace sw
         (void)_tradeClient.pollReplies( _listTradeReply );
         for ( const TradeClientReply& reply : _listTradeReply )
         {
-            _bTradeCallPending = SW_FALSE;
-            if ( reply._errorCode != 0 || reply._result != TradeResult::Ok )
-            {
-                if ( _tradeID != 0 )
-                    (void)_tradeClient.cancel( _tradeID ); // 짝이 시한까지 기다리지 않게 닫는다
-                if ( reply._errorCode != 0 )
-                    finishStepFormat( "code%#", reply._errorCode );
-                else
-                    finishStepFormat( "trade.result%#", static_cast<int64>( reply._result ) );
-                return;
-            }
-            if ( _tradeID == 0 )
-                _tradeID = reply._snapshot._tradeID;
+            const LoadBotTradeProgress::ReplyKind kind = _tradeProgress.applyReply( reply );
+            if ( kind == LoadBotTradeProgress::ReplyKind::LateInvite )
+                (void)_tradeClient.cancel( reply._snapshot._tradeID );
+            if ( kind != LoadBotTradeProgress::ReplyKind::Failed )
+                continue;
+            if ( _tradeProgress.hasTrade() )
+                (void)_tradeClient.cancel( _tradeProgress.getTradeID() ); // 짝이 시한까지 기다리지 않게 닫는다
+            if ( reply._errorCode != 0 )
+                finishStepFormat( "code%#", reply._errorCode );
+            else
+                finishStepFormat( "trade.result%#", static_cast<int64>( reply._result ) );
+            return;
         }
-        const TradeSnapshot&  snapshot  = _tradeClient.getSnapshot();
-        const optional<int32> sideIndex = snapshot.findSideIndex( _accountID );
-        const bool            bInvited  = _tradeID == 0 && sideIndex.has_value() && *sideIndex == 1 && snapshot._state == TradeState::Invited;
-        if ( bInvited )
-            _tradeID = snapshot._tradeID; // 받는 쪽 — 신청 알림이 스냅샷에 들어왔다
-        const bool bThisTrade = _tradeID != 0 && snapshot._tradeID == _tradeID && sideIndex.has_value();
+        const TradeSnapshot& snapshot = _tradeClient.getSnapshot();
+        _tradeProgress.applyInvite( snapshot, _accountID );
+        const uint64          tradeID    = _tradeProgress.getTradeID();
+        const optional<int32> sideIndex  = snapshot.findSideIndex( _accountID );
+        const bool            bThisTrade = _tradeProgress.hasTrade() && snapshot._tradeID == tradeID && sideIndex.has_value();
         if ( bThisTrade && snapshot.isClosed() )
         {
             if ( snapshot._state != TradeState::Settled )
@@ -795,23 +838,22 @@ namespace sw
         }
         if ( now >= _waitUntil )
         {
-            if ( _tradeID != 0 )
-                (void)_tradeClient.cancel( _tradeID );
+            if ( _tradeProgress.hasTrade() )
+                (void)_tradeClient.cancel( tradeID );
             finishStep( "trade.timeout" );
             return;
         }
-        if ( _bTradeCallPending == SW_TRUE )
+        if ( _tradeProgress.isAwaitingReply() )
             return;
         const bool bInviter = ( _botIndex & 1 ) == 0;
-        if ( _tradeID == 0 )
+        if ( _tradeProgress.hasTrade() == false )
         {
             const LoadBot* pPeer        = bInviter && _bTradeInvited == SW_FALSE ? _pRunner->findBot( _botIndex ^ 1 ) : nullptr;
             const bool     bPeerWaiting = pPeer != nullptr && pPeer->isWaitingTradeInvite() && pPeer->getDisplayName().empty() == false;
             if ( bPeerWaiting == false )
                 return; // 받는 쪽은 신청을, 신청하는 쪽은 짝이 거래 단계에 오기를 기다린다
-            _bTradeInvited     = SW_TRUE;
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.invite( pPeer->getDisplayName() );
+            _bTradeInvited = SW_TRUE;
+            _tradeProgress.awaitReply( _tradeClient.invite( pPeer->getDisplayName() ) );
             return;
         }
         if ( bThisTrade == false )
@@ -819,30 +861,18 @@ namespace sw
         if ( snapshot._state == TradeState::Invited )
         {
             if ( *sideIndex == 1 )
-            {
-                _bTradeCallPending = SW_TRUE;
-                (void)_tradeClient.respond( _tradeID, true );
-            }
+                _tradeProgress.awaitReply( _tradeClient.respond( tradeID, true ) );
             return;
         }
         // 열린 거래 — 스냅샷마다 다음 명령 하나. 짝이 제시를 바꾸면 잠금이 풀린 스냅샷이 와서 다시 잠근다
         const TradeSide& own  = snapshot._arrSide[*sideIndex];
         const TradeSide& peer = snapshot._arrSide[1 - *sideIndex];
         if ( _listTradeLeg.empty() == false && own._offerRevision == 0 )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.setOffer( _tradeID, _listTradeLeg );
-        }
+            _tradeProgress.awaitReply( _tradeClient.setOffer( tradeID, _listTradeLeg ) );
         else if ( own._bLocked == SW_FALSE )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.lock( _tradeID );
-        }
+            _tradeProgress.awaitReply( _tradeClient.lock( tradeID ) );
         else if ( peer._bLocked == SW_TRUE && own._bConfirmed == SW_FALSE )
-        {
-            _bTradeCallPending = SW_TRUE;
-            (void)_tradeClient.confirm( _tradeID ); // 지금 스냅샷의 두 제시 버전으로 확정한다
-        }
+            _tradeProgress.awaitReply( _tradeClient.confirm( tradeID ) ); // 지금 스냅샷의 두 제시 버전으로 확정한다
     }
 
     string LoadBot::makeBotName( string_view prefix ) const
@@ -961,20 +991,38 @@ namespace sw
     {
         _listMatchAssignment.clear();
         _matchmakingClient.makeMatchPoller().takeAll( _matchToken, _listMatchAssignment );
-        if ( _listMatchAssignment.empty() == false )
+        if ( const MatchAssignment* const pAssignment = _matchProgress.takeResult( _listMatchAssignment ) )
         {
-            const MatchAssignment& assignment = _listMatchAssignment.front();
-            if ( assignment._result == MatchQueueResult::Found )
+            if ( pAssignment->_result == MatchQueueResult::Found )
             {
-                _pRunner->getMutableMetrics().recordMatch( assignment._matchID );
+                _pRunner->getMutableMetrics().recordMatch( pAssignment->_matchID );
                 finishStep( string_view{} );
                 return;
             }
-            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
+            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( pAssignment->_result ) );
             return;
         }
-        if ( now >= _waitUntil )
-            finishStep( "wait_match.timeout" );
+        if ( _matchProgress.hasTicket() && now < _waitUntil )
+            return;
+        // 줄을 남기면 다음 줄서기가 `AlreadyQueued` 로 거절된다. 답을 받고 나서 다음 단계로 간다. 티켓이 없어도(줄서기 실패 · 응답을 잃음) 서버에는 남았을 수 있다
+        _awaitKind = AwaitKind::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
+        (void)_matchmakingClient.call<MatchmakingMethod::QueueLeave>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueLeave>, &LoadBot::onQueueLeft, this ) );
+    }
+
+    void LoadBot::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
+    {
+        if ( result.isOk() )
+            _matchProgress.start( result._reply._ticketID );
+        onKitReply( result );
+    }
+
+    void LoadBot::onQueueLeft( const OnlineResult<MatchmakingTicketReply>& /*result*/ )
+    {
+        if ( _bFinished == SW_TRUE || _awaitKind != AwaitKind::Response )
+            return; // 내리는 중
+        const string_view errorKey = _matchProgress.hasTicket() ? "wait_match.timeout" : "wait_match.noticket";
+        _matchProgress.clear();
+        finishStep( errorKey );
     }
 
     void LoadBot::onGuildCreated( const OnlineResult<GuildInfoReply>& result )

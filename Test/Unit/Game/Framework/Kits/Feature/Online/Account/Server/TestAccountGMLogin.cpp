@@ -142,6 +142,41 @@ SW_TEST_CASE( AccountGMLoginTest, RefusedLoginWaitsForNewCredentials )
     SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
 }
 
+/**
+ * @brief [AccountGMLoginTest] 계정을 다시 정하면 앞 로그인의 늦은 답을 새 로그인의 거절로 읽지 않는다
+ * @details 결함: 로그인 중에 연결을 닫고 다시 로그인하면 앞 답이 상태를 Failed 로 바꾸고 새 비밀번호를 지워 로그인이 나가지 않았다.
+ */
+SW_TEST_CASE( AccountGMLoginTest, LateReplyDoesNotFailTheNextLogin )
+{
+    GMLoginFixture rig;
+    rig._service._result = LoginResult::WrongCredentials;
+    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "wrong-password" ) );
+    rig._login.onReady( rig.getClient() );
+    rig.poll(); // 답은 왔지만 아직 꺼내지 않았다
+
+    rig._service._result = LoginResult::Ok;
+    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
+    rig._login.update();
+    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::Idle );
+    rig.readyAndSettle();
+    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
+}
+
+/** @brief [AccountGMLoginTest] 로그인한 뒤 계정을 다시 정하면 앞 계정의 토큰으로 재접속하지 않고 새 계정으로 로그인한다 */
+SW_TEST_CASE( AccountGMLoginTest, NewCredentialsDropThePreviousToken )
+{
+    GMLoginFixture rig;
+    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
+    rig.readyAndSettle();
+    SW_REQUIRE_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
+
+    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_lee", "other-password" ) );
+    rig.readyAndSettle();
+    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
+}
+
 /** @brief [AccountGMLoginTest] 빈 이름 · 빈 비밀번호는 받지 않고, 계정을 정하지 않았거나 붙이지 않았으면 Ready 가 와도 보내지 않는다 */
 SW_TEST_CASE( AccountGMLoginTest, MissingCredentialsOrAttachSendNothing )
 {

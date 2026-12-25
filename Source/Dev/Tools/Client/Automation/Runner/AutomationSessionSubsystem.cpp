@@ -672,13 +672,15 @@ namespace sw
         if ( _pRunner == nullptr || _pRunner->hasEnded() )
             return kEngineFrameRunning;
         AutomationResult result = _pRunner->onWindowClosed();
-        // 창이 닫히면 루프가 끝난다 — 돌릴 단계가 남아 있으면 체인은 끝까지 가지 못했다(`CloseWindow` 는 마지막 단계에만 둔다).
-        const bool bStagesRemain = _pChain != nullptr && _pRunner->getRunResult().has_value() && _pChain->onStageEnded( *_pRunner->getRunResult(), _pRunner->getScenario().getName() );
-        if ( bStagesRemain )
+        // 창이 닫히면 루프가 끝난다 — 종료 코드는 이 단계가 아니라 체인 전체의 결과다(`CloseWindow` 는 마지막 단계에만 둔다).
+        if ( _pChain != nullptr && _pRunner->getRunResult().has_value() )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.WindowClosedStageStill", "[Scenario] the window closed with %# stage(s) still to run (put <CloseWindow> in the last scenario of a chain)",
-                             static_cast<uint32>( _pChain->getStageCount() - _pChain->getStageIndex() ) );
-            result = AutomationResult::Failed;
+            if ( _pChain->onWindowClosed( *_pRunner->getRunResult(), _pRunner->getScenario().getName() ) )
+            {
+                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.WindowClosedStageStill", "[Scenario] the window closed with %# stage(s) still to run (put <CloseWindow> in the last scenario of a chain)",
+                                 static_cast<uint32>( _pChain->getSkippedStageCount() ) );
+            }
+            result = _pChain->getFinalResult();
         }
         return getAutomationExitCode( result );
     }

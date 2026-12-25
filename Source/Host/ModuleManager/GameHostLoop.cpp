@@ -38,9 +38,6 @@ namespace sw
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
         struct GameHostLoopInternal
         {
-            /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
-            static constexpr const utf8* kGameStateKey = "game.state";
-
             /** @brief 엔진 서비스가 묶였으면 씬 서브시스템, 아니면(엔진 없이 도는 테스트 · 종료 뒤) nullptr 입니다. 리로드 · 종료 경로가 저장 막기 · 월드 플레이를 고칠 때 쓴다. */
             static SceneSubsystem* findSceneSubsystem() { return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<SceneSubsystem>() : nullptr; }
 
@@ -69,6 +66,7 @@ namespace sw
         , _views{}
         , _moduleLoader{ nullptr }
         , _hostModule{ nullptr }
+        , _bShutDown{ SW_FALSE }
     {
     }
 
@@ -126,10 +124,14 @@ namespace sw
 
     void GameHostLoop::shutdown()
     {
+        // 호스트 서비스의 내리기(`HostLaunch::addGameHostSubsystem`)가 부른 뒤 소멸자가 한 번 더 부른다. 두 번째가 돌면 워커 비우기 · 태스크 대기 · 호스트 모듈 내리기가 되풀이된다.
+        if ( _bShutDown == SW_TRUE )
+            return;
+        _bShutDown = SW_TRUE;
         _moduleLoader->onBeforeShutdown();
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
-        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`). 소멸자의 두 번째 부름은 표가 이미 비어 다시 걷지 않는다.
+        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`).
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
         _moduleLoader->onAfterShutdown();
     }
@@ -361,7 +363,7 @@ namespace sw
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
         {
             vector<uint8> listDiscarded;
-            (void)pStateStore->take( GameHostLoopInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
+            (void)pStateStore->take( kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
         }
         sceneManager.setSaveBlockReason( {} );
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
@@ -401,7 +403,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GameHostLoop.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
             return false;
         }
-        pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( bytes ) );
+        pStateStore->store( kGameStateKey, std::move( bytes ) );
         return true;
     }
 
@@ -413,13 +415,13 @@ namespace sw
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
-                                                  pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
+                                                  pStateStore->take( kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState )
         {
             if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
-                pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
+                pStateStore->store( kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
                 return;
             }
             SW_LOG_INFO_ID( "GameHostLoop.GameObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );

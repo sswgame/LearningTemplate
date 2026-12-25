@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 에디터 시나리오(editor/camera_preset_edit)의 테스트 프리셋 — 수평으로 보는 궤도 하나와 따르는 시점 하나. 시나리오는 실행마다 새 사본을 연다. -->
+<CameraPresetCatalog>
+	<DefaultBlend curve="SmoothStep" duration="0.5"/>
+
+	<!-- 피치 0 이라 카메라 높이는 초점 + 피벗 높이, 대상까지의 수평 거리는 거리 칸 그대로다 -->
+	<Preset id="level">
+		<View mode="Orbit" pitch="0" yaw="0" distance="10" offset="0,1.5,0"/>
+		<Lens fieldOfViewY="45" nearPlane="0.1" farPlane="500"/>
+	</Preset>
+
+	<Preset id="follow">
+		<View mode="Follow" pitch="15" yaw="0" distance="6" offset="0,1.6,0"/>
+		<Lens fieldOfViewY="60" nearPlane="0.1" farPlane="500"/>
+	</Preset>
+</CameraPresetCatalog>

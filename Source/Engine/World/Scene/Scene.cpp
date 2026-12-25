@@ -93,6 +93,23 @@ namespace sw
                 return stored.empty() ? nullptr : &stored;
             }
 
+            /**
+             * @brief 프리팹의 판(`PrefabAsset::getSourceHash`)입니다. 원형 상태와 함께 한 번만 묻는다 — 셀을 여러 프레임에 나눠 짓는 사이 프리팹을 다시 읽으면, 원형은 옛 판인데 새 판으로 적힌다.
+             * @return 읽지 못했거나 판을 모르면 0 입니다.
+             */
+            static uint64 findPrefabSourceHash( AssetManager* pAssetManager, unordered_map<string, uint64>& inoutMapSourceHash, const string& prefabPath )
+            {
+                if ( pAssetManager == nullptr )
+                    return 0;
+                const auto knownIt = inoutMapSourceHash.find( prefabPath );
+                if ( knownIt != inoutMapSourceHash.end() )
+                    return knownIt->second;
+                const shared_ptr<const PrefabAsset> pPrefab    = pAssetManager->getAssetCache<PrefabCache>().loadPrefab( prefabPath );
+                const uint64                        sourceHash = pPrefab != nullptr ? pPrefab->getSourceHash() : 0;
+                inoutMapSourceHash.emplace( prefabPath, sourceHash );
+                return sourceHash;
+            }
+
             /** @brief 로드에서 만든 프리팹 씬 오브젝트와 그 프리팹 경로 · 덮어쓴 것(문서의 것을 빌린다)입니다 — 씬 오브젝트를 모두 만든 뒤 중첩 인스턴스를 스폰한다. */
             struct PrefabGameObject
             {
@@ -121,7 +138,7 @@ namespace sw
              * @details 저장의 부품 분류(`classifyNestedParts`) · 파일 id 주기(`Scene::collectSavedIDMap`) · 참조 만들기(`Scene::getOrAssignFileID`)가 이 판정 하나를 쓴다.
              *          판정이 갈리면 연결을 끊은 인스턴스의 부품처럼 저장은 씬 오브젝트로 적는데 참조는 0 을 받아 끊긴다.
              */
-            static bool isRespawnedNestedPart( const PrefabInstanceRegistrySubsystem& registry, const unordered_map<uint64, string>& mapPrefabSource, const GameObject& go )
+            static bool isRespawnedNestedPart( const PrefabInstanceRegistrySubsystem& registry, const unordered_map<uint64, Scene::PlacedPrefab>& mapPrefabSource, const GameObject& go )
             {
                 const PrefabNestedPart* pPart = registry.findNestedPart( go.getObjectID() );
                 if ( pPart == nullptr )
@@ -136,8 +153,8 @@ namespace sw
              *          그 자신이 부품이다(부품은 다시 스폰되거나 자기 프리팹의 씬 오브젝트로 적히므로 어느 쪽이든 자기 부품을 다시 스폰한다). 인스턴스 밖으로 옮긴 부품과
              *          다시 스폰할 인스턴스가 없는 부품(연결을 끊은 인스턴스의 부품)은 @p outMapDetachedPrefab 에 원본 경로와 함께 담고, 그 프리팹의 인스턴스로 적는다.
              */
-            static void classifyNestedParts( const SceneIterationKey& key, const GameObjectManager& objects, const unordered_map<uint64, string>& mapPrefabSource,
-                                             unordered_set<uint64>& outUniqueRespawned, unordered_map<uint64, string>& outMapDetachedPrefab )
+            static void classifyNestedParts( const SceneIterationKey& key, const GameObjectManager& objects, const unordered_map<uint64, Scene::PlacedPrefab>& mapPrefabSource,
+                                             unordered_set<uint64>& outUniqueRespawned, unordered_map<uint64, Scene::PlacedPrefab>& outMapDetachedPrefab )
             {
                 outUniqueRespawned.clear();
                 outMapDetachedPrefab.clear();
@@ -154,28 +171,28 @@ namespace sw
                     if ( isRespawnedNestedPart( registry, mapPrefabSource, *pGo ) )
                         outUniqueRespawned.insert( pGo->getObjectID() );
                     else if ( mapPrefabSource.find( pGo->getObjectID() ) == mapPrefabSource.end() )
-                        outMapDetachedPrefab[pGo->getObjectID()] = pPart->_prefabPath;
+                        outMapDetachedPrefab[pGo->getObjectID()] = Scene::PlacedPrefab{ pPart->_prefabPath, pPart->_sourceHash };
                 }
             }
 
             /**
-             * @brief 씬에 적는 프리팹 인스턴스(@p mapInstancePrefab: 오브젝트 id → 프리팹 경로)마다 부품에 덮어쓴 것을 @p inoutMapPartOverride 에 담습니다.
+             * @brief 씬에 적는 프리팹 인스턴스(@p mapInstancePrefab: 오브젝트 id → 프리팹)마다 부품에 덮어쓴 것을 @p inoutMapPartOverride 에 담습니다.
              * @details 덮어쓴 것이 없는 인스턴스는 담지 않는다. 프리팹을 읽지 못한 인스턴스는 전체 상태로 적히므로(부품은 다시 스폰되지 않는다) 건너뛴다.
              *          부품이 가리키는 씬 오브젝트는 그 인스턴스의 상태와 같은 id 로 적는다 — 씬 인스턴스의 멤버(@p mapIDScope)는 내부 파일 id 다(XOR).
              */
-            static void collectInstancePartOverrides( const GameObjectManager& objects, PrefabCache& prefabs, const unordered_map<uint64, string>& mapInstancePrefab, const ObjectSavedIDMap& mapSavedID,
+            static void collectInstancePartOverrides( const GameObjectManager& objects, PrefabCache& prefabs, const unordered_map<uint64, Scene::PlacedPrefab>& mapInstancePrefab, const ObjectSavedIDMap& mapSavedID,
                                                       const unordered_map<uint64, uint64>& mapIDScope, unordered_map<uint64, vector<PrefabPartOverride>>& inoutMapPartOverride )
             {
                 if ( objects.getSubsystem<PrefabInstanceRegistrySubsystem>().getNestedPartCount() == 0 )
                     return;
                 vector<PrefabPartOverride>              listPartOverride;
                 unordered_map<uint64, ObjectSavedIDMap> mapScopedID; // 범위마다 한 번만 만든다
-                for ( const auto& [objectID, prefabPath] : mapInstancePrefab )
+                for ( const auto& [objectID, placed] : mapInstancePrefab )
                 {
                     const GameObject* pInstance = objects.findGameObjectByID( objectID );
                     if ( pInstance == nullptr )
                         continue;
-                    const shared_ptr<const PrefabAsset> pPrefab = prefabs.loadPrefab( prefabPath );
+                    const shared_ptr<const PrefabAsset> pPrefab = prefabs.loadPrefab( placed._path );
                     if ( pPrefab == nullptr )
                         continue;
                     const ObjectSavedIDMap* pIDMap  = &mapSavedID;
@@ -374,7 +391,7 @@ namespace sw
                 ObjectSavedIDMap                                  _mapSavedID;            ///< 파일 id 를 먼저 모두 정한다. 자식의 부착이 부모의 파일 id 를 적으므로, 쓰는 동안 부모의 id 가 이미 있어야 한다.
                 unordered_map<string, string>                     _mapPrefabBaseState;    ///< 프리팹 원형의 상태입니다(원형은 임시 매니저에 오브젝트를 만들어 만든다).
                 unordered_set<uint64>                             _uniqueRespawnedPart;   ///< 다시 스폰될 중첩 프리팹 부품입니다 — 적지 않는다.
-                unordered_map<uint64, string>                     _mapDetachedPartPrefab; ///< 다시 스폰될 곳을 잃은 부품이 자기 프리팹의 인스턴스로 적을 경로입니다.
+                unordered_map<uint64, Scene::PlacedPrefab>        _mapDetachedPartPrefab; ///< 다시 스폰될 곳을 잃은 부품이 자기 프리팹의 인스턴스로 적을 프리팹입니다.
                 unordered_map<uint64, vector<PrefabPartOverride>> _mapPartOverride;       ///< 인스턴스마다 부품에 덮어쓴 것(`<Part>`)입니다.
                 unordered_map<uint64, vector<PrefabPartOverride>> _mapAnchorPart;         ///< 씬 인스턴스의 맨 위 앵커(파일 id)마다 멤버에 덮어쓴 것(`<Part>`)입니다.
             };
@@ -382,20 +399,20 @@ namespace sw
             /**
              * @brief @p inoutInputs 의 프리팹 관련 입력(부품 분류 · 원형 상태 · 부품 덮어쓰기)을 채웁니다. 만들지 못한 프리팹의 원형은 빈 문자열로 남아 전체 상태를 적게 됩니다.
              */
-            static void prepareSavePrefabInputs( const SceneIterationKey& key, const GameObjectManager& objects, AssetManager* pAssetManager, const unordered_map<uint64, string>& mapPrefabSource,
+            static void prepareSavePrefabInputs( const SceneIterationKey& key, const GameObjectManager& objects, AssetManager* pAssetManager, const unordered_map<uint64, Scene::PlacedPrefab>& mapPrefabSource,
                                                  const unordered_map<uint64, uint64>& mapIDScope, SaveInputs& inoutInputs )
             {
                 // 중첩 프리팹 부품마다 저장 방법을 정한다. 다시 스폰될 부품은 적지 않고, 다시 스폰될 곳을 잃은 부품은 자기 프리팹의 인스턴스로 적는다.
                 classifyNestedParts( key, objects, mapPrefabSource, inoutInputs._uniqueRespawnedPart, inoutInputs._mapDetachedPartPrefab );
                 if ( pAssetManager == nullptr )
                     return;
-                for ( [[maybe_unused]] const auto& [objectID, prefabPath] : mapPrefabSource )
+                for ( [[maybe_unused]] const auto& [objectID, placed] : mapPrefabSource )
                 {
-                    (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, prefabPath ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
+                    (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, placed._path ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
                 }
-                for ( [[maybe_unused]] const auto& [objectID, prefabPath] : inoutInputs._mapDetachedPartPrefab )
+                for ( [[maybe_unused]] const auto& [objectID, placed] : inoutInputs._mapDetachedPartPrefab )
                 {
-                    (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, prefabPath ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
+                    (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, placed._path ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
                 }
                 // 인스턴스마다 부품에 덮어쓴 것도 순회 밖에서 뽑는다 — 기준 부품을 임시 매니저에 스폰한다.
                 collectInstancePartOverrides( objects, pAssetManager->getAssetCache<PrefabCache>(), mapPrefabSource, inoutInputs._mapSavedID, mapIDScope, inoutInputs._mapPartOverride );
@@ -406,7 +423,7 @@ namespace sw
              * @brief 오브젝트 하나를 문서의 씬 오브젝트로 씁니다. 프리팹 인스턴스는 원형과 다른 것만 적고, 프리팹을 읽지 못했으면 전체 상태를 적습니다(다음 로드가 그 상태로 만든다).
              * @return 문서에 넣을 씬 오브젝트가 만들어졌으면 true 입니다(적을 상태도 프리팹도 없으면 false).
              */
-            [[nodiscard]] static bool writeGameObjectNode( GameObject* pGo, const unordered_map<uint64, string>& mapPrefabSource, const SaveInputs& inputs,
+            [[nodiscard]] static bool writeGameObjectNode( GameObject* pGo, const unordered_map<uint64, Scene::PlacedPrefab>& mapPrefabSource, const SaveInputs& inputs,
                                                            const ObjectSaveParams& saveParams, SceneDocument::GameObjectNode& outNode )
             {
                 // 씬 인스턴스 앵커와 레이어는 부르는 쪽이 채운다(`Scene::serializeToDocument`) — 씬의 표를 보아야 한다.
@@ -414,12 +431,19 @@ namespace sw
                 const auto savedIDIt = inputs._mapSavedID.find( pGo->getObjectID() );
                 outNode._fileID      = ( savedIDIt != inputs._mapSavedID.end() ) ? savedIDIt->second : 0;
 
+                // 부품 분류(`classifyNestedParts`)가 씬에 놓은 인스턴스는 떼어 낸 부품에 담지 않으므로 둘 중 하나에만 있다.
                 const auto prefabIt = mapPrefabSource.find( pGo->getObjectID() );
                 if ( prefabIt != mapPrefabSource.end() )
-                    outNode._prefab = prefabIt->second;
+                {
+                    outNode._prefab           = prefabIt->second._path;
+                    outNode._prefabSourceHash = prefabIt->second._sourceHash;
+                }
                 const auto detachedIt = inputs._mapDetachedPartPrefab.find( pGo->getObjectID() );
-                if ( outNode._prefab.empty() && detachedIt != inputs._mapDetachedPartPrefab.end() )
-                    outNode._prefab = detachedIt->second;
+                if ( detachedIt != inputs._mapDetachedPartPrefab.end() )
+                {
+                    outNode._prefab           = detachedIt->second._path;
+                    outNode._prefabSourceHash = detachedIt->second._sourceHash;
+                }
 
                 const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveParams );
                 if ( savedState.has_value() == false )
@@ -552,6 +576,7 @@ namespace sw
         // 이름으로 찾으면 이름이 겹친 씬 오브젝트(병합)에서 자식이 앞의 것에 붙는다.
         ObjectStateBatch                             _batch{ ObjectIDSpace::Saved };
         unordered_map<string, string>                _mapPrefabBaseState;    ///< 프리팹마다 원형 상태를 한 번만 만든다(같은 프리팹을 여럿 놓은 씬)
+        unordered_map<string, uint64>                _mapPrefabSourceHash;   ///< 원형 상태를 만든 프리팹의 판(`SceneInternal::findPrefabSourceHash`)
         vector<GameObject*>                          _listPrefabObject;      ///< 프리팹 씬 오브젝트의 오브젝트 — 다 지은 뒤 중첩 부품을 스폰한다
         vector<const SceneDocument::GameObjectNode*> _listPrefabNode;        ///< 그 씬 오브젝트(`_listPrefabObject` 와 같은 순서)
         bool                                         _bStateFailed{ false }; ///< 상태를 읽지 못한 씬 오브젝트가 있다 — 빈 오브젝트로 이어 가지 않고 끝에서 로드가 실패한다.
@@ -784,7 +809,7 @@ namespace sw
                 inputs._mapSavedID.emplace( objectID, fileID );
             const auto prefabIt = _mapPrefabSource.find( objectID );
             if ( prefabIt != _mapPrefabSource.end() && _services._pAssetManager != nullptr )
-                (void)SceneInternal::findPrefabBaseState( *_services._pAssetManager, inputs._mapPrefabBaseState, prefabIt->second ); // 캐시를 채운다 — 못 만든 원형은 쓰는 쪽이 전체 상태로 적는다
+                (void)SceneInternal::findPrefabBaseState( *_services._pAssetManager, inputs._mapPrefabBaseState, prefabIt->second._path ); // 캐시를 채운다 — 못 만든 원형은 쓰는 쪽이 전체 상태로 적는다
         }
         // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`Transient`)은 뜨지 않는다.
         ObjectSaveParams saveParams{ SerializePurpose::Snapshot };
@@ -829,6 +854,7 @@ namespace sw
                 node._nestedOwnerFileID      = findFileID( part._ownerObjectID );
                 node._nestedPrefab           = part._prefabPath;
                 node._nestedPartKey          = part._partKey;
+                node._prefabSourceHash       = part._sourceHash;
             }
             const vector<string>* const pListLayer = _objectDataLayerTable.find( objectID );
             if ( pListLayer != nullptr )
@@ -960,7 +986,13 @@ namespace sw
         if ( pOutListObjectID != nullptr )
             pOutListObjectID->push_back( pGo->getObjectID() );
         if ( gameObjectNode._prefab.empty() == false )
-            _mapPrefabSource[pGo->getObjectID()] = gameObjectNode._prefab;
+        {
+            // 떠 둔 오브젝트는 뜰 때의 판에서 나온 것이고, 저작 씬 오브젝트는 지금 읽은 프리팹에서 나온 것이다.
+            const uint64 sourceHash              = gameObjectNode._statePurpose == SerializePurpose::Snapshot
+                                                     ? gameObjectNode._prefabSourceHash
+                                                     : SceneInternal::findPrefabSourceHash( _services._pAssetManager, context._mapPrefabSourceHash, gameObjectNode._prefab );
+            _mapPrefabSource[pGo->getObjectID()] = PlacedPrefab{ gameObjectNode._prefab, sourceHash };
+        }
         if ( gameObjectNode._fileID != 0 )
             _fileIDTable.set( pGo->getObjectID(), gameObjectNode._fileID );
         if ( gameObjectNode._sceneInstance.empty() == false )
@@ -1054,7 +1086,7 @@ namespace sw
             const GameObject* pOwner = gameObjectNode._nestedOwnerFileID != 0 ? batch.findBySavedID( gameObjectNode._nestedOwnerFileID ) : nullptr;
             const GameObject* pPart  = pOwner != nullptr ? batch.findBySavedID( gameObjectNode._fileID ) : nullptr;
             if ( pPart != nullptr )
-                nestedParts.registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), gameObjectNode._nestedPrefab, gameObjectNode._nestedPartKey );
+                nestedParts.registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), gameObjectNode._nestedPrefab, gameObjectNode._nestedPartKey, gameObjectNode._prefabSourceHash );
         }
 
         _objectManager->mergePendingAdds();
@@ -1769,14 +1801,14 @@ namespace sw
         outHandle = TComponentHandle<CameraComponent>{ pCamera };
     }
 
-    void Scene::setGameObjectPrefabPath( uint64 objectID, string_view prefabPath )
+    void Scene::setGameObjectPrefabPath( uint64 objectID, string_view prefabPath, uint64 sourceHash )
     {
         if ( objectID == 0 )
             return;
         if ( prefabPath.empty() )
             _mapPrefabSource.erase( objectID );
         else
-            _mapPrefabSource[objectID] = string{ prefabPath };
+            _mapPrefabSource[objectID] = PlacedPrefab{ string{ prefabPath }, sourceHash };
     }
 
     bool Scene::setGameObjectDataLayers( const uint64 objectID, vector<string> listLayer )
@@ -1876,9 +1908,9 @@ namespace sw
             ++changedCount;
         };
         remapPath( _baseScenePath );
-        for ( auto& [objectID, prefabPath] : _mapPrefabSource )
+        for ( auto& [objectID, placed] : _mapPrefabSource )
         {
-            remapPath( prefabPath );
+            remapPath( placed._path );
         }
         for ( auto& [objectID, scenePath] : _mapSceneInstancePath )
         {
@@ -1905,10 +1937,14 @@ namespace sw
 
     string_view Scene::getGameObjectPrefabPath( uint64 objectID ) const
     {
+        const PlacedPrefab* const pPlaced = findGameObjectPrefab( objectID );
+        return pPlaced != nullptr ? string_view{ pPlaced->_path } : string_view{};
+    }
+
+    const Scene::PlacedPrefab* Scene::findGameObjectPrefab( uint64 objectID ) const
+    {
         const auto it = _mapPrefabSource.find( objectID );
-        if ( it != _mapPrefabSource.end() )
-            return it->second;
-        return {};
+        return it != _mapPrefabSource.end() ? &it->second : nullptr;
     }
 } // namespace sw
 

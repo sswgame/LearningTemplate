@@ -2,11 +2,16 @@
 	<entries>
 		<entry source="Direction the target faces - Follow, FirstPerson and ThirdPerson presets turn with it"
 		       text="대상이 바라보는 방향 — Follow · FirstPerson · ThirdPerson 프리셋이 따라 돕니다" />
+		<entry source="Discard the edits and read the preset file again"
+		       text="편집을 버리고 프리셋 파일을 다시 읽습니다" />
 		<entry source="Loaded" text="불러왔습니다" />
+		<entry source="Open a .cameras.xml preset file to preview its cameras and edit the view of a preset."
+		       text=".cameras.xml 프리셋 파일을 열면 카메라를 미리 보고 프리셋의 시점을 고칠 수 있습니다." />
 		<entry source="Open a .cameras.xml preset file to see its cameras here. Edit presets in the Catalog Editor."
 		       text=".cameras.xml 프리셋 파일을 열면 여기서 카메라가 보입니다. 프리셋 편집은 카탈로그 편집기에서 합니다." />
 		<entry source="Orthographic preset - the preview draws it in perspective."
 		       text="직교 프리셋 — 미리보기는 원근으로 그립니다." />
+		<entry source="Pivot height" text="피벗 높이" />
 		<entry source="Read the preset file again (after saving it in the Catalog Editor)"
 		       text="프리셋 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)" />
 		<entry source="Target yaw" text="대상 방향" />

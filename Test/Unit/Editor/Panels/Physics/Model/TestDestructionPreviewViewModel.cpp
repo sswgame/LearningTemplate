@@ -176,7 +176,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
     model.setStrainThreshold( 0, 45.5f );
     model.addStrainThreshold();
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     string      baseline;
     SW_REQUIRE_TRUE( writer.readText( *diskPath, baseline ) ); // 쓰기 문이 읽은 파일의 기준을 든다
     SW_REQUIRE_TRUE( model.saveDocument( writer, *diskPath ) );

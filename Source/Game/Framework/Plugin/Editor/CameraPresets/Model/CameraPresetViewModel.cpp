@@ -2,10 +2,12 @@
 
 #include "Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -32,34 +34,42 @@ namespace sw::editor
             static constexpr float32 kFocusHeight = 1.0f;
             /// @brief 미리보기 바닥의 높이입니다(`EditorPreviewEnvironment::_floorHeight` 기본값).
             static constexpr float32 kFloorHeight = -0.5f;
+
+            // 원소 · 칸 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`, `CameraViewDef` 의 PROPERTY 이름)가 읽는 철자다.
+            static constexpr const utf8* kPresetElement   = "Preset";
+            static constexpr const utf8* kViewElement     = "View";
+            static constexpr const utf8* kOffsetAttribute = "offset";
         };
     } // namespace
 
-    CameraPresetViewModel::CameraPresetViewModel()
-        : _pCatalog{ make_shared<CameraPresetCatalog>() }
+    CameraPresetViewModel::CameraPresetViewModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
+        : CatalogDomainEditModel{ stack, CameraPresetCatalog::kAssetType, std::move( readInteraction ) }
+        , _catalog{}
+        , _listPresetElement{}
         , _selectedIndex{}
         , _targetYawDegrees{ kDefaultTargetYawDegrees }
         , _bViewportDirty{ SW_FALSE }
     {
     }
 
-    ToolAssetLoadResult CameraPresetViewModel::readDocument( string_view path, SharedAssetRef<CameraPresetCatalog>& outStaged, string& outStatus ) const
+    bool CameraPresetViewModel::loadRuntime( string_view text )
     {
-        outStaged = SharedAssetCache<CameraPresetCatalog>::acquire( path );
-        if ( outStaged == nullptr )
-        {
-            outStatus = SW_LOCKEY( "EdPlugin", "CameraPresetUnreadable" );
-            return ToolAssetLoadResult::Malformed;
-        }
-        return ToolAssetLoadResult::Loaded;
+        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
-    void CameraPresetViewModel::applyDocument( string_view /*path*/, SharedAssetRef<CameraPresetCatalog>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void CameraPresetViewModel::rebuildRows()
     {
-        _pCatalog = std::move( staged );
-        _selectedIndex.select( _pCatalog->isEmpty() ? ListSelection::kNone : 0 );
-        _bViewportDirty = SW_TRUE;
-        _status         = SW_LOCKEY( "EdPlugin", "CameraPresetLoaded" );
+        using Internal = CameraPresetViewModelInternal;
+        _listPresetElement.clear();
+        if ( isRuntimeLoaded() )
+            collectChildren( getDocument().getParsed().getRootIndex(), Internal::kPresetElement, _listPresetElement );
+        // 로더는 `<Preset>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
+        if ( _listPresetElement.size() != _catalog.getCount() )
+            _listPresetElement.clear();
+        // 고른 프리셋이 남아 있으면 그대로 두고(편집 · 되돌리기), 사라졌으면 첫 프리셋을 고른다.
+        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
+            _selectedIndex.select( _listPresetElement.empty() ? ListSelection::kNone : 0 );
+        _bViewportDirty = SW_TRUE; // 시점 칸이 바뀌었을 수 있다 — 카메라를 다시 놓는다
     }
 
     void CameraPresetViewModel::populateScene( Scene& scene )
@@ -77,14 +87,14 @@ namespace sw::editor
 
     const CameraPresetDef* CameraPresetViewModel::findSelectedPreset() const
     {
-        if ( _selectedIndex.isActiveInRange( _pCatalog->getCount() ) == false )
+        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
             return nullptr;
-        return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex.get() ) );
+        return &_catalog.getAt( static_cast<size_t>( _selectedIndex.get() ) );
     }
 
     void CameraPresetViewModel::selectPreset( size_t presetIndex )
     {
-        if ( presetIndex >= _pCatalog->getCount() )
+        if ( presetIndex >= _listPresetElement.size() )
             return;
         _selectedIndex.select( static_cast<int32>( presetIndex ) );
         _bViewportDirty = SW_TRUE;
@@ -113,4 +123,44 @@ namespace sw::editor
         return true;
     }
 
+    bool CameraPresetViewModel::setViewNumber( string_view attribute, float32 value )
+    {
+        return setViewAttribute( makeNumber( attribute, value ) );
+    }
+
+    bool CameraPresetViewModel::setViewHeight( float32 height )
+    {
+        const CameraPresetDef* pPreset = findSelectedPreset();
+        if ( pPreset == nullptr )
+            return false;
+        // 벡터 글은 이 형식의 데이터가 쓰는 대로 쉼표로 이은 x,y,z 다. 가로 자리는 그대로 둔다.
+        const float3&                            offset = pPreset->_view._offset;
+        StringBuilder<constant::buffer::kMax128> text;
+        text.appendFormat( "%#,%#,%#", makeNumber( {}, offset._x )._value, makeNumber( {}, height )._value, makeNumber( {}, offset._z )._value );
+        return setViewAttribute( CatalogXMLNewAttribute{ CameraPresetViewModelInternal::kOffsetAttribute, text.toString() } );
+    }
+
+    bool CameraPresetViewModel::setViewAttribute( const CatalogXMLNewAttribute& attribute )
+    {
+        using Internal = CameraPresetViewModelInternal;
+        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
+            return false;
+        const int32   presetElement = _listPresetElement[static_cast<size_t>( _selectedIndex.get() )];
+        vector<int32> listView;
+        collectChildren( presetElement, Internal::kViewElement, listView );
+        // 시점 섹션을 적지 않은 프리셋(모든 칸이 기본값)은 그 칸 하나를 든 `<View>` 를 더한다
+        if ( listView.empty() )
+            return addElement( presetElement, Internal::kViewElement, { attribute } );
+        return setAttributes( listView.front(), { attribute } );
+    }
+
+    const utf8* CameraPresetViewModel::getStatusText() const
+    {
+        const string& status = getSession().getStatus();
+        if ( status.empty() == false )
+            return status.c_str();
+        if ( getDocument().getText().empty() )
+            return "";
+        return isRuntimeLoaded() ? SW_LOCKEY( "EdPlugin", "CameraPresetLoaded" ) : SW_LOCKEY( "EdPlugin", "CameraPresetUnreadable" );
+    }
 } // namespace sw::editor

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 카메라 프리셋 창(Game_EditorPlugin_CameraPresets 확장)의 시점 칸 편집: 테스트 프리셋(camera_preset_edit/stage.cameras.xml — 수평으로 보는 궤도 · 따르는 시점)의
+  실행마다 새 사본(scratch/camerapresetedit)을 연다. 첫 프리셋(level)은 피치 0 이라 미리보기 카메라의 높이는 초점(0.5) + 피벗 높이, 대상까지의 수평 거리는 거리 칸 그대로다.
+  ① 거리 칸에 6 을 적고 Enter → 미리보기 카메라가 대상에서 6 m 로 다가온다(Editor.CameraPresetEyeRange). 편집 한 번은 되돌리기 한 단계다 — Undo 단추로 10, Redo 단추로 다시 6.
+  ② 피벗 높이 칸에 3 을 적고 Enter → 카메라 높이가 3.5 가 된다(Editor.CameraPresetEyeHeight).
+  ③ 저장하면 런타임 로더로 검증한다(Editor.CameraPresetValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 카메라가 고친 자리 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/camera_preset_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.camera_preset_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_CameraPresets">
+	<Scratch from="dev/editor/automation/engine/editor/camera_preset_edit" as="scratch/camerapresetedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus camerapreset_preview"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/camerapresetedit/stage.cameras.xml"/>
+	<WaitUntil watch="Editor.CameraPresetCount" equals="2" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.CameraPresetSelected" equals="0"/>
+	<WaitUntil watch="Editor.CameraPresetEyeRange" near="10" tolerance="0.01" timeoutFrames="120"/>
+	<Expect watch="Editor.CameraPresetEyeHeight" near="2" tolerance="0.01"/>
+
+	<!-- ① 거리 -->
+	<EditorClick mark="camerapreset.distance"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="6"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.CameraPresetEyeRange" near="6" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.CameraPresetEyeHeight" near="2" tolerance="0.01"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="camerapreset.undo"/>
+	<WaitUntil watch="Editor.CameraPresetEyeRange" near="10" tolerance="0.01" timeoutFrames="60"/>
+	<EditorClick mark="camerapreset.redo"/>
+	<WaitUntil watch="Editor.CameraPresetEyeRange" near="6" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ② 피벗 높이 -->
+	<EditorWaitStable/>
+	<EditorClick mark="camerapreset.height"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="3"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.CameraPresetEyeHeight" near="3.5" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.CameraPresetEyeRange" near="6" tolerance="0.01"/>
+
+	<!-- ③ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument camerapreset_preview"/>
+	<WaitUntil watch="Editor.CameraPresetValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/camerapresetedit/stage.cameras.xml"/>
+	<DevCommand line="panel.reloadDocument camerapreset_preview"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.CameraPresetCount" equals="2"/>
+	<WaitUntil watch="Editor.CameraPresetEyeRange" near="6" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.CameraPresetEyeHeight" near="3.5" tolerance="0.01"/>
+	<DevCommand line="panel.saveDocument camerapreset_preview"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/camerapresetedit/stage.cameras.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

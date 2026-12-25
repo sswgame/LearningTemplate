@@ -103,8 +103,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( _inventory.findValue(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( _inventory.findValue(), stack ); }
-        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은 @p stack 을 도로 빼는 일입니다. */
-        [[nodiscard]] DestroyUndo makeTakeBack( const InventorySlot& stack );
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은 @p stack 과 내용이 같은 것을 도로 뺍니다. 열리기 전이거나 없으면 false 입니다. */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack ) { return _inventory.has_value() && _inventory->removeStack( stack ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */

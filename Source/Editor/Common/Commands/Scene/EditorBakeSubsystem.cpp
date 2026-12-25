@@ -188,7 +188,7 @@ namespace sw::editor
     bool EditorBakeSubsystem::writeBaked( const string& assetPath, const TData& data )
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
             return true;

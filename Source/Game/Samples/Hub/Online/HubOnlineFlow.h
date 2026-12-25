@@ -286,6 +286,7 @@ namespace sw
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
+        uint64                                  _queueTicketID;       ///< 기다리는 줄의 티켓(0 이면 응답 전이거나 줄에 없다)
         uint32                                  _accountRevision;     ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 클립 미리보기 창의 곁 데이터 저장 왕복: 시험 원본(fixture/clipnotify/models — clip_notify_edit 과 같은 데이터)의 실행마다 새 사본을 원본 도메인 사본에 두고, 임포트한 클립을 연다.
+  고치지 않고 저장(panel.saveDocument — 곁 데이터 notify_probe.clips.json 을 정규 꼴로 쓴다) → 글 붙잡기(asset.snapshotScratch) → 디스크에서 다시 읽기(panel.reloadDocument) → 다시 저장 → 같은 바이트.
+  다시 읽은 뒤에도 알림은 하나다. 저장이 문서의 정체(원본 모델, 클립 이름)를 바꾸지 않는다 — 내용이 같아 다시 임포트한 클립도 같은 파일이다. 틀은 save_round_trip_material 과 같다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/save_round_trip_clip_notifies.scenario.xml -unattended
+-->
+<Scenario name="editor.save_round_trip_clip_notifies" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
+	<Scratch from="fixture/clipnotify/models" as="scratch/raw/saveroundtripclipnotifies/models"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
+	<DevCommand line="panel.focus animation_clip_preview"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+P"/>
+	<EditorWaitStable/>
+	<EditorText value="notifyprobe_ type:AnimationClip"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.ClipTrackEditable" equals="1" timeoutWall="30"/>
+	<Expect watch="Editor.ClipNotifyCount" equals="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument animation_clip_preview"/>
+	<DevCommand line="asset.snapshotScratch scratch/raw/saveroundtripclipnotifies/models/notify_probe.clips.json"/>
+	<!-- 저장이 원본을 다시 임포트하게 한다 — 끝난 뒤에 다시 읽는다(임포트가 옆 폴더를 다시 쓰는 동안은 셋이 잠깐 없다) -->
+	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.reloadDocument animation_clip_preview"/>
+	<WaitUntil watch="Editor.ClipTrackEditable" equals="1" timeoutWall="30"/>
+	<Expect watch="Editor.ClipNotifyCount" equals="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument animation_clip_preview"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/raw/saveroundtripclipnotifies/models/notify_probe.clips.json"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<ExpectLog id="ClipTrackEditModel.ClipDataSaved" count="2"/>
+	<EditorWaitStable/>
+	<Pass/>
+</Scenario>

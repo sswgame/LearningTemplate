@@ -1,0 +1,9 @@
+{
+  "clips": {
+    "NotifyProbe": {
+      "notifies": [
+        { "name": "Step", "time": 0.25 }
+      ]
+    }
+  }
+}

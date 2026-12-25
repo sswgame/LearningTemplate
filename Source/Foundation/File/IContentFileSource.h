@@ -37,8 +37,6 @@ namespace sw
          * @details 전체와 구간을 한 입구로 받는다. 구간 판정이 구현 한 곳에 있어 부르는 쪽(`AssetIO`)이 열기 · 위치 지정 읽기를 따로 짜지 않는다.
          */
         [[nodiscard]] virtual bool readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const = 0;
-        /** @brief 파일 전체를 UTF-8 글로 읽습니다(BOM 을 뗀다). `readFile` 을 거치므로 구현은 따로 두지 않는다. */
-        [[nodiscard]] SW_API bool readTextFile( const DiskPath& path, string& outText ) const;
         /**
          * @brief 파일의 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 범위는 `TextureMipLayout` 의 구간). 구간이 파일 끝을 넘으면 `OutOfRange` 로 끝난다.
          * @details 열기가 부른 스레드를 막지 않는 길이 있으면 그 길로 간다. 전체와 구간을 한 입구로 받아 구현마다 두 벌을 두지 않는다(언리얼 `IAsyncReadFileHandle::ReadRequest( Offset, BytesToRead )` 자리).

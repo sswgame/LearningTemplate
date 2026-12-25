@@ -554,7 +554,7 @@ namespace sw
         return pFound;
     }
 
-    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
+    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes, AssetReadOrigin* pOutOrigin ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -564,10 +564,14 @@ namespace sw
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
         if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return false;
-        return pReader->readFile( pathHash, range, outBytes );
+        if ( pReader->readFile( pathHash, range, outBytes ) == false )
+            return false;
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
+        return true;
     }
 
-    bool PackManager::readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin ) const
+    bool PackManager::readTextFile( string_view relativePath, string& outText ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -575,11 +579,7 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || pReader->readTextFile( pathInPack, outText ) == false )
-            return false;
-        if ( pOutOrigin != nullptr )
-            *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
-        return true;
+        return pReader != nullptr && pReader->readTextFile( pathInPack, outText );
     }
 
     optional<uint64> PackManager::findFileSize( string_view relativePath ) const

@@ -29,6 +29,7 @@ from assets import asset_guid  # noqa: E402
 from common import compile_database, golden_names  # noqa: E402
 from common.compile_database import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE  # noqa: E402
 from common.config_file import read_json  # noqa: E402
+from common.cpp_text import DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
@@ -45,15 +46,12 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
-WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
-REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+)"')  # 반사 감시 값은 런타임 헤더의 `FUNCTION( Watch = "…" )` 다(`ReflectedDevEntrySubsystem`)
-STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
 LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
 #: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 종류는 소스 쪽 정의(`find_source_reach`)와 짝을 짓는 글이다.
-USE_PATTERNS = (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE))
+USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), ("log", LOG_USE))
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
 #: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
 #: 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
@@ -186,9 +184,12 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_use: Mapping[s
     list_reach: list[Reach] = []
     for path, text in map_source.items():
         set_scenario: set[str] = set()
-        for kind, pattern in (("watch", WATCH_DEFINITION), ("watch", REFLECTED_WATCH_DEFINITION), ("step", STEP_DEFINITION), ("log", LOG_DEFINITION)):
-            for name in pattern.findall(text):
-                set_scenario |= map_use.get((kind, name), set())
+        # 감시 값 · 단계의 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값은 런타임 헤더의 `PROPERTY | FUNCTION( Watch = "…" )` 다.
+        list_name = [(registration.kind, registration.name) for registration in find_dev_registrations(text) if registration.kind in (DEV_WATCH, DEV_STEP)]
+        list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
+        list_name += [("log", name) for name in LOG_DEFINITION.findall(text)]
+        for kind, name in list_name:
+            set_scenario |= map_use.get((kind, name), set())
         if set_scenario:
             list_reach.append(Reach(path, tuple(sorted(set_scenario))))
     return list_reach

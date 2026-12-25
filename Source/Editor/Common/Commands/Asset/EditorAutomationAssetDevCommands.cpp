@@ -146,7 +146,7 @@ namespace sw::editor
                 if ( bSourceRead == false )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
                 // 덮어써도 대상의 정체성은 그대로다 — 곁의 `.meta` 는 건드리지 않는다.
-                AssetWriter writer;
+                AssetWriter writer{ AssetWriteBaseline::None };
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
                     return DevCommandFailure::makeFormat( "could not write '%#'", targetPath->str() );
                 return DevCommandReply::okFormat( "overwrote %# with %#", listArgument[1], listArgument[0] );
@@ -434,8 +434,10 @@ namespace sw::editor
                 if ( prefabID.empty() )
                     return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
-                (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
+                PrefabCache& prefabCache = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+                (void)prefabCache.reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
+                const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( prefabID );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
                 editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
                 return DevCommandReply::okFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
             }

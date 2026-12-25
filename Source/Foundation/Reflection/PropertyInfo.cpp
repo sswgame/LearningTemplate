@@ -21,8 +21,6 @@
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <charconv>
-
 /**
  * @file PropertyInfo.cpp
  * @brief 프로퍼티의 리플렉션 정보입니다.
@@ -127,19 +125,10 @@ namespace sw
         if ( getDurationKeyUnit() == 0 )
             return range;
         // 숫자 경계는 float32 로 보관하는데 시간 길이는 칸 단위의 float64 로 견준다. 적은 글(0.1)을 되살려야 경계와 같은 값이 밖이 되지 않는다.
-        const auto restoreWritten = []( const float32 bound )
-        {
-            utf8       arrText[constant::buffer::kMax64]{};
-            const auto written = std::to_chars( arrText, arrText + sizeof( arrText ), bound ); // float32 의 가장 짧은 표기는 15 자를 넘지 않는다
-            float64    value   = static_cast<float64>( bound );
-            const bool bParsed = StringUtil::parseDouble( string_view{ arrText, static_cast<size_t>( written.ptr - arrText ) }, value );
-            SW_ASSERT( bParsed );
-            return value;
-        };
         if ( _metadata->_pReadMinRange == nullptr && range._bHasMin )
-            range._min = restoreWritten( _metadata->_minRange );
+            range._min = StringUtil::toWrittenDouble( _metadata->_minRange );
         if ( _metadata->_pReadMaxRange == nullptr && range._bHasMax )
-            range._max = restoreWritten( _metadata->_maxRange );
+            range._max = StringUtil::toWrittenDouble( _metadata->_maxRange );
         return range;
     }
 

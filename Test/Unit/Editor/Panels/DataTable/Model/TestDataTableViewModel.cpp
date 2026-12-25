@@ -114,7 +114,7 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
 // 연 파일은 경로로 연 그 파일이다 — 목록이 늘거나 줄거나 순서가 바뀌어도 저장은 그 파일에 쓴다(옛 번호를 들면 다른 파일을 덮어썼다).
 SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
 {
-    AssetWriter                writer;
+    AssetWriter                writer{ AssetWriteBaseline::Captured };
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
@@ -134,7 +134,7 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
 // 다시 열기(문서 패널의 다시 읽기 · "저장 안 함")는 디스크의 글로 간다. 저장은 dirty 와 무관하게 연 파일을 쓴다(저장 왕복).
 SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
 {
-    AssetWriter                writer;
+    AssetWriter                writer{ AssetWriteBaseline::Captured };
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
@@ -175,7 +175,7 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
 // 읽지 못한 파일은 열지 않고 앞 파일의 경로 · 글이 그대로다. 저장은 앞 파일에 쓰고 못 읽은 자리에는 파일을 만들지 않는다.
 SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
 {
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "DataTablePanel.CouldNotReadGame" );
     const DataTableTestFiles   files;
@@ -376,7 +376,7 @@ SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
 // 결함: 깨진 XML 도 그대로 저장되어 게임이 다음에 그 파일을 읽지 못했다.
 SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
 {
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "DataTablePanel.GameDataNotValidXML" );
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
@@ -460,7 +460,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
 // 결함: 원문이 바뀐 뒤 번역이 그대로 맞아도 낡음 표시를 걷을 길이 없었다(글이 같으면 저장이 해시를 건드리지 않았다).
 SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
 {
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     const AbsolutePath folder      = test::makeScratchPath( "SwDataTableConfirm" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const string       oldHash     = HexUtil::encodeUint64( SourceTextEntry::computeSourceHash( "Older" ) );
@@ -541,17 +541,52 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
     SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
     sheet._listRecord[0]._source    = "New";
     sheet._listRecord[0]._bModified = true;
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
     const utf8* pAfter = localization._localization.findString( key );
     SW_REQUIRE_NOT_NULL( pAfter );
     SW_EXPECT_EQUAL( string( "New" ), string( pAfter ) );
 }
 
+// 결함: 번역 표는 디스크 기준이 없어, 읽은 뒤 바깥에서 고친 번역을 저장이 말없이 덮었다.
+SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
+{
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
+    const AbsolutePath folder          = test::makeScratchPath( "SwDataTableOutside" );
+    const AbsolutePath projectPath     = folder.join( "t.locproject.xml" );
+    const AbsolutePath translationPath = folder.join( "ko.translation.xml" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" /></entries></TranslationTable>" ).has_value() );
+
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
+    model.revertLocalization( writer ); // 디스크에서 읽으며 기준을 뜬다
+
+    const string outsideText = "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"바깥\" /></entries></TranslationTable>";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, outsideText ).has_value() );
+    model.editSheet()._listRecord[0]._source = "New";
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
+    model.saveLocalization( writer );
+    SW_EXPECT_TRUE( model.isLocalizationDirty() );
+    string onDisk;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( translationPath, onDisk ).has_value() );
+    SW_EXPECT_EQUAL( outsideText, onDisk );
+
+    model.saveLocalization( writer ); // 알고 다시 저장하면 쓴다
+    SW_EXPECT_FALSE( model.isLocalizationDirty() );
+    (void)FileUtil::removeFolder( folder );
+}
+
 // 결함: 원문 표를 쓴 뒤 번역 표 쓰기가 지면 원문만 바뀐 프로젝트가 남았다. 지금은 저널이 원문 표도 되돌린다.
 SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTable )
 {
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     const AbsolutePath folder      = test::makeScratchPath( "SwDataTableRollback" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const AbsolutePath tablePath   = folder.join( "t.strings.xml" );
@@ -585,7 +620,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
 // 결함: 표 번호가 범위 밖인 줄을 표 0 에 썼다. 지금은 아무 표도 쓰지 않고 멈춘다.
 SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
 {
-    AssetWriter       writer;
+    AssetWriter       writer{ AssetWriteBaseline::Captured };
     LocalizationSheet sheet;
     sheet._listCulture.push_back( "ko" );
     sheet._listTablePath.push_back( test::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );

@@ -66,15 +66,20 @@ namespace sw
 
     DestroyUndo TamingRosterComponent::makeStoreUndo( const TamedCreatureRecord& record ) const
     {
-        return SW_DELEGATE_LAMBDA( DestroyUndo, [owner = getOwner().getHandle(), receipt = record._receipt, speciesID = record._speciesID]( GameObjectManager& manager, const ObjectRemovalKey& )
+        // 보관 기록은 PROPERTY 라 `_bUndoDestroy` 인 주인만 되감기 기록에 싣는다. 표시는 값과 깃발로 나눠 든다(델리게이트 인라인 버퍼 40 B)
+        const optional<RewindMark> mark      = RewindComponent::markTransfer( getOwner(), true );
+        const RewindMark           stored    = mark.has_value() ? *mark : RewindMark{};
+        const bool                 bRecorded = mark.has_value();
+        return SW_DELEGATE_LAMBDA( DestroyUndo, [owner = getOwner().getHandle(), receipt = record._receipt, speciesID = record._speciesID, stored, bRecorded]( GameObjectManager& manager, const ObjectRemovalKey& )
         {
             GameObject* const            pOwner  = manager.resolveGameObject( owner );
             TamingRosterComponent* const pRoster = pOwner != nullptr ? pOwner->getComponent<TamingRosterComponent>() : nullptr;
             if ( pRoster == nullptr )
-                return false;
-            if ( RewindComponent::isRestoringState( *pOwner, true ) )
-                return true; // 보관함이 같은 되감기로 기록 전으로 돌아간다
-            return pRoster->takeBackStored( receipt, speciesID );
+                return DestroyUndoResult::Refused;
+            // 보관함이 제 기록을 가졌으면 손으로 빼지 않는다 — 그 기록이 보관한 순간 앞으로 돌아갔을 때만 생물이 되살아난다(예산이 다했거나 막힌 보관함에는 기록이 남는다)
+            if ( bRecorded )
+                return RewindComponent::hasRevertedTransfer( *pOwner, stored ) ? DestroyUndoResult::Undone : DestroyUndoResult::NotYet;
+            return pRoster->takeBackStored( receipt, speciesID ) ? DestroyUndoResult::Undone : DestroyUndoResult::Refused;
         } );
     }
 

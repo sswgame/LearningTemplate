@@ -7,7 +7,11 @@ Scripts/lint/rules/feature_refs/feature_refs.py
 
 - 컴포넌트: `REFLECT` 가 붙은 `*Component`(테스트 제외). 참조 = `Content` 글 파일의 그 이름, 코드(테스트 제외)의 `addComponent<이름>`, 그 이름을 기반으로 삼은 클래스.
 - 감시 값: `SW_AUTOMATION_*WATCH` 와 반사 메타데이터 `PROPERTY | FUNCTION( Watch = "이름" )`. 참조 = 시나리오의 `watch="이름"`, 등록 줄 밖 코드 · 스크립트의 `"이름"` 글자.
-- 개발 명령: `SW_DEV_COMMAND` 와 `FUNCTION( DevCommand = "이름" )`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
+- 개발 명령: `SW_DEV_*COMMAND` 와 `FUNCTION( DevCommand = "이름" )`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
+  등록 줄은 `common.cpp_text.find_dev_registrations` 한 곳이 읽는다(설명 글의 `;` · 괄호에 끊기지 않는다). 정의한 파일의 글자는 그 이름의 참조가 아니다 —
+  명령의 답 글(`"cheat.heal healed …"`)이 제 명령을 쓰이는 것으로 만들었다.
+- 자동화 단계: `SW_AUTOMATION_STEP`. 참조 = 시나리오의 태그(`<이름 …>`, 주석 제외), 테스트 코드 글자 안의 태그.
+- 디버그 HUD 섹션 · 분류: `SW_DEBUG_HUD_SECTION | CATEGORY`. 참조 = 시나리오 `line="hud… <이름>"` 의 낱말(`hud.print` · `hud.csv` · `hud <분류> on`).
 - 등록 없는 명령 함수: 명령 모양(`static DevCommandResult f( const vector<string>& )`)의 함수가 그 파일에서 정의 말고 한 번도 불리지 않으면 위반이다 —
   `*DevCommands.cpp` 를 기능 파일로 합칠 때(165e16647c) `SW_DEV_COMMAND` 줄만 빠져 치트 명령 아홉이 함수만 남았는데, 익명 구조체의 static 멤버는 컴파일러가 경고하지 않는다.
 - 낡은 기대 로그 id(방향이 거꾸로, 참조가 정의를 요구한다): `SW_EXPECT_LOG( "X" )` · 시나리오 `<ExpectLog id="X">` · `<AllowLog id="X">` 의 X 가 정의에 없으면 위반이다 —
@@ -30,7 +34,7 @@ from typing import Iterable, Mapping
 from common import project_constants
 from common.project_paths import CODE_ROOTS, is_test_path
 from common import cpp_text
-from common.cpp_text import CPP_TOKEN, is_reflection_input
+from common.cpp_text import CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, REFLECTED_ENTRY, DevRegistration, find_dev_registrations, find_reflected_dev_entries, is_reflection_input
 from common.golden_names import LAYOUT, SCENARIO_WATCH_USE
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
@@ -38,7 +42,7 @@ from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import ExceptionTable
 
 RULE_ID = "feature-refs"
-SECTIONS = ("_folders", "_components", "_watches", "_devCommands", "_logIDs")
+SECTIONS = ("_folders", "_components", "_watches", "_devCommands", "_steps", "_hudSections", "_logIDs")
 CPP_EXTENSIONS = (".h", ".cpp", ".inl", ".xxx")
 CONTENT_EXTENSIONS = (".xml", ".json")
 SCRIPT_EXTENSIONS = (".py", ".cmake", ".sh", ".txt")
@@ -46,12 +50,11 @@ SCRIPT_EXTENSIONS = (".py", ".cmake", ".sh", ".txt")
 CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\s*(?:public|private|protected)\s+([\w:]+)', re.M)
 BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\s*(?:public|private|protected)\s+(?:\w+::)*(\w+Component)\b', re.M)
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
-WATCH_PATTERN = re.compile(r'\bSW_AUTOMATION_\w*WATCH\(\s*\w+\s*,\s*"([\w.]+)"[^;]*?\)\s*;?', re.S)
-COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_|RENDER_STABLE_)?COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
-REFLECTED_ENTRY_PATTERN = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')   # 반사 메타데이터 한 덩이(글 안의 괄호는 건너뛴다)
-REFLECTED_KEY_PATTERN = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')   # 설명의 자리 글(`"..."`)은 이름이 아니다
 COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
 COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
+SCENARIO_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.S)
+STEP_TAG_PATTERN = re.compile(r"<([A-Za-z]\w*)\b")
+HUD_COMMAND_PREFIX = "hud"   # `hud` · `hud.print` · `hud.csv` · `hud.sort` — 뒤 낱말이 섹션 · 분류 이름이다
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
 LITERAL_PATTERN = re.compile(r'"([A-Za-z][\w.]*)(?:[ "])')
 REFLECT_LOOK_BACK_LINES = 6
@@ -85,27 +88,41 @@ def _classify_path(relative: str) -> str | None:
     return None
 
 
-def _strip_registrations(text: str) -> str:
-    for pattern in (WATCH_PATTERN, COMMAND_PATTERN, REFLECTED_ENTRY_PATTERN):
-        text = pattern.sub("", text)
-    return text
+def _strip_registrations(text: str, list_registration: list[DevRegistration]) -> str:
+    """등록 줄(@p list_registration 의 자리)과 반사 메타데이터를 뺀 글 — 등록 줄 안의 이름 · 사용법 글은 참조가 아니다."""
+    list_piece: list[str] = []
+    copied = 0
+    for registration in list_registration:
+        list_piece.append(text[copied:registration.start])
+        copied = max(copied, registration.end)
+    list_piece.append(text[copied:])
+    return REFLECTED_ENTRY.sub("", "".join(list_piece))
 
 
-def _find_reflected_entries(text: str, key: str) -> list[str]:
-    """반사 메타데이터 `PROPERTY | FUNCTION( <key> = "이름" )` 의 이름들 — `ReflectedDevEntrySubsystem` 이 올리는 감시 값 · 개발 명령."""
-    return [name for match in REFLECTED_ENTRY_PATTERN.finditer(text) for found, name in REFLECTED_KEY_PATTERN.findall(match.group(0)) if found == key]
+def _find_hud_words(list_command_line: list[str]) -> list[str]:
+    """시나리오 명령 줄에서 `hud…` 명령 뒤의 낱말 — 섹션 · 분류 이름이 여기 있다(다른 프로세스로 넘기는 줄 `netplay.command clients hud.print x` 도 같다)."""
+    list_word: list[str] = []
+    for line in list_command_line:
+        list_part = line.split()
+        hud_index = next((index for index, part in enumerate(list_part) if part.startswith(HUD_COMMAND_PREFIX)), None)
+        if hud_index is not None:
+            list_word += list_part[hud_index + 1:hud_index + 2]   # 첫 낱말만 — 뒤는 거르개 · 행 이름이다(`hud.print levels objects`)
+    return list_word
 
 
 def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
-    """파일 하나의 사실 — 정의(컴포넌트 · 감시 값 · 명령), 참조(컴포넌트 이름 · 글자 첫 낱말 · 시나리오 낱말), 등록 없는 명령 함수. 색인(`index_cache`)에 둔다."""
+    """파일 하나의 사실 — 정의(컴포넌트 · 감시 값 · 명령 · 단계 · HUD 섹션), 참조(컴포넌트 이름 · 글자 첫 낱말 · 시나리오 낱말 · 태그), 등록 없는 명령 함수. 색인(`index_cache`)에 둔다."""
     facts: dict[str, list[str]] = {}
+    list_registration = find_dev_registrations(text) if bucket != "dict_content" else []
     if bucket == "dict_header":
         if is_reflection_input(path, text):   # 헤더 · .cpp(`<이름>.cpp.gen.inl`) — 생성 단계와 같은 판정
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
         if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationWatchComponent.h")):   # 매크로 정의 자체
-            facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)] + _find_reflected_entries(text, "Watch")
-            facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)] + _find_reflected_entries(text, "DevCommand")
+            facts["watch"] = [registration.name for registration in list_registration if registration.kind == DEV_WATCH] + find_reflected_dev_entries(text, "Watch")
+            facts["command"] = [registration.name for registration in list_registration if registration.kind == DEV_COMMAND] + find_reflected_dev_entries(text, "DevCommand")
+            facts["step"] = [registration.name for registration in list_registration if registration.kind == DEV_STEP]
+            facts["hud"] = [registration.name for registration in list_registration if registration.kind == DEV_HUD]
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)
         facts["lostRunner"] = [match.group(1) for match in COMMAND_RUNNER_PATTERN.finditer(text) if len(re.findall(rf"\b{match.group(1)}\b", text)) < 2]
         facts["logID"] = sorted({body for match in CPP_TOKEN.finditer(EXPECT_LOG_PATTERN.sub("", text))
@@ -113,25 +130,37 @@ def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
     if bucket == "dict_test_code":
         facts["logID"] = LOG_ID_CALL_PATTERN.findall(text)   # 테스트가 스스로 내는 로그만 — 테스트 글자 표는 정의가 아니다
         facts["logReference"] = EXPECT_LOG_PATTERN.findall(text)
+        # 테스트가 시나리오 글을 글자로 지어 단계를 돌린다(`"<Fail reason=…/>"` · 원시 문자열) — 글자 안의 태그만 본다(`vector<string>` 은 태그가 아니다).
+        facts["stepUse"] = sorted({tag for match in CPP_TOKEN.finditer(text) if match.group(0)[0] in '"R' for tag in STEP_TAG_PATTERN.findall(match.group(0))})
     if bucket in ("dict_header", "dict_test_code", "dict_script"):
-        facts["literal"] = sorted(set(LITERAL_PATTERN.findall(_strip_registrations(text))))
+        facts["literal"] = sorted(set(LITERAL_PATTERN.findall(_strip_registrations(text, list_registration))))
     if bucket == "dict_content":
         facts["componentReference"] = sorted({word for word in WORD_PATTERN.findall(text) if word.endswith("Component")})
         if path.endswith(".scenario.xml"):
+            list_command_line = COMMAND_LINE_PATTERN.findall(text)
             facts["scenarioWatch"] = SCENARIO_WATCH_USE.findall(text)
-            facts["commandWord"] = [word for line in COMMAND_LINE_PATTERN.findall(text) for word in line.split()]
+            facts["commandWord"] = [word for line in list_command_line for word in line.split()]
+            facts["hudWord"] = _find_hud_words(list_command_line)
+            facts["stepUse"] = sorted(set(STEP_TAG_PATTERN.findall(SCENARIO_COMMENT_PATTERN.sub("", text))))
             facts["logReference"] = SCENARIO_LOG_PATTERN.findall(text)
     return facts
 
 
-DEFINE_KEYS = ("component", "watch", "command", "logReference")   # 짝이 있어야 하는 이름(경로와 함께) — 로그 id 는 참조 쪽이 정의를 요구한다
-COLLECT_KEYS = ("componentReference", "literal", "scenarioWatch", "commandWord", "logID")
+DEFINE_KEYS = ("component", "watch", "command", "step", "hud", "logReference")   # 짝이 있어야 하는 이름(경로와 함께) — 로그 id 는 참조 쪽이 정의를 요구한다
+COLLECT_KEYS = ("componentReference", "literal", "scenarioWatch", "commandWord", "stepUse", "hudWord", "logID")
+OWN_LITERAL_KEYS = ("watch", "command")   # 이 정의의 이름과 같은 제 파일의 글자는 참조로 세지 않는다
 
 
 def _fold_tokens(path: str, facts: dict[str, list[str]]) -> list[str]:
     """파일 하나의 사실을 판정이 쓰는 토큰으로 — 정의(이름 · 경로), 참조 낱말(경로 없이), 등록 없는 명령 함수(경로 · 차례). 요약은 이 토큰의 수다."""
     list_token = [f"D	{key}	{name}	{path}" for key in DEFINE_KEYS for name in facts.get(key, ())]   # 탭으로 가른다 — 이름 · 경로에 탭은 없다
-    list_token += [f"C	{key}	{name}" for key in COLLECT_KEYS for name in sorted(set(facts.get(key, ())))]
+    # 정의한 파일의 글자는 그 이름의 참조가 아니다 — 명령의 답 글이 제 이름으로 시작해도(`"cheat.heal healed …"`) 부르는 곳이 생긴 것이 아니다.
+    set_own_name = {name for key in OWN_LITERAL_KEYS for name in facts.get(key, ())}
+    for key in COLLECT_KEYS:
+        set_name = set(facts.get(key, ()))
+        if key == "literal":
+            set_name -= set_own_name
+        list_token += [f"C	{key}	{name}" for name in sorted(set_name)]
     list_token += [f"L	{path}	{index}	{name}" for index, name in enumerate(facts.get("lostRunner", ()))]
     return list_token
 
@@ -185,6 +214,14 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
     for name, path in sorted(dict_command.items()):
         if name not in set_command_reference and not table.allows("_devCommands", name):
             list_problem.append(f"{path}: 개발 명령 {name} 를 자동화가 부르지 않는다 — 시나리오로 잇거나 {table.hint('_devCommands')}")
+    set_step_reference = collect("stepUse")
+    for name, path in sorted(define("step").items()):
+        if name not in set_step_reference and not table.allows("_steps", name):
+            list_problem.append(f"{path}: 자동화 단계 {name} 를 쓰는 시나리오 · 테스트가 없다 — 쓰는 시나리오를 두거나 지우거나 {table.hint('_steps')}")
+    set_hud_reference = collect("hudWord")
+    for name, path in sorted(define("hud").items()):
+        if name not in set_hud_reference and not table.allows("_hudSections", name):
+            list_problem.append(f"{path}: 디버그 HUD 섹션 {name} 를 찍는 시나리오가 없다 — `hud.print {name}` 로 잇거나 {table.hint('_hudSections')}")
     dict_log_reference = define("logReference")
     set_log_id = collect("logID")
     for name, path in sorted(dict_log_reference.items()):
@@ -210,7 +247,7 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
 class FeatureRefsRule(LintRule):
     id = "feature-refs"
     group = "참조"
-    blocks = "참조 0 인 컴포넌트 · 감시 값 · 개발 명령, 정의 없는 기대 로그 id"
+    blocks = "참조 0 인 컴포넌트 · 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션, 정의 없는 기대 로그 id"
     why_not_type = "쓰는 곳 · 내는 곳이 있는지는 형식이 말하지 못한다"
     tables = ("",)
 
@@ -236,7 +273,17 @@ class FeatureRefsRule(LintRule):
         sources.dict_header["Source/A/Spawner.cpp"] = 'void f( GameObject& o ) { o.addComponent<CodedComponent>(); }\n'
         sources.dict_header["Source/A/W.cpp"] = ('SW_AUTOMATION_WATCH( a, "A.Read", "tip", &read );\nSW_AUTOMATION_WALL_WATCH( b,\n "A.Unread", "tip", &read );\n'
                                                 'SW_DEV_COMMAND( c, "cmd.used", "cmd.used", "tip", &run );\nSW_DEV_COMMAND( d, "cmd.alone", "cmd.alone <x>",\n "tip", &run );\n'
-                                                'SW_DEV_COMMAND( e, "cmd.sent", "cmd.sent", "tip", &run );\nvoid g() { send( "cmd.sent 1" ); }\n')
+                                                'SW_DEV_COMMAND( e, "cmd.sent", "cmd.sent", "tip", &run );\n'
+                                                # 설명 글의 `;` · 괄호에 등록 줄이 끊기지 않는다(끊기면 정의로 세지 않아 참조 0 이 통과했다). 씬 명령도 명령이다.
+                                                'SW_AUTOMATION_WATCH( s, "A.Semicolon", "shown; -1 when closed (see)", &read );\n'
+                                                'SW_DEV_SCENE_COMMAND( sc, "cmd.scene", "cmd.scene", "tip", &run );\n'
+                                                # 정의한 파일의 답 글은 제 명령의 참조가 아니다.
+                                                'SW_DEV_COMMAND( r, "cmd.reply", "cmd.reply", "tip", &run );\nDevCommandResult reply() { return ok( "cmd.reply done" ); }\n'
+                                                'SW_AUTOMATION_STEP( u, "UsedStep", &run, schema, desc, Simulation );\nSW_AUTOMATION_STEP( v, "LonelyStep", &run, schema, desc, Simulation );\n'
+                                                'SW_AUTOMATION_STEP( t, "TestedStep", &run, schema, desc, Simulation );\n'
+                                                'SW_DEBUG_HUD_SECTION( h, "usedhud", "Used", 0, 0, &draw );\nSW_DEBUG_HUD_CATEGORY( i, "lonelyhud", "Lonely", 0, 0, &draw, nullptr, nullptr );\n')
+        sources.dict_header["Source/A/Sender.cpp"] = 'void g() { send( "cmd.sent 1" ); }\n'   # 다른 파일이 보내는 명령은 쓰이는 것이다
+        sources.dict_test_code["Test/Unit/A/TestStep.cpp"] = 'void t() { run( "<TestedStep frames=\\"1\\"/>" ); vector<LonelyStep> list; }\n'
         sources.dict_header["Source/A/Cmd.cpp"] = ('struct I { static DevCommandResult runLost( const vector<string>& listArgument ) { return string{}; }\n'
                                                   ' static DevCommandResult runKept( const vector<string>& listArgument ) { return string{}; } };\n'
                                                   'SW_DEV_COMMAND( k, "cmd.kept", "cmd.kept", "tip", &I::runKept );\n')
@@ -246,21 +293,20 @@ class FeatureRefsRule(LintRule):
                                                       'FUNCTION( Watch = "A.Lonely", Tooltip = "t" )\nuint32 get() const;\n')
         sources.dict_content["Content/x.scene.xml"] = "<UsedComponent/>\n"
         sources.dict_content["Content/x.scenario.xml"] = ('<Expect watch="A.Read" equals="1"/>\n<Expect watch="A.Field" equals="1"/>\n'
-                                                          '<DevCommand line="netplay.command clients cmd.used 3"/>\n<DevCommand line="cmd.kept"/>\n')
+                                                          '<DevCommand line="netplay.command clients cmd.used 3"/>\n<DevCommand line="cmd.kept"/>\n'
+                                                          '<UsedStep frames="1"/>\n<!-- <LonelyStep/> 는 주석이라 쓰는 것이 아니다 -->\n<DevCommand line="hud.print usedhud"/>\n')
 
         empty = make_table()
         list_problem = find_problems(sources, empty)
-        assert len(list_problem) == 6, list_problem
-        assert any("runLost" in line for line in list_problem)
-        assert any("LonelyComponent" in line for line in list_problem)
-        assert any("A.Unread" in line for line in list_problem)
-        assert any("cmd.alone" in line for line in list_problem)
-        assert any("A.Lonely" in line for line in list_problem)
-        assert any("cmd.reflected" in line for line in list_problem)
+        list_expected = ("runLost", "LonelyComponent", "A.Unread", "cmd.alone", "A.Lonely", "cmd.reflected", "A.Semicolon", "cmd.scene", "cmd.reply", "LonelyStep", "lonelyhud")
+        assert len(list_problem) == len(list_expected), list_problem
+        for expected in list_expected:
+            assert any(expected in line for line in list_problem), (expected, list_problem)
 
         # 예외: 까닭과 함께면 받고, 낡은 줄은 위반이다.
-        assert [line for line in find_problems(sources, make_table(_folders={"Source/A": "x"}, _watches={"A.Unread": "x", "A.Lonely": "x"},
-                                                                    _devCommands={"cmd.alone": "x", "cmd.reflected": "x"})) if "runLost" not in line] == []
+        assert [line for line in find_problems(sources, make_table(_folders={"Source/A": "x"}, _watches={"A.Unread": "x", "A.Lonely": "x", "A.Semicolon": "x"},
+                                                                    _devCommands={"cmd.alone": "x", "cmd.reflected": "x", "cmd.scene": "x", "cmd.reply": "x"},
+                                                                    _steps={"LonelyStep": "x"}, _hudSections={"lonelyhud": "x"})) if "runLost" not in line] == []
         list_stale = find_problems(sources, make_table(_components={"LonelyComponent": "", "UsedComponent": "x", "GoneComponent": "x"}, _watches={"A.Unread": "x"}, _devCommands={"cmd.alone": "x"}))
         assert sum("까닭이 비었다" in line for line in list_stale) == 1, list_stale
         assert sorted(line.split("'")[1] for line in list_stale if "낡은 예외" in line) == ["GoneComponent", "UsedComponent"], list_stale   # 이제 참조가 있다 · 정의가 없다

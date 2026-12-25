@@ -1,0 +1,20 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="Add point" text="조절점 더하기" />
+		<entry source="Click a row to place a marker; click a marker to select it and drag it to move."
+		       text="행을 누르면 표지가 놓입니다. 표지를 누르면 골라지고 끌면 옮겨집니다." />
+		<entry source="Control points" text="조절점" />
+		<entry source="Draw the track selected in the Kart Track Editor over the scene (centre line, gates and control points)"
+		       text="Kart Track Editor 에서 고른 트랙을 씬 위에 겹쳐 그립니다(중심선 · 문 · 조절점)" />
+		<entry source="Kart track" text="카트 코스" />
+		<entry source="Length" text="길이" />
+		<entry source="One lap" text="한 바퀴" />
+		<entry source="Open a kart track file (*.karttracks.xml) with Open... to edit its tracks."
+		       text="Open... 으로 카트 코스 파일(*.karttracks.xml)을 열면 코스를 고칠 수 있습니다." />
+		<entry source="Pick a track on the left." text="왼쪽에서 트랙을 고르세요." />
+		<entry source="Remove marker" text="표지 빼기" />
+		<entry source="Remove point" text="조절점 빼기" />
+		<entry source="This track has no control points - it runs on the spline of the scene, so there is no centre line to edit here."
+		       text="이 트랙에는 조절점이 없습니다 — 씬의 스플라인을 달리므로 여기서 고칠 중심선이 없습니다." />
+	</entries>
+</TranslationMemory>

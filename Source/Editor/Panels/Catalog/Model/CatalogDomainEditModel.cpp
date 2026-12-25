@@ -1,0 +1,222 @@
+#include "pch.h"
+
+#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/String/StringUtil.h"
+
+#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
+
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        /** @brief 편집 명령이 가리킨 원소가 문서에 없을 때의 오류입니다(낡은 번호 — 되돌린 뒤의 행). */
+        Error makeNoElementError()
+        {
+            return Error{ ErrorKind::InvalidArgument, "the document has no such element" };
+        }
+    } // namespace
+
+    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction )
+        : _session{ stack, nullptr, std::move( readInteraction ) }
+        , _kind{ kind }
+        , _loaderWarningCount{ 0 }
+        , _bRuntimeLoaded{ SW_FALSE }
+    {
+        // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 런타임 사본과 행이 원문을 따라간다
+        _session.editDocument().setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &CatalogDomainEditModel::rebuild, this ) );
+    }
+
+    CatalogDomainEditModel::~CatalogDomainEditModel() = default;
+
+    ToolAssetLoadResult CatalogDomainEditModel::loadDocument( string_view path )
+    {
+        const ToolAssetLoadResult result = _session.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
+        // 세션은 종류를 경로로 가린다(경로 규칙 · 팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 경로로 가릴 수 없는 사본도 같은 로더로 검증한다.
+        _session.setKindLabel( _kind._name );
+        rebuild();
+        return result;
+    }
+
+    bool CatalogDomainEditModel::load( string_view text )
+    {
+        _session.open( _kind._name, text );
+        rebuild();
+        return isRuntimeLoaded();
+    }
+
+    void CatalogDomainEditModel::rebuild()
+    {
+        const CatalogDocument& document = _session.getDocument();
+        vector<string>         listWarning;
+        const bool             bLoaded = document.isParsed() && readWithLoader( document.getText(), listWarning );
+        _bRuntimeLoaded                = bLoaded ? SW_TRUE : SW_FALSE;
+        _loaderWarningCount            = static_cast<uint32>( listWarning.size() );
+        rebuildRows();
+    }
+
+    void CatalogDomainEditModel::reportEdit( bool bEdited )
+    {
+        if ( bEdited )
+        {
+            // 고친 글은 아직 검증하지 않았다 — 앞 저장의 결과를 그대로 두면 지금 글의 판정처럼 읽힌다
+            _session.clearValidation();
+            _session.clearStatus();
+        }
+        else if ( _session.getDocument().isParsed() && _session.getDocument().getError().empty() == false )
+        {
+            // 깨진 원문의 이유는 문서 상태라 옮기지 않는다(창이 그 자리에서 보인다)
+            _session.setStatus( _session.getDocument().getError() );
+            _session.editDocument().setError( string_view{} );
+        }
+    }
+
+    bool CatalogDomainEditModel::isNewEntry( float32 entered, float32 current, int32 decimalCount )
+    {
+        constexpr float64 kDecimalBase = 10.0;
+        float64           scale        = 1.0;
+        for ( int32 decimal = 0; decimal < decimalCount; ++decimal )
+        {
+            scale *= kDecimalBase;
+        }
+        // printf 처럼 가운데 값은 짝수로 맞춘다(0.0625 는 `%.3f` 로 0.062 다). `MathUtil::round` 는 0.063 을 낸다
+        const float32 shown = static_cast<float32>( std::nearbyint( static_cast<float64>( current ) * scale ) / scale );
+        return entered != current && entered != shown;
+    }
+
+    bool CatalogDomainEditModel::readWithLoader( string_view text, vector<string>& outListWarning )
+    {
+        return CatalogValidation::validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, text]()
+        { return loadRuntime( text ); } ),
+                                                      outListWarning );
+    }
+
+    bool CatalogDomainEditModel::commitEdit( const expected<string>& edited )
+    {
+        CatalogDocument& document = _session.editDocument();
+        if ( edited.has_value() == false )
+        {
+            document.setError( edited.error() );
+            return false;
+        }
+        // 런타임 로더가 읽지 못하는 글과 새 경고를 낳는 글은 넣지 않는다 — 경고는 로더가 그 항목을 뺐다는 뜻이라 게임에서 조용히 사라진다.
+        // 연 파일이 이미 내던 경고 수까지는 받는다(그 파일의 다른 곳은 고칠 수 있어야 한다). 이유는 로더가 남긴 마지막 줄이다(없으면 고정 문장).
+        const string&  candidate = *edited;
+        vector<string> listWarning;
+        const bool     bLoaded  = readWithLoader( candidate, listWarning );
+        const bool     bRefused = bLoaded == false || listWarning.size() > _loaderWarningCount;
+        if ( bRefused )
+        {
+            if ( listWarning.empty() )
+                document.setError( "the game loader refuses the edited data" );
+            else
+                document.setError( listWarning.back() );
+            if ( bLoaded )
+                rebuild(); // 런타임 사본이 후보 글의 것이 됐다 — 문서 글의 것으로 되돌린다
+            return false;
+        }
+        if ( document.replaceTextChecked( candidate ) == false )
+        {
+            rebuild(); // 런타임 사본은 후보 글의 것이다 — 문서 글의 것으로 되돌린다
+            return false;
+        }
+        _bRuntimeLoaded     = SW_TRUE;
+        _loaderWarningCount = static_cast<uint32>( listWarning.size() );
+        rebuildRows();
+        return true;
+    }
+
+    bool CatalogDomainEditModel::setAttributes( int32 element, const vector<CatalogXMLNewAttribute>& listAttribute )
+    {
+        if ( findElement( element ) == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        // 속성 하나를 고치면 뒤 글의 자리가 밀린다 — 고칠 때마다 다시 훑어 그 원소를 번호로 다시 짚는다(속성만 바꾸므로 원소 번호는 그대로다).
+        string         text = _session.getDocument().getText();
+        CatalogXMLText draft;
+        for ( const CatalogXMLNewAttribute& attribute : listAttribute )
+        {
+            const expected<void> parsed = draft.parse( text );
+            if ( parsed.has_value() == false )
+                return commitEdit( unexpected( parsed.error() ) );
+            expected<string> edited = CatalogXMLText::setAttributeValue( text, draft.getElement( element ), attribute._name, attribute._value );
+            if ( edited.has_value() == false )
+                return commitEdit( edited );
+            text = std::move( *edited );
+        }
+        return commitEdit( expected<string>{ std::move( text ) } );
+    }
+
+    bool CatalogDomainEditModel::removeAttribute( int32 element, string_view name )
+    {
+        const CatalogXMLElement* pElement = findElement( element );
+        if ( pElement == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        return commitEdit( CatalogXMLText::removeAttribute( _session.getDocument().getText(), *pElement, name ) );
+    }
+
+    bool CatalogDomainEditModel::addElement( int32 parent, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
+    {
+        const CatalogXMLElement* pParent = findElement( parent );
+        if ( pParent == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        const CatalogDocument& document = _session.getDocument();
+        return commitEdit( CatalogXMLText::appendChildElement( document.getText(), *pParent, document.getParsed().getElements(), name, listAttribute ) );
+    }
+
+    bool CatalogDomainEditModel::removeElement( int32 element )
+    {
+        const CatalogXMLElement* pElement = findElement( element );
+        if ( pElement == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        return commitEdit( CatalogXMLText::removeElement( _session.getDocument().getText(), *pElement ) );
+    }
+
+    void CatalogDomainEditModel::collectChildren( int32 parent, string_view name, vector<int32>& outListElement ) const
+    {
+        outListElement.clear();
+        const CatalogXMLElement* pParent = findElement( parent );
+        if ( pParent == nullptr )
+            return;
+        const CatalogXMLText& parsed = _session.getDocument().getParsed();
+        for ( const int32 child : pParent->_listChild )
+        {
+            // 로더는 원소 이름의 대소문자를 가리지 않는다(`XMLNode::isSameName`) — 같은 판정이어야 런타임 값과 수가 맞는다
+            if ( StringUtil::equals( parsed.getElement( child )._name, name, TextCase::IgnoreCase ) )
+                outListElement.push_back( child );
+        }
+    }
+
+    optional<float32> CatalogDomainEditModel::findNumber( const CatalogXMLElement& element, string_view name )
+    {
+        const string* pValue = element.findAttributeValue( name );
+        float32       value  = 0.0f;
+        if ( pValue == nullptr || StringUtil::parseFloat( *pValue, value ) == false )
+            return nullopt;
+        return value;
+    }
+
+    CatalogXMLNewAttribute CatalogDomainEditModel::makeNumber( string_view name, float32 value )
+    {
+        utf8         arrDigit[constant::buffer::kMax32]{};
+        const uint32 length = StringUtil::formatNumber( arrDigit, constant::buffer::kMax32, value );
+        return CatalogXMLNewAttribute{ string( name ), string( string_view{ arrDigit, length } ) };
+    }
+
+    CatalogXMLNewAttribute CatalogDomainEditModel::makeInteger( string_view name, int32 value )
+    {
+        utf8         arrDigit[constant::buffer::kMax32]{};
+        const uint32 length = StringUtil::formatNumber( arrDigit, constant::buffer::kMax32, value );
+        return CatalogXMLNewAttribute{ string( name ), string( string_view{ arrDigit, length } ) };
+    }
+
+    const CatalogXMLElement* CatalogDomainEditModel::findElement( int32 element ) const
+    {
+        const CatalogXMLText& parsed = _session.getDocument().getParsed();
+        return parsed.hasElement( element ) ? &parsed.getElement( element ) : nullptr;
+    }
+} // namespace sw::editor

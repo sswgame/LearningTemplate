@@ -377,5 +377,8 @@ namespace sw
         uint16 _port{ 0 };
         PROPERTY()
         MatchQueueResult _result{ MatchQueueResult::Found };
+
+        /** @brief 줄서기 응답으로 받은 티켓 @p ticketID 의 결과인가. 앞서 그만둔 줄의 결과가 늦게 올 수 있어 받는 쪽은 이것으로 가린다. 티켓이 없으면(0) 로비 경기의 배정과도 맞지 않습니다. */
+        bool isForTicket( uint64 ticketID ) const { return ticketID != 0 && _ticketID == ticketID; }
     };
 } // namespace sw

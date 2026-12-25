@@ -43,8 +43,9 @@ namespace sw
         static constexpr uint32        kFlagHoleMask  = 1u;
         static constexpr uint32        kMaxResolution = 8193u;
 
-        vector<uint16> _listHeight;   ///< N × N 배열이다. 인덱스는 z × N + x 다.
-        vector<uint8>  _listHoleCell; ///< (N−1) × (N−1), 비었으면 구멍이 없다
+        vector<uint16> _listHeight;      ///< N × N 배열이다. 인덱스는 z × N + x 다.
+        vector<uint8>  _listHoleCell;    ///< (N−1) × (N−1), 비었으면 구멍이 없다
+        uint64         _sourceHash{ 0 }; ///< `loadFromAsset` 이 읽은 파일 바이트의 해시(`ContentHash::computeBytesHash`). 쿠킹본에서 읽으면 0 이다
         uint32         _resolution{ 0 };
 
         /** @brief 값이 맞는 형태면 true 를 반환합니다(해상도 2 이상, 높이 수, 구멍 수). */

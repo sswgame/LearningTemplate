@@ -45,7 +45,8 @@ namespace sw::editor
                     return nullptr;
                 }
 
-                GameObject* pSpawned = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawn( pManager, pPath, SpawnLifetime::Persistent );
+                PrefabCache& prefabCache = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+                GameObject*  pSpawned    = prefabCache.spawn( pManager, pPath, SpawnLifetime::Persistent );
                 if ( pSpawned == nullptr )
                 {
                     SW_LOG_WARNING_ID( "EditorAssetCommands.FailedSpawnPrefab", "Failed to spawn prefab: %#", pPath );
@@ -55,7 +56,8 @@ namespace sw::editor
                 if ( desc._pParent != nullptr && pSpawned->attachToParent( desc._pParent ) == false )
                     SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", desc._pParent->getName().c_str() );
 
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
+                const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( pPath ); // 방금 스폰한 캐시의 판이다
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
 
                 SceneComponent* pSceneComponent = desc._pPose != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                 if ( pSceneComponent != nullptr )

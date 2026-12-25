@@ -204,6 +204,16 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
     SW_EXPECT_FALSE( EditorAssetTypeRegistry::matches( sprite, "raw/common/textures/sky.hdr" ) );
 }
 
+/** @brief [BuiltinAssetTypesTest] 이미지는 텍스처 창이 연다. 같은 `.png` 라도 창이 없는 높이장 원본은 어느 창도 열지 않고, 스프라이트 클립은 제 창 그대로다 */
+SW_TEST_CASE( BuiltinAssetTypesTest, ImagesOpenInTheTexturePanel )
+{
+    const string textureID = BuiltinAssetTypesTestUtil::findID( "common/textures/rock.dds" );
+    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelKindForPath( "common/textures/rock.dds" ).getID() ) );
+    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelKindForPath( "raw/common/textures/rock.png" ).getID() ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelKindForPath( "raw/common/heightfields/hill.png" ).isUnknown() );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelKindForPath( "game/a/hero.sprite.xml" ) == EditorAssetType{ SpriteClipAsset::kAssetType } );
+}
+
 /** @brief [BuiltinAssetTypesTest] 새 에셋 틀은 글과 베낄 원본 가운데 하나만 채우고, 만든 파일 이름이 그 틀의 종류로 풀린다 */
 SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
 {

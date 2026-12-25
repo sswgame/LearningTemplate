@@ -1,0 +1,24 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="EdKartTrack.AddPoint" text="조절점 더하기" sourceHash="bd0d53e79eb92a92" />
+		<entry key="EdKartTrack.LapHeader" text="한 바퀴" sourceHash="7a44b03bb328eec2" />
+		<entry key="EdKartTrack.Length" text="길이" sourceHash="202fffd5a2e1c595" />
+		<entry key="EdKartTrack.NoFileHint"
+		       text="Open... 으로 카트 코스 파일(*.karttracks.xml)을 열면 코스를 고칠 수 있습니다."
+		       sourceHash="e55a5c6dcba1ea6e" />
+		<entry key="EdKartTrack.PickMarkerHint"
+		       text="행을 누르면 표지가 놓입니다. 표지를 누르면 골라지고 끌면 옮겨집니다."
+		       sourceHash="e64cf4746f9dddbf" />
+		<entry key="EdKartTrack.PickTrackHint" text="왼쪽에서 트랙을 고르세요." sourceHash="1bf56ee965c4b713" />
+		<entry key="EdKartTrack.Points" text="조절점" sourceHash="5db9c22b88b7b92d" />
+		<entry key="EdKartTrack.RemoveMarker" text="표지 빼기" sourceHash="f57945c6409a86c5" />
+		<entry key="EdKartTrack.RemovePoint" text="조절점 빼기" sourceHash="f48356f4d161499f" />
+		<entry key="EdKartTrack.SceneSplineHint"
+		       text="이 트랙에는 조절점이 없습니다 — 씬의 스플라인을 달리므로 여기서 고칠 중심선이 없습니다."
+		       sourceHash="d675b7981261d2eb" />
+		<entry key="EdKartTrack.VisualizerLabel" text="카트 코스" sourceHash="78d3da7990bfac0c" />
+		<entry key="EdKartTrack.VisualizerTip"
+		       text="Kart Track Editor 에서 고른 트랙을 씬 위에 겹쳐 그립니다(중심선 · 문 · 조절점)"
+		       sourceHash="f3566e000916caf4" />
+	</entries>
+</TranslationTable>

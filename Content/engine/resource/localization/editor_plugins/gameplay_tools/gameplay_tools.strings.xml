@@ -234,6 +234,81 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdMoveCatalog.Active" source="Active">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.AddHitbox" source="Add hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.AddMove" source="Add move">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Cancel" source="Cancel">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Hitbox" source="Hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.NoFileHint" source="Open a move catalog (*.moves.xml) with Open... to edit its frame data.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.NoHitboxHint" source="This move has no hitbox. Add one to give it a hit area.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.OnBlock" source="On block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.OnHit" source="On hit">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Phases" source="Phases">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.PickMoveHint" source="Pick a move on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Recovery" source="Recovery">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.RemoveHitbox" source="Remove hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Startup" source="Startup">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.TotalFrames" source="Total">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.AbilityCatalogEntryHasNoName" source="{kind} has no {attribute}">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
@@ -592,6 +667,52 @@
 		<entry key="EdSchedule.WhyNow" source="Why this activity now">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.AddBlock" source="Add block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.EmptyRoutine" source="No timed block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoFileHint"
+		       source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoPlace" source="(none)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoPlaceHint" source="This file has no place.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.PickBlockHint" source="Click a block on the timeline to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.PickOwnerHint" source="Pick an NPC, archetype or event on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.Places" source="Places">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.RemoveBlock" source="Remove block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.ZoneBehaviors" source="Zone modules">

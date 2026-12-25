@@ -518,7 +518,7 @@ namespace sw::editor
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view        rigPath  = modifier.getRigPath();
         const optional<DiskPath> readPath = EditorPaths::getAssetPaths().findLooseFile( rigPath );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::Captured };
         string                   text;
         if ( readPath.has_value() == false || writer.readText( *readPath, text ) == false )
             return string( "The rig file could not be read" );
