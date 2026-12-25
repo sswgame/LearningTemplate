@@ -221,6 +221,7 @@ namespace sw::editor
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
         , _visibleInputRevision{ 1 }
+        , _previewSourceRevision{ 0 }
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
@@ -253,6 +254,9 @@ namespace sw::editor
             refreshRoots();
         processPendingImports();
         syncWithContentChanges();
+        // 색인이 마지막 변경을 따라온 때에만 번호를 바꾼다 — 그때 창이 색인에서 고른 썸네일 이미지를 다시 고른다(스캔 도중에는 지난 그림을 쓴다).
+        if ( isReferenceIndexCurrent() )
+            _previewSourceRevision = ContentBrowserViewModelInternal::getContentChangeSerial() + 1;
         applyPendingMove();
         if ( _bFolderDirty )
             refreshCurrentFolder();

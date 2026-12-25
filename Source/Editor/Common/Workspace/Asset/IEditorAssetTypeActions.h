@@ -18,6 +18,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorAssetIndex;
+
     struct EditorPlacementPose;
 
     /**
@@ -36,11 +38,14 @@ namespace sw::editor
         /** @brief 콘텐츠 브라우저 카드 썸네일을 그립니다. 배경과 테두리는 브라우저가 그립니다. 그리지 않으면 false 입니다. */
         virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const;
         /**
-         * @brief 썸네일이 에셋 자신의 이미지인 종류(텍스처)가 그 이미지로 읽을 엔진 에셋 경로입니다. 빈 문자열이면 이미지 미리보기가 없다(기본).
+         * @brief 썸네일로 그릴 이미지의 엔진 에셋 경로입니다. 텍스처는 그 자신이고, 다른 그림을 쓰는 종류(머티리얼 · 스프라이트 클립 · 타일 세트)는 자기가 적은 텍스처다(`EditorThumbnailActions`). 빈 문자열이면 이미지 미리보기가 없다(기본).
          * @details 브라우저가 썸네일 캐시로 그 이미지를 읽어 그린다. 이미지가 아직 없거나 읽지 못하면 `drawThumbnail` 로 넘어간다(언리얼의 텍스처 썸네일과 같다).
          *          저작 원본(`raw/…/textures` 의 PNG)은 엔진이 읽지 못한다 — 원본을 텍스처 캐시에 넣으면 DDS 로더가 PNG 바이트를 읽고 실패했다. 원본은 그 산출물을 가리킨다.
+         *          @p index 는 에디터 에셋 색인이다(워커가 짓는다). 여기서 디스크를 열지 않는다 — 보이는 카드마다 부른다. 색인이 아직 없으면(`isReady` 가 false) 색인으로 고르는 종류는 빈 글이다.
          */
-        virtual string findImagePreviewPath( string_view /*path*/ ) const { return {}; }
+        virtual string findImagePreviewPath( string_view /*path*/, const EditorAssetIndex& /*index*/ ) const { return {}; }
+        /** @brief 미리보기 이미지를 공 모양(가운데 정사각을 원으로)으로 그리는 종류면 true 입니다(머티리얼 — 언리얼 · 유니티의 머티리얼 썸네일이 구인 것과 같은 자리). 기본은 비율을 지킨 사각이다. */
+        virtual bool isImagePreviewRound() const { return false; }
         /** @brief 전용 도구 패널이 없는 종류를 엽니다. 이 종류가 열기를 하지 않거나 열지 못했으면 false 입니다. */
         [[nodiscard]] virtual bool open( string_view relativePath ) const;
         /**
@@ -55,20 +60,41 @@ namespace sw::editor
         virtual void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const;
     };
 
-    /** @brief 썸네일 그리기 함수 하나만 있는 종류의 동작입니다(오디오 · 머티리얼 · 셰이더). 나머지 동작은 일반 동작으로 넘어간다. */
-    class EditorThumbnailActions final : public IEditorAssetTypeActions
+    /** @brief `EditorThumbnailActions` 가 썸네일 이미지를 얻는 곳입니다. */
+    enum class EditorThumbnailImage : uint8
+    {
+        None,         ///< 이미지가 없다 — 종류 그림(`drawThumbnail`)이나 종류 아이콘을 그린다
+        ColorTexture, ///< 이 에셋(과 `_base` 로 이은 부모)이 적은 텍스처 가운데 색 그림을 그대로 그린다(스프라이트 클립의 시트 · 타일 세트의 아틀라스)
+        MaterialBall, ///< `ColorTexture` 와 같은 그림을 공 모양으로 그린다(머티리얼의 알베도)
+    };
+
+    /** @brief 썸네일만 정하는 종류의 동작입니다(오디오 · 머티리얼 · 셰이더 · 스프라이트 클립 · 타일 세트). 그리기 함수와 이미지 고르기 가운데 필요한 것만 준다. 나머지 동작은 일반 동작으로 넘어간다. */
+    class SW_EDITOR_API EditorThumbnailActions final : public IEditorAssetTypeActions
     {
     public:
         using DrawFunction = bool ( * )( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
 
-        explicit EditorThumbnailActions( DrawFunction pfnDraw )
+        /** @param pfnDraw 이미지가 없을 때의 종류 그림입니다. nullptr 이면 종류 아이콘으로 넘어간다. */
+        explicit EditorThumbnailActions( DrawFunction pfnDraw, EditorThumbnailImage image = EditorThumbnailImage::None )
             : _pfnDraw{ pfnDraw }
+            , _image{ image }
         {
         }
 
-        bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override { return _pfnDraw( pDrawList, minPosition, maxPosition ); }
+        bool   drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override { return _pfnDraw != nullptr && _pfnDraw( pDrawList, minPosition, maxPosition ); }
+        string findImagePreviewPath( string_view path, const EditorAssetIndex& index ) const override;
+        bool   isImagePreviewRound() const override { return _image == EditorThumbnailImage::MaterialBall; }
+
+        /**
+         * @brief 에셋 @p assetID 가 적은 텍스처 가운데 색 그림의 미리보기 경로입니다. 그 파일에 색 그림이 없으면 `_base` 로 이은 부모를 따라간다. 색인이 아직 없거나 찾지 못하면 빈 글입니다.
+         * @details 색인은 참조의 대상과 줄만 안다(어느 칸인지 모른다). 그래서 파일 이름의 낱말로 고른다 — 색 낱말(albedo · color · diffuse …)이 있는 텍스처가 먼저이고,
+         *          색이 아닌 채널(normal · orm · roughness · mask …)은 고르지 않으며, 그 밖은 적힌 차례다.
+         *          shortcut: 이름이 관례를 따르지 않는 알베도는 놓치거나 다른 맵을 고른다, 썸네일을 미리보기 씬으로 렌더하게 되면 지운다.
+         */
+        [[nodiscard]] static string findColorTexturePreview( const EditorAssetIndex& index, string_view assetID );
 
     private:
-        DrawFunction _pfnDraw;
+        DrawFunction         _pfnDraw;
+        EditorThumbnailImage _image;
     };
 } // namespace sw::editor

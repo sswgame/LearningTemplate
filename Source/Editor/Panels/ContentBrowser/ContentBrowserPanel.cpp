@@ -79,6 +79,35 @@ namespace sw::editor
             static constexpr size_t kReferenceVisibleRowCount = 12;
             /** @brief 이미지 미리보기 경로 캐시(`_mapPreviewPath`)의 상한입니다. 넘으면 비우고 보이는 카드부터 다시 채운다. */
             static constexpr size_t kPreviewPathCacheLimit = 4096;
+            /** @brief 공 모양 썸네일(머티리얼)의 반지름입니다. 썸네일 짧은 변에 대한 비율입니다. */
+            static constexpr float32 kRoundImageRadiusRatio = 0.42f;
+            /** @brief 썸네일 아래 가장자리의 종류 색 띠 두께입니다. */
+            static constexpr EditorPx kTypeStripThickness{ 2.0f };
+            /** @brief 항목 툴팁에 보이는 미리보기 이미지의 긴 변입니다. */
+            static constexpr EditorPx kTooltipPreviewSide{ 160.0f };
+
+            /** @brief 썸네일 이미지를 영역 가운데에 그립니다. @p bRound 면 텍스처 가운데의 정사각을 원으로 잘라 그리고(머티리얼 공), 아니면 비율을 지켜 가장 크게 그린다(레터박스 — 언리얼 · 유니티 썸네일과 같다). */
+            static void drawThumbnailImage( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, void* pTextureID, float32 aspect, bool bRound )
+            {
+                const float32     boxWidth  = maxPosition._x - minPosition._x;
+                const float32     boxHeight = maxPosition._y - minPosition._y;
+                const float32     centerX   = ( minPosition._x + maxPosition._x ) * 0.5f;
+                const float32     centerY   = ( minPosition._y + maxPosition._y ) * 0.5f;
+                const ImTextureID textureID = reinterpret_cast<ImTextureID>( pTextureID );
+                if ( bRound == false )
+                {
+                    const float32 width  = MathUtil::min( boxWidth, boxHeight * aspect );
+                    const float32 height = width / aspect;
+                    pDrawList->AddImage( textureID, ImVec2( centerX - width * 0.5f, centerY - height * 0.5f ), ImVec2( centerX + width * 0.5f, centerY + height * 0.5f ) );
+                    return;
+                }
+                // 긴 변 쪽 UV 를 줄여 가운데 정사각만 쓴다 — 가로로 긴 텍스처도 눌리지 않는다.
+                const float32 radius = MathUtil::min( boxWidth, boxHeight ) * kRoundImageRadiusRatio;
+                const float32 halfU  = aspect > 1.0f ? 0.5f / aspect : 0.5f;
+                const float32 halfV  = aspect > 1.0f ? 0.5f : 0.5f * aspect;
+                pDrawList->AddImageRounded( textureID, ImVec2( centerX - radius, centerY - radius ), ImVec2( centerX + radius, centerY + radius ), ImVec2( 0.5f - halfU, 0.5f - halfV ),
+                                            ImVec2( 0.5f + halfU, 0.5f + halfV ), IM_COL32_WHITE, radius );
+            }
 
             /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 범위가 없으면 값이 없다. */
             [[nodiscard]] static bool tryGetReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -139,6 +168,8 @@ namespace sw::editor
                                    ContentBrowserPanel, &ContentBrowserPanel::getThumbnailCacheCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailFallbackGlyphCount, "Editor.ThumbnailFallbackGlyphCount",
                                    "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", ContentBrowserPanel, &ContentBrowserPanel::getFallbackGlyphCount, Render );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailRoundImageCount, "Editor.ThumbnailRoundImageCount",
+                                   "Content Browser tiles drawn last frame as a ball of the color texture the asset names (material thumbnails)", ContentBrowserPanel, &ContentBrowserPanel::getRoundImageCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentSavedSearchCount, "Editor.ContentSavedSearchCount", "Content Browser saved searches (local and shared)",
                                    ContentBrowserPanel, &ContentBrowserPanel::getSavedSearchCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
@@ -168,7 +199,7 @@ namespace sw::editor
         }
         else
         {
-            // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처)는 썸네일 캐시의 이미지가 우선한다.
+            // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처 · 머티리얼 · 스프라이트 클립 …)는 썸네일 캐시의 이미지가 우선한다.
             // 둘 다 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
             const IEditorAssetTypeActions* pActions     = EditorAssetTypeRegistry::findActionsForPath( pPath );
             bool                           bDrawn       = false;
@@ -179,15 +210,10 @@ namespace sw::editor
                 void*   pTextureID = _thumbnailCache.findTexture( *pPreviewPath, &aspect );
                 if ( pTextureID != nullptr )
                 {
-                    // 텍스처 비율을 지켜 영역 안에 가장 크게 가운데에 그린다(레터박스 — 언리얼 · 유니티 썸네일과 같다). 남는 칸은 배경색이다.
-                    const float32 boxWidth  = maxPosition._x - minPosition._x;
-                    const float32 boxHeight = maxPosition._y - minPosition._y;
-                    const float32 width     = MathUtil::min( boxWidth, boxHeight * aspect );
-                    const float32 height    = width / aspect;
-                    const float32 centerX   = ( minPosition._x + maxPosition._x ) * 0.5f;
-                    const float32 centerY   = ( minPosition._y + maxPosition._y ) * 0.5f;
-                    pDrawList->AddImage( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2( centerX - width * 0.5f, centerY - height * 0.5f ),
-                                         ImVec2( centerX + width * 0.5f, centerY + height * 0.5f ) );
+                    const bool bRound = pActions->isImagePreviewRound();
+                    ContentBrowserPanelInternal::drawThumbnailImage( pDrawList, minPosition, maxPosition, pTextureID, aspect, bRound );
+                    if ( bRound )
+                        ++_roundImageCount;
                     bDrawn = true;
                 }
             }
@@ -199,6 +225,9 @@ namespace sw::editor
                                                     EditorThemeUtil::getAssetColorForPath( entry._name ), ContentBrowserPanelInternal::kFallbackGlyphSizeRatio );
                 ++_fallbackGlyphCount;
             }
+            // 종류 색 띠 — 썸네일 아래 가장자리. 그림 썸네일(텍스처 · 머티리얼)에서도 종류를 색으로 읽는다(언리얼 콘텐츠 브라우저의 종류 색 줄).
+            const float32 stripTop = maxPosition._y - ContentBrowserPanelInternal::kTypeStripThickness.toScreen();
+            pDrawList->AddRectFilled( ImVec2{ minPosition._x, stripTop }, maxVector, EditorColorUtil::toImU32( EditorThemeUtil::getAssetColorForPath( entry._name ) ) );
         }
 
         // 안쪽 테두리
@@ -207,16 +236,21 @@ namespace sw::editor
 
     const string& ContentBrowserPanel::acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
     {
-        const uint32 generation = EditorAssetTypeRegistry::getGeneration();
-        if ( generation != _previewPathGeneration || _mapPreviewPath.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
+        const uint32 generation     = EditorAssetTypeRegistry::getGeneration();
+        const uint64 sourceRevision = _model.getPreviewSourceRevision();
+        const bool   bStale         = generation != _previewPathGeneration || sourceRevision != _previewSourceRevision;
+        if ( bStale || _mapPreviewPath.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
         {
-            _mapPreviewPath.clear(); // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다
+            // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 색인이 `Content/` 변경을 따라오면 색인에서 고른 그림(머티리얼의 알베도)도 다시 고른다.
+            // 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다.
+            _mapPreviewPath.clear();
             _previewPathGeneration = generation;
+            _previewSourceRevision = sourceRevision;
         }
         const auto found = _mapPreviewPath.find( entry._relativePath );
         if ( found != _mapPreviewPath.end() )
             return found->second;
-        return _mapPreviewPath.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath ) ).first->second;
+        return _mapPreviewPath.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath, ContentBrowserViewModel::getReferenceIndex() ) ).first->second;
     }
 
     void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
@@ -271,14 +305,45 @@ namespace sw::editor
         const ImU32  color    = bLocked ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Warning" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) );
         const ImVec2 textSize = ImGui::CalcTextSize( SW_EDITOR_ICON( "Lock" ) );
         pDrawList->AddText( ImVec2( topRight._x - textSize.x, topRight._y ), color, SW_EDITOR_ICON( "Lock" ) );
-        drawSourceControlTooltip( entry );
     }
 
-    void ContentBrowserPanel::drawSourceControlTooltip( const AssetEntry& entry )
+    void ContentBrowserPanel::drawEntryTooltip( const AssetEntry& entry )
     {
-        // 이유 글은 잠금 소유자 서식을 짓는 문자열이라 툴팁이 뜰 때만 만든다(표지는 카드마다 프레임마다 그린다)
-        if ( EditorWidgets::isTooltipHovered() )
-            EditorWidgets::showTooltip( ContentBrowserViewModel::describeSourceControlStatus( entry ) );
+        if ( EditorWidgets::isTooltipHovered() == false )
+            return;
+        string draggedPath;
+        if ( EditorWidgets::peekAssetDrag( draggedPath ) )
+            return; // 끄는 동안은 끌기 미리보기만 보인다
+        const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip();
+        if ( tooltip.isOpen() == false )
+            return;
+
+        // 그림이 있는 종류는 타일보다 크게 보인다. 타일이 이미 읽은 그림을 쓰고, 아직 읽는 중이면 글만 먼저 뜬다.
+        const utf8*                    pPath        = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
+        const IEditorAssetTypeActions* pActions     = entry._bIsFolder ? nullptr : EditorAssetTypeRegistry::findActionsForPath( pPath );
+        const string*                  pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+        if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
+        {
+            float32     aspect     = 1.0f;
+            void* const pTextureID = _thumbnailCache.findTexture( *pPreviewPath, &aspect );
+            if ( pTextureID != nullptr )
+            {
+                const float32 side   = ContentBrowserPanelInternal::kTooltipPreviewSide.toScreen();
+                const float32 width  = aspect >= 1.0f ? side : side * aspect;
+                const float32 height = aspect >= 1.0f ? side / aspect : side;
+                EditorWidgets::image( pTextureID, EditorSize::measured( width, height ) );
+            }
+        }
+
+        const ScopedEditorStyle wrap( EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) } );
+        ImGui::TextUnformatted( entry._name.c_str() );
+        ImGui::TextColored( ContentBrowserPanelInternal::colorForAsset( entry._name, entry._bIsFolder ), "%s  %s", EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsFolder ),
+                            ContentBrowserPanelInternal::typeLabel( entry._name, entry._bIsFolder ) );
+        ImGui::TextDisabled( "%s", entry._relativePath.c_str() );
+        // 이유 글은 잠금 소유자 서식을 짓는 문자열이라 툴팁이 뜰 때만 만든다(표지는 카드마다 프레임마다 그린다). 표지가 없으면 빈 글이다.
+        const string status = ContentBrowserViewModel::describeSourceControlStatus( entry );
+        if ( status.empty() == false )
+            ImGui::TextUnformatted( status.c_str() );
     }
 
     void ContentBrowserPanel::drawAssetContextMenu( const AssetEntry& entry )
@@ -307,10 +372,13 @@ namespace sw::editor
         , _mapPreviewPath{}
         , _searchBuffer{}
         , _renameBuffer{}
+        , _previewSourceRevision{ 0 }
         , _tileSize{ 96.0f }
         , _previewPathGeneration{ 0 }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }
+        , _roundImageCount{ 0 }
+        , _lastRoundImageCount{ 0 }
         , _viewMode{ ViewMode::Tiles }
         , _openDeleteConfirm{}
         , _openReferenceResults{}
@@ -513,8 +581,10 @@ namespace sw::editor
                 const bool bExists = EditorPaths::getAssetPaths().findLooseFile( assetID ).has_value();
                 if ( bExists )
                 {
-                    // 줄이 폭 전체를 받는다 — 겹침을 허락하지 않으면 줄 위의 Remove 단추가 마우스를 받지 못한다.
-                    EditorWidgets::drawSelectable( { assetID.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
+                    // 줄이 폭 전체를 받는다 — 겹침을 허락하지 않으면 줄 위의 Remove 단추가 마우스를 받지 못한다. 앞의 아이콘은 그 에셋의 종류다.
+                    fixed_string<constant::buffer::kMax256> rowLabel;
+                    formatTruncated( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetID ), assetID );
+                    EditorWidgets::drawSelectable( { rowLabel.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)ContentBrowserViewModel::openAsset( assetID ); // 실패는 openPath 가 알린다
                     EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( assetID.c_str() ) );
@@ -702,7 +772,10 @@ namespace sw::editor
         EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
         for ( const EditorNewAssetTemplate* pTemplate : listTemplate )
         {
-            if ( EditorWidgets::drawMenuItem( { pTemplate->_pLabel } ) )
+            // 항목 앞의 아이콘은 그 틀이 만드는 종류의 것이다(만들 파일 이름으로 종류를 찾는다 — 종류 등록의 아이콘 하나가 메뉴에도 보인다).
+            StringBuilder<constant::buffer::kMax128> fileName;
+            fileName.appendFormat( "%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
+            if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( fileName.view() ), pTemplate->_pLabel, pTemplate->_pID ) } ) )
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
             EditorAutomationTags::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
         }
@@ -765,7 +838,9 @@ namespace sw::editor
                         const ScopedEditorID        idScope( rowIndex );
                         ImGui::TableNextRow();
                         ImGui::TableSetColumnIndex( 0 );
-                        EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                        fixed_string<constant::buffer::kMax256> rowLabel; // 앞의 아이콘은 그 에셋의 종류다
+                        formatTruncated( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( shownPath ), shownPath );
+                        EditorWidgets::drawSelectable( { rowLabel.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
                         if ( EditorInputGUI::wasItemDoubleClicked() )
                             openPath = shownPath;
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
@@ -809,6 +884,8 @@ namespace sw::editor
 
         _lastFallbackGlyphCount = _fallbackGlyphCount;
         _fallbackGlyphCount     = 0;
+        _lastRoundImageCount    = _roundImageCount;
+        _roundImageCount        = 0;
         _thumbnailCache.update();
         // 썸네일은 워커가 읽고 프레임마다 몇 개씩 올린다 — 끝날 때까지 에디터 유휴(창 메시지까지 잠)로 들지 않게 연속 프레임을 청한다.
         if ( _thumbnailCache.hasPendingLoads() )
@@ -845,20 +922,17 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawNavigationControls()
     {
-        {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.canNavigateBack() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, "<##cb_nav_back" } ) )
-                _model.navigateBack();
-        }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) );
+        // 뒤로 · 앞으로는 화살표 아이콘 단추다(글자 "<" · ">" 대신 — 언리얼 · 유니티 브라우저의 이동 화살표). 갈 곳이 없으면 막고 툴팁은 그대로 보인다.
+        EditorButtonDesc backButton{ EditorButtonKind::Icon, "##cb_nav_back", false, SW_EDITOR_ICON( "ArrowLeft" ), SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) };
+        backButton._pDisabledReason = _model.canNavigateBack() ? nullptr : "";
+        if ( EditorWidgets::drawButton( backButton ) )
+            _model.navigateBack();
 
         ImGui::SameLine();
-        {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.canNavigateForward() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, ">##cb_nav_forward" } ) )
-                _model.navigateForward();
-        }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) );
+        EditorButtonDesc forwardButton{ EditorButtonKind::Icon, "##cb_nav_forward", false, SW_EDITOR_ICON( "ArrowRight" ), SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) };
+        forwardButton._pDisabledReason = _model.canNavigateForward() ? nullptr : "";
+        if ( EditorWidgets::drawButton( forwardButton ) )
+            _model.navigateForward();
 
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ), SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) ) ) )
             EditorInputGUI::openPopup( "##cb_add" );
@@ -869,7 +943,9 @@ namespace sw::editor
         const utf8* const pFindSelected = SW_LOCKEY( "EditorContentBrowser", "FindSelected" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _syncedAssetID.empty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, pFindSelected, SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) ) ) && _model.revealAsset( _syncedAssetID ) == false )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Locate" ), pFindSelected, "FindSelected" ),
+                                                                             SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) ) ) &&
+                 _model.revealAsset( _syncedAssetID ) == false )
                 SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
         }
         EditorAutomationTags::record( "contentBrowser.findSelected" );
@@ -889,10 +965,12 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 15.0f );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
+            // 줄마다 그 종류의 아이콘을 앞에 둔다(All · Other 는 일반 파일 아이콘) — 종류 등록의 아이콘 하나가 타일 · 목록 · 필터에 같이 보인다.
             for ( uint32 filterButtonIndex = 0; filterButtonIndex < static_cast<uint32>( listFilter.size() ); ++filterButtonIndex )
             {
-                const bool bSelected = ( typeFilter.getSelectedIndex() == filterButtonIndex );
-                if ( EditorWidgets::drawSelectable( { listFilter[filterButtonIndex]._pLabel, bSelected } ) )
+                const EditorAssetBrowserFilter& filter    = listFilter[filterButtonIndex];
+                const bool                      bSelected = ( typeFilter.getSelectedIndex() == filterButtonIndex );
+                if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetTypeIcon( filter._kind ), filter._pLabel ), bSelected } ) )
                     typeFilter.select( filterButtonIndex );
                 if ( bSelected )
                     ImGui::SetItemDefaultFocus();
@@ -900,15 +978,13 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TypeFilter" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Tiles" ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Tiles" ), "Tiles" ), nullptr, _viewMode == ViewMode::Tiles } ) )
+        // 타일 · 목록 전환은 아이콘 토글 둘이다(Godot 파일 독과 같은 자리). 켜진 쪽은 중립 단계 바탕이고 이름은 툴팁에 있다.
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Icon, "##cb_view_tiles", _viewMode == ViewMode::Tiles, SW_EDITOR_ICON( "ViewTiles" ), SW_LOCKEY( "EditorContentBrowser", "TilesView" ) } ) )
             _viewMode = ViewMode::Tiles;
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TilesView" ) );
-
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "List" ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "List" ), "List" ), nullptr, _viewMode == ViewMode::List } ) )
+        EditorAutomationTags::record( "contentBrowser.view.tiles" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Icon, "##cb_view_list", _viewMode == ViewMode::List, SW_EDITOR_ICON( "ViewList" ), SW_LOCKEY( "EditorContentBrowser", "ListView" ) } ) )
             _viewMode = ViewMode::List;
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "ListView" ) );
+        EditorAutomationTags::record( "contentBrowser.view.list" );
 
         if ( _viewMode == ViewMode::Tiles )
         {
@@ -926,13 +1002,14 @@ namespace sw::editor
         bool       bImportClicked = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanImport == false );
-            bImportClicked                         = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Import" ) } );
+            bImportClicked                         = EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Import" ), SW_LOCKEY( "EdText", "Import" ), "Import" ) } );
         }
         EditorWidgets::drawTooltip( bCanImport ? SW_LOCKEY( "EditorContentBrowser", "Import" ) : SW_LOCKEY( "EditorContentBrowser", "ImportNeedsFolder" ) );
         if ( bImportClicked )
             _model.importFilesFromDialog();
 
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorContentBrowser", "Refresh" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ),
+                                                                         SW_LOCKEY( "EditorContentBrowser", "Refresh" ) ) ) )
             _model.refreshAll();
     }
 
@@ -955,7 +1032,7 @@ namespace sw::editor
             const bool                    bSelected    = favoritePath.isSamePath( _model.getSelectedFolderPath() );
 
             const ScopedEditorID idScope( static_cast<int32>( favoriteIndex ) );
-            if ( EditorWidgets::drawSelectable( { favorite._label.c_str(), bSelected } ) )
+            if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Star" ), favorite._label.c_str() ), bSelected } ) )
             {
                 vector<ContentBrowserBreadcrumb> listBreadcrumb;
                 ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, listBreadcrumb );
@@ -1277,6 +1354,7 @@ namespace sw::editor
         if ( EditorInputGUI::wasItemDoubleClicked() ) // 단추는 놓을 때 눌린다 — 두 번째 누름의 프레임에는 bPressed 가 아니다
             _model.openAsset( entry );
         EditorAutomationTags::recordFormat( "contentBrowser.asset.%#", entry._name );
+        drawEntryTooltip( entry );
         drawAssetContextMenu( entry );
         // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
         EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), dragItemID ) );
@@ -1348,7 +1426,6 @@ namespace sw::editor
                         const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ 0.0f } );
                         bSelected                            = drawNameRow();
                     }
-                    drawSourceControlTooltip( entry );
                     handleEntryInteraction( entry, bSelected, EditorDragItemIDPolicy::Required );
                     if ( _model.isRenaming( entry ) )
                     {

@@ -1,9 +1,11 @@
 // BuiltinAssetTypesTest: 코어 애셋 종류의 등록 줄: 경로 → 종류 판정, 끌어 놓기 · 미리보기 동작, 다시 읽는 길, 새 에셋 틀이 자기 종류로 돌아오는지(썸네일 그리기는 뷰라 뺀다, nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
@@ -87,8 +89,49 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
     }
     const IEditorAssetTypeActions* pTexture = EditorAssetTypeRegistry::findActionsForPath( "raw/common/textures/rock.png" );
     SW_REQUIRE_NOT_NULL( pTexture );
-    SW_EXPECT_EQUAL( string( "common/textures/rock.dds" ), pTexture->findImagePreviewPath( "common/textures/rock.dds" ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( pTexture->findImagePreviewPath( "raw/common/textures/rock.png" ), ".dds" ) );
+    const EditorAssetIndex noIndex; // 텍스처는 자기 그림이라 색인을 보지 않는다
+    SW_EXPECT_EQUAL( string( "common/textures/rock.dds" ), pTexture->findImagePreviewPath( "common/textures/rock.dds", noIndex ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( pTexture->findImagePreviewPath( "raw/common/textures/rock.png", noIndex ), ".dds" ) );
+    SW_EXPECT_FALSE( pTexture->isImagePreviewRound() );
+}
+
+/**
+ * @brief [BuiltinAssetTypesTest] 머티리얼 썸네일은 그 머티리얼이 적은 텍스처 가운데 색 그림을 고른다 — 앞에 적힌 채널 맵(ORM)을 건너뛰고, 제 파일에 색 그림이 없으면 `_base` 의 부모에서 찾으며,
+ *        채널 맵뿐이거나 색인이 아직 없으면 고르지 않는다(종류 그림으로 넘어간다). 스프라이트 클립은 같은 길로 시트를 고르되 공 모양이 아니다
+ */
+SW_TEST_CASE( BuiltinAssetTypesTest, ThumbnailImageComesFromTheColorTextureTheAssetNames )
+{
+    const AbsolutePath root  = sw::test::makeScratchPath( "thumbnail_image" );
+    const auto         write = [&root]( string_view assetID, string_view text )
+    { SW_EXPECT_TRUE( FileUtil::writeFile( root.join( assetID ), text ).has_value() ); };
+    write( "game/a/textures/rock_orm.dds", "dds" );
+    write( "game/a/textures/rock_base_color.dds", "dds" );
+    write( "game/a/textures/rock_normal.dds", "dds" );
+    write( "game/a/textures/hero_sheet.dds", "dds" );
+    write( "game/a/rock.material",
+           "<MaterialDef>\n  <item name=\"_ormMap\" assetPath=\"game/a/textures/rock_orm.dds\"/>\n  <item name=\"_albedoMap\" assetPath=\"game/a/textures/rock_base_color.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/rock_wet.material", "<MaterialDef _base=\"game/a/rock.material\">\n  <item name=\"_normalMap\" assetPath=\"game/a/textures/rock_normal.dds\"/>\n</MaterialDef>\n" );
+    write( "game/a/flat.material", "<MaterialDef>\n  <item name=\"_normalMap\" assetPath=\"game/a/textures/rock_normal.dds\"/>\n</MaterialDef>\n" );
+    StringBuilder<constant::buffer::kMax256> clipID;
+    clipID.appendFormat( "game/a/hero%#", SpriteClipAsset::kExtension );
+    write( clipID.view(), "<SpriteClipAsset _atlasPath=\"game/a/textures/hero_sheet.dds\"/>\n" );
+
+    EditorAssetIndexData data{};
+    EditorAssetIndex::scan( root, {}, data, nullptr );
+    EditorAssetIndex               index;
+    const IEditorAssetTypeActions* pMaterial = EditorAssetTypeRegistry::findActionsForPath( "game/a/rock.material" );
+    SW_REQUIRE_NOT_NULL( pMaterial );
+    SW_EXPECT_TRUE( pMaterial->isImagePreviewRound() );
+    SW_EXPECT_TRUE( pMaterial->findImagePreviewPath( "game/a/rock.material", index ).empty() ); // 색인이 아직 없다
+    index.assign( std::move( data ) );
+    SW_EXPECT_EQUAL( string( "game/a/textures/rock_base_color.dds" ), pMaterial->findImagePreviewPath( "game/a/rock.material", index ) );
+    SW_EXPECT_EQUAL( string( "game/a/textures/rock_base_color.dds" ), pMaterial->findImagePreviewPath( "game/a/rock_wet.material", index ) ); // 부모의 알베도
+    SW_EXPECT_TRUE( pMaterial->findImagePreviewPath( "game/a/flat.material", index ).empty() );                                               // 채널 맵뿐이다
+
+    const IEditorAssetTypeActions* pClip = EditorAssetTypeRegistry::findActionsForPath( clipID.view() );
+    SW_REQUIRE_NOT_NULL( pClip );
+    SW_EXPECT_FALSE( pClip->isImagePreviewRound() );
+    SW_EXPECT_EQUAL( string( "game/a/textures/hero_sheet.dds" ), pClip->findImagePreviewPath( clipID.view(), index ) );
 }
 
 /** @brief [BuiltinAssetTypesTest] 머티리얼은 제 캐시가 다시 읽고 참조하는 쪽도 다시 읽으며, 원본 이미지 · 모델은 임포터가 먼저 워커에서 돈다 */
