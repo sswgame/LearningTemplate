@@ -41,9 +41,9 @@ namespace sw
     class SW_KIT_API VoxelSurvivalState
     {
     public:
-        static constexpr int32      kHotbarSlotCount = 9;
-        static constexpr int32      kSlotCount       = 36;
-        static constexpr FormatDesc kStateFormat{ "VXSV", 1 }; ///< 1: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr int32           kHotbarSlotCount = 9;
+        static constexpr int32           kSlotCount       = 36;
+        static constexpr StateFormatDesc kStateFormat{ "VXSV" };
 
         VoxelSurvivalState();
 

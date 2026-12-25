@@ -15,12 +15,12 @@ namespace sw
     {
         struct LocalPlatformServicesInternal
         {
-            /** @brief 업적 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글) 반복. 옛 판을 읽지 않는다(배포 전이라 글 줄 형식의 호환 껍데기를 두지 않는다). */
-            static constexpr FormatDesc kAchievementsFormat{ "SWPA" };
+            /** @brief 업적 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글) 반복. */
+            static constexpr StateFormatDesc kAchievementsFormat{ "SWPA" };
             /** @brief 통계 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글 + int64) 반복. */
-            static constexpr FormatDesc kStatsFormat{ "SWPS" };
-            static constexpr size_t     kMinAchievementBytes = sizeof( uint32 );                   ///< 빈 글의 길이 칸
-            static constexpr size_t     kMinStatBytes        = sizeof( uint32 ) + sizeof( int64 ); ///< 빈 이름의 길이 칸 + 값
+            static constexpr StateFormatDesc kStatsFormat{ "SWPS" };
+            static constexpr size_t          kMinAchievementBytes = sizeof( uint32 );                   ///< 빈 글의 길이 칸
+            static constexpr size_t          kMinStatBytes        = sizeof( uint32 ) + sizeof( int64 ); ///< 빈 이름의 길이 칸 + 값
 
             struct StatEntry
             {

@@ -24,7 +24,7 @@ namespace sw
 
         struct CheckpointRetryComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTRY" };
+            static constexpr StateFormatDesc kStateFormat{ "RTRY" };
 
             static CheckpointRetryComponent* findOnActivator( const ActionContext& context )
             {

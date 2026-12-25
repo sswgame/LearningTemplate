@@ -53,8 +53,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kFormat{ "SWPA" };
-        static constexpr int32      kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
+        static constexpr StateFormatDesc kFormat{ "SWPA" };
+        static constexpr int32           kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };

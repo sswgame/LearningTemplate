@@ -51,7 +51,7 @@ namespace sw
     class SW_GAME_API NPCGuild
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "NPCG" };
+        static constexpr StateFormatDesc kStateFormat{ "NPCG" };
 
         explicit NPCGuild( const NPCGuildRules& rules );
 

@@ -117,7 +117,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "REPU", 1 };
+        static constexpr StateFormatDesc kStateFormat{ "REPU" };
 
         /** @brief 카탈로그를 빌려 모두 시작값으로 엽니다. 카탈로그는 이 상태보다 오래 살아야 한다. 단계가 없는 판은 `ReputationCatalog::getEmpty()` 를 준다. */
         explicit ReputationState( const ReputationCatalog& catalog );

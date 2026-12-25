@@ -437,7 +437,7 @@ namespace sw
         SW_LOG_ERROR_ID( "StateIO.StateNotReverted", "%#: a refused state was read halfway and the state before it cannot be read back", pTypeName );
     }
 
-    void StateIO::header( const FormatDesc& format )
+    void StateIO::header( const StateFormatDesc& format )
     {
         if ( isWriting() )
         {
@@ -497,7 +497,7 @@ namespace sw
             outBytes.assign( pBytes, pBytes + remaining );
     }
 
-    bool StateIO::upgradeSectionBody( const FormatDesc& format, uint32 fromVersion, Archive& inoutBody )
+    bool StateIO::upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody )
     {
         if ( fromVersion == format._version )
             return true;
@@ -535,7 +535,7 @@ namespace sw
         return *count;
     }
 
-    void StateIO::writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body )
+    void StateIO::writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body )
     {
         outArchive.writeFormatHeader( format );
         outArchive.writeSection( body.getData(), body.getSize() );
@@ -559,7 +559,7 @@ namespace sw
         return section;
     }
 
-    bool StateIO::readExpectedSection( Archive& archive, const FormatDesc& format, Archive& outBody )
+    bool StateIO::readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody )
     {
         optional<Section> section = readSection( archive );
         if ( section.has_value() == false || section->_tag != format._tag )

@@ -74,11 +74,11 @@ namespace sw
     class SW_KIT_API KartGhost
     {
     public:
-        static constexpr uint8      kButtonDrift   = 1u << 0;
-        static constexpr uint8      kButtonBoost   = 1u << 1;
-        static constexpr uint8      kButtonJump    = 1u << 2;
-        static constexpr uint8      kButtonUseItem = 1u << 3;
-        static constexpr FormatDesc kFormat{ "KGHT", 1 };
+        static constexpr uint8           kButtonDrift   = 1u << 0;
+        static constexpr uint8           kButtonBoost   = 1u << 1;
+        static constexpr uint8           kButtonJump    = 1u << 2;
+        static constexpr uint8           kButtonUseItem = 1u << 3;
+        static constexpr StateFormatDesc kFormat{ "KGHT" };
         /** @brief 읽어 받는 가장 작은 걸음 크기(초)입니다. 경기 설정 `KartRaceRules::_step` 의 Min 과 같다. 더 작으면 재생의 `FixedStepTimer::consume` 가 한 프레임에 수십억 걸음을 돈다. */
         static constexpr float32 kMinStep = 0.001f;
 

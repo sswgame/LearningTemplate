@@ -37,11 +37,11 @@ namespace sw
     {
         struct VoxelPlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PLYR" };
-            static constexpr float32    kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
-            static constexpr int32      kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
-            static constexpr int32      kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
-            static constexpr Duration   kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
+            static constexpr StateFormatDesc kStateFormat{ "PLYR" };
+            static constexpr float32         kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
+            static constexpr int32           kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
+            static constexpr int32           kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
+            static constexpr Duration        kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
 
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outbResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outbResolved )

@@ -65,8 +65,8 @@ namespace sw
             static bool isKnownPoly( const dtNavMesh& navMesh, uint64 polyRef ) { return polyRef == 0 || navMesh.isValidPolyRef( static_cast<dtPolyRef>( polyRef ) ); }
             /** @brief 군중 통로가 담는 폴리곤 수입니다(`dtCrowd::init` 이 통로를 256 으로 연다 — `setCorridor` 는 그보다 작아야 한다). */
             static constexpr uint32 kPathCapacity = 256;
-            /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. 칸을 더하거나 바꾸면 판을 올린다 — 옛 리플레이 키는 칸을 잘못 읽지 않고 거절된다. */
-            static constexpr FormatDesc kAgentStateFormat{ "SWCA" };
+            /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. */
+            static constexpr StateFormatDesc kAgentStateFormat{ "SWCA" };
             /** @brief 경로 줄의 노드 풀 크기입니다. `dtCrowd::init` 이 줄을 여는 값(`MAX_PATHQUEUE_NODES`)과 같아야 다시 연 줄이 같은 탐색을 한다. */
             static constexpr int32 kPathQueueNodeCount = 4096;
             /** @brief 다시 세운 탐색을 끝까지 돌리는 반복 예산입니다. 탐색 하나는 열린 목록이 비면 끝나므로 예산이 먼저 바닥나지 않는다. */

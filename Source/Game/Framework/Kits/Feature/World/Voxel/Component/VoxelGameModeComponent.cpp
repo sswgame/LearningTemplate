@@ -30,10 +30,10 @@ namespace sw
     {
         struct VoxelGameModeComponentInternal
         {
-            static constexpr FormatDesc     kStateFormat{ "VOXL" };
-            static constexpr float32        kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
-            static constexpr const utf8*    kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
-            static constexpr LocalStoreSeal kIslandSeal = LocalStoreSeal::None; ///< 남에게 건네는 파일이다. 읽기가 팔레트 · 범위를 검사한다
+            static constexpr StateFormatDesc kStateFormat{ "VOXL" };
+            static constexpr float32         kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
+            static constexpr const utf8*     kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
+            static constexpr LocalStoreSeal  kIslandSeal = LocalStoreSeal::None; ///< 남에게 건네는 파일이다. 읽기가 팔레트 · 범위를 검사한다
 
             /** @brief 고른 칸의 저장소 이름입니다. 복원한 값이 범위 밖이면 가장자리 칸을 씁니다. */
             static const utf8* findIslandSlot( int32 index ) { return kIslandSlot[MathUtil::clamp( index, 0, VoxelGameModeComponent::kIslandSlotCount - 1 )]; }

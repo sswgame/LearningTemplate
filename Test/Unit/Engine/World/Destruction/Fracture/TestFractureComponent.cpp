@@ -64,7 +64,7 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == intactBytes );
 
     sw::Archive broken;
-    broken.writeFormatHeader( sw::FormatDesc{ "FRST" } );
+    broken.writeFormatHeader( sw::StateFormatDesc{ "FRST" } );
     broken << sw::vector<uint8>{ 1, 2, 3 };
     sw::vector<uint8> snapshot;
     broken.writeData( snapshot );

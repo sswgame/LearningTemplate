@@ -54,7 +54,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "MVHM" };
+        static constexpr StateFormatDesc kStateFormat{ "MVHM" };
 
         explicit MeadowHomeGameModeComponent( GameObject& owner );
         ~MeadowHomeGameModeComponent() override;
