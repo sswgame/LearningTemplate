@@ -234,6 +234,7 @@ namespace sw
         /** @brief 다음에 모을 결과(`collectExtraResult`)의 처치 수를 정합니다 — 매치 서버는 사람마다 결과를 낸다. */
         void setResultKillCount( uint32 killCount ) { _resultKillCount = killCount; }
         /** @brief 스폰한 적 수입니다(쓰러져 정리를 기다리는 것 포함 — 진단 · 개발 기록이 읽는다). */
+        FUNCTION( Watch = "Shooter.EnemyCount", Tooltip = "Enemies the shooter game mode has standing, corpses waiting to be removed included" )
         uint32 getEnemyCount() const { return static_cast<uint32>( _listEnemy.size() ); }
         /** @brief 스폰한 적 @p index 의 오브젝트입니다(스폰 순서). */
         GameObjectHandle getEnemyObject( uint32 index ) const { return _listEnemy[index]._object; }
@@ -247,6 +248,17 @@ namespace sw
         /** @brief 효과 풀 둘이 지금까지 새로 만든 인스턴스 수입니다(재사용하면 늘지 않는다 — 감시 값). */
         FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
+        /** @brief 적 종류의 풀들이 지금까지 새로 만든 적 수입니다(쉬던 적을 다시 꺼내면 늘지 않는다). */
+        FUNCTION( Watch = "Shooter.EnemyCreatedCount", Tooltip = "Enemies the pools of the enemy kinds created so far (an enemy taken from rest does not count)" )
+        uint64 getEnemyCreatedCount() const { return getPooledCreatedCount(); }
+        FUNCTION( Watch = "Shooter.EliteCount", Tooltip = "Living elite enemies" )
+        uint32 getEliteCount() const;
+        /**
+         * @brief 적 하나를 감독 예산 밖으로 (@p x, @p z)(절대)에 세웁니다(시나리오). 체력 · 속도는 지금 웨이브의 보통 적과 같다.
+         * @param kind 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
+         * @return 네트 클라이언트의 월드이거나 모르는 종류면 false 입니다.
+         */
+        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" ) bool spawnKindAt( const hashed_string& kind, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         void logStatus() const override;
@@ -323,7 +335,10 @@ namespace sw
         /** @brief 페이싱 프로필이 다시 읽혔으면(핫 리로드) 판을 이어 새 프로필로 옮깁니다(`AIDirector::rebindProfile`). 구조가 바뀌었으면 이 판은 옛 프로필로 돈다. */
         void applyReloadedProfile();
         void requestEnemies( int32 count, float32 healthScale, uint32 spawnID, bool bElite );
-        void spawnEffectPools( GameObjectManager& manager );
+        /** @brief 지금 웨이브의 적 한 기 체력(감독 배율 @p healthScale)과 속도입니다(`_enemyGrowth`). */
+        float32 computeEnemyHealth( float32 healthScale ) const;
+        float32 computeEnemySpeed() const;
+        void    spawnEffectPools( GameObjectManager& manager );
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
         MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );

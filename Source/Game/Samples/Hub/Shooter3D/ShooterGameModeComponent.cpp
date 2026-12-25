@@ -64,7 +64,8 @@ namespace sw
             }
             /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills     = "kills";
-            static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
+            static constexpr const utf8* kSpawnElite     = "elite"; ///< 개발 명령 `shooter.spawn` 이 정예를 부르는 이름
+            static constexpr float32     kBlastFlashSize = 0.5f;    ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
             // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
@@ -686,10 +687,8 @@ namespace sw
     void ShooterGameModeComponent::requestEnemies( int32 count, float32 healthScale, uint32 spawnID, bool bElite )
     {
         // 웨이브(감독 순환 + 1)마다 체력과 속도가 오른다. 감독이 정하는 것은 언제 몇 기를 낼지이고, 적 한 기의 세기는 규칙 데이터(`_enemyGrowth`)다.
-        const ShooterEnemyWaveRules& growth = _enemyGrowth;
-        const float32                wave   = static_cast<float32>( getWave() );
-        const float32                health = ( growth._baseHealth + growth._healthPerWave * wave ) * MathUtil::max( growth._minHealthScale, healthScale );
-        const float32                speed  = MathUtil::min( growth._maxSpeed, growth._baseSpeed + growth._speedPerWave * wave );
+        const float32 health = computeEnemyHealth( healthScale );
+        const float32 speed  = computeEnemySpeed();
         for ( int32 enemyIndex = 0; enemyIndex < count; ++enemyIndex )
         {
             EnemyRequest request;
@@ -700,6 +699,44 @@ namespace sw
             request._bElite  = bElite ? SW_TRUE : SW_FALSE;
             _listPendingEnemy.push_back( request );
         }
+    }
+
+    float32 ShooterGameModeComponent::computeEnemyHealth( float32 healthScale ) const
+    {
+        return ( _enemyGrowth._baseHealth + _enemyGrowth._healthPerWave * static_cast<float32>( getWave() ) ) * MathUtil::max( _enemyGrowth._minHealthScale, healthScale );
+    }
+
+    float32 ShooterGameModeComponent::computeEnemySpeed() const
+    {
+        return MathUtil::min( _enemyGrowth._maxSpeed, _enemyGrowth._baseSpeed + _enemyGrowth._speedPerWave * static_cast<float32>( getWave() ) );
+    }
+
+    uint32 ShooterGameModeComponent::getEliteCount() const
+    {
+        uint32 eliteCount = 0;
+        for ( const ShooterEnemyView& view : _listEnemyView )
+        {
+            eliteCount += view._kindIndex == kEliteKindIndex ? 1u : 0u;
+        }
+        return eliteCount;
+    }
+
+    bool ShooterGameModeComponent::spawnKindAt( const hashed_string& kind, float32 x, float32 z )
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _bReplica == SW_TRUE )
+            return false;
+        optional<uint8> kindIndex;
+        if ( kind == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
+            kindIndex = kEliteKindIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyKind.size() ) && kindIndex.has_value() == false; ++index )
+        {
+            if ( _listEnemyKind[index]._preset.key() == kind )
+                kindIndex = static_cast<uint8>( index );
+        }
+        if ( kindIndex.has_value() == false )
+            return false;
+        return standEnemy( *pManager, *kindIndex, static_cast<uint32>( _pacingSeed ), float3{ x, 0.0f, z }, computeEnemyHealth( 1.0f ), computeEnemySpeed(), 0 ).isValid();
     }
 
     void ShooterGameModeComponent::applyDirectorEvents()

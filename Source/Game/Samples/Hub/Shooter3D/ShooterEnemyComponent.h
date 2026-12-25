@@ -143,9 +143,12 @@ namespace sw
         /** @brief 시체를 듭니다(메시를 감춥니다). 게임 스레드, 틱 밖. */
         void pickUpCorpse();
         /** @brief 든 시체를 @p position 에 내려놓습니다(시체 시간은 처음부터). 들고 있지 않으면 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
-        void              dropCorpse( const AbsolutePosition& position );
+        void dropCorpse( const AbsolutePosition& position );
+        FUNCTION( Watch = "Shooter.EnemyPhase", Tooltip = "What the shooter enemy on target is doing (Rising, Chasing, Attacking, Staggered, Dying)" )
         ShooterEnemyPhase getPhase() const { return _phase; }
-        float32           getYaw() const { return _yaw; }
+        FUNCTION( Watch = "Shooter.EnemyHealth", Tooltip = "Health of the shooter enemy on target" )
+        float32 getHealth() const { return _healthStateMachine.getHealth(); }
+        float32 getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
         AbsolutePosition getPosition() const { return AbsolutePosition{ _position }; }
         float32          getRadius() const { return _radius; }
