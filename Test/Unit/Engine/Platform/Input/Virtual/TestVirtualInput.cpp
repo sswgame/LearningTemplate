@@ -148,9 +148,9 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
     SW_EXPECT_TRUE( listDelayedPress[0]._type == RawInputEventKind::KeyDown );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 6 ).size() ); // A 떼기
     SW_EXPECT_TRUE( emit( script, 7 ).empty() );
-    const vector<RawInputEvent> listRelease = emit( script, 14 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() );
-    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventKind::KeyUp );
+    const vector<RawInputEvent> listEndRelease = emit( script, 14 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEndRelease.size() );
+    SW_EXPECT_TRUE( listEndRelease[0]._type == RawInputEventKind::KeyUp );
 
     VirtualInputScript axis;
     axis.addGamepadAxisHold( 1, 5, 0, 1.0f );

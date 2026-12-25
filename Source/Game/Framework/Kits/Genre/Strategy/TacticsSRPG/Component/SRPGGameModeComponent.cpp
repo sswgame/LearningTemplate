@@ -23,7 +23,7 @@ namespace sw
     {
         struct SRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDTS" };
+            static constexpr StateFormatDesc kStateFormat{ "KDTS" };
 
             /** @brief 지도는 한 줄(열 · 길 하나)이다 — 갈림길을 고르는 입력이 없어 노드마다 갈 곳이 하나여야 한다. */
             static constexpr int32 kMapColumnCount = 1;

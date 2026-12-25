@@ -84,9 +84,9 @@ namespace sw
         EconomyBalanceSyncUtil::applyToWallet( _listBalance, true, inoutWallet );
     }
 
-    int32 EconomyClient::applyLedgerEquipment( Inventory& inoutBag, Equipment& inoutEquipment ) const
+    int32 EconomyClient::applyLedgerEquipment( Inventory& inoutBag, Equipment* pEquipment ) const
     {
-        return EconomyBalanceSyncUtil::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, &inoutEquipment );
+        return EconomyBalanceSyncUtil::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, pEquipment );
     }
 
     int64 EconomyClient::getBalance( string_view assetID ) const
@@ -127,6 +127,18 @@ namespace sw
             _listListing.clear();
         _listListing.insert( _listListing.end(), reply._listListing.begin(), reply._listListing.end() );
         ++_revision;
+    }
+
+    void EconomyClient::onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest&, const EconomyWorkshopReply& reply )
+    {
+        // 잔액보다 먼저 넣는다 — 진화로 생긴 개체의 상태를 아는 채로 잔액을 받아야 지갑을 다시 부르지 않는다
+        LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( _listItem, reply._item._assetID );
+        if ( pCached != nullptr )
+            pCached->_state = reply._item._state;
+        else if ( reply._item._assetID.isEmpty() == false )
+            _listItem.push_back( reply._item );
+        ++_revision;
+        applyChangedBalances( reply._listBalance );
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )

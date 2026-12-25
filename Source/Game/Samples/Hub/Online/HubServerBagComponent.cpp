@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 namespace sw
@@ -53,7 +54,10 @@ namespace sw
     const Inventory* HubServerBagComponent::findBag() const
     {
         const CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
-        return pCharacter != nullptr && pCharacter->isStarted() ? &pCharacter->requireBag() : nullptr;
+        if ( pCharacter != nullptr )
+            return pCharacter->isStarted() ? &pCharacter->requireBag() : nullptr;
+        const InventoryComponent* const pInventory = getOwner().getComponent<InventoryComponent>();
+        return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
     int32 HubServerBagComponent::countServerItems( const hashed_string& itemID ) const
@@ -79,11 +83,18 @@ namespace sw
         if ( pEconomy->getRevision() == _mirroredRevision && pBag->getRevision() == _mirroredBagRevision )
             return;
         // 가방에 못 넣은 개체는 원장에 남아 있다 — 자리가 나면 가방 판이 바뀌어 다시 넣는다
-        CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>(); // `findBag` 이 있음을 봤다
-        const bool                         bMirrored  = pCharacter->mirrorServerItems( [pEconomy]( Inventory& bag, Equipment& equipment )
-        { (void)pEconomy->applyLedgerEquipment( bag, equipment ); } );
-        if ( bMirrored == false )
-            return;
+        CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
+        if ( pCharacter == nullptr )
+        {
+            (void)pEconomy->applyLedgerEquipment( getOwner().getComponent<InventoryComponent>()->requireInventory(), nullptr ); // `findBag` 이 열린 가방임을 봤다
+        }
+        else
+        {
+            const bool bMirrored = pCharacter->mirrorServerItems( [pEconomy]( Inventory& bag, Equipment& equipment )
+            { (void)pEconomy->applyLedgerEquipment( bag, &equipment ); } );
+            if ( bMirrored == false )
+                return;
+        }
         _mirroredRevision    = pEconomy->getRevision();
         _mirroredBagRevision = pBag->getRevision();
     }

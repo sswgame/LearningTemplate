@@ -107,8 +107,8 @@ namespace sw
     {
         struct NileGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "NILE" };
-            static constexpr float32    kPercent = 100.0f; ///< 비율 → 백분율(로그)
+            static constexpr StateFormatDesc kStateFormat{ "NILE" };
+            static constexpr float32         kPercent = 100.0f; ///< 비율 → 백분율(로그)
         };
     } // namespace
 

@@ -39,7 +39,7 @@ namespace sw
     {
         struct CaptureFieldComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CPTF", 0 };
+            static constexpr StateFormatDesc kStateFormat{ "CPTF" };
             /** @brief 지역 볼륨이 같은 오브젝트 id 로 게시하므로 게시자 번호를 갈라 둔다(서로의 필드를 덮지 않는다). */
             static constexpr uint64  kFieldOwnerBit = 1ull << 63;
             static constexpr float32 kFieldDrag     = 4.0f; ///< 궤도 속도를 따라잡는 비율(1/s)

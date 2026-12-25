@@ -298,4 +298,25 @@ SW_TEST_CASE( SceneSpatialGridTest, OriginShiftRefreshesTheFrontBuffer )
     }
 }
 
+/**
+ * @brief [SceneSpatialGridTest] 등록한 뒤 자리를 되돌린 항목(상태 복원)은 앞 버퍼를 고치면 다음 프레임을 기다리지 않고 새 자리에서 찾힌다
+ */
+SW_TEST_CASE( SceneSpatialGridTest, RefreshedFrontBufferSeesRestoredPlaces )
+{
+    GameObjectManager         manager;
+    SceneSpatialGridSubsystem grid{ manager };
+    SceneComponent*           pOccupant = makePoint( manager, "Occupant", float3{} );
+    (void)grid.add( kTestLayer, *pOccupant, *pOccupant, 0.0f );
+    grid.addLayerReader( kTestLayer );
+    grid.requireCellSize( kTestLayer, 4.0f );
+
+    pOccupant->setLocalPosition( float3{ 200.0f, 0.0f, 50.0f } );
+    vector<Component*> listKey;
+    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, listKey );
+    SW_EXPECT_TRUE( listKey.empty() ); // 아직 등록한 자리다
+    grid.refreshFrontBuffer();
+    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, listKey );
+    SW_EXPECT_TRUE( contains( listKey, pOccupant ) );
+}
+
 SW_TEST_FILE_END()

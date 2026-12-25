@@ -29,10 +29,10 @@ namespace sw
     class SW_KIT_SERVER_API LoginSecretVault
     {
     public:
-        /** @brief 봉인 바이트의 머리입니다. 옛 판은 읽지 않는다(판이 다르면 연동을 다시 받는다). */
-        static constexpr FormatDesc kFormat{ "SWSV" };
-        static constexpr int32      kKeySize     = LoginTicketAuthority::kMasterKeySize;
-        static constexpr size_t     kNonceOffset = FormatDesc::kHeadBytes;
+        /** @brief 봉인 바이트의 머리입니다. 머리가 다르면 연동을 다시 받는다. */
+        static constexpr StateFormatDesc kFormat{ "SWSV" };
+        static constexpr int32           kKeySize     = LoginTicketAuthority::kMasterKeySize;
+        static constexpr size_t          kNonceOffset = FormatDesc::kHeadBytes;
 
         LoginSecretVault();
         ~LoginSecretVault();

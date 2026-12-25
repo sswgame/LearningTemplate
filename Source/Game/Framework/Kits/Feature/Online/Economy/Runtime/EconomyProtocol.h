@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
@@ -40,6 +41,7 @@ namespace sw
         BuyFromMarket,
         CancelListing,
         BrowseMarket,
+        UseWorkshop,
         Count,
     };
 
@@ -84,6 +86,9 @@ namespace sw
         OwnListing,        ///< 자기 등록은 살 수 없다
         NotListable,       ///< 거래소에 올릴 수 없는 자산(화폐 · 양도 불가)이다
         MarketClosed,      ///< 이 서버는 거래소를 열지 않았다(설정 `_market`)
+        WorkshopClosed,    ///< 이 서버는 작업장을 열지 않았다(설정 `_workshop`)
+        ItemNotOwned,      ///< 이 계정이 가진 장비 개체가 아니다. 없는 id 와 남의 것을 가르지 않는다
+        ActionNotAllowed,  ///< 그 장비에 할 수 없는 일이다(마지막 강화 단계 · 조건이 안 맞는 진화 · 되돌릴 형태 없음 · 닳지 않는 장비 · 이미 온전함)
         Count
     };
 
@@ -246,6 +251,33 @@ namespace sw
         int64 _amount{ 1 };
     };
 
+    /** @brief 작업장이 장비 개체에 하는 일입니다. 와이어 값이라 순서를 바꾸지 않고 새 값은 `Count` 앞에만 더합니다. */
+    ENUM()
+    enum class EconomyWorkshopAction : uint8
+    {
+        Enhance = 0, ///< 강화. 재료 · 값은 아이템 카탈로그의 강화 표가, 성패는 서버 난수가 정한다
+        Evolve,      ///< `_targetID` 로 진화. 조건은 서버의 강화 단계로 본다
+        Devolve,     ///< 앞 형태로 되돌리기. 재료는 돌려주지 않는다
+        Wear,        ///< `_wear` 만큼 닳았다는 보고. 내구도를 줄이기만 한다
+        Repair,      ///< 값을 치르고 내구도를 끝까지 채운다
+        Count
+    };
+
+    /** @brief 작업장 요청입니다. 클라이언트는 개체와 할 일만 고르고 결과 상태 · 값 · 확률은 서버가 정합니다. */
+    REFLECT()
+    struct EconomyWorkshopRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 장비 개체 `item.<정의>-<16 진 16>`
+        PROPERTY()
+        LedgerAssetID _targetID{}; ///< Evolve 만. 고른 분기의 아이템 정의 `item.<정의>`
+        PROPERTY( Min = 0.0 )
+        float32 _wear{ 0.0f }; ///< Wear 만. 한 번의 상한은 서버 설정(`_maxWearPerReport`)이다
+        PROPERTY()
+        EconomyWorkshopAction _action{ EconomyWorkshopAction::Enhance };
+    };
+
     /** @brief 내역 한 줄입니다. 이 계정 쪽의 자산별 순변화이며 `_amount` 가 음수이면 나간 것입니다. */
     REFLECT()
     struct EconomyHistoryEntry
@@ -375,6 +407,23 @@ namespace sw
         uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
     };
 
+    /** @brief 작업장(`UseWorkshop`)의 응답입니다. */
+    REFLECT()
+    struct EconomyWorkshopReply
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다(값 · 재료 · 사라지거나 새로 생긴 개체)
+        PROPERTY()
+        LedgerItem _item{}; ///< 일이 끝난 뒤의 개체. 진화 · 되돌리기는 새 id 이고, 강화가 장비를 파괴했으면 빈 id 다
+        PROPERTY()
+        EconomyResult _result{ EconomyResult::Ok };
+        PROPERTY()
+        EnhanceResult _enhance{ EnhanceResult::None }; ///< 강화의 결과
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
+    };
+
     /** @brief 잔액 변경 알림의 본문입니다. 바뀐 자산의 잔액 절댓값을 싣습니다. 서버 간 push 중계에도 실립니다. */
     REFLECT()
     struct SW_KIT_API EconomyBalanceChanged
@@ -406,6 +455,7 @@ namespace sw
         using BuyFromMarket  = Method<MethodID::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using CancelListing  = Method<MethodID::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using BrowseMarket   = Method<MethodID::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
+        using UseWorkshop    = Method<MethodID::UseWorkshop, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 장비 강화 · 진화 · 내구도. 재시도는 저장된 응답을 받아 다시 굴리지 않는다
     };
 
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
@@ -424,7 +474,7 @@ namespace sw
      */
     struct SW_KIT_API EconomyProtocol
     {
-        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket>, OnlinePushList<EconomyMethod::BalanceChanged>>;
+        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket, EconomyMethod::UseWorkshop>, OnlinePushList<EconomyMethod::BalanceChanged>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 

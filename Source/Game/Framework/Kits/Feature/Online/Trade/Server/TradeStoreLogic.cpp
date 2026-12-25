@@ -514,6 +514,19 @@ namespace sw
         }
         if ( staged != LedgerResult::Ok )
             return LedgerStore::toRequestResult<TradeResult>( staged );
+        if ( outLedger._bReplayed == SW_FALSE )
+        {
+            bool bSame = false;
+            if ( hasSameOfferedItems( attempt, inoutNext, bSame ) == false )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( bSame == false )
+            {
+                inoutTransaction.clear(); // 올린 뒤 작업장에서 닳거나 바뀐 장비다 — 상대가 보고 확정한 것이 아니므로 옮기지 않는다
+                outLedger = LedgerTransferResult{};
+                TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::NotTradable, now );
+                return TradeResult::Ok;
+            }
+        }
         outStage._bStaged = outLedger._bReplayed == SW_FALSE;
         TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 분개가 이미 있으면 정산은 끝난 것이다
         return TradeResult::Ok;
@@ -560,6 +573,22 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
         }
         return TradeResult::Ok;
+    }
+
+    bool TradeStoreLogic::hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& outbSame )
+    {
+        outbSame = true;
+        for ( const TradeSide& side : snapshot._arrSide )
+        {
+            for ( const LedgerItem& offered : side._listItem )
+            {
+                LedgerItemState current;
+                if ( LedgerStore::readItem( attempt, offered._assetID, current ) != ServiceStoreResult::Ok )
+                    return false;
+                outbSame = outbSame && LedgerItemState::isSame( offered._state, current );
+            }
+        }
+        return true;
     }
 
     TradeServiceResult TradeStoreLogic::fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide )

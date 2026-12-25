@@ -220,16 +220,16 @@ namespace sw
             return reply;
         }
         reply._result = LoginServiceResult::fail( errorCode );
-        BitReader detail( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
         if ( errorCode == OnlineError::kUpdateRequired )
         {
+            BitReader           detail( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
             AccountUpdateDetail updateDetail;
             if ( errorDetail.empty() == false && AccountProtocol::MessageTypes::read( detail, updateDetail ) == LayoutReadResult::Ok )
                 reply._grant._storeURL = std::move( updateDetail._storeURL ); // 상세가 없거나 깨졌으면 상점 주소만 빈다(스키마 해시가 다를 때도 그렇다)
         }
-        else if ( errorCode == OnlineError::kRateLimited && errorDetail.empty() == false )
+        else if ( errorCode == OnlineError::kRateLimited )
         {
-            reply._grant._retryAfter = Duration::fromMilliseconds( detail.readVarUint<int64>() );
+            reply._grant._retryAfter = OnlineError::readRetryAfter( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
         }
         return reply;
     }

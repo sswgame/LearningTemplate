@@ -212,7 +212,8 @@ namespace sw
                     return false;
                 if ( action._targetSlot < 0 || action._targetSlot >= _slotCount )
                     return false;
-                if ( getActive( position )._arrMove[action._index].isEmpty() )
+                // 쓸 기술이 하나도 없으면 어느 칸이든 발버둥이다. 막으면 볼 · 도망이 없는 트레이너전이 끝나지 않는다.
+                if ( getActive( position )._arrMove[action._index].isEmpty() && getActive( position ).hasUsableMove() )
                     return false;
                 break;
             }
@@ -394,15 +395,19 @@ namespace sw
         // 노린 자리가 비었거나 쓰러졌으면 남은 상대에게 간다(3 세대 이후의 2:2).
         if ( _slotCount > 1 && isStanding( foePosition ) == false )
             foePosition = computePosition( foeTeam, _slotCount - 1 - action._targetSlot );
-        MonsterInstance&      attacker = getActiveMutable( position );
-        MonsterMoveSlot&      moveSlot = attacker._arrMove[action._index];
-        const MonsterMoveDef* pMove    = _pCatalog->findMove( moveSlot._moveID );
-        if ( pMove == nullptr || moveSlot._pp <= 0 )
+        MonsterInstance&      attacker  = getActiveMutable( position );
+        MonsterMoveSlot&      moveSlot  = attacker._arrMove[action._index];
+        const bool            bStruggle = attacker.hasUsableMove() == false;
+        const MonsterMoveDef  struggle  = bStruggle ? getRules().makeStruggleMove() : MonsterMoveDef{};
+        const MonsterMoveDef* pMove     = bStruggle ? &struggle : _pCatalog->findMove( moveSlot._moveID );
+        const bool            bNoPp     = bStruggle == false && moveSlot._pp <= 0;
+        if ( pMove == nullptr || bNoPp )
         {
             pushEvent( MonsterBattleEvent::Kind::NoPp, position, 0, moveSlot._moveID );
             return;
         }
-        --moveSlot._pp;
+        if ( bStruggle == false )
+            --moveSlot._pp;
         pushEvent( MonsterBattleEvent::Kind::MoveUsed, position, action._index, pMove->_id );
 
         // 모르는 날씨는 카탈로그 읽기가 이미 오류로 알렸다.
@@ -445,14 +450,23 @@ namespace sw
             if ( input._bCritical )
                 pushEvent( MonsterBattleEvent::Kind::Critical, position, 0, pMove->_id );
             applyDamage( foePosition, computeDamage( getRules(), input ), MonsterBattleEvent::Kind::Damage, pMove->_id, typeMultiplier );
-            if ( getActive( foePosition ).isFainted() )
+            const bool bFoeFainted = getActive( foePosition ).isFainted(); // 쓰러진 자리는 `handleFaint` 가 비울 수 있다
+            if ( bFoeFainted )
             {
                 // 쓰는 쪽 능력 변화(인파이트의 방어 하락)는 상대가 쓰러져도 건다(3 세대 이후). 상대 대상 효과만 건너뛴다.
                 if ( bSelfStat && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
                     applyStatChange( position, pMove->_changedStat, pMove->_statStages );
                 handleFaint( foePosition );
-                return;
             }
+            // 반동이 있어 서로 발버둥만 쳐도 전투가 끝난다. 상대를 쓰러뜨려 이긴 뒤에는 받지 않는다.
+            if ( bStruggle && _result == MatchResult::Ongoing )
+            {
+                applyDamage( position, MathUtil::max( 1, attacker.getMaxHP() / getRules()._struggleRecoilDivisor ), MonsterBattleEvent::Kind::Damage, pMove->_id );
+                if ( attacker.isFainted() )
+                    handleFaint( position );
+            }
+            if ( bStruggle || bFoeFainted )
+                return;
         }
 
         const bool bStatusProcs = pMove->_status != MonsterStatus::None && pMove->_statusChance > 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statusChance;

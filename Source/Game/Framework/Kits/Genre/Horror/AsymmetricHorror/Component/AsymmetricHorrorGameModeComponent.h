@@ -55,6 +55,8 @@ namespace sw
          * @return 판이 진행 중이고 그 생존자가 있으면 true 입니다.
          */
         [[nodiscard]] bool submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command );
+        /** @brief 생존자 @p survivor 를 잡던 사람이 떠났습니다(패드가 끊겼다). 받아 둔 입력을 버리고 봇이 이어받으며, 다시 입력이 오면 사람이 되찾습니다. 생존자 0 은 늘 사람이라 그대로다. */
+        void releaseSurvivor( int32 survivor );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
@@ -298,22 +299,25 @@ namespace sw
             return EstateResult::Unknown;
         if ( bag.hasItems( pJob->_inputs ) == false )
             return EstateResult::NoItems;
-        const int32 bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
-        for ( const ItemStack& output : pJob->_outputs.getItems() )
-        {
-            if ( bag.hasRoomFor( output._itemID, output._count + bonus ) == false )
-                return EstateResult::NoRoom;
-        }
-        if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
-            return EstateResult::NoEnergy;
+        ScopedRollback<Inventory> rollback{ bag }; // 산출이 둘이면 앞 것이 뒤 것의 칸을 쓴다 - 모두 담을 때만 받아들인다
         for ( const ItemStack& input : pJob->_inputs.getItems() )
         {
             (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
         }
+        const int32           bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
+        vector<InventorySlot> listOutput;
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
-            (void)bag.addItem( output._itemID, output._count + bonus );
+            InventorySlot stack;
+            stack._itemID = output._itemID;
+            stack._count  = output._count + bonus;
+            listOutput.push_back( stack );
         }
+        if ( bag.addStacks( listOutput ) == false )
+            return EstateResult::NoRoom;
+        if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
+            return EstateResult::NoEnergy;
+        rollback.commit();
         (void)lifeSkill.gain( pJob->_params._skill, pJob->_params._xp );
         return EstateResult::Ok;
     }

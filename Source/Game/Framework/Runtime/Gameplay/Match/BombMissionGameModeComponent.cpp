@@ -16,7 +16,7 @@ namespace sw
     {
         struct BombMissionGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BMGM" };
+            static constexpr StateFormatDesc kStateFormat{ "BMGM" };
         };
     } // namespace
 

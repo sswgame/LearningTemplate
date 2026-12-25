@@ -280,51 +280,77 @@ namespace sw
     bool AreaGraph::tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const
     {
         outListArea.clear();
-        const optional<int32> foundFrom = _catalog.findIndex( fromID );
-        const optional<int32> foundTo   = _catalog.findIndex( toID );
-        if ( foundFrom.has_value() == false || foundTo.has_value() == false )
+        const AreaRoutes      routes  = computeRoutes( fromID, flags );
+        const optional<int32> toIndex = routes.findReachedIndex( toID );
+        if ( toIndex.has_value() == false )
             return false;
-        const int32 fromIndex = *foundFrom;
-        const int32 toIndex   = *foundTo;
-
-        // 연결마다 잠금을 한 번만 평가한다(조건식은 문자열 해석이라 방문마다 다시 읽지 않게).
-        vector<uint8> listUnlocked;
-        listUnlocked.resize( _listLink.size() );
-        for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
-        {
-            listUnlocked[linkIndex] = isUnlocked( _listLink[linkIndex], flags ) ? SW_TRUE : SW_FALSE;
-        }
-
-        vector<int32> listParent;
-        listParent.resize( _catalog.getCount(), -2 ); // −2 = 아직, −1 = 출발
-        vector<int32> listQueue;
-        listQueue.reserve( _catalog.getCount() );
-        listParent[static_cast<size_t>( fromIndex )] = constant::invalid_index::kInt32;
-        listQueue.push_back( fromIndex );
-        for ( size_t head = 0; head < listQueue.size(); ++head )
-        {
-            const int32 areaIndex = listQueue[head];
-            if ( areaIndex == toIndex )
-                break;
-            for ( const int32 linkIndex : _listAdjacency[static_cast<size_t>( areaIndex )] )
-            {
-                if ( listUnlocked[static_cast<size_t>( linkIndex )] == SW_FALSE )
-                    continue;
-                const optional<int32> otherIndex = findOtherSide( _listLink[static_cast<size_t>( linkIndex )], areaIndex );
-                if ( otherIndex.has_value() == false || listParent[static_cast<size_t>( *otherIndex )] != -2 )
-                    continue;
-                listParent[static_cast<size_t>( *otherIndex )] = areaIndex;
-                listQueue.push_back( *otherIndex );
-            }
-        }
-        if ( listParent[static_cast<size_t>( toIndex )] == -2 )
-            return false;
-        for ( int32 areaIndex = toIndex; areaIndex >= 0; areaIndex = listParent[static_cast<size_t>( areaIndex )] )
+        for ( int32 areaIndex = *toIndex; areaIndex >= 0; areaIndex = routes._listParent[static_cast<size_t>( areaIndex )] )
         {
             outListArea.push_back( _catalog.getAt( static_cast<size_t>( areaIndex ) )._id );
         }
         VectorUtil::reverse( outListArea );
         return true;
+    }
+
+    AreaRoutes AreaGraph::computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const
+    {
+        AreaRoutes routes{ *this };
+        routes._listStep.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
+        routes._listParent.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
+        const optional<int32> fromIndex = _catalog.findIndex( fromID );
+        if ( fromIndex.has_value() == false )
+            return routes;
+        vector<int32> listQueue;
+        listQueue.reserve( _catalog.getCount() );
+        routes._listStep[static_cast<size_t>( *fromIndex )] = 0;
+        listQueue.push_back( *fromIndex );
+        for ( size_t head = 0; head < listQueue.size(); ++head )
+        {
+            const int32 areaIndex = listQueue[head];
+            for ( const int32 linkIndex : _listAdjacency[static_cast<size_t>( areaIndex )] )
+            {
+                const AreaLink&       link       = _listLink[static_cast<size_t>( linkIndex )];
+                const optional<int32> otherIndex = findOtherSide( link, areaIndex );
+                if ( otherIndex.has_value() == false || routes._listStep[static_cast<size_t>( *otherIndex )] >= 0 )
+                    continue;
+                // 조건식은 새 방으로 가는 연결만 평가한다. 반대편이 이미 닿은 연결은 위에서 걸러져 두 번 평가하지 않는다.
+                if ( isUnlocked( link, flags ) == false )
+                    continue;
+                routes._listStep[static_cast<size_t>( *otherIndex )]   = routes._listStep[static_cast<size_t>( areaIndex )] + 1;
+                routes._listParent[static_cast<size_t>( *otherIndex )] = areaIndex;
+                listQueue.push_back( *otherIndex );
+            }
+        }
+        return routes;
+    }
+
+    optional<int32> AreaRoutes::findReachedIndex( const hashed_string& toID ) const
+    {
+        const optional<int32> toIndex = _pGraph->_catalog.findIndex( toID );
+        if ( toIndex.has_value() == false || _listStep[static_cast<size_t>( *toIndex )] < 0 )
+            return nullopt;
+        return toIndex;
+    }
+
+    optional<int32> AreaRoutes::findStepCount( const hashed_string& toID ) const
+    {
+        const optional<int32> toIndex = findReachedIndex( toID );
+        if ( toIndex.has_value() == false )
+            return nullopt;
+        return _listStep[static_cast<size_t>( *toIndex )];
+    }
+
+    hashed_string AreaRoutes::findNextArea( const hashed_string& toID ) const
+    {
+        const optional<int32> toIndex = findReachedIndex( toID );
+        if ( toIndex.has_value() == false || _listStep[static_cast<size_t>( *toIndex )] == 0 )
+            return hashed_string{};
+        int32 areaIndex = *toIndex;
+        while ( _listStep[static_cast<size_t>( areaIndex )] > 1 )
+        {
+            areaIndex = _listParent[static_cast<size_t>( areaIndex )];
+        }
+        return _pGraph->_catalog.getAt( static_cast<size_t>( areaIndex ) )._id;
     }
 
     float32 AreaGraph::computeExplorationRatio() const

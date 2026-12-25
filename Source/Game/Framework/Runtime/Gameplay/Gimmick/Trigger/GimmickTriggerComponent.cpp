@@ -23,7 +23,7 @@ namespace sw
     {
         struct GimmickTriggerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "GTRG" };
+            static constexpr StateFormatDesc kStateFormat{ "GTRG" };
         };
 
         const StatefulComponentRegistrar<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };

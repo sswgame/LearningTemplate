@@ -24,10 +24,10 @@ namespace sw
     {
         struct JRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "JRGM", 5 }; ///< 5: 가방 슬롯에 부옵션 · 강화 실패 누적. 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
-            static constexpr const utf8* kProgressFile          = "classic_jrpg.story";
-            static constexpr const utf8* kDungeonAllowance      = "jrpg_dungeon";
-            static constexpr int64       kMillisecondsPerSecond = 1000;
+            static constexpr StateFormatDesc kStateFormat{ "JRGM" };
+            static constexpr const utf8*     kProgressFile          = "classic_jrpg.story";
+            static constexpr const utf8*     kDungeonAllowance      = "jrpg_dungeon";
+            static constexpr int64           kMillisecondsPerSecond = 1000;
 
             static int64 computeUnixSeconds() { return WallClock::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
         };
@@ -519,6 +519,17 @@ namespace sw
         const bool bSetupValid = bCatalogsBound && validateSetup();
         if ( bSetupValid == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
+        // 전투를 열 때 알면 늦다 - 목표 자리의 보스 전투가 프레임마다 거절되어 판이 끝나지 않는다
+        for ( const JRPGEnemyDef& enemy : _pCatalog->getEnemies() )
+        {
+            for ( const hashed_string& element : enemy._listElement )
+            {
+                if ( _pChart->hasElement( element ) )
+                    continue;
+                SW_LOG_ERROR_ID( "JRPG.UnknownElement", "JRPG 판: 적 '%#' 의 속성 '%#' 이 상성표에 없어 판을 열지 않는다", enemy._id.c_str(), element.c_str() );
+                return false;
+            }
+        }
         optional<JRPGParty> party = makeParty();
         if ( party.has_value() == false )
             return false;

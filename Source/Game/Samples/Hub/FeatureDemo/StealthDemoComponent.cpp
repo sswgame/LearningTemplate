@@ -23,7 +23,7 @@ namespace sw
     {
         struct StealthDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDST", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "FDST" };
 
             static HoldingCellComponent* findCell( GameObjectManager* pManager, const hashed_string& cellName )
             {

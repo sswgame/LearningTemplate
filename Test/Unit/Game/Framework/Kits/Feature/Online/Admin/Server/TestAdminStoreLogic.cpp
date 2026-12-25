@@ -520,7 +520,7 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
     SW_EXPECT_EQUAL( int64( 20 ), getGoldOf( fixture.database ) );
 }
 
-/** @brief [AdminStoreLogicTest] 맡김 다리와 롤백이 적은 분개는 거꾸로 적지 않는다 */
+/** @brief [AdminStoreLogicTest] 맡김 다리와 롤백이 적은 분개, 작업장 분개는 거꾸로 적지 않는다 */
 SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
 {
     LedgerJournalEntry entry;
@@ -530,6 +530,46 @@ SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Escrow );
     entry._reason = LedgerStore::kRevertReason;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback );
+    LedgerJournalEntry workshop; // 강화 값만 돌려주면 올린 단계가 공짜로 남는다
+    workshop._reason = "item.enhance";
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( workshop ) == LedgerRevertBlockReason::ItemInstance );
+}
+
+namespace
+{
+    AdminCommand makeEquipmentGrant( AccountID adminID, int64 amount, uint64 keyLow, uint64 issueSeed )
+    {
+        AdminCommand command      = makeAdjust( adminID, amount, keyLow );
+        command._request._assetID = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
+        command._issueSeed        = issueSeed;
+        return command;
+    }
+} // namespace
+
+/** @brief [AdminStoreLogicTest] GM 장비 지급은 개체를 발행한다. 새 난수를 뽑은 재전송은 같은 답이고 개체가 늘지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantIssuesInstancesOnce )
+{
+    Fixture    fixture;
+    AdminReply reply;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 5 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( static_cast<int32>( RoleLimit::kOperatorMaxEquipment ), test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 6 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture.database.computeContentHash() );
+}
+
+/** @brief [AdminStoreLogicTest] 장비 지급의 거절: 권한 없는 등급 · 등급의 장비 상한을 넘는 수량은 Forbidden, 난수 없는 명령은 InvalidRequest 이고 개체가 생기지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantRefusals )
+{
+    Fixture    fixture;
+    AdminReply reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kViewer, 1, 71, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment + 1, 72, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kSuper, RoleLimit::kSuperMaxEquipment + 1, 73, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, 1, 74, 0 ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( 0, test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kSuper, RoleLimit::kSuperMaxEquipment, 75, 5 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( static_cast<int32>( RoleLimit::kSuperMaxEquipment ), test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
 }
 
 SW_TEST_FILE_END()

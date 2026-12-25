@@ -313,6 +313,7 @@ namespace
                     return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) && ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
                 case ReflectBuiltinLayout::Float32:
+                case ReflectBuiltinLayout::Angle:
                 {
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
                     return true;
@@ -322,8 +323,7 @@ namespace
                     *static_cast<int32*>( pValue ) += 1; // 첫 성분
                     return true;
                 }
-                case ReflectBuiltinLayout::Angle: // State 가 아니다
-                case ReflectBuiltinLayout::Ticks:
+                case ReflectBuiltinLayout::Ticks: // State 가 아니다
                 {
                     return false;
                 }

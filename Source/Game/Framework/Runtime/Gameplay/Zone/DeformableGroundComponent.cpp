@@ -135,11 +135,10 @@ namespace sw
         if ( refillSteps > 0 )
             GroundDeformationGrid::refill( _listCellDepth, refillSteps );
 
-        const float4x4      worldToLocal = pRoot->getWorldMatrix().inverse();
-        const uint8         carveDepth   = static_cast<uint8>( MathUtil::clamp( _depth * _carveRatio * GroundDeformationGrid::kStepsPerMeter, 0.0f, GroundDeformationGrid::kMaxStepCount ) );
-        vector<GameObject*> listTarget;
-        manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
-        for ( const GameObject* pTarget : listTarget )
+        const float4x4 worldToLocal = pRoot->getWorldMatrix().inverse();
+        const uint8    carveDepth   = static_cast<uint8>( MathUtil::clamp( _depth * _carveRatio * GroundDeformationGrid::kStepsPerMeter, 0.0f, GroundDeformationGrid::kMaxStepCount ) );
+        manager.getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
+        for ( const GameObject* pTarget : _listTagged )
         {
             // 헤치는 몸은 캐릭터 컨트롤러나 선 리그를 가진 오브젝트다(사격장 몸은 컨트롤러 없이 플레이어를 따라다닌다). 감속은 컨트롤러가 있을 때만.
             CharacterControllerComponent* pController = pTarget->getComponent<CharacterControllerComponent>();

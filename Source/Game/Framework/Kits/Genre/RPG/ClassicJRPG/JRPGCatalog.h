@@ -369,14 +369,15 @@ namespace sw
 
         void clear();
 
-        const JRPGClassDef*     findClass( const hashed_string& id ) const { return _classCatalog.find( id ); }
-        const JRPGSpellDef*     findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
-        const JRPGComboDef*     findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
-        const JRPGSkillBookDef* findSkillBook( const hashed_string& id ) const { return _manualCatalog.find( id ); }
-        const JRPGEnemyDef*     findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
-        const JRPGAreaDef*      findArea( const hashed_string& id ) const { return _areaCatalog.find( id ); }
-        const ExperienceCurve&  getCurve() const { return _curve; }
-        const JRPGPassiveDef*   findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
+        const JRPGClassDef*         findClass( const hashed_string& id ) const { return _classCatalog.find( id ); }
+        const JRPGSpellDef*         findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const JRPGComboDef*         findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+        const JRPGSkillBookDef*     findSkillBook( const hashed_string& id ) const { return _manualCatalog.find( id ); }
+        const JRPGEnemyDef*         findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
+        const vector<JRPGEnemyDef>& getEnemies() const { return _enemyCatalog.getAll(); }
+        const JRPGAreaDef*          findArea( const hashed_string& id ) const { return _areaCatalog.find( id ); }
+        const ExperienceCurve&      getCurve() const { return _curve; }
+        const JRPGPassiveDef*       findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
         /** @brief 패시브의 비용 · 숙련 표입니다(적힌 차례). 비용 상한 `_budget` 은 판이 정한다. */
         const PassiveRules& getPassiveRules() const { return _passiveRules; }
 

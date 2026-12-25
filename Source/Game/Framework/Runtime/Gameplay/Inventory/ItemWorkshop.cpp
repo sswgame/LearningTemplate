@@ -124,17 +124,7 @@ namespace sw
                 const ItemDef* const pOld    = catalog.find( target._itemID );
                 const ItemDef* const pNew    = catalog.find( itemID );
                 const bool           bKnown  = pOld != nullptr && pNew != nullptr;
-                if ( bKnown == false || pNew->_equipSlot != pOld->_equipSlot )
-                    return nullopt;
-                for ( int32 socket = 0; socket < static_cast<int32>( target._listSocketed.size() ); ++socket )
-                {
-                    const hashed_string  socketedID = target.getSocketed( socket );
-                    const ItemDef* const pSocketed  = socketedID.empty() ? nullptr : catalog.find( socketedID );
-                    const bool           bFits      = pSocketed != nullptr && pNew->canSocket( socket, *pSocketed );
-                    if ( socketedID.empty() == false && bFits == false )
-                        return nullopt;
-                }
-                if ( target._enhanceLevel > 0 && catalog.findEnhanceLevel( *pNew, target._enhanceLevel ) == nullptr )
+                if ( bKnown == false || ItemWorkshop::canHoldForm( catalog, *pOld, *pNew, target._listSocketed, target._enhanceLevel ) == false )
                     return nullopt;
                 if ( equipSlot.empty() == false && equipment.evaluateEquip( equipSlot, itemID ) != EquipResult::Ok )
                     return nullopt;
@@ -306,24 +296,7 @@ namespace sw
         InventorySlot          updated = *findTarget( bag, equipment, equipSlot, bagSlot );
         ItemWorkshopInternal::consumeMaterials( bag, level._materials, equipSlot.empty() ? bagSlot : InventoryCommand::kNoSlot );
 
-        EnhanceResult result = EnhanceResult::Success;
-        if ( random.nextChance( level.computeChance( updated._enhanceFailCount ) ) )
-        {
-            ++updated._enhanceLevel;
-        }
-        else if ( level._fail == EnhanceFailResult::Downgrade && updated._enhanceLevel > 0 )
-        {
-            --updated._enhanceLevel;
-            result = EnhanceResult::Downgraded;
-        }
-        else
-        {
-            result = level._fail == EnhanceFailResult::Destroy ? EnhanceResult::Destroyed : EnhanceResult::Kept;
-        }
-
-        // 성공하면 누적을 비우고 실패하면 하나 더한다(파괴는 장비가 사라진다).
-        updated._enhanceFailCount = result == EnhanceResult::Success ? 0 : updated._enhanceFailCount + 1;
-
+        const EnhanceResult result = rollEnhance( level, random, updated._enhanceLevel, updated._enhanceFailCount );
         if ( result == EnhanceResult::Destroyed )
         {
             const bool bDestroyed = equipSlot.empty() ? bag.takeFromSlot( bagSlot, 1 ).isEmpty() == false : equipment.destroyEquipped( equipSlot, bag );
@@ -464,5 +437,41 @@ namespace sw
             return InventoryCommandResult::NoRoom;
         rollback.commit();
         return InventoryCommandResult::Ok;
+    }
+
+    EnhanceResult ItemWorkshop::rollEnhance( const EnhanceLevelDef& level, DeterministicRandom32& random, int32& inoutEnhanceLevel, int32& inoutFailCount )
+    {
+        EnhanceResult result = EnhanceResult::Success;
+        if ( random.nextChance( level.computeChance( inoutFailCount ) ) )
+        {
+            ++inoutEnhanceLevel;
+        }
+        else if ( level._fail == EnhanceFailResult::Downgrade && inoutEnhanceLevel > 0 )
+        {
+            --inoutEnhanceLevel;
+            result = EnhanceResult::Downgraded;
+        }
+        else
+        {
+            result = level._fail == EnhanceFailResult::Destroy ? EnhanceResult::Destroyed : EnhanceResult::Kept;
+        }
+        // 성공하면 누적을 비우고 실패하면 하나 더한다(파괴는 장비가 사라진다).
+        inoutFailCount = result == EnhanceResult::Success ? 0 : inoutFailCount + 1;
+        return result;
+    }
+
+    bool ItemWorkshop::canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& listSocketed, int32 enhanceLevel )
+    {
+        if ( newDef._equipSlot != oldDef._equipSlot )
+            return false;
+        for ( size_t socket = 0; socket < listSocketed.size(); ++socket )
+        {
+            if ( listSocketed[socket].empty() )
+                continue;
+            const ItemDef* const pSocketed = catalog.find( listSocketed[socket] );
+            if ( pSocketed == nullptr || newDef.canSocket( static_cast<int32>( socket ), *pSocketed ) == false )
+                return false;
+        }
+        return enhanceLevel <= 0 || catalog.findEnhanceLevel( newDef, enhanceLevel ) != nullptr;
     }
 } // namespace sw

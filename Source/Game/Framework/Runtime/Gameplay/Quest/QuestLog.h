@@ -115,8 +115,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32      kMaxChainedStages = 32; ///< 한 번에 넘어가는 단계 수의 상한. 서로를 가리키는 단계에서 멈추게 한다
-        static constexpr FormatDesc kStateFormat{ "QLOG" };
+        static constexpr int32           kMaxChainedStages = 32; ///< 한 번에 넘어가는 단계 수의 상한. 서로를 가리키는 단계에서 멈추게 한다
+        static constexpr StateFormatDesc kStateFormat{ "QLOG" };
 
         /** @brief 카탈로그를 빌려 빈 일지를 엽니다. 카탈로그는 이 일지보다 오래 살아야 한다. 정의 없이 쓰는 판(허브)은 `QuestCatalog::getEmpty()` 를 주며, 빈 카탈로그의 일지는 읽은 진행을 정의 대조 없이 그대로 둔다. */
         explicit QuestLog( const QuestCatalog& catalog );

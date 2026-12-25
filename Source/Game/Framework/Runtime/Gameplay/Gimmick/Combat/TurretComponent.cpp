@@ -41,7 +41,7 @@ namespace sw
     {
         struct TurretComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TURT", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "TURT" };
 
             /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getDamageKind()
@@ -484,14 +484,17 @@ namespace sw
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr || TargetFilter::isSelectable( *pObject ) == false )
                 continue;
-            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다).
-            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, pOther->getWorldPosition() ) < SmokeCloudComponent::kBlockingTransmittance )
-                continue;
             InteractionCandidate candidate;
             candidate._position    = pOther->getWorldPosition();
             candidate._objectID    = pObject->getObjectID();
             candidate._maxDistance = _range;
             candidate._maxAngle    = _viewAngle.radians();
+            float32 distance{ 0.0f };
+            if ( InteractionView::isInReach( viewer, candidate, distance ) == false )
+                continue;
+            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다). 연막을 도는 값이 커서 사거리 · 각 안의 것만 잰다.
+            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, candidate._position ) < SmokeCloudComponent::kBlockingTransmittance )
+                continue;
             listCandidate.push_back( candidate );
         }
         const optional<int32>   pick    = InteractionView::selectBest( viewer, listCandidate, pManager );

@@ -32,7 +32,7 @@ namespace sw
     class PerceptionAIControllerComponent : public AIControllerComponent
     {
     private:
-        static constexpr FormatDesc             kStateFormat{ "AIPC" };
+        static constexpr StateFormatDesc        kStateFormat{ "AIPC" };
         static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
         static constexpr BlackboardKey<float3>  kSeenPositionKey{ "SeenPosition" };
         static constexpr BlackboardKey<float32> kSeenDistanceKey{ "SeenDistance" };

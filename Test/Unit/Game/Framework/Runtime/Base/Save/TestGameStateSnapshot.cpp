@@ -115,7 +115,7 @@ namespace
     struct ObjectIDState
     {
         static constexpr uint64         kUnknownID = 0x7fff0000u;
-        static constexpr sw::FormatDesc kSection{ "OIDT", 0 };
+        static constexpr sw::StateFormatDesc kSection{ "OIDT" };
 
         static inline uint64 s_restoredOwnerID{ 0 };
         static inline uint64 s_restoredUnknownID{ 0 };

@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -15,6 +16,7 @@
 
 namespace sw
 {
+    class GameObject;
     class RigidBodyComponent;
 
     /**
@@ -45,5 +47,9 @@ namespace sw
         float32 _acceleration{ 12.0f };
         PROPERTY( Category = "Move", DisplayName = "Max Speed", Min = 0.0, Units = "m/s", Tooltip = "Bodies this fast along the move are not pushed further" )
         float32 _maxSpeed{ 3.0f };
+        PROPERTY( Transient )
+        vector<GameObject*> _listPending{}; ///< 자식 순회 버퍼(용량 재사용)
+        PROPERTY( Transient )
+        vector<GameObject*> _listChild{};
     };
 } // namespace sw
