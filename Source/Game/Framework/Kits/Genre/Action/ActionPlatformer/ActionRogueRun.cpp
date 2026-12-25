@@ -95,7 +95,7 @@ namespace sw
                     return false;
                 _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
                 _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
-                openPath();
+                openPath( def, upgrades );
                 return true;
             }
             case ActionRoguePhase::Room:
@@ -109,9 +109,8 @@ namespace sw
 
     void ActionRogueRun::startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        const uint32 mapSeed = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
-        const bool   bPools  = def._listCombo.empty() == false && def._listSpell.empty() == false;
-        if ( bPools == false || _map.generate( def.makeMapRules(), mapSeed ) == false )
+        const bool bPools = def._listCombo.empty() == false && def._listSpell.empty() == false;
+        if ( bPools == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
         _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
@@ -119,7 +118,7 @@ namespace sw
         _health  = getMaxHealth( def, upgrades );
         _mana    = getMaxMana( def, upgrades );
         ++_runCount;
-        openPath();
+        openPath( def, upgrades );
     }
 
     void ActionRogueRun::openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
@@ -140,8 +139,23 @@ namespace sw
         }
     }
 
-    void ActionRogueRun::openPath()
+    bool ActionRogueRun::openChapter( const ActionRogueDef& def, int32 chapterIndex )
     {
+        const ActionRogueChapterDef* const pChapter = VectorUtil::findAt( def._listChapter, chapterIndex );
+        const uint32                       mapSeed  = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
+        if ( pChapter == nullptr || _map.generate( pChapter->makeMapRules(), mapSeed ) == false )
+            return false;
+        _chapterIndex = chapterIndex;
+        return true;
+    }
+
+    void ActionRogueRun::openPath( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        if ( _map.isFinished() && openChapter( def, _chapterIndex + 1 ) == false )
+        {
+            fail( def, upgrades ); // 카탈로그 읽기가 모든 챕터의 지도를 그어 봤다 — 갈 곳 없는 갈림길에 세우지 않는다
+            return;
+        }
         _phase = ActionRoguePhase::Path;
         _listChoice.clear();
         vector<int32> listNode;
@@ -168,7 +182,8 @@ namespace sw
             _listRescued.push_back( facility._npcID );
             break;
         }
-        if ( _map.isFinished() )
+        const bool bLastChapter = _chapterIndex + 1 >= static_cast<int32>( def._listChapter.size() );
+        if ( bLastChapter && _map.isFinished() )
         {
             _listChoice.clear();
             _phase = ActionRoguePhase::Won;
@@ -176,7 +191,7 @@ namespace sw
         }
         _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kBoonCount, _random, _listChoice );
         if ( _listChoice.empty() )
-            openPath();
+            openPath( def, upgrades );
         else
             _phase = ActionRoguePhase::Boon;
     }

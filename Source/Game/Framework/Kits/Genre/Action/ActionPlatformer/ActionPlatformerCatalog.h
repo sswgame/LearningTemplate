@@ -271,8 +271,27 @@ namespace sw
         vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
 
+    /** @brief 판의 챕터 하나(`<Chapter floors="3" columns="3" paths="3">`)입니다. 자식 `<Node>` · `<Floor>` 로 갈림길 지도 하나를 정합니다. 마지막 방을 지나면 다음 챕터의 지도로 이어진다. */
+    REFLECT()
+    struct SW_KIT_API ActionRogueChapterDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "floors", Min = 2 )
+        int32 _floorCount{ 2 };
+        PROPERTY( Name = "columns", Min = 1 )
+        int32 _columnCount{ 1 };
+        PROPERTY( Name = "paths", Min = 1 )
+        int32                     _pathCount{ 1 };
+        vector<RunNodeRule>       _listNodeRule{};
+        vector<RunForcedFloorDef> _listForcedFloor{};
+
+        /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
+        RunMapRules makeMapRules() const;
+    };
+
     /**
-     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이고 `<Facility>` 는 구출한 NPC 의 시설이다.
+     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Chapter>` 를 적은 순서로 돌고 `<Facility>` 는 구출한 NPC 의 시설이다.
      * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
      */
     REFLECT()
@@ -293,19 +312,12 @@ namespace sw
         PROPERTY( Name = "manaPerKill", Min = 0 )
         int32 _manaPerKill{ 0 };
         PROPERTY( Min = 0 )
-        int32 _gold{ 0 }; ///< 방 하나를 지날 때마다 받는 금화(영구 강화의 값)
-        PROPERTY( Name = "floors", Min = 2 )
-        int32 _floorCount{ 2 };
-        PROPERTY( Name = "columns", Min = 1 )
-        int32 _columnCount{ 1 };
-        PROPERTY( Name = "paths", Min = 1 )
-        int32                          _pathCount{ 1 };
-        vector<RunNodeRule>            _listNodeRule{};
-        vector<RunForcedFloorDef>      _listForcedFloor{};
+        int32                          _gold{ 0 };     ///< 방 하나를 지날 때마다 받는 금화(영구 강화의 값)
+        vector<ActionRogueChapterDef>  _listChapter{}; ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
         vector<ActionRogueFacilityDef> _listFacility{};
 
-        /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
-        RunMapRules makeMapRules() const;
+        /** @brief 판을 넘는 진행의 파일 이름(`rogue.<id>.progress`)입니다. 판마다 하나라 다른 `<Rogue>` 의 강화 · 금화와 섞이지 않는다. */
+        string makeProgressFileName() const;
         /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
         [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };
@@ -366,6 +378,8 @@ namespace sw
         [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCutscene( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Rogue>` 의 `<Chapter>` 를 모두 읽고, 챕터마다 지도가 그어지는지 봅니다(둘째 챕터의 결함을 판 도중에 알지 않게). */
+        [[nodiscard]] static bool loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue );
         /** @brief `<Rogue>` 가 적은 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). 콤보는 기술 카탈로그의 것이라 판을 여는 컴포넌트가 봅니다. */
         [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */

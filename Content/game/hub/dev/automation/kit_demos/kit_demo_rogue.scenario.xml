@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   액션 플랫포머의 갈림길 판(<Rogue>): 방 갈림길, 대가가 붙는 축복, 판마다 콤보 · 주문, 판을 넘는 영구 강화, 구출한 NPC 의 시설, 보스 패턴 단계.
-  씬(maps/kit_demos/kit_demo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 이긴다.
-  실행: ctest -R Scenario.game.testbed.kit_demo_rogue
+  씬(maps/kit_demos/kit_demo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 보스를 쓰러뜨리면 둘째 챕터의 지도로 이어지고, 두 방을 더 지나 이긴다. 같은 태그의 축복을 셋 모아 개수 단계 둘을 채운다.
+  실행: ctest -R Scenario.game.kit_demos.kit_demo_rogue
 -->
 <Scenario name="game.kit_demos.kit_demo_rogue" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_rogue"/>
@@ -65,6 +65,7 @@
 	<AdvanceSimulation frames="4"/>
 	<Expect watch="ActionPlatformer.Gold" equals="0"/>
 	<Expect watch="ActionPlatformer.Upgrades" equals="1"/>
+	<Expect watch="ActionPlatformer.TagBonuses" equals="0"/>
 	<!-- 둘째 판: 체력이 늘어난 채로 방 셋 -->
 	<Press slot="Key.Digit1"/>
 	<AdvanceSimulation frames="3"/>
@@ -146,10 +147,58 @@
 	<AdvanceSimulation frames="3"/>
 	<Release slot="Key.U"/>
 	<AdvanceSimulation frames="8"/>
+	<!-- 첫 챕터의 끝: 이기지 않고 마지막 축복을 고르면 다음 챕터의 갈림길이다 -->
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Chapter" equals="0"/>
+	<Expect watch="ActionPlatformer.TagBonuses" equals="1"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Chapter" equals="1"/>
+	<Expect watch="ActionPlatformer.TagBonuses" equals="2"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<!-- 축복이 바닥나 고르기 없이 갈림길로 이어진다 -->
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Won" timeoutFrames="30"/>
 	<ExpectLog id="ActionPlatformer.RogueRunStarted" count="2"/>
-	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="4"/>
-	<ExpectLog id="ActionPlatformer.RogueBoon" count="3"/>
+	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="6"/>
+	<ExpectLog id="ActionPlatformer.RogueBoon" count="4"/>
+	<ExpectLog id="ActionPlatformer.RogueChapter" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueRescued" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueBought" count="1"/>

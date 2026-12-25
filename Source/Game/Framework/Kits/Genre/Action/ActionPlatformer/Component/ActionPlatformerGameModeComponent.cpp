@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -26,7 +27,6 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr const utf8*     kRogueProgressFile = "rogue.progress";
             static constexpr StateFormatDesc kStateFormat{ "KDAP" };
 
             static constexpr const utf8* kStartPointID = "start";
@@ -312,6 +312,7 @@ namespace sw
         _command.clearPresses(); // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
         const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueID );
         const ActionRoguePhase before   = _rogue.getPhase();
+        const int32            chapter  = _rogue.getChapterIndex();
         const bool             bPressed = slot >= 0 && pRogue != nullptr;
         if ( bPressed == false || _rogue.choose( *pRogue, *_pUpgrades, slot ) == false )
             return;
@@ -328,6 +329,7 @@ namespace sw
         else if ( before == ActionRoguePhase::Boon )
         {
             SW_LOG_INFO_ID( "ActionPlatformer.RogueBoon", "[ActionPlatformer] took a boon - %# cursed", getCurseCount() );
+            enterNewChapter( chapter );
         }
         else if ( after == ActionRoguePhase::Room )
         {
@@ -364,7 +366,7 @@ namespace sw
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        _bKeepRogueProgress = progress.load( *_pUpgrades, ActionPlatformerGameModeComponentInternal::kRogueProgressFile ) ? SW_TRUE : SW_FALSE;
+        _bKeepRogueProgress = progress.load( *_pUpgrades, def.makeProgressFileName() ) ? SW_TRUE : SW_FALSE;
         if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
             return;
         SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
@@ -373,8 +375,9 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
-        if ( _bKeepRogueProgress == SW_TRUE )
-            _rogue.captureProgress().save( ActionPlatformerGameModeComponentInternal::kRogueProgressFile );
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        if ( _bKeepRogueProgress == SW_TRUE && pRogue != nullptr )
+            _rogue.captureProgress().save( pRogue->makeProgressFileName() );
     }
 
     void ActionPlatformerGameModeComponent::resetRogueProgress()
@@ -393,15 +396,26 @@ namespace sw
         if ( pRogue == nullptr )
             return;
         const int32 rescuedBefore = getFacilityCount();
+        const int32 chapterBefore = _rogue.getChapterIndex();
         _rogue.clearRoom( *pRogue, *_pUpgrades );
         saveRogueProgress();
         if ( rescuedBefore < getFacilityCount() )
             SW_LOG_INFO_ID( "ActionPlatformer.RogueRescued", "[ActionPlatformer] '%#' 을 구했습니다 - 다음 준비 단계부터 시설이 열립니다", _rogue.getRescued().back().c_str() );
         SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomCleared", "[ActionPlatformer] room cleared - %# gold", _rogue.getGold() );
+        enterNewChapter( chapterBefore ); // 뽑을 축복이 없으면 방을 지나며 바로 다음 챕터다
         if ( _rogue.getPhase() != ActionRoguePhase::Won || requireRun().clearStage() == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.RogueWon", "[ActionPlatformer] the run beat the last room" );
         finishMatch( MatchResult::Win );
+    }
+
+    void ActionPlatformerGameModeComponent::enterNewChapter( int32 chapterBefore )
+    {
+        if ( _rogue.getChapterIndex() == chapterBefore )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.RogueChapter", "[ActionPlatformer] entered chapter %#", _rogue.getChapterIndex() );
+        if ( openArea() == false )
+            finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
     }
 
     bool ActionPlatformerGameModeComponent::populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement )
@@ -953,6 +967,10 @@ namespace sw
         {
             // 콤보 · 방이 갈림길 상태에서 나오므로 싸움 · 적보다 먼저 읽는다.
             io.value( _rogue );
+            const ActionRogueDef* const pRogue   = _pCatalog->findRogue( _rogueID );
+            const bool                  bChapter = pRogue != nullptr && VectorUtil::isValidIndex( pRogue->_listChapter, _rogue.getChapterIndex() );
+            if ( io.isReading() && io.validate( bChapter ) == false )
+                return;
             if ( io.isReading() && io.validate( populateAreaTerrain() ) == false )
                 return;
         }
