@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.config_file import ConfigError  # noqa: E402
 from common.script_read_keys import ScriptMember  # noqa: E402
 from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_image_platform, read_stop_seconds, require_game_name, write_archive  # noqa: E402
 
@@ -81,7 +82,7 @@ class ServerImageTest(unittest.TestCase):
                 self.assertIn("etc/swserver/Arena.online.json", archive.getnames())
             for path in (config_path, online_path):
                 path.write_text('{ "_base": "Base.json" }', encoding="utf-8")
-                with self.assertRaises(ServerImageError, msg=path.name):
+                with self.assertRaises(ConfigError, msg=path.name):
                     write_archive(archive_path, package_dir, config_path, "Arena", "")
                 path.write_text("{}", encoding="utf-8")
 

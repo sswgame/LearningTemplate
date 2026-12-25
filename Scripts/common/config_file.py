@@ -91,6 +91,14 @@ def require_config_copy(path: Path) -> dict[str, Any]:
     return config
 
 
+def require_standalone_config(path: Path) -> dict[str, Any]:
+    """다른 기계로 보낼 필수 설정. 바탕(`_base`)을 가리키면 멈춘다 — 바탕 파일은 받는 기계에 없어 그 설정이 읽히지 않는다."""
+    config = require_config(path)
+    if CONFIG_BASE_KEY in config:
+        raise ConfigError(path, f"`{CONFIG_BASE_KEY}` 를 쓰는 설정은 묶지 않는다. 바탕의 칸을 합친 파일 하나로 준다")
+    return config
+
+
 def require_table_head(path: Path | str, data: object) -> None:
     """표 머리 — 객체이고, `_comment` 가 비지 않았고, 칸 키가 모두 `_` 접두 camelCase 다. 어기면 `ConfigError` 로 멈춘다(폴백 없음)."""
     path = Path(path)

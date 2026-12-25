@@ -31,7 +31,7 @@ import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from common.config_file import CONFIG_BASE_KEY, require_config
+from common.config_file import require_config, require_standalone_config
 from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.host_platform import is_windows_host
@@ -146,8 +146,7 @@ def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: st
     if online_path.is_file():
         list_config.append((online_path, f"{game}.online.json"))
     for path, _ in list_config:
-        if CONFIG_BASE_KEY in require_config(path):
-            raise ServerImageError(f"`{CONFIG_BASE_KEY}` 를 쓰는 설정은 묶지 않는다 — 바탕 파일은 대상 기계에 없어 서버가 기동하지 못한다. 바탕의 칸을 합친 파일 하나로 준다: {path}")
+        require_standalone_config(path)
     map_text = {
         UNIT_ROOT / f"swserver-{game}.service": unit_text,
         USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": _make_service_user_text(),
