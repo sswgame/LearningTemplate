@@ -11,7 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
