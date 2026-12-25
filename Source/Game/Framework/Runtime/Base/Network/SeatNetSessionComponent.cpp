@@ -120,9 +120,10 @@ namespace sw
     {
         const int32        seat      = static_cast<int32>( speakerSeat );
         const bool         bInRange  = 0 <= seat && seat < getSeatCount();
+        const bool         bMaySpeak = isReplica() == false || seat == getLocalSeat(); // 클라이언트는 자기 자리로만 말한다
+        const bool         bCanSpeak = bInRange && bMaySpeak;
         GameObjectManager* pManager  = findMutableManager();
-        const bool         bCanRoute = bInRange && isReplica() == false;
-        if ( bCanRoute == false || pManager == nullptr )
+        if ( bCanSpeak == false || pManager == nullptr )
             return false;
         using Internal            = SeatNetSessionComponentInternal;
         const vector<int16> frame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
@@ -132,7 +133,10 @@ namespace sw
         if ( _toneEncoder.encode( frame.data(), block._bytes ) == false )
             return false;
         block._sequence = ++_toneSequence;
-        routeVoice( *pManager, block );
+        if ( isReplica() )
+            submitVoice( block._bytes ); // 순번 · 흐름 번호는 연결이 매긴다
+        else
+            routeVoice( *pManager, block );
         return true;
     }
 

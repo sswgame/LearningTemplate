@@ -3,6 +3,8 @@
 
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -260,6 +262,55 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
     SW_EXPECT_TRUE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) );
     SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
     SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) ); // 소환해 이미 없다
+}
+
+/** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
+SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
+{
+    static constexpr const utf8* kCatalogID = "dev/data/taming_demo.taming.xml";
+    for ( const bool bUsedBeforeRewind : { false, true } )
+    {
+        GameObjectManager            manager;
+        GameObject* const            pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+        TamingRosterComponent* const pRoster   = pOwner->addComponent<TamingRosterComponent>();
+        GameObject* const            pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+        pCreature->addComponent<SceneComponent>();
+        TimeClockComponent* const pClock    = pCreature->addComponent<TimeClockComponent>();
+        TameableComponent* const  pTameable = pCreature->addComponent<TameableComponent>();
+        pCreature->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pRoster, "_catalogPath" ).assign( kCatalogID ) );
+        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( kCatalogID ) );
+        test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "wolf" );
+        TamedCreatureRecord record                                                = Util::makeRecord( 10, 50 );
+        record._healthRatio                                                       = 0.5f;
+        pTameable->restoreTamed( pOwner->getHandle(), record );
+        const GameObjectHandle creature = pCreature->getHandle();
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        SW_REQUIRE_TRUE( pRoster->store( *pCreature ) );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 1, pRoster->getStoredCount() );
+        SW_EXPECT_FALSE( pRoster->store( *pCreature ) ); // 되감기가 꺼 둔 생물을 다시 담지 않는다
+        if ( bUsedBeforeRewind )
+            SW_REQUIRE_TRUE( pRoster->takeBackStored( pCreature->getObjectID(), hashed_string( "wolf" ) ) );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 0, pRoster->getStoredCount() );
+        if ( bUsedBeforeRewind )
+        {
+            SW_EXPECT_NULL( manager.resolveGameObject( creature ) );
+        }
+        else
+        {
+            SW_REQUIRE_NOT_NULL( manager.resolveGameObject( creature ) );
+            SW_EXPECT_FALSE( pCreature->isDestroyed() );
+            SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getLoyalty() == 50 );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

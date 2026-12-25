@@ -36,6 +36,7 @@ namespace sw
         /** @brief 서버가 따로 있는 클라이언트면 true 입니다(게임을 스스로 돌리지 않는다). */
         bool isReplica() const { return isStarted() && isServer() == false; }
         /** @brief 내 자리입니다. 클라이언트가 아직 자리를 모르면 `SeatSessionMessage::kNoSeat` 입니다. */
+        FUNCTION( Watch = "Seat.Local", Tooltip = "Seat of the local player; -1 before the server assigns one" )
         int32 getLocalSeat() const { return isReplica() ? _client.getSeat() : kHostSeat; }
 
         /** @brief 내 마이크의 Opus 패킷 하나를 내보냅니다. */
@@ -43,7 +44,7 @@ namespace sw
         /** @brief 지난 호출 뒤에 나에게 들린 블록입니다. 재생하는 쪽이 가져갑니다. */
         vector<SeatVoiceBlock> takeHeard();
 
-        /** @brief 마이크 없이 자리 @p speakerSeat 에서 시험음 한 블록을 말하게 합니다(시나리오). */
+        /** @brief 마이크 없이 자리 @p speakerSeat 에서 시험음 한 블록을 말하게 합니다(시나리오). 클라이언트는 자기 자리로만 말하고, 그 블록은 마이크와 같은 길로 서버에 갑니다. */
         [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" ) bool feedVoiceTone( float32 speakerSeat );
 
     protected:
