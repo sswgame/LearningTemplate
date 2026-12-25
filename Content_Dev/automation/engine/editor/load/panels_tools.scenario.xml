@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  편집기 부하 시나리오 — 도구 · 설정 · 씬 패널 20 개(panels8000 이 밟지 않는 것). 씬의 것을 보이는 패널은 그 씬을 연 뒤에 띄운다.
+  패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
+  실행: ctest -L load (항목 Scenario.engine.editor.load.panelstools) · App -EnableEditor -scenario=dev/automation/engine/editor/load/panels_tools.scenario.xml -unattended
+-->
+<Scenario name="editor.load.panels_tools" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_Admin">
+	<Load duration="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<BeginLoadWindow/>
+	<!-- recovered_work -->
+	<DevCommand line="panel.focus recovered_work"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close recovered_work"/>
+	<EditorWaitStable/>
+	<!-- bug_it -->
+	<DevCommand line="panel.focus bug_it"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close bug_it"/>
+	<EditorWaitStable/>
+	<!-- debugStats -->
+	<DevCommand line="panel.focus debugStats"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close debugStats"/>
+	<EditorWaitStable/>
+	<!-- preferences -->
+	<DevCommand line="panel.focus preferences"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close preferences"/>
+	<EditorWaitStable/>
+	<!-- shortcuts -->
+	<DevCommand line="panel.focus shortcuts"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close shortcuts"/>
+	<EditorWaitStable/>
+	<!-- projectsettings -->
+	<DevCommand line="panel.focus projectsettings"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close projectsettings"/>
+	<EditorWaitStable/>
+	<!-- user_settings -->
+	<DevCommand line="panel.focus user_settings"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close user_settings"/>
+	<EditorWaitStable/>
+	<!-- test_runner -->
+	<DevCommand line="panel.focus test_runner"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close test_runner"/>
+	<EditorWaitStable/>
+	<!-- packaging -->
+	<DevCommand line="panel.focus packaging"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close packaging"/>
+	<EditorWaitStable/>
+	<!-- multiplayer -->
+	<DevCommand line="panel.focus multiplayer"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close multiplayer"/>
+	<EditorWaitStable/>
+	<!-- audiomixer -->
+	<DevCommand line="panel.focus audiomixer"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close audiomixer"/>
+	<EditorWaitStable/>
+	<!-- charactereditor.main -->
+	<DevCommand line="panel.focus charactereditor.main"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.CharacterEditorSocketCount" atLeast="3" timeoutFrames="135"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close charactereditor.main"/>
+	<EditorWaitStable/>
+	<!-- source_control_changes -->
+	<DevCommand line="panel.focus source_control_changes"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.SourceControlTracksChanges" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Editor.SourceControlChangeCount" atLeast="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close source_control_changes"/>
+	<EditorWaitStable/>
+	<!-- admin.tool -->
+	<DevCommand line="panel.focus admin.tool"/>
+	<EditorWaitStable/>
+	<EditorClick mark="admin.lookup"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Admin.CommandResult" contains="LookupAccount: Ok" count="1"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close admin.tool"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open dev/maps/fog/fog_showcase.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- render_debugger -->
+	<DevCommand line="panel.focus render_debugger"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close render_debugger"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open dev/maps/fog/fog_volumetric.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- volumetric_fog -->
+	<DevCommand line="panel.focus volumetric_fog"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close volumetric_fog"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open game/maps/star_skirmish/skirmish.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- rts.map -->
+	<DevCommand line="panel.focus rts.map"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.RTSMapPlacementCount" equals="44" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close rts.map"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open game/maps/theme_park/park.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<!-- themepark.layout -->
+	<DevCommand line="panel.focus themepark.layout"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.ParkLayoutRideCount" equals="6" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close themepark.layout"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open dev/maps/gimmick_showcase.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type GimmickComponent"/>
+	<EditorWaitStable/>
+	<!-- gimmick_graph -->
+	<DevCommand line="panel.focus gimmick_graph"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.GraphNodeCount" atLeast="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close gimmick_graph"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open dev/maps/destruction_showcase.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="hierarchy.row.CrateLeft"/>
+	<EditorWaitStable/>
+	<!-- meshmodifiers.stack -->
+	<DevCommand line="panel.focus meshmodifiers.stack"/>
+	<EditorWaitStable/>
+	<EditorClick mark="meshmodifiers.useSelection"/>
+	<EditorWaitStable/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close meshmodifiers.stack"/>
+	<EditorWaitStable/>
+</Scenario>
