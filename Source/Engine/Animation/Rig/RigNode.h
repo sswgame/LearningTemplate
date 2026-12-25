@@ -308,7 +308,8 @@ namespace sw
             auto [params, bRead] = XMLFields::readProperties<TParams>( element, issues, pfnOtherSchema );
             _common              = static_cast<const RigNodeCommonParams&>( params );
             outParams            = std::move( params );
-            return bRead;
+            // 자식 원소 칸이 없는 노드는 칸 읽기가 자식을 보지 않는다 — 노드 원소는 어느 종류든 칸 아닌 자식을 받지 않는다.
+            return XMLFields::hasOnlyFieldChildren<TParams>( element, issues ) && bRead;
         }
         /** @brief 한 원소에 칸 구조체 @p outParams 와 @p outExtra(물성 · 풀이처럼 노드들이 함께 쓰는 칸)의 칸이 같이 있는 노드를 읽습니다. 서로의 칸 이름을 넘기므로 어느 쪽에도 없는 이름만 모르는 키입니다. */
         template <typename TParams, typename TExtra>

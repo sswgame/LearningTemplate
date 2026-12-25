@@ -554,7 +554,7 @@ namespace sw
         { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
     }
 
-    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema )
+    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
     {
         const auto isChildField = [&typeInfo]( const utf8* pName )
         { return ContainerUtil::containsIf( typeInfo.getProperties(), [pName]( const PropertyInfo& prop )
@@ -564,8 +564,6 @@ namespace sw
         {
             // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
             if ( child.isElement() == false || isChildField( child.getName() ) )
-                continue;
-            if ( pfnOtherSchema != nullptr && pfnOtherSchema( child.getName() ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;
@@ -668,7 +666,7 @@ namespace sw
                 bRepeated              = listWritten[propIndex] != 0;
                 listWritten[propIndex] = uint8{ 1 };
             }
-            // 파서는 같은 이름의 속성 둘을 그대로 준다. 뒤의 값이 앞의 값을 말없이 덮지 않게 한다.
+            // 글을 읽은 문서는 같은 이름의 속성 둘을 파서가 먼저 거절한다(`Xml.ParseError`). 구운 문서 · 코드로 지은 원소에서도 뒤의 값이 앞의 값을 말없이 덮지 않게 한다.
             if ( bRepeated )
             {
                 context.addError( "XMLFields.RepeatedField", "<%# %#=...> is written more than once", pElement, attributeName );
@@ -711,7 +709,7 @@ namespace sw
         // 1-1) 자식 원소 칸을 읽는다. 자식 원소 칸이 없는 형식은 자식을 보지 않는다 — 그 원소의 자식은 원소 표(`XMLElementRow`)가 나눈다.
         if ( Internal::hasElementField( typeInfo ) )
         {
-            bOk = hasOnlyFieldChildren( node, typeInfo, context, pfnOtherSchema ) && bOk;
+            bOk = hasOnlyFieldChildren( node, typeInfo, context ) && bOk;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
                 if ( Internal::isElementField( listProperty[propIndex] ) == false )

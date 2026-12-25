@@ -414,6 +414,32 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ManifestKeysMatchTheScriptsAndSurviveA
 }
 
 /**
+ * @brief [CrashReportSubsystemTest] 새 판이 남긴 묶음의 모르는 키(매니페스트 · 파일 항목)는 넘기고 물음 · 답 · 보내기가 그대로 돈다
+ * @details 결함: 모르는 키 하나에 매니페스트 읽기가 실패해 그 묶음이 목록에서 빠지고 보내지지 않았다.
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, UnknownManifestKeysDoNotDropTheReport )
+{
+    _service.setConsent( CrashReportConsent::Ask );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    const AbsolutePath manifestPath = makeReportFile( "old", CrashReportSubsystem::kManifestFileName );
+    JSONDocument       manifest;
+    SW_REQUIRE_TRUE( manifest.loadFromFile( manifestPath ) );
+    manifest.getRoot().set( "addedByNewerBuild" ).setString( "1" );
+    manifest.getRoot().get( CrashReportManifestKey::kFiles ).at( size_t{ 0 } ).set( "addedByNewerBuild" ).setString( "1" );
+    SW_REQUIRE_TRUE( manifest.saveToFile( manifestPath, 2 ) );
+
+    SW_EXPECT_EQUAL( readOnlyReport()._sessionID, string( "old" ) );
+    SW_EXPECT_TRUE( _service.decide( "old", true ) );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
+
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
+    SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 1u );
+    SW_REQUIRE_EQUAL( uploader._listPayload.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( uploader._listPayload[0]._listFilePath.size(), size_t{ 4 } );
+}
+
+/**
  * @brief [CrashReportSubsystemTest] 필수 칸이 빠진 매니페스트는 알리고 건너뛴다
  */
 SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )

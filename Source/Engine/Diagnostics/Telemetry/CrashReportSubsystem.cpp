@@ -130,7 +130,10 @@ namespace sw
                 bool operator()( const CrashReportSummary& lhs, const CrashReportSummary& rhs ) const { return lhs._crashTime < rhs._crashTime; }
             };
 
-            /** @brief 묶음의 매니페스트를 읽습니다. 없으면(다른 프로세스가 지운 묶음) 조용히, 깨졌으면 칸 읽기가 오류로 알리고 비어 있습니다. */
+            /**
+             * @brief 묶음의 매니페스트를 읽습니다. 없으면(다른 프로세스가 지운 묶음) 조용히, 깨졌으면 칸 읽기가 오류로 알리고 비어 있습니다.
+             * @details 묶음은 다른 판의 실행이 남겼을 수 있다. 모르는 키 하나로 크래시 보고를 잃지 않게 바깥 문서로 읽는다. 상태를 바꿔 다시 쓰면 그 키는 빠진다.
+             */
             [[nodiscard]] static optional<CrashReportManifest> loadManifest( const AbsolutePath& reportFolder )
             {
                 const AbsolutePath path = reportFolder.join( CrashReportSubsystem::kManifestFileName );
@@ -138,7 +141,8 @@ namespace sw
                 if ( text.empty() )
                     return nullopt;
                 const ScopedStartupTypeRegistry startupTypeRegistry; // 보고 프로세스는 엔진 없이 돈다
-                auto [manifest, bRead] = JSONFields::readText<CrashReportManifest>( text, path.str() );
+                vector<string>                  listIgnoredKey;
+                auto [manifest, bRead] = JSONFields::readExternalText<CrashReportManifest>( text, path.str(), listIgnoredKey );
                 return bRead ? optional<CrashReportManifest>{ std::move( manifest ) } : nullopt;
             }
 
@@ -155,12 +159,13 @@ namespace sw
                 return JSONSerializer::serialize( &manifest, *CrashReportManifest::StaticType() );
             }
 
-            /** @brief 매니페스트가 적은 파일들입니다. `files` 를 적지 않았으면 빈 목록, 읽지 못하면 비어 있습니다(읽기가 알린다). */
+            /** @brief 매니페스트가 적은 파일들입니다. `files` 를 적지 않았으면 빈 목록, 읽지 못하면 비어 있습니다(읽기가 알린다). 모르는 키는 `loadManifest` 처럼 넘긴다. */
             [[nodiscard]] static optional<vector<CrashReportFileEntry>> readFileEntries( const CrashReportManifest& manifest, string_view sourceName )
             {
                 vector<CrashReportFileEntry>    listFile;
+                vector<string>                  listIgnoredKey;
                 const ScopedStartupTypeRegistry startupTypeRegistry;
-                if ( manifest._files.empty() == false && JSONFields::readListText( manifest._files, sourceName, listFile ) == false )
+                if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, listFile, listIgnoredKey ) == false )
                     return nullopt;
                 return listFile;
             }

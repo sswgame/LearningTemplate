@@ -133,10 +133,10 @@ namespace sw
         return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {}, nullptr, pfnOtherSchema );
     }
 
-    bool JSONFields::readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo )
+    bool JSONFields::readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo, vector<string>* pOutListIgnoredKey )
     {
         JSONDocument document;
-        return document.parse( jsonText, sourceName ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, sourceName, {} );
+        return document.parse( jsonText, sourceName ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, sourceName, {}, pOutListIgnoredKey );
     }
 
     bool JSONFields::readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo )
@@ -145,7 +145,7 @@ namespace sw
         return document.loadAsset( assetID ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, assetID.view(), {} );
     }
 
-    bool JSONFields::readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow )
+    bool JSONFields::readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow, vector<string>* pOutListIgnoredKey )
     {
         JSONDocument document;
         if ( document.parse( jsonText, sourceName ) == false )
@@ -161,7 +161,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> rowName;
             rowName.appendFormat( "%#[%#]", sourceName, index );
-            bOk = readKeys( root.at( index ), pfnAppendRow( pList ), nullptr, rowType, rowName.view(), {} ) && bOk;
+            bOk = readKeys( root.at( index ), pfnAppendRow( pList ), nullptr, rowType, rowName.view(), {}, pOutListIgnoredKey ) && bOk;
         }
         return bOk;
     }

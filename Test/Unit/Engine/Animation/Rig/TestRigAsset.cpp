@@ -75,6 +75,15 @@ SW_TEST_CASE( RigAssetTest, RejectsUnknownKey )
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip" typo="1" />)" ) );
 }
 
+/** @brief [RigAssetTest] 노드 종류의 자식 원소 칸이 아닌 자식은 실패다 — 자식 칸이 없는 종류도, 속성으로 적을 물성을 자식으로 적은 것도 조용히 넘기지 않는다 */
+SW_TEST_CASE( RigAssetTest, RejectsUnknownChildElement )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip"><typo /></item>)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones><stiffness>0.2</stiffness></item>)" ) );
+    SW_EXPECT_TRUE( loadNode( R"(<item type="SpringChain" name="Cape" stiffness="0.2"><bones><item>a</item><item>b</item></bones></item>)" ) );
+}
+
 /** @brief [RigAssetTest] 데이터가 종류를 다른 대소문자로 적어도 노드의 종류 이름은 등록 이름이다 — 종류로 노드를 고르는 쪽(지글 그룹 검증 · 몸 흔들림)이 빠뜨리지 않는다 */
 SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 {

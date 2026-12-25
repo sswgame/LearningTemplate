@@ -131,6 +131,24 @@ namespace sw
             result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
             return result;
         }
+        /** @brief 바깥 문서의 글 @p jsonText 의 뿌리 객체를 `readExternal` 규칙으로 읽습니다(`readText` 의 바깥 문서 판). 다른 판의 실행이 남긴 파일(크래시 묶음의 매니페스트)이 쓴다. */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readExternalText( string_view jsonText, string_view sourceName, vector<string>& outListIgnoredKey )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readTextKeys( jsonText, sourceName, &result._value, *TDef::StaticType(), &outListIgnoredKey );
+            return result;
+        }
+        /** @brief `readListText` 와 같되 줄마다 `readExternal` 규칙으로 읽습니다. */
+        template <typename TRow>
+        [[nodiscard]] static bool readExternalListText( string_view jsonText, string_view sourceName, vector<TRow>& outListRow, vector<string>& outListIgnoredKey )
+        {
+            vector<TRow> listRow;
+            if ( readListTextRows( jsonText, sourceName, *TRow::StaticType(), &listRow, &JSONFields::appendRow<TRow>, &outListIgnoredKey ) == false )
+                return false;
+            outListRow = std::move( listRow );
+            return true;
+        }
         /** @brief `readExternal` 과 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`overlayProperties` 의 바깥 문서 판). */
         template <typename TDef>
         [[nodiscard]] static bool overlayExternal( const JSONValue& object, TDef& inoutDef, string_view sourceName, vector<string>& outListIgnoredKey,
@@ -153,8 +171,8 @@ namespace sw
         /** @brief 구조체 @p valueType 을 값으로 가진 map 칸 @p prop 을 멤버마다 읽습니다. 읽지 못한 멤버는 넣지 않고 이름과 함께 알립니다. */
         [[nodiscard]] static bool readStructMap( const JSONValue& field, const TypeInfo& valueType, const PropertyInfo& prop, void* pContainer, string_view fieldName,
                                                  vector<string>* pOutListIgnoredKey );
-        /** @brief `readText` · `readAsset` 의 몸통입니다 — 문서를 파싱하고 뿌리를 새 값에 읽는다. */
-        [[nodiscard]] static bool readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );
+        /** @brief `readText` · `readAsset` 의 몸통입니다 — 문서를 파싱하고 뿌리를 새 값에 읽는다. @p pOutListIgnoredKey 는 `readKeys` 와 같다. */
+        [[nodiscard]] static bool readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo, vector<string>* pOutListIgnoredKey = nullptr );
         [[nodiscard]] static bool readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo );
         /** @brief `readNamedValues` 의 몸통입니다 — 이름 · JSON 원문 쌍을 객체 하나로 모아 읽는다. */
         [[nodiscard]] static bool readNamedTexts( const vector<NamedText>& listText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );
@@ -165,7 +183,8 @@ namespace sw
         {
             return &static_cast<vector<TRow>*>( pList )->emplace_back();
         }
-        /** @brief `readListText` 의 몸통입니다. */
-        [[nodiscard]] static bool readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow );
+        /** @brief `readListText` 의 몸통입니다. @p pOutListIgnoredKey 는 `readKeys` 와 같다. */
+        [[nodiscard]] static bool readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow,
+                                                    vector<string>* pOutListIgnoredKey = nullptr );
     };
 } // namespace sw

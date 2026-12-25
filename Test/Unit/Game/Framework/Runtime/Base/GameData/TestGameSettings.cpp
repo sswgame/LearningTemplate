@@ -100,7 +100,7 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
 SW_TEST_CASE( GameSettingsTest, RepeatedMissingAndUnknownNamesAreRefused )
 {
     sw::GameSettings settings;
-    SW_EXPECT_LOG( "XMLFields.RepeatedField" ); // 뒤 값이 앞 값을 덮지 않는다
+    SW_EXPECT_LOG( "Xml.ParseError" ); // 문서 파서가 같은 이름의 속성 둘을 거절한다 — 뒤 값이 앞 값을 덮지 않는다
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" startMap=\"game/probe/maps/other.scene.xml\" defaultLanguage=\"ko_kr\" />", "probe" ) );
     SW_EXPECT_LOG( "GameSettings.GameSettingsRequiredDataKindAppears" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\">"

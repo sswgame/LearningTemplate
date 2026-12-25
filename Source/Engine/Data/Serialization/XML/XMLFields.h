@@ -92,9 +92,10 @@ namespace sw
         }
         /**
          * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( RepeatedElement )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
-         * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다. @p pfnOtherSchema 는 `readProperties` 와 같다.
+         * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다.
+         *          함께 읽는 다른 스키마(`AcceptAttributeFunction`)는 속성 이름만 답하므로 받지 않는다 — 속성 칸을 자식 원소로 적은 오타(`<stiffness>`)가 통과한다.
          */
-        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr );
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
         /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
         template <typename TDef>
         [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, ValidationContext& context )
