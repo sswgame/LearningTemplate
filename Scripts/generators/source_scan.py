@@ -14,10 +14,10 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Iterator, Mapping
+from typing import Callable, Iterable, Mapping
 
 from common.project_constants import FLAG_ENUM_LINE_PATTERN, REFLECTION_MACRO_LINE_PATTERN, X11_INCLUDE_LINE_PATTERN
-from common.project_paths import get_project_root
+from common.project_paths import get_project_root, list_file_entries_under, scan_file_entries_under
 from generators.generator_output import CodeGenerator, make_generated_cmake_banner, skip_read_record, write_generated_file
 
 #: 규칙 이름(CMake 변수 `SW_<이름>` 과 같다) → 줄 정규식. CMake 정규식과 같은 뜻으로 읽히는 꼴만 쓴다.
@@ -30,29 +30,16 @@ ROOTS = ("Source", "Test")
 SUFFIXES = (".h", ".hpp", ".cpp", ".c")
 
 
-def _iterate_files(root: Path, folder: str) -> Iterator[tuple[str, os.DirEntry]]:
-    """`folder` 아래 모든 파일의 (저장소 기준 경로, 항목)."""
-    pending = [folder]
-    while pending:
-        current = pending.pop()
-        if not (root / current).is_dir():
-            continue
-        with os.scandir(root / current) as entries:
-            for entry in entries:
-                relative = f"{current}/{entry.name}"
-                if entry.is_dir():
-                    pending.append(relative)
-                else:
-                    yield relative, entry
-
-
 def make_tree_table_text(list_file: list[str]) -> str:
     """폴더마다의 파일 · 하위 폴더와 뿌리마다의 파일 수. 수는 CMake 가 자기 글롭과 견줘 빠진 파일이 없는지 본다."""
     files: dict[str, list[str]] = {}
     folders: dict[str, set[str]] = {}
     for relative in list_file:
         folder = relative.rsplit("/", 1)[0]
-        files.setdefault(folder, []).append(relative)
+        if folder in files:   # 이 폴더는 이미 부모들에 달았다 — 파일마다 뿌리까지 다시 오르지 않는다
+            files[folder].append(relative)
+            continue
+        files[folder] = [relative]
         while "/" in folder:
             parent = folder.rsplit("/", 1)[0]
             folders.setdefault(parent, set()).add(folder)
@@ -70,14 +57,22 @@ def make_tree_table_text(list_file: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def scan(root: Path, cache: dict[str, list]) -> tuple[list[str], dict[str, list], dict[str, list[str]]]:
-    """(모든 파일, 새 캐시, 규칙 이름 → 맞는 파일). 시각 · 크기가 캐시와 같은 파일은 읽지 않는다."""
+def scan(root: Path, cache: dict[str, list],
+         list_entries: Callable[[Path], Iterable[os.DirEntry[str]]] = scan_file_entries_under) -> tuple[list[str], dict[str, list], dict[str, list[str]]]:
+    """
+    (모든 파일, 새 캐시, 규칙 이름 → 맞는 파일). 시각 · 크기가 캐시와 같은 파일은 읽지 않는다.
+
+    @p list_entries 는 폴더 아래 파일 항목을 내는 함수다. 기본은 지금 디스크를 읽고, configure 생성기는 같은 프로세스의 층 표 생성기와 훑기를 나눠 쓰는
+    `list_file_entries_under` 를 준다.
+    """
     compiled = {name: re.compile(pattern, re.M) for name, pattern in RULES.items()}
     list_file: list[str] = []
     updated: dict[str, list] = {}
     matches: dict[str, list[str]] = {name: [] for name in RULES}
     for folder in ROOTS:
-        for relative, file_entry in sorted(_iterate_files(root, folder), key=lambda item: item[0]):
+        prefix_length = len(str(root / folder)) - len(folder)   # 저장소 기준 경로는 뿌리 폴더 이름부터다
+        list_item = [(entry.path[prefix_length:].replace(os.sep, "/"), entry) for entry in list_entries(root / folder)]
+        for relative, file_entry in sorted(list_item, key=lambda item: item[0]):
             list_file.append(relative)
             if not relative.endswith(SUFFIXES):
                 continue
@@ -110,7 +105,7 @@ def _generate_source_tables(table_dir: Path, root: Path) -> None:
         data = json.loads(cache_path.read_text(encoding="utf-8"))
         cache = data["files"] if data["signature"] == signature else {}
     with skip_read_record():
-        list_file, updated, matches = scan(root, cache)
+        list_file, updated, matches = scan(root, cache, list_file_entries_under)
     write_generated_file(table_dir / "SourceTreeIndex.cmake", make_tree_table_text(list_file), tag="SourceTreeIndex")
     write_generated_file(table_dir / "SourceLineMatches.cmake", make_table_text(matches), tag="SourceLineMatches")
     if updated != cache:
