@@ -70,8 +70,7 @@ namespace sw
             {
                 utf8 arrBuffer[constant::buffer::kMax1024]{};
                 formatTruncated( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
-                (void)std::fputs( arrBuffer, stderr );
-                (void)std::fputc( '\n', stderr );
+                internal::LowLevelReportUtil::writeStandardError( "%s\n", arrBuffer );
             }
 
             /** @brief @p counter 를 @p value 까지 올립니다(더 크면 그대로). 새 최고치가 아니면 읽기 한 번으로 끝난다. */

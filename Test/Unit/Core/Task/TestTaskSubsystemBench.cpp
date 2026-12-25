@@ -3,6 +3,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -56,7 +57,7 @@ namespace
             const MonotonicNanoseconds start = MonotonicClock::now();
             while ( MonotonicClock::now() - start < length )
             {
-                sw::cpuPause();
+                ThreadUtil::pauseCPU();
             }
         }
 

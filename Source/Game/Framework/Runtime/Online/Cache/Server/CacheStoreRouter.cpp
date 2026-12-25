@@ -83,12 +83,12 @@ namespace sw
 
     void CacheStoreRouter::submit( const CacheRequest& request )
     {
-        (void)::sw::internal::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE ).submit( request ); // 답은 poll 가 주인 없는 id 로 보고 버린다
+        (void)::sw::internal::LowLevelReportUtil::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE ).submit( request ); // 답은 poll 가 주인 없는 id 로 보고 버린다
     }
 
     uint64 CacheStoreRouter::submitOwned( const CacheRequest& request, const Subscription& owner, uint64& outOwnerID )
     {
-        ICacheStore& store = ::sw::internal::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE );
+        ICacheStore& store = ::sw::internal::LowLevelReportUtil::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE );
         outOwnerID         = _subscriptions.findIssued( owner );
         if ( outOwnerID != 0 )
             return store.submit( request );

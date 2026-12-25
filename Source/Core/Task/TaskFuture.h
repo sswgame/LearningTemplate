@@ -438,7 +438,7 @@ namespace sw
 
         const T& get() const
         {
-            return ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const
@@ -493,7 +493,7 @@ namespace sw
 
         void get() const
         {
-            ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
+            ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const

@@ -221,7 +221,7 @@ namespace sw
         template <typename TCatalog>
         static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )
         {
-            return ::sw::internal::requireNonNull( bound.get(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( bound.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 내려 있는 동안만 월드 상태의 시계(와 날씨)를 흘립니다. */
         void updateClock();

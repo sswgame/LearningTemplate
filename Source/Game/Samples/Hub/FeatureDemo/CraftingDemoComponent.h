@@ -62,7 +62,7 @@ namespace sw
         Crafter& requireCrafter()
         {
             if ( _crafter.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_crafter;
         }
         /** @brief 같은 씬 캐릭터의 장비 컴포넌트입니다(시작했을 때만). */

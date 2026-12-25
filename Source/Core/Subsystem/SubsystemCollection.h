@@ -122,7 +122,7 @@ namespace sw
     template <typename T>
     T& getSubsystemFrom( const ISubsystemLocator& scope )
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
     }
 
     /**
@@ -151,7 +151,7 @@ namespace sw
 
         /**
          * @brief 서브시스템을 넘겨받아 더하고 타입 @p TSubsystem 으로 찾게 합니다. 넘긴 객체를 돌려줍니다(소유는 컬렉션).
-         * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::reportContractViolation`). 단언만 두면 배포 구성에서
+         * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::LowLevelReportUtil::reportContractViolation`). 단언만 두면 배포 구성에서
          *          둘째가 목록에서는 초기화 · 종료되면서 조회에는 없어 조용히 갈라진다.
          */
         template <class TSubsystem>
@@ -159,7 +159,7 @@ namespace sw
         {
             TSubsystem& added = add( std::move( subsystem ) );
             if ( registerEntry( Hash::computeTypeKey<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
             return added;
         }
 
@@ -176,7 +176,7 @@ namespace sw
             TSubsystem& added = *subsystem;
             // 형식 없는 길(`Subsystem*` → `void*` → 반사 호출 · 칸 캐스트)은 기반이 객체 맨 앞에 있어야 맞다. 다중 상속으로 밀리면 여기서 멈춘다(RTTI 가 없어 다른 길로 못 고친다).
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
-                ::sw::internal::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
+                ::sw::internal::LowLevelReportUtil::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
             // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다.
             if ( static_cast<Subsystem&>( added )._memoryTag == Subsystem::kSubsystemMemoryTag )
                 static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag;
@@ -219,7 +219,7 @@ namespace sw
             // 단언만 두면 배포 구성에서 주인 없는 칸(빌린 칸)으로 걸려 주인이 지워진 뒤 매달린다. 모든 구성에서 멈춘다.
             if ( pOwner != static_cast<const Subsystem*>( &owner ) )
             {
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 return false; // 단언 가로채기를 건 테스트만 여기 닿는다
             }
             if ( findOwnEntry( Hash::computeTypeKey<TPlain>() ) != nullptr || findOwnEntry( Hash::computeTypeKey<const TPlain>() ) != nullptr )
@@ -313,14 +313,14 @@ namespace sw
         }
 
         /**
-         * @brief 이 컬렉션에 있어야 하는 @p T 입니다. 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`internal::reportContractViolation`, 소유한 서브시스템을 초기화 뒤에 묻는 자리).
+         * @brief 이 컬렉션에 있어야 하는 @p T 입니다. 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`internal::LowLevelReportUtil::reportContractViolation`, 소유한 서브시스템을 초기화 뒤에 묻는 자리).
          * @details 같은 목록의 서브시스템을 초기화 중에 찾으면(`find` · `get` · `findSubsystemFrom` 모두) 찾는 쪽이 그것을 의존으로 선언했어야 한다. 아니면 그 초기화가 진다
          *          (`recordInitializeLookup`).
          */
         template <class T>
         T& get() const
         {
-            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
 
         /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`GameFeatureScope`)의 해제 검사가 켜기 전후를 견준다. */
@@ -539,7 +539,7 @@ namespace sw
         template <class T>
         static T& get()
         {
-            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
     };
 

@@ -3,7 +3,6 @@
   "_files": {
     "Source/Core/Concurrency/Queue/ConcurrentQueue.h": {"integer": 3},
     "Source/Core/Concurrency/Queue/WorkStealingDeque.h": {"integer": 2},
-    "Source/Core/Concurrency/RaceDetectContext.cpp": {"integer": 1},
     "Source/Core/Concurrency/ShardedCounter.h": {"integer": 1},
     "Source/Core/Container/PagedArray.h": {"integer": 2},
     "Source/Core/Container/span.h": {"minus-one": 1},

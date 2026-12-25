@@ -62,9 +62,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계와 OS 시계(`QueryPerformanceCounter` ·
    `clock_gettime` 류) · 환경 변수 읽기 · 쓰기 · 지우기(`getenv` · `setenv` · `unsetenv` · `putenv` · `Get/SetEnvironmentVariable` 류) · `atoi` · `strtol` 류 · libm 삼각함수
    (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금 · `std::atomic` 값(형질 조회 `std::atomic<T>::…` 와 펜스는 둔다).
-   std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
-   `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
-24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
+   std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
+   `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(`경로|종류` → 까닭)에 둔다. 파일을 통째로 빼면 그 파일의 다른 금지까지 빠진다.
+24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `stderr` · `stdout` 직접 쓰기 · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
    `dlopen` 류(`dlsym` · `dlclose` · `LoadLibrary` · `FreeLibrary` · `GetProcAddress`) · `sscanf` · `std::async` · `malloc` 류(정렬 할당 포함) · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
 25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities 의 컨테이너 줄): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서

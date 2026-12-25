@@ -328,12 +328,7 @@ namespace sw
         /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
         static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
         {
-            (void)std::fputs( "[formatInto] argument/placeholder mismatch (", stderr );
-            (void)std::fputs( pReason, stderr );
-            (void)std::fputs( "): \"", stderr );
-            (void)std::fwrite( format.data(), 1, format.size(), stderr );
-            (void)std::fputs( "\"\n", stderr );
-            (void)std::fflush( stderr );
+            internal::LowLevelReportUtil::writeStandardError( "[formatInto] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
             SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
         }
 

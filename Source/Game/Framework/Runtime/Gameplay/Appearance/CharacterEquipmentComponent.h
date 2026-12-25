@@ -102,14 +102,14 @@ namespace sw
         const Equipment& requireEquipment() const
         {
             if ( _equipment.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_equipment;
         }
         /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
         const Inventory& requireBag() const
         {
             if ( _bag.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_bag;
         }
         /** @brief 가방에서 아이템이 든 칸 수입니다. 시작 전이면 0 입니다. */

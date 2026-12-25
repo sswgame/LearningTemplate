@@ -24,14 +24,14 @@ namespace sw::editor
             static void onDiagnosticsChanged()
             {
                 const EditorDiagnosticsPreferences& preferences = getPreferences<EditorDiagnosticsPreferences>();
-                ::sw::internal::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
+                ::sw::internal::AssertUtil::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
             }
 
             /** @brief 기억한 "늘 무시" 자리 수입니다. 대화상자가 없는 구성은 0 입니다. */
             static uint32 countIgnoredSites()
             {
 #if defined( SW_DO_CHECKS )
-                return ::sw::internal::getIgnoredAssertSiteCount();
+                return ::sw::internal::AssertUtil::getIgnoredAssertSiteCount();
 #else
                 return 0;
 #endif
@@ -42,7 +42,7 @@ namespace sw::editor
             {
                 const uint32 count = countIgnoredSites();
 #if defined( SW_DO_CHECKS )
-                ::sw::internal::clearIgnoredAssertSites();
+                ::sw::internal::AssertUtil::clearIgnoredAssertSites();
 #endif
                 return DevCommandReply::okFormat( "forgot %# ignored assert site(s)", count );
             }
@@ -50,14 +50,14 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */
             [[nodiscard]] static bool tryGetAssertDialogShown( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = ::sw::internal::isAssertDialogShown() ? 1.0 : 0.0;
+                outValue = ::sw::internal::AssertUtil::isAssertDialogShown() ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.AssertIgnoreRemembered` — "늘 무시" 를 기억하는 설정이면 1 입니다. */
             [[nodiscard]] static bool tryGetAssertIgnoreRemembered( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = ::sw::internal::isIgnoredAssertSiteRemembered() ? 1.0 : 0.0;
+                outValue = ::sw::internal::AssertUtil::isIgnoredAssertSiteRemembered() ? 1.0 : 0.0;
                 return true;
             }
 

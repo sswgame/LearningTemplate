@@ -297,8 +297,11 @@ class FacilityBanTest(unittest.TestCase):
     def test_never_list_calls_are_flagged(self) -> None:
         code = strip_code("void f()\n{\n    std::fprintf( stderr, \"x\" );\n    assert( p );\n    int32 r = rand();\n    std::system( \"ls\" );\n"
                           "    void* h = dlopen( \"a.so\", 0 );\n    sscanf( s, \"%d\", &n );\n    auto f = std::async( g );\n"
-                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n}\n")
-        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n    std::fputs( \"x\", stdout );\n}\n")
+        list_finding = find_facility_ban_problems(code, "Source/A.cpp")
+        self.assertEqual([line for line, *_ in list_finding], [3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+        # 예외 열쇠는 종류까지 적는다 — 한 종류의 구현 파일이 다른 금지까지 통째로 빠지지 않는다.
+        self.assertEqual([key for *_, key in list_finding][:3], ["Source/A.cpp|printf", "Source/A.cpp|stderr", "Source/A.cpp|assert"])
 
     def test_wrapped_primitive_pairs_are_flagged(self) -> None:
         # 장치가 감싼 원시 함수의 짝(쓰기 · 지우기 · 플랫폼 이름)도 읽기와 같이 짚는다(사용자 결정 2026-12-19).
@@ -353,7 +356,7 @@ class FacilityBanTest(unittest.TestCase):
                            r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
                            r"|(?<![\w.>])(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                            r"|(?<![\w.>])(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?<![\w.>])(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
-                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<stderr>stderr\b)|(?P<stdout>stdout\b)|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                            r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                            r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                            r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
@@ -361,7 +364,7 @@ class FacilityBanTest(unittest.TestCase):
                            r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
                            r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\()")
         code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
-                " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f );"
+                " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f ); fputs( a, stderr ); p->stdout; stdout_like;"
                 " LoadLibraryW( n ); dlsym( h ); calloc( 1, 2 ); new Foo; new ( p ) Foo; renew Foo; assert( x ); secure_getenv( \"B\" ); atoll( s );"
                 " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::atomic<int> n; std::atomic_flag g; std::atomic<int>::is_always_lock_free; std::atomic_thread_fence( m ); std::async( f ); std::scoped_lock l; mystd::list<int> q;"
                 " ::setenv( a, b, 1 ); unsetenv( a ); _wputenv_s( a, b ); SetEnvironmentVariableW( a, b ); GetEnvironmentVariableW( a, b, 0 ); _wgetenv( a );"

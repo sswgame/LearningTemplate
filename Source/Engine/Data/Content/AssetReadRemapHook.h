@@ -28,7 +28,7 @@ namespace sw
             : _pResolve{ pResolve }
         {
             if ( pResolve == nullptr )
-                internal::reportContractViolation( "AssetReadRemapHook needs a resolve function" );
+                internal::LowLevelReportUtil::reportContractViolation( "AssetReadRemapHook needs a resolve function" );
         }
 
         /** @brief @p assetID 의 교체 id 를 묻습니다(`ResolveFunction` 과 같은 뜻). */

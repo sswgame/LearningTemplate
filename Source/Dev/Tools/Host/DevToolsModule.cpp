@@ -143,7 +143,7 @@ namespace sw
             }
             unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override
             {
-                internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
+                internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
                 return nullptr;
             }
             unique_ptr<IHostModule> createEditorHostModule( IHostLoop& /*loop*/ ) override
@@ -239,7 +239,7 @@ namespace sw
             /** @brief 핫 리로드 매니저입니다. `initializeModuleReload` 가 성공한 뒤에만 부른다(호스트의 부팅 열 차례). 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다. */
             ModuleHotReloadManager& getReloadManager()
             {
-                return internal::requireNonNull( _moduleReload.findModuleHotReloadManager(), SW_FUNCTION_SIGNATURE );
+                return internal::LowLevelReportUtil::requireNonNull( _moduleReload.findModuleHotReloadManager(), SW_FUNCTION_SIGNATURE );
             }
 #endif
 

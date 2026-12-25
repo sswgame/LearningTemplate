@@ -70,13 +70,13 @@ namespace sw
         ReputationState& requireReputation()
         {
             if ( _reputation.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_reputation;
         }
         const ReputationState& requireReputation() const
         {
             if ( _reputation.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_reputation;
         }
 

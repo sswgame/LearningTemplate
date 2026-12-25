@@ -241,7 +241,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                          r"|(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
-                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<stderr>stderr\b)|(?P<stdout>stdout\b)|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                          r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                          r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
@@ -262,6 +262,8 @@ BANNED_FACILITY = {
     "libm": ("libm 삼각함수", "MathUtil 삼각함수(float32 판이 결정적 구현)"),
     # 아래는 규칙 24(Never 목록)
     "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
+    "stderr": ("stderr 직접 쓰기", "internal::LowLevelReportUtil::writeStandardError · SW_LOW_LEVEL_*"),
+    "stdout": ("stdout 직접 쓰기", "Process::writeStandardOutput"),
     "assert": ("assert", "SW_ASSERT"),
     "rand": ("rand", "DeterministicRandom32 · SecureRandom"),
     "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
@@ -302,13 +304,14 @@ def _find_hand_split_loops(code: str) -> list[int]:
 
 
 def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
-    """엔진 시설이 있는 표준 · C 함수와 손으로 쓴 split 반복을 짚는다(규칙 23~26). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
-    hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} 적는다"
+    """엔진 시설이 있는 표준 · C 함수와 손으로 쓴 split 반복을 짚는다(규칙 23~26). 시설 자신의 구현은 `_facilityOwner` 에 `경로|종류`(`BANNED_FACILITY` 의 열쇠 · `split`) → 까닭으로 둔다.
+    파일 하나를 통째로 빼지 않는다 — 한 종류의 구현이라는 까닭이 그 파일의 다른 금지까지 덮었다."""
+    hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} `경로|종류` 로 적는다"
     list_finding: list[Finding] = []
     for match in BANNED_CALL.finditer(code):
         name, facility = BANNED_FACILITY[match.lastgroup]
-        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", relative))
-    list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", relative)
+        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{match.lastgroup}"))
+    list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
                      for start in _find_hand_split_loops(code)]
     return list_finding
 

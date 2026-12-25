@@ -466,7 +466,7 @@ namespace sw
         }
 
         /**
-         * @brief 값이 있어야 하는 호출입니다. 없으면 부른 쪽이 호출 순서를 깬 것이라 모든 구성에서 `internal::reportContractViolation` 으로 멈춥니다.
+         * @brief 값이 있어야 하는 호출입니다. 없으면 부른 쪽이 호출 순서를 깬 것이라 모든 구성에서 `internal::LowLevelReportUtil::reportContractViolation` 으로 멈춥니다.
          * @param pSubject 보고 글에 들어가는 어느 호출이었는지의 글(대개 `SW_FUNCTION_SIGNATURE`). 인자 없는 `value()` 는 호출한 곳을 알리지 못한다.
          * @details 열린 판 · 만든 상태처럼 "열기 전에 부르면 결함" 인 `optional` 의 `requireX()` 접근자가 쓴다. 테스트 단언 가로채기 아래서는 멈추지 않고 세므로 반환 뒤의 값은 읽지 않는다.
          */
@@ -655,7 +655,7 @@ namespace sw
         void reportMissingValue( const utf8* pSubject ) const
         {
             if ( _bHasValue == false )
-                internal::reportContractViolation( pSubject );
+                internal::LowLevelReportUtil::reportContractViolation( pSubject );
         }
 
         void requireError() const

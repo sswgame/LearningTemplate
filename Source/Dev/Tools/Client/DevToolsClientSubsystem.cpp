@@ -226,7 +226,7 @@ namespace sw
         [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
 #if defined( SW_DO_CHECKS )
-            outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
+            outValue = internal::AssertUtil::hasAssertDialog() ? 1.0 : 0.0;
 #else
             outValue = 0.0;
 #endif
@@ -373,7 +373,7 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
                 // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
                 if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                    s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
+                    s_assertDialogRegistration = internal::LowLevelObserverUtil::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
 #endif
             }
 

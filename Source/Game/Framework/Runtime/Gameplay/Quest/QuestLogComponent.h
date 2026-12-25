@@ -85,13 +85,13 @@ namespace sw
         QuestLog& requireQuestLog()
         {
             if ( _questLog.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_questLog;
         }
         const QuestLog& requireQuestLog() const
         {
             if ( _questLog.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_questLog;
         }
 

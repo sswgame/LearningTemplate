@@ -730,7 +730,7 @@ namespace sw
 
     OnlineServiceHost& OnlineServerRuntime::getHost()
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
     }
 
     uint16 OnlineServerRuntime::getListenPort() const
@@ -778,11 +778,11 @@ namespace sw
 
     const OnlineServerKitContext& OnlineServerRuntime::getContext() const
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._context;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._context;
     }
 
     SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._kitScope;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._kitScope;
     }
 } // namespace sw

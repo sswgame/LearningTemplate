@@ -103,7 +103,7 @@ namespace sw
                 const SubsystemSlot& slot     = Slot::getSlot();
                 void* const          pService = slot._pBound;
                 recordSubsystemSlotLookup( slot );
-                return ::sw::internal::requireNonNull( static_cast<typename Slot::Access*>( pService ), Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
+                return ::sw::internal::LowLevelReportUtil::requireNonNull( static_cast<typename Slot::Access*>( pService ), Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
             }
         }
 

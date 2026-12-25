@@ -9,21 +9,11 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 
-#if defined( SW_DO_CHECKS )
-namespace sw::internal
-{
-    /** @brief `SpinLock` 이 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `SpinLock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
-    SW_API const void* getSpinLockOwnerToken() noexcept;
-    /** @brief 쥔 스레드가 `SpinLock` 을 다시 잠근 것을 이유와 함께 남기고 멈춥니다. */
-    [[noreturn]] SW_API void reportSpinLockReentry( const void* pLock ) noexcept;
-} // namespace sw::internal
-#endif
-
 namespace sw
 {
     // ------------------------------------------------------------------------------
     // 1) SpinLock — 짧은 구간용 적응형 잠금. 구간이 길고 교착 검출 · 계측이 필요하면 sw::mutex 를 쓴다
-    //    다툼이 없으면 원자 연산 하나, 있으면 kSpinLimit 번 cpuPause 로 돌고, 그래도 못 얻으면 Futex 로 잠든다
+    //    다툼이 없으면 원자 연산 하나, 있으면 kSpinLimit 번 pauseCPU 로 돌고, 그래도 못 얻으면 Futex 로 잠든다
     // ------------------------------------------------------------------------------
     /**
      * @class SpinLock
@@ -40,7 +30,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 잠들기 전에 도는 `cpuPause` 횟수(약 2 us, `TaskSubsystem` 의 대기 스핀과 같은 예산)입니다.
+         * @brief 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us, `TaskSubsystem` 의 대기 스핀과 같은 예산)입니다.
          * @details Config JSON 이 아니라 상수인 까닭: 설정을 읽기 전(정적 초기화) · 읽은 뒤(정적 소멸)에도 쓰는 Core 잠금이다. 언리얼 `FMutex` 도 상수다.
          */
         static constexpr uint32 kSpinLimit = 64;
@@ -107,11 +97,16 @@ namespace sw
         /** @brief 잠든 대기자 하나를 깨웁니다. `unlock` 이 "잠든 대기자 있음" 을 풀었을 때만 부릅니다. */
         SW_API void wakeSleeper();
 
+#if defined( SW_DO_CHECKS )
+        /** @brief 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `SpinLock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
+        [[nodiscard]] SW_API static const void* getOwnerToken() noexcept;
+#endif
+
         /** @brief 얻은 뒤 이 스레드를 주인으로 적습니다(검사 구성). */
         void markOwned()
         {
 #if defined( SW_DO_CHECKS )
-            _pOwnerToken.store( internal::getSpinLockOwnerToken(), std::memory_order_relaxed );
+            _pOwnerToken.store( getOwnerToken(), std::memory_order_relaxed );
 #endif
         }
 
@@ -122,7 +117,7 @@ namespace sw
         atomic<uint32> _state{ kStateFree }; ///< 상태이자 `Futex` 가 잠드는 워드
 #if defined( SW_DO_CHECKS )
         atomic<uint32>      _sleepingWaiterCount{ 0 }; ///< `Futex` 대기에 들어간 대기자 수(`_pOwnerToken` 앞 4 바이트 채움 자리라 크기는 늘지 않는다)
-        atomic<const void*> _pOwnerToken{ nullptr };   ///< 쥔 스레드의 `internal::getSpinLockOwnerToken`(풀렸으면 nullptr). 재잠금 검사만 읽는다
+        atomic<const void*> _pOwnerToken{ nullptr };   ///< 쥔 스레드의 `getOwnerToken`(풀렸으면 nullptr). 재잠금 검사만 읽는다
 #endif
     };
 

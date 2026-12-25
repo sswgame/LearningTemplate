@@ -31,7 +31,6 @@
 #include "sw/config/ConfigConstants.h"
 
 #include <clang-c/Index.h>
-#include <cstdio>
 
 namespace sw
 {
@@ -512,8 +511,7 @@ namespace sw
                         out.appendFormat( "  %# = %#\n", enumerator._name, enumerator._value );
                     }
                 }
-                (void)std::fwrite( out.c_str(), 1, out.size(), stdout );
-                (void)std::fflush( stdout );
+                (void)Process::writeStandardOutput( out.view() ); // 진단용 덤프 — 산출물이 아니다
             }
         };
     } // namespace

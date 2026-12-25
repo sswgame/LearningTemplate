@@ -242,7 +242,7 @@ namespace sw
     ShopManager& InventoryShopDemoComponent::requireShop()
     {
         if ( _shop.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         _shopContext.set<GameFlagsContextKey>( IGameFlagsOwner::findOpen( findMutableManager() ) );
         _shop->setConditionContext( &_shopContext );
         return *_shop;

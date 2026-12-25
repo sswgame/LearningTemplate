@@ -84,20 +84,20 @@ namespace sw
         PlayerStats& requireStats()
         {
             if ( _stats.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_stats;
         }
         const PlayerStats& requireStats() const
         {
             if ( _stats.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_stats;
         }
         /** @brief 업적 추적기입니다. 열려 있지 않으면 오류를 남기고 멈춥니다(`isActive` 로 먼저 본다). */
         const AchievementTracker& requireAchievements() const
         {
             if ( _achievements.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_achievements;
         }
         /** @brief 로컬 플랫폼입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 서지 않았으면 nullptr 입니다. */

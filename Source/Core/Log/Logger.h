@@ -343,7 +343,7 @@ namespace sw::internal
             if ( ::sw::internal::reportFormattedAssert( SW_LOG_TAG, #expr, ::sw::SourceLocation::current(), SW_ASSERT_FUNCTION_SIGNATURE, \
                                                         __VA_ARGS__ ) )                                                                   \
                 SW_DEBUG_BREAK();                                                                                                         \
-            ::sw::internal::markAssertFailed();                                                                                           \
+            ::sw::internal::AssertUtil::markAssertFailed();                                                                               \
         }                                                                                                                                 \
     } while ( false )
 

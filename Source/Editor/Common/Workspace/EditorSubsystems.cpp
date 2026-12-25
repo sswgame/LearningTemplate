@@ -80,7 +80,7 @@ namespace sw::editor
             if ( scopeThreadID == std::thread::id{} || scopeThreadID == std::this_thread::get_id() )
                 return;
 #if defined( SW_DO_CHECKS )
-            if ( sw::internal::tryCaptureAssert() )
+            if ( sw::internal::AssertUtil::tryCaptureAssert() )
             {
                 // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성에만 있다
                 SW_LOG_ERROR_ID( "EditorService.EditorStateReadOff", "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
@@ -191,7 +191,7 @@ namespace sw::editor
 
     EditorSelectionSubsystem& getMainSceneSelection()
     {
-        return ::sw::internal::requireNonNull( findMainSceneSelection(), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findMainSceneSelection(), SW_FUNCTION_SIGNATURE );
     }
 
     EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )

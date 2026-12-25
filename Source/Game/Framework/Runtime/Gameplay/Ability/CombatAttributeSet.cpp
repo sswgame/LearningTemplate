@@ -22,7 +22,7 @@ namespace sw
             /** @brief 이 세트가 등록한 어트리뷰트입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
             static const AttributeData& requireOwnAttribute( const AttributeSet& set, const hashed_string& name )
             {
-                return ::sw::internal::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
+                return ::sw::internal::LowLevelReportUtil::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
             }
         };
 
