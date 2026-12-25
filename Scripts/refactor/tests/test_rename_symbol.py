@@ -146,7 +146,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.root = Path(self._folder.name)
         self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "시험 표", "_bannedNames": {}}, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetPanel.h", 'struct OldWidgetPanel {};\nconst char* kName = "OldWidgetPanel";\n')
-        self.write("Source/Engine/Tests/TestOldWidgetPanel.cpp", '#include "Engine/OldWidgetPanel.h"\nOldWidgetPanel g_panel;\n')
+        self.write("Test/Unit/Engine/TestOldWidgetPanel.cpp", '#include "Engine/OldWidgetPanel.h"\nOldWidgetPanel g_panel;\n')
         self.write("docs/Note.md", "`OldWidgetPanel` 를 쓴다.\n옛 이름 `OldWidgetPanel` <!-- keep-old-name -->\n")
         run_git_or_raise(["init", "-q"], cwd=self.root)
         run_git_or_raise(["add", "-A"], cwd=self.root)
@@ -269,9 +269,9 @@ class RenameSymbolTest(unittest.TestCase):
     def test_files_named_after_the_type_move(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])]), 0)
         self.assertTrue((self.root / "Source/Engine/NewWidgetPanel.h").is_file())
-        self.assertTrue((self.root / "Source/Engine/Tests/TestNewWidgetPanel.cpp").is_file())
+        self.assertTrue((self.root / "Test/Unit/Engine/TestNewWidgetPanel.cpp").is_file())
         self.assertFalse((self.root / "Source/Engine/OldWidgetPanel.h").exists())
-        self.assertIn('#include "Engine/NewWidgetPanel.h"', self.read("Source/Engine/Tests/TestNewWidgetPanel.cpp"))
+        self.assertIn('#include "Engine/NewWidgetPanel.h"', self.read("Test/Unit/Engine/TestNewWidgetPanel.cpp"))
 
     def test_module_manifest_moves_with_its_name(self) -> None:
         """매니페스트는 파일 이름이 `_name` 과 같아야 한다 — 줄기(`Old_Kit.module`)가 이름과 달라도 함께 옮긴다."""
