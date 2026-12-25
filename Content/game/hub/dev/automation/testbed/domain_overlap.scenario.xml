@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  제자리 영역의 겹침과 최대 동시 수(maps/domain).
+  Rival(Team.Enemy)은 Spectator 가 여는 field(우선순위 0)와 Player 가 여는 strong(우선순위 1)의 반경에 함께 든다.
+  어느 영역에 들었는지는 strong 을 닫은 뒤의 깊이로 가린다: 끌려갔으면 0, field 에 남았으면 1 이다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/domain_overlap.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.domain_overlap" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/domain.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<DevCommand line="object.place Spectator -1 0.9 0"/> <!-- field 반경 4 안에 Rival(x 2)이 넉넉히 들게 -->
+	<AdvanceSimulation frames="2"/>
+
+	<!-- 가려내기가 서는지 먼저 본다: field 만 열면 Rival 이 들고, 닫으면 나온다 -->
+	<DevCommand line="domain.declare DomainDirector Spectator field"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="1"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Player" equals="0"/>
+
+	<!-- 높은 우선순위가 나중에 열려도 끌어간다. field 는 시전자가 안에 있으니 열려 있다 -->
+	<DevCommand line="domain.declare DomainDirector Player strong"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="2"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="1"/>
+	<DevCommand line="domain.close DomainDirector Player"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="1"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="0"/>
+	<DevCommand line="domain.close DomainDirector Spectator"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="0"/>
+
+	<!-- 낮은 우선순위는 이미 든 대상을 끌어가지 못한다 -->
+	<DevCommand line="domain.declare DomainDirector Player strong"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="1"/>
+	<DevCommand line="domain.declare DomainDirector Spectator field"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="2"/>
+	<DevCommand line="domain.close DomainDirector Player"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="1"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="0"/>
+	<DevCommand line="domain.close DomainDirector Spectator"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="0"/>
+
+	<!-- 최대 동시 수 4: 다섯째는 깊이(2)가 아니라 수로 거절되고, 하나를 닫으면 같은 선포가 선다 -->
+	<DevCommand line="domain.declare DomainDirector Spectator field"/>
+	<DevCommand line="domain.declare DomainDirector Spectator pulse"/>
+	<DevCommand line="domain.declare DomainDirector Outsider field"/>
+	<DevCommand line="domain.declare DomainDirector Player strong"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="4"/>
+	<DevCommand line="domain.declare DomainDirector Rival field" expect="Failed"/>
+	<ExpectLog id="DomainDirector.Refused" contains="too many domains" count="1"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="4"/>
+	<DevCommand line="domain.close DomainDirector Outsider"/>
+	<DevCommand line="domain.declare DomainDirector Rival field"/>
+	<Expect watch="Domain.OpenCount" target="DomainDirector" equals="4"/>
+	<Expect watch="Domain.Depth" target="DomainDirector" key="Rival" equals="2"/>
+	<Pass/>
+</Scenario>
