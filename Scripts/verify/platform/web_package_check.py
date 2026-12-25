@@ -294,7 +294,6 @@ def _run_until_adapter(browser: str, profile: Path, url: str, headed: bool, time
 
 class WebCheckCommand(Command):
     name = "web-package-check"
-    help = "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(게임은 GAME_NAME)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--skip-package", action="store_true", help="묶음을 다시 만들지 않는다(build/Web-Shipping/Web/<게임> 을 그대로 쓴다)")

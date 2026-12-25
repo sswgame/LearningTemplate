@@ -588,7 +588,6 @@ def _read_pair_table(table_path: Path) -> list[str]:
 
 class MoveAssetCommand(Command):
     name = "move-asset"
-    help = "에셋 파일 · 폴더를 옮기고 경로 칸(Config/Dev/AssetReferenceFields.json)의 참조를 고친다(에셋 id old new)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("id", nargs="*", help="옛 에셋 id(파일 또는 폴더)와 새 에셋 id — 여러 쌍이면 차례로 옮긴다")

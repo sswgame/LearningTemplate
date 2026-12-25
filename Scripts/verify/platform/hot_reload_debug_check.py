@@ -83,7 +83,6 @@ def make_patched_probe(text: str, variant: str) -> str:
 
 class HotReloadDebugCheckCommand(Command):
     name = "hot-reload-debug-check"
-    help = "핫 리로드 디버그 확인 — 디버거(lldb)가 붙은 채 모듈을 다시 지어 올리고 중단점이 새 모듈에서 멈추는지 본다(--variant code · layout)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('--preset', default=DEBUG_PRESET)

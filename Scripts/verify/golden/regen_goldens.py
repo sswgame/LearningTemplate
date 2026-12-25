@@ -27,7 +27,6 @@ from common.run_process import run_process
 
 class RegenGoldensCommand(Command):
     name = "regen-goldens"
-    help = "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('chain', help='ctest 체인 이름에서 `Scenario.` 뒤(예: hub.shooter3d)')

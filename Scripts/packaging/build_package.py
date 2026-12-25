@@ -415,7 +415,6 @@ def _make_package(request: PackageRequest, project_root: Path) -> Path:
 
 class PackageCommand(Command):
     name = "build-package"
-    help = "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")

@@ -89,7 +89,6 @@ def find_problems(message: str) -> list[str]:
 
 class CommitMessageCommand(Command):
     name = "commit-message"
-    help = "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과: → 같은 결함:)을 본다 — git commit-msg 훅이 부른다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("message_file", type=Path, help="커밋 메시지 파일")

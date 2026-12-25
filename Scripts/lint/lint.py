@@ -215,7 +215,7 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
     if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Lint/")) or (
-            scope.touches(roots=("Scripts/",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
+            scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
         list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
         if list_shape:
             has_errors = True
@@ -248,7 +248,6 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
 
 class LintCommand(Command):
     name = "lint"
-    help = "린트 — 인자 없음: 커밋 훅(스테이지된 파일), --all: 저장소 전체, --list: 규칙 목록, <규칙 id>: 규칙 하나"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_mutually_exclusive_group()

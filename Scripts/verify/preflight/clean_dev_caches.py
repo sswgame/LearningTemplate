@@ -201,7 +201,6 @@ def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_
 
 class CacheEvictCommand(Command):
     name = "clean-dev-caches"
-    help = "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · IncludeIndexCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--dry-run", action="store_true", help="지우지 않고 지울 수 · 바이트만 찍는다")

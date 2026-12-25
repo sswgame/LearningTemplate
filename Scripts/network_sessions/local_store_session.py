@@ -68,7 +68,6 @@ def _run_ghost(argument: argparse.Namespace) -> int:
 
 class LocalStoreSessionCommand(Command):
     name = "local-store-session"
-    help = "로컬 저장 변조 거절 로컬 실행 — 게임이 남긴 고스트 기록 파일을 한 바이트 고치고 다시 띄워 거절하는지 본다(ghost)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("ghost",), help="ghost: 카트 고스트 기록을 남긴다 → 새 프로세스가 읽는다 → 한 바이트를 고치면 거절한다")

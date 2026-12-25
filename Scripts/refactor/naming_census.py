@@ -81,7 +81,6 @@ def _write_census(out_dir: Path, census: dict[str, dict[str, tuple[str, str]]], 
 
 class NamingCensusCommand(Command):
     name = "naming-census"
-    help = "Source 의 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)을 낱말로 쪼개 종류별로 · 개념표의 동의어마다 센다(--out <폴더>) — 이름 전수 대조용"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--out", required=True, help="결과 폴더(words.tsv · words.json · concepts.tsv)")

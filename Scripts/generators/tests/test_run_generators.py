@@ -25,17 +25,6 @@ from generators.run_generators import RunGeneratorsCommand  # noqa: E402
 MODULE_ARGUMENTS = ["--platform", "Windows", "--configuration", "Dev", "--target-type", "Game", "--prune-unused-kits"]
 
 
-class _Step:
-    """이름으로 찾은 명령 대신 — 받은 인자를 적고 정해 둔 종료 코드를 돌려준다."""
-
-    def __init__(self, name: str, list_call: list[tuple[str, list[str]]], exit_code: int) -> None:
-        self.name, self.list_call, self.exit_code = name, list_call, exit_code
-
-    def run(self, list_argument: list[str]) -> int:
-        self.list_call.append((self.name, list(list_argument)))
-        return self.exit_code
-
-
 class _Generator:
     def __init__(self, list_call: list[tuple[str, list[str]]]) -> None:
         self.list_call = list_call
@@ -47,7 +36,12 @@ class _Generator:
 def _run(list_argument: list[str], failing_step: str = "") -> tuple[int, list[tuple[str, list[str]]]]:
     """가짜 단계로 명령을 돌린 (종료 코드, 불린 차례). @p failing_step 은 실패로 끝날 단계 이름이다."""
     list_call: list[tuple[str, list[str]]] = []
-    with mock.patch.object(run_generators, "find_command", lambda name: _Step(name, list_call, ExitCode.FAILURE if name == failing_step else ExitCode.PASSED)), \
+
+    def run_step(name: str, step_argument: list[str]) -> int:
+        list_call.append((name, list(step_argument)))
+        return ExitCode.FAILURE if name == failing_step else ExitCode.PASSED
+
+    with mock.patch.object(run_generators, "run_command", run_step), \
          mock.patch.object(run_generators, "find_generators", lambda: [_Generator(list_call)]):
         return RunGeneratorsCommand.main(list_argument), list_call
 

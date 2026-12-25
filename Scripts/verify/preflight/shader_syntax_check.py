@@ -215,7 +215,6 @@ def read_problems(output: str) -> list[str]:
 
 class ShaderSyntaxCommand(Command):
     name = "shader-syntax-check"
-    help = "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 다른 Content 의 .hlsl · .hlsli")

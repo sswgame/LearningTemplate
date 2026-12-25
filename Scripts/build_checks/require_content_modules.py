@@ -158,7 +158,6 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
 
 class ContentModulesCommand(Command):
     name = "require-content-modules"
-    help = "게임 콘텐츠가 쓰는 형식의 모듈이 게임 매니페스트 의존 안인지 본다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--inputs", type=Path, required=True, help="CMake 가 쓴 `<주인>\\t<ReflectedTypes.list>` 줄 파일")

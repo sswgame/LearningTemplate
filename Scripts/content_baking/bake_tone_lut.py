@@ -153,7 +153,6 @@ def convert_volume_strip(size: int, list_texel: list[tuple[float, float, float]]
 
 class BakeToneLutCommand(Command):
     name = "bake-tone-lut"
-    help = "톤 곡선(ACES 근사 · AgX · 받은 3D LUT)을 ToneCurve::LUT 이 읽는 LUT 띠 PNG 로 굽는다(--curve · --size 또는 --dds, --out)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         source = parser.add_mutually_exclusive_group(required=True)

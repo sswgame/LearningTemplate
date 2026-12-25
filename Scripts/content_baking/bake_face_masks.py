@@ -70,7 +70,6 @@ def bake_flush_mask(weights: bytes) -> bytes:
 
 class BakeFaceMasksCommand(Command):
     name = "bake-face-masks"
-    help = "얼굴의 주근깨 · 홍조 · 입술 · 속눈썹 마스크를 DDS 로 굽는다(--out 폴더, 자체 제작 CC0)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--out", type=Path, required=True, help="마스크 DDS 를 쓸 폴더")

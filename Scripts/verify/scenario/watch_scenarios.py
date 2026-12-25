@@ -21,7 +21,6 @@ from common.cmake_build import require_preset_build
 
 class WatchScenariosCommand(Command):
     name = "watch-scenarios"
-    help = "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('--preset', default=RELEASE_PRESET)

@@ -196,7 +196,6 @@ def _write_prefab(name: str, list_coefficient: list[float]) -> None:
 
 class MakeSkyHdriPrefabsCommand(Command):
     name = "make-sky-hdri-prefabs"
-    help = "HDRI 하늘 프리팹 · radiancemap 을 다시 짓는다(원본 .hdr 을 바꾼 뒤)"
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         for path in sorted(_SOURCE.glob("*.hdr")):

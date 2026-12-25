@@ -48,7 +48,6 @@ def _run(preset: str) -> int:
 
 class LockstepSessionCommand(Command):
     name = "lockstep-session"
-    help = "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 락스텝 대전을 돌리고 판정한다")

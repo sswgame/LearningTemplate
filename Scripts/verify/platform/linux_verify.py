@@ -340,7 +340,6 @@ ACTIONS = {
 
 class LinuxVerifyCommand(Command):
     name = "linux-verify"
-    help = "Linux 빌드 · 체인 · 새니타이저 · 골든 입구(WSL 클론: setup · all · build · chain · stages · rerun · sanitize · goldens …, 서버 장비: server)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('--gpu', choices=('dzn', 'software'), default=DEFAULT_GPU, help='시나리오 드라이버 — WSL GPU(dzn · d3d12) 또는 소프트웨어(lavapipe · llvmpipe)')

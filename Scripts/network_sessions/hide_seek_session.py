@@ -46,7 +46,6 @@ def _run(preset: str) -> int:
 
 class HideSeekSessionCommand(Command):
     name = "hide-seek-session"
-    help = "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 판정한다")

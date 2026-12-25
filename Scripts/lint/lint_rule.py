@@ -226,19 +226,19 @@ class LintRule(abc.ABC):
     def list_own_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙을 저장소 전체로 돌릴 파일 · 폴더 — 규칙 모듈, 이 규칙만 import 하는 도우미, 표."""
         module = type(self).__module__
-        map_user_count = _count_module_users()
+        map_user_count = count_module_users()
         return [*(path for path in list_imported_module_files(module) if path == get_module_file(module) or map_user_count[path] == 1), *self.list_tables()]
 
     def list_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙의 자체 검사를 돌릴 파일 · 폴더 — 규칙 모듈과 그것이 import 하는 모든 모듈, 표."""
         return [*list_imported_module_files(type(self).__module__), *self.list_tables()]
 
-    # 모듈은 모두 Scripts/ 아래다. 스테이지에 Scripts/ 가 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않고 표만 본다 — 커밋 훅이 이 둘로만 묻는다.
+    # 모듈은 모두 Scripts/ 아래의 .py 다. 스테이지에 그것이 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않고 표만 본다 — 커밋 훅이 이 둘로만 묻는다.
     def touches_own_inputs(self, scope: LintScope) -> bool:
-        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_own_inputs()))
+        return scope.touches(roots=self.list_tables()) or (scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=self.list_own_inputs()))
 
     def touches_inputs(self, scope: LintScope) -> bool:
-        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_inputs()))
+        return scope.touches(roots=self.list_tables()) or (scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=self.list_inputs()))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -296,7 +296,7 @@ class LintRule(abc.ABC):
     def list_table_reach(self, scope: LintScope) -> list[str] | None:
         """스테이지에 있는 자기 입력(`list_own_inputs`)이 바꾸는 판정의 파일 — 규칙 모듈이 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
         list_table = self.list_tables()
-        if scope.touches(roots=("Scripts/",)) and scope.touches(roots=[path for path in self.list_own_inputs() if path not in list_table]):
+        if scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=[path for path in self.list_own_inputs() if path not in list_table]):
             return None
         list_path: list[str] = []
         for table in list_table:
@@ -310,40 +310,32 @@ class LintRule(abc.ABC):
 
 def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
     """
-    규칙 모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 하나가 아닌 모듈은 멈춘다(규칙 하나 = 파일 하나).
+    모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 한 모듈에 규칙이 여럿이어도, 도우미뿐이라 없어도 된다.
     글 모양(`(LintRule):`)으로 고르면 `class X(lint_rule.LintRule):` · 규칙을 물려받은 클래스가 조용히 빠진다 — 모듈 속성의 형식으로 본다.
     """
-    list_rule_class: list[type[LintRule]] = []
-    list_bad: list[str] = []
-    for module_name in list_module:
-        module = importlib.import_module(module_name)
-        list_class = [value for value in vars(module).values()
-                      if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
-        if len(list_class) != 1:
-            list_bad.append(f"{module_name}({len(list_class)} 개)")
-        list_rule_class += list_class
-    if list_bad:
-        sys.exit(f"[lint] 규칙 모듈은 LintRule 하위 클래스를 하나 둔다(도우미는 다른 파일에 둔다): {', '.join(list_bad)}")
-    return list_rule_class
+    return [value for module_name in list_module for value in vars(importlib.import_module(module_name)).values()
+            if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
 
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
-    """id → 규칙. `Scripts/lint/rules/<폴더>/<폴더>.py` 의 `LintRule` 하위 클래스를 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 폴더 이름과 다르면 멈춘다."""
-    list_folder = sorted(path.stem for path in RULES_FOLDER.glob("*/*.py") if path.stem == path.parent.name)
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{name}.{name}" for name in list_folder])]
-    list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS]
-    # 표 경로는 id 로 짓는다(`get_table_path`) — id 가 폴더와 다르면 남의 폴더를 읽는다. 폴더 이름이 겹치지 않으니 id 도 겹치지 않는다.
-    list_bad += [rule.id for rule in list_rule if type(rule).__module__.rsplit(".", 1)[1] != rule.id.replace("-", "_")]
+    """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치면 멈춘다(표 경로를 id 로 짓는다)."""
+    list_module = sorted(".".join(path.relative_to(RULES_FOLDER).with_suffix("").parts) for path in RULES_FOLDER.rglob("*.py"))
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{name}" for name in list_module])]
+    id_count = collections.Counter(rule.id for rule in list_rule)
+    list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
     if list_bad:
-        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 폴더 이름과 다르다")
+        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 겹친다")
     return {rule.id: rule for rule in sorted(list_rule, key=lambda rule: (GROUPS.index(rule.group), rule.id))}
 
 
 @functools.cache
-def _count_module_users() -> collections.Counter[str]:
-    """모듈 파일마다 그것을 (거쳐서라도) import 하는 규칙 수 — 1 이면 그 규칙의 것, 2 이상이면 함께 쓰는 도우미다."""
-    return collections.Counter(path for rule_class in LintRule.__subclasses__() for path in list_imported_module_files(rule_class.__module__))
+def count_module_users() -> collections.Counter[str]:
+    """
+    모듈 파일마다 그것을 (거쳐서라도) import 하는 규칙 모듈 수 — 1 이면 그 규칙 모듈의 것, 2 이상이면 함께 쓰는 도우미다. 규칙 수로 세면 한 모듈의 규칙 둘이 쓰는
+    도우미가 함께 쓰는 것으로 바뀌어, 그것을 고친 커밋이 저장소 전체를 다시 보지 않는다.
+    """
+    return collections.Counter(path for module in {rule_class.__module__ for rule_class in LintRule.__subclasses__()} for path in list_imported_module_files(module))
 
 
 def inspect_file(root: Path, path: str, list_rule: Iterable[LintRule]) -> tuple[dict[str, Any], dict[str, float]]:

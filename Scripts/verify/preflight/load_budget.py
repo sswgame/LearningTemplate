@@ -431,7 +431,6 @@ def _read_failed_tests(build_dir: Path) -> frozenset[str]:
 
 class LoadBudgetCommand(Command):
     name = "load-budget"
-    help = "부하 측정 보고를 예산(Config/Verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 빈 예산을 채운다(fill) · 긴 실행의 메모리를 본다(soak)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("action", choices=("check", "fill", "soak"))

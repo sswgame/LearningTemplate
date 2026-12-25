@@ -21,7 +21,6 @@ from assets.asset_reference_scan import rewrite_worktree_path_references
 
 class AssetIdsCommand(Command):
     name = "asset-ids"
-    help = "에셋 정체성(GUID — 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID, --rewrite-references 로 경로 참조를 guid: 로"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--fix", action="store_true", help="없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다")

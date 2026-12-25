@@ -119,22 +119,27 @@ class LintRuleTest(unittest.TestCase):
         self.assertEqual(find_orphan_tables(PROJECT_ROOT), [])
 
     def test_rule_modules_are_read_by_type_not_by_text(self) -> None:
-        """`class X(lint_rule.LintRule):` 처럼 글 모양이 달라도 규칙이고, 규칙이 없는 모듈(도우미를 rules/ 에 둔 것)은 멈춘다."""
+        """`class X(lint_rule.LintRule):` 처럼 글 모양이 달라도 규칙이고, 한 모듈의 규칙 둘을 모두 모은다. 규칙이 없는 모듈(도우미)과 가져다 쓴 규칙 클래스는 세지 않는다."""
         with tempfile.TemporaryDirectory() as folder:
             package = Path(folder) / "probe_rules"
             package.mkdir()
             (package / "aliased.py").write_text(
-                "from lint import lint_rule\n\nclass AliasedRule(lint_rule.LintRule):\n    id, group, blocks, why_not_type = 'aliased', '모양', 'x', 'y'\n", encoding="utf-8")
-            (package / "helper.py").write_text("def helper() -> int:\n    return 1\n", encoding="utf-8")
+                "from lint import lint_rule\n\nclass AliasedRule(lint_rule.LintRule):\n    id, group, blocks, why_not_type = 'aliased', '모양', 'x', 'y'\n"
+                "\nclass SecondRule(AliasedRule):\n    id = 'second'\n", encoding="utf-8")
+            (package / "helper.py").write_text("from lint.lint_rule import LintRule\n\ndef helper() -> int:\n    return 1\n", encoding="utf-8")
             sys.path.insert(0, folder)
             try:
-                self.assertEqual([rule_class.__name__ for rule_class in import_rule_classes(["probe_rules.aliased"])], ["AliasedRule"])
-                with self.assertRaises(SystemExit):
-                    import_rule_classes(["probe_rules.aliased", "probe_rules.helper"])
+                self.assertEqual([rule_class.__name__ for rule_class in import_rule_classes(["probe_rules.aliased", "probe_rules.helper"])],
+                                 ["AliasedRule", "SecondRule"])
             finally:
                 sys.path.remove(folder)
                 for name in [name for name in sys.modules if name.startswith("probe_rules")]:
                     del sys.modules[name]
+
+    def test_helper_users_are_counted_by_module(self) -> None:
+        """한 모듈의 규칙 둘이 쓰는 도우미는 그 모듈의 것이다(1) — 고치면 저장소 전체를 다시 본다."""
+        with mock.patch.object(LintRule, "__subclasses__", return_value=[WordRule, LongRule]), mock.patch.object(lint_rule, "list_imported_module_files", return_value=("helper.py",)):
+            self.assertEqual(lint_rule.count_module_users.__wrapped__()["helper.py"], 1)
 
     def test_declared_file_selection(self) -> None:
         class DeclaredRule(WordRule):

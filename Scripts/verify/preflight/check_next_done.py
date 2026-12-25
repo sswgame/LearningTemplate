@@ -92,7 +92,6 @@ def _read_next_text(root: Path, revision: str) -> str:
 
 class NextDoneCommand(Command):
     name = "check-next-done"
-    help = "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--base", default=PUSHED_BASE, help="기준 커밋(검증해 push 한 것)")

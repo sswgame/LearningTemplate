@@ -34,7 +34,6 @@ from verify.scenario.scenario_reports import REPO, bisect_stages, choose_split_c
 
 class ScenarioBisectCommand(Command):
     name = "scenario-bisect"
-    help = "시나리오 체인의 진 단계를 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(--rerun-failed 는 마지막 보고에서 고른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('chain', nargs='?')

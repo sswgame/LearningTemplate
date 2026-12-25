@@ -92,7 +92,6 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
 
 class ImportAssetsCommand(Command):
     name = "import-assets"
-    help = "App 으로 원본을 임포트하고, 손 에셋을 덮게 되면 목록을 보이고 덮을지 묻는다(터미널이 아니면 목록만 대고 실패한다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         for kind in KINDS:

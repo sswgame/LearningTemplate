@@ -242,7 +242,6 @@ def _write_table(path: Path, rows: list[list[Cell]]) -> None:
 
 class MakeLtcTableCommand(Command):
     name = "make-ltc-table"
-    help = "면광원 LTC 표(64 x 64)를 GGX 엽에 다시 맞춰 Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl 에 쓴다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--rows", type=int, default=TABLE_SIZE, help="앞에서부터 맞출 행 수. 64 보다 작으면 검사만 하고 쓰지 않는다")

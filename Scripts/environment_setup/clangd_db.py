@@ -90,7 +90,6 @@ def find_missing_sources(main_root: Path, list_entry: list[dict]) -> list[str]:
 
 class ClangdDbCommand(Command):
     name = "clangd-db"
-    help = "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--preset", default=DEBUG_PRESET, help=f"읽을 구성 프리셋(기본 {DEBUG_PRESET})")

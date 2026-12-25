@@ -439,7 +439,6 @@ def _preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict
 
 class MoveSourceCommand(Command):
     name = "move-source"
-    help = "소스 파일 · 폴더를 옮기고 include · CMake · 문서 참조를 고친다(Source 기준 old=new)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="--base 기준 old=new (파일 또는 폴더)")

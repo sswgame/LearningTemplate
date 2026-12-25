@@ -161,7 +161,6 @@ def make_server(root: Path, bind: str, port: int) -> http.server.ThreadingHTTPSe
 
 class FileServerCommand(Command):
     name = "pack-file-server"
-    help = "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--root", required=True, help="내줄 폴더(장치 대상으로 쿠킹한 팩 폴더)")

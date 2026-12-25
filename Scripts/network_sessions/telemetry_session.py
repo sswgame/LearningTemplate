@@ -238,7 +238,6 @@ def _run(argument: argparse.Namespace) -> int:
 
 class TelemetrySessionCommand(Command):
     name = "telemetry-session"
-    help = "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="수신기를 띄우고 게임을 네 번 띄워 텔레메트리 · 크래시 업로드를 본다")

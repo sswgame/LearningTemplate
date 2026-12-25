@@ -185,7 +185,6 @@ def _make_server_image(package_dir: Path, config_path: Path, game: str, out_dir:
 
 class ServerImageCommand(Command):
     name = "server-image"
-    help = "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--package", type=Path, required=True, help="`build-package --target Server` 가 만든 리눅스 서버 패키지 폴더")

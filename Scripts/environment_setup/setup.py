@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 # Scripts/ → sys.path (common 패키지 부트스트랩)
-from common.script_command import Command, ScriptContext, find_commands  # noqa: E402
+from common.script_command import Command, ScriptContext, run_command  # noqa: E402
 from common.clang_format import ensure_clang_format
 from common.python_packages import install_python_packages
 from common.shared_file_update import lock_shared_file
@@ -178,7 +178,6 @@ class EnvironmentSetupManager:
 
 class SetupCommand(Command):
     name = "setup"
-    help = "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc · numpy 받기, --platform web|android|all: 플랫폼 SDK 받기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
@@ -212,7 +211,7 @@ class SetupCommand(Command):
             generate_toolchain_cmake(args.cmake_vars)
         else:   # configure 가 부를 때(--cmake-vars)는 건너뛴다 — 프리셋마다 캐시 수십만 파일을 다시 훑게 된다
             try:
-                find_commands()["clean-dev-caches"].run([])
+                run_command("clean-dev-caches", [])
             except SystemExit as stopped:   # 정책 칸 결함(ConfigError) — 캐시 정리라 설치를 막지 않는다
                 logging.warning(f"[Environment] clean-dev-caches 가 멈췄다: {stopped} - 설치는 잇는다")
         return ExitCode.PASSED

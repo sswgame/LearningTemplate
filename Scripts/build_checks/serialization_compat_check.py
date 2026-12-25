@@ -320,7 +320,6 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
 
 class SerializationCompatCommand(Command):
     name = "serialization-compat-check"
-    help = "저장 형식(꾸미기 스키마 · 상태 배치 · 레코드 형식)을 출시 스냅숏과 견준다 — 출시 뒤 판을 올리지 않은 바뀜은 실패(쿠킹이 먼저 돈다), --fix 는 추론할 수 있는 제거 단계를 적고, accept 는 스냅숏을 쓴다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", nargs="?", default="check", choices=("check", "accept"))

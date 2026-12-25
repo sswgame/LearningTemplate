@@ -147,7 +147,6 @@ def _count_sites(text: str) -> int:
 
 class ErrorTextCommand(Command):
     name = "error-text"
-    help = "Error 를 문장 · 대상으로 펼친 서식(`\"%# (%#)\", e.message(), e.detail()`)을 `\"%#\", e` 로 바꾼다([--dry-run] [경로 …]) — 못 바꾼 자리는 줄과 까닭을 찍는다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("paths", nargs="*", help="볼 파일 · 폴더(없으면 Source · Test)")

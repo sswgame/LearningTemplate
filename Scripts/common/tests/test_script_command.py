@@ -1,13 +1,13 @@
 """
-명령 발견(`common/script_command.py`) 회귀 검사 — 파일 하나를 더하면 명령이 생기고 지우면 사라지며, 머리 리터럴이 빠지거나 이름이 겹치면 멈춘다.
+명령 표(`common/script_command.py` 의 `COMMANDS`) 회귀 검사 — 저장소의 `Command` 하위 클래스와 표의 줄이 하나씩 맞고, 모르는 이름은 멈춘다.
 
-실행: python -X utf8 Scripts/common/tests/test_script_command.py (CTest `Scripts.Command`). 임시 폴더에 명령 파일을 쓴다.
+실행: python -X utf8 Scripts/common/tests/test_script_command.py (CTest `Scripts.ScriptCommand`).
 """
 
 from __future__ import annotations
 
+import ast
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -16,53 +16,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import script_command as command  # noqa: E402
 
-SOURCE = 'class {0}Command(Command):\n    name = "{1}"\n    help = "{2}"\n\n    def run(self, context, args):\n        return 0\n'
+SCRIPTS_DIR = Path(__file__).resolve().parents[2]
 
 
-class FindCommandsTest(unittest.TestCase):
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.tools = Path(folder.name) / "tools"
-        self.tools.mkdir()
-        patch = mock.patch.object(command, "SCRIPTS_DIR", Path(folder.name))
-        patch.start()
-        self.addCleanup(patch.stop)
+def _list_command_classes(text: str) -> list[str]:
+    """글 하나가 정의한 `Command` 하위 클래스의 이름 칸(`name`). 이름 리터럴이 없으면 빈 글."""
+    return [next((statement.value.value for statement in node.body if isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Constant)
+                  and [target.id for target in statement.targets if isinstance(target, ast.Name)] == ["name"]), "")
+            for node in ast.parse(text).body
+            if isinstance(node, ast.ClassDef) and any((base.id if isinstance(base, ast.Name) else getattr(base, "attr", "")) == "Command" for base in node.bases)]
 
-    def test_a_file_is_a_command(self) -> None:
-        path = self.tools / "copy_file.py"
-        path.write_text(SOURCE.format("Copy", "copy-file", "사본"), encoding="utf-8")
-        self.assertEqual(command.find_commands(), {"copy-file": command.CommandEntry("tools.copy_file", "CopyCommand", "사본")})
-        path.unlink()
-        self.assertEqual(command.find_commands(), {})
 
-    def test_bad_heads_stop(self) -> None:
-        (self.tools / "copy.py").write_text(SOURCE.format("A", "copy", "x"), encoding="utf-8")
-        (self.tools / "more").mkdir()
-        (self.tools / "more" / "copy.py").write_text(SOURCE.format("B", "copy", "x"), encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="겹친 이름"):
-            command.find_commands()
-        (self.tools / "more" / "copy.py").write_text('class BCommand(Command):\n    name = "other"\n\n', encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="help 없음"):
-            command.find_commands()
+class CommandTableTest(unittest.TestCase):
+    def test_every_command_class_has_one_table_row(self) -> None:
+        list_found = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
+                            for path in SCRIPTS_DIR.rglob("*.py") if "tests" not in path.relative_to(SCRIPTS_DIR).parts
+                            for name in _list_command_classes(path.read_text(encoding="utf-8")))
+        self.assertEqual(list_found, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
 
-    def test_name_must_match_the_file_stem(self) -> None:
-        path = self.tools / "copy_file.py"
-        path.write_text(SOURCE.format("Copy", "copy", "사본"), encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="이름 copy ↔ 파일 copy_file"):
-            command.find_commands()
-        path.write_text(SOURCE.format("Copy", "copy-file", "사본"), encoding="utf-8")
-        self.assertEqual(list(command.find_commands()), ["copy-file"])
+    def test_command_classes_are_read_by_base(self) -> None:
+        self.assertEqual(_list_command_classes('class A(Command):\n    name = "a"\nclass B(script_command.Command):\n    pass\nclass C(Other):\n    name = "c"\n'), ["a", ""])
+
+    def test_unknown_name_stops(self) -> None:
+        with self.assertRaises(command.CommandError):
+            command.run_command("no-such-command", [])
 
     def test_command_error_is_one_line_and_a_violation(self) -> None:
         class FailCommand(command.Command):
             name = "fail"
-            help = "진다"
 
             def run(self, context: command.ScriptContext, args: object) -> int:
                 raise command.CommandError("까닭")
 
-        self.assertEqual(FailCommand.main([]), command.ExitCode.FAILURE)
+        with mock.patch.dict(command.COMMANDS, {"fail": command.CommandEntry(__name__, "진다")}):
+            self.assertEqual(FailCommand.main([]), command.ExitCode.FAILURE)
 
 
 if __name__ == "__main__":

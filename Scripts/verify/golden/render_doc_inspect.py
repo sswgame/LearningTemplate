@@ -248,7 +248,6 @@ def format_report(capture: Path, result: dict[str, Any], show_events: bool, show
 
 class RenderDocInspectCommand(Command):
     name = "render-doc-inspect"
-    help = "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/*/Bin/RenderDoc 의 가장 최근 캡처")

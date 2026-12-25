@@ -257,7 +257,6 @@ def install_package(code_path: Path, package_path: Path) -> bool:
 
 class VscodeExtensionCommand(Command):
     name = "vscode-extension"
-    help = "Tools/ 의 VS Code 확장을 테스트 · 패키징(VSIX) · 설치한다 — Node.js · npm 없이 VS Code 안의 Node 로 돈다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("test", "package", "install"))

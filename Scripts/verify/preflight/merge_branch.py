@@ -84,7 +84,6 @@ def _remove_merged_worktree(root: Path, branch: str) -> None:
 
 class MergeBranchCommand(Command):
     name = "merge-branch"
-    help = "작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 바뀐 테스트와 바뀐 소스를 포함하는 테스트를 돈다(@last · @since:<커밋> 은 빌드 · 테스트만)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("refs", nargs="+", help="합칠 갈래, 또는 @last · @since:<커밋>")

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
 from common.automation_report_keys import ReportKey
-from common.script_command import find_command
+from common.script_command import COMMANDS, run_command
 from common.exit_code import ExitCode
 from common.git import get_main_working_tree
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
@@ -270,10 +270,9 @@ class StageContext:
         명령이 멈추면(`SystemExit` · `ConfigError`) 그 종료 코드를 돌려준다 — 갈래 스레드에서 불러도 프로세스를 끝내지 않는다. 테스트는 이것만 갈아 끼운다.
         """
         try:
-            entry = find_command(arguments[0])
-            if entry is None:
+            if arguments[0] not in COMMANDS:
                 raise StageFailedError(f"없는 명령 {arguments[0]}")
-            return entry.run(list(arguments[1:]))
+            return run_command(arguments[0], list(arguments[1:]))
         except SystemExit as stopped:
             if isinstance(stopped.code, int) or stopped.code is None:
                 return stopped.code or 0

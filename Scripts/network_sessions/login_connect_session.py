@@ -527,7 +527,6 @@ _MODES = {"mmo": _run_mmo, "match": _run_match, "overrun": _run_overrun, "floor"
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards · cards_return · mod_refusal)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

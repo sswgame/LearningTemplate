@@ -18,7 +18,6 @@ from lint.lint_scope import LintScope, make_changed_scope, make_file_scope, make
 
 class FormatCommand(Command):
     name = "format"
-    help = "clang-format(C++ 는 include 순서 포함, 셰이더) · vcpkg format-manifest(vcpkg.json) — 린트 format 의 고치는 명령"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--files", nargs="*", default=None, help="대상 파일(없으면 git 변경 파일, 그것도 없으면 전체)")

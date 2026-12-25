@@ -22,7 +22,6 @@ BRACE_MISMATCH = "괄호 짝을 못 찾음(전처리 갈래)"
 
 class MergeNamespacesCommand(Command):
     name = "merge-namespaces"
-    help = "한 파일의 여러 `namespace sw` 블록을 하나로 합친다([--dry-run] [--list] [경로 …]) — 뜻이 바뀌는 틈은 두고 까닭별로 센다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("paths", nargs="*", help="볼 파일 · 폴더(없으면 Source · Test)")

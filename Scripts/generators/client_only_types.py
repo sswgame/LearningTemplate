@@ -77,7 +77,6 @@ def write_table(list_header: Sequence[Path], output: Path) -> int:
 
 class ClientOnlyTypesCommand(Command):
     name = "client-only-types"
-    help = "전용 서버가 짓지 않는 소스의 리플렉션 형식 이름 표를 쓴다(서버 구성 빌드가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--headers", type=Path, required=True, help="헤더 · 리플렉션 매크로가 있는 .cpp 절대 경로를 한 줄에 하나씩 적은 파일")

@@ -68,7 +68,6 @@ def _make_header_text(digest: str) -> str:
 
 class EngineABIDigestCommand(Command):
     name = "engine-abi-digest"
-    help = "Core · Engine 헤더 다이제스트(핫 리로드 ABI 대조)를 쓴다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--root", required=True, help="저장소 루트")

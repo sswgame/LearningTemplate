@@ -91,7 +91,6 @@ def _report_last_background(shell: StageContext) -> None:
 
 class PreflightCommand(Command):
     name = "preflight"
-    help = "묶음 끝 검증(입구는 bash Scripts/verify/preflight/preflight.sh 하나) — 린트 · 빌드 · 단위 · 바뀐 것이 닿는 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --full · --no-linux · --record · --show · --dry-run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.prog = "bash Scripts/verify/preflight/preflight.sh"

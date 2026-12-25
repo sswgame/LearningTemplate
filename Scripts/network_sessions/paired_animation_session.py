@@ -98,7 +98,6 @@ def _run(preset: str) -> int:
 
 class PairedAnimationSessionCommand(Command):
     name = "paired-animation-session"
-    help = "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="mode", required=True)

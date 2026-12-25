@@ -94,7 +94,6 @@ def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str
 
 class AssetReferenceFieldListCommand(Command):
     name = "asset-reference-field-list"
-    help = "파서가 쓴 경로 칸 목록을 경로 칸 표로 모은다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--inputs", type=Path, required=True, help="CMake 가 쓴 `<주인>\\t<목록>` 줄 파일")

@@ -109,7 +109,6 @@ def make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
 
 class CookCodeDigestCommand(Command):
     name = "cook-code-digest"
-    help = "쿠커 코드 지문과 셰이더 컴파일러 버전을 C++ 헤더로 쓴다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--root", required=True, help="저장소 루트")

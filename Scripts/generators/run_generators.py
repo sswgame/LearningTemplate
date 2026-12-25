@@ -18,7 +18,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from common.script_command import Command, CommandError, ScriptContext, find_command  # noqa: E402
+from common.script_command import Command, CommandError, ScriptContext, run_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from generators.generator_output import find_generators, record_read_files, require_build_output_dir, write_input_list  # noqa: E402
 
@@ -30,16 +30,12 @@ MODULE_TABLE_HEADER_NAME = "ModuleTable.gen.h"   # 실행 파일에 드는 모�
 
 def _run_step(name: str, list_argument: list[str]) -> None:
     """명령 @p name 을 같은 프로세스에서 돈다. 지면(까닭은 그 명령이 찍었다) 멈춘다."""
-    entry = find_command(name)
-    if entry is None:
-        raise CommandError(f"명령 '{name}' 이 없다 — run-generators 가 이름으로 부르는 단계다")
-    if entry.run(list_argument) != ExitCode.PASSED:
+    if run_command(name, list_argument) != ExitCode.PASSED:
         raise CommandError(f"{name} 가 실패했다")
 
 
 class RunGeneratorsCommand(Command):
     name = "run-generators"
-    help = "configure 의 파이썬 단계(setup · 생성기 · 모듈 해석)를 한 프로세스로 돈다(GenerateConfigConstants.cmake 가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("header_dir", type=Path, help="C++ 헤더를 쓸 폴더(<빌드>/Intermediate/Generated/sw/config)")

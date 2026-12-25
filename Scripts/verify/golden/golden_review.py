@@ -192,7 +192,6 @@ def _stack_rows(rows: list[np.ndarray]) -> np.ndarray:
 
 class GoldenReviewCommand(Command):
     name = "golden-review"
-    help = "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--golden", nargs="+", help="볼 골든(엔진 id 나 골든 파일 경로). 없으면 build/Verify/failures.md 의 진 골든")

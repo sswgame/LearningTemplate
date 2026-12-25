@@ -681,7 +681,6 @@ def _run_party(argument: argparse.Namespace) -> int:
 
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · external_store · people · chat · friends · party · duplicate_login · resume · channel_queue · maintenance · drain · lobby · appeal · room · channels · channelkick · raid · raid_coop · stranger_road · world_boss · admin_live)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run", "external_store", "people", "chat", "friends", "party", "duplicate_login", "resume", "channel_queue", "maintenance", "drain", "lobby", "appeal", "room", "channels", "channelkick", "raid", "raid_coop", "stranger_road", "world_boss", "admin_live"),

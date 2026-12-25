@@ -127,7 +127,6 @@ def _collect_existing_names(project_root: Path, base: str) -> set[str]:
 
 class ApiDiffCommand(Command):
     name = "new-api-names"
-    help = "묶음이 새로 들인 함수 이름을 검토 목록으로 내고 갈래 사이 같은 새 이름(함수 · 멤버 · 등록 이름 · Config 키)을 찾는다(--base <묶음 시작> [브랜치 …]) — 통합 검토용"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--base", required=True, help="묶음 시작 커밋")

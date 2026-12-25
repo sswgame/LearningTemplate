@@ -257,7 +257,6 @@ def find_changed_files(list_project: list[Path]) -> dict[Path, str]:
 
 class RewriteLocalizationCommand(Command):
     name = "rewrite-localization"
-    help = "현지화 표(원문 · 번역 · 번역 메모리 · PO)를 글 수집 꼴(키 순서 · sourceHash)로 다시 쓴다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         """프로젝트 경로와 `--check`."""

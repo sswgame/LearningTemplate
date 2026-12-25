@@ -185,7 +185,6 @@ def _run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: l
 
 class TidyCommand(Command):
     name = "tidy"
-    help = "clang-tidy 병렬 실행 · 검사별 집계(본 트리 컴파일 DB 를 읽기만 한다) — 인자 없음: 전체, --changed [기준]: 바뀐 파일만(묶음 검증), --files: 지정 파일"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_mutually_exclusive_group()

@@ -528,7 +528,6 @@ def _place_kit_file(kit_path: str, relative: str) -> str:
 
 class NewKitCommand(Command):
     name = "create-kit"
-    help = "키트 뼈대를 만들고 중앙 표에 줄을 더한다(--group <묶음 폴더>). Feature/Online 은 Runtime · Server 로 나뉜 온라인 키트다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("name", help="키트 이름(PascalCase, 예: Fishing)")

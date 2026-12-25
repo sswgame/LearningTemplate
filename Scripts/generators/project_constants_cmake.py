@@ -85,7 +85,6 @@ class CMakeConstantsGenerator(CodeGenerator):
 
 class CMakeConstantsCommand(Command):
     name = "project-constants-cmake"
-    help = "project_constants.py → CMake set() 목록(LoadConfigConstants.cmake 가 project() 앞에서 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("output", type=Path, help="쓸 .cmake 파일")

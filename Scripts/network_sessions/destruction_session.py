@@ -160,7 +160,6 @@ def _run_late_join(preset: str) -> int:
 
 class DestructionSessionCommand(Command):
     name = "destruction-session"
-    help = "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="mode", required=True)

@@ -52,7 +52,6 @@ from verify.preflight.verify_record import clear_stage, run_failures, run_pre_pu
 
 class VerifyHistoryCommand(Command):
     name = "verify-history"
-    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · changed · skip · pass · clear · ok(build/Verify/ok) · failed(진 ctest 이름) · pre-push(git 게이트) · failures(실패 요약)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="command", required=True)

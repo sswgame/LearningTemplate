@@ -86,7 +86,6 @@ def _run(preset: str) -> int:
 
 class ReplaySessionCommand(Command):
     name = "replay-session"
-    help = "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="서버를 다섯 번 띄워 종료 코드와 로그 id 를 본다")

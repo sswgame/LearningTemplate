@@ -727,7 +727,6 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
 
 class RenameSymbolCommand(Command):
     name = "rename-symbol"
-    help = "식별자 이름을 코드 · 데이터 · 설정 · 문서에서 한 번에 바꾼다(Old=New 또는 --pairs 표, --reapply) — 문자열 안 · 흔한 이름 · 이미 있는 새 이름은 멈추고, 옛 이름은 금지 이름 표에 올린다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="Old=New, 형식.칸=새칸, 열거형.값=새값")

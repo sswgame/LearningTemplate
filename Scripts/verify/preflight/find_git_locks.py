@@ -80,7 +80,6 @@ def describe_lock(path: Path, now: float) -> tuple[bool, str]:
 
 class GitLocksCommand(Command):
     name = "find-git-locks"
-    help = "강제로 끝난 git 이 남긴 빈 잠금 파일(index.lock 등)을 찾는다 — --remove 는 연 프로세스가 없는 빈 것만 지운다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--remove", action="store_true", help="찌꺼기(빈 파일 · 연 프로세스 없음)를 지운다")

@@ -125,7 +125,6 @@ def _preview_dyed(np: ModuleType, base: np.ndarray, mask: np.ndarray) -> np.ndar
 
 class BakeDyeMasksCommand(Command):
     name = "bake-dye-masks"
-    help = "옷 아틀라스의 천 · 가죽 · 금속 염색 마스크를 DDS 로 굽는다(--preview 로 눈 확인용 PNG)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--preview", type=Path, help="원본 | 재질 색 | 염색 결과를 나란히 놓은 PNG 를 쓸 폴더")

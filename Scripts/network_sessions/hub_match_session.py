@@ -82,7 +82,6 @@ def _run(game: str, preset: str) -> int:
 
 class HubMatchSessionCommand(Command):
     name = "hub-match-session"
-    help = "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 · 구역 생존 명령 · 협동 수집 음성 · 초원 마을 협동 자리 · 레이드 판 · 숨은 역할의 가린 판이 건너가는지 본다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("game", choices=tuple(_ITEM_OF), help="돌릴 허브 미니게임")

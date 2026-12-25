@@ -293,7 +293,6 @@ def apply_toggle(list_manifest: list[ModuleManifest], toggle: str) -> list[Modul
 
 class ResolveModulesCommand(Command):
     name = "resolve-modules"
-    help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(run-generators 와 에디터 모듈 창이 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/Intermediate/Config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")

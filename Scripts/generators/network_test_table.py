@@ -9,11 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from generators.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, write_generated_file
-from network_sessions.network_test_items import read_items
 
 
 class NetworkTestTableGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
+        from network_sessions.network_test_items import read_items   # 세션 모듈을 모두 import 한다 — 이 파일의 다른 것을 쓰는 쪽(린트)이 그 값을 내지 않게
         list_item = read_items()
         if not list_item:
             raise GeneratorError("Scripts/network_sessions", "CTEST_ITEMS 항목이 하나도 없다 — Net 테스트가 0 개로 조용히 통과한다")

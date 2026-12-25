@@ -72,7 +72,6 @@ def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> s
 
 class ImportOutputsCommand(Command):
     name = "import-outputs"
-    help = "임포트 산출물과 원본 .meta 산출물 표의 어긋남(원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물)을 보이고, 터미널이면 지울지 묻는다"
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
