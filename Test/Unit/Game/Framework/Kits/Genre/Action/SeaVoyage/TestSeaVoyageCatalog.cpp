@@ -217,8 +217,17 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
     sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
     SeaVoyageCatalogTestInternal::run( sim, sw::SeaVoyageCommand{}, 35 );
     SW_REQUIRE_TRUE( sim.isBiting() );
+    sw::SeaVoyageSnapshot snapshot;
+    sim.makeSnapshot( snapshot );
+    sw::SeaVoyageSimulation client; // 규칙을 돌리지 않는 쪽도 입질을 본다
+    client.initialize( ship, ship, { port }, { island } );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_EXPECT_TRUE( client.isBiting() );
     sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getFishCount() == 1 );
+    sim.makeSnapshot( snapshot );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_EXPECT_FALSE( client.isBiting() );
 
     sw::SeaVoyageCommand dock;
     dock._bDock = SW_TRUE;
