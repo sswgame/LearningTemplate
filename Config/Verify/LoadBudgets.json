@@ -24,6 +24,10 @@
                 "UI": 0.0
             }
         },
+        "editor.load.net_simulation": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
         "editor.load.panels8000": {
             "_p95FrameMilliseconds": 24.05,
             "_peakMegabytes": {
@@ -37,6 +41,18 @@
                 "Texture": 0.0,
                 "UI": 0.0
             }
+        },
+        "editor.load.panels_documents": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
+        "editor.load.panels_play": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
+        "editor.load.panels_tools": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
         },
         "editor.load.startup_time": {
             "_p95FrameMilliseconds": 3.25,
@@ -150,6 +166,18 @@
                 "UI": 0.3
             }
         },
+        "game.testbed.load.kit_round_action": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
+        "game.testbed.load.kit_round_story": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
+        "game.testbed.load.kit_round_strategy": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
         "game.testbed.load.locomotion_2d": {
             "_p95FrameMilliseconds": 10.65,
             "_peakMegabytes": {
@@ -248,6 +276,10 @@
                 "UI": 0.0
             }
         },
+        "game.testbed.load.online_services": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
         "game.testbed.load.star_skirmish_ai_skirmish": {
             "_p95FrameMilliseconds": 4.35,
             "_peakMegabytes": {
@@ -289,6 +321,10 @@
                 "Texture": 0.0,
                 "UI": 0.0
             }
+        },
+        "game.testbed.load.ui_screens": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
         },
         "game.testbed.load.ui_widgets": {
             "_p95FrameMilliseconds": 10.35,

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 전략 · 마을 키트 차례(kit_round 가 밟지 않는 것 8 개)와 영역 전개(Domain, 씬으로 연다) · 테마파크(하위 레벨로 얹는 미니게임이라 자기 무대에서 연다).
+  kit_round 과 같은 꼴이다: 들어가(minigame.enter) 자동 플레이로 300 프레임을 그리고 나온다. 키트마다의 값은 산출물 폴더의 kit_<이름>.json 이고, 예산 표의 값은 창 전체를 섞은 것이다.
+  마지막 무대에서는 나오지 않는다 - 단계가 창보다 먼저 끝나면 남는 창이 빈 씬이 아니라 그 무대를 잰다.
+  실행: ctest -L load (항목 Scenario.testbed.load.kitroundstrategy) · App -scenario=dev/automation/testbed/load/kit_round_strategy.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.load.kit_round_strategy" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/maps/fog/fog_showcase.scene.xml"/>
+	<Load duration="170"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<!-- battlefield -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter battlefield"/>
+	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_battlefield.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<!-- kitdemo_tactics -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter kitdemo_tactics"/>
+	<WaitUntil watch="Minigame.Active" is="kitdemo_tactics" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_kitdemo_tactics.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="2" timeoutWall="60"/>
+	<!-- lanebattle -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter lanebattle"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_lanebattle.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="3" timeoutWall="60"/>
+	<!-- meadowvillage -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter meadowvillage"/>
+	<WaitUntil watch="Minigame.Active" is="meadowvillage" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_meadowvillage.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="4" timeoutWall="60"/>
+	<!-- parallelworld -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter parallelworld"/>
+	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_parallelworld.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="5" timeoutWall="60"/>
+	<!-- pixeltown -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter pixeltown"/>
+	<WaitUntil watch="Minigame.Active" is="pixeltown" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_pixeltown.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="6" timeoutWall="60"/>
+	<!-- sidescrollconquest -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter sidescrollconquest"/>
+	<WaitUntil watch="Minigame.Active" is="sidescrollconquest" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_sidescrollconquest.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="7" timeoutWall="60"/>
+	<!-- survivalhorde -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter survivalhorde"/>
+	<WaitUntil watch="Minigame.Active" is="survivalhorde" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_survivalhorde.json"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="8" timeoutWall="60"/>
+	<!-- 영역 전개 -->
+	<LoadScene path="guid:d681e4cdb1b74ae690e5400fce56011c" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<DevCommand line="domain.declare DomainDirector Player arena"/>
+	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="1" timeoutWall="30"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_domain.json"/>
+	<!-- 테마파크 -->
+	<LoadScene path="guid:f947709c4342f28d37ed4bf6089d2700" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter themepark ParkEntrance"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeout="30"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="kit_themepark.json"/>
+</Scenario>
