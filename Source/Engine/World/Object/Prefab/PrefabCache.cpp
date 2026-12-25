@@ -865,14 +865,4 @@ namespace sw
         { return key == cacheKey || PrefabCacheInternal::usesOtherPrefab( asset ); } );
         return bCached ? ReloadResult::Reloaded : ReloadResult::NotTracked; // 버린 칸은 다음 로드가 새 파일로 채운다
     }
-
-    shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::acquire( string_view path )
-    {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
-    }
-
-    PrefabHandle AssetRefCache<PrefabAsset>::request( string_view path )
-    {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().request( path );
-    }
 } // namespace sw

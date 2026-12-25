@@ -60,9 +60,6 @@ namespace sw::editor
     void linkEditorSubsystems( const ISubsystemLocator& hostServices );
     void unlinkEditorSubsystems();
 
-    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
-    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
-
     /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
     struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
     {
