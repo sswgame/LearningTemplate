@@ -43,7 +43,7 @@ struct MaterialVaryings
     nointerpolation float4 _tintCutoff : TEXCOORD11; // rgb 머티리얼 색 × 인스턴스 밝기, a 알파 컷오프
     nointerpolation float4 _axisX      : TEXCOORD12; // xyz 메시 공간 축의 월드 방향(정규화) — 아틀라스 노멀(메시 공간)을 월드로 옮긴다. w 구 중심 y / 그늘 높이
     nointerpolation float4 _axisY      : TEXCOORD13; // w 구 반지름 / 그늘 높이(뿌리 그늘 — `computeRootShade`)
-    nointerpolation float4 _axisZ      : TEXCOORD14; // w 판의 월드 반지름(거리 페이드로 줄인 것) — 구운 깊이를 월드 높이로 푼다
+    float4                 _pullBack   : TEXCOORD14; // xyz 그리는 판 위 점에서 프레임 UV 를 잰 판 위 점까지(월드 m — `ImpostorCard::_pullBack`), w 판의 월드 반지름 × 축 손잡이 부호(거울 변환 -)
 };
 #include "material/material_shader.hlsli"
 
@@ -59,7 +59,7 @@ struct Impostor
 /**
  * @brief 지금 패스의 뷰-투영(본 패스는 카메라, 그림자 패스는 빛)이 보는 눈입니다. 원근이면 동차 눈 위치(w ≠ 0), 직교면 눈 쪽 방향(w = 0)입니다.
  * @details 클립 x · y · w 가 모두 0 인 점이 눈이라 세 열의 4 차원 외적으로 구한다. TAA 지터는 x · y 열에 w 열을 더할 뿐이라 답이 같다.
- *          직교(방향광)는 부호가 정해지지 않아 위쪽(y ≥ 0)으로 둔다. 해가 땅 아래면 그림자가 뜻이 없다.
+ *          직교(방향광)는 외적의 부호가 정해지지 않아 클립 z 가 줄어드는 쪽(깊이 규약: 가까울수록 작다)으로 맞춘다. 판이 그쪽 구 끝에 서므로 눈 반대쪽을 고르면 표면이 판 앞에 온다.
  */
 static float4 Impostor::computeViewEye( float4x4 viewProj )
 {
@@ -71,7 +71,8 @@ static float4 Impostor::computeViewEye( float4x4 viewProj )
                                         -dot( a.xyz, cross( b.xyz, c.xyz ) ) );
     const bool     bDirection = abs( eye.w ) <= 1.0e-6f * length( eye.xyz );
     const float4   eyePoint   = eye / ( bDirection ? 1.0f : eye.w );
-    return bDirection ? float4( normalize( eye.xyz ) * ( eye.y < 0.0f ? -1.0f : 1.0f ), 0.0f ) : eyePoint;
+    const float3   depthAxis  = float3( m[0].z, m[1].z, m[2].z );
+    return bDirection ? float4( normalize( eye.xyz ) * ( dot( eye.xyz, depthAxis ) > 0.0f ? -1.0f : 1.0f ), 0.0f ) : eyePoint;
 }
 
 /** @brief 팔면체 사상의 역 — `ImpostorMath::decodeHemisphereOctahedral` 의 벡터 꼴. */
@@ -120,6 +121,7 @@ struct ImpostorCard
     float  _radius;
     float3 _vertex;      // 구 중심을 지나는 판 위의 꼭짓점 — 프레임 UV 를 재는 시선이 지나는 점
     float3 _frontVertex; // 그 꼭짓점을 제 시선을 따라 눈 쪽 구 끝의 판으로 당긴 자리 — 그리는 위치
+    float3 _pullBack;    // _vertex - _frontVertex. 판 위에서 일차식이라 보간한 값이 픽셀마다 맞고, 픽셀 단계가 이만큼 되밀어 프레임 그림 면에 선다
     float3 _toEye;       // 구 중심에서 지금 패스의 눈(카메라 · 빛) 쪽 단위 방향
     float3 _eye;         // 이 꼭짓점으로 오는 시선의 출발점(직교 빛은 꼭짓점에서 빛 쪽으로 한 걸음)
     float3 _axisX;       // 메시 공간 축의 월드 방향(정규화)
@@ -165,7 +167,8 @@ static ImpostorCard ImpostorCard::make( VertexContext context )
     // 가려진 판은 이른 깊이 시험이 거른다(언리얼 임포스터도 판을 카메라 쪽으로 당기고 Pixel Depth Offset 으로 민다). 꼭짓점을 제 시선을 따라 당기므로 화면 자리와 프레임 UV 는 그대로다.
     // 원근은 눈까지의 ( 반지름 / 중심 거리 ) 만큼, 직교는 반지름만큼이다. 눈이 구 가까이 오면(임포스터로 그리지 않는 거리) 절반까지만 당긴다.
     const float eyeDistance = viewEye.w > 0.0f ? max( length( viewEye.xyz - card._center ), max( card._radius * 2.0f, 1.0e-6f ) ) : 1.0f;
-    card._frontVertex       = card._vertex + ( card._eye - card._vertex ) * ( card._radius / eyeDistance );
+    card._pullBack          = ( card._vertex - card._eye ) * ( card._radius / eyeDistance );
+    card._frontVertex       = card._vertex - card._pullBack;
     return card;
 }
 
@@ -213,7 +216,9 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float shadeHeight = max( material._fadeParams.z, 1.0e-3f );
     varyings._axisX         = float4( card._axisX, material._impostorSphere.y / shadeHeight );
     varyings._axisY         = float4( card._axisY, material._impostorSphere.w / shadeHeight );
-    varyings._axisZ         = float4( card._axisZ, card._radius );
+    // 축 Z 는 픽셀 단계가 cross( X, Y ) 로 되살린다(보간 칸이 다 찼다). 거울 변환이면 반대라 부호를 반지름에 싣는다.
+    const float handedness = dot( cross( card._axisX, card._axisY ), card._axisZ ) < 0.0f ? -1.0f : 1.0f;
+    varyings._pullBack     = float4( card._pullBack, card._radius * handedness );
     return varyings;
 }
 
@@ -263,7 +268,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     const float3 localNormal1 = normalDepth1.rgb * 2.0f - 1.0f;
     const float3 localNormal2 = normalDepth2.rgb * 2.0f - 1.0f;
     const float3 localNormal  = localNormal0 * weight.x + localNormal1 * weight.y + localNormal2 * weight.z;
-    const float3 worldNormal  = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * user._axisZ.xyz );
+    const float3 axisZ        = cross( user._axisX.xyz, user._axisY.xyz ) * ( user._pullBack.w < 0.0f ? -1.0f : 1.0f );
+    const float3 worldNormal  = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * axisZ );
     // 평균 노멀의 길이로 확산을 줄인다. 클램프 없는 램버트에서 잎마다의 N·L 평균은 평균 노멀 · L 이라(Toksvig 2004, LEAN mapping 2010 의 확산 필터링),
     // 정규화한 노멀은 길이의 역수만큼 밝다. 길이는 프레임마다 재서 섞는다(다른 프레임의 노멀을 섞어 짧아진 것은 잎의 갈림이 아니다).
     // shortcut: G버퍼가 정규화한 노멀만 실어 길이를 알베도에 곱한다(앰비언트도 같이 준다). 확산 배율 칸이 G버퍼에 생기면 직접광에만 곱한다.
@@ -271,16 +277,12 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     const float2 arrUV[3]     = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
     // 구운 깊이는 프레임 그림 면에서 그 프레임 방향(카메라 쪽)으로 잰 표면 높이다. 세 프레임의 높이를 제 방향으로 섞은 것이 판 위 점에서 표면까지의 오프셋이다(메시 공간, 반지름 단위).
     // 프레임은 지금 패스의 눈으로 골랐으므로 그림자 패스에서는 오프셋이 빛 쪽을 향한다. 빈 텍셀의 깊이는 높이 0 이라 판 위에 남는다.
-    const float  lastFrame            = framesPerAxis - 1.0f;
-    const float3 arrFrameDirection[3] = { Impostor::decodeHemisphereOctahedral( float2( frame0 ) / lastFrame ), Impostor::decodeHemisphereOctahedral( float2( frame1 ) / lastFrame ),
-                                          Impostor::decodeHemisphereOctahedral( float2( frame2 ) / lastFrame ) };
-    const float3 localOffset          = arrFrameDirection[0] * ( weight.x * ImpostorMath::decodeDepth( normalDepth0.a ) ) + arrFrameDirection[1] * ( weight.y * ImpostorMath::decodeDepth( normalDepth1.a ) ) +
-                                        arrFrameDirection[2] * ( weight.z * ImpostorMath::decodeDepth( normalDepth2.a ) );
-    const float  rootShade            = computeRootShade( user, arrFrameDirection, arrUV, weight, localOffset.y );
-    // 그리는 판은 눈 쪽 구 끝에 있다(`ImpostorCard::_frontVertex`) — 시선을 따라 반지름만큼 물러난 자리가 프레임 그림 면이다. 시선은 세 프레임의 격자 자리를 무게로 섞은
-    // 팔면체 좌표다(`ImpostorMath::selectFrames` 의 역, MeshImpostorTest 가 확인한다). 원근에서 판 가장자리의 시선은 이 방향과 반지름 / 거리만큼 다르고, 그만큼 옆으로 어긋난다.
-    const float3 localView = Impostor::decodeHemisphereOctahedral( ( float2( frame0 ) * weight.x + float2( frame1 ) * weight.y + float2( frame2 ) * weight.z ) / lastFrame );
-
+    const float     lastFrame            = framesPerAxis - 1.0f;
+    const float3    arrFrameDirection[3] = { Impostor::decodeHemisphereOctahedral( float2( frame0 ) / lastFrame ), Impostor::decodeHemisphereOctahedral( float2( frame1 ) / lastFrame ),
+                                             Impostor::decodeHemisphereOctahedral( float2( frame2 ) / lastFrame ) };
+    const float3    localOffset          = arrFrameDirection[0] * ( weight.x * ImpostorMath::decodeDepth( normalDepth0.a ) ) + arrFrameDirection[1] * ( weight.y * ImpostorMath::decodeDepth( normalDepth1.a ) ) +
+                                           arrFrameDirection[2] * ( weight.z * ImpostorMath::decodeDepth( normalDepth2.a ) );
+    const float     rootShade            = computeRootShade( user, arrFrameDirection, arrUV, weight, localOffset.y );
     MaterialSurface surface;
     // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
     surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb * rootShade * normalLength, albedo.a );
@@ -288,8 +290,9 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     surface._roughness = kRoughDielectricRoughness;
     surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( user._tintCutoff.a );
-    const float3 localSurface = localOffset - localView; // 그리는 판 위 점에서 표면까지(반지름 단위) — 높이가 반지름을 넘지 않아 눈에서 멀어지는 쪽이다
-    surface.setPixelDepthOffset( ( localSurface.x * user._axisX.xyz + localSurface.y * user._axisY.xyz + localSurface.z * user._axisZ.xyz ) * user._axisZ.w );
+    // 그리는 판 위 점에서 정점이 당긴 만큼 되밀고(`ImpostorCard::_pullBack`) 구운 높이를 얹는다. 눈이 구에서 반지름의 두 배 밖이면 당김이 반지름 이상이라 눈에서 멀어지는 쪽이다.
+    const float3 surfaceOffset = localOffset.x * user._axisX.xyz + localOffset.y * user._axisY.xyz + localOffset.z * axisZ;
+    surface.setPixelDepthOffset( user._pullBack.xyz + surfaceOffset * abs( user._pullBack.w ) );
     return surface;
 }
 

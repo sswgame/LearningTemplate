@@ -99,7 +99,7 @@ SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
 }
 
 /**
- * @brief [MeshImpostorTest] 시선이 프레임 방향과 같으면 그 프레임의 무게가 1 이고, 그 밖의 시선은 무게 합 1 · 각 무게 [0, 1] 인 이웃 셋이며 무게로 섞은 격자 자리가 시선으로 되돌아온다
+ * @brief [MeshImpostorTest] 시선이 프레임 방향과 같으면 그 프레임의 무게가 1 이고, 그 밖의 시선은 무게 합 1 · 각 무게 [0, 1] 인 이웃 셋이다
  * @details 셰이더가 같은 식으로 섞는다 — 무게 합이 1 이 아니면 먼 숲이 시선에 따라 밝아지거나 어두워진다.
  */
 SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
@@ -121,20 +121,13 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
     const float3                   view  = float3{ 0.21f, 0.55f, -0.37f }.normalized();
     const MeshImpostor::FrameBlend blend = impostor.selectFrames( view );
     float32                        sum   = 0.0f;
-    float2                         grid{};
     for ( uint32 slot = 0; slot < 3; ++slot )
     {
         SW_EXPECT_TRUE( 0.0f <= blend._arrWeight[slot] && blend._arrWeight[slot] <= 1.0f );
         SW_EXPECT_TRUE( blend._arrFrameX[slot] < impostor._framesPerAxis && blend._arrFrameY[slot] < impostor._framesPerAxis );
         sum += blend._arrWeight[slot];
-        grid = grid + float2{ static_cast<float32>( blend._arrFrameX[slot] ), static_cast<float32>( blend._arrFrameY[slot] ) } * blend._arrWeight[slot];
     }
     SW_EXPECT_NEAR( 1.0f, sum, 1.0e-5f );
-    // 세 프레임의 격자 자리를 무게로 섞으면 시선의 팔면체 좌표다 — 픽셀 단계가 이 식으로 시선을 되찾아 눈 쪽 구 끝의 판에서 프레임 그림 면까지 물러난다(impostor.hlsl).
-    const float3 blended = MeshImpostor::decodeHemisphereOctahedral( grid * ( 1.0f / static_cast<float32>( impostor._framesPerAxis - 1u ) ) );
-    SW_EXPECT_NEAR( view._x, blended._x, 1.0e-4f );
-    SW_EXPECT_NEAR( view._y, blended._y, 1.0e-4f );
-    SW_EXPECT_NEAR( view._z, blended._z, 1.0e-4f );
 }
 
 /**

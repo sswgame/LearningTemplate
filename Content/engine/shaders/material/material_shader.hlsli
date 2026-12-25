@@ -137,10 +137,8 @@
     #endif
 
     // 픽셀 깊이를 내는 시맨틱. 보수적 깊이(래스터 깊이 이상 — 깊이 규약은 가까울수록 작다)면 가려진 픽셀을 이른 깊이 시험이 거른다(언리얼 Pixel Depth Offset 과 같다).
-    // WGSL 은 보수적 깊이가 없어(tint: "ExecutionMode DepthGreater is not supported in WGSL") 그 형식은 그냥 깊이로 낸다 — 값은 같고 이른 깊이 시험만 꺼진다.
-    // shortcut: 형식을 저장 버퍼 한도 표지로 가른다(지금은 웹만 가진다). 셰이더가 받는 형식별 define 이 바인딩 한도뿐이라서다. 표지가 어긋나면 보수적 깊이를 못 쓰는 형식은
-    // 쿠킹이 컴파일 오류로 멈추고, 쓸 수 있는 형식은 이른 깊이 시험만 잃는다(그림은 같다). 형식 능력 define 이 CookContract 에 생기면 그것으로 바꾼다.
-    #if defined( SW_STAGE_STORAGE_BUFFER_LIMIT_8 )
+    // 보수적 깊이가 없는 언어(common.hlsli SW_NO_CONSERVATIVE_DEPTH)는 그냥 깊이로 낸다 — 값은 같고 이른 깊이 시험만 꺼진다.
+    #if defined( SW_NO_CONSERVATIVE_DEPTH )
         #define SW_MATERIAL_PIXEL_DEPTH_SEMANTIC SV_Depth
     #else
         #define SW_MATERIAL_PIXEL_DEPTH_SEMANTIC              SV_DepthGreaterEqual
