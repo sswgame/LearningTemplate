@@ -98,6 +98,8 @@ namespace sw
         void speakSamples( vector<float32> listSample, uint32 sampleRate );
         /** @brief 말하기를 멈춥니다. */
         void stopSpeaking();
+        /** @brief 말하는 중이면 true 입니다(트랙 · 표본이 끝나거나 `stopSpeaking` 이면 false). */
+        bool isSpeaking() const { return _bSpeaking == SW_TRUE; }
         /** @brief 립싱크 표를 정합니다(테스트). 정하지 않으면 첫 말하기가 `EngineDefaultAssets::_lipSyncSettings` 를 공유 캐시에서 받습니다. */
         void setLipSyncSettings( shared_ptr<const LipSyncSettings> pSettings );
 

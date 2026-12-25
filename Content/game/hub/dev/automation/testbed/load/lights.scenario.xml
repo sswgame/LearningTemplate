@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   부하 시나리오 — 점광 · 스폿 {scale} 개: 큐브 수는 고정하고 라이트만 늘려 라이트 수집 · 클러스터 컬링 · 픽셀 셰이딩 비용을 잰다.
-  라이트는 GPU 버퍼 상한(256)보다 적게 둔다. 넘으면 잘려 증가율이 뜻을 잃는다.
+  라이트는 프레임 상한(1024, 입자 라이트 몫을 빼면 768)보다 적게 둔다. 넘으면 잘려 증가율이 뜻을 잃는다.
   실행: ctest -L ^load$ -R testbed.load.lights · App -scenario=dev/game/automation/testbed/load/lights.scenario.xml -scenario-scale=128 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.lights" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">

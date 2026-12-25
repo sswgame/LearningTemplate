@@ -10,6 +10,7 @@
 	<Load frames="900" scales="16,64" scope="GT.Scene.tick.physics,RT.Frame"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
+	<WaitUntil watch="Cloth.LowestY" target="StressTestPrefab_0" atMost="-1" timeoutFrames="60"/> <!-- 정점은 소프트 바디를 만들어 물리 프레임을 끝내야 생긴다. 윗변이 0, 높이가 1.8 m 다 -->
 	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
 	<Variable name="gv_stressTestSpawnChurn" value="1"/>

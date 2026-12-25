@@ -44,6 +44,7 @@ namespace sw
         /**
          * @brief `-memory-tracking` 실행이 엔진을 내린 뒤 기동 기준선 뒤로 남겨도 되는 바이트입니다. 넘으면 통과한 시나리오도 진다(1 이상).
          * @details 0 이 아닌 까닭: 엔진보다 오래 사는 개발 도구 · 호스트 범위가 실행 중 잡은 블록이 섞인다.
+         *          shortcut: 지금 값(1 MiB)은 재지 않은 초기값이라 그보다 작은 누수를 놓친다. 첫 load 실행의 `[MemoryLeak]` 합계를 보고 낮춘다.
          */
         PROPERTY( Required, Min = 1 )
         uint32 _maxShutdownLeakBytes{ 0 };

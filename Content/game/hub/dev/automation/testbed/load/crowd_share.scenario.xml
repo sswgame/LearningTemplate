@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 포즈를 나눠 쓰는 군중 {scale} 명: 군중 묶음 가입 · 탈퇴와 공유 포즈의 비용을 잰다. 묶음 수가 정해져 있어 characters 보다 완만하게 늘어야 한다.
+  부하 시나리오 — 포즈를 나눠 쓰는 군중 {scale} 명: 군중 묶음 가입 · 탈퇴와 공유 포즈의 비용을 잰다. 묶음 수가 정해져 있어 포즈를 만드는 일은 인원만큼 늘지 않아야 한다.
+  애니메이션 LOD 는 켜 둔다. 군중은 게임에서도 LOD 와 함께 쓰이고 그 비용을 본다. 그래서 증가율에 LOD(갱신 주기 · 예산)가 섞인다.
   실행: ctest -L ^load$ -R testbed.load.crowd_share · App -scenario=dev/game/automation/testbed/load/crowd_share.scenario.xml -scenario-scale=1000 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.crowd_share" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
