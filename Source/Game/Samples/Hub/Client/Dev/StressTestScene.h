@@ -67,6 +67,7 @@ namespace sw
 
     class CameraComponent;
     class DirectionalLightComponent;
+    class FacialAnimationComponent;
     class GameObject;
     class GameObjectManager;
     class Material;
@@ -191,6 +192,8 @@ namespace sw
         StressTestGridLayout makeCharacterLayout() const;
         /** @brief `-gv_stressTestFaces=N`: 테스트 머리 N 개를 한 줄로 스폰합니다(표정, 립싱크, 깜빡임, 시선). */
         void spawnFaces( uint32 faceCount );
+        /** @brief 음성이 끝난 얼굴이 다시 말하게 합니다. 음성이 측정 창보다 짧아 한 번만 말하면 창 대부분에서 립싱크가 돌지 않습니다. */
+        void updateFaces( GameObjectManager* pObjects );
         /** @brief 머리 줄을 정면에서 보도록 카메라를 맞춥니다. */
         void frameFaceCameras( Scene* pScene );
         /** @brief 머리 줄이 화면 폭에 차는 카메라 거리(m)입니다. */
@@ -340,6 +343,8 @@ namespace sw
         vector<TComponentHandle<SkeletalMeshComponent>> _listRigBody;
         /** @brief 래그돌 군중의 래그돌 컴포넌트 핸들입니다. */
         vector<TComponentHandle<RagdollComponent>> _listRagdoll;
+        /** @brief 음성을 되풀이하는 얼굴의 핸들입니다(`updateFaces`). */
+        vector<TComponentHandle<FacialAnimationComponent>> _listSpeakingFace;
         /** @brief 래그돌 군중 격자의 반폭입니다(카메라를 다시 맞출 때 씁니다). */
         float32 _ragdollHalfExtent;
         /** @brief 래그돌 군중이 센 프레임 수입니다. */

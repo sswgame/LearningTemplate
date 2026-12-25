@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 틱 안에서 자기 위치를 쓰는 컴포넌트 {scale} 개: 병렬 틱 디스패치와 지연 트랜스폼 쓰기, 틱 등록이 프레임마다 바뀌는 비용을 잰다.
+  실행: ctest -L ^load$ -R testbed.load.tick_movers · App -scenario=dev/game/automation/testbed/load/tick_movers.scenario.xml -scenario-scale=10000 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.tick_movers" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestTickMovers" value="1"/>
+	<Load frames="900" scales="2500,10000" scope="GT.Scene.tick,GT.GPUScene.build"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
+	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="60"/>
+</Scenario>

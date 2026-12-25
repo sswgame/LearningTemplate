@@ -29,10 +29,10 @@ namespace sw
 
         /**
          * @brief @p bDiagnostics 면 교착 감지기 · 플랫폼 누수 검사 · 할당 추적을 켭니다. @p bDeadlockDetection(`-deadlock-detection`)이면 교착 감지기를 세우고 `mutex` 잠금 추적을 켭니다.
-         *        @p bMemoryTracking(`-memory-tracking`)이면 할당 추적만 켭니다(누수 창 · 종료 보고는 진단 구성의 몫이다).
+         *        @p bMemoryTracking(`-memory-tracking`)이면 할당 추적을 켜고 종료 때 기준선 뒤로 남은 블록을 보고합니다(플랫폼 누수 검사는 진단 구성의 몫이다).
          */
         DiagnosticsSubsystem( bool bDiagnostics, bool bDeadlockDetection, bool bMemoryTracking );
-        /** @brief 메모리 프로파일러의 종료 보고(Debug) 뒤 그것을 놓습니다 — 같은 범위의 다른 것이 모두 사라진 뒤다. */
+        /** @brief 메모리 프로파일러의 종료 보고(진단 구성 · `-memory-tracking`) 뒤 그것을 놓습니다 — 같은 범위의 다른 것이 모두 사라진 뒤다. */
         ~DiagnosticsSubsystem() override;
 
         DiagnosticsSubsystem( const DiagnosticsSubsystem& )            = delete;

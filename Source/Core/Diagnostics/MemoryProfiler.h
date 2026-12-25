@@ -7,6 +7,7 @@
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
@@ -175,7 +176,7 @@ namespace sw
         vector<LeakSpanEntry> _listEntry;
 
         /**
-         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 에서 부릅니다.
+         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 와 `-memory-tracking` 실행이 부릅니다.
          * @param maxPrintedEntry 남길 줄 수의 상한입니다(넘으면 줄인 수만 한 줄로 적는다).
          * @return 보고서의 줄 수입니다(상한으로 줄인 줄도 센다). 보고서가 `_bValid` 가 아니면 오류 한 줄을 남기고 0 입니다.
          */
@@ -368,6 +369,13 @@ namespace sw
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
         [[nodiscard]] static LeakBaselineDetailQuerySubscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
+        /** @brief 종료 보고를 받을 칸의 등록 토큰입니다. */
+        using ShutdownLeakSubscription = ObserverSlot<optional<uint64>>::Subscription;
+        /**
+         * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다.
+         * @details 보고는 로거 · 서비스 범위가 다 내려간 뒤라 이벤트로 받을 수 없다 — 시나리오의 종료 감시가 제 값을 걸어 두고 엔진이 내려간 뒤 읽는다.
+         */
+        [[nodiscard]] static ShutdownLeakSubscription registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes );
         /** @brief 종료 후 플랫폼 누수를 보고합니다. 힙이 늘었으면 0 이 아닌 값을 반환합니다. */
         static int32 reportMemoryLeaks( const utf8* pPhaseTag = "shutdown" );
         /** @brief 추적 플래그와 태그 통계를 0 으로 둡니다. */
@@ -444,6 +452,8 @@ namespace sw
 
         /** @brief 누수 측정 창입니다(`MemoryLeakSpan` — 할당 · 해제 경로가 이 창에 스탬프를 찍는다). */
         MemoryLeakSpan& getLeakSpan() { return _leakSpan; }
+        /** @brief 기준선 뒤로 남은 블록을 태그마다 stderr 에 남기고, 걸린 칸(`registerShutdownLeakReceiver`)에 합계를 적습니다. 열린 창이 없으면 오류 줄을 남기고 칸은 비운다. */
+        void reportShutdownLeaks();
 
         /** @brief 콜 스택별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
         vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;

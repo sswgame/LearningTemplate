@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 부품을 단 캐릭터 {scale} 명(몸 하나 · 몸을 따르는 부품 셋 · 리그 무기 하나): 유닛 사이 의존 순서와 연결 성분의 비용을 잰다. characters 는 의존이 없는 대조군이지만 애니메이션 LOD 를 켠 채 재므로 절대 값을 바로 견주지 않는다.
+  실행: ctest -L ^load$ -R testbed.load.character_parts · App -scenario=dev/game/automation/testbed/load/character_parts.scenario.xml -scenario-scale=200 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.character_parts" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
+	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
+	<Launch variable="gv_stressTestCharacterFollowers" value="3"/>
+	<Launch variable="gv_stressTestCharacterWeapon" value="1"/>
+	<Launch variable="gv_animationLod" value="0"/> <!-- 규모가 크면 카메라가 물러나고 유닛 예산도 넘는다. 갱신 주기 · 등급 · 예산을 모두 꺼서 개체마다 같은 일을 하게 한다 -->
+	<Load frames="900" scales="50,200" scope="GT.Animation.evaluate,GPU.MeshSkin"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*5}" timeoutFrames="600"/>
+	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*5}" timeoutFrames="60"/>
+</Scenario>
