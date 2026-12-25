@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  2D 그림자 가림막(ShadowCaster2DComponent) — 상자 갈래와 타일맵 외곽선 갈래. 무대: maps/render/render_test_2d_shadow.
+  가림막을 하나씩 끄면 그 뒤(빛 반대쪽 벽)만 밝아지고, 빛 목록에 붙는 토막 수(Render.Shadow2DSegments)가 준다. 상자 하나는 토막 4 개다.
+  그림이 비슷해도 토막 수가 틀리면 진다. 화면은 직교 높이 10 이라 X 1 m 가 0.05625 다.
+  실행: App -scenario=dev/game/automation/testbed/shadow_caster_2d.scenario.xml -unattended -gv_renderPipeline=engine/pipeline/forward/forward_2d_pipeline.xml
+-->
+<Scenario name="game.testbed.shadow_caster_2d" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:a59eafc6940f3c960ad136695bbd2d45"/>
+	<Launch variable="gv_renderPipeline" value="guid:02a562e6e59b3c6cd8979d8055990a7a"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Render.Shadow2DSegments" atLeast="8"/> <!-- 상자 4 + 돌기둥 외곽선 4 이상 -->
+	<Screenshot file="both.ppm"/>
+	<DevCommand line="object.active Tiles 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Expect watch="Render.Shadow2DSegments" equals="4"/>
+	<Screenshot file="box_only.ppm"/>
+	<DevCommand line="object.active Blocker 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Expect watch="Render.Shadow2DSegments" equals="0"/>
+	<Screenshot file="none.ppm"/>
+	<!-- 기둥 뒤(X 7 ~ 8): 타일맵 가림막을 끄면 밝아진다. 같은 때 상자 뒤는 그대로다 -->
+	<ExpectImagesDiffer first="both.ppm" second="box_only.ppm" region="0.895,0.46,0.95,0.54" minDiffering="0.3"/>
+	<ExpectImagesDiffer first="both.ppm" second="box_only.ppm" region="0.376,0.46,0.444,0.54" minDiffering="0" maxDiffering="0.02"/>
+	<!-- 상자 뒤(X -2.2 ~ -1): 상자를 끄면 밝아진다. 빛 앞쪽(X -7 ~ -5.5)은 그대로다 -->
+	<ExpectImagesDiffer first="box_only.ppm" second="none.ppm" region="0.376,0.46,0.444,0.54" minDiffering="0.3"/>
+	<ExpectImagesDiffer first="box_only.ppm" second="none.ppm" region="0.106,0.46,0.19,0.54" minDiffering="0" maxDiffering="0.02"/>
+	<Pass/>
+</Scenario>

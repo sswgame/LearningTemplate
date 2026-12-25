@@ -19,7 +19,7 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
-from common.script_read_keys import DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
+from common.script_read_keys import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
 from network_sessions import login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
@@ -126,6 +126,17 @@ class NetChecks(unittest.TestCase):
                     telemetry_session.run_once(group, Path(sys.executable), 1, 1, True, {}, problems)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("run 1 logged no", problems[0])
+
+    def test_refused_crash_report_stays_queued(self) -> None:
+        """거절당한 크래시 묶음은 보낼 줄에 시도 수 1 로 남아야 한다. 새 묶음이 없거나 상태 · 시도 수가 다르면 문제다."""
+        def manifest(state: str, attempts: int) -> dict:
+            return {CrashReportManifestKey.state: state, CrashReportManifestKey.attempts: attempts}
+
+        old = {"old": manifest("local", 0)}
+        for after, session, problem_count in (({"new": manifest("queued", 1)}, "new", 0), ({"new": manifest("sent", 0)}, "new", 1), ({"new": manifest("queued", 0)}, "new", 1), ({}, "", 1)):
+            problems: list[str] = []
+            self.assertEqual(telemetry_session.find_refused_report(old, {**old, **after}, problems), session)
+            self.assertEqual(len(problems), problem_count, problems)
 
     def test_every_item_session_ends_before_its_ctest_timeout(self) -> None:
         for item in read_items():

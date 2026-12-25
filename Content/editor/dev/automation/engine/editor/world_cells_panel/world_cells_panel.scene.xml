@@ -1,0 +1,29 @@
+<Scene formatVersion="0" name="WorldCellsPanel">
+	<!-- 에디터 시나리오 world_cells_panel 의 무대. 16 m 셀에서 멀리 떨어진 상자 둘이 서로 다른 셀에 든다. -->
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="2000" _bEditorOnly="true">
+		<_cellGrid _cellSize="16" _loadingRadius="12" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,4,-12" _localRotation="0.2,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="NearBox">
+			<GameObject _schemaVersion="0" _name="NearBox" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4,0.5,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="FarBox">
+			<GameObject _schemaVersion="0" _name="FarBox" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="204,0.5,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

@@ -64,6 +64,7 @@ namespace sw
                                         RenderDebugRegistrySubsystem& registry ) override
             {
                 _bufferInspector.update( cmd, pDevice, table, context, psoCache, registry );
+                registry.publishNanCheck( _nanCheck.isActive(), _nanCheck.getBadTexelCount() );
             }
             bool initializeNanCheck( IRHIDevice* pDevice ) override { return _nanCheck.initialize( pDevice ); }
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }

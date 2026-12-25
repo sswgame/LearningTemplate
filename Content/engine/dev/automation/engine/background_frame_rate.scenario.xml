@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  엔진 시나리오 — 배경 창의 프레임 상한(gv_backgroundFrameRate). 무인 실행은 창을 띄우지 않아 초점이 없으므로, 자동화 전속만 끄면(gv_framePacing=WindowState) 배경 상태다.
+  상한이 배경에서만 걸리고, 0 이면 풀리고, 자동화 전속으로 돌아오면 사라지는지 본다. 마감 시각 계산은 단위 테스트(FramePacer)가 본다.
+  실행: App -scenario=dev/engine/automation/engine/background_frame_rate.scenario.xml -unattended
+-->
+<Scenario name="engine.background_frame_rate" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Expect watch="Engine.FramePacingState" is="Automation"/>
+	<Expect watch="Engine.FrameRateLimit" equals="0"/>
+	<Variable name="gv_backgroundFrameRate" value="20"/>
+	<Variable name="gv_framePacing" value="WindowState"/>
+	<WaitUntil watch="Engine.FramePacingState" is="Background" timeoutFrames="10"/>
+	<Expect watch="Engine.FrameRateLimit" equals="20"/>
+	<Variable name="gv_backgroundFrameRate" value="0"/>
+	<WaitUntil watch="Engine.FrameRateLimit" equals="0" timeoutFrames="10"/>
+	<Expect watch="Engine.FramePacingState" is="Background"/>
+	<Variable name="gv_backgroundFrameRate" value="30"/>
+	<WaitUntil watch="Engine.FrameRateLimit" equals="30" timeoutFrames="10"/>
+	<Variable name="gv_framePacing" value="Auto"/>
+	<WaitUntil watch="Engine.FramePacingState" is="Automation" timeoutFrames="10"/>
+	<Expect watch="Engine.FrameRateLimit" equals="0"/>
+	<Pass/>
+</Scenario>

@@ -1351,6 +1351,28 @@ namespace sw
         return count;
     }
 
+    uint64 TextureCache::computeResidentBytes() const
+    {
+        uint64                         byteCount = 0;
+        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+        for ( const auto& [key, entry] : _impl->_entryTable )
+        {
+            const bool bStable = entry._bPublished && entry._bLoading == false && entry._bUpgrading == false; // 바꾸는 중인 크기는 렌더 스레드의 것이다
+            if ( bStable == false || entry._texture == nullptr )
+                continue;
+            const Texture2D& texture = *entry._texture;
+            if ( texture.isRenderTarget() )
+                continue;
+            for ( uint32 mip = 0; mip < texture.getMipCount(); ++mip )
+            {
+                RHITextureMipSpan span{};
+                if ( RHITextureMipSpan::computeLayout( texture.getFormat(), texture.getWidth(), texture.getHeight(), mip, span ) )
+                    byteCount += span._sizeBytes;
+            }
+        }
+        return byteCount;
+    }
+
     bool TextureCache::isRenderTargetPath( string_view relativePath )
     {
         return StringUtil::startsWith( relativePath, string_view{ kRenderTargetPrefix }, TextCase::IgnoreCase );

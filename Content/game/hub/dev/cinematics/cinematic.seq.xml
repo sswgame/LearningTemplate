@@ -72,5 +72,16 @@
 				<FloatCurve><_listKey /></FloatCurve>
 			</_listChannel>
 		</SequenceKeyTrack>
+		<!-- 리그 슬롯 트랙: Hero 의 리그 노드 ElbowGuide 의 가중치를 30 → 50 동안 1 → 0 으로 뺀다(cinematic_camera 가 값으로 본다). -->
+		<SequenceKeyTrack _name="Elbow Guide" _propertyPath="ElbowGuide" _binding="3" _kind="RigSlot">
+			<_listChannel>
+				<FloatCurve>
+					<_listKey>
+						<FloatCurveKey _time="30" _value="1" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" _easing="Linear" />
+						<FloatCurveKey _time="50" _value="0" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" _easing="Linear" />
+					</_listKey>
+				</FloatCurve>
+			</_listChannel>
+		</SequenceKeyTrack>
 	</_listTrack>
 </SequenceAsset>

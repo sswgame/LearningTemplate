@@ -20,11 +20,12 @@ namespace sw
     class CameraComponent;
     class GameObjectManager;
 
-    /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount`). */
+    /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount` · `RenderView.DrawnCount`). */
     struct RenderViewCollectResult
     {
         uint32 _hiddenCount{ 0 };   ///< 보임 판정으로 쉰(화면 밖 · 가려짐 · 너무 작음) 추가 뷰 수
         uint32 _overflowCount{ 0 }; ///< 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못해 이번 프레임 목록에서 빠진 추가 뷰 수
+        uint32 _drawnCount{ 0 };    ///< 갱신 주기 · 예산까지 지나 이번 프레임에 그리는 추가 뷰 수
     };
 
     /**

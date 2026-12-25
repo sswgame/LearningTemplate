@@ -813,8 +813,12 @@ namespace sw::editor
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
                                 PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
-                outState._listRow[childRowID]._parentRowID = rowID;
-                _listBinding[childRowID]._parentRowID      = rowID;
+                PropertyValueRow& child = outState._listRow[childRowID];
+                child._parentRowID      = rowID;
+                child._markName         = pFieldType->_name.c_str();
+                child._markName += ".";
+                child._markName += nestedProp._name.c_str();
+                _listBinding[childRowID]._parentRowID = rowID;
             } ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
             return;
         }

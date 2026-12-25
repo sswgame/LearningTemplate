@@ -47,6 +47,8 @@ namespace sw
         void shutdown();
         /** @brief 감시가 켜져 PSO 와 버퍼가 갖춰졌는지입니다. */
         bool isActive() const { return _buffer.isValid(); }
+        /** @brief 되읽은 NaN · Inf 텍셀 수의 누계입니다. */
+        uint64 getBadTexelCount() const { return _badTexelCount; }
 
         /**
          * @brief 컴퓨트 디스패치 하나를 기록합니다 — 호출하기 전에 @p texture 를 셰이더 읽기 상태로 옮겨 둔다. 이름의 슬롯이 없으면 새로 잡고, 슬롯이 모두 차면 오류를 한 번 남기고 건너뜁니다.
@@ -71,6 +73,7 @@ namespace sw
         vector<uint32>      _listPreviousCount; ///< 슬롯마다 지난번까지 읽은 카운터(NaN · Inf 순서로 둘씩)
         vector<uint8>       _listPollByte;      ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
         uint64              _frameSerial;
+        uint64              _badTexelCount;
         uint8               _bScannedThisFrame;
     };
 } // namespace sw

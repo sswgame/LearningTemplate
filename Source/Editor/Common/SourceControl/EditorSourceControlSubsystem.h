@@ -77,6 +77,8 @@ namespace sw::editor
 
         /** @brief 그 파일(절대 경로)의 잠금 정보를 반환합니다. 잠겨 있지 않으면 nullptr 입니다. */
         const SourceControlLock* findLock( const AbsolutePath& absolutePath ) const;
+        /** @brief 지금 아는 잠금 수입니다(마지막으로 읽은 목록). */
+        uint32 getLockCount() const { return static_cast<uint32>( _listLock.size() ); }
         /** @brief 현재 공급자를 반환합니다. */
         const ISourceControlProvider& getProvider() const { return *_pProvider; }
         /** @brief 작업이 실행 중이거나 대기 중이면 true 입니다. */

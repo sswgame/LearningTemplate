@@ -79,6 +79,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief `Rig.SlotWeight` 의 몸통입니다. 대상 리그에서 슬롯 `key` 의 가중치입니다(시퀀서의 리그 슬롯 트랙이 정한다. 정하지 않은 슬롯은 1). */
+            [[nodiscard]] static bool tryGetRigSlotWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
+                if ( pRig == nullptr )
+                    return false;
+                outValue.setNumber( pRig->getSlotWeight( hashed_string( query._key ) ) );
+                return true;
+            }
+
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
             [[nodiscard]] static bool tryGetBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
@@ -209,6 +219,8 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &AnimationWatchesInternal::tryGetRigOutput, true,
                                true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( rigSlotWeight, "Rig.SlotWeight", "Weight of the rig slot named key on target (sequencer rig slot tracks set it, 1 when unset)", &AnimationWatchesInternal::tryGetRigSlotWeight, true, true,
+                               Simulation );
 
     SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
                          &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeHitCount>, Simulation );

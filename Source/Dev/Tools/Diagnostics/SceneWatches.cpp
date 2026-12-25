@@ -18,6 +18,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/MissingComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -69,6 +70,21 @@ namespace sw
             if ( pManager == nullptr )
                 return false;
             outValue = static_cast<float64>( pManager->getPrimitiveRegistry().getLiveSlotCount() );
+            return true;
+        }
+
+        /** @brief 감시 값 `Scene.MissingComponentCount` 입니다. 모르는 타입이라 원문만 맡아 둔 컴포넌트(`MissingComponent`) 수입니다. */
+        [[nodiscard]] bool tryGetMissingComponentCount( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            uint32 count = 0;
+            pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&count]( const GameObject* pObject )
+            {
+                pObject->forEachComponentOfType<MissingComponent>( [&count]( const MissingComponent* /*pMissing*/ )
+                { ++count; } );
+            } );
+            outValue = static_cast<float64>( count );
             return true;
         }
 
@@ -162,6 +178,8 @@ namespace sw
 
     SW_AUTOMATION_WATCH( gameObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetGameObjectCount, Simulation );
     SW_AUTOMATION_WATCH( scenePrimitiveCount, "Scene.PrimitiveCount", "Mesh components and mesh instance batch entries registered in the active scene", &tryGetPrimitiveCount, Simulation );
+    SW_AUTOMATION_WATCH( sceneMissingComponentCount, "Scene.MissingComponentCount", "Components of the active scene whose type is unknown and whose saved text is kept", &tryGetMissingComponentCount,
+                         Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
                          (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>), Simulation );

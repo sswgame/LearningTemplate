@@ -45,6 +45,12 @@ class HttpServerTest(unittest.TestCase):
                 self.assertTrue(handler.close_connection)
                 self.assertEqual(handler.rfile.tell(), 0)
 
+    def test_caller_sets_the_body_limit(self) -> None:
+        self.assertEqual(read_request_body(FakeHandler("3", b"abc"), max_bytes=3), b"abc")
+        handler = FakeHandler("4", b"abcd")
+        self.assertIsNone(read_request_body(handler, max_bytes=3))
+        self.assertEqual(handler.list_error, [413])
+
 
 if __name__ == "__main__":
     unittest.main()

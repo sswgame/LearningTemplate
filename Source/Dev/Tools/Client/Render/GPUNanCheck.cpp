@@ -20,6 +20,7 @@ namespace sw
         , _listPreviousCount{}
         , _listPollByte{}
         , _frameSerial{ 0 }
+        , _badTexelCount{ 0 }
         , _bScannedThisFrame{ SW_FALSE }
     {
     }
@@ -151,6 +152,7 @@ namespace sw
             _listPreviousCount[nanIndex + 1] = infTotal;
             if ( nanCount == 0 && infCount == 0 )
                 continue;
+            _badTexelCount += static_cast<uint64>( nanCount ) + infCount;
             SW_LOG_ERROR_ID( "GPUNanCheck.NaNInfOutputFrames", "NaN/Inf in the output of %# (frames up to %#): %# NaN texels, %# Inf texels", _listSlotName[slot].c_str(), frame, nanCount, infCount );
         }
     }

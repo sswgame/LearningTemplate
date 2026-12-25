@@ -98,6 +98,8 @@ namespace sw
         void setForcedThermalStatus( ThermalStatus status ) { _forcedThermalStatus = status; }
         /** @brief 마지막 `collectExtraViews` 에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못한 추가 뷰 수입니다(감시 값 `RenderView.OverflowCount` — 게임 스레드). */
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
+        /** @brief 마지막 `collectExtraViews` 에서 갱신 주기 · 예산(`gv_renderViewBudget` · `gv_renderViewMegapixelBudget`)까지 지나 그린 추가 뷰 수입니다(감시 값 `RenderView.DrawnCount` — 게임 스레드). */
+        uint32 getLastDrawnViewCount() const { return _lastDrawnViewCount; }
 
         /**
          * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
@@ -130,6 +132,7 @@ namespace sw
         /** @brief 마지막 수집에서 보임 판정으로 쉰 추가 뷰 수입니다(`getLastHiddenViewCount`). */
         uint32 _lastHiddenViewCount;
         uint32 _lastOverflowViewCount; ///< 마지막 수집에서 자리를 얻지 못한 추가 뷰 수(`getLastOverflowViewCount`)
+        uint32 _lastDrawnViewCount;    ///< 마지막 수집에서 그린 추가 뷰 수(`getLastDrawnViewCount`)
         /** @brief 뷰의 후처리 블렌더블이 가리키는 머티리얼의 참조와 렌더 사본입니다(`resolvePostProcessMaterials`). */
         PostProcessMaterialManager _postProcessMaterials;
         /** @brief 주 시점 자동 렌더 배율 조정기입니다(`gv_autoRenderScale`). 처음 켤 때 만듭니다. */

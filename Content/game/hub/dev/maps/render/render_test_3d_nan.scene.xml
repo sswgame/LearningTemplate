@@ -1,0 +1,12 @@
+<Scene formatVersion="0" _base="guid:b3fdbd2e29297cae9d6c89508393807e" name="RenderTest3DNan">
+	<!-- 시나리오 testbed/nan_check 의 NaN 무대 — render_test_3d 를 물려받아 NaN 을 내는 구 하나를 더한다. -->
+	<gameObjects>
+		<node id="20" name="NanSphere">
+			<GameObject _schemaVersion="0" _name="NanSphere" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,2.6,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:0c84d2e7f5b94a1ea6370d9b2c18e74f" _boundsRadius="0.9" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>
