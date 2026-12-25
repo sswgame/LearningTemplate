@@ -193,6 +193,8 @@ namespace sw::editor
                                    "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", ContentBrowserPanel, &ContentBrowserPanel::getFallbackGlyphCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailRoundImageCount, "Editor.ThumbnailRoundImageCount",
                                    "Content Browser tiles drawn last frame as a ball of the color texture the asset names (material thumbnails)", ContentBrowserPanel, &ContentBrowserPanel::getRoundImageCount, Render );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailRenderedImageCount, "Editor.ThumbnailRenderedImageCount",
+                                   "Content Browser tiles drawn last frame with a rendered 3D picture (material, mesh and prefab thumbnails)", ContentBrowserPanel, &ContentBrowserPanel::getRenderedImageCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentSavedSearchCount, "Editor.ContentSavedSearchCount", "Content Browser saved searches (local and shared)",
                                    ContentBrowserPanel, &ContentBrowserPanel::getSavedSearchCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
@@ -221,12 +223,18 @@ namespace sw::editor
         }
         else
         {
-            // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처 · 머티리얼 · 스프라이트 클립 …)는 썸네일 캐시의 이미지가 우선한다.
-            // 둘 다 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
-            const ContentBrowserPanelInternal::EntryKind kind         = ContentBrowserPanelInternal::findEntryKind( entry );
-            const IEditorAssetTypeActions* const         pActions     = kind._pActions;
-            bool                                         bDrawn       = false;
-            const string*                                pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+            // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 3D 로 렌더한 그림(머티리얼 · 메시 · 프리팹)이 먼저고, 없으면 썸네일 캐시의 이미지(텍스처 · 스프라이트 클립 …),
+            // 그다음이 종류 그림이다. 모두 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
+            const ContentBrowserPanelInternal::EntryKind kind             = ContentBrowserPanelInternal::findEntryKind( entry );
+            const IEditorAssetTypeActions* const         pActions         = kind._pActions;
+            void* const                                  pRenderedTexture = pActions != nullptr ? _renderedThumbnailCache.findTexture( entry._relativePath, pActions->findThumbnailSubject( entry._relativePath ) ) : nullptr;
+            bool                                         bDrawn           = pRenderedTexture != nullptr;
+            if ( bDrawn )
+            {
+                ContentBrowserPanelInternal::drawThumbnailImage( pDrawList, minPosition, maxPosition, pRenderedTexture, 1.0f, false );
+                ++_renderedImageCount;
+            }
+            const string* pPreviewPath = bDrawn == false && pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
             if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
             {
                 float32 aspect     = 1.0f;
@@ -344,19 +352,19 @@ namespace sw::editor
             return;
 
         // 그림이 있는 종류는 타일보다 크게 보인다. 타일이 이미 읽은 그림을 쓰고, 아직 읽는 중이면 글만 먼저 뜬다.
-        const ContentBrowserPanelInternal::EntryKind kind         = ContentBrowserPanelInternal::findEntryKind( entry );
-        const string*                                pPreviewPath = kind._pActions != nullptr ? &acquirePreviewPath( *kind._pActions, entry ) : nullptr;
-        if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
+        const ContentBrowserPanelInternal::EntryKind kind       = ContentBrowserPanelInternal::findEntryKind( entry );
+        float32                                      aspect     = 1.0f;
+        void*                                        pTextureID = nullptr;
+        if ( kind._pActions != nullptr )
+            pTextureID = _renderedThumbnailCache.findTexture( entry._relativePath, kind._pActions->findThumbnailSubject( entry._relativePath ) );
+        if ( kind._pActions != nullptr && pTextureID == nullptr )
+            pTextureID = _thumbnailCache.findTexture( acquirePreviewPath( *kind._pActions, entry ), &aspect );
+        if ( pTextureID != nullptr )
         {
-            float32     aspect     = 1.0f;
-            void* const pTextureID = _thumbnailCache.findTexture( *pPreviewPath, &aspect );
-            if ( pTextureID != nullptr )
-            {
-                const float32 side   = ContentBrowserPanelInternal::kTooltipPreviewSide.toScreen();
-                const float32 width  = aspect >= 1.0f ? side : side * aspect;
-                const float32 height = aspect >= 1.0f ? side / aspect : side;
-                EditorWidgets::image( pTextureID, EditorSize::measured( width, height ) );
-            }
+            const float32 side   = ContentBrowserPanelInternal::kTooltipPreviewSide.toScreen();
+            const float32 width  = aspect >= 1.0f ? side : side * aspect;
+            const float32 height = aspect >= 1.0f ? side / aspect : side;
+            EditorWidgets::image( pTextureID, EditorSize::measured( width, height ) );
         }
 
         const ScopedEditorStyle wrap( EditorWidgets::makeTooltipWrap() );
@@ -392,6 +400,7 @@ namespace sw::editor
     ContentBrowserPanel::ContentBrowserPanel() noexcept
         : _model{}
         , _thumbnailCache{}
+        , _renderedThumbnailCache{}
         , _mapPreviewPath{}
         , _searchBuffer{}
         , _renameBuffer{}
@@ -402,6 +411,8 @@ namespace sw::editor
         , _lastFallbackGlyphCount{ 0 }
         , _roundImageCount{ 0 }
         , _lastRoundImageCount{ 0 }
+        , _renderedImageCount{ 0 }
+        , _lastRenderedImageCount{ 0 }
         , _viewMode{ ViewMode::Tiles }
         , _openDeleteConfirm{}
         , _openReferenceResults{}
@@ -666,6 +677,7 @@ namespace sw::editor
     void ContentBrowserPanel::shutdown()
     {
         _thumbnailCache.clear();
+        _renderedThumbnailCache.clear();
     }
 
     bool ContentBrowserPanel::isWaitingForReferenceIndex() const
@@ -677,11 +689,13 @@ namespace sw::editor
     void ContentBrowserPanel::onPanelCollapsed()
     {
         _bContentVisible = SW_FALSE;
+        _renderedThumbnailCache.releaseScene();
     }
 
     void ContentBrowserPanel::onPanelClosed()
     {
         _bContentVisible = SW_FALSE;
+        _renderedThumbnailCache.releaseScene();
     }
 
     void ContentBrowserPanel::beginRename( const AbsolutePath& absolutePath )
@@ -909,7 +923,10 @@ namespace sw::editor
         _fallbackGlyphCount     = 0;
         _lastRoundImageCount    = _roundImageCount;
         _roundImageCount        = 0;
+        _lastRenderedImageCount = _renderedImageCount;
+        _renderedImageCount     = 0;
         _thumbnailCache.update();
+        _renderedThumbnailCache.update( _model.getPreviewSourceRevision() );
         // 썸네일은 워커가 읽고 프레임마다 몇 개씩 올린다 — 끝날 때까지 에디터 유휴(창 메시지까지 잠)로 들지 않게 연속 프레임을 청한다.
         if ( _thumbnailCache.hasPendingLoads() )
             requestAnimationFrame();
@@ -931,6 +948,9 @@ namespace sw::editor
         drawMoveConfirmModal();
         drawCollectionNamePopups();
         drawReferenceResults();
+        // 이번 그리기에서 처음 보인 카드도 센다 — 렌더는 다음 프레임의 `update` 가 시작하므로 그 프레임이 와야 한다.
+        if ( _renderedThumbnailCache.hasPendingJobs() )
+            requestAnimationFrame();
     }
 
     void ContentBrowserPanel::drawToolbar()

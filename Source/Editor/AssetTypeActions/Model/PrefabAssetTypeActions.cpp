@@ -13,7 +13,7 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 프리팹 — 등각 큐브 썸네일. 뷰포트에 끌어 놓으면 그 위치에 스폰한다(열기는 프리팹 편집기 패널). */
+        /** @brief 프리팹 — 렌더한 썸네일(그릴 메시가 없으면 등각 큐브). 뷰포트에 끌어 놓으면 그 위치에 스폰한다(열기는 프리팹 편집기 패널). */
         class PrefabAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
@@ -21,6 +21,8 @@ namespace sw::editor
             {
                 return EditorAssetThumbnailRenderer::drawPrefab( pDrawList, minPosition, maxPosition );
             }
+
+            EditorThumbnailSubject findThumbnailSubject( string_view /*path*/ ) const override { return EditorThumbnailSubject::Prefab; }
 
             [[nodiscard]] bool canPlaceInViewport() const override { return true; }
 

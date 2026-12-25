@@ -22,6 +22,8 @@
 
 namespace sw
 {
+    class GameObject;
+    class GameObjectManager;
     class Scene;
     struct ScenePreviewPolicy;
 } // namespace sw
@@ -91,7 +93,7 @@ namespace sw::editor
         [[nodiscard]] void* beginImage( const float2& imagePosition, const float2& size );
         /** @brief 이미지 위의 포인터로 카메라를 움직입니다 — 왼쪽 끌기 회전, 휠 거리(자유 카메라는 시선 방향 이동), 가운데 끌기 평행 이동. */
         void processPointerInput( const EditorPointerState& pointer );
-        /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 세고 청한 스크린숏을 찍는다. */
+        /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 센다. */
         void submitView();
 
         /** @brief 미리보기 씬입니다. 없으면 nullptr 입니다. 오브젝트는 이 씬의 매니저로 만듭니다. */
@@ -150,6 +152,22 @@ namespace sw::editor
         bool hasFloor() const;
         /** @brief 환경 바닥을 보이거나 감춥니다(오브젝트를 켜고 끈다). 바닥이 없으면 아무것도 하지 않습니다. */
         void setFloorVisible( bool bVisible );
+        /** @brief 환경 프리셋이 하늘을 스폰했으면 true 입니다(하늘 고르기를 보일지). */
+        bool hasSky() const;
+        /**
+         * @brief 환경 하늘을 프리팹 @p prefabPath(HDRI 하늘 — `SkyComponent` 를 뿌리에 든 프리팹)로 바꿉니다. 빈 경로면 기본 그러데이션 하늘입니다.
+         * @details 언리얼 `FAdvancedPreviewScene` 의 환경 큐브맵 고르기 자리다. 새 하늘을 만든 뒤 옛 것을 지운다 — 만들지 못하면 옛 하늘이 남고 false 다(오류는 여기서 남긴다). 환경 하늘이 없으면 false 다.
+         */
+        [[nodiscard]] bool setSkyPrefab( string_view prefabPath );
+        /** @brief 이 씬을 다 읽었고 지난 프레임의 그림에 빠진 것이 없으면 true 입니다(`CaptureReadiness` — 주 화면 캡처와 같은 판정). 씬을 훑으므로 필요할 때만 부릅니다. */
+        [[nodiscard]] bool isImageReady() const;
+        /**
+         * @brief 그린 그림이 든 렌더 타깃의 id 를 넘기고 이 뷰포트는 새 타깃을 씁니다. 넘긴 타깃은 받은 쪽이 놓습니다(`EditorUICommand::makeFreePreviewTarget`). 뷰포트가 없으면 0 입니다.
+         * @details 렌더한 그림을 읽어 오거나 복사하지 않고 썸네일 텍스처로 쓰는 길이다(`EditorRenderedThumbnailCache`). 뷰를 더 내지 않는 타깃은 마지막 그림을 그대로 든다.
+         */
+        [[nodiscard]] uint32 takeRenderTarget();
+        /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). 창의 뷰포트만 부른다 — 썸네일 렌더가 요청을 가로채지 않게. */
+        void requestScreenshotIfAsked();
         /**
          * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰합니다. 프리셋이 청한 것을 모두 만들었으면 true 입니다(청한 것이 없어도 true).
          * @details 씬이 없거나 청한 것을 하나라도 만들지 못하면 오류 로그를 남기고 false 다. 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
@@ -157,8 +175,10 @@ namespace sw::editor
         [[nodiscard]] bool spawnEnvironment( const EditorPreviewEnvironment& environment );
 
     private:
-        /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */
-        void requestScreenshotIfAsked();
+        /** @brief 하늘 오브젝트를 만듭니다. @p prefabPath 가 비면 기본 그러데이션입니다. 만들지 못했거나 프리팹 뿌리에 `SkyComponent` 가 없으면 nullptr 이고 남긴 것이 없습니다. */
+        static GameObject* spawnSky( GameObjectManager& manager, string_view prefabPath );
+        /** @brief 미리보는 대상이 제 하늘을 가졌으면 환경 하늘을 끄고, 없으면 켭니다 — 하늘은 씬에 하나라 둘이면 둘 다 그려지지 않는다(`SkyComponent::findSky`). */
+        void syncEnvironmentSky();
 
     private:
         Scene*             _pScene;
@@ -172,6 +192,7 @@ namespace sw::editor
         float32            _fieldOfViewY;
         optional<SceneKey> _sceneKey; ///< 그리는 미리보기 씬. 씬이 없으면 비어 있다
         GameObjectHandle   _floor;    ///< `spawnEnvironment` 가 놓은 바닥(없으면 빈 핸들)
+        GameObjectHandle   _sky;      ///< 환경 하늘(없으면 빈 핸들)
         uint32             _targetID;
         uint32             _submittedFrameCount;
         uint8              _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)

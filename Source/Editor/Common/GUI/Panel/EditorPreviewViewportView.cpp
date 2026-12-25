@@ -31,6 +31,7 @@ namespace sw::editor
         if ( bInputActive && ImGui::IsItemHovered() )
             viewport.processPointerInput( EditorInputGUI::getPointerState() );
         viewport.submitView();
+        viewport.requestScreenshotIfAsked();
     }
 
     void EditorPreviewViewportView::drawAxisIndicator( const EditorPreviewViewport& viewport )
