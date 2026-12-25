@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 높이맵 · 음성 · 머리카락 원본을 콘텐츠 브라우저에 놓으면 파일 감시가 임포터를 돌려 결과 에셋이 생긴다.
+  놓는 자리는 사본의 원본 폴더(scratch/raw/importsources/…, 음성은 팩 포함 원본이라 scratch/importsources/voice)이고 결과는 scratch/importsources/… 에 난다. 저장소 파일은 읽기만 한다.
+  결과를 쓰는 데까지 본다: 음성은 입모양 트랙의 글, 머리카락은 새 컴포넌트에 놓아 그린 가닥 수(에셋 2400, 절차 가닥은 1024), 높이맵은 지형 칸에 놓고 플레이했을 때 생긴 충돌 조각.
+  실행: App -EnableEditor -scenario=dev/game/automation/engine/editor/import_sources.scenario.xml -unattended
+-->
+<Scenario name="editor.import_sources" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
+	<!-- 놓을 폴더를 만들려고 작은 폴더를 복사한다(안의 머티리얼은 쓰지 않는다) -->
+	<Scratch from="dev/editor/automation/engine/editor/asset_move/target" as="scratch/raw/importsources/heightfields"/>
+	<Scratch from="dev/editor/automation/engine/editor/asset_move/target" as="scratch/raw/importsources/grooms"/>
+	<Scratch from="dev/editor/automation/engine/editor/asset_move/target" as="scratch/importsources/voice"/>
+	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus content_browser"/>
+	<EditorWaitStable/>
+	<!-- ① 원본 셋을 놓는다 -->
+	<DevCommand line="content.open scratch/raw/importsources/heightfields"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.AssetImportFinishedCount" as="beforeHeightfield"/>
+	<EditorDropFiles mark="contentBrowser.assetView" files="raw/common/heightfields/valley.png"/>
+	<WaitUntil watch="Editor.AssetImportFinishedCount" increaseFrom="beforeHeightfield" increaseBy="1" timeoutWall="60"/>
+	<DevCommand line="content.open scratch/importsources/voice"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.AssetImportFinishedCount" as="beforeVoice"/>
+	<EditorDropFiles mark="contentBrowser.assetView" files="dev/game/voice/test_line.wav"/>
+	<WaitUntil watch="Editor.AssetImportFinishedCount" increaseFrom="beforeVoice" increaseBy="1" timeoutWall="60"/>
+	<DevCommand line="content.open scratch/raw/importsources/grooms"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.AssetImportFinishedCount" as="beforeGroom"/>
+	<EditorDropFiles mark="contentBrowser.assetView" files="raw/dev/game/grooms/side_part_bob.abc"/>
+	<WaitUntil watch="Editor.AssetImportFinishedCount" increaseFrom="beforeGroom" increaseBy="1" timeoutWall="60"/>
+	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
+	<ExpectLog id="ContentBrowser.FileDropImported" contains="Imported 1 of 1" count="3"/>
+	<ExpectLog id="AssetImportDigest.ChangedSourceNotImported" count="0"/>
+	<!-- ② 음성의 입모양 트랙 -->
+	<DevCommand line="asset.expectScratchContains scratch/importsources/voice/test_line.visemes.xml _listViseme"/>
+	<!-- ③ 머리카락을 새 오브젝트에 붙인다 -->
+	<Variable name="gv_strandHair" value="true"/>
+	<EditorClick mark="hierarchy.create"/>
+	<EditorWaitStable/>
+	<DevCommand line="component.add StrandHairComponent"/>
+	<WaitUntil watch="Render.StrandHairStrands" equals="1024" timeoutFrames="120"/>
+	<Variable name="gv_editorWatchProperty" value="StrandHairComponent._groom"/>
+	<DevCommand line="content.open scratch/importsources/grooms"/>
+	<EditorWaitStable/>
+	<EditorDrag mark="contentBrowser.asset.side_part_bob.groom" toMark="inspector.property.StrandHairComponent._groom"/>
+	<WaitUntil watch="Editor.SelectedPropertyModified" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Render.StrandHairStrands" equals="2400" timeoutFrames="120"/>
+	<!-- ④ 높이맵을 새 지형에 붙인다 -->
+	<EditorClick mark="hierarchy.create"/>
+	<EditorWaitStable/>
+	<DevCommand line="component.add TerrainComponent"/>
+	<DevCommand line="component.add TerrainColliderComponent"/>
+	<Variable name="gv_editorWatchProperty" value="TerrainComponent._heightfieldPath"/>
+	<DevCommand line="content.open scratch/importsources/heightfields"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SelectedPropertyModified" equals="0"/>
+	<EditorDrag mark="contentBrowser.asset.valley.heightfield" toMark="inspector.property.TerrainComponent._heightfieldPath"/>
+	<WaitUntil watch="Editor.SelectedPropertyModified" equals="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="importsources/attached.png"/> <!-- 볼 그림: 지형이 골짜기 모양으로 서고 그 위에 머리카락이 있다 -->
+	<DevCommand line="editor play.start"/>
+	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="120"/>
+	<WaitUntil watch="TerrainCollider.BodyCount" atLeast="1" timeoutFrames="120"/> <!-- 높이맵을 읽은 지형만 충돌 조각을 만든다 -->
+	<EditorClick mark="toolbar.stop"/>
+	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="120"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

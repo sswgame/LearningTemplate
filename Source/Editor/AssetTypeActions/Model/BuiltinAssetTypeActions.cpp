@@ -155,7 +155,7 @@ namespace sw::editor
     SW_EDITOR_ASSET_TYPE( SpriteLibrary, SpriteLibrary::kAssetType.getNameText(), 950, "SpriteLibrary", "Sprite Libraries", nullptr, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
                           true, kArrSpriteLibraryRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kArrRigRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, false, kArrHeightfieldRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, true, kArrHeightfieldRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
                           kArrFractureRule, nullptr, nullptr );
