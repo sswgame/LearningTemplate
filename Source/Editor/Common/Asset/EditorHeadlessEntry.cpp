@@ -39,6 +39,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
@@ -279,7 +280,7 @@ namespace sw::editor
 
                 // 뿌리 셋(콘텐츠 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
                 const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-                const AssetIdentityRules& identityRules = AssetIdentityRules::getProjectRules();
+                const AssetIdentityRules& identityRules = AssetIdentityProjectRules::get();
                 vector<AbsolutePath>      listFile;
                 vector<AbsolutePath>      listRoot{ contentRoot };
                 AssetPaths::collectSiblingRoots( contentRoot, listRoot );

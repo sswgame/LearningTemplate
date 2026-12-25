@@ -114,7 +114,7 @@ namespace sw
     /**
      * @struct AssetIdentityRules
      * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/assets/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
-     * @details 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
+     * @details 파일을 읽는 일과 이 프로젝트의 규칙은 에셋 층의 `AssetIdentityProjectRules` 다. 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
      *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
      *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
      *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. 여러 원본이 함께 쓰는 산출물(`imported/`)은 원본이 없어 경로로 가리킨다.
@@ -134,17 +134,11 @@ namespace sw
         PROPERTY( Required )
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
-        PROPERTY( Required )
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 원본 종류 — 원본에서 나오는 산출물의 자리 · 접미사를 정한다
 
         /** @brief 빈 글(모든 경로의 앞머리가 되어 규칙을 망가뜨린다)과 빈 원본 종류 목록을 거절합니다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
 
-        /**
-         * @brief 이 프로젝트의 규칙입니다(`ProcessRoots::_project`). 소스 트리에서 뜬 프로세스의 기동이 읽어 두고(`EngineStartupSettings`) 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
-         * @details 임포터와 에디터의 종류 판정이 원본 확장자(`isImportSource`)를 물을 때 쓴다. 워커 · 정적 규칙 표에서도 물어 서비스 범위를 찾지 않는다. 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
-         */
-        [[nodiscard]] static const AssetIdentityRules& getProjectRules();
         /**
          * @brief 원본 폴더 이름(`AssetImportedFolder::_folder` — `textures` · `voice`)이 @p sourceFolder 인 줄들의 원본 확장자(`.png`)를 하나씩 @p func 에 넘깁니다(줄이 겹치면 같은 확장자가 다시 나온다).
          *        그런 줄이 없으면 단언입니다(임포터의 폴더 이름과 규칙이 어긋났다).
@@ -171,8 +165,6 @@ namespace sw
          */
         [[nodiscard]] bool isImportSource( string_view sourceFolder, string_view path ) const;
 
-        /** @brief 프로젝트 루트의 규칙 파일을 읽습니다. 없거나 칸이 빠지면 오류를 남기고 false 입니다(기본 규칙으로 대신하지 않는다). */
-        [[nodiscard]] bool load( const AbsolutePath& projectRoot );
         /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
         AssetIdentityKind classify( string_view assetID ) const;
         /**

@@ -11,6 +11,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -122,7 +123,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
     SW_REQUIRE_TRUE( config.loadFromFile( sw::editor::TextureImporter::makeDefaultImportConfigPath() ) );
     sw::vector<sw::AbsolutePath> listFile;
     SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::ProcessRoots::get()._project.join( sw::constant::path::kContentRawFolder ), "", listFile, sw::ScanDepth::Recursive ) );
-    const sw::AssetIdentityRules& rules = sw::AssetIdentityRules::getProjectRules();
+    const sw::AssetIdentityRules& rules = sw::AssetIdentityProjectRules::get();
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : listFile )
     {

@@ -26,6 +26,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -866,7 +867,7 @@ namespace sw
                 if ( configText.has_value() == false )
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
-                for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+                for ( const AssetImportedFolder& imported : AssetIdentityProjectRules::get()._listImportedFolder )
                 {
                     canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
                     for ( const string& suffix : imported._listOutputSuffix )
@@ -1542,7 +1543,7 @@ namespace sw
                     // 정체성 규칙 — 도메인의 GUID → 팩 안 경로 색인을 첫 팩에 담는다(`AssetPackIndex`). 못 읽으면 색인 없이 굽지 않는다.
                     AssetIdentityRules identityRules;
                     AssetPackIndex     identityIndex;
-                    if ( identityRules.load( ProcessRoots::get()._project ) == false )
+                    if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
                         return kFailed;
                     for ( const PackItem& item : listing._listItem ) // 색인은 도메인 전체다 — 다른 몫에 담긴 원본도 센다
                     {
@@ -1775,7 +1776,7 @@ namespace sw
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
         // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
-        for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+        for ( const AssetImportedFolder& imported : AssetIdentityProjectRules::get()._listImportedFolder )
         {
             if ( imported.isExcludedFromPack( normalized ) )
                 return false;
