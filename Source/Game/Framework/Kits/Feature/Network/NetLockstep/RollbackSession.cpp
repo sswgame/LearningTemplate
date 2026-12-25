@@ -197,6 +197,35 @@ namespace sw
         }
     }
 
+    bool RollbackSession::corruptConfirmedFrame( uint8 inputMask )
+    {
+        if ( _pGame != nullptr && _pendingRollbackFrame >= 0 )
+        {
+            // 확정됐지만 아직 되감지 않은 프레임이 있다 — 먼저 고쳐야 갈라놓은 상태를 그 되감기가 지우지 않는다.
+            rollbackTo( _pendingRollbackFrame );
+            _pendingRollbackFrame = constant::invalid_index::kInt32;
+        }
+        // 갈라놓을 상태는 그다음 프레임의 시작 상태다 — 그 기록이 있어야(지금 프레임보다 앞) 견줄 수 있다.
+        const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 2 );
+        if ( _pGame == nullptr || frame < 0 )
+            return false;
+        const FrameRecord* pRecord = _listRecord.find( static_cast<uint32>( frame ) );
+        const FrameRecord* pNext   = _listRecord.find( static_cast<uint32>( frame + 1 ) );
+        if ( pRecord == nullptr || pNext == nullptr )
+            return false;
+        vector<uint8> listInput = pRecord->_listInput;
+        listInput[static_cast<size_t>( _localPlayer )] ^= inputMask;
+        vector<uint8> listState;
+        _pGame->loadState( pRecord->_listState );
+        _pGame->advanceFrame( listInput, true );
+        _pGame->saveState( listState );
+        const bool bDiverged = listState != pNext->_listState;
+        if ( bDiverged )
+            _listRecord.claim( static_cast<uint32>( frame + 1 ) )._listState = std::move( listState );
+        rollbackTo( frame + 1 );
+        return bDiverged;
+    }
+
     void RollbackSession::sendLocalInputs()
     {
         if ( _pHost == nullptr )

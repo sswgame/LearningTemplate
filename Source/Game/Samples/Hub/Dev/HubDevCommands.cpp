@@ -39,7 +39,8 @@ namespace sw
         struct HubSimulationComponentDevInternal
         {
             /** @brief 허브 컴포넌트가 없을 때의 명령 답입니다. */
-            static constexpr const utf8* kNoHubReply = "hub: no connected hub client in the active scene";
+            static constexpr const utf8* kNoHubReply    = "hub: no connected hub client in the active scene";
+            static constexpr uint32      kMaxFloodCount = 200; ///< 신뢰 창(256) 안 — 넘으면 상한이 아니라 연결이 끊긴다
 
             /** @brief 활성 씬의 연결된 허브 컴포넌트입니다. 없으면 nullptr 이고 부르는 쪽이 `kNoHubReply` 로 답한다. */
             [[nodiscard]] static HubSimulationComponent* findHub()
@@ -84,6 +85,22 @@ namespace sw
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
                 return DevCommandReply::okFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
+            }
+
+            /** @brief 파티 떠나기를 한 프레임에 여러 번 부릅니다 — 서버의 호출률 상한을 넘겨 본다(파티가 없으면 진행은 바뀌지 않는다). */
+            static DevCommandResult runFlood( const vector<string>& listArgument )
+            {
+                uint32 count = 0;
+                if ( parseID( listArgument[0], count ) == false || count > kMaxFloodCount )
+                    return DevCommandFailure::invalidArguments();
+                HubSimulationComponent* const pHub = findHub();
+                if ( pHub == nullptr )
+                    return DevCommandFailure::make( kNoHubReply );
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    (void)pHub->getClient().callServerFunction( "leaveParty", {} );
+                }
+                return DevCommandReply::okFormat( "hub: %# calls sent", count );
             }
 
             static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
@@ -173,6 +190,7 @@ namespace sw
     SW_DEV_COMMAND( HubInvite, "hub.invite", "hub.invite <avatarID>", "Invite another avatar to this avatar's party", &HubSimulationComponentDevInternal::runInvite );
     SW_DEV_COMMAND( HubAccept, "hub.accept", "hub.accept <leaderAvatarID>", "Accept the party invite of an avatar", &HubSimulationComponentDevInternal::runAccept );
     SW_DEV_COMMAND( HubLeave, "hub.leave", "hub.leave", "Leave the party", &HubSimulationComponentDevInternal::runLeave );
+    SW_DEV_COMMAND( HubFlood, "hub.flood", "hub.flood <count>", "Call the hub server many times in one frame to go over its call rate limit", &HubSimulationComponentDevInternal::runFlood );
     SW_DEV_COMMAND( HubStatus, "hub.status", "hub.status", "Show the progress the hub server last sent", &HubSimulationComponentDevInternal::runStatus );
 
     // 서버가 알린 값 · 바닥 자리 감시 값은 그 컴포넌트의 `FUNCTION( Watch )` 다. 아래 둘은 감시 값만 쓰는 계산이라 여기 둔다.

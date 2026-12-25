@@ -40,6 +40,8 @@ _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "ba
 #: 게임 → 자동 플레이를 끄는 프로세스. 항해 클라이언트는 갑판을 걷는 입력이 호스트로 건너가는지 보고(자동 플레이는 입력을 받지 않는다),
 #: 협동 수집은 둘이 같은 우주선에 머물러야 서로 들린다.
 _MANUAL_ROLES_OF = {"seavoyage": ("client",), "coopscavenger": ("host", "client")}
+#: 게임 → 두 프로세스의 로그에 있어도 되는 경고 id. 격투 클라이언트는 판을 일부러 갈라놓고(rollback.corrupt) 서버가 한 번 고치는지 본다 — 수는 시나리오가 센다.
+_ALLOWED_IDS_OF = {"fighting": frozenset({"Rollback.StateCorrected"})}
 #: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(테스트 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
 _FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {
@@ -69,7 +71,7 @@ def _run(game: str, preset: str) -> int:
             process.wait(_TIMEOUT_SECONDS)
     problems = []
     for process in (host, client):
-        problems += process.scenario_problems() + problem_lines(process.name, process.text())
+        problems += process.scenario_problems() + problem_lines(process.name, process.text(), _ALLOWED_IDS_OF.get(game, frozenset()))
     return report("hub-match-session", problems, [host.log, client.log], f"the client of the {game} match received what the host sent")
 
 

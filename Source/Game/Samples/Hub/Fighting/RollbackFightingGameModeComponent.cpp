@@ -42,6 +42,8 @@ namespace sw
         /** @brief 이 프로세스가 맡은 플레이어입니다(0 서버, 1 클라이언트). 롤백 대전이 아니면 값이 없습니다. */
         FUNCTION( Watch = "FightingRollback.Player", Tooltip = "Player this process runs in the network match (0 host, 1 client; no value outside one)" )
         optional<int32> findRollbackPlayer() const;
+        /** @brief 이 프로세스의 판을 상대와 한 번 갈라놓습니다(서버의 정정을 테스트한다). 롤백 대전이 아니면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "rollback.corrupt", Tooltip = "Make this process's rollback match diverge once so the host has to correct it" ) bool corruptState();
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -177,6 +179,14 @@ namespace sw
     optional<int32> RollbackFightingGameModeComponent::findRollbackFrame() const
     {
         return _rollback.isActive() ? optional<int32>( _rollback.getSession().getFrame() ) : nullopt;
+    }
+
+    bool RollbackFightingGameModeComponent::corruptState()
+    {
+        if ( _rollback.isActive() == false )
+            return false;
+        _rollback.requestCorrupt();
+        return true;
     }
 
     optional<int32> RollbackFightingGameModeComponent::findRollbackPlayer() const

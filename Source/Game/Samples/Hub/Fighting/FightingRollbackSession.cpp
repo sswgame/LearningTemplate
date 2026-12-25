@@ -24,6 +24,7 @@ namespace sw
         , _stepSeconds{ 0.0f }
         , _nextFrame{ 0 }
         , _bFault{ SW_FALSE }
+        , _bCorruptRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -63,10 +64,11 @@ namespace sw
         _link.close();
         _hashSubscription.reset();
         _listSetupSnapshot.clear();
-        _pMatch    = nullptr;
-        _pSetup    = nullptr;
-        _nextFrame = 0;
-        _bFault    = SW_FALSE;
+        _pMatch            = nullptr;
+        _pSetup            = nullptr;
+        _nextFrame         = 0;
+        _bFault            = SW_FALSE;
+        _bCorruptRequested = SW_FALSE;
         _listHeldEvent.clear();
     }
 
@@ -81,9 +83,13 @@ namespace sw
         if ( isActive() == false || _link.isPeerInWorld( _session.getMatchID() ) == false )
             return false;
         _listSetupSnapshot.resize( RollbackSession::kHistorySize );
-        _pMatch              = &match;
-        _pSetup              = &setup;
-        _stepSeconds         = stepSeconds;
+        _pMatch      = &match;
+        _pSetup      = &setup;
+        _stepSeconds = stepSeconds;
+        // 준비(밴픽)는 판 바이트로 고칠 수 없어 대전 중에만 갈라놓는다.
+        const bool bCorrupt = _bCorruptRequested == SW_TRUE && setup.isActive() == false;
+        if ( bCorrupt && _session.corruptConfirmedFrame( kCorruptButtonMask ) )
+            _bCorruptRequested = SW_FALSE;
         const bool bAdvanced = _session.advanceFrame( localByte );
         _pMatch              = nullptr;
         _pSetup              = nullptr;

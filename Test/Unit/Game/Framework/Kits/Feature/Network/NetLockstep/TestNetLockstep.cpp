@@ -388,6 +388,57 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
     SW_EXPECT_EQUAL( 0, mismatchCount );
 }
 
+/** @brief [NetLockstepTest] 진단 명령이 한 번 갈라놓은 클라이언트는 예측 정정으로 저절로 낫지 않고, 서버 상태를 한 번 받아 다시 같아진다 */
+SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
+{
+    SW_EXPECT_LOG( "Rollback.StateCorrected" );
+    test::LoopbackCluster cluster( 31u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::TrackedDuel arrGame[2];
+    RollbackSession                      arrSession[2];
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+
+    SecretBuffer buffer;
+    int32        arrLocalFrame[2] = { 0, 0 };
+    SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 1 ) ); // 아직 확정된 프레임이 없다
+    for ( int32 frame = 0; frame < 60 * 6; ++frame )
+    {
+        cluster.step();
+        if ( frame == 100 )
+        {
+            SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+            SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 0 ) ); // 뒤집은 것이 없으면 상태도 그대로다
+            SW_EXPECT_TRUE( arrSession[1].corruptConfirmedFrame( 1 ) );
+        }
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
+                ++arrLocalFrame[index];
+        }
+    }
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
+    SW_EXPECT_EQUAL( 1ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+    const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_REQUIRE_TRUE( confirmed > 250 );
+    int32 mismatchCount = 0;
+    for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
+    {
+        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+    }
+    SW_EXPECT_EQUAL( 0, mismatchCount );
+}
+
 /** @brief [NetLockstepTest] 프레임 상태가 상한을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다(옛 구현은 말없이 정정을 껐다) */
 SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
 {
