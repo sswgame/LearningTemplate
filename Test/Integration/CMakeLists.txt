@@ -50,7 +50,8 @@ sw_add_test(CommandLine.WorkingFolderPair LABEL nogpu TIMEOUT 300
 
 # 틀린 명령줄은 기동을 멈춘다(값을 0 · false 로 바꿔 계속하던 폴백을 없앴다) — 모르는 인자 · 정수 아닌 정수 · 빈 경로 · 비우면 범위가 "전부" 로 넓어지는 인자의 빈 값.
 # Windows 의 드라이브 상대(`C:foo`) · 루트 상대(`\foo`) 경로는 절대도 상대도 아니라 디스크 경로 인자가 거절한다(`AbsolutePath::tryResolve`). POSIX 에서 `\foo` 는 이름일 뿐이다.
-set(list_bad_argument "--no-such-argument" "-W=abc" "-log-file=" "--cook-dlc=" "--cook-platform=" "--pack-build=" "--loc-project=")
+set(list_bad_argument "--no-such-argument" "-W=abc" "-log-file=" "--cook-dlc=" "--cook-platform=" "--pack-build=" "--loc-project="
+	"--test-filter=" "--test-shard=" "--test-child-role=" "--test-isolated-case=" "--test-source=")
 if(WIN32)
 	list(APPEND list_bad_argument "--test-report=C:foo.json" "--test-report=\\foo.json")
 endif()
