@@ -308,6 +308,10 @@
                 "UI": 0.0
             }
         },
+        "game.testbed.load.surface_stamps": {
+            "_p95FrameMilliseconds": null,
+            "_peakMegabytes": null
+        },
         "game.testbed.load.townsfolk": {
             "_p95FrameMilliseconds": 6.25,
             "_peakMegabytes": {
