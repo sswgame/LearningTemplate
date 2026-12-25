@@ -8,9 +8,14 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestContentRules )
 
@@ -43,6 +48,40 @@ SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
 
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="a"><AgeLimits/></Rule></ContentRuleCatalog>)", "test" ) );
+}
+
+/**
+ * @brief [ContentRulesTest] 등급 카탈로그는 게임 설정이 고른다 — 적으면 그 파일의 규칙이 걸리고, 적었는데 못 읽으면 기동이 실패하고, 적지 않으면 막는 것이 없다.
+ *        결함: 공용 런타임이 허브 팩의 파일 경로를 코드에 박아 읽었고, 못 읽어도 제한 없이 돌았다
+ */
+SW_TEST_CASE( ContentRulesTest, RatingCatalogComesFromGameSettings )
+{
+    constexpr const utf8* kSettingsFormat = "<GameSettings><startMap>game/probe/maps/start.scene.xml</startMap><defaultLanguage>ko_kr</defaultLanguage>";
+    const hashed_string     bloodRule{ "content.blood" };
+    MemoryLocalStoreBackend database;
+    LocalStoreSubsystem     store{ make_unique<test::ImmediateLocalStore>( &database, LocalSealContext{} ) };
+
+    string hubSettingsPath;
+    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeKindPath( "game", "gamesettings", hubSettingsPath ) );
+    GameSettings hubSettings;
+    SW_REQUIRE_TRUE( hubSettings.loadFromAsset( AssetID{ hubSettingsPath } ) );
+    SW_REQUIRE_TRUE( hubSettings._contentRating.isSet() );
+    ContentRatingSubsystem hubRating{ store, hubSettings };
+    SW_REQUIRE_TRUE( hubRating.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_EXPECT_TRUE( hubRating.readRule( bloodRule ).has_value() );
+
+    GameSettings missingSettings;
+    SW_REQUIRE_TRUE( missingSettings.loadFromDetachedText( string( kSettingsFormat ) + "<contentRating>game/probe/data/none.contentrules.xml</contentRating></GameSettings>", "probe" ) );
+    ContentRatingSubsystem missingRating{ store, missingSettings };
+    SW_EXPECT_LOG( "Xml.ReadFailed" );
+    SW_EXPECT_LOG( "ContentRating.CatalogNotRead" );
+    SW_EXPECT_TRUE( missingRating.initializeSubsystem() == SubsystemInitResult::Failed );
+
+    GameSettings bareSettings;
+    SW_REQUIRE_TRUE( bareSettings.loadFromDetachedText( string( kSettingsFormat ) + "</GameSettings>", "probe" ) );
+    ContentRatingSubsystem bareRating{ store, bareSettings };
+    SW_EXPECT_TRUE( bareRating.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_EXPECT_FALSE( bareRating.readRule( bloodRule ).has_value() );
 }
 
 /** @brief [ContentRulesTest] 허용 나이는 지역 등급 · 확인한 나이 · 보호자 상한 가운데 가장 작고, 모르는 지역은 가장 낮은 등급이다 */

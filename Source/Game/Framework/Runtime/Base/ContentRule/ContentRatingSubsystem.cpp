@@ -10,11 +10,11 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -26,7 +26,6 @@ namespace sw
     {
         struct ContentRatingSubsystemInternal
         {
-            static constexpr const utf8* kCatalogPath         = "game/data/rating/rating.contentrules.xml";
             static constexpr const utf8* kProfileSlot         = "rating/profile";
             static constexpr uint32      kProfileVersion      = 0;
             static constexpr int64       kMaxStepMilliseconds = 5000; ///< 절전 · 디버거 정지는 이용 시간에 세지 않는다
@@ -40,13 +39,13 @@ namespace sw
         };
     } // namespace
 
-    ContentRatingSubsystem::ContentRatingSubsystem( LocalStoreSubsystem& localStore )
+    ContentRatingSubsystem::ContentRatingSubsystem( LocalStoreSubsystem& localStore, const GameSettings& settings )
         : _localStore{ localStore }
+        , _settings{ settings }
         , _pCatalog{}
         , _profile{}
         , _loadSubscription{}
         , _saveSubscription{}
-        , _bCatalogRequested{ SW_FALSE }
         , _bLoadRequested{ SW_FALSE }
         , _bPlayTimeExceeded{ SW_FALSE }
         , _bVoiceMuted{ SW_FALSE }
@@ -54,6 +53,18 @@ namespace sw
     }
 
     ContentRatingSubsystem::~ContentRatingSubsystem() = default;
+
+    SubsystemInitResult ContentRatingSubsystem::initializeSubsystem()
+    {
+        if ( _settings._contentRating.isSet() == false )
+            return SubsystemInitResult::Succeeded; // 등급을 두지 않는 게임이다
+        _pCatalog = SharedAssetCache<ContentRuleCatalog>::acquire( _settings._contentRating.get() );
+        if ( _pCatalog != nullptr )
+            return SubsystemInitResult::Succeeded;
+        // 제한 없이 돌면 등급이 조용히 꺼진다 — 기동을 멈춘다
+        SW_LOG_ERROR_ID( "ContentRating.CatalogNotRead", "연령 등급 카탈로그 '%#' 을 읽지 못했다(gamesettings contentRating)", _settings._contentRating.c_str() );
+        return SubsystemInitResult::Failed;
+    }
 
     bool ContentRatingSubsystem::isAllowed( const hashed_string& ruleID )
     {
@@ -287,12 +298,6 @@ namespace sw
 
     const ContentRuleCatalog* ContentRatingSubsystem::findCatalog() const
     {
-        // 처음 물을 때 읽는다. 읽지 못하면 캐시가 오류를 남기고 제한 없이 돈다(콘텐츠 린트 · 시나리오가 잡는다)
-        if ( _bCatalogRequested == SW_FALSE )
-        {
-            _bCatalogRequested = SW_TRUE;
-            _pCatalog          = AssetRef<ContentRuleCatalog>( string_view( ContentRatingSubsystemInternal::kCatalogPath ) ).acquire();
-        }
         return _pCatalog != nullptr ? &*_pCatalog : nullptr;
     }
 
