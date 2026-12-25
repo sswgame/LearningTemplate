@@ -1151,7 +1151,7 @@ static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distance
 static float PassTexture::sampleCloudShadow( float3 worldPosition, float3 toSun )
 {
     float transmittance = 1.0f;
-#if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
+#if defined( SW_SURFACE_READS_CLOUD_SHADOW )
     SW_BRANCH if ( g_CloudShadowIndex != kInvalidIndex && toSun.y >= kCloudShadowMinSunY )
     {
         const float4 eyeHomogeneous    = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), g_InvViewProj );
