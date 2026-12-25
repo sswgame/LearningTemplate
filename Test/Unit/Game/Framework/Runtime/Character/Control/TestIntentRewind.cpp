@@ -654,7 +654,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     for ( const uint32 workerSetting : param._arrReplayWorker )
     {
         // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
-        PhysicsSettings settings = restore._saved;
+        PhysicsSettings settings = savedSettings;
         if ( b2D )
             settings._workerCount2D = workerSetting;
         else
