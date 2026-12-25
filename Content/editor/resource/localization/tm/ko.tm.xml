@@ -81,6 +81,8 @@
 		       text="이 액션에 바인딩을 더합니다. 다음에 누르는 키, 키 조합 또는 게임패드 버튼이 새 바인딩이 됩니다." />
 		<entry source="Add a bone mask that starts at the spine. Rename its bones to match your skeleton."
 		       text="spine 에서 시작하는 본 마스크를 더합니다. 본 이름을 스켈레톤에 맞게 고칩니다." />
+		<entry source="Add a bone mask. It starts at the root bone of the picked skeleton; without one, rename its bones to match your skeleton."
+		       text="본 마스크를 더합니다. 고른 스켈레톤의 루트 본에서 시작하고, 고르지 않았으면 본 이름을 스켈레톤에 맞게 고칩니다." />
 		<entry source="Add a comment box around the selected nodes, or in the middle of the view. Double-click its title to rename it"
 		       text="고른 노드를 감싸는 주석 상자를 만듭니다(없으면 보이는 가운데). 제목을 두 번 누르면 이름을 바꿉니다" />
 		<entry source="Add a layer. Layers stack in list order; the last one is on top."
@@ -95,6 +97,8 @@
 		       text="노드를 더합니다. 캔버스를 오른쪽 클릭하면 검색, 핀을 빈 곳으로 끌면 이어서 만듭니다" />
 		<entry source="Add a pose node state of this type. Set its inputs to clip or state names in the inspector."
 		       text="이 종류의 포즈 노드 상태를 추가합니다. 인스펙터에서 입력을 클립 또는 상태 이름으로 정합니다." />
+		<entry source="Add a state node. Its name is the clip it plays; rename it in the inspector."
+		       text="상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다." />
 		<entry source="Add a string with the key typed on the left. Keys already in the table are ignored."
 		       text="왼쪽에 입력한 키로 문자열을 추가합니다. 테이블에 이미 있는 키는 무시합니다." />
 		<entry source="Add a track that keys a rig slot weight (PoseModifierComponent)"

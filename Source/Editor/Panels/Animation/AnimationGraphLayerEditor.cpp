@@ -280,7 +280,7 @@ namespace sw::editor
 
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddMask" ) } ) )
         {
-            _selectedMask.select( AnimationGraphLayerEditModel::addMask( inoutGraph ) );
+            _selectedMask.select( AnimationGraphLayerEditModel::addMask( inoutGraph, getRootBoneName() ) );
             pEdit = "Add Bone Mask";
         }
         EditorAutomationTags::record( "animationGraph.mask.add" );
@@ -387,11 +387,17 @@ namespace sw::editor
             }
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
             {
-                AnimationGraphLayerEditModel::addMaskEntry( inoutMask );
+                AnimationGraphLayerEditModel::addMaskEntry( inoutMask, getRootBoneName() );
                 pInoutEdit = "Edit Bone Mask";
             }
             EditorAutomationTags::record( "animationGraph.mask.addBone" );
         }
+    }
+
+    hashed_string AnimationGraphLayerEditor::getRootBoneName() const
+    {
+        const bool bHasBone = _pSkeleton != nullptr && _pSkeleton->getBoneCount() > 0;
+        return bHasBone ? _pSkeleton->getBone( 0 )._name : hashed_string{};
     }
 
     void AnimationGraphLayerEditor::applySkeletonPath()

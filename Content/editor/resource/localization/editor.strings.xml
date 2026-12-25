@@ -5421,22 +5421,10 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="EditorAnimationGraph.AddAttackTip"
-		       source="Add an Attack state node. Its name is the clip it plays; rename it in the inspector.">
-			<origins>
-				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorAnimationGraph.AddBoneMaskTip"
-		       source="Add a bone mask that starts at the spine. Rename its bones to match your skeleton.">
+		       source="Add a bone mask. It starts at the root bone of the picked skeleton; without one, rename its bones to match your skeleton.">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorAnimationGraph.AddIdleTip"
-		       source="Add an Idle state node. Its name is the clip it plays; rename it in the inspector.">
-			<origins>
-				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.AddLayerTip"
@@ -5456,8 +5444,8 @@
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorAnimationGraph.AddWalkTip"
-		       source="Add a Walk state node. Its name is the clip it plays; rename it in the inspector.">
+		<entry key="EditorAnimationGraph.AddStateTip"
+		       source="Add a state node. Its name is the clip it plays; rename it in the inspector.">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
 			</origins>

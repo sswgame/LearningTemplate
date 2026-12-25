@@ -1725,15 +1725,9 @@
 		<entry key="EdWidget.Weight" text="가중치" sourceHash="517acbf1f96324f9" />
 		<entry key="EdWidget.WeightParam" text="가중치 매개변수" sourceHash="2cb6ef7dc03afbb8" />
 		<entry key="Edit" text="편집" sourceHash="64ef2a6c2dd1d3d1" />
-		<entry key="EditorAnimationGraph.AddAttackTip"
-		       text="Attack 상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다."
-		       sourceHash="d05267712c1567b5" />
 		<entry key="EditorAnimationGraph.AddBoneMaskTip"
-		       text="spine 에서 시작하는 본 마스크를 더합니다. 본 이름을 스켈레톤에 맞게 고칩니다."
-		       sourceHash="d880e42bcfef103d" />
-		<entry key="EditorAnimationGraph.AddIdleTip"
-		       text="Idle 상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다."
-		       sourceHash="bf07673925002c53" />
+		       text="본 마스크를 더합니다. 고른 스켈레톤의 루트 본에서 시작하고, 고르지 않았으면 본 이름을 스켈레톤에 맞게 고칩니다."
+		       sourceHash="a6450522ca37e2a0" />
 		<entry key="EditorAnimationGraph.AddLayerTip"
 		       text="레이어를 더합니다. 레이어는 목록 순서대로 얹히고 마지막 것이 맨 위입니다."
 		       sourceHash="c9f3aee4c97ce4ff" />
@@ -1741,9 +1735,9 @@
 		<entry key="EditorAnimationGraph.AddPoseNodeTip"
 		       text="이 종류의 포즈 노드 상태를 추가합니다. 인스펙터에서 입력을 클립 또는 상태 이름으로 정합니다."
 		       sourceHash="da11a3f8fb956b17" />
-		<entry key="EditorAnimationGraph.AddWalkTip"
-		       text="Walk 상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다."
-		       sourceHash="e42311713185f6be" />
+		<entry key="EditorAnimationGraph.AddStateTip"
+		       text="상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다."
+		       sourceHash="94018549bbd5a173" />
 		<entry key="EditorAnimationGraph.AdvanceTip"
 		       text="미리보기를 전이 하나만큼 다음 상태로 넘깁니다."
 		       sourceHash="ffd20f9a74aa99d0" />
