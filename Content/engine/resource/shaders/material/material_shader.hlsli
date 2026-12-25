@@ -106,8 +106,13 @@
 // 입력 레이아웃에 넣으므로 `VertexInput` 을 받으면 쓰지 않아도 속성 스트림(슬롯 2)을 읽는다 — 그래서 입력 구조를 바꾼다. 정점 변형 훅(지형 지오모프 ·
 // 바람 · 파도)은 깊이 패스에서도 색 · UV · 탄젠트를 읽으므로 전체 입력을 받는다(그림자가 본 패스와 같은 자리여야 한다).
 // 변위(MATERIAL_DISPLACEMENT)는 깊이 패스에서도 노멀 · UV 로 표면을 옮기므로 전체 입력을 받는다.
-#if defined( SW_MATERIAL_DEPTH_ONLY ) && !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT )
-    #define SW_MATERIAL_POSITION_ONLY 1
+// 머티리얼 없는 셰이더에는 그 훅이 없다 — 그림자를 끈 풀 · 물의 그림자 배치가 MATERIAL_VERTEX_DEFORM 을 들고 와도 위치만 읽는다.
+#if defined( SW_MATERIAL_DEPTH_ONLY )
+    #if defined( SW_MATERIAL_NONE )
+        #define SW_MATERIAL_POSITION_ONLY 1
+    #elif !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT )
+        #define SW_MATERIAL_POSITION_ONLY 1
+    #endif
 #endif
 
 // 변위 머티리얼(material_displacement.hlsli)이 받지 않는 조합 — 정점 출력이 보간 칸이 아니라 제어점이라 아래 셋은 그 자리에 칸이 없다.
