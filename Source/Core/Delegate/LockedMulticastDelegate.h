@@ -134,22 +134,48 @@ namespace sw
             }
         }
 
-        /** @brief 모두 해제합니다. 남은 구독은 무효가 됩니다(종료 · 비우기). 실행 중인 리스너는 기다리지 않고, 진행 중인 방송은 아직 부르지 않은 리스너를 건너뜁니다. */
+        /**
+         * @brief 부른 때 등록돼 있던 것을 모두 해제합니다. 남은 구독은 무효가 됩니다(종료 · 비우기). 해제처럼 다른 스레드가 부르는 중인 리스너가 돌아올 때까지 기다립니다.
+         * @details 기다리는 동안 항목과 구독을 목록에 둔다. 먼저 비우면 겹친 구독 해제가 제 리스너를 찾지 못해, 실행 중인 리스너를 두고 돌아간다.
+         */
         void removeAll()
         {
             ListenerList listRemoved;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                listRemoved = std::move( _listListener );
-                _listListener.clear();
-                detachAllSubscriptions();
-                _pSnapshot.reset();
+                if ( _listListener.empty() )
+                    return;
+                listRemoved = _listListener;
+                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                {
+                    pListener->_bReleased.store( true, std::memory_order_seq_cst );
+                }
                 _bBound.store( false, std::memory_order_release );
             }
-            for ( const shared_ptr<Listener>& pListener : listRemoved )
+            if ( isInBroadcastOnThisThread() == false ) // `releaseSubscription` 과 같은 까닭
             {
-                pListener->_bReleased.store( true, std::memory_order_seq_cst );
+                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                {
+                    waitForCalls( *pListener );
+                }
             }
+            const uint64      lastRemovedID = listRemoved.back()->_id; // 번호는 늘기만 한다. 기다리는 사이 더해진 것은 이보다 크다
+            ScopedLock<mutex> lock{ _mutex };
+            (void)VectorUtil::removeIf( _listListener, [lastRemovedID]( const shared_ptr<Listener>& pListener )
+            { return pListener->_id <= lastRemovedID; } );
+            if ( _listListener.empty() )
+            {
+                detachAllSubscriptions();
+            }
+            else
+            {
+                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                {
+                    detachSubscription( pListener->_id );
+                }
+            }
+            _pSnapshot.reset();
+            _bBound.store( _listListener.empty() == false, std::memory_order_release );
         }
 
     protected:
@@ -161,7 +187,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _mutex };
                 removed = VectorUtil::extractBy<&Listener::_id>( _listListener, id );
                 if ( removed.has_value() == false )
-                    return; // `removeAll` 이 먼저 비웠다
+                    return; // `removeAll` 이 부르는 방송을 기다린 뒤 비웠다
                 _pSnapshot.reset();
                 _bBound.store( _listListener.empty() == false, std::memory_order_release );
             }

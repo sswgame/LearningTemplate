@@ -912,6 +912,69 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
 }
 
 /**
+ * @brief [DelegateTest] 모두 해제(`removeAll`)가 겹쳐도, 다른 스레드가 부르는 중인 리스너의 구독 해제는 그 리스너가 돌아올 때까지 기다린다. 모두 해제도 기다린다
+ * @details 변이: `removeAll` 이 목록 · 구독을 먼저 비우면 구독 해제가 제 리스너를 찾지 못해 바로 돌아오고, 주인이 실행 중인 리스너 밑에서 파괴된다.
+ *          "기다렸다" 는 짧은 시한 뒤에 리스너를 풀어 본다(느린 기계에서 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다).
+ */
+SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunningListener )
+{
+    constexpr sw::Duration                     kReturnedEarly = sw::Duration::fromMilliseconds( 200 );
+    sw::LockedMulticastDelegate<void( int32 )> multiDel;
+    sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 리스너가 이어 간다
+    sw::atomic<bool>                           bBlocked{ false };
+    sw::atomic<uint32>                         returnedCount{ 0 };
+    sw::Subscription                           subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&bBlocked, &latch]( int32 )
+    {
+        bBlocked.store( true );
+        while ( latch.load() == 0 )
+        {
+            sw::Futex::wait( latch, 0u );
+        }
+    } ) );
+    std::thread broadcastWorker{ [&multiDel]()
+    { multiDel.broadcast( 1 ); } };
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
+    { return bBlocked.load(); } ) );
+
+    std::thread removeWorker{ [&]()
+    {
+        multiDel.removeAll();
+        returnedCount.fetch_add( 1 );
+    } };
+    SW_EXPECT_TRUE( sw::test::waitUntil( [&multiDel]()
+    { return multiDel.isBound() == false; } ) ); // 모두 해제가 시작됐다
+    std::thread releaseWorker{ [&]()
+    {
+        subscription.reset();
+        returnedCount.fetch_add( 1 );
+    } };
+    const bool bReturnedWhileRunning = sw::test::waitUntil( [&returnedCount]()
+    { return returnedCount.load() > 0; }, kReturnedEarly );
+    SW_EXPECT_FALSE( bReturnedWhileRunning );
+
+    // 기다리는 사이 더한 구독은 모두 해제의 몫이 아니다.
+    int32                  addedCallCount = 0;
+    const sw::Subscription added          = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&addedCallCount]( int32 )
+    { ++addedCallCount; } ) );
+    latch.store( 1 );
+    sw::Futex::wakeAll( latch );
+    broadcastWorker.join();
+    removeWorker.join();
+    releaseWorker.join();
+    SW_EXPECT_FALSE( subscription.isActive() );
+    SW_EXPECT_TRUE( added.isActive() );
+    SW_EXPECT_TRUE( multiDel.isBound() );
+    multiDel.broadcast( 2 );
+    SW_EXPECT_EQUAL( 1, addedCallCount );
+
+    multiDel.removeAll(); // 부르는 방송이 없으면 바로 돌아온다
+    SW_EXPECT_FALSE( added.isActive() );
+    SW_EXPECT_FALSE( multiDel.isBound() );
+    multiDel.broadcast( 3 );
+    SW_EXPECT_EQUAL( 1, addedCallCount );
+}
+
+/**
  * @brief [DelegateTest] 한 LockedMulticastDelegate 의 방송 안에서 다른 출처의 구독을 풀 때, 다른 스레드가 그 리스너를 부르는 중이면 돌아올 때까지 기다린다
  * @details 방송 중 표시가 시그니처마다 하나면 다른 출처의 해제도 기다리지 않아, 해제가 돌아온 뒤에도 리스너가 파괴된 주인 안에서 돈다.
  *          "기다렸다" 는 짧은 시한 뒤에 리스너를 풀어 본다(느린 기계에서 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다).

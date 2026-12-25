@@ -106,6 +106,8 @@ namespace sw
             template <typename TList>
             void abandonWithContinuationList( TList& listStorage )
             {
+                if ( isFinished() )
+                    return; // 값을 넣은 약속의 마지막 핸들이 사라질 때마다 온다 - 잠그지 않는다
                 TList listContinuation;
                 bool  bMarkedNow = false;
                 {
@@ -445,7 +447,7 @@ namespace sw
                 _pState->wait();
         }
 
-        /** @brief @p timeout 까지 기다립니다. 끝났으면 true, 무효한 future 는 false 입니다. 0 이면 기다리지 않습니다. */
+        /** @brief @p timeout 까지 기다립니다. 값을 받았으면 true, 무효하거나 약속이 버려진 future 는 바로 false 입니다. 0 이면 기다리지 않습니다. */
         bool waitFor( Duration timeout ) const
         {
             return _pState != nullptr && _pState->waitFor( timeout );
@@ -500,7 +502,7 @@ namespace sw
                 _pState->wait();
         }
 
-        /** @brief @p timeout 까지 기다립니다. 끝났으면 true, 무효한 future 는 false 입니다. 0 이면 기다리지 않습니다. */
+        /** @brief @p timeout 까지 기다립니다. 값을 받았으면 true, 무효하거나 약속이 버려진 future 는 바로 false 입니다. 0 이면 기다리지 않습니다. */
         bool waitFor( Duration timeout ) const
         {
             return _pState != nullptr && _pState->waitFor( timeout );

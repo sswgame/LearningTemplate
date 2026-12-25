@@ -360,6 +360,7 @@ namespace sw
             link._queuedBytes += static_cast<uint64>( size );
             _listPending.push_back( std::move( pending ) );
         }
+        removeIdleLinkLocked( to ); // 큐 상한이 사본을 모두 버렸으면 줄 선 것이 없는 칸이 남는다
         return true;
     }
 
@@ -483,12 +484,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _listPending.size();
-    }
-
-    size_t NetEmulationTransport::getLinkCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _mapLink.size();
     }
 
     NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )

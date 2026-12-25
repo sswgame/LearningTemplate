@@ -148,8 +148,9 @@ namespace sw
         NetEmulationStats getStats() const;
         /** @brief 아직 넘기지 않은 패킷 수를 반환합니다. */
         size_t getQueuedCount() const;
-        /** @brief 회선 상태를 들고 있는 목적지 수입니다 — 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
-        size_t getLinkCount() const;
+
+    private:
+        friend struct NetEmulationTransportTestAccess; ///< 테스트만 회선 상태 칸 수를 본다
 
     private:
         /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
