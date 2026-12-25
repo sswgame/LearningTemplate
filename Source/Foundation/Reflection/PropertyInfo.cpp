@@ -29,10 +29,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 묶음이 있고 @p registry 가 엔진 레지스트리면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
-        ReflectValueTypeInfo resolvePropertyTypes( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry )
+        /** @brief 묶음이 있고 @p registry 가 엔진이 묶은 레지스트리(@p pBoundRegistry)면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
+        ReflectValueTypeInfo resolvePropertyTypes( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry, const TypeRegistry* pBoundRegistry )
         {
-            if ( pBinding != nullptr && TypeRegistry::findBound() == &registry )
+            if ( pBinding != nullptr && pBoundRegistry == &registry )
                 return pBinding->resolve( typeName, registry );
             return ReflectValueTypeInfo::find( typeName, registry );
         }
@@ -376,12 +376,12 @@ namespace sw
 
     ReflectValueTypeInfo PropertyInfo::resolveValueTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findValueBinding(), _typeName, registry );
+        return resolvePropertyTypes( findValueBinding(), _typeName, registry, TypeRegistry::findBound() );
     }
 
     ReflectValueTypeInfo PropertyInfo::resolveElementTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findElementBinding(), _container._elementTypeName, registry );
+        return resolvePropertyTypes( findElementBinding(), _container._elementTypeName, registry, TypeRegistry::findBound() );
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const

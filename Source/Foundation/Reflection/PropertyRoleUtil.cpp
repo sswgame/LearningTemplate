@@ -93,7 +93,7 @@ namespace sw
             }
 
             /** @brief 섞을 수 있는 내장 타입이면 그 함수, 아니면 nullptr 입니다. 목록은 `ReflectBuiltins.xxx` 의 Interp 역할 하나다(파서의 `PROPERTY( Interp )` 검사와 같은 칸). */
-            static BlendFunction findBlend( const PropertyInfo& prop )
+            static BlendFunction findBlend( const PropertyInfo& prop, const TypeRegistry& registry )
             {
                 static constexpr BlendFunction kArrBlend[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
@@ -103,7 +103,7 @@ namespace sw
                 static_assert( SW_COUNT_OF( kArrBlend ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBlend must have one row per ReflectBuiltins.xxx type" );
                 if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )
                     return nullptr;
-                const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( TypeRegistry::getBound() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( registry )._builtinIndex;
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrBlend[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
@@ -137,7 +137,7 @@ namespace sw
 
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
     {
-        const PropertyRoleUtilInternal::BlendFunction pBlend            = PropertyRoleUtilInternal::findBlend( prop );
+        const PropertyRoleUtilInternal::BlendFunction pBlend            = PropertyRoleUtilInternal::findBlend( prop, TypeRegistry::getBound() );
         const bool                                    bBlendUnavailable = pBlend == nullptr || instance.get() == nullptr || from.get() == nullptr || to.get() == nullptr;
         if ( bBlendUnavailable )
             return false;
@@ -148,7 +148,7 @@ namespace sw
     {
         for ( const PropertyInfo& prop : type.getProperties() )
         {
-            const PropertyRoleUtilInternal::BlendFunction pBlend = PropertyRoleUtilInternal::findBlend( prop );
+            const PropertyRoleUtilInternal::BlendFunction pBlend = PropertyRoleUtilInternal::findBlend( prop, TypeRegistry::getBound() );
             if ( pBlend != nullptr )
                 (void)pBlend( prop.getRawPointer( from.get() ), prop.getRawPointer( to.get() ), alpha, prop.getRawPointer( out.get() ) );
         }

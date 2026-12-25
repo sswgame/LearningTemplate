@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    struct EnumInfo;
     struct float2;
     struct float3;
     struct float4;
@@ -261,6 +262,9 @@ namespace sw
                 return nullptr;
             return _value.getPointer<T>();
         }
+
+        /** @brief 담긴 값이 등록된 열거형이면 그 정보, 아니면 nullptr 입니다. */
+        const EnumInfo* findStoredEnum() const;
 
         /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형만 값이 보이고 나머지는 `<타입 이름>` 입니다. */
         string toText() const;
