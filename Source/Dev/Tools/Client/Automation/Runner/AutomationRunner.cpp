@@ -51,6 +51,14 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h" // 전경 가져오기(`bringToForeground`)의 Win32 창 함수
+#elif defined( SW_PLATFORM_POSIX )
+// 전경 가져오기는 Windows 에만 구현이 있다.
+#else
+    #error "Unsupported platform"
+#endif
+
 // AutomationStepTimeline
 namespace sw
 {
@@ -345,6 +353,36 @@ namespace sw
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
         return engine::findActiveObjectManager();
+    }
+
+    bool AutomationRunner::bringToForeground()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const HWND           hwnd    = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        if ( hwnd == nullptr )
+            return false;
+        // 최소화된 창도 전경(활성)일 수 있다 — 그때는 클라이언트가 없어 커서를 가둘 수 없으므로 먼저 복원한다.
+        if ( IsIconic( hwnd ) != FALSE )
+            ShowWindow( hwnd, SW_RESTORE );
+        if ( GetForegroundWindow() == hwnd )
+            return true;
+        // 전경 스레드의 입력 큐에 잠깐 붙어 `SetForegroundWindow` 의 전경 잠금을 넘는다(키 입력을 흉내 내지 않는다).
+        // 다른 프로세스가 전경이면 `SetForegroundWindow` 만으로는 거절되고 작업 표시줄만 깜박인다(다른 작업자의 App 창이 떠 있는 기계).
+        const HWND  foreground       = GetForegroundWindow();
+        const DWORD foregroundThread = foreground != nullptr ? GetWindowThreadProcessId( foreground, nullptr ) : 0;
+        const DWORD thisThread       = GetCurrentThreadId();
+        const bool  bAttach          = foregroundThread != 0 && foregroundThread != thisThread && AttachThreadInput( thisThread, foregroundThread, TRUE ) != FALSE;
+        BringWindowToTop( hwnd );
+        SetForegroundWindow( hwnd );
+        if ( bAttach )
+            AttachThreadInput( thisThread, foregroundThread, FALSE );
+        return GetForegroundWindow() == hwnd;
+#elif defined( SW_PLATFORM_POSIX )
+        return false;
+#else
+    #error "Unsupported platform"
+#endif
     }
 
     void AutomationRunner::onFrameBegin( InputSubsystem& input )

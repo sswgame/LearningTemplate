@@ -1,8 +1,8 @@
 /**
- * @file AutomationRunnerWindowSteps.cpp
+ * @file WindowAutomationSteps.cpp
  * @brief 자동화 시나리오의 창 단계를 구현합니다. 자기 창에 OS 창 메시지를 보내고(`PostWindowMessage`), OS 입력 큐에 마우스 이동을 넣고(`SendInput`), OS 커서 클립(`ExpectCursorClip`)을 확인하고,
- *        화면에 합성된 창 내용을 PNG 로 찍습니다(`CaptureWindow`). 전경은 단계가 아니라 시나리오 루트 속성(`requireForeground`)이고 실행기가 이 파일의
- *        `AutomationRunner::bringToForeground` 로 가져온다(정의는 창 핸들 찾기를 함께 쓰는 이 파일에 있다).
+ *        화면에 합성된 창 내용을 PNG 로 찍습니다(`CaptureWindow`). 전경은 단계가 아니라 시나리오 루트 속성(`requireForeground`)이고 실행기가
+ *        `AutomationRunner::bringToForeground` 로 가져온다.
  * @details 사람의 마우스나 포그라운드와 무관하게 같은 창 처리기를 탄다(바깥 스크립트의 `SendInput` 은 포그라운드 창에만 간다). 포커스 메시지(`KillFocus` · `SetFocus`)는
  *          창의 `GenericWindow::sendFocusEvent` 로 보내 Windows 와 X11 에서 돈다. 나머지는 Windows 에만 구현이 있고, 구현이 없는 플랫폼(포커스도 Wayland 는 없다)에서는 같은 이름의 단계가
  *          시나리오를 건너뜀(13)으로 끝낸다. 이 기계에서 볼 수 없는 것을 초록으로 두지 않기 위해서다.
@@ -43,7 +43,7 @@ namespace sw
 {
     namespace
     {
-        struct AutomationRunnerWindowStepsInternal
+        struct WindowAutomationStepsInternal
         {
             static expected<void> validateCapture( const AutomationStep& step )
             {
@@ -120,29 +120,6 @@ namespace sw
             {
                 GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 return pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
-            }
-
-            /**
-             * @brief 창을 전경으로 가져옵니다. 전경 스레드의 입력 큐에 잠깐 붙어 `SetForegroundWindow` 의 전경 잠금을 넘습니다(키 입력을 흉내 내지 않는다).
-             * @return 이 호출 뒤 창이 전경이면 true
-             * @details 다른 프로세스가 전경이면 `SetForegroundWindow` 만으로는 거절되고 작업 표시줄만 깜박인다(다른 작업자의 App 창이 떠 있는 기계).
-             */
-            static bool bringToForeground( HWND hwnd )
-            {
-                // 최소화된 창도 전경(활성)일 수 있다 — 그때는 클라이언트가 없어 커서를 가둘 수 없으므로 먼저 복원한다.
-                if ( IsIconic( hwnd ) != FALSE )
-                    ShowWindow( hwnd, SW_RESTORE );
-                if ( GetForegroundWindow() == hwnd )
-                    return true;
-                const HWND  foreground       = GetForegroundWindow();
-                const DWORD foregroundThread = foreground != nullptr ? GetWindowThreadProcessId( foreground, nullptr ) : 0;
-                const DWORD thisThread       = GetCurrentThreadId();
-                const bool  bAttach          = foregroundThread != 0 && foregroundThread != thisThread && AttachThreadInput( thisThread, foregroundThread, TRUE ) != FALSE;
-                BringWindowToTop( hwnd );
-                SetForegroundWindow( hwnd );
-                if ( bAttach )
-                    AttachThreadInput( thisThread, foregroundThread, FALSE );
-                return GetForegroundWindow() == hwnd;
             }
 
             static bool runMessage( IAutomationStepContext& runner, const AutomationStep& step )
@@ -324,7 +301,7 @@ namespace sw
                 context._mainWindow = hwnd;
                 context._processID  = GetCurrentProcessId();
                 context._listRect.push_back( RECT{ origin.x, origin.y, origin.x + clientWidth, origin.y + clientHeight } );
-                EnumWindows( &AutomationRunnerWindowStepsInternal::collectPopupWindow, reinterpret_cast<LPARAM>( &context ) );
+                EnumWindows( &WindowAutomationStepsInternal::collectPopupWindow, reinterpret_cast<LPARAM>( &context ) );
                 RECT bounds = context._listRect.front();
                 for ( const RECT& rect : context._listRect )
                 {
@@ -424,22 +401,10 @@ namespace sw
         };
     } // namespace
 
-    bool AutomationRunner::bringToForeground()
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        const HWND hwnd = AutomationRunnerWindowStepsInternal::findWindowHandle();
-        return hwnd != nullptr && AutomationRunnerWindowStepsInternal::bringToForeground( hwnd );
-#elif defined( SW_PLATFORM_POSIX )
-        return false;
-#else
-    #error "Unsupported platform"
-#endif
-    }
-
-    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &AutomationRunnerWindowStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &AutomationRunnerWindowStepsInternal::validateAppSuspend ), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &AutomationRunnerWindowStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowSendInput, "SendInput", &AutomationRunnerWindowStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &AutomationRunnerWindowStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
-    SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &AutomationRunnerWindowStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &AutomationRunnerWindowStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withDesktop(), Simulation );
-    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &AutomationRunnerWindowStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &AutomationRunnerWindowStepsInternal::validateCapture ), AutomationStepDesc{}.withDesktop(), Render );
+    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &WindowAutomationStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &WindowAutomationStepsInternal::validateAppSuspend ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &WindowAutomationStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowSendInput, "SendInput", &WindowAutomationStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &WindowAutomationStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
+    SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &WindowAutomationStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &WindowAutomationStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withDesktop(), Simulation );
+    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &WindowAutomationStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &WindowAutomationStepsInternal::validateCapture ), AutomationStepDesc{}.withDesktop(), Render );
 } // namespace sw
