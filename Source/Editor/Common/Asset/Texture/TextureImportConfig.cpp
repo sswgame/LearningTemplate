@@ -12,6 +12,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetImportPipeline.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
@@ -81,6 +82,26 @@ namespace sw::editor
             return text;
         }
     } // namespace
+
+    bool TextureImportRule::isMismatchedContent( ImageContentKind content ) const
+    {
+        switch ( _kind )
+        {
+            case TextureKind::Normal:
+                return content == ImageContentKind::Other;
+            case TextureKind::Color:
+            case TextureKind::ORM:
+            case TextureKind::Roughness:
+                return content == ImageContentKind::NormalMap;
+            case TextureKind::HDR:
+            case TextureKind::UI:
+            case TextureKind::LUT:
+            case TextureKind::PixelArt:
+            case TextureKind::Data:
+                return false;
+        }
+        return false;
+    }
 
     TextureImportConfig::TextureImportConfig()
         : _listKindRule{}
