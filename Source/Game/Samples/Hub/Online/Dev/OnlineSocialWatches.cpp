@@ -440,6 +440,21 @@ namespace sw
                 return true;
             }
 
+            /** @brief 가진 정의 `query._key` 의 장비 개체에 원장이 적은 내구도입니다. 가방의 값과 달리 보고한 마모가 처리돼야 줄어듭니다. 갖지 않았으면 값이 없습니다. */
+            [[nodiscard]] static bool tryGetOwnedDurability( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                const EconomyClient&          economy = pSession->get<EconomyClient>();
+                const optional<LedgerAssetID> owned   = findOwnedEquipment( economy, query._key );
+                const LedgerItem* const       pItem   = owned.has_value() ? VectorUtil::findBy<&LedgerItem::_assetID>( economy.getItems(), *owned ) : nullptr;
+                if ( pItem == nullptr )
+                    return false;
+                outValue.setNumber( pItem->_state._durability );
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return tryGetFlow( outValue, []( OnlineSessionSubsystem& session, HubOnlineFlow& /*flow*/ )
@@ -494,6 +509,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( hubTradeOwnItem, "Hub.TradeOwnItem", "Equipment this player offers in the trade, as definition+enhance sockets (none without one)", &OnlineSocialWatchesInternal::tryGetOwnItem, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradePeerItem, "Hub.TradePeerItem", "Equipment the other player offers in the trade, as definition+enhance sockets (none without one)", &OnlineSocialWatchesInternal::tryGetPeerItem, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineEquipment, "Hub.OnlineEquipment", "Owned equipment of definition key, as definition+enhance sockets (none when not owned)", &OnlineSocialWatchesInternal::tryGetOwnedEquipment, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubOnlineDurability, "Hub.OnlineDurability", "Durability the server last recorded for the owned equipment of definition key (no value when not owned)", &OnlineSocialWatchesInternal::tryGetOwnedDurability, false, true, Simulation );
     SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlineSocialWatchesInternal::tryGetTradeLockedCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlineSocialWatchesInternal::tryGetTradeState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastTradeRefusal>, false, false, Simulation );

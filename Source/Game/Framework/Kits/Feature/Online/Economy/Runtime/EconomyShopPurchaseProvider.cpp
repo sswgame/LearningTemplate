@@ -152,6 +152,7 @@ namespace sw
                     {   EconomyResult::WorkshopClosed,     ShopPurchaseStatus::Rejected},
                     {     EconomyResult::ItemNotOwned,     ShopPurchaseStatus::Rejected},
                     { EconomyResult::ActionNotAllowed,     ShopPurchaseStatus::Rejected},
+                    {         EconomyResult::ItemUsed,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }

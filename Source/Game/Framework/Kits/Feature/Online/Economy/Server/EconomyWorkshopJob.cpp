@@ -211,6 +211,7 @@ namespace sw
                 request.addPosting( target._account, LedgerHolder::makeSink(), target._item._assetID, 1 );
                 request.addPosting( LedgerHolder::makeMint(), target._account, form->_assetID, 1 );
                 request._listMintItem.push_back( *form );
+                request._previousFormID           = target._item._assetID;
                 const EconomyServiceResult staged = stageLedger( target, request, inoutTransaction, outReply );
                 if ( staged == EconomyResult::Ok )
                     outReply._item = std::move( *form );

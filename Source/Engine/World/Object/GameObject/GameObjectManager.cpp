@@ -691,9 +691,9 @@ namespace sw
         {
             GameObject* const pReplacement = manager.resolveGameObject( replacement );
             if ( pReplacement == nullptr || pReplacement->isDestroyed() )
-                return false;
+                return DestroyUndoResult::Refused;
             manager.removeGameObject( pReplacement, key );
-            return true;
+            return DestroyUndoResult::Undone;
         } );
     }
 

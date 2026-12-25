@@ -323,7 +323,12 @@ namespace sw
                 }
                 if ( distance <= kZipStopDistance )
                 {
-                    leave( context, state._velocity * kZipExitRatio, tuning._releaseCooldown );
+                    // 세키로의 갈고리: 고정점 바로 위가 설 수 있는 턱(지붕 · 들보 · 가지)이면 그 위로 올라선다. 아니면(높은 벽 · 두꺼운 천장) 절반 속도로 놓는다
+                    float3 ledge{};
+                    if ( tryZipLedge( context, to, ledge ) )
+                        startMantle( context, TraversalMode::Mantle, ledge );
+                    else
+                        leave( context, state._velocity * kZipExitRatio, tuning._releaseCooldown );
                     return;
                 }
                 const float3 velocity = to * ( MathUtil::min( tuning._zipSpeed, distance / context._deltaTime ) / distance );
@@ -335,6 +340,23 @@ namespace sw
             {
                 context._state.enter( mode );
                 context._state._anchor = target;
+            }
+
+            /** @brief 당겨 붙기가 닿은 고정점 위 `_zipLedgeReach` 안에 설 수 있는 윗면이 있으면 그 자리입니다. 광선은 고정점에서 가던 쪽으로 조금 들어간 곳을 위에서 내려 쏩니다. */
+            static bool tryZipLedge( const Context& context, const float3& toAnchor, float3& outLedge )
+            {
+                const float32 reach = context._tuning._zipLedgeReach;
+                if ( reach <= 0.0f )
+                    return false;
+                const float3  flat   = flatten( toAnchor );
+                const float32 length = flat.getLength();
+                const float3  inward = length > MathUtil::kEpsilon ? flat * ( kLedgeMargin / length ) : float3{};
+                const float3  above  = context._state._anchor + inward + makeUp( reach );
+                TraversalHit  top;
+                if ( tryGround( context, above, reach + kLedgeMargin, top ) == false )
+                    return false;
+                outLedge = top._point;
+                return true;
             }
 
             static void stepMantle( Context& context )

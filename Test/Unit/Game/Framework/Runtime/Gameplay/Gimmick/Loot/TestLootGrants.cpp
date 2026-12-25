@@ -54,11 +54,7 @@ namespace sw
         }
 
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return receiveItem( stack._itemID, stack._count ); }
-        [[nodiscard]] DestroyUndo     makeTakeBack( const InventorySlot& )
-        {
-            return SW_DELEGATE_LAMBDA( DestroyUndo, []( GameObjectManager&, const ObjectRemovalKey& )
-            { return false; } );
-        }
+        [[nodiscard]] bool            removeStack( const InventorySlot& /*stack*/ ) { return false; }
     };
 } // namespace sw
 
@@ -336,6 +332,136 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupMovesTheItemBackOrStaysGone )
         else
         {
             SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
+            SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
+        }
+    }
+}
+
+/** @brief [LootGrantTest] 주운 것의 파괴를 되감으면 같은 id 의 다른 개체가 아니라 주운 그 개체(닳은 정도까지 같은 것)가 가방에서 나가고, 주운 뒤 닳았으면 되살리지 않습니다. */
+SW_TEST_CASE( LootGrantTest, RewoundPickupTakesBackTheInstanceItGave )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" name="Sword" category="Weapon" maxStack="1" durability="10"/></ItemCatalog>)", "TestLootGrants" ) );
+    const hashed_string sword( "sword" );
+
+    for ( const bool bWornAfterPickup : { false, true } )
+    {
+        GameObjectManager   manager;
+        InventoryComponent* pBag       = manager.createGameObject( hashed_string( "Bag" ) )->addComponent<InventoryComponent>();
+        GameObject*         pWorldItem = manager.createGameObject( hashed_string( "Sword" ) );
+        pWorldItem->addComponent<SceneComponent>();
+        TimeClockComponent* pClock  = pWorldItem->addComponent<TimeClockComponent>();
+        PickupComponent*    pPickup = pWorldItem->addComponent<PickupComponent>();
+        pWorldItem->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+        InventorySlot slot;
+        slot._itemID     = sword;
+        slot._count      = 1;
+        slot._durability = 3.0f; // 닳은 칼
+        pPickup->setItem( slot );
+        const GameObjectHandle handle = pWorldItem->getHandle();
+        InventoryDesc          bagDesc;
+        bagDesc._slotCount = 2;
+        SW_REQUIRE_TRUE( pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+        Inventory& bag = pBag->requireInventory();
+        SW_REQUIRE_EQUAL( 1, bag.addItem( sword, 1 ) ); // 가방에 이미 든 새 칼(내구도 10) — 칸 0
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) ); // 닳은 칼은 칸 1
+        manager.update( GameSeconds{ 0.1f } );
+        SW_REQUIRE_EQUAL( 2, bag.getItemCount( sword ) );
+        if ( bWornAfterPickup )
+        {
+            InventorySlot worn = bag.takeFromSlot( 1, 1 );
+            worn._durability   = 2.0f;
+            SW_REQUIRE_TRUE( bag.restoreSlot( 1, worn ) );
+        }
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        manager.update( GameSeconds{ 0.1f } );
+        if ( bWornAfterPickup )
+        {
+            SW_EXPECT_NULL( manager.resolveGameObject( handle ) ); // 주운 뒤 쓴 칼은 거두지 않는다 — 새 칼을 대신 빼지도 않는다
+            SW_EXPECT_EQUAL( 2, bag.getItemCount( sword ) );
+        }
+        else
+        {
+            SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
+            SW_EXPECT_NEAR( 3.0f, pPickup->getItem()._durability, 1.0e-4f );
+            SW_REQUIRE_EQUAL( 1, bag.getItemCount( sword ) );
+            SW_EXPECT_NEAR( 10.0f, bag.getSlot( 0 )._durability, 1.0e-4f ); // 새 칼이 남는다
+        }
+    }
+}
+
+/**
+ * @brief [LootGrantTest] 가방 주인이 되감기 기록을 가졌으면 그 기록이 주운 순간 앞으로 돌아갔을 때만 월드 아이템이 되살아납니다.
+ *        예산이 다해 돌아가지 못한 가방에는 조각이 남고 월드 아이템은 꺼진 채라 조각이 둘이 되지 않습니다.
+ */
+SW_TEST_CASE( LootGrantTest, RewoundPickupWaitsForARecordingBag )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="5" value="1"/></ItemCatalog>)", "TestLootGrants" ) );
+    const hashed_string gem( "gem" );
+
+    for ( const bool bBudgetRunsOut : { true, false } )
+    {
+        GameObjectManager   manager;
+        GameObject*         pBagObject = manager.createGameObject( hashed_string( "Bag" ) );
+        InventoryComponent* pBag       = pBagObject->addComponent<InventoryComponent>();
+        TimeClockComponent* pBagClock  = pBagObject->addComponent<TimeClockComponent>();
+        RewindComponent*    pBagRewind = pBagObject->addComponent<RewindComponent>();
+        if ( bBudgetRunsOut )
+            pBagRewind->setRewindBudget( Duration::fromMilliseconds( 50 ) ); // 기록 한 칸(0.1 초)도 거슬러 가지 못한다
+        GameObject* pWorldItem = manager.createGameObject( hashed_string( "Gem" ) );
+        pWorldItem->addComponent<SceneComponent>();
+        TimeClockComponent* pClock      = pWorldItem->addComponent<TimeClockComponent>();
+        PickupComponent*    pPickup     = pWorldItem->addComponent<PickupComponent>();
+        RewindComponent*    pItemRewind = pWorldItem->addComponent<RewindComponent>();
+        pItemRewind->setUndoLifetime( true, false );
+        InventorySlot slot;
+        slot._itemID = gem;
+        slot._count  = 1;
+        pPickup->setItem( slot );
+        const GameObjectHandle handle = pWorldItem->getHandle();
+        InventoryDesc          bagDesc;
+        bagDesc._slotCount = 2;
+        SW_REQUIRE_TRUE( pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        SW_REQUIRE_TRUE( pPickup->giveTo( *pBagObject ) );
+        for ( int32 index = 0; index < 3; ++index )
+        {
+            manager.update( GameSeconds{ 0.1f } ); // 가방의 기록에 조각이 실린다
+        }
+        SW_REQUIRE_TRUE( pItemRewind->isRetired() );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        SW_EXPECT_TRUE( pBagClock->setTimeScale( -1.0f ) );
+        for ( int32 index = 0; index < 6; ++index )
+        {
+            manager.update( GameSeconds{ 0.1f } );
+        }
+        SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
+        if ( bBudgetRunsOut )
+        {
+            SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
+            SW_EXPECT_TRUE( pItemRewind->isRetired() );
+            // 되감기가 멎어도 답은 같다 — 가방에 조각이 남은 채 월드 아이템이 되살아나지 않는다
+            SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
+            SW_EXPECT_TRUE( pBagClock->setTimeScale( 1.0f ) );
+            manager.update( GameSeconds{ 0.1f } );
+            SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
+            SW_EXPECT_TRUE( pItemRewind->isRetired() );
+        }
+        else
+        {
+            SW_EXPECT_EQUAL( 0, pBag->countItem( gem ) );
+            SW_EXPECT_FALSE( pItemRewind->isRetired() );
             SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
         }
     }

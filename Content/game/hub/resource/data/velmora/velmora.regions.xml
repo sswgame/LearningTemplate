@@ -18,7 +18,8 @@
 		<Prop id="plank_left" at="-4,-2" kind="Wood"/>
 		<Prop id="plank_right" at="-4,-3" kind="Wood"/>
 		<Prop id="old_arch" at="1,2" kind="Ceiling"/>
-		<Plate id="hearth_plate" at="-3.5,0" radius="1" flag="velmora.relic.hearth_plate" gold="5"/>
+		<!-- 난롯마을 발판은 달의 부적도 준다 — 부적이 있어야 어둠 세계에서 제 모습으로 능력을 쓴다(씬의 _shadowRules._charmFlag, automation/testbed/velmora_shadow). -->
+		<Plate id="hearth_plate" at="-3.5,0" radius="1" flag="velmora.relic.hearth_plate" gold="5" tool="velmora.tool.moon_charm"/>
 		<Plate id="arch_plate" at="1,2" radius="3" flag="velmora.relic.arch_plate" gold="10" high="true" tool="velmora.tool.billhook"/>
 		<!-- 남쪽 가시덤불 — 보상 발판을 사방으로 둘러싼다. 아치 위 발판에서 얻는 낫으로 연다. 발판은 돌 가면을 쓰고 밟는다. -->
 		<Barrier id="south_bramble" min="-1.5,-8" max="1.5,-6" flag="velmora.opened.south_bramble" needs="velmora.tool.billhook"/>

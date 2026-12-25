@@ -233,6 +233,8 @@ namespace sw
         const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
         if ( _relicState.isBlocked( _playerPosition, next ) )
             return true;
+        if ( _shadowRules.isMoveBlocked( _shadowWorld.getLayer(), _playerPosition, next ) )
+            return false; // 지금 겹에만 선 벽 — 오르지 못한다
         if ( const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( _playerPosition, next, state.getFlags() ) )
         {
             if ( state.getFlags().hasFlag( pBarrier->_toolFlag ) == false )
@@ -631,10 +633,23 @@ namespace sw
         return false;
     }
 
-    void AdventureGameModeComponent::usePower( const AdventureRegionCatalog& regions )
+    void AdventureGameModeComponent::usePower( const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
+        // 부적 없이 어둠에 들어온 모습은 능력을 쓰지 못한다(신들의 트라이포스의 토끼). 돌아갈 거울만 쓴다
+        if ( _shadowWorld.isTransformed() && _relicState.getPower() != AdventurePower::Mirror )
+        {
+            SW_LOG_INFO_ID( "Adventure.PowerTransformed", "[Adventure] power %# does nothing in the transformed shape", getEnumName( _relicState.getPower() ) );
+            return;
+        }
         const AdventureRelicUseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
         SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", getEnumName( _relicState.getPower() ), getEnumName( useResult._result ), useResult._propID.c_str() );
+        if ( useResult._result == AdventureRelicResult::MirrorRequested )
+        {
+            const bool                bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
+            const AdventureWorldShift shift     = _shadowWorld.shift( _shadowRules, _playerPosition, bHasCharm );
+            SW_LOG_INFO_ID( "Adventure.WorldShift", "[Adventure] mirror - %# (now %#)", getEnumName( shift ), getEnumName( _shadowWorld.getLayer() ) );
+            return;
+        }
         if ( useResult._result == AdventureRelicResult::IceRequested )
         {
             if ( isWaterAt( useResult._point ) == false )
@@ -662,6 +677,29 @@ namespace sw
             placePlayer( pRespawn->_respawn );
             _currentRegion = hashed_string{}; // 옮긴 자리의 진입을 다음 걸음이 처리한다
         }
+    }
+
+    void AdventureGameModeComponent::updateShadowWorld( float32 deltaTime, GameStateComponent& state )
+    {
+        const bool  bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
+        const int32 drained   = _shadowWorld.update( _shadowRules, _playerPosition, deltaTime, bHasCharm );
+        if ( drained > 0 )
+            (void)applyPlayerDamage( drained ); // 쓰러지면 `handlePlayerDowned` 가 빛 세계에서 일으킨다
+        if ( _shadowRules._shadowFlag.isValid() == false )
+            return;
+        // 깃발은 겹이 바뀐 걸음에만 쓴다(콘텐츠가 이 깃발로 모습을 바꾼다)
+        if ( _shadowWorld.isShadow() != state.getFlags().hasFlag( _shadowRules._shadowFlag ) )
+        {
+            if ( _shadowWorld.isShadow() )
+                state.getFlags().setFlag( _shadowRules._shadowFlag );
+            else
+                (void)state.getFlags().clearFlag( _shadowRules._shadowFlag );
+        }
+    }
+
+    optional<string> AdventureGameModeComponent::getWorldLayerName() const
+    {
+        return string( getEnumName( _shadowWorld.getLayer() ) );
     }
 
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
@@ -767,6 +805,7 @@ namespace sw
         if ( pRespawn != nullptr )
             placePlayer( pRespawn->_respawn );
         _currentRegion = hashed_string{}; // 일어선 자리의 진입을 다음 틱이 다시 처리한다
+        _shadowWorld.wakeInLight();       // 일어설 자리는 빛 세계의 것이다
         if ( _campaign.getVitals().revive() == false )
             SW_LOG_ERROR_ID( "Adventure.CannotRise", "Adventure: the player could not rise - the vitals settings were refused" );
         SW_LOG_INFO_ID( "Adventure.Fell", "[Adventure] the player fell and rises in '%#'", _campaign.getRespawnRegion().c_str() );
@@ -829,8 +868,9 @@ namespace sw
         if ( bPowerNext )
             _relicState.cyclePower();
         if ( bPowerUse && _encounterRegion.empty() )
-            usePower( *pRegions );
+            usePower( *pRegions, *pState );
         updateRelicState( deltaTime, *pRegions, *pState );
+        updateShadowWorld( deltaTime, *pState );
         updateVillagers();
         const bool bAnyPress = bUse || bCook;
         if ( bAnyPress && _encounterRegion.empty() )

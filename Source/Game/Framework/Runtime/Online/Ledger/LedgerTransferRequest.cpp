@@ -374,6 +374,7 @@ namespace sw
         , _bAllowDebt{ SW_FALSE }
         , _bOwnerStorage{ SW_FALSE }
         , _listMintItem{}
+        , _previousFormID{}
         , _pPolicy{ pPolicy }
     {
     }
