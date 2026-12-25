@@ -25,6 +25,13 @@ namespace sw
         uint32    _to{ 0 };
     };
 
+    /** @brief 계정 하나가 앉은 자리입니다. */
+    struct ChannelSeat
+    {
+        AccountID _accountID{ 0 };
+        uint32    _number{ 0 };
+    };
+
     /**
      * @class ChannelLogic
      * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves` 로 거둡니다.
@@ -68,22 +75,29 @@ namespace sw
          * @details 운영자 지정 · 대상 등급은 `ChannelModeration` 이 저장소에서 본다.
          */
         ChannelResult evaluateModeration( AccountID instigatorID, const ChannelModerateRequest& request ) const;
-        /** @brief 앉아 있는 모든 계정입니다(제재 다시 읽기). */
-        void getSeatedAccounts( vector<AccountID>& outListAccount ) const;
+        /**
+         * @brief 입장 금지를 다시 읽을 자리를 @p maxCount 개까지 꺼냅니다. `_sanctionRecheck` 마다 앉은 전원이 한 번씩 나오고, 이번 회차가 끝났으면 비어 있습니다.
+         * @details 전원을 저장 일 하나로 읽으면 사람 수만큼 저장소 스레드를 막아 다른 서비스의 쓰기가 함께 늦는다. 부르는 쪽은 앞 묶음의 답을 받은 뒤 다음을 꺼낸다.
+         */
+        void takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outListSeat );
+        /** @brief @p seat 에 아직 앉아 있을 때만 내보냅니다. 제재를 읽는 사이 다른 채널로 옮긴 계정은 그 채널의 입장 검사를 이미 지났습니다. */
+        void leaveSeat( const ChannelSeat& seat );
         void makeEntries( vector<ChannelEntry>& outListEntry ) const;
 
     private:
-        struct Channel
-        {
-            int32 _memberCount{ 0 };
-            uint8 _bClosed{ SW_FALSE };
-        };
-
+        /** @brief 함께 앉기를 기다리는 묶음입니다. */
         struct Waiting
         {
             vector<AccountID> _listMember{};
             UnixMilliseconds  _since{};
-            uint32            _number{ 0 };
+        };
+
+        struct Channel
+        {
+            vector<Waiting> _listWaiting{}; ///< 앞이 먼저 선 것이다. 채널마다 따로 들어 다른 채널의 대기를 훑지 않는다
+            int32           _memberCount{ 0 };
+            int32           _waitingMemberCount{ 0 }; ///< `_listWaiting` 의 사람 수다
+            uint8           _bClosed{ SW_FALSE };
         };
 
         struct Kick
@@ -95,15 +109,19 @@ namespace sw
         int32 findIndex( uint32 number ) const;
         void  move( AccountID accountID, uint32 to );
         void  dropWaiting( AccountID accountID );
-        bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
+        /** @brief 채널 대기열의 앞 묶음 @p groupCount 개를 한 번에 뺍니다. */
+        void removeWaitingFront( Channel& channel, size_t groupCount );
+        bool hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
 
     private:
         ChannelSettings                        _policy;
         vector<Channel>                        _listChannel; ///< `_policy._listChannel` 과 같은 순서
-        vector<Waiting>                        _listWaiting; ///< 앞이 먼저 선 것
         vector<ChannelMove>                    _listMove;
+        vector<AccountID>                      _listRecheck; ///< 이번 회차에 제재를 아직 다시 읽지 않은 계정이다
         unordered_map<AccountID, uint32>       _mapAccountToChannel;
+        unordered_map<AccountID, uint32>       _mapAccountToQueue; ///< 대기열에 선 계정 → 그 채널 번호. 계정은 한 대기열에만 선다
         unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
+        UnixMilliseconds                       _nextRecheck; ///< 다음 제재 다시 읽기 회차의 시각이다
     };
 
     /** @brief 채널 운영자 조치의 저장소 쪽 판정과 기록입니다. 저장소 스레드에서 부릅니다. */
