@@ -82,12 +82,14 @@ class NetChecks(unittest.TestCase):
             source.mkdir()
             out.mkdir()
             (source / "Game.json").write_text(json.dumps({"_base": "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
+            (Path(folder) / "Base.json").write_text(json.dumps({field._adminServicePort: 4}), encoding="utf-8")
             (source / "Game.online.json").write_text("{}", encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
             self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
             self.assertEqual(Path(config["_base"]), (Path(folder) / "Base.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
+            self.assertNotIn(config.get(field._adminServicePort), (None, 4), "바탕에만 적힌 고정 GM 포트가 사본에 남는다")
             self.assertTrue((out / "Game.online.json").is_file())
 
     def test_match_servers_are_copies_of_the_hub_config(self) -> None:
