@@ -430,8 +430,14 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     Windows 키트(`Tools/LLVM`)에 lldb.exe 와 Python 런타임을 둔다. 없는 것만 더한다 — 키트를 다시 풀면 PCH 를 모두 버리므로 그 길로 가지 않는다.
     lldb.exe · liblldb.dll 은 `lldb_archive_url` 압축본에서 꺼낸다. liblldb.dll 이 python3XX.dll 을 import 해 python.org 임베드 패키지를 bin 에 푼다
     (python.exe · pythonw.exe 는 빼고 DLL · 표준 라이브러리 zip · ._pth · .pyd 만). 마지막에 `lldb --version` 이 돌아야 끝난다.
+    파일 이름에 판이 없어, 꺼낸 압축본의 SHA-256 을 bin 에 적고 고정 값과 다르면 lldb 것만 지우고 다시 꺼낸다(RenderDoc · cmdline-tools 와 같은 방식).
     """
     bin_dir = root / "bin"
+    stamp = bin_dir / ".sw_lldb_archive_sha256"
+    if not stamp.is_file() or stamp.read_text(encoding="utf-8") != search[KEY_LLDB_ARCHIVE_SHA256]:
+        for name in ("lldb.exe", "liblldb.dll"):
+            (bin_dir / name).unlink(missing_ok=True)
+        shutil.rmtree(root / "lib" / "site-packages" / "lldb", ignore_errors=True)
     _ensure_bin_from_archive(root, search, "liblldb.dll", debugger=True)
     _ensure_bin_from_archive(root, search, "lldb.exe", debugger=True)
 
@@ -462,6 +468,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     if not result.succeeded:
         raise RuntimeError(f"[Llvm] {bin_dir / 'lldb.exe'} does not run ({result.return_code}): {result.stderr.strip()} — "
                            f"liblldb.dll needs {python_dll} ({KEY_LLDB_PYTHON_VERSION} in SearchPaths)")
+    stamp.write_text(search[KEY_LLDB_ARCHIVE_SHA256], encoding="utf-8")
     print(f"[Llvm] Debugger ready: {result.stdout.strip()}")
 
 
