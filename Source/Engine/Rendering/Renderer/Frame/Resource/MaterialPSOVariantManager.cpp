@@ -182,7 +182,7 @@ namespace sw
                                                                                           MeshVertexFormat vertexFormat, RHIPipelineStateDesc& outDeferredDesc ) const
     {
         if ( passPSO == nullptr || _pDevice == nullptr )
-            return RenderPSOCache::MaterialPSOEntry::makeFailed();
+            return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
 
         // 패스가 정한 렌더 상태를 통째로 물려받는다. 블렌드, 뎁스, RT 포맷은 패스의 사실이지 머티리얼의 것이 아니다.
         RHIPipelineStateDesc desc{};
@@ -190,7 +190,7 @@ namespace sw
         {
             // desc 를 모르는 PSO 다 — 변형을 만들 근거가 없다. 패스 PSO 로 다른 그림을 그리지 않고 이 조합은 그리지 않는다.
             SW_LOG_ERROR_ID( "FramePSOManager.MaterialPSOVariantPass", "Material PSO variant: pass PSO of pass type %# has no recorded desc - these batches are not drawn", static_cast<uint32>( passType ) );
-            return RenderPSOCache::MaterialPSOEntry::makeFailed();
+            return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
         }
 
         const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
@@ -226,7 +226,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "FramePSOManager.DisplacementUnsupported",
                                      "Material '%#' uses MATERIAL_DISPLACEMENT but backend %# has no material tessellation (RHICapabilities::_bMaterialTessellation) - these batches are not drawn",
                                      pPermutation->_shaderPath, static_cast<uint32>( _pDevice->getBackendType() ) );
-                    return RenderPSOCache::MaterialPSOEntry::makeFailed();
+                    return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
                 }
                 desc._hullEntryPoint   = string( ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint );
                 desc._domainEntryPoint = string( ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint );

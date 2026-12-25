@@ -244,9 +244,9 @@ namespace sw::test
         uint32                         _failedStructuredCreateCount{ 0 };                /**< `_failStructuredElementCount` 로 거절한 만들기 수 */
         vector<uint8>                  _lastIndexContent;                                /**< 마지막으로 백엔드에 닿은 인덱스 버퍼의 첫 내용(크기 그대로) */
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
-        uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
-        uint8                          _bFailTextureUAV   : 1;                           /**< 텍스처 UAV 등록이 실패한다 */
-        uint8                          _bFailBufferUAV    : 1;                           /**< 버퍼 UAV 등록이 실패한다 */
+        uint8                          _bReadbackReadable  : 1;                          /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
+        uint8                          _bFailTextureUAV    : 1;                          /**< 텍스처 UAV 등록이 실패한다 */
+        uint8                          _bFailBufferUAV     : 1;                          /**< 버퍼 UAV 등록이 실패한다 */
         uint8                          _bFailPipelineState : 1;                          /**< PSO 생성이 실패한다(셰이더는 컴파일됐는데 드라이버가 거절한 것처럼 — 0 핸들을 낸다) */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */

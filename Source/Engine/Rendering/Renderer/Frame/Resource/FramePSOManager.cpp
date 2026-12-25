@@ -155,10 +155,10 @@ namespace sw
             vector<string>              _listDefine;
             hashed_string               _pipelinePassName; ///< 파이프라인 컴퓨트 패스면 그 이름입니다(비면 엔진 슬롯 `_passType`)
             RenderPassKind              _passType{ RenderPassKind::Invalid };
-            ComputeShaderParameterTable _parameters{}; ///< 셰이더의 매개변수 표(PSO 를 만들 때 리플렉션에 푼다)
-            RHICompiledShaderStage      _stage{};      ///< 앞단(작업 풀)이 지은 스테이지(`IRHIDevice::compileComputeStage`)
-            RHIPipelineStateDesc        _layoutDesc{}; ///< 레이아웃 · 핫 리로드 대조에 적는 서술(컴퓨트 경로 · 진입점 · define 만)
-            const ShaderBindingLayout*  _pLayout{ nullptr };
+            ComputeShaderParameterTable _parameters{};       ///< 셰이더의 매개변수 표(PSO 를 만들 때 리플렉션에 푼다)
+            RHICompiledShaderStage      _stage{};            ///< 앞단(작업 풀)이 지은 스테이지(`IRHIDevice::compileComputeStage`)
+            RHIPipelineStateDesc        _layoutDesc{};       ///< 레이아웃 · 핫 리로드 대조에 적는 서술(컴퓨트 경로 · 진입점 · define 만)
+            const ShaderBindingLayout*  _pLayout{ nullptr }; ///< `_layoutDesc` 의 레이아웃. 셰이더 컴파일이 지면 nullptr 이다(`PreparedGraphicsPSO::_pLayout` 과 같다)
             bool                        _bCompiled{ false };
         };
 
@@ -212,7 +212,7 @@ namespace sw
         [[nodiscard]] bool restoreComputePSO( const ComputePSOJob& job ) const
         {
             const RHIPipelineStateHandle previous =
-                job._pipelinePassName.empty() == false ? _pCache->restorePipelineComputePSO( job._pipelinePassName ) : _pCache->restoreEnginePSO( job._passType );
+                job._pipelinePassName.empty() == false ? _pCache->restorePipelineComputePSO( job._pipelinePassName, job._pLayout ) : _pCache->restoreEnginePSO( job._passType, job._pLayout );
             return reportPassPSOKept( previous, job._passType, job._shaderPath.c_str() );
         }
 
@@ -535,7 +535,7 @@ namespace sw
             engine::parallelFor( span<Impl::ComputePSOJob>( listComputeJob ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
             {
                 computeJob._bCompiled = device.compileComputeStage( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine, computeJob._stage );
-                if ( computeJob._bCompiled == false )
+                if ( computeJob._stage.isPresent() == false )
                     return;
                 computeJob._layoutDesc._computeShaderPath = computeJob._shaderPath;
                 computeJob._layoutDesc._computeEntryPoint = computeJob._entryPoint;
@@ -559,17 +559,20 @@ namespace sw
             }
             // 레이아웃을 적는다 — 셰이더 핫 리로드가 그 셰이더의 PSO 만 빼고(`RenderPSOCache::invalidatePSOsUsingShader`), 매개변수 표를 여기서 한 번 리플렉션에 푼다(기록은 이름을 찾지 않는다).
             const ShaderBindingLayout& layout = *computeJob._pLayout;
-            _impl->_pCache->linkLayout( pso._handle, layout, computeJob._layoutDesc );
-            ComputeShaderBindings bindings;
+            ComputeShaderBindings      bindings;
             // 셰이더가 선언한 자원을 표가 모르면 그 PSO 를 쓰지 않는다 — 걸지 않은 칸을 읽는 디스패치를 만들지 않는다(이름은 resolve 가 남겼다).
             if ( ComputeShaderBindings::resolve( layout, computeJob._parameters, computeJob._shaderPath, bindings ) == false )
             {
-                SW_LOG_ERROR_ID( "FramePSOManager.ComputeParametersUnresolved", "Compute PSO for pass %# (shader '%#') does not match its parameter table - the pass draws nothing", computeJob._passType,
-                                 computeJob._shaderPath.c_str() );
                 pso.release( _impl->_pDevice );
-                (void)_impl->restoreComputePSO( computeJob ); // 되돌렸으면 알렸다 — 옛 PSO 는 제 매개변수 표와 맞는다
+                // 되돌렸으면 그 사실을 알렸다(옛 PSO 는 제 매개변수 표와 맞는다). 되돌리지 못했을 때만 그리지 않는다고 남긴다.
+                if ( _impl->restoreComputePSO( computeJob ) == false )
+                {
+                    SW_LOG_ERROR_ID( "FramePSOManager.ComputeParametersUnresolved", "Compute PSO for pass %# (shader '%#') does not match its parameter table - the pass draws nothing", computeJob._passType,
+                                     computeJob._shaderPath.c_str() );
+                }
                 continue;
             }
+            _impl->_pCache->linkLayout( pso._handle, layout, computeJob._layoutDesc );
             if ( computeJob._pipelinePassName.empty() == false )
                 _impl->_pCache->setPipelineComputePSO( _impl->_pDevice, computeJob._pipelinePassName, std::move( pso ), bindings ); // 패스 이름이 키다
             else
@@ -598,7 +601,7 @@ namespace sw
                 // 셰이더 핫 리로드가 맡아 둔 같은 패스 · 포맷의 옛 PSO 가 있으면 멈추지 않고 그것으로 계속 낸다(고치던 셰이더 하나가 실행을 끝내지 않는다).
                 if ( pso.isValid() == false )
                 {
-                    if ( Impl::reportPassPSOKept( _impl->_pCache->restoreOutputPSO( job._passType, job._outputFormat ), job._passType, job._desc._vertexShaderPath.c_str() ) )
+                    if ( Impl::reportPassPSOKept( _impl->_pCache->restoreOutputPSO( job._passType, job._outputFormat, job._prepared._pLayout ), job._passType, job._desc._vertexShaderPath.c_str() ) )
                         continue;
                     reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", job._passType, static_cast<uint32>( job._outputFormat ) );
                 }
@@ -610,7 +613,7 @@ namespace sw
             if ( pso.isValid() == false )
             {
                 const RHIPipelineStateHandle previous =
-                    job._pipelinePassName.empty() == false ? _impl->_pCache->restorePipelinePassPSO( job._pipelinePassName ) : _impl->_pCache->restoreEnginePSO( job._passType );
+                    job._pipelinePassName.empty() == false ? _impl->_pCache->restorePipelinePassPSO( job._pipelinePassName, job._prepared._pLayout ) : _impl->_pCache->restoreEnginePSO( job._passType, job._prepared._pLayout );
                 if ( Impl::reportPassPSOKept( previous, job._passType, job._desc._vertexShaderPath.c_str() ) == false )
                     Impl::logPassPSOFailed( job._passType, job._desc._vertexShaderPath.c_str() );
                 continue;
@@ -636,7 +639,7 @@ namespace sw
         _impl->_mapPreparedGlobalPSO.clear(); // 옛 바이트코드다 — 다음 데우기 · 생성이 새로 짓는다(어느 셰이더인지 가리지 않는다, 핫 리로드는 드물다)
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 뺐다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
         if ( hasOwnCache() )
-            (void)_impl->_pCache->invalidatePSOsUsingShader( _impl->_pDevice, shaderPath ); // 뺀 수는 쓰지 않는다 — 빈 자리는 createPassPSOs · 지연 생성이 채우고, 만들지 못하면 옛 PSO 를 되돌린다
+            (void)_impl->_pCache->invalidatePSOsUsingShader( shaderPath ); // 뺀 수는 쓰지 않는다 — 빈 자리는 createPassPSOs · 지연 생성이 채우고, 만들지 못하면 옛 PSO 를 되돌린다
     }
 
     ComputePipeline FramePSOManager::findPipelineComputePSO( const hashed_string& passName ) const
@@ -727,7 +730,7 @@ namespace sw
         if ( pLayout == nullptr )
         {
             // 셰이더 핫 리로드가 맡아 둔 같은 서술의 옛 PSO 가 있으면 그것으로 계속 그린다 — 칸에 되돌려 두므로 다음 조회는 만들기를 되풀이하지 않는다.
-            const RHIPipelineStateHandle previous = _impl->_pCache->restoreGlobalPSO( descHash );
+            const RHIPipelineStateHandle previous = _impl->_pCache->restoreGlobalPSO( descHash, prepared._pLayout );
             if ( previous != nullptr )
             {
                 SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOKeptPrevious", "%# PSO 를 셰이더 리로드 뒤에 '%#' 로 다시 만들지 못했다(위 셰이더 오류 참고) - 앞서 만든 PSO 로 계속 그린다", pPurpose, desc._pixelShaderPath );

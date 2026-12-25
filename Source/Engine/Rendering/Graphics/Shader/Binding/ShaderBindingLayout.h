@@ -129,6 +129,12 @@ namespace sw
          *          (언리얼이 깊이 패스에서 불투명 머티리얼을 기본 머티리얼로 바꿔 커맨드를 합치는 자리).
          */
         bool usesMaterialData() const { return _bUsesMaterialData == SW_TRUE; }
+        /**
+         * @brief @p packed 의 선언대로 싼 머티리얼 데이터(구조 버퍼 원소 · 머티리얼 CB)를 이 레이아웃의 셰이더가 읽어도 값이 맞는지입니다.
+         * @details 이 셰이더가 읽지 않는 버퍼는 견주지 않는다. 읽는 버퍼는 @p packed 에도 있고 크기와 멤버(이름 · 오프셋 · 크기 · 형식)가 같아야 한다.
+         *          핫 리로드가 머티리얼을 새 구조로 다시 싼 뒤에 옛 PSO 로 되돌려도 되는지 가른다(`RenderPSOCache::restore*PSO`).
+         */
+        [[nodiscard]] bool canReadMaterialDataPackedFor( const ShaderBindingLayout& packed ) const;
         /** @brief 엔진 구조 버퍼 슬롯의 바인딩 목록입니다. */
         const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
 
