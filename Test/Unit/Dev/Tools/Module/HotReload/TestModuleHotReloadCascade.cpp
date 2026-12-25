@@ -21,6 +21,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "sw/config/ConfigConstants.h"
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadCascade )
 
@@ -164,6 +165,8 @@ namespace
             , _userSubscription{}
         {
             _tracker.clear();
+            // 빌드 스탬프가 없으면 첫 등록이 구성하지 않은 빌드 트리로 보고 경고한다
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _folder.join( "Modules" ).join( config::kFileModuleBuildMarker ), "stamp" ).has_value() );
             SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( _folder, kBaseModule ), _baseText ).has_value() );
             SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( _folder, kUserModule ), "user" ).has_value() );
             SW_REQUIRE_TRUE( _manager.registerModule( kBaseModule ) );
@@ -234,6 +237,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedStartRollsTheWholeCascadeBack )
     fixture._userClient.setFailingStartCount( 1 );
     fixture.rewriteBase();
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeCommitFailedAborting" );
+    SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeRolledBack" );
     fixture.finishBuild( true );
     const vector<string> listExpected{ "Base.before", "Base.after", "User.before", "User.after", "User.before", "Base.before", "Base.after", "User.after" };
     SW_EXPECT_TRUE( fixture._listEvent == listExpected );
@@ -271,6 +275,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AnUntouchedDependentIsRestartedOnItsOl
     fixture._baseClient.setFailingStartCount( 1 );
     fixture.rewriteBase();
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeCommitFailedAborting" );
+    SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeRolledBack" );
     fixture.finishBuild( true );
     const vector<string> listExpected{ "Base.before", "Base.after", "User.before", "Base.before", "Base.after", "User.after" };
     SW_EXPECT_TRUE( fixture._listEvent == listExpected );

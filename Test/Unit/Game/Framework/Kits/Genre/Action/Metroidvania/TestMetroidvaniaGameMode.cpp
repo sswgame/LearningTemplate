@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
@@ -583,6 +584,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
  */
 SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
 {
+    sw::test::declareTestFlags( { "boss_brute" } );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaCarveDirectorXML ) );
     string catalogXML( kMetroidvaniaDirectorCatalogXML );

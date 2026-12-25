@@ -107,14 +107,16 @@ namespace sw
                         inoutLibraryName._current = generationName;
                 }
 
-                // 의존 모듈의 NEEDED 를 그 의존의 지금 이름으로. 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미
-                // 새 이름을 가지고 있다(`_current`). 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
-                for ( const ShadowCopyModuleLibrary& dependencyLibrary : params._listDependencyLibrary )
+                // 부르는 모듈의 NEEDED 를 그 모듈의 지금 이름으로. 링커는 CMake 가 넘긴 전이 의존까지 NEEDED 에 적으므로 매니페스트의 직접 의존만 바꾸면
+                // 나머지는 원본 이름으로 남아 원본이 한 벌 더 올라온다(같은 타입이 두 번 등록된다). 그래서 등록된 모듈을 모두 본다(부르지 않는 이름은 아무것도 바꾸지 않는다).
+                // 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미 새 이름을 가지고 있다(`_current`).
+                // 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
+                for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
                 {
-                    const ShadowLibraryNameState& dependency = *dependencyLibrary._pLibraryName;
-                    if ( dependency._original.empty() || dependency._current.empty() )
-                        continue;
-                    ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagNeeded, dependency._original, dependency._current );
+                    const ShadowLibraryNameState& registered = *registeredLibrary._pLibraryName;
+                    if ( registered._original.empty() || registered._current.empty() )
+                        continue; // 자기 자신은 NEEDED 에 없어 가르지 않는다
+                    ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagNeeded, registered._original, registered._current );
                 }
                 return true;
 #endif
