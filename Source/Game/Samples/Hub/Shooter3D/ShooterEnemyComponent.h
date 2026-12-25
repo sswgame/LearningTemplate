@@ -110,12 +110,15 @@ namespace sw
          */
         [[nodiscard]] bool launchRestored( GameObjectHandle gameMode );
         /**
-         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 체력 · 맞음은 서버 몫이고, 자리와 단계를 서버가 보낸 값으로 받아(`setReplicatedPose`) 그리기와 히트박스만 맡는다.
+         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 맞음은 서버 몫이고, 자리 · 단계 · 체력을 서버가 보낸 값으로 받아(`setReplicatedPose` · `setReplicatedHealth`) 그리기와 히트박스만 맡는다.
          * @details 언리얼의 Simulated Proxy 자리다. 폰의 자동 빙의는 끈다(AI 조종자가 서지 않는다).
          */
         void launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw );
         /** @brief 복제 모습의 이번 프레임 자리 · 속도 · 요 · 단계입니다(감독이 화면 시각의 표본으로 부른다). 속도는 두 스냅샷에서 낸 것이다 — 화면 자리 차이로 재지 않는다. */
         void setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase );
+
+        /** @brief 복제 모습의 체력을 서버 값으로 맞춥니다(게임 스레드). 달라졌으면 HP 바에 알립니다. */
+        void setReplicatedHealth( float32 health, float32 maxHealth );
 
         bool isAlive() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive(); }
         bool isDead() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive() == false; }

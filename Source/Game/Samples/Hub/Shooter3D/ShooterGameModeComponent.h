@@ -136,6 +136,8 @@ namespace sw
         AbsolutePosition  _position{};
         float3            _velocity{};
         float32           _yaw{ 0.0f };
+        float32           _health{ 0.0f };
+        float32           _maxHealth{ 1.0f };
         uint32            _netObjectID{ 0 };
         uint32            _appearanceSeed{ 0 };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
@@ -168,6 +170,7 @@ namespace sw
         static constexpr uint32 kMaxFloor         = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
         static constexpr uint8  kEliteKindIndex   = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
         static constexpr uint8  kInvaderKindIndex = 254; ///< `ShooterEnemyView::_kindIndex` 의 난입 저격수 표시
+        static constexpr uint8  kBossKindIndex    = 253; ///< `ShooterEnemyView::_kindIndex` 의 보스 표시
 
         /**
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).
@@ -288,8 +291,8 @@ namespace sw
             float32 _health{ 30.0f };
             float32 _speed{ 3.0f };
             uint32  _slot{ 0 };
-            uint32  _spawnID{ 0 }; ///< 감독의 스폰 예산으로 스폰한 적의 ID(0은 무리나 정예이며 예산 밖이다).
-            uint8   _bElite{ SW_FALSE };
+            uint32  _spawnID{ 0 };   ///< 감독의 스폰 예산으로 스폰한 적의 ID(0은 무리 · 정예 · 보스이며 예산 밖이다).
+            uint8   _kindIndex{ 0 }; ///< 적 종류(`ShooterEnemyView::_kindIndex`)
         };
 
         /** @brief 스폰한 적 하나입니다. 쓰러지면 처치 수와 신호를 한 번 내고 감독에 스폰 ID 를 돌려줍니다. 시체 시간이 지나면 정리합니다. */
@@ -338,7 +341,9 @@ namespace sw
         /** @brief 지금 웨이브의 적 한 기 체력(감독 배율 @p healthScale)과 속도입니다(`_enemyGrowth`). */
         float32 computeEnemyHealth( float32 healthScale ) const;
         float32 computeEnemySpeed() const;
-        void    spawnEffectPools( GameObjectManager& manager );
+        /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`gv_shooterNoEnemies`)에도 온다. */
+        void requestBoss();
+        void spawnEffectPools( GameObjectManager& manager );
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
         MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
@@ -347,16 +352,18 @@ namespace sw
         /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */
         float3 findSpawnPoint( const GameObjectManager& manager, uint32 index ) const;
         /** @brief 이 씬에 있는 적 종류의 번호면 true 입니다(상태 · 스냅샷 검사). */
-        bool isKnownKind( uint8 kindIndex ) const { return kindIndex == kEliteKindIndex || kindIndex == kInvaderKindIndex || kindIndex < _listEnemyKind.size(); }
+        bool isKnownKind( uint8 kindIndex ) const { return kindIndex >= kBossKindIndex || kindIndex < _listEnemyKind.size(); }
         /** @brief 종류 @p kindIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
         ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID );
         /** @brief 상태에서 읽은 적 하나를 다시 세웁니다. 세우지 못하면 오류를 남기고 감독의 예산 슬롯을 돌려줍니다(새 판의 적으로 대신 서지 않는다). */
         void spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored );
-        /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예, `kInvaderKindIndex` 는 난입 저격수). */
+        /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예, `kInvaderKindIndex` 는 난입 저격수, `kBossKindIndex` 는 보스). */
         const ShooterEnemyKind& findKind( uint8 kindIndex ) const
         {
             if ( kindIndex == kEliteKindIndex )
                 return _eliteEnemyKind;
+            if ( kindIndex == kBossKindIndex )
+                return _bossKind;
             return kindIndex == kInvaderKindIndex ? _invaderKind : _listEnemyKind[kindIndex];
         }
         /** @brief 적 하나를 걷습니다 — 종류의 풀 정책이 있으면 풀에 돌려주고(스폰 상태로 되돌린다), 없으면 외형 부품을 쉬게 한 뒤 지웁니다. @p inoutHandle 을 비웁니다. */
@@ -392,6 +399,10 @@ namespace sw
         ShooterEnemyKind _eliteEnemyKind{};
         PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy kind of the sniper that invades the round" )
         ShooterEnemyKind _invaderKind{};
+        PROPERTY( Category = "Enemies", DisplayName = "Boss", Tooltip = "Enemy kind of the boss that stands when the round starts (empty: no boss)" )
+        ShooterEnemyKind _bossKind{};
+        PROPERTY( Category = "Enemies", DisplayName = "Boss Health", Tooltip = "Health of the boss (waves do not change it)", Min = 1.0, Max = 100000.0 )
+        float32 _bossHealth{ 1000.0f };
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )
         ShooterEnemyWaveRules _enemyGrowth{};
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )

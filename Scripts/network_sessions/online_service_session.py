@@ -1,5 +1,5 @@
 """
-온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people` · `Net.onlineService.lobby` · `Net.onlineService.appeal` · `Net.onlineService.room` · `Net.onlineService.channels` · `Net.onlineService.channelkick` · `Net.onlineService.raid` · `Net.onlineService.stranger_road`) —전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
+온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people` · `Net.onlineService.lobby` · `Net.onlineService.appeal` · `Net.onlineService.room` · `Net.onlineService.channels` · `Net.onlineService.channelkick` · `Net.onlineService.raid` · `Net.onlineService.raid_coop` · `Net.onlineService.stranger_road`) —전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
 
   py -3 -m Scripts online-service-session run                                   # 기본: Hub, 메모리 저장소
   py -3 -m Scripts online-service-session run --server-config <서버 설정 경로>   # 저장소 · 캐시 · 키트 · 제공자를 그 설정이 고른다(sqlite · postgres · resp 도 같은 길)
@@ -8,6 +8,7 @@
   py -3 -m Scripts online-service-session appeal                                 # 서버 하나 · 클라이언트 하나: 로그인 → 정지 → 재접속 거절 → 제재 조회 · 이의 신청 상한
   py -3 -m Scripts online-service-session channelkick                            # 서버 하나 · 클라이언트 둘: 채널 운영자 지정 → 추방 → 재입장 거절
   py -3 -m Scripts online-service-session raid                                   # 서버 종류 raid 서버 하나 · 클라이언트 둘: 다른 채널의 둘이 전용 인스턴스에 모였다 돌아오고 점수가 한 순위표에 실린다
+  py -3 -m Scripts online-service-session raid_coop                              # 레이드의 둘이 같은 보스 체력을 보고, 첫 사람이 쓰러뜨린 적이 두 쪽에서 사라진다
   py -3 -m Scripts online-service-session stranger_road                          # 서버 종류 road 서버 하나 · 클라이언트 둘: 서버가 둘을 짝지어 동행 에너지 · 신호를 옮긴다
   py -3 -m Scripts online-service-session room                                  # 서버 하나 · 클라이언트 하나: 허브의 방 설정 초안 → 방 만들기 → 매치 서버가 설정을 적용
 
@@ -15,7 +16,7 @@
 `Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
 서버는 매치 서버다(`gv_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
 (`_publicAddress` 로 디렉터리에 등록한 게임 서버)로 배정되고, 접속 티켓으로 그 게임 포트(암호화 UDP)에 붙은 뒤 매치에 들어간다. 나오면 서버가 순위표 `arena_kills` 에 점수를 내고, 클라이언트가 내는 점수는 거절된다.
-판정: 값은 클라이언트 시나리오(`net_pair/online_run` · `people_first` · `people_second` · `lobby_owner` · `lobby_voter` · `lobby_target` · `appeal` · `online_room` · `channels` · `channel_operator` · `channel_target` · `raid_first` · `raid_second` · `stranger_first` · `stranger_second`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
+판정: 값은 클라이언트 시나리오(`net_pair/online_run` · `people_first` · `people_second` · `lobby_owner` · `lobby_voter` · `lobby_target` · `appeal` · `online_room` · `channels` · `channel_operator` · `channel_target` · `raid_first` · `raid_second` · `raid_coop_first` · `raid_coop_second` · `stranger_first` · `stranger_second`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
 허용: 개발 티켓 키 경고(기본 설정은 주 키를 두지 않고 개발 키로 티켓을 만든다).
 """
 
@@ -25,6 +26,7 @@ import argparse
 import json
 import re
 import socket
+from collections.abc import Callable
 from pathlib import Path
 
 from common.config_file import require_config
@@ -50,6 +52,9 @@ _APPEAL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/appeal.scenario.xml"
 _ROOM_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_room.scenario.xml"
 _CHANNEL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/channels.scenario.xml"
 _RAID_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_{role}.scenario.xml" for role in ("first", "second"))
+_RAID_COOP_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_coop_{role}.scenario.xml" for role in ("first", "second"))
+_RAID_BOSS, _RAID_BOSS_HIT = "Trilobite", 1000  # boss_arena.scene.xml 의 `_bossKind` 프리셋과 실행기가 깎는 체력(남는 200 은 시나리오가 본다)
+_RAID_ADD = "QuadShell"
 _RAID_MINIGAME = "shooter3d_raid"
 _RAID_SERVER_KIND = "raid"
 _STRANGER_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/stranger_{role}.scenario.xml" for role in ("first", "second"))
@@ -69,9 +74,10 @@ _ROOM_ITEM = CtestItem(("online-service-session", "room"), 900, (_ROOM_SCENARIO,
 _CHANNEL_ITEM = CtestItem(("online-service-session", "channels"), 900, (_CHANNEL_SCENARIO,))
 _CHANNEL_KICK_ITEM = CtestItem(("online-service-session", "channelkick"), 900, _CHANNEL_KICK_SCENARIOS)
 _RAID_ITEM = CtestItem(("online-service-session", "raid"), 900, _RAID_SCENARIOS)
+_RAID_COOP_ITEM = CtestItem(("online-service-session", "raid_coop"), 900, _RAID_COOP_SCENARIOS)
 _STRANGER_ITEM = CtestItem(("online-service-session", "stranger_road"), 900, _STRANGER_SCENARIOS)
 _WORLD_BOSS_ITEM = CtestItem(("online-service-session", "world_boss"), 900, (_WORLD_BOSS_SCENARIO,))
-CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
+CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _RAID_COOP_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
@@ -285,28 +291,54 @@ def _run_channel_kick(argument: argparse.Namespace) -> int:
     return _finish(server, list_client, problems, "channel operator assigned -> kick -> rejoin refused, no unexpected errors or warnings")
 
 
+def _relay_raid_scores(server: ChildProcess, list_client: list[ChildProcess]) -> list[str]:
+    # 두 사람의 점수가 저장된 뒤라야 순위표에 둘이 있다.
+    if not server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, count=2, while_running=list_client[0]):
+        return ["the raid server did not store both scores"]
+    list_client[0].send_if_running("hub.online.topkills raid_kills")
+    return []
+
+
+def _relay_raid_fight(server: ChildProcess, list_client: list[ChildProcess]) -> list[str]:
+    """두 사람이 같은 값을 본 것(시나리오의 `<Record>` 줄)을 확인하고 다음 사건을 서버에 넣는다 — 가득 찬 보스 → 보스를 깎는다 → 졸개를 세운다(첫 사람이 이때부터 쏜다)."""
+    steps = (("cheat.shooter.god", f"combat.hit {_RAID_BOSS} Body {_RAID_BOSS_HIT}"), (f"shooter.spawn ShooterGameMode {_RAID_ADD} 0 4",))
+    for count, lines in enumerate(steps, 1):
+        if not all(client.wait_for_log("Automation.Record", SESSION_SCENARIO_SECONDS, count) for client in list_client):
+            return [f"the two players did not both reach raid step {count}"]
+        for line in lines:
+            server.send_if_running(line)
+    return []
+
+
 def _run_raid(argument: argparse.Namespace) -> int:
-    problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/raid", budget_seconds=_RAID_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    return _run_raid_pair(argument, _RAID_ITEM, _RAID_SCENARIOS, (), (True, False), _relay_raid_scores,
+                          "two channels -> one raid instance -> back to their channels -> one leaderboard, no unexpected errors or warnings")
+
+
+def _run_raid_coop(argument: argparse.Namespace) -> int:
+    # 감독의 적을 끈다 — 보스와 실행기가 세운 졸개뿐이라 이름과 수가 정해진다.
+    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_arguments.variable("gv_shooterNoEnemies", 1),), (False, False), _relay_raid_fight,
+                          "two players see the same boss health -> the enemies one of them kills are gone for both, no unexpected errors or warnings")
+
+
+def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tuple[str, ...], server_arguments: tuple[str, ...], stdin: tuple[bool, bool],
+                   relay: Callable[[ChildProcess, list[ChildProcess]], list[str]], ok_message: str) -> int:
+    """전용 레이드 서버 하나와 두 클라이언트를 돌린다. @p relay 가 프로세스 사이의 사건을 잇고 문제를 돌려준다."""
+    with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{argument.mode}", budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", _RAID_MINIGAME), server_kind=_RAID_SERVER_KIND)
+        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=index == 0)
-                       for index, scenario in enumerate(_RAID_SCENARIOS)]
-        # 두 사람의 점수가 저장된 뒤라야 순위표에 둘이 있다.
-        if server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, count=2, while_running=list_client[0]):
-            list_client[0].send_if_running("hub.online.topkills raid_kills")
-        else:
-            problems.append("the raid server did not store both scores")
+        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=stdin[index]) for index, scenario in enumerate(scenarios)]
+        problems = relay(server, list_client)
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
-    return _finish(server, list_client, problems, "two channels -> one raid instance -> back to their channels -> one leaderboard, no unexpected errors or warnings")
+    return _finish(server, list_client, problems, ok_message)
 
 
 def _run_stranger_road(argument: argparse.Namespace) -> int:
@@ -351,15 +383,15 @@ def _run_world_boss(argument: argparse.Namespace) -> int:
 
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · raid_coop · stranger_road · world_boss)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss"),
-                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
+        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "raid_coop", "stranger_road", "world_boss"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, raid_coop: 레이드의 둘이 같은 보스 체력 · 같은 적을 본다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
         parser.add_argument("--server-config", default=HUB_SERVER_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         run_mode = {"run": _run, "people": _run_people, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
-                    "channelkick": _run_channel_kick, "raid": _run_raid, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss}
+                    "channelkick": _run_channel_kick, "raid": _run_raid, "raid_coop": _run_raid_coop, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss}
         return run_mode[args.mode](args)
