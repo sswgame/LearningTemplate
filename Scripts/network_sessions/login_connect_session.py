@@ -584,7 +584,7 @@ def _run_bots(argument: argparse.Namespace) -> int:
         bots.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     problems = _find_count_problems(server, (_CONNECTED_ID, _BOT_COUNT), (_HUB_ENTERED_ID, _BOT_COUNT))
-    return _finish([server], [bots], problems, f"{_BOT_COUNT} load bots login -> ticket -> encrypted game port of the dedicated server at once, no errors or warnings")
+    return _finish([server], [bots], problems, f"{_BOT_COUNT} load bots login -> ticket -> encrypted game port of the dedicated server at once, no server errors or warnings")
 
 
 _MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "bots": _run_bots}

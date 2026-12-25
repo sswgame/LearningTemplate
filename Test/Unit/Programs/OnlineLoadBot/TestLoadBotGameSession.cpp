@@ -2,7 +2,6 @@
 // 봇 모듈(`OnlineLoadBotCore`)에 들어 `UnitTests.OnlineKits` 가 돌린다(nogpu, 루프백 포트 0, 실제 암호 제공자).
 #include "pch.h"
 
-#include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -17,6 +16,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotGameSession )
@@ -106,12 +106,12 @@ namespace
         /** @brief @p bot 이 붙거나 실패할 때까지 양쪽을 돌립니다. */
         LoadBotGameSession::State runUntilResolved( LoadBotGameSession& bot )
         {
-            for ( int32 turn = 0; turn < 2000 && bot.getState() == LoadBotGameSession::State::Connecting; ++turn )
+            (void)test::waitUntil( [this, &bot]()
             {
                 _session.update();
                 bot.update( SystemMonotonicClock::get().now() );
-                ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
-            }
+                return bot.getState() != LoadBotGameSession::State::Connecting;
+            } ); // 시한이 지나면 `Connecting` 그대로라 부르는 쪽의 단언이 진다
             return bot.getState();
         }
 
@@ -138,7 +138,8 @@ SW_TEST_CASE( LoadBotGameSessionTest, TicketAndServerWireVersionConnect, ._timeo
 /** @brief [LoadBotGameSessionTest] 콘텐츠를 섞지 않은 기본 와이어 버전은 티켓이 맞아도 버전 불일치로 거절된다 */
 SW_TEST_CASE( LoadBotGameSessionTest, DefaultWireVersionIsRefused, ._timeout = Duration::fromSeconds( 60 ) )
 {
-    SW_EXPECT_LOG( "Net.ConnectionRefused" );
+    SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 서버가 거절하며 남긴다
+    SW_EXPECT_LOG( "Net.ServerRefused" );     // 봇이 그 거절을 받으며 남긴다
     TicketServer server;
     SW_REQUIRE_TRUE( server.open() );
     NetSessionParams params;
@@ -152,6 +153,7 @@ SW_TEST_CASE( LoadBotGameSessionTest, DefaultWireVersionIsRefused, ._timeout = D
 /** @brief [LoadBotGameSessionTest] 서버가 모르는 티켓은 와이어 버전이 맞아도 인증 실패다 */
 SW_TEST_CASE( LoadBotGameSessionTest, UnknownTicketIsRefused, ._timeout = Duration::fromSeconds( 60 ) )
 {
+    SW_EXPECT_LOG( "Net.ServerRefused" ); // 봇이 거절을 받으며 남긴다(서버는 세기만 한다)
     TicketServer server;
     SW_REQUIRE_TRUE( server.open() );
     NetSessionParams params;
