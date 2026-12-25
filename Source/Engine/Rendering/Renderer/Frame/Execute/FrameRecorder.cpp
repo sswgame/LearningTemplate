@@ -2121,6 +2121,12 @@ namespace sw
         context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
     }
 
+    void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
+    {
+        if ( const RHIStructuredBuffer* const pRipple = _state._waterRipple.findStateBuffer() )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::WaterRipple, *pRipple );
+    }
+
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
     {
         // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭). 칸 순 버퍼라 인스턴스 번호는 칸이다.
@@ -3033,6 +3039,7 @@ namespace sw
         // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
+        registerWaterRippleLayer( context );
         registerRainOcclusion( context );
     }
 

@@ -16,11 +16,14 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 사람이 판에 내리는 한 번의 명령입니다(서버에 그대로 실린다). */
     ENUM()
     enum class HiddenRoleCommand : uint8
@@ -73,8 +76,10 @@ namespace sw
         /** @brief 접속한 사람이 쥔 자리입니다(봇이 몰지 않는다). */
         void setRemoteSeats( uint32 mask ) { _remoteMask = mask; }
         void setRemoteMove( int32 seat, const float2& direction );
-        /** @brief 클라이언트: 서버가 보낸 가린 판을 받습니다. */
-        void                           applyReplica( const HiddenRoleRound& round );
+        /** @brief 클라이언트: 서버가 틱 @p serverTick 에 보낸 가린 판을 받습니다. 보이는 사람의 자리는 표본으로 모아 이어 그립니다. @p sendInterval 은 서버가 보내는 간격입니다. */
+        void applyReplica( const HiddenRoleRound& round, uint32 serverTick, Duration sendInterval );
+        /** @brief 클라이언트: 그리는 시각을 월드 서버 시계 @p clock 에 맞춥니다. 프레임에 한 번입니다. */
+        void                           followServerClock( NetClock& clock ) { _hostTrack.follow( clock ); }
         const float2&                  getMoveInput() const { return _move; }
         vector<HiddenRoleCommandEntry> takeCommands();
         /** @brief 내 자리입니다. 혼자 하거나 호스트면 0 입니다. */
@@ -87,6 +92,8 @@ namespace sw
         bool                   isAcceptingInput() const override { return isAwaitingCommand(); }
         const HiddenRoleRound& getRound() const { return _round; }
         const HiddenRoleRules& getRules() const { return _rules; }
+        /** @brief 사람 @p index 를 그릴 자리입니다. 서버를 따르는 판은 받은 표본 사이를 이은 자리이고, 스스로 돌리는 판과 안 보이는 사람은 판의 자리입니다. */
+        float2 findShownPosition( int32 index ) const;
         /** @brief 마지막 사건을 화면 문장으로 만듭니다. 없으면 빈 글입니다. */
         string describeEvent() const;
 
@@ -164,5 +171,7 @@ namespace sw
         vector<HiddenRoleCommandEntry> _listPendingCommand{};
         PROPERTY( Transient )
         uint32 _remoteMask{ 0 };
+        PROPERTY( Transient )
+        NetPoseTrack _hostTrack{}; ///< 클라이언트: 서버가 보낸 사람 자리(칸 = 플레이어 번호)
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해(SeaVoyageGameModeComponent · SeaVoyageViewComponent). 우현 20 m 의 약탈선에 일제 사격 → 명중 · 선체 피해, 적의 포로 내 배에 물이 들고, 적선이 달리며 항적이 생기고, 항구가 해도에 오른다. 섬 둘은 바다의 물가 원(거품)이 된다.
+  항해(SeaVoyageGameModeComponent · SeaVoyageViewComponent). 우현 20 m 의 약탈선에 일제 사격 → 명중 · 선체 피해, 적의 포로 내 배에 물이 들고, 적선이 수면 위를 달려 항적 원천이 되어 렌더러의 잔물결 걸음이 돌고(그림은 testbed/water_wake 가 본다), 항구가 해도에 오른다. 섬 둘은 바다의 물가 원(거품)이 된다.
   실행: App -scenario=dev/game/automation/sea_voyage/voyage.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.voyage" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -12,7 +12,11 @@
 	<WaitUntil watch="SeaVoyage.Hits" atLeast="1" timeoutFrames="300"/>
 	<Expect watch="SeaVoyage.EnemyHull" atMost="0.999"/>
 	<WaitUntil watch="SeaVoyage.PlayerFlood" atLeast="0.001" timeoutFrames="600"/>
-	<WaitUntil watch="SeaVoyage.Wake" atLeast="3" timeoutFrames="600"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="EnemyShip" atLeast="0.5" timeoutFrames="600"/>
+	<Expect watch="Water.WakeOnSurface" target="EnemyShip" equals="1"/>
+	<Expect watch="Water.WakeOnSurface" target="PlayerShip" equals="1"/>
+	<WaitUntil watch="Render.WaterRippleSources" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Render.WaterRippleSteps" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Pass/>
 </Scenario>

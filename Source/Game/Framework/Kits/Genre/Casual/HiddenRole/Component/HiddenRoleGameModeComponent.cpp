@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -41,6 +42,7 @@ namespace sw
         _move  = float2{};
         _listPendingCommand.clear();
         _listRemoteMove.clear();
+        _hostTrack.clear();
         return true;
     }
 
@@ -149,11 +151,30 @@ namespace sw
         _listRemoteMove[static_cast<size_t>( seat )] = direction;
     }
 
-    void HiddenRoleGameModeComponent::applyReplica( const HiddenRoleRound& round )
+    void HiddenRoleGameModeComponent::applyReplica( const HiddenRoleRound& round, uint32 serverTick, Duration sendInterval )
     {
         const HiddenRolePhase before = _round.getPhase();
         _round                       = round;
+        if ( _hostTrack.beginSample( serverTick, sendInterval ) )
+        {
+            const vector<HiddenRolePlayer>& listPlayer = _round.getPlayers();
+            for ( size_t index = 0; index < listPlayer.size(); ++index )
+            {
+                // 안 보이는 사람은 넣지 않는다 — 다시 보이면 그 자리에서 새로 시작한다
+                const float2& position = listPlayer[index]._position;
+                if ( position._x < HiddenRoleRound::kUnseenCoordinate )
+                    _hostTrack.observe( index, float3{ position._x, 0.0f, position._y }, 0.0f, _rules._moveSpeed );
+            }
+        }
         playChanges( before );
+    }
+
+    float2 HiddenRoleGameModeComponent::findShownPosition( int32 index ) const
+    {
+        const float2&                position = _round.getPlayers()[static_cast<size_t>( index )]._position;
+        const optional<NetTrackPose> pose     = _hostTrack.findPose( static_cast<size_t>( index ) );
+        const bool                   bTracked = pose.has_value() && position._x < HiddenRoleRound::kUnseenCoordinate;
+        return bTracked ? float2{ pose->_position._x, pose->_position._z } : position;
     }
 
     vector<HiddenRoleCommandEntry> HiddenRoleGameModeComponent::takeCommands()
@@ -397,7 +418,8 @@ namespace sw
     void HiddenRoleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         if ( isReplica() )
-            return; // 서버가 보낸 판(`applyReplica`)만 보인다
+            return;         // 서버가 보낸 판(`applyReplica`)만 보인다
+        _hostTrack.clear(); // 판을 이쪽이 돌린다 — 앞서 받은 자리로 그리지 않는다
         const HiddenRolePhase before     = _round.getPhase();
         const bool            bAutoLocal = isAutoPlayOn();
         _round.setHumanMask( _remoteMask );

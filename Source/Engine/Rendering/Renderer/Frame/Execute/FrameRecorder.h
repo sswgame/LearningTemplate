@@ -638,6 +638,8 @@ namespace sw
          *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
          */
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
+        /** @brief 물 잔물결 층의 최신 상태 버퍼를 겁니다. 에뮬 백엔드의 물 픽셀이 읽습니다. 층이 없으면 걸지 않습니다(창 `g_WaterRippleParams` 도 0 이라 읽지 않는다). */
+        void registerWaterRippleLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
         void registerPostProcessTextures( FramePassContext& context );
         /**

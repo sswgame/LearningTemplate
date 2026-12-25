@@ -1,5 +1,5 @@
 <Prefab formatVersion="0" name="VoyageShip">
-	<!-- 항해 키트의 배 — 선체 강체(6 m · 600 kg) + 폰툰 여섯(SeaShip 의 선체 칸과 번호가 같다) + BoatComponent(키 · 엔진 · 손으로 다루는 돛 · 닻) + 선체 마스크.
+	<!-- 항해 키트의 배 — 선체 강체(6 m · 600 kg) + 폰툰 여섯(SeaShip 의 선체 칸과 번호가 같다) + BoatComponent(키 · 엔진 · 손으로 다루는 돛 · 닻) + 선체 마스크 + 항적 원천.
 	     조타 입력은 디렉터(SeaVoyageGameModeComponent)가 넣으므로 조종석 · 폰이 없다. -->
 	<GameObject _schemaVersion="0" _name="VoyageShip" _bActive="true">
 		<_listComponent>
@@ -35,6 +35,7 @@
 					</_listKey>
 				</_sailEfficiency>
 			</BoatComponent>
+			<WaterWakeComponent _localID="5606921471847120817" _radius="1.5" _depth="0.15" _foam="0.8" _fullSpeed="4" _surfaceReach="1" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -17,6 +18,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 
@@ -27,6 +29,19 @@ namespace sw
         struct SeaVoyageGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "SEAV" };
+            static constexpr float32         kMaxShipSpeed = 64.0f; ///< `SeaShipSnapshot::_speed` 의 범위(m/s)
+
+            /** @brief `NetPoseTrack` 의 칸입니다. 배 둘, 갑판마다의 플레이어(건너가면 새 칸이라 두 갑판의 자리를 잇지 않는다), 그 뒤로 선원 목록 셋을 번갈아 둔다. */
+            static constexpr size_t kPlayerSlot       = 2;
+            static constexpr size_t kFighterSlot      = 4;
+            static constexpr size_t kFighterListCount = 3; ///< 내 선원 · 적 선원 · 건너간 쪽
+            static constexpr size_t kBoarderList      = 2;
+
+            static size_t computeShipSlot( int32 ship ) { return static_cast<size_t>( ship ); }
+            static size_t computePlayerSlot( int32 deckShip ) { return kPlayerSlot + static_cast<size_t>( deckShip ); }
+            static size_t computeFighterSlot( size_t list, size_t index ) { return kFighterSlot + index * kFighterListCount + list; }
+
+            static float32 computeYaw( const float2& forward ) { return OrientationUtil::computeYaw( float3{ forward._x, 0.0f, forward._y } ); }
         };
     } // namespace
 
@@ -49,6 +64,7 @@ namespace sw
         _crewWalk  = float2{};
         _crewHelm  = float2{};
         _bAnchored = SW_FALSE;
+        _hostTrack.clear();
         clearCrewRequests();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
@@ -220,32 +236,91 @@ namespace sw
         }
     }
 
-    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot, GameSeconds frameTime )
+    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval )
     {
         if ( hasVoyage() == false || _sim.applySnapshot( snapshot ) == false )
             return false;
         GameObjectManager& manager = *getOwner().getMutableManager();
+        if ( _hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
+            observeHostPoses();
+        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
+        if ( link.isBound() )
+            _hostTrack.follow( link.getServerClock() );
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            GameObject* const     pObject = manager.resolveGameObject( getShipHandle( ship ) );
-            SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pRoot == nullptr )
+            GameObject* const            pObject = manager.resolveGameObject( getShipHandle( ship ) );
+            SceneComponent* const        pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            const optional<NetTrackPose> pose    = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computeShipSlot( ship ) );
+            const bool                   bPlaced = pRoot != nullptr && pose.has_value();
+            if ( bPlaced == false )
                 continue;
             // 수평 자리와 선수 방향만 호스트를 따른다. 높이 · 흔들림은 이쪽 파도와 부력이 낸다.
-            const SeaPose& pose  = _sim.getShip( ship )._pose;
-            float3         local = manager.getWorldOrigin().toLocal( AbsolutePosition{
-                float3{ pose._position._x, 0.0f, pose._position._y }
-            } );
-            local._y             = pRoot->getWorldPosition()._y;
+            float3 local = manager.getWorldOrigin().toLocal( AbsolutePosition{ pose->_position } );
+            local._y     = pRoot->getWorldPosition()._y;
             pRoot->setWorldPosition( local );
-            pRoot->setLocalRotation( float3{
-                0.0f, OrientationUtil::computeYaw( float3{ pose._forward._x, 0.0f, pose._forward._y } ),
-                0.0f } );
+            pRoot->setLocalRotation( float3{ 0.0f, pose->_yaw, 0.0f } );
         }
         writeFlood( manager );
-        _sim.stepWake( frameTime.count() );
         finishIfDecided();
         return true;
+    }
+
+    void SeaVoyageGameModeComponent::observeHostPoses()
+    {
+        using Internal             = SeaVoyageGameModeComponentInternal;
+        const auto observeFighters = [this]( size_t list, const vector<SeaFighter>& listFighter )
+        {
+            for ( size_t index = 0; index < listFighter.size(); ++index )
+            {
+                const SeaFighter& fighter = listFighter[index];
+                _hostTrack.observe( Internal::computeFighterSlot( list, index ), float3{ fighter._deck._x, 0.0f, fighter._deck._y }, Internal::computeYaw( fighter._facing ), SeaVoyageSimulation::kWalkSpeed );
+            }
+        };
+        for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
+        {
+            const SeaShip& state = _sim.getShip( ship );
+            _hostTrack.observe( Internal::computeShipSlot( ship ), float3{ state._pose._position._x, 0.0f, state._pose._position._y }, Internal::computeYaw( state._pose._forward ), Internal::kMaxShipSpeed );
+            observeFighters( static_cast<size_t>( ship ), state._listCrew );
+        }
+        observeFighters( Internal::kBoarderList, _sim.getBoarders() );
+        // 플레이어의 높이 칸에는 잠수 깊이를 싣는다. 걷기와 함께 움직이지 않아 거리 문턱에 섞이지 않는다.
+        const SeaFighter& player = _sim.getPlayer();
+        _hostTrack.observe( Internal::computePlayerSlot( _sim.getPlayerDeck() ), float3{ player._deck._x, _sim.getDiveDepth(), player._deck._y }, Internal::computeYaw( player._facing ),
+                            SeaVoyageSimulation::kWalkSpeed );
+    }
+
+    SeaFighter SeaVoyageGameModeComponent::makeShownFighter( size_t slot, const SeaFighter& fighter ) const
+    {
+        SeaFighter                   shown = fighter;
+        const optional<NetTrackPose> pose  = _hostTrack.findPose( slot );
+        if ( pose.has_value() )
+        {
+            shown._deck   = float2{ pose->_position._x, pose->_position._z };
+            shown._facing = float2{ MathUtil::sin( pose->_yaw ), MathUtil::cos( pose->_yaw ) };
+        }
+        return shown;
+    }
+
+    SeaFighter SeaVoyageGameModeComponent::makeShownPlayer() const
+    {
+        return makeShownFighter( SeaVoyageGameModeComponentInternal::computePlayerSlot( _sim.getPlayerDeck() ), _sim.getPlayer() );
+    }
+
+    SeaFighter SeaVoyageGameModeComponent::makeShownCrew( int32 ship, size_t index ) const
+    {
+        return makeShownFighter( SeaVoyageGameModeComponentInternal::computeFighterSlot( static_cast<size_t>( ship ), index ), _sim.getShip( ship )._listCrew[index] );
+    }
+
+    SeaFighter SeaVoyageGameModeComponent::makeShownBoarder( size_t index ) const
+    {
+        using Internal = SeaVoyageGameModeComponentInternal;
+        return makeShownFighter( Internal::computeFighterSlot( Internal::kBoarderList, index ), _sim.getBoarders()[index] );
+    }
+
+    float32 SeaVoyageGameModeComponent::findShownDiveDepth() const
+    {
+        const optional<NetTrackPose> pose = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computePlayerSlot( _sim.getPlayerDeck() ) );
+        return pose.has_value() ? pose->_position._y : _sim.getDiveDepth();
     }
 
     void SeaVoyageGameModeComponent::finishIfDecided()
@@ -258,6 +333,7 @@ namespace sw
 
     void SeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
     {
+        _hostTrack.clear();                                           // 규칙을 이쪽이 돌린다 — 앞서 받은 자세로 그리지 않는다
         GameObjectManager& manager = *getOwner().getMutableManager(); // 규칙은 틱 뒤 게임 스레드에서 돈다(`GameModeComponent::deferRules`)
         const bool         bShips  = hasVoyage() && readShips( manager );
         if ( bShips == false )
@@ -328,14 +404,6 @@ namespace sw
         if ( hasVoyage() == false )
             return nullopt;
         return optional<int32>{ _sim.getChartedCount() };
-    }
-
-    optional<int32> SeaVoyageGameModeComponent::findWakeCount() const
-    {
-        if ( hasVoyage() == false )
-            return nullopt;
-        const size_t count = _sim.getShip( SeaVoyageSimulation::kPlayerShip )._listWake.size() + _sim.getShip( SeaVoyageSimulation::kEnemyShip )._listWake.size();
-        return optional<int32>{ static_cast<int32>( count ) };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findBoarding() const

@@ -1,9 +1,9 @@
 /**
  * @file SeaVoyageSimulation.h
- * @brief 항해 한 판의 규칙입니다 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수, 항적.
+ * @brief 항해 한 판의 규칙입니다 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수.
  * @details 배를 움직이지 않는다. 자세(위치 · 선수 방향 · 속력)는 물리 배(`BoatComponent`)에서 받고, 침수는 칸 번호 = 폰툰 번호로 돌려준다.
  *          갑판 위의 사람은 **배 로컬 좌표**(x 우현 +, y 선수 +)로만 둔다 — 배가 돌고 흔들려도 같은 자리고, 저장 · 복제도 이 좌표를 싣는다
- *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 `toWorld` 가 낼 뿐이다. 난수를 쓰지 않는다.
+ *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 그리는 쪽이 `SeaShipFrame::toWorld` 로 낸다. 난수를 쓰지 않는다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -85,18 +85,6 @@ namespace sw
         int32 _section{ 0 };
     };
 
-    /** @brief 배가 지나간 자리입니다(항적 · 물거품). 나이가 수명을 넘으면 사라진다. */
-    REFLECT()
-    struct SeaWakePoint
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        float2 _position{};
-        PROPERTY( Min = 0 )
-        float32 _age{ 0.0f };
-    };
-
     /** @brief 이번 걸음의 플레이어 명령입니다. */
     struct SeaVoyageCommand
     {
@@ -142,8 +130,6 @@ namespace sw
         vector<SeaFighter> _listCrew{}; ///< 선원(쓰러지면 뺀다)
         PROPERTY( Transient )
         SeaCrewTasks _tasks{}; ///< 걸음의 첫머리(`stepShip`)가 다시 나눈다
-        PROPERTY( RuntimeState )
-        vector<SeaWakePoint> _listWake{};
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         float32 _rudder{ 0.0f }; ///< 조타 AI 가 낸 키(-1..1)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
@@ -185,9 +171,7 @@ namespace sw
         static constexpr float32  kRodeDepth    = 10.0f; ///< 닻줄이 닿는 수심(m)
         static constexpr float32  kDockSpeed    = 0.8f;  ///< 정박 · 잠수할 수 있는 속력 상한(m/s)
         static constexpr Duration kBreathTime   = Duration::fromSeconds( 20 );
-        static constexpr float32  kDiveSpeed    = 1.0f; ///< 내려가는 속력(m/s)
-        static constexpr float32  kWakeSpacing  = 1.5f;
-        static constexpr Duration kWakeLife     = Duration::fromSeconds( 6 );
+        static constexpr float32  kDiveSpeed    = 1.0f;  ///< 내려가는 속력(m/s)
         static constexpr float32  kOpenDepth    = 30.0f; ///< 섬에서 먼 바다의 수심(m)
         static constexpr Duration kBiteDelay    = Duration::fromSeconds( 3 );
         static constexpr Duration kBiteWindow   = Duration::fromMilliseconds( 1500 ); ///< 입질 뒤 챌 수 있는 시간
@@ -209,8 +193,6 @@ namespace sw
          * @return 맞지 않으면 false 입니다 — 그대로 돌리면 목록 밖을 읽으므로 읽기를 거절한다.
          */
         [[nodiscard]] bool acceptReadState();
-        /** @brief 규칙을 돌리지 않는 쪽(클라이언트)이 항적만 흘립니다. */
-        void stepWake( float32 deltaTime );
         /** @brief 그 자리의 수심(m)입니다. 섬 안은 0 입니다. */
         float32 computeDepth( const float2& position ) const;
         /** @brief 배 @p ship 이 흘수보다 얕은 곳에 얹혔습니다. */
@@ -258,8 +240,7 @@ namespace sw
         static int32 findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range );
         /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
         static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
-        /** @brief 배 로컬 갑판 좌표를 월드(x · z)로 옮깁니다. */
-        static float2 toWorld( const SeaPose& pose, const float2& deck );
+        /** @brief 월드(x · z) 자리를 배 로컬 갑판 좌표로 옮깁니다. */
         static float2 toDeck( const SeaPose& pose, const float2& world );
         static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
         /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
@@ -272,7 +253,6 @@ namespace sw
          */
         void steerOffShoal( SeaShip& ship, float32 previousThrottle ) const;
         void stepShip( SeaShip& ship, float32 deltaTime );
-        void stepWake( SeaShip& ship, float32 deltaTime );
         void fire( int32 shooter, int32 side );
         void stepBalls( float32 deltaTime );
         void stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime );

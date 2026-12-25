@@ -55,7 +55,7 @@ namespace sw
         /** @brief `-gv_strandHair=0`: 가닥 머리카락을 시뮬레이션도 그리기도 하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.HairStrands.Enable`). */
         SW_GLOBAL_VARIABLE( bool, gv_strandHair, kDefaultSettings._bStrandHair != SW_FALSE, "가닥 머리카락(StrandHairComponent)의 시뮬레이션과 그리기 (컴퓨트가 있는 백엔드)" );
         /** @brief `-gv_waterRipple=0`: 물 잔물결 층(항적 · 물거품)을 시뮬레이션하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.Water.FluidSimulation` 자리). */
-        SW_GLOBAL_VARIABLE( bool, gv_waterRipple, kDefaultSettings._bWaterRipple != SW_FALSE, "물 잔물결 층(WaterWakeComponent 의 항적 · 물거품)의 컴퓨트 시뮬레이션 (네이티브 bindless 백엔드)" );
+        SW_GLOBAL_VARIABLE( bool, gv_waterRipple, kDefaultSettings._bWaterRipple != SW_FALSE, "물 잔물결 층(WaterWakeComponent 의 항적 · 물거품)의 컴퓨트 시뮬레이션" );
         /**
          * @brief `-gv_shadowRadiusThreshold=<값>` · `-gv_viewRadiusThreshold=<값>`: GPU 컬링이 화면 반지름(경계 구, NDC 세로)이 문턱보다 작은 인스턴스를 뺍니다(0 = 끔, 컬링이 있는 백엔드만).
          * @details 그림자와 시점의 문턱은 따로다(언리얼 `r.Shadow.RadiusThreshold`, 기본 0.01 — https://indxzero.github.io/ue544cvarwiki/articles/r.shadow.radiusthreshold 가 옮긴 ShadowSetup.cpp).

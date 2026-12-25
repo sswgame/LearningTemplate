@@ -3,7 +3,7 @@
  *
  * 격자는 시점을 따라가는 월드 창이다. 지난 상태(지난 창 기준)를 옮긴 텍셀 수만큼 비껴 읽어 파동 방정식 한 걸음을 풀고(WaterRippleMath::stepVelocity · stepHeight),
  * 원천(배 · 헤엄치는 몸 — C++ WaterWakeComponent)이 덮는 자리의 물을 눌러 내리고 거품을 남긴다. 눌린 물이 되돌아오며 퍼지는 것이 항적이다.
- * 상태는 텍셀마다 (높이 m, 수직 속도 m/s, 거품 0..1, 0) 이고 구조 버퍼 둘을 번갈아 쓴다. 같은 값을 RGBA16F 텍스처에도 써서 물 셰이더(water/water_ripple.hlsli)가 샘플한다.
+ * 상태는 텍셀마다 (높이 m, 수직 속도 m/s, 거품 0..1, 0) 이고 구조 버퍼 둘을 번갈아 쓴다. 같은 값을 RGBA16F 텍스처에도 쓴다. 물 셰이더(water/water_ripple.hlsli)는 네이티브 bindless 에서 텍스처를, 에뮬에서 상태 버퍼를 읽는다.
  * 그림 전용이다 — 부력 · 수면 질의(게임 판정)는 CPU 의 거스트너 식 그대로다.
  *
  * 바인딩: 루트 상수 WaterRippleRootConstants, 원천 t0, 지난 상태 t1, 이번 상태 u0, 출력 텍스처는 RW 칸 0(쓰기만). C++: WaterRippleRenderer::simulate.

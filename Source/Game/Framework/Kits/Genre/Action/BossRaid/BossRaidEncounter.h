@@ -144,6 +144,7 @@ namespace sw
         static constexpr int32   kColorCount   = 3;
         static constexpr float32 kArenaRadius  = 11.0f;
         static constexpr float32 kBossRadius   = 1.5f;
+        static constexpr float32 kBossSpeed    = 2.0f; ///< 보스가 대상에게 다가가는 속력(m/s)
         static constexpr float32 kPillarRing   = 6.0f;
         static constexpr float32 kPillarRadius = 1.4f;
         static constexpr int32   kNoIndex      = -1;

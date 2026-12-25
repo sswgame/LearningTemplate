@@ -11,6 +11,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
+
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
@@ -95,7 +99,7 @@ namespace sw
         if ( const SeaVoyageSnapshot* const pRemote = _session.findRemoteSea() )
         {
             // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
-            if ( applyHostSnapshot( *pRemote, frameTime ) )
+            if ( applyHostSnapshot( *pRemote, _netSendInterval ) )
             {
                 sendInput( frameTime );
                 return;
@@ -112,6 +116,7 @@ namespace sw
         SeaVoyageSnapshot snapshot;
         snapshot._tick = ++_sendTick;
         getSimulation().makeSnapshot( snapshot );
+        snapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         _session.sendSea( snapshot, isMatchEnded() );
     }
 
