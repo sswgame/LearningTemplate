@@ -489,4 +489,167 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtSwapTrackedFixesMovedSlot )
     SW_EXPECT_TRUE( listWithHole[0] == nullptr );
 }
 
+/**
+ * @brief [VectorUtilTest] keepLast 는 뒤에서 상한만큼만 남기고(0 이하면 비움, 길이보다 크면 그대로), pushKeepingLast 는 상한이 0 · 1 이어도 새 원소 하나를 남긴다
+ */
+SW_TEST_CASE( VectorUtilTest, KeepLastAndPushKeepingLastTrimFromTheFront )
+{
+    const sw::vector<int32> listAll{ 1, 2, 3, 4 };
+    const sw::vector<int32> listLastTwo{ 3, 4 };
+    sw::vector<int32>       list = listAll;
+    sw::VectorUtil::keepLast( list, 9 ); // 상한이 길이보다 크면 그대로
+    SW_EXPECT_TRUE( list == listAll );
+    sw::VectorUtil::keepLast( list, 2 );
+    SW_EXPECT_TRUE( list == listLastTwo );
+    sw::VectorUtil::keepLast( list, -1 );
+    SW_EXPECT_TRUE( list.empty() );
+    sw::vector<int32> listZero = listAll;
+    sw::VectorUtil::keepLast( listZero, 0 );
+    SW_EXPECT_TRUE( listZero.empty() );
+
+    const sw::vector<int32> listOnlyNew{ 9 };
+    for ( const int32 maxCount : { 0, 1 } )
+    {
+        sw::vector<int32> listSingle{ 7, 8 };
+        sw::VectorUtil::pushKeepingLast( listSingle, 9, maxCount );
+        SW_EXPECT_TRUE( listSingle == listOnlyNew );
+    }
+    const sw::vector<int32> listLastThree{ 2, 3, 4 };
+    sw::vector<int32>       listRecent;
+    for ( const int32 value : { 1, 2, 3, 4 } )
+    {
+        sw::VectorUtil::pushKeepingLast( listRecent, value, 3 );
+    }
+    SW_EXPECT_TRUE( listRecent == listLastThree ); // 넷째를 넣으면 첫째가 빠진다
+}
+
+/**
+ * @brief [VectorUtilTest] findLastIndexIf 는 맞는 것 가운데 마지막 번호를(없으면 빈 값), removeSingle 은 같은 값 가운데 앞 하나만 지우고 남은 차례를 지킨다
+ */
+SW_TEST_CASE( VectorUtilTest, FindLastIndexIfAndRemoveSingleTouchOneElement )
+{
+    const sw::vector<int32> list{ 5, 8, 5, 3 };
+    const auto              isFive = []( int32 value )
+    { return value == 5; };
+    const auto isNine = []( int32 value )
+    { return value == 9; };
+    const auto last = sw::VectorUtil::findLastIndexIf( list, isFive );
+    SW_REQUIRE_TRUE( last.has_value() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, *last );
+    SW_EXPECT_FALSE( sw::VectorUtil::findLastIndexIf( list, isNine ).has_value() );
+    const auto lastSigned = sw::VectorUtil::findLastIndexIf<int32>( list, isFive ); // 번호 형식을 고른다
+    SW_REQUIRE_TRUE( lastSigned.has_value() );
+    SW_EXPECT_EQUAL( 2, *lastSigned );
+
+    const sw::vector<int32> listAfterRemove{ 8, 5, 3 };
+    sw::vector<int32>       listRemove = list;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingle( listRemove, 5 ) );
+    SW_EXPECT_TRUE( listRemove == listAfterRemove );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingle( listRemove, 9 ) );
+    SW_EXPECT_TRUE( listRemove == listAfterRemove );
+}
+
+/**
+ * @brief [VectorUtilTest] 정렬한 목록의 lowerBoundBy 는 같은 키의 첫 자리(모두 작으면 끝)를, findSortedBy 는 있는 키의 첫 원소를(사이 값 · 빈 목록이면 nullptr) 낸다
+ */
+SW_TEST_CASE( VectorUtilTest, SortedSearchesFindTheFirstOfAKey )
+{
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 0},
+        {3, 0, 1},
+        {3, 0, 2},
+        {7, 0, 3}
+    };
+    const auto first = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 3 );
+    SW_REQUIRE_TRUE( first != listItem.end() );
+    SW_EXPECT_EQUAL( 1, first->_order );
+    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 9 ) == listItem.end() );
+    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 0 ) == listItem.begin() );
+    const auto between = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 5 ); // 사이 값은 넣을 자리
+    SW_REQUIRE_TRUE( between != listItem.end() );
+    SW_EXPECT_EQUAL( 3, between->_order );
+
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 7 ) == &listItem[3] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 3 ) == &listItem[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 5 ) == nullptr );
+    sw::vector<KeyedItem> listEmpty;
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listEmpty, 1 ) == nullptr );
+}
+
+/**
+ * @brief [VectorUtilTest] findMaxIndex 는 음수 점수만 있어도 번호를 내고, 후보가 없으면 -1, 동점이면 첫 번호와 `_bTied`, 뒤에 더 큰 점수가 오면 동점을 푼다
+ */
+SW_TEST_CASE( VectorUtilTest, FindMaxIndexReportsTiesAndSkipsNonCandidates )
+{
+    const auto findMax = []( const sw::vector<int32>& listScore, int32 skippedIndex )
+    {
+        return sw::VectorUtil::findMaxIndex( static_cast<int32>( listScore.size() ), [&listScore]( int32 index )
+        { return listScore[static_cast<size_t>( index )]; }, [skippedIndex]( int32 index )
+        { return index != skippedIndex; } );
+    };
+    constexpr int32         kNoSkip = -1;
+    const sw::vector<int32> listNegative{ -5, -2, -9 };
+    const sw::vector<int32> listTied{ 4, 4, 1 };
+    const sw::vector<int32> listTiedThenHigher{ 4, 4, 6 };
+    const sw::vector<int32> listEmpty;
+
+    const sw::MaxIndexResult negative = findMax( listNegative, kNoSkip );
+    SW_EXPECT_EQUAL( 1, negative._index );
+    SW_EXPECT_FALSE( negative._bTied );
+    SW_EXPECT_EQUAL( 1, negative.findUniqueIndex() );
+
+    const sw::MaxIndexResult none = findMax( listEmpty, kNoSkip );
+    SW_EXPECT_EQUAL( -1, none._index );
+    SW_EXPECT_EQUAL( -1, none.findUniqueIndex() );
+
+    const sw::MaxIndexResult tied = findMax( listTied, kNoSkip );
+    SW_EXPECT_EQUAL( 0, tied._index );
+    SW_EXPECT_TRUE( tied._bTied );
+    SW_EXPECT_EQUAL( -1, tied.findUniqueIndex() );
+
+    const sw::MaxIndexResult higher = findMax( listTiedThenHigher, kNoSkip );
+    SW_EXPECT_EQUAL( 2, higher._index );
+    SW_EXPECT_FALSE( higher._bTied );
+
+    const sw::MaxIndexResult skipped = findMax( listTiedThenHigher, 2 ); // 후보가 아닌 번호의 점수는 견주지 않는다
+    SW_EXPECT_EQUAL( 0, skipped._index );
+    SW_EXPECT_TRUE( skipped._bTied );
+}
+
+/**
+ * @brief [VectorUtilTest] hasLaterDuplicateBy 는 겹친 것 가운데 앞 원소에서만 참이고, sortRange 는 준 구간만 정렬하며 Stable 이면 같은 키의 차례를 지킨다
+ */
+SW_TEST_CASE( VectorUtilTest, LaterDuplicateAndSortRangeLookOnlyAtTheirPart )
+{
+    const sw::vector<KeyedItem> listDuplicate{
+        {1, 0, 0},
+        {2, 0, 1},
+        {1, 0, 2}
+    };
+    SW_EXPECT_TRUE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 0 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 1 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 2 ) );
+
+    // 앞 둘은 두고 꼬리 넷만 `_id` 로 정렬한다. 같은 `_id` 는 넣은 차례(`_order`)가 그대로다.
+    sw::vector<KeyedItem> listItem{
+        {9, 0, 0},
+        {8, 0, 1},
+        {2, 0, 2},
+        {1, 0, 3},
+        {2, 0, 4},
+        {1, 0, 5}
+    };
+    sw::VectorUtil::sortRange<sw::SortStability::Stable>( listItem.begin() + 2, listItem.end(), sw::Ascending<&KeyedItem::_id>{} );
+    const int32 arrExpectedOrder[] = { 0, 1, 3, 5, 2, 4 };
+    for ( size_t index = 0; index < listItem.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpectedOrder[index], listItem[index]._order );
+    }
+
+    const sw::vector<int32> listSortedTail{ 9, 8, 1, 2, 3 };
+    sw::vector<int32>       listNumber{ 9, 8, 3, 1, 2 };
+    sw::VectorUtil::sortRange( listNumber.begin() + 2, listNumber.end() );
+    SW_EXPECT_TRUE( listNumber == listSortedTail );
+}
+
 SW_TEST_FILE_END()

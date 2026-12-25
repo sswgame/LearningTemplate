@@ -124,4 +124,30 @@ SW_TEST_CASE( FrustumTest, TransformedBoxCoversRotatedCorners )
     SW_EXPECT_TRUE( overlaps( Frustum::fromViewProjection( makePerspective90() ), box ) );
 }
 
+/**
+ * @brief [FrustumTest] overlapsSweptSphere 는 양 끝 구가 같은 평면의 바깥일 때만 거른다 — 서로 다른 평면의 바깥이면 겹친다고 답한다(보수적)
+ * @details 그림자를 드리우는 물체처럼 늘인 범위가 화면을 가로지르는 경우를 거르면 그림자가 사라진다. 모서리 밖을 스치는 경우는 겹친다고 답해도 된다.
+ */
+SW_TEST_CASE( FrustumTest, SweptSphereIsCulledOnlyWhenBothEndsAreOutsideOnePlane )
+{
+    // x · y 는 [-1, 1], z 는 [0, 1] 인 상자 절두체다(법선은 안쪽, 길이 1).
+    Frustum box;
+    box._arrPlane[0] = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
+    box._arrPlane[1] = float4{ -1.0f, 0.0f, 0.0f, 1.0f };
+    box._arrPlane[2] = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
+    box._arrPlane[3] = float4{ 0.0f, -1.0f, 0.0f, 1.0f };
+    box._arrPlane[4] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
+    box._arrPlane[5] = float4{ 0.0f, 0.0f, -1.0f, 1.0f };
+    const float3 left{ -5.0f, 0.0f, 0.5f };
+    const float3 nearLeft{ -3.0f, 0.0f, 0.5f };
+    const float3 right{ 5.0f, 0.0f, 0.5f };
+    const float3 above{ 0.0f, 5.0f, 0.5f };
+    const float3 inside{ 0.0f, 0.0f, 0.5f };
+    SW_EXPECT_TRUE( box.overlapsSweptSphere( left, 0.5f, right, 0.5f ) );     // 서로 다른 평면의 바깥 — 껍질이 안을 지난다
+    SW_EXPECT_FALSE( box.overlapsSweptSphere( left, 0.5f, nearLeft, 0.5f ) ); // 둘 다 왼쪽 평면의 바깥
+    SW_EXPECT_TRUE( box.overlapsSweptSphere( left, 0.5f, inside, 0.5f ) );
+    SW_EXPECT_TRUE( box.overlapsSweptSphere( left, 0.5f, nearLeft, 2.5f ) ); // 끝 구의 반지름이 왼쪽 평면에 닿는다
+    SW_EXPECT_TRUE( box.overlapsSweptSphere( left, 0.5f, above, 0.5f ) );    // 모서리 밖을 스쳐도 겹친다고 답한다(보수적)
+}
+
 SW_TEST_FILE_END()
