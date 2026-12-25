@@ -93,6 +93,8 @@ namespace sw
         AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
         SRGBColor _tileColor{};
+        PROPERTY( Category = "View", DisplayName = "Platform Thickness", Tooltip = "Height of the slab that shows a one-way platform, drawn under the top of its tile", Min = 0.01, Units = m )
+        float32 _platformThickness{ 0.25f };
         PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m )
         float32 _secretRadius{ 0.25f };
         PROPERTY( Required, Category = "View", DisplayName = "Secret Color" )
@@ -131,7 +133,7 @@ namespace sw
         PROPERTY( Transient )
         IdentityToken _tileRevision; ///< `_listTileRun` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
         PROPERTY( Transient )
-        vector<float3> _listTileRun; ///< 가로로 이어진 벽 타일 한 줄마다 (가운데 x, 가운데 y, 폭)
+        vector<float4> _listTileRun; ///< 가로로 이어진 벽 · 발판 타일 한 줄마다 (가운데 x, 가운데 y, 폭, 높이)
     };
 
     ActionPlatformerViewComponent::ActionPlatformerViewComponent( GameObject& owner )
@@ -201,7 +203,6 @@ namespace sw
         // 화면은 x 오른쪽 · y 위 평면이다(카메라가 -Z 에서 본다). 가로로 이어진 타일은 상자 하나로 보인다.
         const PlatformTileMap& map  = director.getTileMap();
         const float32          size = map.getTileSize();
-        const float32          half = size * 0.5f;
         // 지도는 스테이지를 열 때만 바뀌므로 줄 목록은 토큰이 바뀔 때만 다시 만든다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
         if ( _tileRevision != map.getRevision() )
         {
@@ -210,23 +211,26 @@ namespace sw
             {
                 for ( int32 x = 0; x < map.getWidth(); ++x )
                 {
-                    if ( map.getTile( x, y ) != PlatformTile::Solid )
+                    const PlatformTile tile = map.getTile( x, y );
+                    if ( tile != PlatformTile::Solid && tile != PlatformTile::OneWay )
                         continue;
                     int32 endX = x + 1;
-                    while ( endX < map.getWidth() && map.getTile( endX, y ) == PlatformTile::Solid )
+                    while ( endX < map.getWidth() && map.getTile( endX, y ) == tile )
                     {
                         ++endX;
                     }
                     const float32 width = static_cast<float32>( endX - x ) * size;
-                    _listTileRun.push_back( float3( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + half, width ) );
-                    x = endX;
+                    // 발판은 칸 윗면에 붙은 얇은 판으로 그린다 — 밟는 높이는 벽과 같다.
+                    const float32 height = tile == PlatformTile::OneWay ? _platformThickness : size;
+                    _listTileRun.push_back( float4( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + size - height * 0.5f, width, height ) );
+                    x = endX - 1; // 반복문의 `++x` 가 다음 칸을 본다
                 }
             }
             _tileRevision = map.getRevision();
         }
-        for ( const float3& run : _listTileRun )
+        for ( const float4& run : _listTileRun )
         {
-            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, size, size ), 0.0f, _tileColor );
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, run._w, size ), 0.0f, _tileColor );
         }
         const float2                                  position    = director.getPlayerPosition();
         const float32                                 goalX       = director.getGoalX();
