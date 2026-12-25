@@ -138,6 +138,28 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
     SW_EXPECT_EQUAL( 4, campaign.getVitals().getHeartCount() );
 }
 
+/** @brief [AdventureCampaignTest] 퀘스트 보상의 지구력 그릇 · 두 배 마법이 몸에 들어가고, 더 늘릴 수 없으면 경고한다 */
+SW_TEST_CASE( AdventureCampaignTest, StaminaAndMagicRewardsGrowTheBody )
+{
+    AdventureVitalsRules settings = TestAdventureCampaignInternal::makeVitals();
+    settings._staminaVesselMax    = settings._staminaVessel * 2.0f;
+    AdventureCampaign campaign;
+    SW_REQUIRE_TRUE( campaign.initialize( settings, hashed_string( "hearth" ) ) );
+    Wallet              wallet;
+    const hashed_string stamina( AdventureCampaign::kRewardStamina );
+    const hashed_string magic( AdventureCampaign::kRewardMagic );
+    campaign.applyReward( stamina, 2, wallet, "AdventureCampaignTest" );
+    const float32 grownMax = settings._staminaMax + settings._staminaVesselMax;
+    SW_EXPECT_NEAR( grownMax, campaign.getVitals().getStaminaMax(), 0.001f );
+    SW_EXPECT_LOG( "Adventure.StaminaAtLimit" );
+    campaign.applyReward( stamina, 1, wallet, "AdventureCampaignTest" );
+    SW_EXPECT_NEAR( grownMax, campaign.getVitals().getStaminaMax(), 0.001f );
+
+    campaign.applyReward( magic, 1, wallet, "AdventureCampaignTest" );
+    SW_EXPECT_LOG( "Adventure.MagicAtLimit" );
+    campaign.applyReward( magic, 1, wallet, "AdventureCampaignTest" );
+}
+
 /** @brief [AdventureCampaignTest] 진행 깃발은 지역 표가 적은 선언된 플래그다. 클리어는 그 지역의 `clearedFlag` 를 세운다 */
 SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
 {

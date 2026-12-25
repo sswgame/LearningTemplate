@@ -128,6 +128,13 @@ namespace sw
         /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outListEvent 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
         void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _health.pollEvents( outListEvent ); }
 
+        float32 getStamina() const;
+        float32 getStaminaMax() const;
+        /** @brief 지구력을 다 써 다시 찰 때까지 어떤 행동도 못 하면 true 입니다. */
+        bool isStaminaExhausted() const;
+        /** @brief 쓰러져 `revive` 를 기다리면 true 입니다. */
+        bool isDowned() const { return computeHealthQuarters() <= 0; }
+
         int32 getHeartCount() const { return _heartCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
         int32 computeHealthQuarters() const;

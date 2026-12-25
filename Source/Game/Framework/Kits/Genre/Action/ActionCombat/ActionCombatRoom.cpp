@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -289,15 +290,41 @@ namespace sw
 
         tryPlayerAttack( input, result );
         updateCombatant( frameTime, input._playerPosition._x, input._playerPosition._y, result );
-        updateProjectiles( deltaTime );
-        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, result );
+        const vector<ProjectileEvent>& listProjectileEvent = updateProjectiles( deltaTime );
+        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, listProjectileEvent, result );
         refreshCleared( result );
         return result;
     }
 
-    AABB ActionCombatRoom::computeProjectileBounds( const ProjectileState& projectile )
+    bool ActionCombatRoom::willAttackHit( GameSeconds frameTime, const ActionCombatRoomFrameInput& input ) const
     {
-        return ActionCombatRoomInternal::makeRoomBox( projectile._position._x, projectile._position._y, projectile._radius );
+        const bool bCanSwing = input._bAttackPressed == SW_TRUE && isActive() && isAttackReadyAfter( frameTime );
+        if ( bCanSwing == false )
+            return false;
+        const AABB attackBox = playerAttackBox( input._playerPosition._x, input._playerPosition._y, input._facing );
+        return ContainerUtil::containsIf( _listCombatant, [&]( const Combatant& combatant )
+        { return canStrike( attackBox, combatant, frameTime ); } );
+    }
+
+    bool ActionCombatRoom::canStrike( const AABB& attackBox, const Combatant& combatant, GameSeconds elapsed ) const
+    {
+        // 맞은 뒤 무적이 남은 적은 공격이 닿지 않는다(쿨다운이 무적보다 짧은 설정에서 연타가 같은 적을 연속으로 깎지 못한다).
+        return combatant._bAlive == SW_TRUE && combatant._invulnerableTimer.getRemaining() <= elapsed.count() &&
+               isOverlapping( attackBox, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers );
+    }
+
+    bool ActionCombatRoom::hasPassedThrough( const ProjectileState& projectile, const AABB& hurtBox )
+    {
+        // 룸 평면 (x, y) 를 상자의 (x, z) 로 둔다. 선분과 넓힌 상자의 겹침은 움직인 상자끼리의 겹침과 같다.
+        const float3 from{ projectile._previousPosition._x, 0.5f, projectile._previousPosition._y };
+        const float3 to{ projectile._position._x, 0.5f, projectile._position._y };
+        const float3 segment = to - from;
+        const AABB   reach   = hurtBox.expandBy( projectile._radius );
+        Ray          path;
+        path._origin          = from;
+        path._direction       = segment.normalizedOr( float3{}, MathUtil::kEpsilon );
+        float32 enterDistance = 0.0f;
+        return Ray::intersectAABB( path, reach._min, reach._max, segment.getLength(), enterDistance );
     }
 
     void ActionCombatRoom::spawnMonster( const hashed_string& monsterID, const float2& position )
@@ -355,14 +382,9 @@ namespace sw
         const AABB atk = playerAttackBox( input._playerPosition._x, input._playerPosition._y, input._facing );
         for ( Combatant& combatant : _listCombatant )
         {
-            if ( combatant._bAlive == SW_FALSE )
-                continue;
-            if ( isOverlapping( atk, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
+            if ( canStrike( atk, combatant, GameSeconds{ 0.0f } ) == false ) // 무적은 이번 걸음만큼 이미 흘렀다
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
-            // 맞은 뒤 무적이 남은 적은 공격이 닿지 않는다(쿨다운이 무적보다 짧은 설정에서 연타가 같은 적을 연속으로 깎지 못한다).
-            if ( combatant._invulnerableTimer.isActive() )
-                continue;
             ++outResult._hitCount;
             const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
             const float32          defense = static_cast<float32>( stats._def );
@@ -417,13 +439,14 @@ namespace sw
         }
     }
 
-    void ActionCombatRoom::updateProjectiles( float32 deltaTime )
+    const vector<ProjectileEvent>& ActionCombatRoom::updateProjectiles( float32 deltaTime )
     {
         const ActionCombatRoomProjectileQuery query;
-        (void)_projectiles.step( deltaTime, query ); // 사건은 쓰지 않는다
+        return _projectiles.step( deltaTime, query );
     }
 
-    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult )
+    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& listProjectileEvent,
+                                              ActionCombatRoomFrameResult& outResult )
     {
         if ( _invulnerable.isActive() )
             return;
@@ -442,11 +465,23 @@ namespace sw
         }
         for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
-            if ( isOverlapping( hurt, kLayerPlayer, computeProjectileBounds( projectile ), kLayerProjectile, _layers ) == false )
+            if ( hasPassedThrough( projectile, hurt ) == false )
                 continue;
             outResult._damageToPlayer += static_cast<int32>( projectile._damage ); // 쏠 때 탄 정의의 피해다. 룸의 피해는 정수라 소수는 버린다
             projectile._bAlive = SW_FALSE;
             _projectiles.removeDead();
+            _invulnerable.start( _settings._hitInvulnerable );
+            return;
+        }
+        // 사거리 끝에 닿은 탄은 `step` 이 이미 뺐다. 끝나기 전에 지난 길은 사건의 탄으로 본다(수명이 다한 탄은 움직이지 않아 볼 길이 없다).
+        for ( const ProjectileEvent& event : listProjectileEvent )
+        {
+            const ProjectileState& ended        = event._projectile;
+            const bool             bMoved       = float3::getDistanceSquared( ended._previousPosition, ended._position ) > 0.0f;
+            const bool             bEndedMoving = event._kind == ProjectileEvent::Kind::Expired && bMoved;
+            if ( bEndedMoving == false || hasPassedThrough( ended, hurt ) == false )
+                continue;
+            outResult._damageToPlayer += static_cast<int32>( ended._damage );
             _invulnerable.start( _settings._hitInvulnerable );
             return;
         }

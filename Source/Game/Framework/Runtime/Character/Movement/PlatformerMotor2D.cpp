@@ -142,6 +142,41 @@ namespace sw
         return y < 0 ? PlatformTile::Empty : PlatformTile::Solid; // 아래는 구덩이, 옆과 위는 벽
     }
 
+    optional<PlatformTileHit> PlatformTileMap::findSolidOnSegment( const float2& from, const float2& to ) const
+    {
+        int32       tileX = computeTileX( from._x );
+        int32       tileY = computeTileY( from._y );
+        const int32 lastX = computeTileX( to._x );
+        const int32 lastY = computeTileY( to._y );
+        if ( getTile( tileX, tileY ) == PlatformTile::Solid )
+            return PlatformTileHit{ from, float2{} };
+        const float2 segment = to - from;
+        const int32  stepX   = tileX < lastX ? 1 : -1;
+        const int32  stepY   = tileY < lastY ? 1 : -1;
+        while ( tileX != lastX || tileY != lastY )
+        {
+            const bool bLeavesTheMap = tileY < 0 && lastY < 0;
+            if ( bLeavesTheMap )
+                return nullopt; // 아래쪽 밖은 끝까지 빈 칸이다
+            // 축마다 다음 칸 경계에 닿는 비율이다. 끝 칸에 이른 축은 더 넘을 경계가 없다.
+            constexpr float32 kArrived  = 2.0f;
+            const float32     ratioX    = tileX == lastX ? kArrived : ( getTileLeft( stepX > 0 ? tileX + 1 : tileX ) - from._x ) / segment._x;
+            const float32     ratioY    = tileY == lastY ? kArrived : ( getTileBottom( stepY > 0 ? tileY + 1 : tileY ) - from._y ) / segment._y;
+            const bool        bCrossesX = tileY == lastY || ( tileX != lastX && ratioX <= ratioY );
+            if ( bCrossesX )
+                tileX += stepX;
+            else
+                tileY += stepY;
+            if ( getTile( tileX, tileY ) != PlatformTile::Solid )
+                continue;
+            PlatformTileHit hit;
+            hit._position = from + segment * MathUtil::saturate( bCrossesX ? ratioX : ratioY );
+            hit._normal   = bCrossesX ? float2{ static_cast<float32>( -stepX ), 0.0f } : float2{ 0.0f, static_cast<float32>( -stepY ) };
+            return hit;
+        }
+        return nullopt;
+    }
+
     int32 PlatformTileMap::computeTileX( float32 worldX ) const
     {
         return GridTopology::floorToCoordinate( ( worldX - _origin._x ) / _tileSize );

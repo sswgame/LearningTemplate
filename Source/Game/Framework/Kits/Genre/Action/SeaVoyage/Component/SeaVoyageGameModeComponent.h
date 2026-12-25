@@ -142,8 +142,8 @@ namespace sw
         hashed_string _enemyShipKind{};
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
-        PROPERTY( Transient )
-        SeaVoyageSimulation _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
+        PROPERTY( RuntimeState )
+        SeaVoyageSimulation _sim{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )
@@ -162,7 +162,7 @@ namespace sw
         uint8 _bReady : 1;
         PROPERTY( Transient )
         uint8 _bAnchorToggled : 1;
-        PROPERTY( Transient )
-        uint8 _bAnchored : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bAnchored : 1; ///< 닻을 내렸다. 걸음마다 규칙에 넘기므로 싣는다
     };
 } // namespace sw

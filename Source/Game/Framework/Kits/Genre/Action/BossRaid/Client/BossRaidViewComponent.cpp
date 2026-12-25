@@ -258,7 +258,8 @@ namespace sw
         if ( pMesh == nullptr )
             return;
         vector<InstancedMeshTransform> listTile;
-        const BossRaidEncounter&       encounter = director.getEncounter();
+        listTile.reserve( static_cast<size_t>( kTileCapacity ) ); // 끝 크기가 정해져 있다 — 채우는 동안 다시 할당하지 않는다
+        const BossRaidEncounter& encounter = director.getEncounter();
         if ( director.isPreparing() == false && encounter.findPattern() != nullptr )
         {
             const int32 half = static_cast<int32>( BossRaidEncounter::kArenaRadius / kTileSize );
