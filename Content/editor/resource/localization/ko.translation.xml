@@ -1078,6 +1078,27 @@
 		<entry key="EdSection.Transitions" text="전이" sourceHash="5798e7f4322a6963" />
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
 		<entry key="EdSection.ViewportHUD" text="뷰포트 HUD" sourceHash="f3d8a3defa991eb2" />
+		<entry key="EdSpriteLibrary.AddCategory" text="분류 더하기" sourceHash="668dfefd4b628794" />
+		<entry key="EdSpriteLibrary.AddLabel" text="라벨 더하기" sourceHash="dccddf8a7b4e8a4a" />
+		<entry key="EdSpriteLibrary.Category" text="분류" sourceHash="079a052719914d71" />
+		<entry key="EdSpriteLibrary.CellTip"
+		       text="칸을 누르면 고른 라벨의 프레임이 됩니다."
+		       sourceHash="93b4990d4e9dab64" />
+		<entry key="EdSpriteLibrary.Columns" text="아틀라스 열 수" sourceHash="1adfb81ef670d75f" />
+		<entry key="EdSpriteLibrary.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       text="부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다."
+		       sourceHash="311351e6e3aa6d37" />
+		<entry key="EdSpriteLibrary.Label" text="고른 라벨" sourceHash="3d10442617043e4a" />
+		<entry key="EdSpriteLibrary.Library" text="라이브러리 전체" sourceHash="84d09074924dc0e7" />
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       text="Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다."
+		       sourceHash="06e42dd68d2cf18a" />
+		<entry key="EdSpriteLibrary.PickLabelHint"
+		       text="목록에서 라벨을 고르세요."
+		       sourceHash="f47beb88f049abc6" />
+		<entry key="EdSpriteLibrary.RemoveLabel" text="라벨 빼기" sourceHash="c2efebae527565ff" />
+		<entry key="EdSpriteLibrary.Rows" text="아틀라스 행 수" sourceHash="0a6fc082bbd2b389" />
 		<entry key="EdStatus.BrushNameRejected"
 		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 		       sourceHash="f44da366a4af708e" />
@@ -4447,6 +4468,7 @@
 		       sourceHash="2381d6ed11c97f3e" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
 		<entry key="Sprite Clip" text="스프라이트 클립" sourceHash="147a1ff5240fde92" />
+		<entry key="Sprite Library" text="스프라이트 라이브러리" sourceHash="c5fe396fc03d96bf" />
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />

@@ -76,6 +76,7 @@
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
 		<EditorPanelTitles _title="Skill Tree Editor" _label="Skill Tree Editor" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
+		<EditorPanelTitles _title="Sprite Library" _label="Sprite Library" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" _icon="Flask" />
 		<EditorPanelTitles _title="Texture Preview" _label="Texture Preview" _icon="Texture" />

@@ -165,6 +165,8 @@ namespace sw::editor
         [[nodiscard]] static CatalogXMLNewAttribute makeInteger( string_view name, int64 value );
         /** @brief 원소 @p listElement 의 속성 @p name 이 아직 쓰지 않은 글입니다 — @p base, 겹치면 `<base>_2` 부터 번호를 붙입니다(새 항목의 id). */
         [[nodiscard]] string makeUniqueText( const vector<int32>& listElement, string_view name, string_view base ) const;
+        /** @brief 쓴 이름 @p listUsed 와 겹치지 않는 이름입니다(규칙은 `makeUniqueText` 와 같다). 문서에 없는 이름(부모 파일에서 물려받은 항목)까지 피할 때 쓴다. */
+        [[nodiscard]] static string makeUniqueName( const vector<string_view>& listUsed, string_view base );
 
     private:
         /** @brief 원문 @p text 에서 원소들의 속성을 차례로 고친 원문입니다. 없는 원소 · 고칠 수 없는 속성이면 그 이유입니다. */

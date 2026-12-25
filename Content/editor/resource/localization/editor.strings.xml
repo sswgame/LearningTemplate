@@ -3348,6 +3348,73 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdSpriteLibrary.AddCategory" source="Add category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.AddLabel" source="Add label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Category" source="Category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.CellTip" source="Click a cell to use it as the selected label's frame.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Columns" source="Atlas columns">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Inherited" source="inherited">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       source="This label comes from the parent library. Click an atlas cell to override its frame in this file.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Label" source="Selected label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Library" source="Whole library">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       source="Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.PickLabelHint" source="Pick a label from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.RemoveLabel" source="Remove label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Rows" source="Atlas rows">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.BrushNameRejected"
 		       source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''">
 			<origins>
@@ -12086,6 +12153,11 @@
 			</origins>
 		</entry>
 		<entry key="Sprite Clip" source="Sprite Clip" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sprite Library" source="Sprite Library" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>

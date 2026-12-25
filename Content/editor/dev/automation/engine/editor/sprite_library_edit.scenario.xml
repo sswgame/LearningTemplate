@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 스프라이트 라이브러리 창(sprite_library): 부모(라벨 Idle · Run)를 물려받아 Idle 만 덮어쓴 변형(sprite_library_edit/variant.spritelib.xml)의 실행마다 새 사본을 연다.
+  ① 목록은 부모까지 합친 라벨 둘이고 이 파일이 적은 것은 하나다. 물려받은 Run 을 고르고 아틀라스 칸(4 x 4 의 셋째 열)을 누르면 이 파일에 덮어쓴 라벨이 생긴다
+     (Editor.SpriteLibraryOwnLabelCount 1 → 2, LabelU 0 → 0.5) → Undo 단추로 1, Redo 단추로 다시 2.
+  ② 아틀라스 픽셀 크기가 없는 라이브러리에 픽셀 테두리를 적으면 로더가 거절한다(SpriteLibrary.BorderNeedsAtlasSize 하나).
+  ③ 라벨을 더하면 셋이고, 빼면 다시 둘이다.
+  ④ 저장하면 런타임 로더로 검증한다(Editor.SpriteLibraryValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/sprite_library_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.sprite_library_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/sprite_library_edit" as="scratch/spritelibraryedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus sprite_library"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/spritelibraryedit/variant.spritelib.xml"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="120"/>
+	<Expect watch="Editor.SpriteLibraryOwnLabelCount" equals="1"/>
+	<Expect watch="Editor.SpriteLibraryLabelU" near="0.5" tolerance="0.001"/>
+	<EditorWaitStable/>
+
+	<!-- ① 물려받은 라벨 덮어쓰기 -->
+	<EditorClick mark="spriteLibrary.item.1"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelU" near="0" tolerance="0.001" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.cell.2_1"/>
+	<WaitUntil watch="Editor.SpriteLibraryOwnLabelCount" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.SpriteLibraryLabelU" near="0.5" tolerance="0.001"/>
+	<Expect watch="Editor.SpriteLibraryLabelCount" equals="2"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.undo"/>
+	<WaitUntil watch="Editor.SpriteLibraryOwnLabelCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.SpriteLibraryLabelU" near="0" tolerance="0.001"/>
+	<EditorClick mark="spriteLibrary.redo"/>
+	<WaitUntil watch="Editor.SpriteLibraryOwnLabelCount" equals="2" timeoutFrames="60"/>
+
+	<!-- ② 로더가 거절하는 칸 -->
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.label._borderPixels"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="4,0,0,0"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<ExpectLog id="SpriteLibrary.BorderNeedsAtlasSize" count="1"/>
+	<Expect watch="Editor.SpriteLibraryLabelU" near="0.5" tolerance="0.001"/>
+
+	<!-- ③ 라벨 더하기 · 빼기 -->
+	<EditorClick mark="spriteLibrary.addLabel"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.removeLabel"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.SpriteLibraryOwnLabelCount" equals="2"/>
+
+	<!-- ④ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument sprite_library"/>
+	<WaitUntil watch="Editor.SpriteLibraryValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/spritelibraryedit/variant.spritelib.xml"/>
+	<DevCommand line="panel.reloadDocument sprite_library"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SpriteLibraryOwnLabelCount" equals="2"/>
+	<EditorClick mark="spriteLibrary.item.1"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelU" near="0.5" tolerance="0.001" timeoutFrames="60"/>
+	<DevCommand line="panel.saveDocument sprite_library"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/spritelibraryedit/variant.spritelib.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

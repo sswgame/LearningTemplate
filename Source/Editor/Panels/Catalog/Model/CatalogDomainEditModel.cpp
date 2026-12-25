@@ -391,6 +391,11 @@ namespace sw::editor
             if ( pElement != nullptr )
                 listUsed.push_back( pElement->getAttributeValue( name ) );
         }
+        return makeUniqueName( listUsed, base );
+    }
+
+    string CatalogDomainEditModel::makeUniqueName( const vector<string_view>& listUsed, string_view base )
+    {
         string candidate( base );
         for ( uint32 number = 2; VectorUtil::contains( listUsed, string_view( candidate ) ); ++number )
         {

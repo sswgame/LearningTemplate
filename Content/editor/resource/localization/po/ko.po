@@ -3334,6 +3334,71 @@ msgctxt "EdSection.ViewportHUD"
 msgid "Viewport HUD"
 msgstr "뷰포트 HUD"
 
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.AddCategory"
+msgid "Add category"
+msgstr "분류 더하기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.AddLabel"
+msgid "Add label"
+msgstr "라벨 더하기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Category"
+msgid "Category"
+msgstr "분류"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.CellTip"
+msgid "Click a cell to use it as the selected label's frame."
+msgstr "칸을 누르면 고른 라벨의 프레임이 됩니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Columns"
+msgid "Atlas columns"
+msgstr "아틀라스 열 수"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Inherited"
+msgid "inherited"
+msgstr "물려받음"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.InheritedHint"
+msgid "This label comes from the parent library. Click an atlas cell to override its frame in this file."
+msgstr "부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Label"
+msgid "Selected label"
+msgstr "고른 라벨"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Library"
+msgid "Whole library"
+msgstr "라이브러리 전체"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.NoFileHint"
+msgid "Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames."
+msgstr "Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.PickLabelHint"
+msgid "Pick a label from the list."
+msgstr "목록에서 라벨을 고르세요."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.RemoveLabel"
+msgid "Remove label"
+msgstr "라벨 빼기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Rows"
+msgid "Atlas rows"
+msgstr "아틀라스 행 수"
+
 #: Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.BrushNameRejected"
 msgid "Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
@@ -11748,6 +11813,12 @@ msgstr "바닥에 붙이기(Y=0)"
 msgctxt "Sprite Clip"
 msgid "Sprite Clip"
 msgstr "스프라이트 클립"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Sprite Library"
+msgid "Sprite Library"
+msgstr "스프라이트 라이브러리"
 
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
