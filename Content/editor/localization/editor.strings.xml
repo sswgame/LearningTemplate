@@ -1051,7 +1051,7 @@
 		</entry>
 		<entry key="EdCommon.NoMatchesForFilter" source="No matches for &quot;{filter}&quot;.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorWidgetsHintState.cpp</item>
+				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoMatchingComponents" source="No matching components.">

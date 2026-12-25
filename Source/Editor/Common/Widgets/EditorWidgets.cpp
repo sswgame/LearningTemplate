@@ -23,6 +23,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
@@ -1068,19 +1069,6 @@ namespace sw::editor
         return EditorChrome::beginGroup();
     }
 
-    bool ScopedEditorChrome::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
-    {
-        SW_ASSERT( _kind == Kind::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
-        ImGuiContext&           context   = *ImGui::GetCurrentContext();
-        const ImGuiLastItemData innerItem = context.LastItemData;
-        ImGui::EndGroup();
-        _kind                      = Kind::None;
-        outbHovered                = ImGui::IsItemHovered();
-        const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
-        context.LastItemData       = innerItem;
-        return bResetRequested;
-    }
-
     bool EditorWidgets::updateListSelection( ListSelection& selection, int32 itemCount, bool bRepeat )
     {
         if ( itemCount <= 0 )
@@ -1745,51 +1733,6 @@ namespace sw::editor
         ++_wrapCount;
     }
 
-    ScopedEditorChrome::~ScopedEditorChrome()
-    {
-        if ( _bDisabled != 0 )
-            ImGui::EndDisabled();
-        if ( _kind == Kind::Group )
-            ImGui::EndGroup();
-        if ( _kind == Kind::Window )
-            ImGui::End();
-        if ( _kind == Kind::Indent )
-            ImGui::Unindent( _indent );
-        ScopedEditorStyle::Pushed pushed{};
-        pushed._colorCount = _styleColorCount;
-        pushed._varCount   = _styleVarCount;
-        ScopedEditorStyle::popDetached( pushed );
-    }
-
-    void ScopedEditorChrome::disable()
-    {
-        ImGui::BeginDisabled();
-        _bDisabled = SW_TRUE;
-    }
-
-    ScopedEditorChrome EditorChrome::beginGroup()
-    {
-        ImGui::BeginGroup();
-        return ScopedEditorChrome{ ScopedEditorChrome::Kind::Group, true };
-    }
-
-    ScopedEditorChrome EditorChrome::beginIndent( const EditorPx& width )
-    {
-        const float32 screenWidth = width.toScreen();
-        ImGui::Indent( screenWidth );
-        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::Indent, true };
-        scope._indent = screenWidth;
-        return scope;
-    }
-
-    ScopedEditorChrome EditorChrome::beginDisabled( bool bDisabled )
-    {
-        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::None, true };
-        if ( bDisabled )
-            scope.disable();
-        return scope;
-    }
-
     ScopedEditorStyle::Pushed ScopedEditorStyle::pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
     {
         ScopedEditorStyle scope( listColor, listVar );
@@ -1826,5 +1769,23 @@ namespace sw::editor
         else
             ImGui::PushStyleVar( var._index, var._x );
         ++_varCount;
+    }
+
+    // 0건 안내 기록 — `EditorWidgetStateSubsystem` 이 든다
+    void EditorWidgets::recordNoSearchResultHint( uint32 filteredFrame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame = filteredFrame;
+    }
+
+    uint32 EditorWidgets::getFilteredNoResultHintFrame()
+    {
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
+    }
+
+    const string& EditorWidgets::findNoSearchResultText( string_view filter )
+    {
+        // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.acquireByText( filter, [filter]
+        { return SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) ); } );
     }
 } // namespace sw::editor
