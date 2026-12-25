@@ -747,10 +747,29 @@ namespace sw
             return handled;
         }
 
+        /** @brief 루프 @p loopIndex 가 맡은, 아직 거두지 않은 연결이 있는지입니다. */
+        bool hasConnectionOnLoop( int32 loopIndex ) const
+        {
+            bool bOwns = false;
+            _table.forEachSlot( [&]( EpollConnection& connection, uint32 )
+            {
+                if ( bOwns || connection.getLoopIndex() != loopIndex )
+                    return;
+                ScopedLock<mutex> lock{ connection.getMutex() };
+                bOwns = connection.getLoopIndex() == loopIndex && connection.getPhaseLocked() != StreamConnectionPhase::Free;
+            } );
+            return bOwns;
+        }
+
+        /**
+         * @brief 멈춤 요청을 받고 맡은 연결을 다 거둘 때까지 돕니다.
+         * @details 전체 열린 수가 아니라 맡은 연결만 본다. 멈춤을 보기 전에 받은 연결(`acceptAvailable`)이나 콜백 안의 `connect` 가 이미 나간 루프에 배정되면 남은 루프는
+         *          그것을 거두지 못해(`sweepLoop`), 열린 수를 기다리면 영영 돌고 `shutdown` 의 합류가 멈춘다. 그런 연결은 `shutdown` 이 합류한 뒤에 거둔다.
+         */
         void runThread( int32 loopIndex )
         {
             MonotonicNanoseconds nextSweep{};
-            while ( _stop.isStopRequested() == false || _table.getOpenCount() > 0 )
+            while ( _stop.isStopRequested() == false || hasConnectionOnLoop( loopIndex ) )
             {
                 (void)runOnce( loopIndex, Internal::kLoopWaitMilli, nextSweep );
             }
@@ -835,7 +854,7 @@ namespace sw
             {
                 EpollLoop& loop = state.getLoop( index );
                 if ( loop._thread.joinable() )
-                    loop._thread.join(); // 루프는 열린 연결이 0이 될 때까지 돈다.
+                    loop._thread.join(); // 루프는 맡은 연결을 다 거둘 때까지 돈다. 나간 루프에 뒤늦게 배정된 연결은 아래에서 거둔다
             }
         }
         else

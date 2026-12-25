@@ -300,9 +300,10 @@ SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnec
 }
 
 /**
- * @brief [StreamTransportTest] 접속이 들어오는 도중에 내려도 플랫폼 전송은 연 연결을 모두 닫고 시한(5 초)까지 기다리지 않는다
- * @details 수락은 멈춤 깃발을 읽은 뒤에 연결을 표에 올린다. `shutdown` 이 표를 훑고 지나간 뒤에 올라온 연결을 아무도 닫지 않으면 내리기가 시한을 다 기다리고
- *          소켓 · 칸이 새며 닫힘 콜백이 빠진다. 두 스레드의 순서에 달린 틈이라 여러 판을 돌린다(고침 없이도 판마다 지지는 않는다).
+ * @brief [StreamTransportTest] 접속이 들어오는 도중에 내려도 플랫폼 전송은 연 연결을 모두 닫고 돌아온다
+ * @details 수락은 멈춤 깃발을 읽은 뒤에 연결을 표에 올린다. `shutdown` 이 그 연결을 세지 못하면 소켓 · 칸이 새며 닫힘 콜백이 빠지고(열린 수와 닫힌 수가 다르다),
+ *          아무도 닫지 않으면 IOCP 는 시한 뒤 Error 로그(`IocpStreamTransportShutdownTimedOut`)를 남겨 지고 epoll 은 합류에서 멈춘다.
+ *          두 스레드의 순서에 달린 틈이라 I/O 스레드 둘로 여러 판을 돌린다(고침 없이도 판마다 지지는 않는다).
  */
 SW_TEST_CASE( StreamTransportTest, PlatformShutdownDuringAcceptsClosesEveryOpenedConnection )
 {
@@ -327,11 +328,8 @@ SW_TEST_CASE( StreamTransportTest, PlatformShutdownDuringAcceptsClosesEveryOpene
         // 첫 연결이 열린 때 내린다 — 나머지 수락이 돌아오는 도중이다.
         SW_REQUIRE_TRUE( test::waitUntil( [&serverRecorder]()
         { return serverRecorder.getOpenedCount() > 0; } ) );
-        const MonotonicNanoseconds begin = MonotonicClock::now();
         server->shutdown();
-        const Duration elapsed = MonotonicClock::now() - begin;
         SW_EXPECT_EQUAL( serverRecorder.getOpenedCount(), serverRecorder.getClosedCount() );
-        SW_EXPECT_TRUE_MSG( elapsed < Duration::fromSeconds( 2 ), "내리기는 늦게 올라온 연결을 닫는 대로 돌아온다 - 시한 5 초를 다 기다리지 않는다" );
         client->shutdown();
     }
 }

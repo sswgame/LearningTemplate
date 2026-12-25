@@ -307,6 +307,7 @@ namespace sw
         virtual NetAddress         getConnectionAddress( int32 connectionID ) const                             = 0;
         /**
          * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::tryGetSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
+         *        끊긴 연결도 끊김 사건을 꺼낼 때까지 그대로 답합니다(남은 메시지와 미뤄 둔 요청은 보낸 사람의 것이다). 살아 있는지는 `getConnectionState` 로 봅니다.
          * @details 게임 서버가 연결을 계정에 잇는 유일한 길이다 — 클라이언트가 보낸 이름 · 번호로 계정을 고르지 않는다(남의 계정을 주장할 수 있다).
          */
         virtual uint64 getConnectionPrincipal( int32 connectionID ) const = 0;
@@ -711,9 +712,9 @@ namespace sw
         void sendChallengeResponse( NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 서버가 챌린지 응답에 수락으로 답합니다. 암호화 방식이면 공개 키와 키 확인 태그를 함께 싣습니다. */
         void replyAccepted( ReplyAllowance& inoutReply, int32 slotIndex ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만듭니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
-        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
-            SW_REQUIRES_LOCK( _mutex );
+        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만들고 인증기가 지정한 주체를 @p outPrincipalID 에 담습니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
+        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
+                                                 uint64& outPrincipalID ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 주소 @p remote 가 인증 실패 몫을 다 썼으면 true 입니다(그 동안은 인증기를 부르지 않고 거절한다). */
         bool isAuthFailureLimited( const NetAddress& remote, MonotonicNanoseconds now ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 주소 @p remote 의 인증 실패 하나를 셉니다. */

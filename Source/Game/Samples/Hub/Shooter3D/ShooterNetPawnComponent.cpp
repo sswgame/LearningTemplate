@@ -497,7 +497,7 @@ namespace sw
                                                             peers.getConnectionPrincipal( pawn._connectionID ) != pawn._accountID );
             if ( bGone )
             {
-                // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 주체는 이미 0 이라 앉을 때 적어 둔 계정을 쓴다
+                // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 번호는 그때 이미 비었거나 새 연결의 것일 수 있어 앉을 때 적어 둔 계정을 쓴다
                 _session.getInterest().removeObserver( pawn._connectionID );
                 _sessionKick.leave( pawn._connectionID );
                 pawn._leftAccountID = pawn._accountID;

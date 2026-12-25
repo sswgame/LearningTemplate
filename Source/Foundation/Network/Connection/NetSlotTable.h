@@ -44,6 +44,7 @@ namespace sw
         MonotonicNanoseconds        _probeTime{}; ///< 경로 확인을 마지막으로 보낸 때
         uint64                      _clientSalt{ 0 };
         uint64                      _serverSalt{ 0 };
+        uint64                      _principalID{ 0 }; ///< 서버 전용. 인증기가 지정한 주체. 닫혀도 슬롯이 빌 때까지 남는다 — 0 은 계정 없는 손님이라 남은 메시지가 손님의 것이 된다
         MonotonicNanoseconds        _lastReceiveTime{};
         MonotonicNanoseconds        _lastSendTime{ MonotonicNanoseconds::min() };     ///< min() 이면 아직 보내지 않았다
         MonotonicNanoseconds        _connectStartTime{ MonotonicNanoseconds::min() }; ///< 연결을 시작한 시각. min() 이면 첫 갱신이 정한다
@@ -164,6 +165,8 @@ namespace sw
     private:
         /** @brief 살아 있는 목록에서 @p slotIndex 의 자리입니다(정렬돼 있어 이분 탐색). 없으면 비어 있습니다. */
         [[nodiscard]] optional<size_t> findLive( int32 slotIndex ) const;
+        /** @brief 닫힌 슬롯을 빈 슬롯으로 돌립니다. 연결 객체와 주체를 놓아 다음 연결이 물려받지 않게 합니다. */
+        void addFreeSlot( int32 slotIndex );
         /** @brief `close` · `closeKeepingReceived` 의 몸입니다. @p bKeepConnection 이면 연결 객체를 놓지 않습니다(붙잡는 닫기에서만). */
         void closeLive( int32 slotIndex, bool bHoldUntilReleased, bool bKeepConnection );
         /** @brief 살아 있던 슬롯의 주소 @p address 를 주소별 수에서 하나 뺍니다. 0 이 되면 칸을 지웁니다. */

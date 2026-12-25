@@ -558,7 +558,8 @@ namespace sw
         replyFramed( inoutReply, _protocolID );
     }
 
-    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
+    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
+                                            uint64& outPrincipalID )
     {
         const uint64          clientSalt  = packet._valueA;
         const uint64          challenge   = packet._valueB;
@@ -603,9 +604,9 @@ namespace sw
             denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
             return false;
         }
-        security->_principalID = principalID;
-        security->_bKeysReady  = SW_TRUE;
-        outSecurity            = std::move( security );
+        security->_bKeysReady = SW_TRUE;
+        outSecurity           = std::move( security );
+        outPrincipalID        = principalID;
         return true;
     }
 
@@ -1311,7 +1312,8 @@ namespace sw
         ConsumedChallenge& consumed = consumeChallenge( packet._now, packet._valueB );
         // 암호화 방식에서는 주소가 확인된(챌린지를 통과한) 응답에만 X25519 를 계산한다. 토큰 결속이면 증명이 맞아야 슬롯을 할당한다.
         unique_ptr<NetSlotSecurity> security;
-        if ( isEncrypted() && acceptSecureResponse( reader, packet, consumed, security ) == false )
+        uint64                      principalID = 0;
+        if ( isEncrypted() && acceptSecureResponse( reader, packet, consumed, security, principalID ) == false )
             return; // 거절은 그 함수 안에서 이미 보냈다.
         NetEndpointSlot& slot = _slotTable.get( freeIndex );
         slot                  = NetEndpointSlot{};
@@ -1338,7 +1340,8 @@ namespace sw
         slot._lastReceiveTime = packet._now;
         slot._lastSendTime    = MonotonicNanoseconds::min();
         slot._connection->setFlowIdentity( slot.getConnectionToken(), NetPeerRole::Server ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
-        slot._security = std::move( security );
+        slot._security    = std::move( security );
+        slot._principalID = principalID;
         // 키 확인 태그는 서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값이다. 수락을 다시 보낼 때도 같은 태그를 쓴다.
         if ( slot._security != nullptr )
         {
@@ -1885,8 +1888,8 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( _role == NetPeerRole::Client )
             return 0;
-        const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
-        return pSlot != nullptr && pSlot->_security != nullptr ? pSlot->_security->_principalID : 0;
+        // 0 은 "모름" 이 아니라 계정 없는 손님이라, 닫는 중 · 닫힌 슬롯도 빌 때까지 그 연결의 주체를 답한다(빈 슬롯은 0 이다)
+        return _slotTable.isValid( connectionID ) ? _slotTable.get( connectionID )._principalID : 0;
     }
 
     NetEndpointCounters NetEndpoint::getCounters() const

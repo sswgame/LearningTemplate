@@ -231,6 +231,32 @@ SW_TEST_CASE( NetSlotTableTest, ClosingWithReceivedKeepsTheConnectionUntilReleas
     SW_EXPECT_TRUE( table.get( 0 )._connection == nullptr );
 }
 
+/** @brief [NetSlotTableTest] 연결의 주체는 어느 닫기든 슬롯이 빌 때까지 남고, 빈 슬롯에는 남지 않는다 */
+SW_TEST_CASE( NetSlotTableTest, PrincipalLastsUntilTheSlotIsFree )
+{
+    constexpr uint64 kPrincipal = 7;
+    NetSlotTable     table;
+    table.reset( 1 );
+    for ( const bool bKeepReceived : { false, true } )
+    {
+        table.open( 0, NetConnectionState::Connected );
+        SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+        table.get( 0 )._principalID = kPrincipal;
+        if ( bKeepReceived )
+            table.closeKeepingReceived( 0 );
+        else
+            table.close( 0, true );
+        SW_EXPECT_EQUAL( kPrincipal, table.get( 0 )._principalID );
+        table.release( 0 );
+        SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+    }
+    // 붙잡지 않는 닫기는 바로 빈 슬롯이다.
+    table.open( 0, NetConnectionState::Connected );
+    table.get( 0 )._principalID = kPrincipal;
+    table.close( 0, false );
+    SW_EXPECT_EQUAL( uint64( 0 ), table.get( 0 )._principalID );
+}
+
 SW_TEST_CASE( NetSlotTableTest, NextDueTimeIsTheEarliestLiveDeadline )
 {
     // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::waitForReceive`) — 살아 있는 슬롯이 없으면 기한이 없다.

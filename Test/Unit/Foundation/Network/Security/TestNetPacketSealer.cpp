@@ -58,6 +58,21 @@ namespace
         }
     };
 
+    /** @brief 어떤 토큰이든 정해 둔 세션 비밀과 주체로 받아들입니다. */
+    class FixedPrincipalAuthenticator final : public INetConnectAuthenticator
+    {
+    public:
+        NetSessionSecret _secret{};
+        uint64           _principalID{ 0 };
+
+        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret& outSecret, uint64& outPrincipalID ) override
+        {
+            outSecret      = _secret;
+            outPrincipalID = _principalID;
+            return true;
+        }
+    };
+
     struct NetPacketSealerTestInternal
     {
         /** @brief 키 교환 · HKDF · AEAD 를 켭니다. 나머지 연산은 쓰이지 않는다. */
@@ -277,6 +292,79 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getCounters()._authenticationFailureCount );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getClient( 0 ).getCounters()._authenticationFailureCount );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getCounters()._replayRejectedCount );
+}
+
+/**
+ * @brief [NetPacketSealerTest] 연결의 주체는 끊김 사건을 꺼낼 때까지 남는다 — 끊긴 연결이 남긴 메시지를 계정 없는 손님(0)의 것으로 판정하지 않는다. 꺼낸 뒤에는 0 이고, 같은 번호의 새 연결은 자기 주체를 받는다
+ * @details 변이: 주체를 키와 함께 지우거나 Connected 인 연결에만 답하면, 메시지를 꺼낸 뒤와 게임이 끊은 뒤의 단언이 0 을 받아 진다.
+ */
+SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconnectEventIsPolled )
+{
+    constexpr uint64              kFirstPrincipal  = 0x1111;
+    constexpr uint64              kSecondPrincipal = 0x2222;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    FixedPrincipalAuthenticator authenticator;
+    authenticator._secret._arrByte[0] = 0x17;
+    authenticator._principalID        = kFirstPrincipal;
+    NetConnectCredentials credentials;
+    credentials._arrToken[0] = 0x42;
+    credentials._tokenSize   = 8;
+    credentials._secret      = authenticator._secret;
+
+    NetEndpointDesc settings;
+    settings._debugHold                      = NetDebugHold::Off;
+    settings._maxConnections                 = 1; // 다시 붙은 연결이 같은 번호(0)를 받는다
+    settings._security._mode                 = NetSecurityMode::Encrypted;
+    settings._security._pProvider            = &provider;
+    NetEndpointDesc serverSettings           = settings;
+    serverSettings._security._pAuthenticator = &authenticator;
+    test::LoopbackCluster cluster( 6u );
+    SW_REQUIRE_TRUE( cluster.addEndpoint( 4000, serverSettings ).has_value() );
+    SW_REQUIRE_TRUE( cluster.addEndpoint( 5000, settings ).has_value() );
+    NetEndpoint& server = cluster.getServer();
+    NetEndpoint& client = cluster.getClient( 0 );
+    SW_REQUIRE_TRUE( server.listen() );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    cluster.run( 0.5 );
+    SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( kFirstPrincipal, server.getConnectionPrincipal( 0 ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), client.getConnectionPrincipal( 0 ) ); // 클라이언트는 주체를 모른다
+    SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 1 ) ); // 없는 번호
+    NetInbound inbound;
+    server.pollInbound( inbound ); // 연결 사건을 비운다
+
+    // 클라이언트가 요청을 보내고 바로 나간다. 서버는 그동안 한 번도 꺼내지 않는다.
+    SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 7 ) ) );
+    client.disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
+    cluster.run( 3.0 );
+    SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Disconnected );
+    server.pollInbound( inbound );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listMessage.size() );
+    SW_EXPECT_TRUE( inbound._listEvent.empty() );
+    SW_EXPECT_EQUAL( kFirstPrincipal, server.getConnectionPrincipal( inbound._listMessage[0]._connectionID ) );
+    server.pollInbound( inbound );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
+    SW_EXPECT_TRUE( inbound._listEvent[0]._kind == NetEndpointEvent::Kind::Disconnected );
+    SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 0 ) );
+
+    // 다른 계정이 같은 번호로 붙는다. 이번에는 게임이 끊는다 — 비우는 동안에도, 닫힌 뒤 사건을 꺼내기 전에도 미뤄 둔 요청의 주인은 그 계정이다.
+    vector<NetEndpointEvent> listClientEvent;
+    client.pollEvents( listClientEvent );
+    authenticator._principalID = kSecondPrincipal;
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    cluster.run( 0.5 );
+    SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( kSecondPrincipal, server.getConnectionPrincipal( 0 ) );
+    server.pollInbound( inbound );
+    server.disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 1 ) ) );
+    SW_EXPECT_EQUAL( kSecondPrincipal, server.getConnectionPrincipal( 0 ) );
+    cluster.run( 2.0 );
+    SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Disconnected );
+    SW_EXPECT_EQUAL( kSecondPrincipal, server.getConnectionPrincipal( 0 ) );
+    server.pollInbound( inbound );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
+    SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 0 ) );
 }
 
 /** @brief [NetPacketSealerTest] 클라이언트의 주소가 바뀌면(이동망 · NAT 재매핑) 서버가 새 주소를 확인하고 연결을 이어 간다 — 주소로만 찾으면 5 초 뒤 끊긴다 */

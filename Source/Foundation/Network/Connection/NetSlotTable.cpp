@@ -78,7 +78,7 @@ namespace sw
         slot._linger         = Duration::zero();
         slot._lingerDeadline = MonotonicNanoseconds::min();
         if ( bHoldUntilReleased == false )
-            _uniqueFreeSlot.insert( slotIndex );
+            addFreeSlot( slotIndex );
     }
 
     void NetSlotTable::release( int32 slotIndex )
@@ -87,7 +87,14 @@ namespace sw
         if ( slot._bReleasePending == SW_FALSE || slot._state != NetConnectionState::Disconnected )
             return;
         slot._bReleasePending = SW_FALSE;
-        slot._connection.reset(); // 끊김 사건을 꺼냈다 — 남겨 둔 받은 메시지도 여기서 끝난다(`closeKeepingReceived`)
+        addFreeSlot( slotIndex ); // 끊김 사건을 꺼냈다 — 남겨 둔 받은 메시지도 여기서 끝난다(`closeKeepingReceived`)
+    }
+
+    void NetSlotTable::addFreeSlot( int32 slotIndex )
+    {
+        NetEndpointSlot& slot = _listSlot[static_cast<size_t>( slotIndex )];
+        slot._connection.reset();
+        slot._principalID = 0;
         _uniqueFreeSlot.insert( slotIndex );
     }
 

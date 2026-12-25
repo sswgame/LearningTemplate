@@ -766,9 +766,9 @@ SW_TEST_CASE( StandardInputReaderTest, LinesArriveInOrderIncludingTheUnterminate
 
 /**
  * @brief [StandardInputReaderTest] 상대가 입력을 닫지 않아 읽기가 막혀 있어도 멈춤이 돌아온다
- * @details 변이: 막힌 읽기를 취소하지 않으면 `stop` 이 읽기 스레드를 기다리다 시한에 치명 오류로 죽는다.
+ * @details 변이: 막힌 읽기를 취소하지 않으면 `stop` 이 읽기 스레드를 기다리다 시한에 치명 오류로 프로세스를 끝낸다. 그래서 자식 프로세스에서 돈다 — 같은 샤드의 남은 케이스와 보고를 잃지 않는다.
  */
-SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen )
+SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._timeout = sw::Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
     ScopedStandardInputPipe input;
     SW_REQUIRE_TRUE( input.isReady() );
