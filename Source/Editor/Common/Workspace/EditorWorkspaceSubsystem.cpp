@@ -70,6 +70,7 @@ namespace sw::editor
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
         , _sceneDocument{ undoLimit }
+        , _prefabApplyWriter{ AssetWriteBaseline::Captured }
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
         , _gizmoOperation{ GizmoOperation::Translate }
@@ -128,6 +129,7 @@ namespace sw::editor
         _focusedAssetPath.clear();
         _copiedComponentXML.clear();
         _copiedComponentTypeName.clear();
+        _prefabApplyWriter = AssetWriter{ AssetWriteBaseline::Captured };
         _arrCameraBookmark = array<CameraBookmark, 9>{};
         _uniqueLockedObjectID.clear();
         _gizmoOperation   = GizmoOperation::Translate;
@@ -292,7 +294,7 @@ namespace sw::editor
         _pendingSceneActionPath.clear();
     }
 
-    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath )
+    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash )
     {
         Scene* pScene = editor::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
@@ -300,7 +302,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
             return;
         }
-        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath );
+        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath, sourceHash );
     }
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
@@ -324,6 +326,39 @@ namespace sw::editor
     {
         GameObjectManager* pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
         return pManager != nullptr && pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject );
+    }
+
+    uint64 EditorWorkspaceSubsystem::findPrefabSourceHash( const GameObject& object )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return 0;
+        const PrefabInstanceRegistrySubsystem& prefabs = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+            return prefabs.findNestedPart( object.getObjectID() )->_sourceHash; // 붙은 부품이면 기록이 있다
+        const Scene* const               pScene  = editor::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
+        return pPlaced != nullptr ? pPlaced->_sourceHash : 0;
+    }
+
+    void EditorWorkspaceSubsystem::setPrefabSourceHash( const GameObject& object, uint64 sourceHash )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const uint64                     objectID = object.getObjectID();
+        PrefabInstanceRegistrySubsystem& prefabs  = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+        {
+            PrefabNestedPart part = *prefabs.findNestedPart( objectID ); // 붙은 부품이면 기록이 있다
+            part._sourceHash      = sourceHash;
+            prefabs.restoreNestedPart( objectID, part ); // 기록 순서를 지킨다
+            return;
+        }
+        Scene* const                     pScene  = editor::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( objectID ) : nullptr;
+        if ( pPlaced != nullptr )
+            pScene->setGameObjectPrefabPath( objectID, string{ pPlaced->_path }, sourceHash );
     }
 
     void EditorWorkspaceSubsystem::setCameraBookmark( uint32 slot, const CameraBookmark& bookmark )

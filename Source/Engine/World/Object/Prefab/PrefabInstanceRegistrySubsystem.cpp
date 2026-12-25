@@ -62,13 +62,14 @@ namespace sw
         }
     }
 
-    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey )
+    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey, uint64 sourceHash )
     {
         PrefabNestedPart& part  = _mapNestedPart[objectID];
         part._ownerObjectID     = ownerObjectID;
         part._registrationOrder = _nextRegistration;
         part._prefabPath        = string{ prefabPath };
         part._partKey           = string{ partKey };
+        part._sourceHash        = sourceHash;
         ++_nextRegistration;
     }
 

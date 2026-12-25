@@ -382,8 +382,8 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     SW_REQUIRE_NOT_NULL( find( "Cart" ) );
     GameObject* pWheel   = addChild( *find( "Cart" ), "Wheel" );
     GameObject* pLantern = addChild( *find( "Cart" ), "Lantern" );
-    parts.registerNestedPart( pWheel->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/wheel.prefab.xml", "#00000000000000aa" );
-    parts.registerNestedPart( pLantern->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/lantern.prefab.xml", "#00000000000000bb" );
+    parts.registerNestedPart( pWheel->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/wheel.prefab.xml", "#00000000000000aa", 0 );
+    parts.registerNestedPart( pLantern->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/lantern.prefab.xml", "#00000000000000bb", 0 );
     SW_REQUIRE_NOT_NULL( pWheel->addComponent<WalletComponent>() );
     pWheel->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 70 );
     (void)addChild( *pWheel, "Flag" );

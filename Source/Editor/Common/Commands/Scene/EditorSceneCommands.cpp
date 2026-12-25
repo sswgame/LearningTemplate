@@ -69,7 +69,10 @@ namespace sw::editor
                     if ( ObjectStateSerializer::save( pObject, entry._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                         return false;
                     if ( pWorkspace != nullptr )
-                        entry._prefabPath = pWorkspace->getPlacedPrefabPath( *pObject );
+                    {
+                        entry._prefabPath       = pWorkspace->getPlacedPrefabPath( *pObject );
+                        entry._prefabSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+                    }
                     inoutListEntry.push_back( std::move( entry ) );
                 }
                 return true;
@@ -122,7 +125,7 @@ namespace sw::editor
                 {
                     const bool bPrefab = pWorkspace != nullptr && listEntry[copyIndex]._prefabPath.empty() == false;
                     if ( bPrefab )
-                        pWorkspace->setPlacedPrefabPath( *listCopy[copyIndex], listEntry[copyIndex]._prefabPath );
+                        pWorkspace->setPlacedPrefabPath( *listCopy[copyIndex], listEntry[copyIndex]._prefabPath, listEntry[copyIndex]._prefabSourceHash );
                     transaction.recordCreation( listCopy[copyIndex], label );
                 }
             }

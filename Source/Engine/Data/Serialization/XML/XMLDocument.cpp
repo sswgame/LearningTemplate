@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
@@ -1109,12 +1110,12 @@ namespace sw
         return parseComposed( text, absPath.str(), context );
     }
 
-    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
+    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
-        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr );
+        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr, pOutContentHash );
     }
 
-    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID )
+    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
@@ -1137,6 +1138,8 @@ namespace sw
             *pOutOrigin = origin;
         if ( pOutBaseID != nullptr )
             *pOutBaseID = DataInheritance::findBasePath( text );
+        if ( pOutContentHash != nullptr )
+            *pOutContentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() );
         // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposeContext::withAsset`).
         return parseComposed( text, origin.toString(), context.withAsset( assetID ) );
     }

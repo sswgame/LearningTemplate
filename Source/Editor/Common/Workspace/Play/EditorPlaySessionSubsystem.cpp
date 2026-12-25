@@ -84,9 +84,11 @@ namespace sw::editor
 
                     data._snapshot._listStartObjectID.push_back( pGameObject->getObjectID() );
                     ScenePlaySnapshot::ObjectSnapshot entry;
-                    entry._identity               = ObjectStateSerializer::captureIdentity( pGameObject );
-                    entry._name                   = pGameObject->getName().c_str();
-                    entry._prefabPath             = pScene->getGameObjectPrefabPath( entry._identity._objectID );
+                    entry._identity                    = ObjectStateSerializer::captureIdentity( pGameObject );
+                    entry._name                        = pGameObject->getName().c_str();
+                    const Scene::PlacedPrefab* pPlaced = pScene->findGameObjectPrefab( entry._identity._objectID );
+                    if ( pPlaced != nullptr )
+                        entry._placedPrefab = *pPlaced;
                     const PrefabNestedPart* pPart = pGameObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
                     if ( pPart != nullptr )
                     {
@@ -156,8 +158,8 @@ namespace sw::editor
                         }
                     }
 
-                    if ( snap._prefabPath.empty() == false && pScene != nullptr )
-                        pScene->setGameObjectPrefabPath( pGameObject->getObjectID(), snap._prefabPath );
+                    if ( snap._placedPrefab._path.empty() == false && pScene != nullptr )
+                        pScene->setGameObjectPrefabPath( pGameObject->getObjectID(), snap._placedPrefab._path, snap._placedPrefab._sourceHash );
                     if ( snap._bNestedPart )
                         objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pGameObject->getObjectID(), snap._nestedPart );
 
