@@ -546,12 +546,11 @@ namespace sw
                 sockaddr_storage remote{};
                 int32            length = sizeof( remote );
                 (void)getpeername( accepted, reinterpret_cast<sockaddr*>( &remote ), &length );
-                const bool             bFull   = _table.getOpenCount() >= _settings->_maxConnections;
                 const NetAddress       address = NativeSocketAddress::fromNative( remote );
                 StreamConnectionHandle handle{};
                 IocpConnection*        pConnection = nullptr;
-                if ( bFull == false && CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
-                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 표가 가득 차면 nullptr
+                if ( CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
+                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 연결 상한 · 주소당 상한을 넘으면 nullptr(슬롯 표가 판정하고 센다)
                 if ( pConnection == nullptr )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( accepted ) );
@@ -602,7 +601,7 @@ namespace sw
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
-                connection.closeIfExpiredLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
+                connection.sweepLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
                 { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
             } );
         }

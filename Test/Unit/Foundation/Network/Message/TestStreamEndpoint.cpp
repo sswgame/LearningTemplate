@@ -9,9 +9,12 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
+#include <initializer_list>
+
 SW_TEST_FILE_BEGIN( TestStreamEndpoint )
 
-// 스트림 엔드포인트 — 조각나 들어와도 메시지 경계 · 순서, 깨진 프레임은 ProtocolError 로 끊기, 받은 줄 상한에서 읽기 멈춤 → poll 뒤 다시, 핑 RTT, 연결 실패도 닫힘 한 번
+// 스트림 엔드포인트 — 조각나 들어와도 메시지 경계 · 순서, 깨진 프레임은 ProtocolError 로 끊기, 받은 줄 상한(연결 · 전체)에서 읽기 멈춤 → poll 뒤 다시, 핑 RTT, 연결 실패도 닫힘 한 번,
+// 큰 메시지 뒤 연결 버퍼 놓기
 
 using namespace sw;
 
@@ -42,6 +45,38 @@ namespace
             _listClosedReason.push_back( reason );
         }
     };
+
+    /**
+     * @brief 연결 @p listClient 마다 번호 실은 메시지 @p messageCount 개를 돌아가며 보냅니다(몸의 첫 바이트 = 연결 번호, 둘째 = 그 연결 안의 순번).
+     * @details 받는 쪽은 연결을 가리지 않고 한 줄로 받으므로, 몸에 실은 번호로 연결마다의 순서를 본다(`expectOrderedPerConnection`).
+     */
+    void sendNumberedMessages( StreamMessageEndpoint& client, const vector<StreamConnectionHandle>& listClient, int32 messageCount, int32 bodySize )
+    {
+        for ( int32 messageIndex = 0; messageIndex < messageCount; ++messageIndex )
+        {
+            for ( size_t connectionIndex = 0; connectionIndex < listClient.size(); ++connectionIndex )
+            {
+                vector<uint8> body( static_cast<size_t>( bodySize ), static_cast<uint8>( connectionIndex ) );
+                body[1] = static_cast<uint8>( messageIndex );
+                SW_EXPECT_TRUE( isQueued( client.sendMessage( listClient[connectionIndex], body.data(), bodySize ) ) );
+            }
+        }
+    }
+
+    /** @brief 받은 메시지가 연결마다 보낸 순서 그대로이고 빠진 것이 없는지 봅니다. */
+    void expectOrderedPerConnection( const vector<vector<uint8>>& listMessage, int32 connectionCount, int32 messageCount, int32 bodySize )
+    {
+        SW_REQUIRE_EQUAL( connectionCount * messageCount, static_cast<int32>( listMessage.size() ) );
+        vector<int32> listNextIndex( static_cast<size_t>( connectionCount ), 0 );
+        for ( const vector<uint8>& message : listMessage )
+        {
+            SW_REQUIRE_EQUAL( bodySize, static_cast<int32>( message.size() ) );
+            SW_REQUIRE_TRUE( message[0] < connectionCount );
+            int32& nextIndex = listNextIndex[message[0]];
+            SW_EXPECT_EQUAL( nextIndex, static_cast<int32>( message[1] ) );
+            ++nextIndex;
+        }
+    }
 } // namespace
 
 SW_TEST_CASE( StreamEndpointTest, MessagesKeepBoundariesAndOrderAcrossChunks )
@@ -239,6 +274,121 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     } );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
     SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
+}
+
+/**
+ * @brief [StreamEndpointTest] 과부하 — 연결마다의 상한에는 못 미쳐도 모든 연결의 받은 줄 합이 전체 예산을 넘으면 읽기를 멈춘다. poll 하면 연결마다 순서대로 모두 받는다
+ * @details 연결 8 개가 60 KB 씩 보낸다(연결 상한 1 MiB 에는 닿지 않는다). 고치기 전에는 poll 하지 않는 동안 서버가 480 KB 를 모두 받아 쌓았다 —
+ *          받은 줄이 연결 수 × 연결 상한까지 자란다. 이제는 예산(16 KiB)에 연결마다 읽기 한 번 몫을 더한 만큼에서 멈춘다.
+ */
+SW_TEST_CASE( StreamEndpointTest, TotalPendingBudgetBoundsTheBacklogAcrossConnections )
+{
+    constexpr int32    kConnectionCount = 8;
+    constexpr int32    kMessageCount    = 60;
+    constexpr int32    kBodySize        = 1000;
+    constexpr int32    kBytesPerPoll    = 2048;
+    StreamEndpointDesc serverSettings;
+    serverSettings._maxPendingReceiveBytes      = 1024 * 1024;
+    serverSettings._maxTotalPendingReceiveBytes = 16 * 1024;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 0, kBytesPerPoll } );
+    SW_REQUIRE_TRUE( pair._bReady );
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
+    {
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+    }
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
+    sendNumberedMessages( pair._client, listClient, kMessageCount, kBodySize );
+
+    // 서버는 poll 하지 않고 전송만 돈다 — 400 x 2 KB 면 멈추지 않을 때 보낸 것을 다 받는다.
+    for ( int32 round = 0; round < 400; ++round )
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._clientTransport->pollIO( 0 );
+    }
+    const uint64 receivedBytes = pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes];
+    const uint64 backlogLimit  = static_cast<uint64>( serverSettings._maxTotalPendingReceiveBytes ) + static_cast<uint64>( 2 * kConnectionCount * kBytesPerPoll );
+    SW_EXPECT_TRUE( receivedBytes > 0 );
+    SW_EXPECT_TRUE( receivedBytes <= backlogLimit );
+    SW_EXPECT_TRUE( serverRecord._listMessage.empty() ); // 아직 poll 하지 않았다
+
+    pair.step( 800 );
+    expectOrderedPerConnection( serverRecord._listMessage, kConnectionCount, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+}
+
+/**
+ * @brief [StreamEndpointTest] 잘린 패킷 + 과부하 — 프레임이 1..7 바이트 조각으로 잘려 오고 전체 예산이 거듭 넘쳐도, 멈췄다 풀리기를 되풀이하며 연결마다 순서대로 모두 받는다
+ * @details 예산이 넘친 때 프레임의 앞 조각만 받은 연결은 줄에 프레임이 없어 멈추지 않는다(멈추면 풀 계기가 없다). 나머지 조각이 와 프레임이 되면 멈추고,
+ *          그 프레임이 poll 로 나가면 다시 읽는다. 한 연결이라도 멈춘 채 남으면 메시지 수가 모자라 진다.
+ */
+SW_TEST_CASE( StreamEndpointTest, TruncatedFramesUnderTotalPendingPressureStillArriveInOrder )
+{
+    constexpr int32    kConnectionCount = 4;
+    constexpr int32    kMessageCount    = 20;
+    constexpr int32    kBodySize        = 300;
+    StreamEndpointDesc serverSettings;
+    serverSettings._maxPendingReceiveBytes      = 1024 * 1024;
+    serverSettings._maxTotalPendingReceiveBytes = 1024; // 프레임 셋이면 넘친다
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 7, 512 } ); // 1..7 바이트 조각, pollIO 한 번에 512 바이트
+    SW_REQUIRE_TRUE( pair._bReady );
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
+    {
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+    }
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
+    sendNumberedMessages( pair._client, listClient, kMessageCount, kBodySize );
+
+    // poll 을 다섯 번에 한 번만 한다 — 그 사이 예산이 넘쳐 멈추고, poll 뒤에 풀리기를 되풀이한다.
+    for ( int32 round = 0; round < 2000 && static_cast<int32>( serverRecord._listMessage.size() ) < kConnectionCount * kMessageCount; ++round )
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._clientTransport->pollIO( 0 );
+        if ( round % 5 == 4 )
+            (void)pair._server.poll( serverRecord );
+    }
+    expectOrderedPerConnection( serverRecord._listMessage, kConnectionCount, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+}
+
+/**
+ * @brief [StreamEndpointTest] 큰 메시지 앞뒤의 작은 메시지가 그대로 닿는다 — 연결의 보낼 프레임 버퍼와 받는 해독기 버퍼가 큰 메시지 뒤에 블록을 놓고 다시 잡아도 바이트가 섞이지 않는다
+ * @details 블록을 놓는 규칙 자체는 `StreamLimit::releaseScratch`(StreamConnectionStateTest) · `SecretReceiveBuffer`(SecretBufferTest)가 용량으로 본다. 여기서는 그 길을
+ *          양쪽 방향으로 지난 뒤에도(조각나 온 것 포함) 메시지 경계 · 순서 · 몸이 그대로인지 본다.
+ */
+SW_TEST_CASE( StreamEndpointTest, MessagesAroundALargeOneArriveIntactInBothDirections )
+{
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{ 4096, 0 } ); // 1..4096 바이트 조각 — 큰 메시지가 여러 조각으로 온다
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    const StreamConnectionHandle serverHandle = serverRecord._listOpened[0];
+    const vector<uint8>          small( 100, uint8{ 0x62 } );
+    const vector<uint8>          large( static_cast<size_t>( 200 * 1024 ), uint8{ 0x61 } );
+    for ( const vector<uint8>* pBody : { &small, &large, &small, &large, &small } )
+    {
+        SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
+        SW_REQUIRE_TRUE( isQueued( pair._server.sendMessage( serverHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
+    }
+    pair.step( 400 );
+    for ( const StreamEndpointTestRecord* pRecord : { &serverRecord, &clientRecord } )
+    {
+        SW_REQUIRE_EQUAL( 5, static_cast<int32>( pRecord->_listMessage.size() ) );
+        SW_EXPECT_TRUE( pRecord->_listMessage[0] == small );
+        SW_EXPECT_TRUE( pRecord->_listMessage[1] == large );
+        SW_EXPECT_TRUE( pRecord->_listMessage[2] == small );
+        SW_EXPECT_TRUE( pRecord->_listMessage[3] == large );
+        SW_EXPECT_TRUE( pRecord->_listMessage[4] == small );
+    }
 }
 
 SW_TEST_FILE_END()

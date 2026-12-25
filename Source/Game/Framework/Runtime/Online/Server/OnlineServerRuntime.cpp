@@ -599,6 +599,7 @@ namespace sw
         hostSettings._pCacheStore                                = parts._cache.get();
         hostSettings._pServerBusTransport                        = parts._bus.get();
         hostSettings._pServerBusReadLog                          = &parts._busReadLog;
+        hostSettings._pMetricRegistry                            = &parts._metricRegistry; // 서비스 스트림의 닫힘 사유 · 받지 않은 수락 · 바이트를 올린다
         hostSettings._pRemoteConfig                              = &parts._remoteConfig;
         hostSettings._requestBurstPerRemote                      = parts._config._requestBurstPerRemote;
         hostSettings._maxPendingCallsPerService                  = parts._config._maxPendingCallsPerService;

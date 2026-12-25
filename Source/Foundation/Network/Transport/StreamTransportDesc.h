@@ -9,16 +9,30 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
+    class SecretBuffer;
+
     /** @brief 스트림 전송 · 메시지 층이 나눠 쓰는 기본 상한입니다. */
-    struct StreamLimit
+    struct SW_API StreamLimit
     {
         static constexpr int32 kDefaultMaxQueuedSendBytes     = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 보낼 줄의 기본 상한(4 MiB)
         static constexpr int32 kDefaultMaxPendingReceiveBytes = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 받아 쌓는 적체의 기본 상한(4 MiB)
+        /// 연결마다 다시 쓰는 버퍼(보낼 프레임 · 압축 · 복호 · 암호문)가 쓴 뒤에도 쥐고 있을 용량의 상한(64 KiB). 넘은 블록은 놓는다 —
+        /// 큰 메시지 한 번이 연결마다 그 용량을 붙잡으면 메모리가 연결 수 × 가장 큰 메시지가 된다.
+        static constexpr int32 kMaxRetainedScratchBytes = static_cast<int32>( 64 * constant::memory::kBytesPerKilobyte );
+
+        /**
+         * @brief 연결이 다시 쓰는 버퍼 @p scratch 를 쓴 뒤에 비웁니다. 담긴 바이트를 지우고, 용량이 `kMaxRetainedScratchBytes` 를 넘었으면 블록까지 놓습니다.
+         * @details 작은 메시지는 용량을 그대로 다시 써 할당이 끓지 않고, 큰 메시지의 블록은 다음 보내기까지 남지 않는다(프레임 엔드포인트 · WebSocket 장식자가 함께 쓴다).
+         */
+        static void releaseScratch( SecretBuffer& scratch );
+        /** @brief 지울 것이 없는 버퍼(암호문)의 같은 규칙입니다. 비우고, 용량이 상한을 넘었으면 블록을 놓습니다. */
+        static void releaseScratch( vector<uint8>& scratch );
     };
 
     /**
@@ -41,7 +55,9 @@ namespace sw
         SendQueueOverflow, ///< 보낼 줄이 `_maxQueuedSendBytes` 를 넘었다(느린 상대)
         SecurityFailure,   ///< TLS 핸드셰이크 · 레코드 검증 실패
         Shutdown,          ///< 전송을 내렸다
-        HandshakeTimeout   ///< 받은 연결이 `_handshakeTimeout` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
+        HandshakeTimeout,  ///< 받은 연결이 `_handshakeTimeout` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
+        SendStalled,       ///< 보낼 줄이 남았는데 `_sendStallTimeout` 동안 한 바이트도 나가지 않았다(읽지 않는 상대)
+        Count
     };
 
     /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
@@ -94,6 +110,13 @@ namespace sw
         Duration _connectTimeout{ Duration::fromSeconds( 10 ) };
         Duration _closeLinger{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
         /**
+         * @brief 보낼 줄이 남은 열린 연결이 한 바이트도 내보내지 못한 채 버티는 상한입니다. 넘으면 `SendStalled` 로 끊는다. 0 = 끈다.
+         * @details 쉼 시한은 받은 바이트로만 다시 차서, 읽지는 않고 핑 · 요청만 보내는 상대는 걸리지 않는다. 그 연결의 보낼 줄은 `_maxQueuedSendBytes` 아래에 머무는 한
+         *          끝없이 남는다(연결마다 최대 4 MiB). 쓰기 사이의 시간만 재므로 느려도 조금씩 받는 상대는 끊지 않는다(Nginx `send_timeout` 60 초 · HAProxy `timeout client` 자리).
+         *          나간 바이트는 줄에서 지운 때(`StreamSendQueue::consume`)로 센다 — epoll 은 쓴 만큼마다, IOCP 는 걸어 둔 쓰기 하나(최대 256 KB)가 끝날 때다.
+         */
+        Duration _sendStallTimeout{ Duration::fromSeconds( 60 ) };
+        /**
          * @brief 받은 연결이 위 층의 핸드셰이크(PROXY 머리 · WebSocket 업그레이드 · TLS · 앱 Hello)를 끝낼 때까지 쓸 수 있는 시간입니다. 0 = 끈다.
          * @details 위 층은 끝나면 `IStreamTransport::markHandshakeComplete` 를 부른다. 그 전에 기한을 넘기면 `HandshakeTimeout` 으로 끊는다. 쉼 시한은 바이트마다 다시 차서
          *          머리를 한 바이트씩 보내는 연결(slowloris)을 막지 못한다. 장식자마다 타이머를 두지 않고 슬롯 시한 점검 한 곳에서 잰다
@@ -129,8 +152,10 @@ namespace sw
         ClosedCount,
         ReceivedBytes,
         SentBytes,
-        ReceiveCallCount, ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
-        SendCallCount,    ///< 완료된 쓰기 수
+        ReceiveCallCount,        ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
+        SendCallCount,           ///< 완료된 쓰기 수
+        RejectedAtCapacityCount, ///< 연결 상한(`_maxConnections`)이나 슬롯 표가 차서 위로 알리지 않고 닫은 수락
+        RejectedPerRemoteCount,  ///< 주소당 상한(`_maxConnectionsPerRemote`)을 넘어 위로 알리지 않고 닫은 수락
         Count
     };
 

@@ -94,6 +94,7 @@ namespace sw
         , _pollThread{}
         , _listPolling{}
         , _pollingBytes{}
+        , _totalPendingBytes{ 0 }
         , _mapLastPingTime{}
         , _nextSweepTime{}
         , _settings{}
@@ -105,7 +106,7 @@ namespace sw
 
     bool StreamMessageEndpoint::initialize( IStreamTransport* pTransport, const StreamEndpointDesc& settings )
     {
-        const bool bLimitMissing = settings._maxDecompressRatio < 1 || settings._maxPingsPerSecond < 1 || settings._maxOutstandingPings < 1;
+        const bool bLimitMissing = settings._maxDecompressRatio < 1 || settings._maxPingsPerSecond < 1 || settings._maxOutstandingPings < 1 || settings._maxTotalPendingReceiveBytes < 1;
         if ( pTransport == nullptr || bLimitMissing )
             return false;
         _pTransport.set( pTransport );
@@ -163,6 +164,19 @@ namespace sw
         _pTransport->close( connection._handle, StreamCloseMode::Abort );
     }
 
+    void StreamMessageEndpoint::pauseReceiveIfOverBudgetLocked( Connection& connection )
+    {
+        if ( connection._bReceivePaused == SW_TRUE )
+            return;
+        const int32 pendingBytes = connection._pendingBytes.load( std::memory_order_relaxed );
+        const bool  bOverTotal   = pendingBytes > 0 && _totalPendingBytes.load( std::memory_order_relaxed ) > _settings->_maxTotalPendingReceiveBytes;
+        if ( pendingBytes > _settings->_maxPendingReceiveBytes || bOverTotal )
+        {
+            connection._bReceivePaused = SW_TRUE;
+            _pTransport->setReceivePaused( connection._handle, true );
+        }
+    }
+
     // ---- I/O 스레드 ----
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
@@ -216,11 +230,7 @@ namespace sw
             return; // 이미 끊는 중이므로 남은 바이트는 버린다.
         if ( acceptIncomingLocked( *connection, pData, size ) == false )
             return;
-        if ( connection->_bReceivePaused == SW_FALSE && connection->_pendingBytes.load( std::memory_order_relaxed ) > _settings->_maxPendingReceiveBytes )
-        {
-            connection->_bReceivePaused = SW_TRUE;
-            _pTransport->setReceivePaused( handle, true );
-        }
+        pauseReceiveIfOverBudgetLocked( *connection );
     }
 
     bool StreamMessageEndpoint::acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size )
@@ -253,7 +263,7 @@ namespace sw
             _pTransport->close( connection._handle, StreamCloseMode::Graceful ); // 상대의 close_notify.
         const bool bDecoded = connection._plainScratch.empty() ||
                               decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
-        connection._plainScratch.secureZero(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
+        StreamLimit::releaseScratch( connection._plainScratch ); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
         return bDecoded;
     }
 
@@ -314,9 +324,11 @@ namespace sw
                         pFrameBody    = connection._decompressScratch.data();
                         frameBodySize = static_cast<int32>( connection._decompressScratch.size() );
                     }
-                    connection._pendingBytes.fetch_add( frameBodySize + StreamMessageEndpointInternal::kFrameOverheadBytes, std::memory_order_relaxed );
+                    const int32 queuedBytes = frameBodySize + StreamMessageEndpointInternal::kFrameOverheadBytes;
+                    connection._pendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed );
+                    _totalPendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed ); // poll 이 프레임을 넘길 때 같은 몫을 뺀다(연결이 그사이 닫혀도)
                     pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pFrameBody, frameBodySize );
-                    connection._decompressScratch.secureZero(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
+                    StreamLimit::releaseScratch( connection._decompressScratch ); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
                     break;
                 }
                 case StreamFrameKind::Count:
@@ -372,6 +384,7 @@ namespace sw
         const StreamSendResult result = _pTransport->send( connection._handle, connection._cipherScratch.data(), static_cast<int32>( connection._cipherScratch.size() ) );
         if ( result == StreamSendResult::QueueFull )
             closeForError( connection, StreamCloseReason::SendQueueOverflow );
+        StreamLimit::releaseScratch( connection._cipherScratch ); // 전송이 바이트를 옮겼다 — 큰 메시지의 블록은 놓는다
         return result;
     }
 
@@ -399,12 +412,12 @@ namespace sw
              StreamFrameView::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
         {
             SW_LOG_ERROR_ID( "Stream.FrameTooLarge", "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
-            connection->_compressScratch.secureZero();
+            StreamLimit::releaseScratch( connection->_compressScratch );
             return StreamSendResult::TooLarge; // 보내지 않았고 연결은 그대로다 — 줄이 찬 것(QueueFull)과 가른다
         }
         const StreamSendResult result = writeOutgoingLocked( *connection, connection->_frameScratch );
-        connection->_frameScratch.secureZero(); // 세션 · 전송이 바이트를 옮겼다
-        connection->_compressScratch.secureZero();
+        StreamLimit::releaseScratch( connection->_frameScratch ); // 세션 · 전송이 바이트를 옮겼다. 큰 메시지의 블록은 놓는다
+        StreamLimit::releaseScratch( connection->_compressScratch );
         return result;
     }
 
@@ -486,12 +499,16 @@ namespace sw
                 {
                     ++frameCount;
                     listener.onEndpointFrame( event._handle, event._frameKind, _pollingBytes.data() + event._offset, event._size );
-                    const shared_ptr<Connection> connection = findConnection( event._handle );
+                    const int32                  queuedBytes    = event._size + StreamMessageEndpointInternal::kFrameOverheadBytes; // 받을 때 더한 몫과 같다
+                    const int64                  totalRemaining = _totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed ) - queuedBytes;
+                    const shared_ptr<Connection> connection     = findConnection( event._handle );
                     if ( connection != nullptr )
                     {
-                        const int32 queuedBytes = event._size + StreamMessageEndpointInternal::kFrameOverheadBytes; // 받을 때 더한 몫과 같다
-                        const int32 remaining   = connection->_pendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed ) - queuedBytes;
-                        if ( remaining <= _settings->_maxPendingReceiveBytes / 2 )
+                        const int32 remaining = connection->_pendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed ) - queuedBytes;
+                        // 전체 예산이 반 아래로 내려왔거나 이 연결의 프레임이 더 없으면 다시 읽는다. 프레임이 남은 연결은 그 프레임이 나갈 때 다시 본다 —
+                        // 프레임이 없는 연결을 멈춘 채 두면 풀 계기가 없다(`pauseReceiveIfOverBudgetLocked` 가 프레임이 남은 연결만 멈춘다).
+                        const bool bTotalAllowsResume = totalRemaining <= _settings->_maxTotalPendingReceiveBytes / 2 || remaining <= 0;
+                        if ( remaining <= _settings->_maxPendingReceiveBytes / 2 && bTotalAllowsResume )
                         {
                             ScopedLock<mutex> lock{ connection->_mutex };
                             if ( connection->_bReceivePaused == SW_TRUE )

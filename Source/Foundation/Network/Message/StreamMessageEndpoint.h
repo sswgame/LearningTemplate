@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
@@ -64,14 +65,15 @@ namespace sw
     struct StreamEndpointDesc
     {
         int32              _maxFrameBodySize{ StreamFrameView::kDefaultMaxFrameSize };
-        int32              _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
-        int32              _maxDecompressRatio{ 256 };                                             ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
-        int32              _maxPingsPerSecond{ 4 };                                                ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
-        int32              _maxOutstandingPings{ 4 };                                              ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
-        Duration           _pingInterval{ Duration::fromSeconds( 15 ) };                           ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
-        Duration           _handshakeTimeout{ Duration::fromSeconds( 10 ) };                       ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
-        NetCompressionDesc _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
-        StreamSecurityDesc _security{};                                                            ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
+        int32              _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes };           ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
+        int32              _maxTotalPendingReceiveBytes{ 16 * StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 모든 연결이 `poll` 을 기다리며 쌓아 둘 수 있는 바이트의 합(64 MiB). 넘는 동안에는 받은 줄에 프레임이 남은 연결부터 읽기를 멈추고 그 프레임이 `poll` 로 나가면 다시 읽는다 — 연결 상한만 있으면 받은 줄이 연결 수 × 연결 상한까지 자란다(1 만 연결이면 40 GiB, gRPC `ResourceQuota` 자리)
+        int32              _maxDecompressRatio{ 256 };                                                       ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
+        int32              _maxPingsPerSecond{ 4 };                                                          ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
+        int32              _maxOutstandingPings{ 4 };                                                        ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
+        Duration           _pingInterval{ Duration::fromSeconds( 15 ) };                                     ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
+        Duration           _handshakeTimeout{ Duration::fromSeconds( 10 ) };                                 ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
+        NetCompressionDesc _compression{};                                                                   ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
+        StreamSecurityDesc _security{};                                                                      ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
     };
 
     /**
@@ -167,6 +169,11 @@ namespace sw
         void             pushEvent( Event&& event, const uint8* pBody, int32 bodySize );
         /** @brief 연결을 끊고 까닭을 로그에 남깁니다(연결 잠금 안). 잠금을 잡는 곳은 그 앞에 `ScopedDeferredLog` 를 두어 로그가 잠금을 놓은 뒤에 쓰이게 한다. */
         void closeForError( Connection& connection, StreamCloseReason reason );
+        /**
+         * @brief 받은 줄이 연결 상한을 넘었거나, 전체 예산이 넘친 동안 이 연결의 프레임이 줄에 남아 있으면 읽기를 멈춥니다(I/O 스레드, 연결 잠금 안).
+         * @details 전체 예산은 프레임이 남은 연결만 멈춘다 — 그 프레임이 `poll` 로 나갈 때 다시 읽기를 풀기 때문이다(남은 프레임이 없는 연결을 멈추면 풀 계기가 없다).
+         */
+        void pauseReceiveIfOverBudgetLocked( Connection& connection );
 
     private:
         mutable mutex                                  _tableMutex;
@@ -178,8 +185,9 @@ namespace sw
         ThreadRole                                     _pollThread;                  ///< `poll` 를 도는 스레드 역할 — 아래 둘은 그 스레드만 잠금 밖에서 읽는다(잠금이 아니라 분석용 능력)
         vector<Event> _listPolling                     SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
         SecretBuffer _pollingBytes                     SW_GUARDED_BY( _pollThread );
-        unordered_map<uint64, MonotonicNanoseconds>    _mapLastPingTime; ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
-        MonotonicNanoseconds                           _nextSweepTime;   ///< poll 스레드 전용. 핑 · 핸드셰이크 시한을 다음에 훑는 때
+        atomic<int64>                                  _totalPendingBytes; ///< 모든 연결의 받은 줄 몫의 합(아직 `poll` 이 넘기지 않은 프레임). I/O 스레드가 올리고 poll 이 내린다
+        unordered_map<uint64, MonotonicNanoseconds>    _mapLastPingTime;   ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
+        MonotonicNanoseconds                           _nextSweepTime;     ///< poll 스레드 전용. 핑 · 핸드셰이크 시한을 다음에 훑는 때
         OnceInit<StreamEndpointDesc>                   _settings;
         OnceInit<IStreamTransport*>                    _pTransport;
     };

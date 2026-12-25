@@ -2,8 +2,25 @@
 
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 
+#include "Core/Container/SecretBuffer.h"
+
 namespace sw
 {
+    void StreamLimit::releaseScratch( SecretBuffer& scratch )
+    {
+        if ( scratch.capacity() > static_cast<size_t>( kMaxRetainedScratchBytes ) )
+            scratch = SecretBuffer{}; // 지운 뒤 블록을 놓는다(연결 수 × 가장 큰 메시지가 되지 않게)
+        else
+            scratch.secureZero(); // 다음 보내기까지 토큰을 들고 있지 않게. 용량은 다시 쓴다
+    }
+
+    void StreamLimit::releaseScratch( vector<uint8>& scratch )
+    {
+        scratch.clear();
+        if ( scratch.capacity() > static_cast<size_t>( kMaxRetainedScratchBytes ) )
+            scratch.shrink_to_fit(); // 빈 벡터는 블록을 놓는다
+    }
+
     bool StreamTransportDesc::validate() const
     {
         const bool bReadCountsValid = _receiveChunkBytes >= 1 && _maxReadsPerEvent >= 1;
@@ -34,11 +51,11 @@ namespace sw
                              _sendLowWatermarkBytes, _sendHighWatermarkBytes, _maxQueuedSendBytes );
             return false;
         }
-        const bool bTimesValid = _idleTimeout >= Duration::zero() && _connectTimeout > Duration::zero() && _closeLinger >= Duration::zero();
+        const bool bTimesValid = _idleTimeout >= Duration::zero() && _connectTimeout > Duration::zero() && _closeLinger >= Duration::zero() && _sendStallTimeout >= Duration::zero();
         if ( bTimesValid == false )
         {
-            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidTimes", "스트림 전송 설정의 시간이 틀렸다(_idleTimeout %# ms, _connectTimeout %# ms, _closeLinger %# ms) - 연결 시한은 0 보다 커야 하고 나머지는 음수가 아니어야 한다",
-                             _idleTimeout.toMilliseconds(), _connectTimeout.toMilliseconds(), _closeLinger.toMilliseconds() );
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidTimes", "스트림 전송 설정의 시간이 틀렸다(_idleTimeout %# ms, _connectTimeout %# ms, _closeLinger %# ms, _sendStallTimeout %# ms) - 연결 시한은 0 보다 커야 하고 나머지는 음수가 아니어야 한다",
+                             _idleTimeout.toMilliseconds(), _connectTimeout.toMilliseconds(), _closeLinger.toMilliseconds(), _sendStallTimeout.toMilliseconds() );
             return false;
         }
         return true;
