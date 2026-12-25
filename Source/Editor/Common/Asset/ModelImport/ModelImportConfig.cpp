@@ -92,6 +92,8 @@ namespace sw::editor
     {
         if ( _animationKeyFrameStripThreshold > 0.0f )
             StringBuilder<>::appendFormatTo( inoutText, ";strip=%#", BitUtil::floatToBits( _animationKeyFrameStripThreshold ) );
+        if ( _animationCurveTolerance > 0.0f )
+            StringBuilder<>::appendFormatTo( inoutText, ";curve=%#", BitUtil::floatToBits( _animationCurveTolerance ) );
     }
 
     string ModelImportRule::makeClipParamsText() const

@@ -388,6 +388,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
         { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
         { "_bodySurface", kAnimation }, { "_bodySurfaceDistance", kAnimation }, { "_bImportAnimations", kAnimation }, { "_bImportAttachments", kAnimation },
         { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation }, { "_animationKeyFrameStripThreshold", kAnimation },
+        { "_animationCurveTolerance", kAnimation },
     };
     constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
     constexpr DigestFieldRow kArrFracture[] = {
