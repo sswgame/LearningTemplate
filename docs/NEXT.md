@@ -6,7 +6,6 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
 - 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 - 이름만 보고 역할을 알 수 없는 형식 · 파일(사용자 지적 2026-12-26, 갈래 `w-typenames`): `InboxHub`(주제 발행 · 구독), `PathText`(`PathUtil`), `AsyncLoadSlot`(`AsyncResult`), `ConsumerLock`(잠금이 아닌 단일 소비자 표). `Source` 공개 이름 전수를 표로 만든다.
@@ -71,6 +70,7 @@
 - 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 필수 3 건(웹 · Android 패키지에 라이선스 고지 누락, 아이콘 단추의 화면 읽기 이름, 굵은 글꼴 이중 굵게)은 Kenney 삭제 커밋 뒤에 고친다(`reports/review_fonts.md`). 통합 때 한글 골든을 다시 기록한다.
 - Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
+- 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 7f2a70bd9ce): 약 880 곳과 `cpp-style` 린트. 검토 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
