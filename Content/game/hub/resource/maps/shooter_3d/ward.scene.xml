@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Ward">
-	<!-- 병동 무대(minigames/shooter3d_ward · automation/shooter3d_ward). 플레이어 · 감독 · 화면은 moving_floor.scene.xml 과 같고, 병동 규칙(ShooterWardComponent)이 쓰는 오브젝트를 더했다. 이면 세계 벽(OtherWall)은 바닥 아래에 놓아 시작한다. -->
+	<!-- 병동 무대(hub.minigames.xml 의 shooter3d_ward · automation/shooter3d_ward). 플레이어 · 감독 · 화면은 moving_floor.scene.xml 과 같고, 병동 규칙(ShooterWardComponent)이 쓰는 오브젝트를 더했다. 이면 세계 벽(OtherWall)은 바닥 아래에 놓아 시작한다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

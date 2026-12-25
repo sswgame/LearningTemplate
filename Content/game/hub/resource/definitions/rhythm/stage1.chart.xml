@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 리듬 미니게임(minigames/rhythm)의 채보 — 레인 넷, 140 BPM(곡 길이 41.14 초가 96 박이다). 박 8(3.4 초)부터 박 40(17.1 초) 앞까지 친다. 같은 박 0 은 음악(stage1.music.xml)의 구간 시작이다. -->
+<!-- 리듬 미니게임(maps/rhythm)의 채보 — 레인 넷, 140 BPM(곡 길이 41.14 초가 96 박이다). 박 8(3.4 초)부터 박 40(17.1 초) 앞까지 친다. 같은 박 0 은 음악(stage1.music.xml)의 구간 시작이다. -->
 <Chart title="Stage 1" artist="Juhani Junkala" level="3" lanes="4">
 	<Bpm beat="0" bpm="140"/>
 	<Note lane="0" beat="8"/>

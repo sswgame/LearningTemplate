@@ -44,6 +44,12 @@ namespace sw
 
             /** @brief 팩 안 폴더 글입니다. 비었거나 절대 경로이거나 `..` 로 팩을 벗어나면 false 입니다. */
             static bool isInPackFolder( string_view folder ) { return folder.empty() == false && PathText::isAbsolutePath( folder ) == false && PathText::hasParentComponent( folder ) == false; }
+
+            /** @brief 팩 @p packRoot 의 줄 @p entry 의 에셋 id 입니다. GUID 는 에셋 색인으로 푼다. */
+            static expected<string> resolveEntry( string_view packRoot, const ContentPackEntry& entry )
+            {
+                return ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+            }
         };
     } // namespace
 
@@ -352,21 +358,31 @@ namespace sw
         const expected<ContentPackKindMatch> match = findKind( kind, owner );
         if ( match.has_value() == false )
             return unexpected( match.error() );
-        const ContentPackEntry& entry = *match->_pEntry;
-        return ContentPackManifest::makeEntryID( *match->_pPackRoot, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+        return ContentPackManifestInternal::resolveEntry( *match->_pPackRoot, *match->_pEntry );
     }
 
-    void ContentPackList::collectOwners( string_view kind, vector<string>& outListOwner ) const
+    expected<vector<string>> ContentPackList::resolveTypeInEveryPack( string_view kind ) const
     {
-        outListOwner.clear();
+        vector<string> listAssetID;
         for ( const ContentPackListEntry& pack : _listPack )
         {
             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
             {
-                if ( entry._kind == kind && entry._owner.empty() == false )
-                    outListOwner.push_back( entry._owner );
+                if ( entry._kind != kind )
+                    continue;
+                if ( entry._owner.empty() == false )
+                {
+                    Error error{ ErrorKind::InvalidArgument, "the kind is one file per pack - its <Data> line takes no owner (pack, kind, owner)", pack._packRoot };
+                    error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( entry._owner );
+                    return unexpected( error );
+                }
+                expected<string> assetID = ContentPackManifestInternal::resolveEntry( pack._packRoot, entry );
+                if ( assetID.has_value() == false )
+                    return unexpected( assetID.error() );
+                listAssetID.push_back( std::move( *assetID ) );
             }
         }
+        return listAssetID;
     }
 
     bool ContentPackManifest::collectContentPackRoots( vector<string>& outListPackRoot )

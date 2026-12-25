@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  카트 화면 분할 대전(맵 maps/kart_racing/split) — 로컬 사용자 둘이 각자 입력 맵(키보드와 패드, 또는 패드 둘)으로 몰고 화면을 좌우로 나눈다. 봇 둘이 함께 달린다.
--->
-<Minigame name="kartsplit" map="guid:c1b467a2598544c49312e3831dcbd5eb" entry="SceneSwitch" portalSlot="41" localPlayers="2" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>

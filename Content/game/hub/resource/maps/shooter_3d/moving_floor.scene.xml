@@ -88,7 +88,7 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<!-- 사람 대전(minigames/shooter3d_floormatch)의 몸 · 감독 · 화면 — 값은 아레나(arena.scene.xml)와 같고 출발점만 바닥이 지나는 길 앞이다. 적은 내지 않는다(_bSpawnEnemies). -->
+		<!-- 사람 대전(hub.minigames.xml 의 shooter3d_floormatch)의 몸 · 감독 · 화면 — 값은 아레나(arena.scene.xml)와 같고 출발점만 바닥이 지나는 길 앞이다. 적은 내지 않는다(_bSpawnEnemies). -->
 		<node id="50" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>

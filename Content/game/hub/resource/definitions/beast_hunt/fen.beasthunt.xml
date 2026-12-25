@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  늪지 대형 괴물 수렵(minigames/beast_hunt). 무기의 <Move> 는 적힌 순서가 연속 동작이고 kind="Jump" 는 점프 공격, kind="Focus" 는 집중 모드에서 열린 상처를 겨누는 공격이다.
+  늪지 대형 괴물 수렵(maps/beast_hunt). 무기의 <Move> 는 적힌 순서가 연속 동작이고 kind="Jump" 는 점프 공격, kind="Focus" 는 집중 모드에서 열린 상처를 겨누는 공격이다.
   육질(<Part damageScale>)이 지금 예리도 단계의 minHitzone 보다 낮으면 근접 무기가 튕긴다. 전리품 표는 fen.loot.xml 이다.
   <Cost> 가 있는 <Meal> 은 야영지 재료로 요리해야 고를 수 있고, <Season> 은 사냥 한 번마다 다음으로 넘어간다.
 -->

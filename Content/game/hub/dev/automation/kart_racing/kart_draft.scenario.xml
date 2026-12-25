@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  출발 부스트와 뒤 바람(minigames/kart_racing) — 카운트다운 끝 무렵에 가속을 누르면 출발 부스트를 받고, 격자에서 앞뒤로 선 차들이 달리면 뒤 차가 뒤 바람 부스트를 받는다.
+  출발 부스트와 뒤 바람(maps/kart_racing) — 카운트다운 끝 무렵에 가속을 누르면 출발 부스트를 받고, 격자에서 앞뒤로 선 차들이 달리면 뒤 차가 뒤 바람 부스트를 받는다.
   실행: App -scenario=dev/game/automation/kart_racing/kart_draft.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.draft" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

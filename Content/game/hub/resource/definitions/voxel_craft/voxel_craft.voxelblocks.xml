@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 복셀 광산 미니게임(minigames/voxel_craft)의 블록 — 게임 기능 Voxel 이 미니게임 범위에 건다. 블록 번호는 이 순서로 1 부터 붙는다(0 은 공기) — 순서를 바꾸면 저장된 월드의 블록이 바뀐다.
+<!-- 복셀 광산 미니게임(maps/voxel_craft)의 블록 — 게임 기능 Voxel 이 미니게임 범위에 건다. 블록 번호는 이 순서로 1 부터 붙는다(0 은 공기) — 순서를 바꾸면 저장된 월드의 블록이 바뀐다.
      tile(여섯 면) 또는 top · bottom · side(셋 모두)는 textures/voxel_craft/blocks.dds 아틀라스(4 x 4 칸, 칸 128 텍셀)의 칸 번호다 — 왼쪽 위부터 줄마다 0, 1, 2 …
      (원본은 raw/game/textures/voxel_craft/blocks.png, Kenney Voxel Pack 타일을 이 순서로 모은 것 — credits.md).
      hardness 는 맨손으로 부수는 데 걸리는 초, color 는 정점 색으로 곱해지는 틴트 "r,g,b,a"(알파 < 1 이면 반투명 메시로 간다).

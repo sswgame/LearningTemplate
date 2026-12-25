@@ -189,8 +189,12 @@ namespace sw
         [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;
         /** @brief `findKind` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
         [[nodiscard]] expected<string> resolveType( string_view kind, string_view owner ) const;
-        /** @brief 종류 @p kind 의 묶음 전용 줄의 소유 이름을 목록 차례 · 적은 차례로 @p outListOwner 에 채웁니다(미니게임 목록). */
-        void collectOwners( string_view kind, vector<string>& outListOwner ) const;
+        /**
+         * @brief 종류 @p kind 의 팩 공용 줄을 팩마다 풀어 에셋 id 를 목록 차례로 돌려줍니다. 줄이 없는 팩은 건너뜁니다.
+         * @details 팩마다 파일 하나를 두고 모두 합쳐 보는 종류(미니게임 정의)가 쓴다. `resolveType` 은 게임에 하나뿐인 종류라 두 팩이 적으면 오류다.
+         * @return 묶음 전용(`owner`) 줄이 있거나 풀지 못한 줄이 있으면 그 이유입니다.
+         */
+        [[nodiscard]] expected<vector<string>> resolveTypeInEveryPack( string_view kind ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view packRoot ) const;
         /** @brief 목록의 팩 루트를 목록 차례(게임 팩이 먼저)로 돌려줍니다. */

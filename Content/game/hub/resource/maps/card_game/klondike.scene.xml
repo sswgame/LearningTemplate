@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Klondike">
-	<!-- 클론다이크 한 판 — 규칙 값은 디렉터의 _rules(한 번에 뒤집는 장수 · 되돌릴 수 있는 횟수). 판은 HUD 글로 보이고 입력은 minigames/klondike 의 CardGame 묶음이다. -->
+	<!-- 클론다이크 한 판 — 규칙 값은 디렉터의 _rules(한 번에 뒤집는 장수 · 되돌릴 수 있는 횟수). 판은 HUD 글로 보이고 입력은 hub.minigames.xml 의 klondike 의 CardGame 묶음이다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

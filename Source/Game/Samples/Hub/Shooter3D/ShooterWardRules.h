@@ -1,6 +1,6 @@
 /**
  * @file ShooterWardRules.h
- * @brief 병동 무대(`minigames/shooter3d_ward`)의 순수 규칙 — 해킹 퍼즐과 수호자 · 몸 UI 판정입니다. 씬을 모른다.
+ * @brief 병동 무대(`hub.minigames.xml` 의 `shooter3d_ward`)의 순수 규칙 — 해킹 퍼즐과 수호자 · 몸 UI 판정입니다. 씬을 모른다.
  * @details 해킹은 눈금판을 돌려 목표에 맞추는 시간 제한 퍼즐이다(바이오쇼크의 배관 해킹 자리). 시간이 다하면 경보가 난다.
  */
 #pragma once

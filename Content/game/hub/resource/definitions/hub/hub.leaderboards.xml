@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hub 순위표(LeaderboardCatalog) — 서버 온라인 설정(Config/Server/Online/Hub.online.json 의 leaderboard 키트)이 읽는다.
-     arena_kills 는 온라인 매치(minigames/shooter3d_match)의 처치 수, 가장 좋은 기록을 남긴다. 판을 도는 매치 서버가 점수를 내고(ILeaderboardScoreSender)
+     arena_kills 는 온라인 매치(hub.minigames.xml 의 shooter3d_match)의 처치 수, 가장 좋은 기록을 남긴다. 판을 도는 매치 서버가 점수를 내고(ILeaderboardScoreSender)
      클라이언트 제출은 받지 않는다(키트 정책 - 클라이언트 점수는 믿지 않는다).
-     raid_kills 는 통합 레이드(minigames/shooter3d_raid)의 처치 수다. 보드는 채널 · 서버로 나뉘지 않아 저장소를 함께 쓰는 모든 서버의 순위가 하나다.
-     stranger_road_kills 는 낯선 플레이어 동행(minigames/shooter3d_stranger_road)의 매치형 정의가 요구하는 보드다(적이 없어 점수는 0 — 아레나 순위와 섞지 않는다).
+     raid_kills 는 통합 레이드(hub.minigames.xml 의 shooter3d_raid)의 처치 수다. 보드는 채널 · 서버로 나뉘지 않아 저장소를 함께 쓰는 모든 서버의 순위가 하나다.
+     stranger_road_kills 는 낯선 플레이어 동행(hub.minigames.xml 의 shooter3d_stranger_road)의 매치형 정의가 요구하는 보드다(적이 없어 점수는 0 — 아레나 순위와 섞지 않는다).
      arena_season 은 아레나 처치의 누적 통계(매치 서버가 판마다 더하는 통계 arena_kills)를 시즌 동안 겨룬다. 시각은 UTC 밀리초로 2026-12-01 ~ 2027-12-01 이다. 시즌이 끝나면 서버가 정산해 결과를 남긴다. -->
 <LeaderboardCatalog>
 	<Board id="arena_kills" order="Descending" update="Best" reset="None" clientSubmit="false"/>

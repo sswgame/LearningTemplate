@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 항해(minigames/sea_voyage) 입력. 갑판 걷기는 공통 Move 축이다. 레이어 SeaVoyage 는 꺼져 있고 미니게임의 inputContexts 가 켠다. -->
+<!-- 항해(maps/sea_voyage) 입력. 갑판 걷기는 공통 Move 축이다. 레이어 SeaVoyage 는 꺼져 있고 미니게임의 inputContexts 가 켠다. -->
 <InputMap>
 	<layers>
 		<layer name="SeaVoyage" enabled="0" blockLower="0"/>

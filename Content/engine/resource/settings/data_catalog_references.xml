@@ -85,6 +85,11 @@
 		<Reference owner="Class/Require" attribute="job" target="Class"/>
 		<Reference owner="Passive" attribute="class" target="Class"/>
 	</Catalog>
+	<!-- 미니게임 정의: name 과 허브 입구 자리(portalSlot)는 하나뿐이다. 읽기 오류를 쿠킹 때 먼저 낸다. -->
+	<Catalog root="Minigames">
+		<Unique owner="Minigame" attribute="name"/>
+		<Unique owner="Minigame" attribute="portalSlot"/>
+	</Catalog>
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
 		<Reference owner="Species/Learn" attribute="move" target="Move"/>
@@ -533,6 +538,7 @@
 	<Cooked root="MatchModeCatalog"/>
 	<Cooked root="MechCatalog"/>
 	<Cooked root="Metroidvania"/>
+	<Cooked root="Minigames"/>
 	<Cooked root="MonsterCatalog"/>
 	<Cooked root="MonsterCollectorCatalog"/>
 	<Cooked root="MonsterHuntCatalog"/>

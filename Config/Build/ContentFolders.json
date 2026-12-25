@@ -98,7 +98,7 @@
         ".renderfeature.xml": "render",
         ".pipelinebase.xml": "render",
         ".blendpresets.xml": "render",
-        ".minigame.xml": "minigames",
+        ".minigames.xml": "definitions",
         ".areas.xml": "definitions",
         ".worldmap.xml": "definitions",
         ".dungeons.xml": "definitions",
@@ -215,7 +215,7 @@
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_layout": {
-        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(minigames/ 의 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
+        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
         "_mixedFolders": {
             "automation": "시나리오 묶음 — 곁에 제 시험 자료 폴더와 이어 도는 sequence/ 를 둔다",
             "localization": "언어 파일과 plugins/ · po/ · tm/ — 현지화 도구가 정한 배치"

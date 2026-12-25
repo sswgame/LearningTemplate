@@ -24,7 +24,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -46,7 +45,6 @@
 namespace sw
 {
     class AutosaveController;
-    class ContentPackList;
     class GameFeatureScope;
     class GameObject;
     class IGameStateHost;
@@ -70,8 +68,6 @@ namespace sw
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
         SW_SUBSYSTEM_NAME( "MinigameSubsystem" );
-        /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
-        static constexpr const utf8* kManifestKind = MinigameDef::kDataKind;
 
         /** @brief 플레이어가 그만두고 나온 결과의 이름입니다(`requestQuit`). */
         static constexpr const utf8* kQuitResult = "quit";
@@ -200,18 +196,16 @@ namespace sw
         FUNCTION( Watch = "Minigame.LastResult", Tooltip = "Result handed over by the last finished minigame (after its scene was restored); none before one finished" )
         string describeLastResult() const { return _lastResult._minigame.empty() ? string( "none" ) : string( _lastResult._resultName.c_str() ); }
 
-        /** @brief 이름 @p name 의 미니게임 정의 에셋 id 입니다(팩 매니페스트의 `kManifestKind` 줄). 매니페스트가 그 이름을 적지 않았으면 그 이유입니다. */
-        [[nodiscard]] static expected<string> makeAssetPath( const GamePack& packConfig, string_view name );
-        /** @brief 팩 @p packConfig 의 미니게임 @p name 의 정의를 읽고 이름이 파일 이름과 같은지 봅니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
+        /** @brief 팩 @p packConfig 의 게임이 싣는 팩들의 미니게임 정의(`MinigameCatalog`)에서 @p name 을 찾아 사본을 줍니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
         [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDef& outDefinition );
         /**
-         * @brief 팩 @p packRoot 의 매니페스트가 적은 미니게임 가운데 맵(`_map`)이 씬 @p sceneID 인 것의 이름입니다. 미니게임 전용 데이터(매니페스트의 `owner`)를 고를 때 쓴다(에디터 미리보기).
+         * @brief 팩 @p packRoot 의 게임이 싣는 미니게임 가운데 맵(`_map`)이 씬 @p sceneID 인 것의 이름입니다. 미니게임 전용 데이터(매니페스트의 `owner`)를 고를 때 쓴다(에디터 미리보기).
          * @details 씬이 든 폴더 이름으로 소유를 짐작하지 않는다. 그 씬을 맵으로 적은 미니게임이 없거나 둘 이상이면 빈 글이다(팩 공용 데이터를 본다).
          */
         [[nodiscard]] static string findMinigameOfMap( string_view packRoot, string_view sceneID );
         /**
          * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
-         * @details 파일마다 들어갈 때와 같은 읽기 · 검사를 한다. 못 읽은 정의와 자리가 겹친 뒤의 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다.
+         * @details 정의마다 들어갈 때와 같은 검사를 한다. 검사에서 진 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다. 정의 파일 하나라도 읽지 못하거나 두 팩의 이름 · 자리가 겹치면 입구가 없다.
          */
         void collectPortals( vector<MinigameDef>& outListPortal ) const;
         /** @brief 하위 레벨을 사물 @p anchor 의 변환(위치는 절대, 월드 원점을 더한다)에 얹는 자리입니다. 트리거 · 개발 명령이 쓴다. 장면 컴포넌트가 없으면 nullopt 입니다. */
@@ -282,14 +276,12 @@ namespace sw
         void onWorldPlayChanged( bool bPlaying );
         /** @brief 활성 씬이 씬 전환 미니게임 하나의 맵이면 그 미니게임을 칸(돌아올 씬 없음)으로 켭니다. 여러 미니게임의 맵이면 경고하고 켜지 않습니다. */
         void enterMinigameOfActiveScene();
-        /** @brief 팩 매니페스트가 적은 미니게임 이름을 적은 순서로 모읍니다. 매니페스트를 읽지 못하면 까닭을 남기고 빈 목록입니다. */
-        void collectNames( vector<string>& outListName ) const;
-        /** @brief 게임 팩의 매니페스트 목록입니다. 읽지 못하면 까닭을 남기고 nullptr 입니다. */
-        shared_ptr<const ContentPackList> loadPackList() const;
         /** @brief 장치 밖 씬 이동: 기다리던 진입 · 나가기, 칸 스택, 켜진 미니게임을 모두 버린다(이동이 이미 들어왔으므로 맵은 바꾸지 않는다). */
         void clearForOutsideTravel( const string& scenePath );
-        /** @brief @p name 의 정의를 읽고 이름 · 참조를 봅니다. 지면 알리고 false 입니다. */
+        /** @brief @p name 의 정의를 찾고 참조를 봅니다. 지면 알리고 false 입니다. */
         [[nodiscard]] bool loadDefinition( string_view name, MinigameDef& outDefinition ) const;
+        /** @brief 정의의 참조(게임 기능 · 맵 · UI)와 입력 문맥을 봅니다. 지면 알리고 false 입니다. */
+        [[nodiscard]] bool validateDefinition( const MinigameDef& definition ) const;
         /** @brief 엔진 설정의 쌓기 깊이 한도를 보고 하나 더 쌓을 수 있으면 true 입니다. 한도가 없거나 닿았으면 알리고 false 입니다. */
         [[nodiscard]] bool validateDepth( string_view name ) const;
         /** @brief 검사를 마친 정의로 들어갑니다(`enter` · `enterMatch` 의 공통 몸) — 켜고, 돌아올 자리를 만들고, 맵을 요청한다. 지면 덮었던 미니게임을 다시 켠다(원자적). */
