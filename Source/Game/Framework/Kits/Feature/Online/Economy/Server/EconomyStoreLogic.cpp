@@ -228,7 +228,7 @@ namespace sw
                 const uint64 drawn    = input._bRandomReady == SW_TRUE ? input._randomRoll : 0;
                 const uint64 seed     = bGranted ? stored._issueSeed : drawn;
                 if ( seed == 0 )
-                    return bGranted ? EconomyServiceResult{ EconomyResult::AlreadyRedeemed } : EconomyServiceResult::fail( OnlineError::kUnavailable ); // 앞은 지급한 뒤 수량 아이템이 장비로 바뀐 카탈로그다
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable ); // 이미 지급한 영수증(수량 아이템이 장비로 바뀐 카탈로그)이면 부르는 쪽이 AlreadyRedeemed 로 답한다
                 if ( inoutRequest.issueInstances( issuer, seed ) == false )
                 {
                     SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "%# 주문 '%#' 의 장비를 한 분개로 발행할 수 없습니다 - 아무것도 지급하지 않습니다, 주문을 환불하거나 상품을 고치십시오", input._receipt._storeName, input._receipt._transactionID );
@@ -430,16 +430,16 @@ namespace sw
                     if ( isRefunded( mark._value._state ) )
                         return EconomyResult::ReceiptRefunded; // 지급 전에 환불이 왔거나 이미 돌려받은 거래이다
                     // 분개는 지급 전 부분 환불을 뺀 수로 짠다. 이미 지급한 거래의 다시 보내기는 뺄 것이 없을 때 처음과 같은 분개가 된다(뺀 지급이었으면 내용이 달라 AlreadyRedeemed 다).
-                    LedgerTransferRequest      request = baseRequest;
-                    EconomyReceiptRecord       redeemed;
-                    const EconomyServiceResult built = prepareRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
+                    LedgerTransferRequest request = baseRequest;
+                    EconomyReceiptRecord  redeemed;
+                    const bool            bGranted = mark._value._state == ReceiptState::Redeemed;
+                    EconomyServiceResult  built    = prepareRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
+                    if ( built == EconomyResult::Ok )
+                        built = issueReceiptItems( issuer, input, mark._value, request, redeemed );
                     if ( built != EconomyResult::Ok )
-                        return built;
-                    const EconomyServiceResult issued = issueReceiptItems( issuer, input, mark._value, request, redeemed );
-                    if ( issued != EconomyResult::Ok )
-                        return issued;
+                        return bGranted ? EconomyServiceResult{ EconomyResult::AlreadyRedeemed } : built; // 지급한 뒤 카탈로그가 바뀌면(상품 빠짐 · 장비로 바뀜) 분개를 다시 짤 수 없다
                     // 같은 영수증의 동시 재전송은 난수가 달라 내용도 다르다 — 다시 읽으면 먼저 커밋한 쪽이 남긴 난수로 짜 재생이 된다
-                    const bool         bFreshSeed = request._listMintItem.empty() == false && mark._value._state != ReceiptState::Redeemed;
+                    const bool         bFreshSeed = request._listMintItem.empty() == false && bGranted == false;
                     ServiceTransaction transaction;
                     const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, outServiceResult );
                     if ( staged == LedgerResult::JournalKeyReused && bFreshSeed )
@@ -448,7 +448,7 @@ namespace sw
                     const bool bRetryLater  = staged == LedgerResult::Unavailable || staged == LedgerResult::Conflict;
                     const bool bAnsweredNew = bReplayed == false && bRetryLater == false;
                     // 이미 지급했는데 재생이 아니면 분개가 보존 정리로 지워졌거나 내용이 다르다. 원장은 새 지급으로 보고 답하므로(개체 레코드가 있어 Invalid · 상한 · 탈퇴) 그 답은 쓰지 않는다
-                    if ( mark._value._state == ReceiptState::Redeemed && bAnsweredNew )
+                    if ( bGranted && bAnsweredNew )
                         return EconomyResult::AlreadyRedeemed;
                     if ( staged != LedgerResult::Ok )
                         return toRedeemResult( staged );

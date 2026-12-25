@@ -694,6 +694,17 @@ SW_TEST_CASE( EconomyReceiptsTest, SweptReceiptAtTheBalanceCapIsAlreadyRedeemed 
     SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 }
 
+/** @brief [EconomyReceiptsTest] 지급한 뒤 상품이 카탈로그에서 빠져도 다시 낸 영수증은 AlreadyRedeemed 다(결함: UnknownProduct 라 클라이언트가 거래를 마치지 못했다). 지급한 적 없는 거래는 그대로 UnknownProduct 다 */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptOfARemovedProductIsAlreadyRedeemed )
+{
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( rig._offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx_never_granted" )._result == EconomyResult::UnknownProduct );
+    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+}
+
 /**
  * @brief [EconomyReceiptsTest] 구매 → 계정 삭제 → 감사 균형이 맞고 영수증에 계정 id 가 없다. 뒤에 온 환불은 회수 없이 상태만 바꾼다(감사 P0-7)
  * @details 계정 삭제는 탈퇴 정리(`LoginStoreLogic::deleteAccount`)와 같은 원장 길이다 — 계정 지우기 트랜잭션의 묘비 · 소각 대기, 그 뒤 소각.
