@@ -100,6 +100,7 @@ namespace sw::editor
         static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer );
         /**
          * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
+         *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
          * @return 모두 썼으면 true 입니다.
          */
         [[nodiscard]] static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );

@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/ScopedRefusedWrite.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 
@@ -163,6 +164,40 @@ SW_TEST_CASE( TerrainSaveTest, ChangedWeightsKeepBothFiles )
     SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
     SW_EXPECT_TRUE( Internal::readBytes( weightsPath ) == outside );
+
+    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_FALSE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
+    SW_EXPECT_TRUE( Internal::readBytes( weightsPath ) == loadedWeights );
+}
+
+/** @brief [TerrainSaveTest] 높이장을 쓴 뒤 가중치 쓰기가 지면 높이장도 되돌리고 지형의 기준은 그대로다 — 다시 저장하면 거절 없이 둘 다 쓴다 */
+SW_TEST_CASE( TerrainSaveTest, FailedWeightsWriteRollsBackTheHeightfield )
+{
+    using Internal = TerrainSaveTestInternal;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID   = test::TerrainTestUtil::writeFlatHeightfield( domain, Internal::kResolution, Internal::kHeightfieldFile );
+    const AbsolutePath              heightfieldPath = domain.makeDiskPath( Internal::kHeightfieldFile );
+    const AbsolutePath              weightsPath     = domain.makeDiskPath( Internal::kWeightsFile );
+    const vector<uint8>             loadedWeights   = Internal::writeWeightsFile( weightsPath, 0 );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent* const         pTerrain = Internal::addTerrain( manager, heightfieldID, test::ScopedScratchDomain::makeID( Internal::kWeightsFile ).str() );
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 4.5f ) );
+
+    // 거절 도우미는 되돌리기가 그 경로를 지우는 것도 막는다 — 읽은 뒤 지워진 파일을 다시 만드는 자리로 진다.
+    SW_REQUIRE_TRUE( FileUtil::removeFile( weightsPath ).has_value() );
+    const vector<uint8> heightfieldBefore = Internal::readBytes( heightfieldPath );
+    AssetWriter         writer{ AssetWriteBaseline::Captured };
+    {
+        const test::ScopedRefusedWrite refused{ weightsPath.str() };
+        SW_EXPECT_LOG( "File.WriteRefused" );
+        SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );
+        SW_EXPECT_LOG( "TerrainBrushTool.TerrainSaveRolledBack" );
+        SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    }
+    SW_EXPECT_TRUE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
+    SW_EXPECT_FALSE( FileUtil::exists( weightsPath ) );
 
     SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_FALSE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );

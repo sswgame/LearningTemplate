@@ -13,6 +13,7 @@
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -829,17 +830,27 @@ namespace sw::editor
             writer.captureLoaded( file._path, sourceHash );
             listPath.push_back( file._path );
         }
-        // 높이장과 가중치는 한 벌이다 — 하나라도 거절되면 둘 다 쓰지 않는다.
+        // 높이장과 가중치는 한 벌이다 — 하나라도 거절되면 둘 다 쓰지 않고, 쓰다가 지면 둘 다 되돌린다.
         if ( writer.validateSave( listPath ) == false )
             return false;
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "save terrain" };
+        if ( transaction.begin() == false )
+            return false;
+        bool bAllWritten = true;
         for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
         {
-            const AssetWriteResult written = writer.writeBytes( file._path, file._bytes );
-            if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainFileNotWritten", "Terrain file '%#' could not be written", file._path.str() );
-            if ( written != AssetWriteResult::Written )
-                return false;
-            file._pSourceHash->setValue( &terrain, ContentHash::computeBytesHash( file._bytes ) ); // 지금 값은 이제 이 파일에서 나온 것이다
+            bAllWritten = bAllWritten && transaction.writeFile( writer, file._path, [&writer, &file]()
+            { return writer.writeBytes( file._path, file._bytes ); } );
+        }
+        if ( transaction.finish( bAllWritten ) != EditorFileTransaction::FinishResult::Committed )
+        {
+            SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainSaveRolledBack", "Terrain '%#' was not saved - its files were rolled back", terrain.getHeightfieldPath().c_str() );
+            return false;
+        }
+        // 커밋한 뒤에만 적는다 — 되돌린 파일의 해시가 기준이 되면 다음 저장이 자기 파일을 바깥 변경으로 본다.
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            file._pSourceHash->setValue( &terrain, ContentHash::computeBytesHash( file._bytes ) );
         }
         SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", terrain.getHeightfieldPath().c_str() );
         return true;
