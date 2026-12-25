@@ -180,7 +180,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> sourceBuilder;
             sourceBuilder.appendFormat( "ModelImportConfig rule %#", ruleIndex );
-            if ( finishRule( file._listRule[ruleIndex], sourceBuilder.view() ) == false )
+            if ( normalizeRule( file._listRule[ruleIndex], sourceBuilder.view() ) == false )
                 return false;
         }
         _listRule = std::move( file._listRule );
@@ -209,7 +209,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportConfig::finishRule( ModelImportRule& inoutRule, string_view source )
+    bool ModelImportConfig::normalizeRule( ModelImportRule& inoutRule, string_view source )
     {
         if ( validateLODOrder( inoutRule ) == false )
             return false;
@@ -347,7 +347,7 @@ namespace sw::editor
             return match;
         }
         // 적은 칸만 고른 규칙 위에 얹는다. `lods` 는 규칙의 단계를 통째로 바꾸고 `fracture` · `impostor` 는 규칙의 값 위에 칸마다 얹는다.
-        if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false || finishRule( match._rule, label ) == false )
+        if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false || normalizeRule( match._rule, label ) == false )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a model rule setting or its value cannot be read (see the error above).", label );

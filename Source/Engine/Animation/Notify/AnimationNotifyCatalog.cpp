@@ -21,6 +21,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -58,18 +59,6 @@ namespace sw
         AssetRef<PrefabAsset> _prefab{};
     };
 
-    /** @brief 알림 항목의 처리기 인자 하나입니다 — 이름과 글 그대로 받아 처리기의 인자 선언(`getParams`)이 정한 종류로 읽는다. */
-    REFLECT()
-    struct AnimationNotifyArgument
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /** @brief 알림 항목 원소의 공통 칸입니다. 나머지 속성은 처리기가 선언한 인자(`getParams`)라 처리기마다 달라 열린 이름 목록이 받습니다. */
     REFLECT()
     struct AnimationNotifyEntryHead
@@ -81,7 +70,7 @@ namespace sw
         PROPERTY( Required, Name = "handler" )
         hashed_string _handlerName{};
         PROPERTY( ExtraAttributes )
-        vector<AnimationNotifyArgument> _listArgument{};
+        vector<NamedText> _listArgument{};
     };
 
     namespace
@@ -114,9 +103,9 @@ namespace sw
             }
 
             /** @brief 열린 이름 목록에서 이름 @p pName 의 인자를 찾습니다. 없으면 nullptr 입니다. */
-            static const AnimationNotifyArgument* findArgument( const vector<AnimationNotifyArgument>& listArgument, const utf8* pName )
+            static const NamedText* findArgument( const vector<NamedText>& listArgument, const utf8* pName )
             {
-                return VectorUtil::findIf( listArgument, [pName]( const AnimationNotifyArgument& argument )
+                return VectorUtil::findIf( listArgument, [pName]( const NamedText& argument )
                 { return StringUtil::equals( argument._name, pName ); } );
             }
 
@@ -686,7 +675,7 @@ namespace sw
         }
         const vector_reference<const AnimationNotifyParamDesc> listDef = entry._pHandler->getParams();
         // 테이블 항목은 처리기가 선언한 인자만 쓸 수 있다. 모르는 필드는 오타이므로 오류다.
-        for ( const AnimationNotifyArgument& argument : head._value._listArgument )
+        for ( const NamedText& argument : head._value._listArgument )
         {
             if ( AnimationNotifyCatalogInternal::findParamDef( listDef, argument._name.c_str() ) == nullptr )
             {
@@ -698,7 +687,7 @@ namespace sw
         // 선언한 인자는 모두 채운다 — 적지 않은 선택 인자는 선언의 "적지 않음" 값이고, 처리기는 대신할 값을 따로 들지 않는다.
         for ( const AnimationNotifyParamDesc& def : listDef )
         {
-            const AnimationNotifyArgument* const pArgument = AnimationNotifyCatalogInternal::findArgument( head._value._listArgument, def._pName );
+            const NamedText* const pArgument = AnimationNotifyCatalogInternal::findArgument( head._value._listArgument, def._pName );
             if ( pArgument != nullptr )
             {
                 entry._listParam.push_back( AnimationNotifyCatalogInternal::readParam( node, def, pArgument->_value, reader ) );

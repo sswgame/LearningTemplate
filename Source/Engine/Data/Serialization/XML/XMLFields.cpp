@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
@@ -569,7 +570,7 @@ namespace sw
         const XMLNode node = document.appendRoot( string( elementName ).c_str() );
         for ( const NamedText& text : listText )
         {
-            node.setAttribute( string( text._name ).c_str(), text._value );
+            node.setAttribute( text._name.c_str(), string_view{ text._value } );
         }
         return readAttributes( node, pInstance, nullptr, typeInfo, context, nullptr, nullptr );
     }
@@ -813,7 +814,7 @@ namespace sw
         // 3-1) 적은 목록이 비면 적다 만 것이다(`PROPERTY( NonEmpty )`).
         for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
         {
-            if ( listWritten[propIndex] == 0 || PropertyConstraints::isEmptyListRefused( listProperty[propIndex], ObjectAddress{ pInstance } ) == false )
+            if ( listWritten[propIndex] == 0 || PropertyConstraints::isDeclaredNonEmptyButEmpty( listProperty[propIndex], ObjectAddress{ pInstance } ) == false )
                 continue;
             context.addError( "XMLFields.EmptyList", "<%#> has an empty %# (%#)", pElement, listAttributeName[propIndex].c_str(), typeInfo._name.c_str() );
             bOk = false;

@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include <initializer_list>

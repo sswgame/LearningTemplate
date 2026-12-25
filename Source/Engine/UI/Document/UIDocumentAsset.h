@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -27,18 +28,6 @@ namespace sw
     class UIDocumentCacheSubsystem;
     class Widget;
 
-    /** @brief 문서 요소에 적은 속성 하나(이름 · 값 글)입니다. 이름은 그 요소 형식(위젯 · 구조체)의 PROPERTY 이름이라 문서 읽기는 이름을 정하지 않는다. */
-    REFLECT()
-    struct UIDocumentAttribute
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /**
      * @brief 문서 요소 하나(위젯 · 구조체 칸 · 목록 줄)의 속성과 본문입니다.
      * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentNode::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
@@ -50,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<UIDocumentAttribute> _listAttribute{};
+        vector<NamedText> _listAttribute{};
         PROPERTY( ElementText )
         string _text{};
     };

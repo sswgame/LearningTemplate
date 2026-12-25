@@ -229,7 +229,7 @@ namespace sw
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
     }
 
-    bool PropertyConstraints::isEmptyListRefused( const PropertyInfo& prop, const ObjectAddress instance )
+    bool PropertyConstraints::isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, const ObjectAddress instance )
     {
         if ( prop._metadata->hasFlag( PropertyMetadataFlag::kNonEmpty ) == false )
             return false;

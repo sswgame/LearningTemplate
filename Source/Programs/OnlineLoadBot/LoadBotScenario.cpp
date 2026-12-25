@@ -12,6 +12,7 @@
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -35,17 +36,6 @@ namespace sw
         Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
     };
 
-    /** @brief 단계의 열린 키 하나입니다 — 동작이 고른 칸 구조체의 키와 품은 단계 목록(`_listStep`, 배열 글)을 이름 · 글로 받는다. */
-    REFLECT()
-    struct LoadBotStepArgument
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /**
      * @brief 단계 객체의 머리입니다. 동작(`_action`)이 칸 구조체를 고르므로 나머지 키는 열린 이름 목록으로 받아 그 구조체로 읽는다(`XMLFields::readNamedValues`).
      * @details 비율(`_weight`)은 `pick` 의 자식에만 있어 적었는지가 뜻이다. 품은 단계 목록도 열린 이름의 글로 와 같은 머리로 다시 읽힌다(`JSONFields::readListText`).
@@ -59,7 +49,7 @@ namespace sw
         PROPERTY( ExternalKey = "_weight" )
         optional<int32> _weight{};
         PROPERTY( ExtraAttributes )
-        vector<LoadBotStepArgument> _listArgument{};
+        vector<NamedText> _listArgument{};
     };
 
     /**
@@ -93,7 +83,7 @@ namespace sw
     {
         /** @brief 단계의 열린 키 @p listArgument 를 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 키 이름과 함께 로그에 남는다. */
         template <typename TParams>
-        [[nodiscard]] bool readStepParams( const vector<LoadBotStepArgument>& listArgument, string_view actionName, LoadBotStep& outStep )
+        [[nodiscard]] bool readStepParams( const vector<NamedText>& listArgument, string_view actionName, LoadBotStep& outStep )
         {
             ValidationContext                 context( actionName );
             const PropertyReadResult<TParams> read = XMLFields::readNamedValues<TParams>( actionName, listArgument, context );
@@ -105,7 +95,7 @@ namespace sw
 
         struct LoadBotScenarioInternal
         {
-            using ReadParamsFunction = bool ( * )( const vector<LoadBotStepArgument>& listArgument, string_view actionName, LoadBotStep& outStep );
+            using ReadParamsFunction = bool ( * )( const vector<NamedText>& listArgument, string_view actionName, LoadBotStep& outStep );
             /** @brief 품은 단계 목록의 키입니다(`repeat` · `pick`). */
             static constexpr string_view kChildListKey = "_listStep";
 
@@ -258,13 +248,13 @@ namespace sw
         }
 
         // 열린 키는 동작의 칸 구조체가 읽는다. 품은 단계 목록(`_listStep`)만 갈라 같은 머리로 다시 읽는다 — 반복 · 고르기만 받는다.
-        const bool                  bRepeat = outStep._action == LoadBotAction::Repeat;
-        const bool                  bPick   = outStep._action == LoadBotAction::Pick;
-        const bool                  bParent = bRepeat || bPick;
-        const ActionRow&            row     = getRow( outStep._action );
-        vector<LoadBotStepArgument> listParam;
-        const LoadBotStepArgument*  pChildList = nullptr;
-        for ( const LoadBotStepArgument& argument : header._listArgument )
+        const bool        bRepeat = outStep._action == LoadBotAction::Repeat;
+        const bool        bPick   = outStep._action == LoadBotAction::Pick;
+        const bool        bParent = bRepeat || bPick;
+        const ActionRow&  row     = getRow( outStep._action );
+        vector<NamedText> listParam;
+        const NamedText*  pChildList = nullptr;
+        for ( const NamedText& argument : header._listArgument )
         {
             if ( bParent && hashed_string::matchesWrittenName( argument._name, kChildListKey ) )
                 pChildList = &argument;

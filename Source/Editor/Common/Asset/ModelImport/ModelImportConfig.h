@@ -194,7 +194,7 @@ namespace sw::editor
 
     private:
         /** @brief 칸을 읽은 규칙의 LOD 순서 · 경로 조건 · 코덱 이름을 보고, 경로 조건을 비교할 꼴로 다듬습니다. 규칙 파일과 서술의 예외가 함께 쓴다. 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool finishRule( ModelImportRule& inoutRule, string_view source );
+        [[nodiscard]] static bool normalizeRule( ModelImportRule& inoutRule, string_view source );
 
         /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );

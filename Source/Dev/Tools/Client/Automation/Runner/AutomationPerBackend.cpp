@@ -511,7 +511,7 @@ namespace sw
         const AutomationScenario* const pScenario = listPath.empty() ? nullptr : AutomationPerBackendInternal::findScenario( table, listPath.front() );
         if ( pScenario == nullptr )
             return listArgument; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다
-        for ( const AutomationAttribute& variable : pScenario->getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : pScenario->getTestParams()._listLaunchVariable )
         {
             if ( std::any_of( listGivenArgument.begin(), listGivenArgument.end(), [&variable]( const string& given )
             { return CommandLine::getArgumentName( given ) == string_view{ variable._name }; } ) )

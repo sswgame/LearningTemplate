@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Style/UIStyleSheetAssetType.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 
@@ -92,18 +93,6 @@ namespace sw
         hashed_string _extends{};
     };
 
-    /** @brief 규칙이 적은 스타일 필드 하나(이름 · 값 글)입니다. 이름은 `WidgetStyle`(자식 원소면 그 구조체)의 PROPERTY 이름이다. */
-    REFLECT()
-    struct UIStyleRuleEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /** @brief `<Rule _selector …>` 입니다. 선택자 밖의 속성은 스타일 필드라 열린 이름 목록이 받는다. */
     REFLECT()
     struct UIStyleRuleDef
@@ -113,7 +102,7 @@ namespace sw
         PROPERTY( Required, ExternalKey = "_selector" )
         string _selector{};
         PROPERTY( ExtraAttributes )
-        vector<UIStyleRuleEntry> _listEntry{};
+        vector<NamedText> _listEntry{};
     };
 
     /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
@@ -123,7 +112,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<UIStyleRuleEntry> _listEntry{};
+        vector<NamedText> _listEntry{};
     };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */

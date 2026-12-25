@@ -191,11 +191,11 @@ namespace sw
         }
         for ( const SocketParams& socket : params._listSocket )
         {
-            addReadSocket( socket, kinds, reader );
+            addSocket( socket, kinds, reader );
         }
     }
 
-    void SocketSet::addReadSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader )
+    void SocketSet::addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
         SocketDef socket;
         socket._fieldMask = 0;

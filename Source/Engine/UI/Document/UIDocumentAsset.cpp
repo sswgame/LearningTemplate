@@ -74,7 +74,7 @@ namespace sw
                     const auto [def, bRead]   = XMLFields::readProperties<UIDocumentElementDef>( source, _source, context );
                     if ( bRead == false )
                         return false;
-                    for ( const UIDocumentAttribute& attribute : def._listAttribute )
+                    for ( const NamedText& attribute : def._listAttribute )
                     {
                         if ( isBindingValue( attribute._value.c_str() ) )
                         {
@@ -121,7 +121,7 @@ namespace sw
                     if ( bRead == false )
                         return false;
                     string_view fragment; // `UserWidget::_document` 에 적은 글 — 위젯을 만들기 전에 조각 목록을 모으려고 본다
-                    for ( const UIDocumentAttribute& attribute : def._listAttribute )
+                    for ( const NamedText& attribute : def._listAttribute )
                     {
                         const utf8* pName = attribute._name.c_str();
                         if ( isKnownProperty( *pType, pName ) == false )

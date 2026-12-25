@@ -131,16 +131,16 @@ namespace sw
              * @brief `<Launch variable="gv_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
              * @details 값은 명령줄 토큰 하나가 되므로 공백 · 따옴표를 받지 않는다. 같은 변수를 두 번 적으면 어느 쪽이 이기는지 모호하므로 오류다.
              */
-            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<AutomationAttribute>& inoutList )
+            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<NamedText>& inoutList )
             {
                 const expected<AutomationLaunchParams> read = readElement<AutomationLaunchParams>( node );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                AutomationAttribute entry{ read->_variable, read->_value };
-                const bool          bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                NamedText  entry{ read->_variable, read->_value };
+                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
                     return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
-                for ( const AutomationAttribute& declared : inoutList )
+                for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
@@ -305,7 +305,7 @@ namespace sw
 
     void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._name } == name )
             {
@@ -313,12 +313,12 @@ namespace sw
                 return;
             }
         }
-        _listAttribute.push_back( AutomationAttribute{ string( name ), string( value ) } );
+        _listAttribute.push_back( NamedText{ string( name ), string( value ) } );
     }
 
     void AutomationStep::expandToken( string_view token, string_view text )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             attribute._value = StringUtil::replace( attribute._value, token, text );
         }
@@ -326,7 +326,7 @@ namespace sw
 
     bool AutomationStep::hasValueContaining( string_view text ) const
     {
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._value }.find( text ) != string_view::npos )
                 return true;
@@ -353,7 +353,7 @@ namespace sw
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _kind.c_str() );
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
             {
@@ -550,7 +550,7 @@ namespace sw
         const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
         if ( bAttributesRead == false )
             return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
-        for ( const AutomationAttribute& attribute : attributes._listAttribute )
+        for ( const NamedText& attribute : attributes._listAttribute )
         {
             step.setAttribute( attribute._name, attribute._value );
         }
@@ -610,7 +610,7 @@ namespace sw
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
-                _testParams._listAllowedLog.push_back( AutomationAttribute{ allow->_id, allow->_reason } );
+                _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
@@ -898,7 +898,7 @@ namespace sw
     string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const AutomationAttribute& variable : _listLaunchVariable )
+        for ( const NamedText& variable : _listLaunchVariable )
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }

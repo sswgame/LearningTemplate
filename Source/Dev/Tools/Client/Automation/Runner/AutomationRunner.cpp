@@ -623,7 +623,6 @@ namespace sw
                     --_run._simulationOnlyAdvanceFrames;
             }
             finishIfFrameTimeoutReached();
-            const bool bLoad = _scenario.getTestParams()._load.has_value();
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
             // 창이 닫히지 않거나 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
             const bool bLoadFinished = isLoadWindowClosed() && _run._nextStepIndex >= listStep.size();
@@ -981,7 +980,7 @@ namespace sw
     string AutomationRunner::makeReproduceCommand() const
     {
         AutomationReproduceInput reproduceInput = _reproduceInput;
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
@@ -1097,7 +1096,7 @@ namespace sw
     expected<void, string> AutomationRunner::prepare()
     {
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             const GlobalVariableInfo* pInfo           = engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name );
             bool                      bMatched        = false;

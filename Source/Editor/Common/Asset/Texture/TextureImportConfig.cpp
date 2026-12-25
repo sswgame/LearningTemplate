@@ -134,10 +134,10 @@ namespace sw::editor
     bool TextureImportConfig::load( string_view text )
     {
         return StagedRead::into( *this, [text]( TextureImportConfig& staged )
-        { return staged.readKinds( text ); } );
+        { return staged.readText( text ); } );
     }
 
-    bool TextureImportConfig::readKinds( string_view text )
+    bool TextureImportConfig::readText( string_view text )
     {
         // 모르는 쓰임 이름 · 키 · 값은 칸 읽기가 이름과 함께 거절한다.
         const auto [file, bRead] = JSONFields::readText<TextureImportConfigFile>( text, "TextureImportConfig" );
@@ -199,7 +199,7 @@ namespace sw::editor
     const TextureImportRule& TextureImportConfig::getKindRule( TextureKind kind ) const
     {
         const size_t index = static_cast<size_t>( kind );
-        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readKinds`)
+        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readText`)
         return _listKindRule[index];
     }
 

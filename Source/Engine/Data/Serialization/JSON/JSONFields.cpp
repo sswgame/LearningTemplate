@@ -335,7 +335,7 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            if ( PropertyConstraints::isEmptyListRefused( prop, ObjectAddress{ pInstance } ) )
+            if ( PropertyConstraints::isDeclaredNonEmptyButEmpty( prop, ObjectAddress{ pInstance } ) )
             {
                 SW_LOG_ERROR_ID( "JSONFields.EmptyList", "%#: '%#' must not be empty", sourceName, key );
                 bOk = false;

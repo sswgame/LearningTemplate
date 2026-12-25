@@ -231,7 +231,7 @@ namespace sw::editor
 
     private:
         /** @brief 빈 설정에 @p text 를 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
-        [[nodiscard]] bool readKinds( string_view text );
+        [[nodiscard]] bool readText( string_view text );
 
     private:
         vector<TextureImportRule> _listKindRule; ///< 쓰임 값(`TextureKind`)마다 한 줄

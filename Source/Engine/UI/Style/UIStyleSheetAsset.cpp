@@ -164,7 +164,7 @@ namespace sw
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( const UIStyleRuleEntry& entry : def._listEntry )
+                    for ( const NamedText& entry : def._listEntry )
                     {
                         const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
@@ -185,7 +185,7 @@ namespace sw
                         const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
                         if ( bNestedRead == false )
                             return false;
-                        for ( const UIStyleRuleEntry& entry : nested._listEntry )
+                        for ( const NamedText& entry : nested._listEntry )
                         {
                             const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )

@@ -297,7 +297,7 @@ namespace sw
         /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
         void readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader );
         /** @brief 읽은 소켓 줄 하나를 항목으로 더합니다. 적은 칸만 덮어쓰기 표시를 단다. */
-        void addReadSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader );
+        void addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader );
 
     private:
         vector<SocketDef>      _listSocket;

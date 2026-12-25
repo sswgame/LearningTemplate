@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    struct NamedText;
     struct PropertyInfo;
     struct TypeInfo;
     struct float3;
@@ -59,13 +60,6 @@ namespace sw
 
     private:
         vector<uint8> _listWritten{}; ///< 형식의 칸 차례(`TypeInfo::getProperties`)마다 적었으면 1
-    };
-
-    /** @brief 이름 · 글 한 쌍입니다. 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 원소를 구조체 읽기(`XMLFields::readNamedValues`)에 넘기는 꼴이다. */
-    struct NamedText
-    {
-        string_view _name;
-        string_view _value;
     };
 
     /**
@@ -198,19 +192,13 @@ namespace sw
         /**
          * @brief 열린 이름 목록 @p listEntry(`PROPERTY( ExtraAttributes )` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
          * @details 종류 키가 줄의 형식을 고르는 목록(부하 시나리오 단계)이 머리 칸과 열린 이름을 한 번에 읽은 뒤, 고른 형식으로 나머지를 읽는다.
-         *          @p TEntry 는 글 칸 `_name` · `_value` 를 가진 원소 구조체이고, @p elementName 은 오류 글의 원소 이름이다.
+         *          @p elementName 은 오류 글의 원소 이름이다.
          */
-        template <typename TDef, typename TEntry>
-        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( string_view elementName, const vector<TEntry>& listEntry, ValidationContext& context )
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( string_view elementName, const vector<NamedText>& listEntry, ValidationContext& context )
         {
-            vector<NamedText> listText;
-            listText.reserve( listEntry.size() );
-            for ( const TEntry& entry : listEntry )
-            {
-                listText.push_back( NamedText{ entry._name, entry._value } );
-            }
             PropertyReadResult<TDef> result{};
-            result._bValid = readNamedTexts( elementName, listText, &result._value, *TDef::StaticType(), context );
+            result._bValid = readNamedTexts( elementName, listEntry, &result._value, *TDef::StaticType(), context );
             return result;
         }
         /**
