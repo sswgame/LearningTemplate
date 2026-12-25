@@ -663,9 +663,10 @@ namespace sw
         // `AreaIndicatorComponent` 의 옛 `_bActive` 가 컴포넌트 활성 칸을 가려 프리팹이 통째로 거절됐다. 언리얼 UHT 도 기반 UPROPERTY 와 같은 이름을 오류로 막는다.
         for ( const TypeInfo* pType : listType )
         {
-            const TypeInfo* const pParent = pType->getTypeChain().isLoop() ? nullptr : pType->getParentType();
-            if ( pParent == nullptr )
+            const TypeChain chain = pType->getTypeChain();
+            if ( chain.isLoop() || chain.size() < 2 )
                 continue;
+            const TypeInfo* const pParent = chain[1];
             for ( const PropertyInfo& prop : pType->_listProperty )
             {
                 if ( pParent->findProperty( prop._name ) == nullptr )
