@@ -51,7 +51,7 @@ class GpuPlan:
         return f"{scope} · 뺀 항목 {len(self.list_excluded)}{skipped}"
 
 
-def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str]]) -> list[str] | None:
+def _list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str]]) -> list[str] | None:
     """항목이 띄우는 시나리오(Content 기준) — 체인 `-scenario=`, 쌍 `-DSCENARIOS=`, 여러 프로세스 항목은 세션 표. 모르면 None."""
     listed = read_value(item.command, "scenario")
     if listed:
@@ -62,13 +62,13 @@ def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str
     return list(map_net_test[item.name]) if item.name in map_net_test else None
 
 
-def list_command_assets(item: CtestItem) -> set[str]:
+def _list_command_assets(item: CtestItem) -> set[str]:
     """명령줄 값(`-이름=값`)의 글 — Content 경로면 그 에셋을 연다(`-gv_firstScene=game/…/editor_test.scene.xml`)."""
     return {part.partition("=")[2].lower() for part in item.command if "=" in part}
 
 
-def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], set_asset: set[str], map_net_test: Mapping[str, Sequence[str]],
-                       set_passed_scenario: AbstractSet[str] = frozenset(), *, include_plain: bool = True) -> tuple[list[str], list[str]]:
+def _select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], set_asset: set[str], map_net_test: Mapping[str, Sequence[str]],
+                        set_passed_scenario: AbstractSet[str] = frozenset(), *, include_plain: bool = True) -> tuple[list[str], list[str]]:
     """
     (범위로 돌 항목, 체인에서 뺄 단계) — 시나리오를 띄우지 않는 항목 전부와, 고른 시나리오나 닿은 에셋을 여는 시나리오 항목. 시나리오를 모르는 시나리오 항목도 돈다.
     @p set_passed_scenario(같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오)는 돌 단계에서 뺀다. 체인 항목은 돌 단계 밖을 모두 뺄 단계로 싣는다.
@@ -83,11 +83,11 @@ def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], s
             if include_plain:
                 list_name.append(item.name)
             continue
-        list_scenario = list_item_scenarios(item, map_net_test)
+        list_scenario = _list_item_scenarios(item, map_net_test)
         if list_scenario is None:
             list_name.append(item.name)
             continue
-        whole = bool(set_asset & list_command_assets(item))   # 명령줄 에셋은 모든 단계가 연다
+        whole = bool(set_asset & _list_command_assets(item))   # 명령줄 에셋은 모든 단계가 연다
         list_wanted = [scenario for scenario in list_scenario if (whole or scenario in set_scenario) and scenario not in set_passed_scenario]
         if not list_wanted:
             continue
@@ -105,7 +105,7 @@ def decide_scope(list_changed: Sequence[str], find_scenario: Callable[[str], str
     (`golden_names.find_golden_scenario`), @p map_reference 는 Content 기준 참조 표다.
     """
     set_scenario = set(select_scenarios([ChangedFile("M", path) for path in list_changed], find_scenario))
-    set_command_asset = {asset for item in list_item for asset in list_command_assets(item)}
+    set_command_asset = {asset for item in list_item for asset in _list_command_assets(item)}
     map_referrer = map_referrers(map_reference)
     set_asset: set[str] = set()
     list_unreached: list[str] = []
@@ -119,7 +119,7 @@ def decide_scope(list_changed: Sequence[str], find_scenario: Callable[[str], str
             list_unreached.append(path)
         set_scenario |= reached
         set_asset |= closure
-    list_name, list_skip = select_scope_tests(list_item, set_scenario, set_asset, map_net_test, set(list_passed_scenario), include_plain=include_plain)
+    list_name, list_skip = _select_scope_tests(list_item, set_scenario, set_asset, map_net_test, set(list_passed_scenario), include_plain=include_plain)
     # 코드가 이름으로 고르는 에셋은 참조 표에 없다 — 그 시나리오가 필요하면 --full
     unreached = f" · 닿는 항목이 없는 에셋 {len(list_unreached)} 개(예: {list_unreached[0]} - 필요하면 --full)" if list_unreached else ""
     return list_name, list_skip, f"바뀐 {len(list_changed)} 개가 시나리오 {len(set_scenario)} 개에 닿는다{unreached}"
@@ -128,7 +128,7 @@ def decide_scope(list_changed: Sequence[str], find_scenario: Callable[[str], str
 def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str, list_skip_scenario: Sequence[str] = ()) -> GpuPlan:
     """
     changed 가 통과시킨 항목을 뺀다. 전체면 ctest `-E` 로 뺄 이름, 범위면 돌 목록에서 지운 이름이다. @p list_skip_scenario 는 체인에서 뺄 단계다
-    (전체면 changed 가 통과시킨 시나리오, 범위면 `select_scope_tests` 가 고른 것).
+    (전체면 changed 가 통과시킨 시나리오, 범위면 `_select_scope_tests` 가 고른 것).
     """
     set_passed = set(list_passed)
     list_skip = tuple(sorted(set(list_skip_scenario)))
@@ -151,7 +151,7 @@ def read_changed_passed(build_dir: Path, sha: str) -> tuple[list[str], list[str]
     return list(document["tests"]), list(document.get("scenarios", []))
 
 
-def read_ctest_items(build_dir: Path) -> list[CtestItem]:
+def _read_ctest_items(build_dir: Path) -> list[CtestItem]:
     if not build_dir.is_dir():
         raise RuntimeError(f"{build_dir} 가 없다 - 빌드 뒤에 범위를 정한다")
     shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir, timeout_seconds=CTEST_LIST_TIMEOUT_SECONDS)
@@ -167,7 +167,7 @@ def merge_pending(list_run: Sequence[str], list_skip: Sequence[str], list_pendin
     """
     map_item = {item.name: item for item in list_item}
     list_known = [name for name in list_pending if name in map_item]
-    set_whole = {scenario for name in list_known for scenario in (list_item_scenarios(map_item[name], map_net_test) or [])}
+    set_whole = {scenario for name in list_known for scenario in (_list_item_scenarios(map_item[name], map_net_test) or [])}
     return list(dict.fromkeys([*list_run, *list_known])), [scenario for scenario in list_skip if scenario not in set_whole], [name for name in list_pending if name not in map_item]
 
 
@@ -187,7 +187,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_content = list_tracked_files(project_root, *CONTENT_FOLDERS)
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
-    list_item = read_ctest_items(build_dir)
+    list_item = _read_ctest_items(build_dir)
     list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
     if list_pending:
         list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test)

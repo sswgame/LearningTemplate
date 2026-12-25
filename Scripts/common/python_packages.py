@@ -19,19 +19,19 @@ from .host_platform import HOST
 from .project_constants import DIR_PYTHON_PACKAGES, KEY_NUMPY_WHEEL_SHA256
 
 
-def package_dir() -> Path:
+def _package_dir() -> Path:
     """이 인터프리터의 패키지 폴더."""
     return Path(__file__).resolve().parents[2] / DIR_PYTHON_PACKAGES / f"{sys.implementation.cache_tag}-{HOST.key}"
 
 
 def add_package_path() -> None:
     """깔린 패키지 폴더를 `sys.path` 앞에 올린다(전역에 깔린 다른 판이 고정 판을 가리지 않게)."""
-    folder = package_dir()
+    folder = _package_dir()
     if folder.is_dir():
         sys.path.insert(0, str(folder))
 
 
-def numpy_wheel_parts() -> list[str]:
+def _numpy_wheel_parts() -> list[str]:
     """이 인터프리터가 쓸 numpy 휠 이름의 조각. free-threaded 빌드(ABI `cp3XXt`)의 휠은 고정하지 않았다."""
     import sysconfig
 
@@ -44,7 +44,7 @@ def numpy_wheel_parts() -> list[str]:
 
 
 def install_python_packages() -> Path:
-    """고정 휠을 `package_dir()` 에 푼다. 같은 휠이 이미 풀려 있으면 아무것도 하지 않는다."""
+    """고정 휠을 `_package_dir()` 에 푼다. 같은 휠이 이미 풀려 있으면 아무것도 하지 않는다."""
     import shutil
 
     from .pypi_wheel import download_pinned_wheel, find_pinned_wheel
@@ -52,8 +52,8 @@ def install_python_packages() -> Path:
     from .toolchain_config import load_search_paths
 
     hash_by_name = load_search_paths()[KEY_NUMPY_WHEEL_SHA256]
-    wheel_name = find_pinned_wheel(hash_by_name, numpy_wheel_parts())
-    folder = package_dir()
+    wheel_name = find_pinned_wheel(hash_by_name, _numpy_wheel_parts())
+    folder = _package_dir()
     if (folder / wheel_name).is_file():   # 다 푼 뒤에 옮기므로 이 표시가 있으면 온전하다
         return folder
     wheel = download_pinned_wheel(wheel_name, hash_by_name[wheel_name], label="Numpy")

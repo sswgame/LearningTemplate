@@ -85,7 +85,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    `SW_…API` 가 붙으면 짚는다. 가져오는 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도 그 헤더를 include 하지 않으면 심볼이 없다.
    합법 C++ 이고 Release 는 인라인으로 가려 Debug 링크에서야 진다(6dc328a348 — IServerService · IAutomationStepContext). 클래스 안 본문 · 본문 없는 선언 · static 멤버 ·
    선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
-31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`find_std_member_problems`).
+31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`_find_std_member_problems`).
 32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름 블록 둘 사이에 코드 · include · 짝 없는 `#if` 가 없으면
    `merge-namespaces` 가 합칠 수 있으므로 짚는다(판정은 `common/namespace_blocks.py` 하나 — 합칠 수 없는 틈은 세지 않는다). 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
    세울 때 있던 곳은 기준선 `CppStyleBaseline.json`(파일 → 틈 수)에 두고, 늘면 실패 · 줄면 `--ratchet` 이다.
@@ -108,11 +108,11 @@ from common.cpp_text import BODY_OPEN, STATE_ONLY_PROPERTY, find_param_list_end,
 from common.namespace_blocks import NAMESPACE_OPEN, find_gap_list
 from lint.rules.cpp_style import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
+from lint.include_edges import read_edges
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline, ExceptionTable, get_table_path
-from lint.rules.header_include_limits.header_include_limits import read_edges
 
 
 BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
@@ -160,24 +160,24 @@ BOOL_MEMBER = re.compile(r"^\s*(?:mutable\s+)?(?:std::)?bool\s+(_b\w+)\s*(?:\{[^
 MEMBER_PREFIX = re.compile(r"^(?:(?:\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?:\s*\((?:[^()]|\([^()]*\))*\))?)\s*)*")
 
 
-def strip_member_prefix(statement: str) -> str:
+def _strip_member_prefix(statement: str) -> str:
     """칸 선언 앞의 속성 · 매크로(`PROPERTY( … )` · `SW_API` · `[[maybe_unused]]`)를 벗긴 한 줄 꼴. 매크로 인자의 `=` 가 선언의 초기식으로 읽히지 않게 한다."""
     return MEMBER_PREFIX.sub("", re.sub(r"\s+", " ", statement).strip())
 
 
-def has_constructor(info: ClassInfo) -> bool:
+def _has_constructor(info: ClassInfo) -> bool:
     """형식이 생성자를 선언했는가(소멸자는 세지 않는다). 없으면 칸의 기본값은 선언 자리의 초기화뿐이다."""
     return any(kind == "ctor" and "~" not in statement.split("(", 1)[0] for kind, _, _, statement in info.items)
 
 
-def find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple[int, str]]:
+def _find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
-    if not has_constructor(info):
+    if not _has_constructor(info):
         return problems   # 생성자가 없으면 비트필드에 기본값을 줄 자리가 없다(C++17) — `bool _bX{ false }` 가 맞다
     for kind, _, line, statement in info.items:
         if kind != "var":
             continue
-        match = BOOL_MEMBER.match(" " + strip_member_prefix(statement) + ";")
+        match = BOOL_MEMBER.match(" " + _strip_member_prefix(statement) + ";")
         if match is None:
             continue
         source_line = raw_lines[line - 1] if 0 < line <= len(raw_lines) else ""
@@ -200,7 +200,7 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative:
     for kind, access, line, statement in info.items:
         if kind != "var" or re.search(r"\bstatic\b|\bconstexpr\b", statement):
             continue
-        declaration = re.sub(r"\{.*|=.*", "", strip_member_prefix(statement)).strip()
+        declaration = re.sub(r"\{.*|=.*", "", _strip_member_prefix(statement)).strip()
         is_bit = re.search(r":\s*\d+\s*$", declaration) is not None
         if is_bit:
             previous = last_bit_line.get(access)
@@ -215,7 +215,7 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative:
     return problems
 
 
-def find_after_word(text: str, word: str, tail: re.Pattern[str], excluded_before: str = "") -> Iterator[re.Match[str]]:
+def _find_after_word(text: str, word: str, tail: re.Pattern[str], excluded_before: str = "") -> Iterator[re.Match[str]]:
     """
     @p text 에서 낱말 머리의 @p word(앞 글자가 낱말 글자도 @p excluded_before 도 아니다) 바로 뒤에 @p tail 이 맞는 자리마다 tail 의 매치를 앞에서부터 겹치지 않게 낸다.
     `re.finditer(r"\b" + re.escape(word) + 꼬리)` 와 같은 자리다. 이름마다 정규식을 지으면 파일당 6 번쯤 컴파일한다.
@@ -236,29 +236,29 @@ CONSTANT_PART = re.compile(r"\b\d[\w.']*|\"[^\"\n]*\"|\b(?:\w+::)+\w+\b|\b(?:sta
 INIT_ENTRY = re.compile(r"\s*([\w:]+(?:<[^<>;{}]*>)?)\s*([{(])")
 
 
-def is_constant_expression(expression: str) -> bool:
+def _is_constant_expression(expression: str) -> bool:
     """초기식이 상수인가(숫자 · 문자열 · `A::kB` 같은 한정 이름 · true/false/nullptr, 빈 `{}` 도). 인자 · 칸 · 호출이 들면 아니다."""
     rest = CONSTANT_PART.sub(" ", expression)
     return re.search(r"[A-Za-z_(]", rest) is None
 
 
-def find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
+def _find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
     """PROPERTY 칸 이름 → 선언 자리 기본값(괄호 속 글, 없으면 None). 비트필드는 C++17 에서 선언에 기본값을 둘 수 없어 뺀다.
     칸 없는 상태 선언(`STATE_ONLY_PROPERTY`)은 데이터가 아니라 생성자가 값을 준다."""
     fields: dict[str, str | None] = {}
     for kind, _, _, statement in info.items:
         if kind != "var" or re.match(r"\s*PROPERTY\b", statement) is None or STATE_ONLY_PROPERTY.match(statement):
             continue
-        declaration = strip_member_prefix(statement)
-        name = public_field_name(declaration)
-        if name is None or next(find_after_word(declaration, name, BIT_WIDTH_TAIL), None):
+        declaration = _strip_member_prefix(statement)
+        name = _public_field_name(declaration)
+        if name is None or next(_find_after_word(declaration, name, BIT_WIDTH_TAIL), None):
             continue
-        default = next(find_after_word(declaration, name, DEFAULT_VALUE_TAIL), None)
+        default = next(_find_after_word(declaration, name, DEFAULT_VALUE_TAIL), None)
         fields[name] = None if default is None else (default.group(1) if default.group(1) is not None else default.group(2))
     return fields
 
 
-def parse_init_list(code: str, colon: int) -> list[tuple[str, str, int]]:
+def _parse_init_list(code: str, colon: int) -> list[tuple[str, str, int]]:
     """생성자 초기화 목록(@p colon 의 `:` 뒤)의 (칸 이름, 초기식, 자리) 목록. 모양이 낯설면 거기서 멈춘다."""
     entries: list[tuple[str, str, int]] = []
     index = colon + 1
@@ -281,18 +281,18 @@ QUALIFIED_CTOR = re.compile(r"\b(\w+)\s*::\s*\1\s*\(")
 PROPERTY_CTOR_PENDING = "_propertyCtorPending"   # `.cpp` 의 생성자가 짝 헤더의 클래스를 채운다 — 판정은 `evaluate` 가 헤더 색인으로
 
 
-def find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConstant]:
+def _find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConstant]:
     """생성자 초기화 목록이 칸에 상수를 넣는 자리. `.cpp` 의 `X::X(` 와 @p class_names(이 파일의 클래스)의 `X(` 를 본다."""
     list_open = [(match.group(1), match.end()) for match in QUALIFIED_CTOR.finditer(code)]
     for name in class_names:
-        list_open += [(name, match.end()) for match in find_after_word(code, name, CALL_TAIL, "~.>:")]
+        list_open += [(name, match.end()) for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
     result: list[CtorConstant] = []
     for name, open_end in list_open:
         colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
         if colon is None:
             continue
-        for field, expression, position in parse_init_list(code, colon.end() - 1):
-            if field.startswith("_") and is_constant_expression(expression):
+        for field, expression, position in _parse_init_list(code, colon.end() - 1):
+            if field.startswith("_") and _is_constant_expression(expression):
                 result.append((get_line_of(code, position), name, field, re.sub(r"\s+", "", expression)))
     return result
 
@@ -301,7 +301,7 @@ def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: 
     """
     PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "조절 값은 데이터다"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
     선언 기본값이 없는 칸과 선언 기본값을 되풀이하는 칸만 본다. 선언 기본값과 다른 상수는 생성자가 여럿일 때 그 생성자만의 값이다.
-    @p classes 는 클래스 이름 → `find_property_defaults` 결과.
+    @p classes 는 클래스 이름 → `_find_property_defaults` 결과.
     """
     problems: list[tuple[int, str]] = []
     for line, name, field, expression in list_constant:
@@ -316,15 +316,15 @@ def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: 
     return problems
 
 
-def find_property_defaults_by_class(code: str) -> dict[str, dict[str, str | None]]:
+def _find_property_defaults_by_class(code: str) -> dict[str, dict[str, str | None]]:
     """이 파일의 클래스 → PROPERTY 칸의 선언 기본값."""
-    return {info.name: find_property_defaults(info) for info in collect_classes(code) if info.name}
+    return {info.name: _find_property_defaults(info) for info in collect_classes(code) if info.name}
 
 
 def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tuple[int, str]], list[Finding]]:
     """(이 파일만으로 난 판정, 짝 헤더를 봐야 하는 `.cpp` 의 자리 — `evaluate` 가 판정한다)."""
-    classes = find_property_defaults_by_class(code)
-    list_constant = find_ctor_constants(code, classes)
+    classes = _find_property_defaults_by_class(code)
+    list_constant = _find_ctor_constants(code, classes)
     list_pending = [(line, f"{name}|{field}|{expression}", PROPERTY_CTOR_PENDING, "") for line, name, field, expression in list_constant
                     if name not in classes and relative.endswith(".cpp")]
     return find_property_ctor_problems(list_constant, classes), list_pending
@@ -332,7 +332,7 @@ def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tupl
 
 def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict[str, str | None]]:
     """헤더 색인(`index_cache`)의 사실 — 클래스 → PROPERTY 칸의 선언 기본값(칸이 있는 클래스만)."""
-    return {name: fields for name, fields in find_property_defaults_by_class(strip_code(text)).items() if fields}
+    return {name: fields for name, fields in _find_property_defaults_by_class(strip_code(text)).items() if fields}
 
 
 def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Finding]]) -> list[str]:
@@ -360,7 +360,7 @@ FORWARD_SECTION = "_forwardDeclaration"
 QUOTED_INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 
 
-def find_header_includes(text: str, relative: str) -> list[Finding]:
+def _find_header_includes(text: str, relative: str) -> list[Finding]:
     """Source 헤더(`.h`)의 따옴표 include 자리와 낱말 쓰임. 규칙 28 은 `evaluate` 가 판정한다(include 한 파일이 주는 이름이 필요하다)."""
     if not (relative.startswith(SOURCE_ROOT) and relative.endswith(".h")):
         return []
@@ -370,12 +370,12 @@ def find_header_includes(text: str, relative: str) -> list[Finding]:
     return list_finding
 
 
-def contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
+def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
     """요약 토큰 하나에 파일이 주는 이름 전부(경로 · 탭 · JSON). 커밋 훅이 헤더 하나에 조각 여럿을 열지 않게 판정은 요약만 읽는다."""
     return [f"{relative}\t{json.dumps(provided, separators=(',', ':'), sort_keys=True)}"]
 
 
-def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable) -> list[str]:
+def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable) -> list[str]:
     """
     규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/rules/cpp_style/forward_declarations.py` 다.
     include 한 헤더와 그 닫힘이 주는 이름은 `index_cache` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다).
@@ -399,7 +399,7 @@ def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, li
         return []
     facts = open_facts(root, "cpp-style-forward-declarations", [__file__, forward_declarations.__file__],
                        [SOURCE_ROOT + path for path in edges if not path.endswith(".cpp")],
-                       lambda _, text: forward_declarations.collect_provided_names(text), errors="replace", contribute=contribute_provided_names)
+                       lambda _, text: forward_declarations.collect_provided_names(text), errors="replace", contribute=_contribute_provided_names)
     map_token = {token.partition("\t")[0][len(SOURCE_ROOT):]: token.partition("\t")[2] for token in facts.summary}
     map_provided: dict[str, dict | None] = {}
 
@@ -418,7 +418,7 @@ def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, li
     return list_problem
 
 
-def find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
+def _find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     blocks = list(re.finditer(r"\bnamespace\s*\{", code))
     for match in blocks:
@@ -433,7 +433,7 @@ STATIC_TYPE_CTOR_PREFIX = re.compile(r"(?:explicit\s+|constexpr\s+)*~?")
 TYPE_OPEN = re.compile(r"(?<![\w<,])(class|struct)\s+(?:SW_\w+\s+)?(\w+)\s*(?:final\s*)?(?::(?!:)[^{;]*)?\{")
 
 
-def flatten_body(body: str) -> str:
+def _flatten_body(body: str) -> str:
     """중첩 중괄호 안(함수 본문 · 중첩 타입)을 지운 몸통 — 깊이 0 문장만 남는다."""
     out = []
     depth = 0
@@ -453,7 +453,7 @@ def flatten_body(body: str) -> str:
     return "".join(out)
 
 
-def collect_static_only_types(code: str) -> tuple[dict[str, tuple[int, list[str]]], set[str]]:
+def _collect_static_only_types(code: str) -> tuple[dict[str, tuple[int, list[str]]], set[str]]:
     """헤더의 타입 중 static 함수만 든 것(칸 · 인스턴스 함수 없음) → (줄, static 서명 목록)과, 주인이 될 수 있는 같은 헤더의 타입 이름(열거 · 템플릿 · I 인터페이스 제외)."""
     enums = set(re.findall(r"\benum\s+(?:class|struct)?\s*(?:SW_\w+\s+)?(\w+)", code))
     owners: set[str] = set()
@@ -464,7 +464,7 @@ def collect_static_only_types(code: str) -> tuple[dict[str, tuple[int, list[str]
         if not is_template and name not in enums and re.match(r"I[A-Z]", name) is None:
             owners.add(name)
         open_index = match.end() - 1
-        statements = [re.sub(r"\s+", " ", text).strip() for text in flatten_body(code[open_index + 1:match_brace(code, open_index)]).split(";")]
+        statements = [re.sub(r"\s+", " ", text).strip() for text in _flatten_body(code[open_index + 1:match_brace(code, open_index)]).split(";")]
         statics: list[str] = []
         is_static_only = True
         for statement in statements:
@@ -487,7 +487,7 @@ def collect_static_only_types(code: str) -> tuple[dict[str, tuple[int, list[str]
     return static_only, owners
 
 
-def find_static_owner_problems(code: str, relative: str) -> list[Finding]:
+def _find_static_owner_problems(code: str, relative: str) -> list[Finding]:
     """
     주인 우선(`docs/agents/CppStyle.md Helpers`): 헤더의 static 함수만 든 타입이 같은 헤더의 타입 하나를 함수 서명 절반 이상에서 받으면 그 함수들은 그 타입의 (static) 멤버다.
     이름(`XUtil` · `XScanner` · `XRules` …)은 보지 않는다 — 2026-11-08 `MarkupTagScanner`(데이터 `MarkupToken` 옆)처럼 Util 이 아닌 이름으로 같은 모양이 남았다.
@@ -496,7 +496,7 @@ def find_static_owner_problems(code: str, relative: str) -> list[Finding]:
     """
     if not relative.endswith(".h"):
         return []
-    static_only, owners = collect_static_only_types(code)
+    static_only, owners = _collect_static_only_types(code)
     problems = []
     for name, (line, statics) in static_only.items():
         counts: dict[str, int] = {}
@@ -515,7 +515,7 @@ def find_static_owner_problems(code: str, relative: str) -> list[Finding]:
 INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.M)
 
 
-def find_include_inside_brace_problems(raw: str, code: str) -> list[tuple[int, str]]:
+def _find_include_inside_brace_problems(raw: str, code: str) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     depth = 0
     position = 0
@@ -530,7 +530,7 @@ def find_include_inside_brace_problems(raw: str, code: str) -> list[tuple[int, s
 FILE_TAG = re.compile(r"@file[ \t]+(\S+)")
 
 
-def find_file_tag_problems(raw: str, relative: str) -> list[tuple[int, str]]:
+def _find_file_tag_problems(raw: str, relative: str) -> list[tuple[int, str]]:
     """머리 주석의 첫 `@file` 이 이 파일의 이름(또는 끝이 맞는 경로)인가(규칙 27)."""
     match = FILE_TAG.search(raw)
     if match is None or ("/" + relative).endswith("/" + match.group(1)):
@@ -542,13 +542,13 @@ def find_file_tag_problems(raw: str, relative: str) -> list[tuple[int, str]]:
 UNCHECKED_PROPERTY_CHAIN = re.compile(r"(?:\bpType|(?:StaticType|getTypeInfo)\(\))->findProperty\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*->")
 
 
-def find_unchecked_property_chain_problems(code: str) -> list[tuple[int, str]]:
+def _find_unchecked_property_chain_problems(code: str) -> list[tuple[int, str]]:
     """`findProperty` 결과를 검사 없이 따라가면 칸 이름이 바뀐 날 null 접근으로 죽는다 — 이름을 알리고 지는 `requireCodeProperty` 를 쓴다."""
     message = "`findProperty(...)->` 는 이름이 틀리면 null 접근이다 — requireCodeProperty(테스트는 ReflectedFieldRead)를 쓴다"
     return [(get_line_of(code, match.start()), message) for match in UNCHECKED_PROPERTY_CHAIN.finditer(code)]
 
 
-def find_shared_test_temp_problems(code: str, relative: str) -> list[tuple[int, str]]:
+def _find_shared_test_temp_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """테스트의 임시 파일은 케이스별 폴더에 둔다 — 공용 임시 폴더의 고정 이름은 백엔드별 자식 프로세스끼리 부딪힌다."""
     if not is_test_path(relative):
         return []
@@ -569,7 +569,7 @@ VISIBLE_TYPE_AUTO = re.compile(r"(?<![\w:])auto\b\s*[*&]{0,2}\s*(?:const\s+)?\w+
                           r"(?:(?:sw|std)::)?make_(?:unique|shared)\s*<|(?:u8)?\"\s*\"\s*;|'\s*'\s*;|[-+]?\s*\d[\w.']*\s*;|(?:true|false|nullptr)\s*;)")
 
 
-def find_visible_type_auto_problems(code: str) -> list[tuple[int, str]]:
+def _find_visible_type_auto_problems(code: str) -> list[tuple[int, str]]:
     """초기식이 this · 캐스트 · 리터럴 · new · make_unique/make_shared 인 `auto` 변수를 짚는다(규칙 14)."""
     return [(get_line_of(code, match.start()), f"`auto` 의 형식이 초기식(`{match.group('init').rstrip(' ;<')}`)에 보인다 — 형식 이름을 적는다. auto 는 반복자 · 구조적 바인딩 · 람다 · 긴 템플릿 형식에만(CppStyle.md Types)")
             for match in VISIBLE_TYPE_AUTO.finditer(code)]
@@ -579,7 +579,7 @@ NOT_OPERATOR = re.compile(r"(?<![!=<>\w'])!(?!=)")
 VOID_DISCARD = re.compile(r"\(\s*void\s*\)\s*$")
 
 
-def find_not_operator_problems(code: str) -> list[tuple[int, str]]:
+def _find_not_operator_problems(code: str) -> list[tuple[int, str]]:
     """`!` 부정을 짚는다(규칙 15). `operator!` · `!=` · `(void)!call()` 은 뺀다."""
     code = re.sub(r"\boperator\s*!", lambda match: " " * len(match.group()), code)
     return [(get_line_of(code, match.start()), "`!` 부정 대신 `== false` 로 쓴다(포인터는 `== nullptr`, CppStyle.md Booleans)")
@@ -595,7 +595,7 @@ DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\
 DURATION_FLOAT_KIND = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
 
 
-def get_duration_float_kind(match: re.Match[str]) -> str | None:
+def _get_duration_float_kind(match: re.Match[str]) -> str | None:
     """@p match 가 짚을 선언 종류. 줄 머리 지역 변수 · 함수 호출처럼 보이는 꼴이면 None."""
     if match.group("line") is None:
         if match.group("next") == "(":
@@ -606,13 +606,13 @@ def get_duration_float_kind(match: re.Match[str]) -> str | None:
     return "멤버 칸" if match.group("owner") is None and match.group("name").startswith("_") and match.group("next") in "=;{[" else None
 
 
-def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
+def _find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
     """시간 길이 이름의 실수 칸 · 상수 · 인자 · 반환형을 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
     list_finding: list[Finding] = []
     if "float" not in code and "double" not in code:
         return list_finding   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
     for match in DURATION_FLOAT.finditer(code):
-        kind = get_duration_float_kind(match)
+        kind = _get_duration_float_kind(match)
         if kind is None or allowed_names.search(match.group("name")):
             continue
         list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {kind} 대신 `Duration` 으로 둔다"
@@ -658,7 +658,7 @@ def find_statement_end(code: str, index: int) -> int:
     return len(code)
 
 
-def find_loops_without_braces(code: str) -> list[tuple[int, int]]:
+def _find_loops_without_braces(code: str) -> list[tuple[int, int]]:
     """중괄호 없는 반복문 몸통의 (머리 `)` 바로 뒤, 몸통 끝) 자리입니다(규칙 17). `do { } while ( … );` 의 꼬리는 몸통이 `;` 라 빠진다."""
     spans = []
     for match in LOOP_HEAD.finditer(code):
@@ -674,13 +674,13 @@ def find_loops_without_braces(code: str) -> list[tuple[int, int]]:
 
 def find_loop_brace_problems(code: str) -> list[tuple[int, str]]:
     """반복문은 늘 중괄호를 둔다(규칙 17)."""
-    return [(get_line_of(code, start), "반복문 몸통은 한 줄이어도 중괄호로 감싼다(CppStyle.md Braces)") for start, _ in find_loops_without_braces(code)]
+    return [(get_line_of(code, start), "반복문 몸통은 한 줄이어도 중괄호로 감싼다(CppStyle.md Braces)") for start, _ in _find_loops_without_braces(code)]
 
 
 IF_HEAD = re.compile(r"(?<![\w.])if\s*(?:constexpr\s*)?\(")
 
 
-def find_if_init_statements(code: str) -> list[tuple[int, int, int]]:
+def _find_if_init_statements(code: str) -> list[tuple[int, int, int]]:
     """`if ( init; cond )` 의 (`if` 자리, 초기식 끝 `;` 자리, 머리를 닫는 `)` 자리)입니다(규칙 19). 괄호 · 중괄호 안(람다)의 `;` 는 세지 않는다."""
     found = []
     for match in IF_HEAD.finditer(code):
@@ -701,7 +701,7 @@ def find_if_init_statements(code: str) -> list[tuple[int, int, int]]:
 def find_if_init_problems(code: str) -> list[tuple[int, str]]:
     """`if` 초기식을 짚는다(규칙 19)."""
     return [(get_line_of(code, start), "`if` 초기식 대신 앞 줄의 지역 변수로 둔다(`else if` 면 else 를 중괄호로 감싼다, CppStyle.md Layout and branches)")
-            for start, _, _ in find_if_init_statements(code)]
+            for start, _, _ in _find_if_init_statements(code)]
 
 
 ELSE_HEAD = re.compile(r"\s*else\b")
@@ -709,7 +709,7 @@ ELSE_IF_HEAD = re.compile(r"\s*if\s*(?:constexpr\s*)?\(")
 NESTED_CONTROL = re.compile(r"(?:if|for|while|switch|do|try)\b")
 
 
-def count_statements(code: str, start: int, end: int) -> int:
+def _count_statements(code: str, start: int, end: int) -> int:
     """[@p start, @p end) 안 깊이 0 문장 수입니다(블록 · 제어문은 하나). 문장 끝이 앞으로 가지 않으면 멈춘다(짝이 깨진 글 끝에서 돌지 않게)."""
     count = 0
     position = start
@@ -725,7 +725,7 @@ def count_statements(code: str, start: int, end: int) -> int:
         position = statement_end
 
 
-def read_branch(code: str, raw: str, start: int) -> tuple[int, int, bool, bool]:
+def _read_branch(code: str, raw: str, start: int) -> tuple[int, int, bool, bool]:
     """
     if · else 갈래 몸통의 (시작, 끝, 중괄호인가, 중괄호가 있어야 하는가). 몸통이 한 줄 문장 하나가 아니면(문장 여럿 · 여러 줄 · 주석 · 전처리 줄 · 안쪽 제어문 · 빈 블록)
     중괄호가 있어야 한다. 줄은 원문(@p raw)으로 센다. 지운 주석 · 전처리 줄도 몸통을 여러 줄로 만들기 때문이다.
@@ -740,13 +740,13 @@ def read_branch(code: str, raw: str, start: int) -> tuple[int, int, bool, bool]:
         first = body + 1
         while first < close and code[first].isspace():
             first += 1
-        single = count_statements(code, body + 1, close) == 1 and "\n" not in raw[body + 1:close].strip() and NESTED_CONTROL.match(code, first) is None
+        single = _count_statements(code, body + 1, close) == 1 and "\n" not in raw[body + 1:close].strip() and NESTED_CONTROL.match(code, first) is None
         return body, close + 1, True, single is False
     end = max(find_statement_end(code, body), body + 1)
     return body, end, False, "\n" in raw[body:end].strip() or NESTED_CONTROL.match(code, body) is not None
 
 
-def find_if_chains(code: str, raw: str) -> list[tuple[int, list[tuple[int, int, bool, bool]]]]:
+def _find_if_chains(code: str, raw: str) -> list[tuple[int, list[tuple[int, int, bool, bool]]]]:
     """`if` / `else if` / `else` 사슬마다 (`if` 자리, 갈래 목록)입니다. `else if` 의 `if` 는 앞 사슬에 들어 따로 세지 않는다."""
     chains = []
     for match in IF_HEAD.finditer(code):
@@ -755,14 +755,14 @@ def find_if_chains(code: str, raw: str) -> list[tuple[int, list[tuple[int, int, 
         branches = []
         position = find_param_list_end(code, match.end()) + 1
         while True:
-            branch = read_branch(code, raw, position)
+            branch = _read_branch(code, raw, position)
             branches.append(branch)
             after = ELSE_HEAD.match(code, branch[1])
             if after is None:
                 break
             nested = ELSE_IF_HEAD.match(code, after.end())
             if nested is None:
-                branches.append(read_branch(code, raw, after.end()))
+                branches.append(_read_branch(code, raw, after.end()))
                 break
             position = find_param_list_end(code, nested.end()) + 1
         chains.append((match.start(), branches))
@@ -772,7 +772,7 @@ def find_if_chains(code: str, raw: str) -> list[tuple[int, list[tuple[int, int, 
 def find_if_brace_problems(code: str, raw: str) -> list[tuple[int, str]]:
     """한 줄 if 몸통은 중괄호 없이 쓰고, 사슬의 한 갈래가 중괄호를 받으면 모든 갈래가 받는다(규칙 21)."""
     problems = []
-    for _, branches in find_if_chains(code, raw):
+    for _, branches in _find_if_chains(code, raw):
         if any(needs for _, _, _, needs in branches):
             problems += [(get_line_of(code, body), "if/else 사슬의 한 갈래가 중괄호를 받으면 모든 갈래가 받는다(CppStyle.md Braces)")
                          for body, _, braced, _ in branches if braced is False]
@@ -787,7 +787,7 @@ TRAILING_BREAK = re.compile(r"(?<![\w.])break\s*;\s*\Z")
 SWITCH_HEAD = re.compile(r"(?<![\w.])switch\s*\(")
 
 
-def find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
+def _find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
     """switch 마다 본문 있는 case 의 (라벨 자리, 본문 시작, 중괄호인가, 문장 수) 목록입니다. 안쪽 블록(중첩 switch)의 라벨은 그 switch 가 센다."""
     switches = []
     for match in SWITCH_HEAD.finditer(code):
@@ -814,7 +814,7 @@ def find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
         cases = []
         for index, (label_start, body_start) in enumerate(labels):
             body_end = labels[index + 1][0] if index + 1 < len(labels) else close
-            count = count_statements(code, body_start, body_end)
+            count = _count_statements(code, body_start, body_end)
             if count == 0:
                 continue
             if count > 1 and TRAILING_BREAK.search(code, body_start, body_end):
@@ -830,7 +830,7 @@ def find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
 def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
     """문장 둘 이상인 case 는 중괄호를 받고, 그러면 본문 있는 case 가 모두 받는다(규칙 22)."""
     problems = []
-    for cases in find_case_bodies(code):
+    for cases in _find_case_bodies(code):
         if any(braced or count > 1 for _, _, braced, count in cases):
             problems += [(get_line_of(code, label), "case 본문이 문장 둘 이상이면 중괄호를 받고, 그러면 본문 있는 case 가 모두 받는다(CppStyle.md Layout and branches)")
                          for label, _, braced, _ in cases if braced is False]
@@ -885,7 +885,7 @@ BANNED_FACILITY = {
 HAND_SPLIT_SUBSTR = re.compile(r"\.substr\s*\(\s*(?P<start>\w+)\s*,\s*(?P<end>\w+)\s*-\s*(?P=start)\s*\)")
 
 
-def find_hand_split_loops(code: str) -> list[int]:
+def _find_hand_split_loops(code: str) -> list[int]:
     """손으로 쓴 split 반복문의 머리 자리입니다(규칙 26). 같은 반복문 안에 find 로 받은 끝 · 그 끝으로 자른 substr · 끝 다음으로 옮긴 시작이 함께 있는 꼴 하나만 본다."""
     if ".substr" not in code:
         return []
@@ -915,7 +915,7 @@ def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
         name, facility = BANNED_FACILITY[match.lastgroup]
         list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", relative))
     list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", relative)
-                     for start in find_hand_split_loops(code)]
+                     for start in _find_hand_split_loops(code)]
     return list_finding
 
 
@@ -937,7 +937,7 @@ LOGICAL_OPERATOR = re.compile(r"&&|\|\|")
 MAX_CONDITION_OPERATORS = 1   # 부분 둘까지
 
 
-def find_long_condition_problems(code: str) -> list[tuple[int, str]]:
+def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
     """`&&` · `||` 로 이은 부분이 셋 이상인 `if` · `while` 조건을 짚는다(규칙 29). 람다 몸통 안의 연산자는 세지 않는다."""
     if "&&" not in code and "||" not in code:
         return []
@@ -964,12 +964,12 @@ def find_long_condition_problems(code: str) -> list[tuple[int, str]]:
     return list_problem
 
 
-def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
+def _find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
     """브라우저 JS 를 C++ 매크로 본문에 쓰지 않는다 — 포맷터가 JS 연산자를 띄운다. `Web/*.js` 라이브러리로 옮긴다(규칙 11)."""
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` — 브라우저 JS 는 기능 옆 Web/*.js(addToLibrary)에 두고 C++ 는 extern \"C\" 로 선언한다") for match in INLINE_BROWSER_JS.finditer(code)]
 
 
-def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, str]]:
+def _find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """게임 수치(체력 · 내구도 · 정신력)는 `DepletingValue::take` 로 깎는다 — 0 고정과 소진 판정을 손으로 적으면 곳마다 갈린다(음수 체력이 저장 검사에 걸린다)."""
     is_game_code = relative.startswith(("Source/Game/Framework/", "Source/Game/Samples/")) and not is_test_path(relative)
     if not is_game_code:
@@ -977,7 +977,7 @@ def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, 
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` 를 손으로 깎는다 — DepletingValue::take 를 쓴다") for match in MANUAL_DEPLETION.finditer(code)]
 
 
-def find_online_protocol_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
+def _find_online_protocol_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """온라인 키트의 서버 · 클라이언트는 프로토콜 표로 선다 — 손 switch 와 메서드마다 다른 지표 · 보존이 되돌아오지 않게 한다."""
     normalized = relative.replace("\\", "/")
     if normalized.startswith(ONLINE_KIT_ROOT) is False or normalized.startswith(ONLINE_CORE_FOLDER) or is_test_path(normalized):
@@ -996,7 +996,7 @@ MANUAL_NET_MESSAGE_PATTERNS = (
 )
 
 
-def find_net_message_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
+def _find_net_message_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """게임 넷 메시지는 서술자 표로 선다 — 손 종류 상수 · 손 마스크 · 손 디스패치가 되돌아오지 않게 한다."""
     normalized = relative.replace("\\", "/")
     if normalized.startswith(NET_MESSAGE_FOLDERS) is False or is_test_path(normalized):
@@ -1026,7 +1026,7 @@ def collect_delegate_names(output: str) -> frozenset[str]:
 
 
 @functools.lru_cache(maxsize=1)
-def load_delegate_names(project_root: str) -> frozenset[str]:
+def _load_delegate_names(project_root: str) -> frozenset[str]:
     """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`)(프로세스마다 git grep 한 번)."""
     return collect_delegate_names(search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl"))
 
@@ -1035,21 +1035,21 @@ DELEGATE_CREATE_MESSAGE = "델리게이트는 SW_DELEGATE_FUNCTION · SW_DELEGAT
 DELEGATE_PENDING = "_delegateCreatePending"   # 맨 create 자리(이름). 델리게이트 이름인지는 `evaluate` 가 저장소의 별칭 표로 가른다
 
 
-def find_delegate_create_candidates(code: str, relative: str) -> list[tuple[int, str]]:
+def _find_delegate_create_candidates(code: str, relative: str) -> list[tuple[int, str]]:
     """맨 `X::create` 자리의 (줄, X) — X 가 델리게이트형인지는 저장소 전체의 별칭으로 정해져 파일 하나만 보는 inspect 는 묻지 않는다(결과를 내용 키로 캐시한다)."""
     if to_source_form(relative).startswith(DELEGATE_FOLDER):   # 델리게이트 자신과 그 단위 테스트(`Test/Unit/Core/Delegate/`)
         return []
     return [(get_line_of(code, match.start()), match.group(1)) for match in DELEGATE_CREATE.finditer(code)] if DELEGATE_CREATE_TAIL.search(code) else []
 
 
-def find_bare_delegate_create_problems(code: str, relative: str, names: frozenset[str]) -> list[tuple[int, str]]:
+def _find_bare_delegate_create_problems(code: str, relative: str, names: frozenset[str]) -> list[tuple[int, str]]:
     """델리게이트형의 맨 create 를 막는다(규칙 12)."""
-    return [(line, DELEGATE_CREATE_MESSAGE) for line, name in find_delegate_create_candidates(code, relative) if name in names]
+    return [(line, DELEGATE_CREATE_MESSAGE) for line, name in _find_delegate_create_candidates(code, relative) if name in names]
 
 
 
 
-def find_multiple_base_problems(info: ClassInfo, relative: str) -> list[Finding]:
+def _find_multiple_base_problems(info: ClassInfo, relative: str) -> list[Finding]:
     """기반이 둘 이상인 클래스를 찾는다 — 서브시스템 · 구현은 창구를 멤버로 들어 건다(`exposeMember` · `SW_MODULE_PROVIDER`)."""
     counted = info.bases
     if len(counted) < 2:
@@ -1062,7 +1062,7 @@ PASS_KEY_BASE = "PassKey"
 PASS_KEY_NAME = re.compile(r"(?:Key|Token|Fence)$")
 
 
-def is_pass_key_shape(info: ClassInfo) -> bool:
+def _is_pass_key_shape(info: ClassInfo) -> bool:
     """
     빈 열쇠 꼴인가: 칸이 없고, 삭제한 연산 말고 함수가 없고, 인자 없는 생성자가 비공개 · protected 이며, friend 가 있거나 이름이 …Key · …Token · …Fence 다.
     값을 담은 증표(`RHICheckedBufferWrite` · `AutomationWatchQuery` — 복사가 계약이다)는 칸이 있어 여기서 빠진다.
@@ -1076,12 +1076,12 @@ def is_pass_key_shape(info: ClassInfo) -> bool:
     return hidden_ctor and (info.has_friend or PASS_KEY_NAME.search(info.name) is not None)
 
 
-def find_pass_key_base_problems(info: ClassInfo, relative: str) -> list[Finding]:
+def _find_pass_key_base_problems(info: ClassInfo, relative: str) -> list[Finding]:
     """
     패스키는 `PassKey`(`Core/Base/PassKey.h`)를 물려받는다 — 바탕이 복사 · 이동 · 대입을 막아 받은 쪽이 열쇠를 멤버 · 람다 캡처에 들고 나가지 못한다.
     새 열쇠가 바탕을 빠뜨리는 것은 형식으로 막을 수 없다(어느 빈 형식이 열쇠인지 C++ 이 모른다).
     """
-    if not is_pass_key_shape(info) or any(re.sub(r"^(?:sw::)+", "", base) == PASS_KEY_BASE for base in info.bases):
+    if not _is_pass_key_shape(info) or any(re.sub(r"^(?:sw::)+", "", base) == PASS_KEY_BASE for base in info.bases):
         return []
     return [(info.line, f"`{info.name}` 는 패스키 꼴(비공개 인자 없는 생성자 · 빈 형식)인데 `PassKey` 를 물려받지 않는다 — `: public PassKey` 로 복사 · 보관을 막고"
                         f" 함수는 `const {info.name}&` 로 받는다. 열쇠가 아니면 {HINT.format('_passKey')} 적는다", "_passKey", f"{relative}|{info.name}")]
@@ -1093,7 +1093,7 @@ STATIC_MEMBER = re.compile(r"(?:\[\[[^\]]*\]\]\s*)*(?:template\s*<.*>\s*)?(?:(?:
 BARE_MACRO = re.compile(r"[A-Z][A-Z0-9_]+\s*\(.*\)$", re.S)
 
 
-def is_pure_interface(info: ClassInfo) -> bool:
+def _is_pure_interface(info: ClassInfo) -> bool:
     """
     @p info 의 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 하나 이상인가. 클래스 안 본문 · 본문 없는 선언 · inline · constexpr 아닌 static 멤버 ·
     무엇을 선언하는지 모르는 매크로 한 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 아니다.
@@ -1114,7 +1114,7 @@ def find_pure_interface_export_problems(info: ClassInfo) -> list[tuple[int, str]
     규칙 30: 순수 인터페이스에 내보내기 매크로를 붙이지 않는다. dllimport 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도
     그 헤더를 include 하지 않으면 그 심볼이 없어 Debug(인라인 없음)에서 링크가 진다(6dc328a348 의 IServerService · IAutomationStepContext).
     """
-    if info.export_macro == "" or not is_pure_interface(info):
+    if info.export_macro == "" or not _is_pure_interface(info):
         return []
     return [(info.line, f"`{info.name}` 은 순수 인터페이스다(순수 가상 · `= default` · `= delete` 만) — `{info.export_macro}` 를 뗀다. 내보내면 그 헤더를 include 하지 않는 "
                         f"DLL 에서 inline 소멸자 · vtable 의 가져오기 심볼이 비어 Debug 링크가 진다(CppStyle.md DLL 내보내기 매크로)")]
@@ -1124,7 +1124,7 @@ FIELD_MUTATION = (r"\s*(?:\.|->)\s*(?:{fields})\b\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%|
                   r"\.\s*(?:push_back|emplace_back|pop_back|clear|erase|insert|emplace|resize|reserve|append|assign|reset|swap)\s*\()")
 
 
-def public_field_name(statement: str) -> str | None:
+def _public_field_name(statement: str) -> str | None:
     """칸 문장(`vector<int32> _listX{};` · `uint8 _b<이름> : 1;` · `float32 _arr[4];`)의 이름입니다."""
     text = re.split(r"[={]", re.sub(r"\s+", " ", statement).strip(), maxsplit=1)[0]
     text = re.sub(r"\[[^\]]*\]", "", re.sub(r":\s*\d+\s*$", "", text)).strip()
@@ -1132,14 +1132,14 @@ def public_field_name(statement: str) -> str | None:
     return match.group(1) if match else None
 
 
-def find_state_mutators(code: str) -> dict[str, tuple[int, str, int]]:
+def _find_state_mutators(code: str) -> dict[str, tuple[int, str, int]]:
     """
     `.cpp` 의 상태 타입(공개 칸이 있고 이름이 `…Internal` 이 아닌 것) → (줄, 그 공개 칸을 바꾸는 `…Internal` 타입, 바꾸는 static 함수 수).
     `const` 로 받거나 `outX` 로 받는 함수(한 번 채워 돌려주는 기록 — 파서 · 팩토리)는 세지 않는다.
     """
     states: dict[str, tuple[int, set[str]]] = {}
     for info in collect_classes(code):
-        fields = {public_field_name(statement) for kind, access, _, statement in info.items if kind == "var" and access == "public"} - {None}
+        fields = {_public_field_name(statement) for kind, access, _, statement in info.items if kind == "var" and access == "public"} - {None}
         if info.name and not info.name.endswith("Internal") and fields:
             states[info.name] = (info.line, fields)
     if not states:
@@ -1169,7 +1169,7 @@ def find_state_mutators(code: str) -> dict[str, tuple[int, str, int]]:
     return result
 
 
-def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[Finding]:
+def _find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[Finding]:
     """
     상태와 그것을 바꾸는 논리는 한 타입(`docs/agents/CppStyle.md Helpers` 주인 우선): `.cpp` 의 상태 구조체 공개 칸을 따로 선 `…Internal` 의 static 함수 여럿이
     차례로 바꾸면, 상태를 비공개 칸 + 그 함수들을 멤버로 든 클래스로 합친다(`TerrainBrushToolState`). 규칙 4 는 헤더만 보아 이 모양이 `.cpp` 에 남았다(2026-11-09).
@@ -1178,7 +1178,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
     if not relative.endswith(".cpp"):
         return []
     problems = []
-    for state, (line, helper, count) in find_state_mutators(code).items():
+    for state, (line, helper, count) in _find_state_mutators(code).items():
         if count >= minimum:
             problems.append((line, f"`{state}` 의 공개 칸을 `{helper}` 의 static 함수 {count} 개가 바꾼다 — 상태와 그것을 바꾸는 논리는 한 타입이다: 칸을 비공개로, 그 함수들을 `{state}` 의 멤버로"
                                    f"(CppStyle.md Helpers). 불가피하면 {HINT.format('_stateMutator')} 적는다", "_stateMutator", f"{relative}|{state}"))
@@ -1204,7 +1204,7 @@ STD_ABSENT_MEMBERS = {"SortedContainerBase": {"capacity", "reserve", "shrink_to_
                       "unordered_map": {"capacity", "shrink_to_fit"}, "unordered_set": {"capacity", "shrink_to_fit"}}
 
 
-def find_std_member_problems(code: str, relative: str) -> list[Finding]:
+def _find_std_member_problems(code: str, relative: str) -> list[Finding]:
     """
     규칙 31: std 로 바꿔 끼우는 컨테이너는 std 에 없는 공개 멤버 함수를 두지 않는다(`ContainerUtil` · `VectorUtil` 에 둔다). 두면 그것을 부른 코드는
     `SW_ENABLE_STL_CONTAINER` 구성에서만 컴파일되지 않는데 그 구성은 검증에서 짓지 않는다.
@@ -1233,7 +1233,7 @@ NAMESPACE_GAP = "_namespaceGap"   # 합칠 수 있는 `namespace sw` 틈 — 판
 NAMESPACE_GAP_KIND = "namespaceGap"
 
 
-def find_split_namespace_problems(text: str, code: str) -> list[Finding]:
+def _find_split_namespace_problems(text: str, code: str) -> list[Finding]:
     """규칙 32: `merge-namespaces` 가 합칠 수 있는 틈마다 뒤 블록의 줄. 블록이 하나면(대부분) 틈을 찾지 않는다."""
     if len(NAMESPACE_OPEN.findall(code)) < 2:
         return []
@@ -1269,48 +1269,48 @@ class CppStyleRule(LintRule):
         list_plain: list[tuple[int, str]] = []
         list_finding: list[Finding] = []
         for info in collect_classes(code):
-            list_finding += find_multiple_base_problems(info, file.path)
-            list_finding += find_pass_key_base_problems(info, file.path)
+            list_finding += _find_multiple_base_problems(info, file.path)
+            list_finding += _find_pass_key_base_problems(info, file.path)
             list_plain += find_pure_interface_export_problems(info)
             list_plain += find_declaration_order_problems(info)
-            list_plain += find_bool_flag_problems(info, file.lines)
+            list_plain += _find_bool_flag_problems(info, file.lines)
             list_plain += find_bit_field_run_problems(info, file.lines, file.path)
         if file.path.endswith(".cpp"):
-            list_plain += find_anonymous_namespace_problems(code)
-            list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
-        list_finding += find_static_owner_problems(code, file.path)
-        list_finding += find_std_member_problems(code, file.path)
-        list_plain += find_include_inside_brace_problems(file.text, code)
-        list_plain += find_file_tag_problems(file.text, file.path)
-        list_plain += find_shared_test_temp_problems(code, file.path)
-        list_plain += find_unchecked_property_chain_problems(code)
-        list_plain += find_manual_depletion_problems(code, file.path)
-        list_plain += find_inline_browser_js_problems(code)
-        list_plain += find_online_protocol_table_problems(code, file.path)
-        list_plain += find_net_message_table_problems(code, file.path)
-        list_finding += [(line, name, DELEGATE_PENDING, "") for line, name in find_delegate_create_candidates(code, file.path)]
-        list_plain += find_visible_type_auto_problems(code)
-        list_plain += find_not_operator_problems(code)
+            list_plain += _find_anonymous_namespace_problems(code)
+            list_finding += _find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
+        list_finding += _find_static_owner_problems(code, file.path)
+        list_finding += _find_std_member_problems(code, file.path)
+        list_plain += _find_include_inside_brace_problems(file.text, code)
+        list_plain += _find_file_tag_problems(file.text, file.path)
+        list_plain += _find_shared_test_temp_problems(code, file.path)
+        list_plain += _find_unchecked_property_chain_problems(code)
+        list_plain += _find_manual_depletion_problems(code, file.path)
+        list_plain += _find_inline_browser_js_problems(code)
+        list_plain += _find_online_protocol_table_problems(code, file.path)
+        list_plain += _find_net_message_table_problems(code, file.path)
+        list_finding += [(line, name, DELEGATE_PENDING, "") for line, name in _find_delegate_create_candidates(code, file.path)]
+        list_plain += _find_visible_type_auto_problems(code)
+        list_plain += _find_not_operator_problems(code)
         if "PROPERTY" in code or file.path.endswith(".cpp"):
             list_local, list_pending = inspect_property_ctor_constants(file.path, code)
             list_plain += list_local
             list_finding += list_pending
-        list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
+        list_finding += _find_duration_float_problems(code, file.path, self.duration_float_names)
         list_plain += find_loop_brace_problems(code)
         list_plain += find_range_check_problems(code)
-        list_plain += find_long_condition_problems(code)
+        list_plain += _find_long_condition_problems(code)
         list_plain += find_if_init_problems(code)
         list_plain += find_if_brace_problems(code, file.text)
         list_plain += find_case_brace_problems(code)
         list_finding += find_facility_ban_problems(code, file.path)
-        list_finding += find_header_includes(file.text, file.path)
-        list_finding += find_split_namespace_problems(file.text, code)
+        list_finding += _find_header_includes(file.text, file.path)
+        list_finding += _find_split_namespace_problems(file.text, code)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", FORWARD_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
-        delegate_names = load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
+        delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
 
         def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""
@@ -1325,7 +1325,7 @@ class CppStyleRule(LintRule):
 
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
         list_problem += find_pending_property_ctor_problems(self.root, found)
-        list_problem += find_pending_forward_declaration_problems(self.root, found, table)
+        list_problem += _find_pending_forward_declaration_problems(self.root, found, table)
         list_problem += self.find_split_namespace_growth(scope, found)
         return list_problem + table.list_problems(scope.whole_repo)
 
@@ -1348,37 +1348,37 @@ class CppStyleRule(LintRule):
 
     def self_check(self) -> None:
         container = "class vector\n{\npublic:\n    void push_back( int32 v );\n    void resizeFast( int32 n );\n    int32& operator[]( int32 i );\nprivate:\n    void grow();\n};\n"
-        assert [key for *_, key in find_std_member_problems(container, "Source/Core/Container/vector.h")] == ["Source/Core/Container/vector.h|resizeFast"], "only non-std public members"
-        assert find_std_member_problems(container, "Source/Core/Container/span.h") == [], "types without a std twin pass"
+        assert [key for *_, key in _find_std_member_problems(container, "Source/Core/Container/vector.h")] == ["Source/Core/Container/vector.h|resizeFast"], "only non-std public members"
+        assert _find_std_member_problems(container, "Source/Core/Container/span.h") == [], "types without a std twin pass"
         split = "namespace sw\n{\n    class A;\n} // namespace sw\n\nnamespace sw\n{\n    class B;\n} // namespace sw\n"
-        assert [line for line, *_ in find_split_namespace_problems(split, strip_code(split))] == [6], "a reopened namespace sw is flagged"
+        assert [line for line, *_ in _find_split_namespace_problems(split, strip_code(split))] == [6], "a reopened namespace sw is flagged"
         for kept in (split.replace("\n\nnamespace", "\n\nSW_REGISTER( A );\n\nnamespace"), split.replace("sw\n{\n    class B", "sw::editor\n{\n    class B")):
-            assert find_split_namespace_problems(kept, strip_code(kept)) == [], "global code between blocks · another name pass"
+            assert _find_split_namespace_problems(kept, strip_code(kept)) == [], "global code between blocks · another name pass"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
-        assert [line for line, _ in find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
+        assert [line for line, _ in _find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"
                             "    if ( a && any( list, []( int32 x ) { return x > 0 && x < 9 && x != 5; } ) ) {}\n}\n")
-        assert find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
-        assert find_file_tag_problems("/**\n * @file A.h\n */", "Source/X/A.h") == []
-        assert find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
-        assert find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
-        assert find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
+        assert _find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
+        assert _find_file_tag_problems("/**\n * @file A.h\n */", "Source/X/A.h") == []
+        assert _find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
+        assert _find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
+        assert _find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
         helper =("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
                   "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }\n"
                   "    static void count( CapState* pState ) { pState->_count += 1; }\n"
                   "    static int32 read( const CapState& state ) { return state._count; }\n};\n")
-        assert len(find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 2)) == 1, "two Internal statics mutating a .cpp state's public fields are flagged"
-        assert find_state_mutator_problems(helper, "Source/Engine/Foo.h", 2) == [], "headers are rule 4's job"
-        assert find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 3) == [], "the threshold is data"
+        assert len(_find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 2)) == 1, "two Internal statics mutating a .cpp state's public fields are flagged"
+        assert _find_state_mutator_problems(helper, "Source/Engine/Foo.h", 2) == [], "headers are rule 4's job"
+        assert _find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 3) == [], "the threshold is data"
         readers = helper.replace("CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }", "const CapState& state ) { use( state._listGroup ); }")
-        assert find_state_mutator_problems(readers, "Source/Engine/Foo.cpp", 2) == [], "const readers are not counted"
+        assert _find_state_mutator_problems(readers, "Source/Engine/Foo.cpp", 2) == [], "const readers are not counted"
         factory = helper.replace("CapState& inoutState ) { inoutState.", "CapState& outState ) { outState.")
-        assert find_state_mutator_problems(factory, "Source/Engine/Foo.cpp", 2) == [], "an outX fill (parser · factory record) is not counted"
+        assert _find_state_mutator_problems(factory, "Source/Engine/Foo.cpp", 2) == [], "an outX fill (parser · factory record) is not counted"
         owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _listGroup;\n};\n"
                  "struct FooInternal\n{\n    static void a( CapState& s ) { s._listGroup.clear(); }\n    static void b( CapState& s ) { s._listGroup.clear(); }\n};\n")
-        assert find_state_mutator_problems(owned, "Source/Engine/Foo.cpp", 2) == [], "private fields are not counted"
+        assert _find_state_mutator_problems(owned, "Source/Engine/Foo.cpp", 2) == [], "private fields are not counted"
         def pass_key_problems(source: str) -> list[Finding]:
-            return [finding for info in collect_classes(strip_code(source)) for finding in find_pass_key_base_problems(info, "Source/Engine/Foo.h")]
+            return [finding for info in collect_classes(strip_code(source)) for finding in _find_pass_key_base_problems(info, "Source/Engine/Foo.h")]
         bare_key = "class FooKey\n{\n    friend class Foo;\n    FooKey() {}\n};\n"
         assert len(pass_key_problems(bare_key)) == 1, "a passkey without the PassKey base is flagged"
         assert pass_key_problems(bare_key.replace("class FooKey\n", "class FooKey : public PassKey\n")) == [], "a passkey on PassKey passes"
@@ -1397,28 +1397,28 @@ class CppStyleRule(LintRule):
             assert pure_interface_problems(pure.replace("    virtual void f() = 0;\n", f"    virtual void f() = 0;\n    {needs}\n")) == [], f"`{needs}` keeps the macro"
         names = frozenset({"Delegate", "DoneDelegate"})
         bare = "void f()\n{\n    auto d = DoneDelegate::create<&Foo::bar>( this );\n    auto e = sw::Delegate<void( int32 )>::template create( []( int32 ) {} );\n}\n"
-        assert len(find_bare_delegate_create_problems(strip_code(bare), "Source/Engine/Foo.cpp", names)) == 2, "a bare delegate create is flagged"
+        assert len(_find_bare_delegate_create_problems(strip_code(bare), "Source/Engine/Foo.cpp", names)) == 2, "a bare delegate create is flagged"
         wrapped = "void f()\n{\n    auto d = SW_DELEGATE_METHOD( DoneDelegate, &Foo::bar, this );\n    auto m = Mesh::create( desc );\n}\n"
-        assert find_bare_delegate_create_problems(strip_code(wrapped), "Source/Engine/Foo.cpp", names) == [], "the macro form and a non-delegate factory pass"
+        assert _find_bare_delegate_create_problems(strip_code(wrapped), "Source/Engine/Foo.cpp", names) == [], "the macro form and a non-delegate factory pass"
         flagged = ("void f()\n{\n    auto pSelf = this;\n    const auto* pBytes = reinterpret_cast<const uint8*>( p );\n    auto pOwned = sw::make_unique<Foo>();\n"
                    "    auto pShared = make_shared<Foo>( 1 );\n    static constexpr auto kName = \"gv_\";\n    const auto count = 4u;\n    auto* pRaw = new Foo();\n}\n")
-        assert [line for line, _ in find_visible_type_auto_problems(strip_code(flagged))] == [3, 4, 5, 6, 7, 8, 9], "this · cast · make_unique/make_shared · literal · new are flagged"
+        assert [line for line, _ in _find_visible_type_auto_problems(strip_code(flagged))] == [3, 4, 5, 6, 7, 8, 9], "this · cast · make_unique/make_shared · literal · new are flagged"
         kept = ("void f()\n{\n    const auto it = std::find( list.begin(), list.end(), v );\n    for ( auto it = list.begin(); it != list.end(); ++it ) {}\n"
                 "    const auto [key, value] = pair;\n    auto onDone = [this]() { return 1; };\n    decltype( auto ) ref = get();\n    const auto offset = static_cast<int32>( a ) - b == 0 ? 1 : 2;\n"
                 "    // auto p = this;\n    log( \"auto x = 1;\" );\n    auto pFound = VectorUtil::findIf( list, pred );\n}\n")
-        assert [line for line, _ in find_visible_type_auto_problems(strip_code(kept))] == [8], "iterators · bindings · lambdas · comments · strings pass; a cast at the start still flags"
+        assert [line for line, _ in _find_visible_type_auto_problems(strip_code(kept))] == [8], "iterators · bindings · lambdas · comments · strings pass; a cast at the start still flags"
         negative = "void f()\n{\n    if ( !_bValid ) {}\n    SW_ASSERT( !list.empty() );\n    return !( a == b );\n}\n"
-        assert [line for line, _ in find_not_operator_problems(strip_code(negative))] == [3, 4, 5], "`!` negation is flagged"
+        assert [line for line, _ in _find_not_operator_problems(strip_code(negative))] == [3, 4, 5], "`!` negation is flagged"
         plain = ("bool operator!() const;\nvoid f()\n{\n    if ( _bValid == false && a != b ) {}\n    (void)!write( fd, &one, 1 );\n"
                  "    // if ( !x )\n    log( \"!\" );\n    wstr.push_back( L'!' );\n}\n")
-        assert find_not_operator_problems(strip_code(plain)) == [], "operator! · != · (void)! · comments · strings · char literals pass"
+        assert _find_not_operator_problems(strip_code(plain)) == [], "operator! · != · (void)! · comments · strings · char literals pass"
         allowed = re.compile("delta|elapsed|remaining|^_?seconds$", re.IGNORECASE)
         durations = ("class A\n{\n    PROPERTY( Category = \"x\" ) float32 _cooldown;\n    static constexpr float32 kRetryDelay = 0.5f;\n"
                      "    void play( float32 fadeSeconds, const float64 timeout = 1.0 );\n    float32 _tickInterval = 0.0f;\n"
                      "    [[nodiscard]] float32 getDuration() const;\n    virtual float64 getFadeSeconds() const = 0;\n};\nfloat32 A::getDuration() const { return 1.0f; }\n")
-        assert [line for line, *_ in find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5, 6, 7, 8, 10], \
+        assert [line for line, *_ in _find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5, 6, 7, 8, 10], \
             "float duration fields (PROPERTY or not) · constants · parameters · return types are flagged"
         kept_floats = ("class A\n{\n    void tick( float32 deltaSeconds, float32 seconds );\n    float32 getDeltaSeconds() const;\n    PROPERTY() Duration _cooldown;\n"
                        "    float32 _remainingSeconds;\n    static constexpr float32 kElapsedSeconds = 1.0f;\n    void wait( Duration timeout );\n};\n"
                        "void f()\n{\n    float32 fadeSeconds = clip.getDuration().toSecondsFloat32();\n    use( float32( fadeSeconds ) );\n}\n")
-        assert find_duration_float_problems(strip_code(kept_floats), "Source/A.h", allowed) == [], "deltaTime · locals · Duration · allowed names pass"
+        assert _find_duration_float_problems(strip_code(kept_floats), "Source/A.h", allowed) == [], "deltaTime · locals · Duration · allowed names pass"

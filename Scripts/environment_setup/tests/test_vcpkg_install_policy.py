@@ -23,7 +23,7 @@ ROOT = get_project_root()
 POLICY_FILE = ROOT / "cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake"
 
 
-def read_probe(script: Path) -> list[str]:
+def _read_probe(script: Path) -> list[str]:
     """`cmake -P` 가 0 으로 끝나야 하는 탐침의 stderr 줄(`message(NOTICE …)` 가 stderr 에 나온다)."""
     result = run_process([find_cmake(), "-P", script])
     if result.succeeded is False:
@@ -31,7 +31,7 @@ def read_probe(script: Path) -> list[str]:
     return result.stderr.splitlines()
 
 
-def read_only_reason(source_dir: Path, installed_dir: str, user_install: str) -> str:
+def _read_only_reason(source_dir: Path, installed_dir: str, user_install: str) -> str:
     with tempfile.TemporaryDirectory() as folder:
         script = Path(folder) / "Probe.cmake"
         script.write_text(
@@ -40,12 +40,12 @@ def read_only_reason(source_dir: Path, installed_dir: str, user_install: str) ->
             'message(NOTICE "REASON=[${reason}]")\n',
             encoding="utf-8",
         )
-        lines = read_probe(script)
+        lines = _read_probe(script)
     line = next(text for text in lines if text.startswith("REASON=["))
     return line[len("REASON=[") : -1]
 
 
-def parse_install_plan(output: str) -> tuple[str, str]:
+def _parse_install_plan(output: str) -> tuple[str, str]:
     """`sw_parse_vcpkg_install_plan` 이 읽은 (지울, 지을) 포트 목록 — CMake 리스트 글 그대로."""
     with tempfile.TemporaryDirectory() as folder:
         plan = Path(folder) / "plan.txt"
@@ -59,13 +59,13 @@ def parse_install_plan(output: str) -> tuple[str, str]:
             'message(NOTICE "BUILD=[${build}]")\n',
             encoding="utf-8",
         )
-        lines = read_probe(script)
+        lines = _read_probe(script)
     remove = next(text for text in lines if text.startswith("REMOVE=["))
     build = next(text for text in lines if text.startswith("BUILD=["))
     return remove[len("REMOVE=[") : -1], build[len("BUILD=[") : -1]
 
 
-def overlay_hash(source_dir: Path) -> str:
+def _overlay_hash(source_dir: Path) -> str:
     with tempfile.TemporaryDirectory() as folder:
         script = Path(folder) / "Probe.cmake"
         script.write_text(
@@ -74,7 +74,7 @@ def overlay_hash(source_dir: Path) -> str:
             'message(NOTICE "HASH=[${hash}]")\n',
             encoding="utf-8",
         )
-        lines = read_probe(script)
+        lines = _read_probe(script)
     line = next(text for text in lines if text.startswith("HASH=["))
     return line[len("HASH=[") : -1]
 
@@ -89,24 +89,24 @@ class VcpkgOverlayHashTest(unittest.TestCase):
             list_file = [port / name for name in ("portfile.cmake", "vcpkg.json", "a.patch", "a.diff", "vcpkg-cmake-wrapper.cmake", "usage", "windows/b.diff")]
             for path in list_file:
                 path.write_bytes(b"one\n")
-            last = overlay_hash(source)
+            last = _overlay_hash(source)
             for path in list_file:
                 with self.subTest(file=path.name):
                     path.write_bytes(b"two\n")
-                    changed = overlay_hash(source)
+                    changed = _overlay_hash(source)
                     self.assertNotEqual(last, changed)
                     last = changed
             (port / "usage").rename(port / "usage.txt")
-            self.assertNotEqual(last, overlay_hash(source))
+            self.assertNotEqual(last, _overlay_hash(source))
 
     def test_line_endings_do_not_change_the_hash(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             portfile = Path(folder) / "ThirdParty/zlib/vcpkg-port/zlib/portfile.cmake"
             portfile.parent.mkdir(parents=True)
             portfile.write_bytes(b"one\ntwo\n")
-            lf_hash = overlay_hash(Path(folder))
+            lf_hash = _overlay_hash(Path(folder))
             portfile.write_bytes(b"one\r\ntwo\r\n")
-            self.assertEqual(lf_hash, overlay_hash(Path(folder)))
+            self.assertEqual(lf_hash, _overlay_hash(Path(folder)))
 
 
 class VcpkgEmptyCacheTest(unittest.TestCase):
@@ -156,16 +156,16 @@ class VcpkgInstallPlanTest(unittest.TestCase):
             "    fmt:x64-windows@11.0.2\n"
             "Additional packages (*) will be modified to complete this operation.\n"
         )
-        self.assertEqual(parse_install_plan(output), ("oldport", "zlib;mimalloc"))
+        self.assertEqual(_parse_install_plan(output), ("oldport", "zlib;mimalloc"))
 
     def test_nothing_to_do(self) -> None:
         output = "Computing installation plan...\nAll requested packages are currently installed.\n"
-        self.assertEqual(parse_install_plan(output), ("", ""))
+        self.assertEqual(_parse_install_plan(output), ("", ""))
 
     def test_crlf_and_feature_list(self) -> None:
         # 기능 목록의 `;` 가 CMake 리스트를 쪼개지 않는다(`,` 로 바꿔 읽는다).
         output = "The following packages will be rebuilt:\r\n    imgui[core;docking-experimental]:x64-windows@1.91\r\n"
-        self.assertEqual(parse_install_plan(output), ("", "imgui[core,docking-experimental]"))
+        self.assertEqual(_parse_install_plan(output), ("", "imgui[core,docking-experimental]"))
 
 
 class VcpkgInstallPolicyTest(unittest.TestCase):
@@ -180,28 +180,28 @@ class VcpkgInstallPolicyTest(unittest.TestCase):
         self._folder.cleanup()
 
     def test_inside_source_tree_may_install(self) -> None:
-        self.assertEqual(read_only_reason(self.source, (self.source / "build/vcpkg_installed").as_posix(), ""), "")
+        self.assertEqual(_read_only_reason(self.source, (self.source / "build/vcpkg_installed").as_posix(), ""), "")
 
     def test_relative_inside_may_install(self) -> None:
-        self.assertEqual(read_only_reason(self.source, "build/vcpkg_installed", "ON"), "")
+        self.assertEqual(_read_only_reason(self.source, "build/vcpkg_installed", "ON"), "")
 
     def test_user_off_is_read_only(self) -> None:
-        reason = read_only_reason(self.source, (self.source / "build/vcpkg_installed").as_posix(), "OFF")
+        reason = _read_only_reason(self.source, (self.source / "build/vcpkg_installed").as_posix(), "OFF")
         self.assertIn("VCPKG_MANIFEST_INSTALL=OFF", reason)
 
     def test_other_tree_is_read_only(self) -> None:
         # 2026-11-10 의 사고 — 워크트리 구성이 본 트리 설치 폴더를 가리켰다.
-        reason = read_only_reason(self.source, (self.root / "Main/build/vcpkg_installed").as_posix(), "")
+        reason = _read_only_reason(self.source, (self.root / "Main/build/vcpkg_installed").as_posix(), "")
         self.assertIn("outside the source tree", reason)
 
     def test_dot_dot_escape_is_read_only(self) -> None:
-        reason = read_only_reason(self.source, (self.source / "../Main/build/vcpkg_installed").as_posix(), "ON")
+        reason = _read_only_reason(self.source, (self.source / "../Main/build/vcpkg_installed").as_posix(), "ON")
         self.assertIn("outside the source tree", reason)
 
     def test_sibling_with_same_prefix_is_read_only(self) -> None:
         sibling = self.root / "Worktree2/build/vcpkg_installed"
         sibling.mkdir(parents=True)
-        self.assertIn("outside the source tree", read_only_reason(self.source, sibling.as_posix(), ""))
+        self.assertIn("outside the source tree", _read_only_reason(self.source, sibling.as_posix(), ""))
 
 
 if __name__ == "__main__":

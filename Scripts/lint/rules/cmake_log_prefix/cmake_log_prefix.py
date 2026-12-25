@@ -23,7 +23,7 @@ _STAGE_RE = re.compile(r"^[ \t]*sw_log\(\s*(\S+)", re.MULTILINE)
 _LOG_MODULE ="cmake/Modules/Config/Log.cmake"
 
 
-def get_log_stage(path: str) -> str:
+def _get_log_stage(path: str) -> str:
     """CMake 파일(저장소 기준 posix 경로)이 `sw_log` 에 적는 단계."""
     name = path.rsplit("/", 1)[-1]
     if path.startswith(("ThirdParty/", "cmake/Toolchain/Vcpkg/")) or name == "ThirdPartyLibs.cmake":
@@ -55,7 +55,7 @@ class CMakeLogPrefixRule(LintRule):
     def inspect(self, file: SourceFile) -> list[str]:
         problems = [f"{file.path}:{get_line_of(file.text, match.start())}: `message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)"
                     for match in _MESSAGE_RE.finditer(file.text)]
-        stage = get_log_stage(file.path)
+        stage = _get_log_stage(file.path)
         problems.extend(f"{file.path}:{get_line_of(file.text, match.start())}: 이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)"
                         for match in _STAGE_RE.finditer(file.text) if match.group(1) != stage)
         # 모듈은 `cmake -P` 가 하나만 include 해 쓴다 — 창구를 스스로 들이지 않으면 오류 경로에서야 "Unknown CMake command" 로 선다.
@@ -67,7 +67,7 @@ class CMakeLogPrefixRule(LintRule):
         return [problem for problems in found.values() for problem in problems]
 
     def self_check(self) -> None:
-        assert get_log_stage("cmake/Toolchain/Vcpkg/Vcpkg.cmake") == "ThirdParty" and get_log_stage("Source/Engine/CMakeLists.txt") == "Module"
+        assert _get_log_stage("cmake/Toolchain/Vcpkg/Vcpkg.cmake") == "ThirdParty" and _get_log_stage("Source/Engine/CMakeLists.txt") == "Module"
         assert [match.group(1) for match in _STAGE_RE.finditer('  sw_log(Build STATUS "a")\n')] == ["Build"]
         text = 'sw_log(Build STATUS "a")\nmessage(CHECK_PASS "found")\n  message("c")\nMessage(FATAL_ERROR\n  "d")\n'
         assert [match.group(0).strip() for match in _MESSAGE_RE.finditer(text)] == ["message(", "Message("], "CHECK_PASS 와 sw_log 는 통과한다"

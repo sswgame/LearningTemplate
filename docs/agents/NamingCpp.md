@@ -241,7 +241,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | --- | --- |
 | 모듈 · 패키지(파일 · 폴더) | `snake_case`, 표준 라이브러리 모듈 이름은 쓰지 않는다 |
 | 함수 · 메서드 · 변수 · 매개변수 · 속성 | `snake_case`, 깃발은 C++ `b` 접두어를 뗀다(`dry_run`) |
-| private 도우미 | 앞 `_` — `Internal` 꼬리가 아니다 |
+| 정의한 파일만 쓰는 최상위 함수, private 메서드 | 앞 `_` — `Internal` 꼬리가 아니다. 테스트라도 다른 파일이 쓰는 함수는 `_` 를 뗀다(최상위 함수는 린트 `python-style` 강제. `main` 과 unittest 가 이름으로 부르는 함수는 뺀다) |
 | 클래스 · 예외 · `TypeVar` | `PascalCase` |
 | 모듈 · 클래스 상수, 열거 멤버 | `UPPER_CASE`, 함수 지역 상수는 `snake_case` 지역 |
 | 바깥 API 재정의 | 바깥 철자(`setUp` · `do_POST`), `NamingWords.json` `_keep` 에 올린다 |
@@ -251,7 +251,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | Python 이 주인인 계약의 JSON 키(`CookContract.json` · 손으로 읽는 임포트 설정) | `snake_case`. 리플렉션으로 읽는 키는 C++ 멤버 이름을 지킨다(`_width`) |
 | 셸 스크립트 · 함수 | `snake_case` |
 
-꼴(Python 3.11):
+꼴(Python 3.11). docstring · 형식 주석 · encoding · `os.path` · `raise SystemExit` · 명령과 규칙끼리의 import 는 린트 `python-style` 강제:
 
 - 모듈 docstring, 그다음 `from __future__ import annotations`.
 - 모든 함수에 주석을 단다(`__init__` 은 `-> None`). `X | None` 과 내장 제네릭을 쓰고 `typing.Optional` / `List` / `Dict` 는 쓰지 않는다.
@@ -263,7 +263,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 ### HLSL
 
-셰이더는 HLSL 이 표현할 수 있는 한 C++ 규칙을 따른다.
+셰이더는 HLSL 이 표현할 수 있는 한 C++ 규칙을 따른다. 형식 · 구조체 필드 · 함수 · include 가드의 꼴은 린트 `shaders` 강제.
 
 #### Functions
 

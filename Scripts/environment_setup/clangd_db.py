@@ -39,18 +39,18 @@ PARENT_CONFIG_MARKER = "# py -3 -m Scripts clangd-db 가 쓴다"
 PARENT_CONFIG = f"{PARENT_CONFIG_MARKER} — 워크트리는 열린 파일만 분석하고 배경 색인을 하지 않는다.\nIndex:\n  Background: Skip\n"
 
 
-def write_if_changed(path: Path, text: str) -> None:
+def _write_if_changed(path: Path, text: str) -> None:
     """같으면 쓰지 않는다 — clangd 는 DB · 설정 파일이 바뀔 때마다 다시 읽는다."""
     write_generated_file(path, text, tag="clangd-db", newline="\n", quiet=True)
 
 
-def format_database(list_entry: list[dict]) -> str:
+def _format_database(list_entry: list[dict]) -> str:
     return json.dumps(list_entry, indent=2, ensure_ascii=False) + "\n"
 
 
-def write_database(tree_root: Path, text: str) -> Path:
+def _write_database(tree_root: Path, text: str) -> Path:
     path = tree_root / "build" / "compile_commands.json"
-    write_if_changed(path, text)
+    _write_if_changed(path, text)
     return path
 
 
@@ -59,8 +59,8 @@ def write_worktree_database(main_root: Path, list_entry: list[dict], list_tree_r
     main_root = main_root.resolve()
     # 명령 고쳐 쓰기는 트리마다 같으므로 자리표 트리로 한 번만 하고 트리마다 경로만 바꾼다 — 트리마다 고치면 트리 하나에 십수 초가 든다.
     placeholder = Path("__SW_TREE_ROOT__")
-    template = format_database([{**entry, "file": rewrite_command(entry["file"], main_root, placeholder),
-                                 "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
+    template = _format_database([{**entry, "file": rewrite_command(entry["file"], main_root, placeholder),
+                                  "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
     count = 0
     for tree_root in (path.resolve() for path in list_tree_root):
         # 부모가 본 트리의 조상이면 그 부모의 설정이 본 트리의 색인까지 끄므로, 그런 자리의 워크트리는 쓰지 않는다.
@@ -68,9 +68,9 @@ def write_worktree_database(main_root: Path, list_entry: list[dict], list_tree_r
             continue
         config_path = tree_root.parent / ".clangd"
         if not config_path.is_file() or config_path.read_text(encoding="utf-8").startswith(PARENT_CONFIG_MARKER):
-            write_if_changed(config_path, PARENT_CONFIG)
+            _write_if_changed(config_path, PARENT_CONFIG)
         # Windows 는 `/` 와 `\` 를 섞어도 읽으므로 트리 경로는 `/` 하나로 넣는다.
-        write_database(tree_root, template.replace(placeholder.name, tree_root.as_posix()))
+        _write_database(tree_root, template.replace(placeholder.name, tree_root.as_posix()))
         count += 1
     return count
 
@@ -111,7 +111,7 @@ class ClangdDbCommand(Command):
             list_expanded = expand_unity_entries(list_entry)
         except RuntimeError as error:
             raise CommandError(str(error)) from error
-        path = write_database(main_root, format_database(list_expanded))
+        path = _write_database(main_root, _format_database(list_expanded))
         count_tree = write_worktree_database(main_root, list_expanded, list_worktree_roots(main_root))
         print(f"[clangd-db] 워크트리 {count_tree} 개에도 DB 를 썼다")
         list_missing = find_missing_sources(main_root, list_expanded)

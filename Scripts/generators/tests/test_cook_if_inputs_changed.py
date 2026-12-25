@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generators.cook_if_inputs_changed import compute_inputs_digest, CookIfInputsChangedCommand, split_commands  # noqa: E402
 
 
-def touch_later(path: Path, text: str) -> None:
+def _touch_later(path: Path, text: str) -> None:
     """내용을 쓰고 수정 시각을 1 초 미룬다 — 같은 시각 칸에 떨어져 바뀜을 놓치지 않게."""
     path.write_text(text, encoding="utf-8")
     stat = path.stat()
@@ -59,10 +59,10 @@ class CookIfInputsChangedTest(unittest.TestCase):
         (self.root / "Bin" / "run.log").write_text("log", encoding="utf-8")
         self.cook()
         self.assertEqual(self.runs(), 1)   # 실행 파일 폴더의 로그는 쿠커가 아니다
-        touch_later(self.root / "Content" / "a.xml", "changed")
+        _touch_later(self.root / "Content" / "a.xml", "changed")
         self.cook()
         self.assertEqual(self.runs(), 2)   # 입력이 바뀌었다
-        touch_later(self.root / "Bin" / "App.exe", "relinked")
+        _touch_later(self.root / "Bin" / "App.exe", "relinked")
         self.cook()
         self.assertEqual(self.runs(), 3)   # 쿠커가 바뀌었다
         (self.output / "game.pak").unlink()

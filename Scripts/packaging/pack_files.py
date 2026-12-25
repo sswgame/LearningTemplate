@@ -6,12 +6,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.config_file import ConfigError, require_config, require_value
 from common.content_roots import load_content_roots, make_content_path
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
+
+if TYPE_CHECKING:
+    import xml.etree.ElementTree as ElementTree
 
 #: Bin 에서 베끼는 폴더 · 파일.
 PACK_FOLDER_NAME = "Packs"
@@ -30,7 +34,7 @@ LIST_SHARED_PACK_NAME: tuple[str, ...] = tuple(f"{pack}/{pack}.pack" for pack in
 _CONTENT_ROOTS = load_content_roots(get_project_root())
 
 
-def make_pack_name(pack_root: str) -> str:
+def _make_pack_name(pack_root: str) -> str:
     """팩 루트(`game` · `dev`)의 기본 팩 상대 경로(C++ `PackCooker::makePackFileName` · `PackFolderLayout::findDomainFolder`)."""
     return f"{pack_root.split('/', 1)[0]}/{pack_root.lower().replace('/', '_')}.pack"
 
@@ -45,7 +49,7 @@ def list_pack_name_of_game(project_root: Path, game: str, *, include_automation:
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
     pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
-    return [*LIST_SHARED_PACK_NAME, *(make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
+    return [*LIST_SHARED_PACK_NAME, *(_make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
                                       if pack not in LIST_SHARED_PACK and (include_automation or not manifest.automation_only))]
 
 
@@ -69,14 +73,14 @@ def make_manifest_path(project_root: Path, pack_root: str) -> Path:
     return project_root / make_content_path(_CONTENT_ROOTS, root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
 
 
-def _read_flag(manifest_path: Path, element, name: str) -> bool:
+def _read_flag(manifest_path: Path, element: ElementTree.Element, name: str) -> bool:
     value = element.get(name, "false")
     if value not in ("true", "false"):
         raise ConfigError(manifest_path, f'{name} 는 "true" · "false" 다("{value}")')
     return value == "true"
 
 
-def read_pack_manifest(manifest_path: Path) -> PackManifest:
+def _read_pack_manifest(manifest_path: Path) -> PackManifest:
     """팩 매니페스트를 읽는다. 파일이 없거나(FileNotFoundError) XML 이 틀렸거나 뿌리가 `<ContentPack>` 이 아니면(ConfigError) 멈춘다."""
     import xml.etree.ElementTree as ElementTree   # 쓸 때만 — 패키지 명령 밖에서 이 모듈을 부르는 검사가 많다
     if not manifest_path.is_file():
@@ -113,7 +117,7 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
         pack, automation_only = list_pending[len(list_manifest)]
         manifest_path = make_manifest_path(project_root, pack)
         try:
-            manifest = read_pack_manifest(manifest_path)
+            manifest = _read_pack_manifest(manifest_path)
         except FileNotFoundError as error:
             if not automation_only:
                 raise ConfigError(manifest_path, "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다") from error

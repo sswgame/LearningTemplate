@@ -18,7 +18,7 @@ from common.config_file import ConfigError  # noqa: E402
 from common.fixture_files import write_fixture_file  # noqa: E402
 from common.project_constants import DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from generators.shipping_host_defaults import _platform_override_lines, collect_platform_overrides, load_render_quality  # noqa: E402
+from generators.shipping_host_defaults import platform_override_lines, collect_platform_overrides, load_render_quality  # noqa: E402
 
 
 class PlatformOverrideTest(unittest.TestCase):
@@ -32,10 +32,10 @@ class PlatformOverrideTest(unittest.TestCase):
             self._write(root, "Android", '{ "_window": { "_width": 1280 } }')
             overrides = collect_platform_overrides(root)
             self.assertEqual(list(overrides), ["Android"])
-            lines = _platform_override_lines(overrides)
+            lines = platform_override_lines(overrides)
             self.assertIn('isSamePlatformName( SW_PLATFORM_NAME, "Android" )', lines)
             self.assertIn(": nullptr;", lines)
-        self.assertIn("kEngineConfigPlatformOverrideJSON = nullptr;", _platform_override_lines({}))
+        self.assertIn("kEngineConfigPlatformOverrideJSON = nullptr;", platform_override_lines({}))
 
     def test_unknown_platform_folder_and_non_object_are_errors(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

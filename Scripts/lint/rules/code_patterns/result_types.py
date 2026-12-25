@@ -8,7 +8,7 @@ Scripts/lint/rules/code_patterns/result_types.py
 - `out-error`: `string& outError` · `string& outReason`(`sw::string&` · `outErrorText` 처럼 이름이 이어져도) 출력 인자 모양.
 - `out-error-pointer`: 같은 결함의 포인터 철자 `string* pOutError` · `pOutReason` · `pOutMessage`(널이면 이유를 버린다 — 2026-11-09, 참조형만 세던 사이 남은 자리).
 - `out-text-on-failure`: 이름은 달라도(`outReply` · `outDescription` · `outPreview` …) 실패 까닭을 싣는 글 출력 인자 — 그 인자에 쓴 문장 바로 뒤가
-  `return false` · `nullptr` · `nullopt` · `unexpected` · 실패 열거 값인 정의를 센다(판정은 `count_failure_only_text`).
+  `return false` · `nullptr` · `nullopt` · `unexpected` · 실패 열거 값인 정의를 센다(판정은 `_count_failure_only_text`).
 
 왜 린트인가. 형식(`sw::expected`)은 새 함수가 옛 모양을 쓰지 못하게 막지 못한다 — `std::optional` 도 `string&` 도 언어가 준다. 그래서 모든 파일이
 0 이어야 하고, 예외는 `Scripts/lint/rules/code_patterns/CodePatterns.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
@@ -50,13 +50,13 @@ ADVICE = {
 }
 
 
-def is_failure_only_write(body: str, write: re.Match[str]) -> bool:
+def _is_failure_only_write(body: str, write: re.Match[str]) -> bool:
     """쓰기 문장 바로 다음 문장이 실패 반환인지 봅니다(사이의 `}` 는 건너뛴다)."""
     semicolon = body.find(";", write.end())
     return semicolon >= 0 and FAILURE_RETURN.match(body, semicolon + 1) is not None
 
 
-def find_return_head(code: str, param_index: int) -> str:
+def _find_return_head(code: str, param_index: int) -> str:
     """인자 @p param_index 가 든 인자 목록 `(` 앞의 선언 머리(반환 형식 · 이름)입니다."""
     depth = 0
     position = param_index - 1
@@ -72,7 +72,7 @@ def find_return_head(code: str, param_index: int) -> str:
     return code[start:max(position, 0)]
 
 
-def count_failure_only_text(code: str) -> int:
+def _count_failure_only_text(code: str) -> int:
     """실패를 글 출력 인자 `string& outX` 로 알리는 함수 정의 수입니다(선언은 세지 않는다).
 
     셋 중 하나면 센다. (1) 이름과 상관없이 그 인자에 글을 쓴 문장 바로 뒤가 실패 반환이다(성공 쪽에도 쓰는 `outDescription` · `outPreview` 처럼
@@ -93,25 +93,25 @@ def count_failure_only_text(code: str) -> int:
         body = code[opening.end() - 1:match_brace(code, opening.end() - 1)]
         list_write = list(re.finditer(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\+=|\.\s*(?:append|assign|push_back)\s*\()", body))
         list_pass = list(re.finditer(r"[(,]\s*" + name + r"\s*[,)]", body))
-        head = find_return_head(code, match.start())
+        head = _find_return_head(code, match.start())
         is_reply = REPLY_NAME.search(name) is not None
         if is_reply and re.search(r"\*\s*(?:[\w:]+\s*::\s*)?\w+\s*$", head) and (list_write or list_pass):
             count += 1
-        elif any(is_failure_only_write(body, write) for write in list_write):
+        elif any(_is_failure_only_write(body, write) for write in list_write):
             count += 1
-        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(is_failure_only_write(body, use) for use in list_pass):
+        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(_is_failure_only_write(body, use) for use in list_pass):
             count += 1
     return count
 
 
-def count_kinds(code: str) -> dict[str, int]:
+def _count_kinds(code: str) -> dict[str, int]:
     """주석 · 문자열을 지운 코드에서 종류별 수입니다(0 인 종류는 적지 않는다)."""
     counts = {kind: len(pattern.findall(code)) for kind, pattern in PATTERN.items()}
-    counts["out-text-on-failure"] = count_failure_only_text(code)
+    counts["out-text-on-failure"] = _count_failure_only_text(code)
     return {kind: count for kind, count in counts.items() if count > 0}
 
 
-def find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
+def _find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """어느 파일이나 0 이어야 한다(예외 `경로|종류` 말고)."""
     list_problem = [f"{path}: {kind} {count} — 0 이어야 한다: {ADVICE[kind]}" for path, counts in found.items() for kind, count in counts.items()
                     if not table.allows("_exemptions", f"{path}|{kind}")]
@@ -126,14 +126,14 @@ class ResultTypesPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return count_kinds(file.code)
+        return _count_kinds(file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, Mapping[str, int]]) -> list[str]:
-        return find_problems(found, self.load_exceptions("_exemptions"), scope.whole_repo)
+        return _find_problems(found, self.load_exceptions("_exemptions"), scope.whole_repo)
 
     def self_check(self) -> None:
         def count_text(text: str) -> dict[str, int]:
-            return count_kinds(strip_code(text))
+            return _count_kinds(strip_code(text))
 
         assert count_text("std::optional<int32> find();") == {"std-optional": 1}, "std::optional is counted"
         assert count_text("return std::nullopt;") == {"std-optional": 1}, "std::nullopt is counted"
@@ -165,8 +165,8 @@ class ResultTypesPart(RulePart):
         assert count_text(value_output) == {}, "a value output cleared or passed to a reader before `return false` is not counted"
         assert count_text("bool load( string& outText ) { if ( readAll( outText ) == false ) return false; outText += \"\\n\"; return true; }") == {}, "a value output written only on success is not counted"
         exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Base/expected.h|std-optional": "bridge"})
-        assert find_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
-        assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"
-        assert len(find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions, False)) == 1, "any count in Core fails"
-        assert find_problems({"Source/Core/Base/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
-        assert len(find_problems({"Source/Core/Base/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"
+        assert _find_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
+        assert len(_find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"
+        assert len(_find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions, False)) == 1, "any count in Core fails"
+        assert _find_problems({"Source/Core/Base/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
+        assert len(_find_problems({"Source/Core/Base/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"

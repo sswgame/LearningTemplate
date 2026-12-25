@@ -24,14 +24,14 @@ _ROOT_PATH_RE = re.compile(r'\$\{CMAKE_SOURCE_DIR\}/([^\s"$)<]+)')
 _COMMENT_LINE_RE = re.compile(r'^\s*#.*$', re.MULTILINE)   # 주석의 글("include(SYSTEM …)")은 호출이 아니다
 
 
-def extract_paths(text: str) -> dict[str, list[str]]:
+def _extract_paths(text: str) -> dict[str, list[str]]:
     """CMake 글 하나가 적은 경로 — 저장소 루트 기준(`${CMAKE_SOURCE_DIR}/…`)과 `include()` · `add_subdirectory()` 인자. 색인(`index_cache`)에 둔다."""
     text = _COMMENT_LINE_RE.sub("", text)
     return {"root": [match.group(1) for match in _ROOT_PATH_RE.finditer(text)],
             "call": [match.group(1) for match in _PATH_CALL_RE.finditer(text) if "$" not in match.group(1) and "<" not in match.group(1)]}   # 변수 · 생성기 식은 구성 때에만 풀린다
 
 
-def expand_paths(list_cmake: Sequence[str], summary: Iterable[str]) -> dict[str, dict[str, list[str]]]:
+def _expand_paths(list_cmake: Sequence[str], summary: Iterable[str]) -> dict[str, dict[str, list[str]]]:
     """요약 토큰을 `extractPaths` 모양(파일 순 · 적은 차례)으로 되돌린다."""
     map_row: dict[str, list[tuple[str, int, str]]] = {}
     for token in summary:
@@ -41,7 +41,7 @@ def expand_paths(list_cmake: Sequence[str], summary: Iterable[str]) -> dict[str,
             for file in list_cmake if file in map_row}
 
 
-def evaluate_paths(list_file: Sequence[str], map_fact: dict[str, dict[str, list[str]]]) -> list[str]:
+def _evaluate_paths(list_file: Sequence[str], map_fact: dict[str, dict[str, list[str]]]) -> list[str]:
     """저장소 파일 목록과 CMake 파일마다 적은 경로(`extractPaths`)로 대소문자만 다른 경로를 찾는다."""
     set_exact = set(list_file)
     for file in list_file:
@@ -82,18 +82,18 @@ class CMakePathCaseRule(LintRule):
             return []
         list_file = list_repo_files(self.root)
         list_cmake = [file for file in list_file if file.endswith(".cmake") or file.endswith("CMakeLists.txt")]
-        facts = open_facts(self.root, "cmake-path-case", [__file__], list_cmake, lambda _, text: extract_paths(text), errors="ignore",
+        facts = open_facts(self.root, "cmake-path-case", [__file__], list_cmake, lambda _, text: _extract_paths(text), errors="ignore",
                           contribute=lambda file, fact: [json.dumps([file, kind, index, written]) for kind in ("root", "call") for index, written in enumerate(fact[kind])])
-        return evaluate_paths(list_file, expand_paths(list_cmake, facts.summary))
+        return _evaluate_paths(list_file, _expand_paths(list_cmake, facts.summary))
 
     def self_check(self) -> None:
         list_file = ["CMakeLists.txt", "cmake/Modules/Build/OutputLayout.cmake", "Source/Engine/CMakeLists.txt", "Source/Engine/Audio/CMakeLists.txt"]
         text = 'include(${CMAKE_SOURCE_DIR}/cmake/modules/build/OutputLayout.cmake)\nadd_subdirectory(Audio)\nadd_subdirectory(audio)\nadd_subdirectory(${X})\n'
-        list_violation = evaluate_paths(list_file, {"Source/Engine/CMakeLists.txt": extract_paths(text)})
+        list_violation = _evaluate_paths(list_file, {"Source/Engine/CMakeLists.txt": _extract_paths(text)})
         assert list_violation == ["Source/Engine/CMakeLists.txt: 'cmake/modules/build/OutputLayout.cmake' → 실제 이름 'cmake/Modules/Build/OutputLayout.cmake'",
                                  "Source/Engine/CMakeLists.txt: 'audio' → 실제 이름 'Source/Engine/Audio'"], list_violation
-        assert evaluate_paths(list_file, {"CMakeLists.txt": extract_paths("add_subdirectory(Source/Engine)\n")}) == [], "맞는 대소문자는 통과한다"
-        assert extract_paths("  # include(audio) 는 주석이다\n") == {"root": [], "call": []}, "주석 줄은 호출이 아니다"
-        fact = extract_paths("add_subdirectory(b)\nadd_subdirectory(a)\nadd_subdirectory(b)\n")
+        assert _evaluate_paths(list_file, {"CMakeLists.txt": _extract_paths("add_subdirectory(Source/Engine)\n")}) == [], "맞는 대소문자는 통과한다"
+        assert _extract_paths("  # include(audio) 는 주석이다\n") == {"root": [], "call": []}, "주석 줄은 호출이 아니다"
+        fact = _extract_paths("add_subdirectory(b)\nadd_subdirectory(a)\nadd_subdirectory(b)\n")
         tokens = [json.dumps(["x/CMakeLists.txt", kind, index, written]) for kind in ("root", "call") for index, written in enumerate(fact[kind])]
-        assert expand_paths(["x/CMakeLists.txt"], reversed(tokens)) == {"x/CMakeLists.txt": fact}, "요약에서 차례 · 겹친 경로를 되돌린다"
+        assert _expand_paths(["x/CMakeLists.txt"], reversed(tokens)) == {"x/CMakeLists.txt": fact}, "요약에서 차례 · 겹친 경로를 되돌린다"

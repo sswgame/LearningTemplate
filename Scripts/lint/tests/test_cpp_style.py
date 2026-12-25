@@ -42,7 +42,7 @@ private:
 """
 
 
-def problem_lines(source: str, header: str = HEADER) -> list[int]:
+def _problem_lines(source: str, header: str = HEADER) -> list[int]:
     """`.cpp` 는 짝 헤더의 색인 사실로, 헤더는 그 파일만으로 판정한 줄."""
     is_header = source is header
     list_local, list_pending = inspect_property_ctor_constants("Source/Engine/Turret.h" if is_header else "Source/Engine/Turret.cpp", strip_code(source))
@@ -54,26 +54,26 @@ def problem_lines(source: str, header: str = HEADER) -> list[int]:
 class PropertyCtorDefaultTest(unittest.TestCase):
     def test_constant_in_init_list_is_flagged(self) -> None:
         source = "Turret::Turret()\n    : _speed{ 3.5f }\n    , _index( constant::invalid_index::kInt32 )\n{\n}\n"
-        self.assertEqual(problem_lines(source), [2, 3])
+        self.assertEqual(_problem_lines(source), [2, 3])
 
     def test_repeating_declaration_default_is_flagged(self) -> None:
-        self.assertEqual(problem_lines("Turret::Turret() : _count{ 2 } {}\n"), [1])
+        self.assertEqual(_problem_lines("Turret::Turret() : _count{ 2 } {}\n"), [1])
 
     def test_inline_header_ctor_is_flagged(self) -> None:
         header = HEADER.replace("    Turret();\n", "    Turret() : _speed{ 1.0f } {}\n")
-        self.assertEqual(problem_lines(header, header), [6])
+        self.assertEqual(_problem_lines(header, header), [6])
 
     def test_allowed_shapes_pass(self) -> None:
         source = ("Turret::Turret( float32 speed )\n    : _speed{ speed * 2.0f }\n    , _count{ 5 }\n    , _bOn{ SW_TRUE }\n    , _plain{ 1.0f }\n{\n}\n"
                   "Turret::Turret() : _index{ makeIndex() } {}\nvoid aim() { const int32 a = b ? Turret( 1.0f ) : Turret(); }\n")
-        self.assertEqual(problem_lines(source), [])
+        self.assertEqual(_problem_lines(source), [])
 
     def test_state_only_property_is_not_a_data_field(self) -> None:
         """인자가 `Transient` · `CustomState` 하나뿐이면 칸이 아니라 생성자가 값을 준다. 쓰임을 함께 적은 `Transient` 는 칸이다."""
         header = HEADER.replace("    float32 _plain;\n", "    float32 _plain;\n    PROPERTY( Transient ) float32 _scratch;\n    PROPERTY( CustomState )\n    int32 _step;\n"
                                                          "    PROPERTY( Transient, ReadOnly ) int32 _shown;\n")
         source = "Turret::Turret()\n    : _scratch{ 0.0f }\n    , _step{ 0 }\n    , _shown{ 0 }\n{\n}\n"
-        self.assertEqual(problem_lines(source, header), [4])
+        self.assertEqual(_problem_lines(source, header), [4])
 
     def test_delegate_alias_after_macro_line_is_collected(self) -> None:
         """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(git grep 출력은 줄을 잇는다)."""
@@ -155,7 +155,7 @@ class ReflectedClassTest(unittest.TestCase):
 
 
 
-def lines_of(found: list[tuple[int, str]]) -> list[int]:
+def _lines_of(found: list[tuple[int, str]]) -> list[int]:
     return [line for line, _ in found]
 
 
@@ -163,7 +163,7 @@ class LoopBraceTest(unittest.TestCase):
     def test_loops_without_braces_are_flagged(self) -> None:
         code = strip_code("void f()\n{\n    for ( int32 i = 0; i < n; ++i )\n        sum += i;\n    while ( pop() )\n        ++count;\n"
                           "    for ( auto& item : list )\n        if ( item ) use( item );\n}\n")
-        self.assertEqual(lines_of(find_loop_brace_problems(code)), [3, 5, 7])
+        self.assertEqual(_lines_of(find_loop_brace_problems(code)), [3, 5, 7])
 
     def test_loops_with_braces_and_do_while_pass(self) -> None:
         code = strip_code("void f()\n{\n    for ( int32 i = 0; i < n; ++i )\n    {\n        sum += i;\n    }\n    do\n    {\n        step();\n    } while ( more() );\n"
@@ -192,7 +192,7 @@ PURE_INTERFACE = """namespace sw
 """
 
 
-def pure_interface_lines(source: str) -> list[int]:
+def _pure_interface_lines(source: str) -> list[int]:
     return [line for info in collect_classes(strip_code(source)) for line, _ in cpp_style.find_pure_interface_export_problems(info)]
 
 
@@ -200,10 +200,10 @@ class PureInterfaceExportTest(unittest.TestCase):
     """규칙 30: 순수 인터페이스(순수 가상 · `= default` · `= delete` 만)에 내보내기 매크로를 붙이지 않는다(6dc328a348 의 Debug 링크 실패)."""
 
     def test_exported_pure_interface_is_flagged(self) -> None:
-        self.assertEqual(pure_interface_lines(PURE_INTERFACE), [4])
-        self.assertEqual(len(pure_interface_lines(PURE_INTERFACE.replace("struct SW_API", "struct alignas( 16 ) SW_GAME_API"))), 1)
+        self.assertEqual(_pure_interface_lines(PURE_INTERFACE), [4])
+        self.assertEqual(len(_pure_interface_lines(PURE_INTERFACE.replace("struct SW_API", "struct alignas( 16 ) SW_GAME_API"))), 1)
         nested = "struct Outer\n{\n    struct SW_KIT_API IInner\n    {\n        virtual ~IInner() = default;\n        virtual void f() = 0;\n    };\n};\n"
-        self.assertEqual(pure_interface_lines(nested), [4])
+        self.assertEqual(_pure_interface_lines(nested), [4])
 
     def test_interface_with_definitions_keeps_macro(self) -> None:
         for marker, replacement in (("struct SW_API", "struct"),
@@ -215,22 +215,22 @@ class PureInterfaceExportTest(unittest.TestCase):
                                     ("virtual int32 getConnectionCount() const = 0;", "int32 countTwice() const { return 2; }")):
             source = PURE_INTERFACE.replace(marker, replacement)
             self.assertNotEqual(source, PURE_INTERFACE)
-            self.assertEqual(pure_interface_lines(source), [], replacement)
+            self.assertEqual(_pure_interface_lines(source), [], replacement)
 
     def test_tag_type_without_pure_virtual_passes(self) -> None:
         tag = "struct SW_API IConfig\n{\n    IConfig() = default;\n    virtual ~IConfig() = default;\n};\n"
-        self.assertEqual(pure_interface_lines(tag), [])
+        self.assertEqual(_pure_interface_lines(tag), [])
 
     def test_static_constant_keeps_interface_pure(self) -> None:
         source = PURE_INTERFACE.replace("virtual int32 getConnectionCount() const = 0;", "static constexpr uint32 kLimit = 4;")
-        self.assertEqual(pure_interface_lines(source), [4])
+        self.assertEqual(_pure_interface_lines(source), [4])
 
 
 class RangeCheckTest(unittest.TestCase):
     def test_reversed_range_checks_are_flagged(self) -> None:
         code = strip_code("bool f()\n{\n    if ( x >= 0 && x <= 9 ) {}\n    const bool b = p->_n > kMin && p->_n < kMax;\n"
                           "    return value >= static_cast<int32>( lo ) && value < hi;\n}\n")
-        self.assertEqual(lines_of(find_range_check_problems(code)), [3, 4, 5])
+        self.assertEqual(_lines_of(find_range_check_problems(code)), [3, 4, 5])
 
     def test_reading_order_and_other_shapes_pass(self) -> None:
         code = strip_code("bool f()\n{\n    if ( 0 <= x && x <= 9 ) {}\n    if ( a + x >= 0 && x <= 9 ) {}\n    if ( x >= 0 && y <= 9 ) {}\n"
@@ -241,18 +241,18 @@ class RangeCheckTest(unittest.TestCase):
 class IfInitTest(unittest.TestCase):
     def test_if_init_statements_are_flagged(self) -> None:
         code = strip_code("void f()\n{\n    if ( auto it = map.find( k ); it != map.end() ) {}\n    else if ( const int32 n = count(); n > 0 ) {}\n}\n")
-        self.assertEqual(lines_of(find_if_init_problems(code)), [3, 4])
+        self.assertEqual(_lines_of(find_if_init_problems(code)), [3, 4])
 
     def test_plain_conditions_and_lambda_bodies_pass(self) -> None:
         code = strip_code("void f()\n{\n    if ( run( [] { step(); return 1; } ) ) {}\n    if ( a; ) {}\n    log( \"if ( a; b )\" );\n"
                           "    if ( c == L'\"' && d ) {}\n    for ( int32 i = 0; i < n; ++i ) {}\n}\n")
-        self.assertEqual(lines_of(find_if_init_problems(code)), [4])
+        self.assertEqual(_lines_of(find_if_init_problems(code)), [4])
 
 
 class IfBraceTest(unittest.TestCase):
     @staticmethod
     def find(text: str) -> list[int]:
-        return lines_of(find_if_brace_problems(strip_code(text), text))
+        return _lines_of(find_if_brace_problems(strip_code(text), text))
 
     def test_mixed_chains_and_single_line_blocks_are_flagged(self) -> None:
         text = ("void f()\n{\n    if ( a )\n        x();\n    else\n    {\n        y();\n        z();\n    }\n"
@@ -272,7 +272,7 @@ class CaseBraceTest(unittest.TestCase):
     def test_cases_without_blocks_next_to_blocks_are_flagged(self) -> None:
         code = strip_code("void f()\n{\n    switch ( k )\n    {\n        case A:\n            x();\n            break;\n        case B:\n            y();\n            z();\n            break;\n"
                           "        case C:\n        {\n            w();\n            break;\n        }\n        default:\n            break;\n    }\n}\n")
-        self.assertEqual(lines_of(find_case_brace_problems(code)), [5, 8, 17])
+        self.assertEqual(_lines_of(find_case_brace_problems(code)), [5, 8, 17])
 
     def test_single_statement_cases_and_nested_switches_pass(self) -> None:
         code = strip_code("void f()\n{\n    switch ( k )\n    {\n        case A:\n        case B:\n            x();\n            break;\n        case C:\n            return Foo::kBar;\n"
@@ -368,7 +368,7 @@ CATALOG = "#pragma once\n#include \"Core/Entry.h\"\nnamespace sw\n{\nclass Modul
 ENTRY = "#pragma once\nnamespace sw\n{\nstruct ModuleEntry\n{\n    int32 _id;\n};\nenum class EModuleKind : uint8 { kGame };\n} // namespace sw\n"
 
 
-def forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
+def _forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
     """`Host/<로더>.h`(@p header) 가 `Host/<카탈로그>.h`(@p catalog) 를 include 한다. 카탈로그는 `Core/<항목>.h` 를 거쳐 끌어온다."""
     texts = {"Host/Loader.h": header, "Host/Catalog.h": catalog, "Core/Entry.h": ENTRY}
     edges = {"Host/Loader.h": ["Host/Catalog.h"], "Host/Catalog.h": ["Core/Entry.h"], "Core/Entry.h": []}
@@ -383,7 +383,7 @@ class ForwardDeclarationTest(unittest.TestCase):
     LOADER = "#pragma once\n#include \"Host/Catalog.h\"\nnamespace sw\n{\nclass Loader\n{\npublic:\n{body}\n}};\n}} // namespace sw\n"
 
     def loader(self, body: str) -> list[str]:
-        return forward_candidates(self.LOADER.replace("{body}", body).replace("}}", "}"))
+        return _forward_candidates(self.LOADER.replace("{body}", body).replace("}}", "}"))
 
     def test_pointer_reference_and_declaration_are_candidates(self) -> None:
         self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog );\n    ModuleCatalog* _pCatalog = nullptr;"), ["ModuleCatalog"])
@@ -405,7 +405,7 @@ class ForwardDeclarationTest(unittest.TestCase):
     def test_base_class_is_not_a_candidate(self) -> None:
         for head in ("class Loader : public ModuleCatalog\n", "class Loader : public Other, public ModuleCatalog\n", "class Loader : public ModuleCatalog, public Other\n"):
             header = self.LOADER.replace("class Loader\n", head).replace("{body}", "    void load();").replace("}}", "}")
-            self.assertEqual(forward_candidates(header), [], f"상속은 정의가 필요하다: {head.strip()}")
+            self.assertEqual(_forward_candidates(header), [], f"상속은 정의가 필요하다: {head.strip()}")
 
     def test_other_names_from_the_include_drop_the_candidate(self) -> None:
         self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog, EModuleKind kind );"), [], "include 로만 닿는 열거")
@@ -413,7 +413,7 @@ class ForwardDeclarationTest(unittest.TestCase):
         self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog );\n    ModuleEntry* _pEntry = nullptr;\n    friend class ModuleEntry;"), [],
                          "friend 선언은 이름 찾기에 이름을 내지 않아 헤더가 여전히 include 에 기댄다")
         template = CATALOG.replace("class ModuleCatalog", "template <typename T>\nclass ModuleCatalog")
-        self.assertEqual(forward_candidates(self.LOADER.replace("{body}", "    void load( const ModuleCatalog<int32>& catalog );").replace("}}", "}"), template), [],
+        self.assertEqual(_forward_candidates(self.LOADER.replace("{body}", "    void load( const ModuleCatalog<int32>& catalog );").replace("}}", "}"), template), [],
                          "클래스 템플릿은 `class X;` 로 앞 선언할 수 없다")
 
 

@@ -65,7 +65,7 @@ SCENARIO_LOG_PATTERN = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)
 
 @dataclass
 class Sources:
-    """훑을 글 묶음 — 시험이 파일 없이 넣을 수 있게 내용으로 든다."""
+    """훑을 글 묶음 — 테스트가 파일 없이 넣을 수 있게 내용으로 든다."""
 
     dict_header: dict[str, str] = field(default_factory=dict)      # 경로 → 글(테스트 밖 C++)
     dict_test_code: dict[str, str] = field(default_factory=dict)    # 경로 → 글(테스트 C++)
@@ -73,7 +73,7 @@ class Sources:
     dict_script: dict[str, str] = field(default_factory=dict)      # 경로 → 글(Scripts · Test/Integration · CMake)
 
 
-def classify_path(relative: str) -> str | None:
+def _classify_path(relative: str) -> str | None:
     """파일이 드는 묶음(`Sources` 의 칸 이름) — 훑지 않는 파일은 None."""
     suffix = os.path.splitext(relative)[1].lower()   # 저장소 파일 모두(약 1.7 만)를 커밋마다 고르므로 Path 를 만들지 않는다
     if suffix in CPP_EXTENSIONS and is_test_path(relative):
@@ -87,18 +87,18 @@ def classify_path(relative: str) -> str | None:
     return None
 
 
-def strip_registrations(text: str) -> str:
+def _strip_registrations(text: str) -> str:
     for pattern in (WATCH_PATTERN, COMMAND_PATTERN, REFLECTED_ENTRY_PATTERN):
         text = pattern.sub("", text)
     return text
 
 
-def find_reflected_entries(text: str, key: str) -> list[str]:
+def _find_reflected_entries(text: str, key: str) -> list[str]:
     """반사 메타데이터 `PROPERTY | FUNCTION( <key> = "이름" )` 의 이름들 — `ReflectedDevEntrySubsystem` 이 올리는 감시 값 · 개발 명령."""
     return [name for match in REFLECTED_ENTRY_PATTERN.finditer(text) for found, name in REFLECTED_KEY_PATTERN.findall(match.group(0)) if found == key]
 
 
-def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
+def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
     """파일 하나의 사실 — 정의(컴포넌트 · 감시 값 · 명령), 참조(컴포넌트 이름 · 글자 첫 낱말 · 시나리오 낱말), 등록 없는 명령 함수. 색인(`index_cache`)에 둔다."""
     facts: dict[str, list[str]] = {}
     if bucket == "dict_header":
@@ -106,8 +106,8 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
         if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationWatchComponent.h")):   # 매크로 정의 자체
-            facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)] + find_reflected_entries(text, "Watch")
-            facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)] + find_reflected_entries(text, "DevCommand")
+            facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)] + _find_reflected_entries(text, "Watch")
+            facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)] + _find_reflected_entries(text, "DevCommand")
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)
         facts["lostRunner"] = [match.group(1) for match in COMMAND_RUNNER_PATTERN.finditer(text) if len(re.findall(rf"\b{match.group(1)}\b", text)) < 2]
         facts["logID"] = sorted({body for match in CPP_TOKEN.finditer(EXPECT_LOG_PATTERN.sub("", text))
@@ -116,7 +116,7 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
         facts["logID"] = LOG_ID_CALL_PATTERN.findall(text)   # 테스트가 스스로 내는 로그만 — 테스트 글자 표는 정의가 아니다
         facts["logReference"] = EXPECT_LOG_PATTERN.findall(text)
     if bucket in ("dict_header", "dict_test_code", "dict_script"):
-        facts["literal"] = sorted(set(LITERAL_PATTERN.findall(strip_registrations(text))))
+        facts["literal"] = sorted(set(LITERAL_PATTERN.findall(_strip_registrations(text))))
     if bucket == "dict_content":
         facts["componentReference"] = sorted({word for word in WORD_PATTERN.findall(text) if word.endswith("Component")})
         if path.endswith(".scenario.xml"):
@@ -130,7 +130,7 @@ DEFINE_KEYS = ("component", "watch", "command", "logReference")   # 짝이 있�
 COLLECT_KEYS = ("componentReference", "literal", "scenarioWatch", "commandWord", "logID")
 
 
-def fold_tokens(path: str, facts: dict[str, list[str]]) -> list[str]:
+def _fold_tokens(path: str, facts: dict[str, list[str]]) -> list[str]:
     """파일 하나의 사실을 판정이 쓰는 토큰으로 — 정의(이름 · 경로), 참조 낱말(경로 없이), 등록 없는 명령 함수(경로 · 차례). 요약은 이 토큰의 수다."""
     list_token = [f"D	{key}	{name}	{path}" for key in DEFINE_KEYS for name in facts.get(key, ())]   # 탭으로 가른다 — 이름 · 경로에 탭은 없다
     list_token += [f"C	{key}	{name}" for key in COLLECT_KEYS for name in sorted(set(facts.get(key, ())))]
@@ -138,12 +138,12 @@ def fold_tokens(path: str, facts: dict[str, list[str]]) -> list[str]:
     return list_token
 
 
-def evaluate_facts(map_fact: dict[str, dict[str, list[str]]], table: ExceptionTable) -> list[str]:
-    """저장소 전체 사실(경로 → 사실, 경로 순)로 참조 0 을 가린다 — 자체 검사의 입구. 커밋 훅은 접은 요약(`evaluate_summary`)을 쓴다."""
-    return evaluate_summary([token for path, facts in sorted(map_fact.items()) for token in fold_tokens(path, facts)], table)
+def _evaluate_facts(map_fact: dict[str, dict[str, list[str]]], table: ExceptionTable) -> list[str]:
+    """저장소 전체 사실(경로 → 사실, 경로 순)로 참조 0 을 가린다 — 자체 검사의 입구. 커밋 훅은 접은 요약(`_evaluate_summary`)을 쓴다."""
+    return _evaluate_summary([token for path, facts in sorted(map_fact.items()) for token in _fold_tokens(path, facts)], table)
 
 
-def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[str]:
+def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[str]:
     """요약 토큰으로 참조 0 을 가린다 — 참조는 어느 파일에서 와도 되므로 판정은 늘 전체(의 요약)로 낸다."""
     map_define: dict[str, dict[str, str]] = {key: {} for key in DEFINE_KEYS}
     map_collect: dict[str, set[str]] = {key: set() for key in COLLECT_KEYS}
@@ -199,9 +199,9 @@ def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[s
 
 
 def find_problems(sources: Sources, table: ExceptionTable) -> list[str]:
-    map_fact = {path: extract_facts(bucket, path, text) for bucket in ("dict_header", "dict_test_code", "dict_content", "dict_script")
+    map_fact = {path: _extract_facts(bucket, path, text) for bucket in ("dict_header", "dict_test_code", "dict_content", "dict_script")
                for path, text in getattr(sources, bucket).items()}
-    return evaluate_facts(map_fact, table)
+    return _evaluate_facts(map_fact, table)
 
 
 def make_table(**sections: dict[str, str]) -> ExceptionTable:
@@ -209,11 +209,11 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
     return ExceptionTable.make(RULE_ID, **{**{section: {} for section in SECTIONS}, **sections})
 
 
-def read_summary(project_root: Path) -> list[str]:
+def _read_summary(project_root: Path) -> list[str]:
     """저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다."""
-    list_path = [path for path in list_repo_files(project_root) if classify_path(path) is not None]
-    return list(open_facts(project_root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path, lambda path, text: extract_facts(classify_path(path), path, text), errors="ignore",
-                          contribute=fold_tokens).summary)
+    list_path = [path for path in list_repo_files(project_root) if _classify_path(path) is not None]
+    return list(open_facts(project_root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path, lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore",
+                          contribute=_fold_tokens).summary)
 
 
 class FeatureRefsRule(LintRule):
@@ -225,12 +225,12 @@ class FeatureRefsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 훑는 파일이 바뀌었을 때만 돈다(지운 파일 포함 — 참조를 지우면 참조 0 이 생긴다)."""
-        if not scope.whole_repo and not any(classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
+        if not scope.whole_repo and not any(_classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
-        return evaluate_summary(read_summary(self.root), self.load_exceptions(*SECTIONS))
+        return _evaluate_summary(_read_summary(self.root), self.load_exceptions(*SECTIONS))
 
     def self_check(self) -> None:
-        """규칙 자체의 시험 — 저장소를 읽지 않는다."""
+        """규칙 자체의 테스트 — 저장소를 읽지 않는다."""
         sources = Sources()
         sources.dict_header["Source/A/Used.h"] = 'REFLECT( Category = "A" )\nclass SW_API UsedComponent : public Component\n{\n};\n'
         sources.dict_header["Source/A/Lonely.h"] = 'REFLECT()\nclass SW_API LonelyComponent : public Component\n{\n};\n'

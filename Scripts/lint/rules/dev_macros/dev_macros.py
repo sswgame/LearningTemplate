@@ -38,7 +38,7 @@ IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SH
 CODE_PATTERNS = (("k-shipping", re.compile(r"\bkShipping\b")), ("dev-only-function", re.compile(r"\bSW_DEV_ONLY_FUNCTION\b")))
 
 
-def count_kinds(file: SourceFile) -> dict[str, int]:
+def _count_kinds(file: SourceFile) -> dict[str, int]:
     """세는 종류별 수(0 인 종류는 적지 않는다)."""
     counter: collections.Counter[str] = collections.Counter()
     counter["if-shipping"] = len(IF_SHIPPING.findall(file.code_with_macros))
@@ -71,7 +71,7 @@ class DevMacrosRule(LintRule):
         return super().selects(path) and not is_dev_kind_path(path, self.dev_tables)
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return count_kinds(file)
+        return _count_kinds(file)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
         """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
@@ -91,5 +91,5 @@ class DevMacrosRule(LintRule):
         text = ("#if !defined( SW_SHIPPING )\n#  ifdef SW_SHIPPING\n#elif defined( SW_DEBUG ) && !defined( SW_SHIPPING )\n#if defined( SW_SHIPPING_BUILD )\n"
                 "#if SW_DO_CHECKS\n// #if defined( SW_SHIPPING )\nif constexpr ( build::kShipping ) {}\nconst char* p = \"kShipping\";\n"
                 "#define SW_DEV_ONLY_FUNCTION [[maybe_unused]]\nSW_DEV_ONLY_FUNCTION void f();\n")
-        assert count_kinds(SourceFile("Source/Engine/A.cpp", text)) == {"if-shipping": 3, "k-shipping": 1, "dev-only-function": 1}, \
+        assert _count_kinds(SourceFile("Source/Engine/A.cpp", text)) == {"if-shipping": 3, "k-shipping": 1, "dev-only-function": 1}, \
             "only shipping conditions and code uses count (not comments, strings, other macros or the #define)"

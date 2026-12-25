@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import argparse
 import bisect
-import datetime
 import hashlib
 import io
 import json
@@ -53,7 +52,7 @@ from pathlib import Path
 from typing import Sequence
 
 from common.config_file import read_json, require_table
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
@@ -69,7 +68,7 @@ from refactor.serialized_rename import (
     MigrationResult, DataMigration, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename, make_serialized_pattern, migrate_texts, replace_serialized_name,
 )
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
-from lint.rules.naming_words.naming_words import get_banned_new_name
+from lint.banned_names import get_banned_new_name
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -112,18 +111,18 @@ C_LITERAL_OR_COMMENT = re.compile(rf'(?P<include>^[ \t]*#[ \t]*include[ \t]*"[^"
 PYTHON_LITERAL_TOKEN = {tokenize.STRING, tokenize.COMMENT} | ({tokenize.FSTRING_MIDDLE} if hasattr(tokenize, "FSTRING_MIDDLE") else set())
 
 
-def count_words(name: str) -> int:
+def _count_words(name: str) -> int:
     return len([part for chunk in name.strip("_").split("_") for part in WORD_SPLIT.findall(chunk)])
 
 
-def split_pair(pair: dict) -> tuple[str, str, str]:
+def _split_pair(pair: dict) -> tuple[str, str, str]:
     """(형식, 옛 이름, 새 이름). `형식.칸=새칸` · `열거형.값=새값` 꼴이 아니면 형식은 빈 글이다."""
     owner, _, old = pair.get("old", "").rpartition(".")
     new = pair.get("new", "")
     return owner, old, new.removeprefix(f"{owner}.") if owner else new
 
 
-def make_owner_rename(schema: Schema, owner: str, old: str, new: str) -> Rename | str:
+def _make_owner_rename(schema: Schema, owner: str, old: str, new: str) -> Rename | str:
     """`형식.칸` · `열거형.값` 개명이 데이터에서 바꿀 것. 못 하면 그 까닭이다. 선언을 이미 새 이름으로 고친 뒤에도 같은 결과다."""
     if CPP_IDENTIFIER.fullmatch(old) is None or CPP_IDENTIFIER.fullmatch(new) is None or old == new:
         return "식별자가 아니거나 같은 이름이다"
@@ -137,7 +136,7 @@ def make_owner_rename(schema: Schema, owner: str, old: str, new: str) -> Rename 
     return rename or f"{owner} 가 {old} 칸을 선언하지 않는다(바탕 형식의 칸이면 그 형식을 적는다. `Name =` 을 적은 칸은 데이터 이름이 그대로다)"
 
 
-def split_name_users(schema: Schema, rename: Rename, owner: str) -> tuple[set[str], set[str]]:
+def _split_name_users(schema: Schema, rename: Rename, owner: str) -> tuple[set[str], set[str]]:
     """@p owner 의 칸을 물려받는 형식(자신 포함)과, 같은 이름의 칸을 따로 선언한 다른 형식."""
     if rename.enum:
         return {owner}, set()
@@ -145,8 +144,8 @@ def split_name_users(schema: Schema, rename: Rename, owner: str) -> tuple[set[st
     return family, {name for name, reflected in schema.types.items() if name not in family and any(item.member == rename.member for item in reflected.fields)}
 
 
-def rename_owned_in_code(path: Path, relative: str, text: str, schema: Schema, rename: Rename, owner: str, name_users: tuple[set[str], set[str]],
-                         include_strings: bool, in_paths: bool) -> tuple[str, int]:
+def _rename_owned_in_code(path: Path, relative: str, text: str, schema: Schema, rename: Rename, owner: str, name_users: tuple[set[str], set[str]],
+                          include_strings: bool, in_paths: bool) -> tuple[str, int]:
     """
     `형식.칸` · `열거형.값` 개명의 코드 · 문서. 선언 본문, `형식::칸`, 그 형식만 아는 파일(같은 이름의 칸을 가진 다른 형식을 적지 않은 C 계열),
     짝 .cpp 의 이름만 적은 자리, `paths` 아래를 고친다. (바꾼 글, 형식을 적은 파일에 남긴 자리 수).
@@ -194,7 +193,7 @@ def validate_pair(old: str, new: str, scope: str | None = None, allow_common_nam
     if allow_common_name:
         return None
     member = old.startswith("_")   # 멤버(`_bNot`)는 머리 `_` 가 있어 짧아도 다른 식별자와 겹치지 않는다
-    is_common = len(old) < MIN_MEMBER_LENGTH if member else (len(old) < MIN_LENGTH or count_words(old) < 2)
+    is_common = len(old) < MIN_MEMBER_LENGTH if member else (len(old) < MIN_LENGTH or _count_words(old) < 2)
     if is_common:
         return f"'{old}' 는 흔한 이름이라 낱말 치환이 엉뚱한 식별자를 바꾼다 — 손으로 옮기거나 --allow-common-name"
     return None
@@ -204,7 +203,7 @@ def is_cmake_file(path: Path) -> bool:
     return path.suffix.lower() == ".cmake" or path.name == "CMakeLists.txt"
 
 
-def is_in_scope(path: Path, relative: str, pair: dict) -> bool:
+def _is_in_scope(path: Path, relative: str, pair: dict) -> bool:
     if relative.startswith(THIRD_PARTY_ROOT) and not is_cmake_file(path):
         return False
     if (list_scope := pair.get("paths")) and not any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in list_scope):
@@ -236,7 +235,7 @@ def find_literal_spans(path: Path, text: str) -> list[tuple[int, int]]:
     return list_span
 
 
-def find_marked_spans(text: str) -> list[tuple[int, int]]:
+def _find_marked_spans(text: str) -> list[tuple[int, int]]:
     """옛 이름을 일부러 적은 줄(`keep-old-name` 표지)의 [시작, 끝) 구간입니다."""
     if KEEP_OLD_NAME_MARKER not in text:
         return []
@@ -249,12 +248,12 @@ def find_marked_spans(text: str) -> list[tuple[int, int]]:
     return list_span
 
 
-def is_inside(list_span: Sequence[tuple[int, int]], position: int) -> bool:
+def _is_inside(list_span: Sequence[tuple[int, int]], position: int) -> bool:
     index = bisect.bisect_right(list_span, (position, sys.maxsize)) - 1
     return index >= 0 and list_span[index][0] <= position < list_span[index][1]
 
 
-def list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
+def _list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
     """
     바깥 헤더 폴더와 알림에 적을 경로의 기준 폴더 쌍 — ThirdParty/ · vcpkg 설치 include · Windows SDK(um · shared · ucrt).
     SDK 는 clang-cl 이 찾는 자리와 같은 레지스트리 · 개발자 셸 변수로 찾는다(컴파일 DB 에는 없다). ThirdParty/ 도 메인 작업 폴더 것을 본다 — 워크트리마다
@@ -271,13 +270,13 @@ def list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
     return [(include, base) for include, base in list_root if include.is_dir()]
 
 
-def list_external_headers(list_root: Sequence[tuple[Path, Path]]) -> list[tuple[Path, str]]:
+def _list_external_headers(list_root: Sequence[tuple[Path, Path]]) -> list[tuple[Path, str]]:
     """바깥 헤더 파일과 알림에 적을 경로(기준 폴더에서 본 경로)."""
     return [(path, path.relative_to(base).as_posix()) for include, base in list_root for path in sorted(include.rglob("*"))
             if path.suffix.lower() in EXTERNAL_HEADER_SUFFIX and path.is_file()]
 
 
-def hash_external_headers(list_header: Sequence[tuple[Path, str]]) -> str:
+def _hash_external_headers(list_header: Sequence[tuple[Path, str]]) -> str:
     """헤더 경로와 내용의 해시. 폴더 시각은 바로 아래 항목이 바뀔 때만 움직여서 깊은 폴더의 헤더 변경을 놓친다(헤더 4 천여 개 · 190MB 에 1 초 남짓)."""
     digest = hashlib.blake2b(digest_size=16)
     for path, header in list_header:
@@ -285,7 +284,7 @@ def hash_external_headers(list_header: Sequence[tuple[Path, str]]) -> str:
     return digest.hexdigest()
 
 
-def is_function_body_start(list_token: Sequence[str], index: int) -> bool:
+def _is_function_body_start(list_token: Sequence[str], index: int) -> bool:
     """
     `{` 앞이 `)` 면(`const` · `noexcept` · 대문자 매크로 한정어와 뒤따르는 반환 형식 `-> T` 는 건너뛴다) 함수 몸통입니다. 생성자 초기화 목록의 `:` 앞도 같이 봅니다.
     `alignas(16)` 같은 속성 괄호는 뺍니다.
@@ -313,7 +312,7 @@ def is_function_body_start(list_token: Sequence[str], index: int) -> bool:
     return position <= 0 or list_token[position - 1] not in ATTRIBUTE_CALLS
 
 
-def is_parameter_name(list_token: Sequence[str], index: int) -> bool:
+def _is_parameter_name(list_token: Sequence[str], index: int) -> bool:
     """괄호 안 식별자가 매개변수 이름(`const T* pSrc,` 의 pSrc)인지 봅니다. 형식 이름, 매크로 인자(`FOO(A, B)`), 함수 포인터 선언자(`(*Name)(`)는 아닙니다."""
     after = list_token[index + 1] if index + 1 < len(list_token) else ""
     if after not in (",", ")", "[", "="):
@@ -343,7 +342,7 @@ def collect_external_declaration_names(text: str) -> set[str]:
                 body_depth = 1
                 in_initializer = CPP_IDENTIFIER.fullmatch(list_token[index - 1]) is not None or list_token[index - 1] == ">"   # `name{` 는 멤버 초기화, `}{` · `){` 는 몸통
             in_initializer = in_initializer and token != ";"
-        elif token == ":" and paren_depth == 0 and is_function_body_start(list_token, index):
+        elif token == ":" and paren_depth == 0 and _is_function_body_start(list_token, index):
             names |= in_parens - parameters
             in_parens.clear()
             parameters.clear()
@@ -353,7 +352,7 @@ def collect_external_declaration_names(text: str) -> set[str]:
             in_parens.clear()
             parameters.clear()
             paren_depth = 0   # 지운 전처리 줄이 괄호 짝을 깨도 다음 선언부터 다시 읽는다
-            body_depth = 1 if token == "{" and is_function_body_start(list_token, index) else 0
+            body_depth = 1 if token == "{" and _is_function_body_start(list_token, index) else 0
         elif token == "(":
             paren_depth += 1
         elif token == ")":
@@ -362,14 +361,14 @@ def collect_external_declaration_names(text: str) -> set[str]:
             continue
         elif paren_depth == 0:
             names.add(token)
-        elif is_parameter_name(list_token, index):
+        elif _is_parameter_name(list_token, index):
             parameters.add(token)
         else:
             in_parens.add(token)
     return names | (in_parens - parameters)
 
 
-def build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
+def _build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
     """바깥 헤더의 선언 이름(`collect_external_declaration_names`) → 처음 나온 헤더(기준 폴더에서 본 경로)."""
     index: dict[str, str] = {}
     for path, header in list_header:
@@ -379,11 +378,11 @@ def build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, s
     return index
 
 
-def load_external_index(main_root: Path) -> dict[str, str]:
+def _load_external_index(main_root: Path) -> dict[str, str]:
     """바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 헤더 내용이 바뀌면 다시 만든다."""
-    list_root = list_external_include_roots(main_root)
-    list_header = list_external_headers(list_root)
-    key = [EXTERNAL_INDEX_VERSION, [include.as_posix() for include, _ in list_root], hash_external_headers(list_header)]
+    list_root = _list_external_include_roots(main_root)
+    list_header = _list_external_headers(list_root)
+    key = [EXTERNAL_INDEX_VERSION, [include.as_posix() for include, _ in list_root], _hash_external_headers(list_header)]
     cache = main_root / EXTERNAL_INDEX_PATH
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))
@@ -392,7 +391,7 @@ def load_external_index(main_root: Path) -> dict[str, str]:
     except (OSError, ValueError, AttributeError):
         pass
     print(f"{TAG} 바깥 헤더 식별자 색인을 만든다: " + (", ".join(include.as_posix() for include, _ in list_root) or "바깥 헤더 폴더 없음"))
-    index = build_external_index(list_header)
+    index = _build_external_index(list_header)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"key": key, "index": index}), encoding="utf-8")
     return index
@@ -408,17 +407,17 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
         return text, 0
     if is_rename_table(relative):
         return rewrite_rename_target(relative, text, lambda part: replace_word(part, old, new)[0]), 0
-    list_marked = sorted(find_marked_spans(text) + [match.span() for match in (*URL.finditer(text), *ANGLE_INCLUDE.finditer(text))])
+    list_marked = sorted(_find_marked_spans(text) + [match.span() for match in (*URL.finditer(text), *ANGLE_INCLUDE.finditer(text))])
     list_literal = [] if include_strings else sorted(find_literal_spans(path, text))
     skipped = 0
 
     def replace(match: re.Match[str]) -> str:
         nonlocal skipped
-        if is_inside(list_marked, match.start()) or EXTERNAL_QUALIFIER.search(text, max(0, match.start() - 80), match.start()):
+        if _is_inside(list_marked, match.start()) or EXTERNAL_QUALIFIER.search(text, max(0, match.start() - 80), match.start()):
             return match.group(0)
         if keep_member_access and MEMBER_ACCESS.search(text, max(0, match.start() - 8), match.start()):
             return match.group(0)
-        if is_inside(list_literal, match.start()):
+        if _is_inside(list_literal, match.start()):
             skipped += 1
             return match.group(0)
         if text.startswith("/", match.end()):   # 경로의 폴더 낱말(`FooPanel/FooPanel.h`) — 이 도구는 폴더를 옮기지 않으니 바꾸면 include 가 깨진다
@@ -428,19 +427,19 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])").sub(replace, text), skipped
 
 
-def find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
+def _find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
     """
     셰이더(.hlsl · .hlsli)의 주석 · 문자열 · 표지 줄 밖에서 @p old 가 나오는 줄 번호입니다. C++ 와 함께 컴파일하는 공유 선언(shader_shared.hlsli 를 include 하는 헤더)은
     C++ 와 같은 이름 공간이라 빈 목록입니다. 1c98cada06 의 일괄 개명이 GPU 버퍼 원소를 읽는 셰이더 함수까지 C++ 의 XML 읽기 이름으로 바꿨다.
     """
     if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
         return []
-    list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + find_marked_spans(text))
+    list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + _find_marked_spans(text))
     return sorted({get_line_of(text, match.start()) for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
-                   if not is_inside(list_skip, match.start())})
+                   if not _is_inside(list_skip, match.start())})
 
 
-def find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
+def _find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
     """파일 줄기가 @p stem 인 `Source/` 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 `_name` 과 같아야 한다)도."""
     source = root / "Source"
     return [path for path in list_file if path.is_relative_to(source) and (path.stem in (stem, f"Test{stem}") or path.name == f"{stem}{MANIFEST_SUFFIX}")]
@@ -454,14 +453,14 @@ def format_changed(root: Path, list_path: list[Path]) -> int:
     return run_clang_format_batch(list_cpp, cwd=root) if list_cpp else ExitCode.PASSED
 
 
-def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace,
-                   external: dict[str, str], schema: Schema) -> tuple[int, dict[str, Rename]]:
+def _validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace,
+                    external: dict[str, str], schema: Schema) -> tuple[int, dict[str, Rename]]:
     """쌍마다 안전 규칙을 본다. (문제 수, 쌍의 old → 데이터 이전). 리플렉션 칸 · 열거형 값의 개명만 이전이 있다."""
     problems = 0
     banned: dict[str, str] = require_table(root / BANNED_NAMES_PATH)["_bannedNames"]
     for pair in list_pair:
         old, new = pair.get("old", ""), pair.get("new", "")
-        # 새 이름이 금지된 옛 이름이면 바꾼 즉시 린트가 막는다. 그 줄이 old 를 가리키면 되돌리기라 받고, 그 줄은 rename_all 이 지운다(새 방향이 정본).
+        # 새 이름이 금지된 옛 이름이면 바꾼 즉시 린트가 막는다. 그 줄이 old 를 가리키면 되돌리기라 받고, 그 줄은 _rename_all 이 지운다(새 방향이 정본).
         if not options.reapply and new in banned and get_banned_new_name(banned[new]) != old:
             print(f"{TAG} 거절 {old} → {new}: 새 이름이 금지 이름 표 {BANNED_NAMES_PATH} 의 옛 이름이다({new}: {banned[new]})", file=sys.stderr)
             problems += 1
@@ -475,9 +474,9 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
     plans: dict[str, Rename] = {}
     for pair in list_pair:
         old, new = pair.get("old", ""), pair.get("new", "")
-        owner, bare_old, bare_new = split_pair(pair)
+        owner, bare_old, bare_new = _split_pair(pair)
         if owner:   # 한 형식의 칸 · 열거형 값 — 흔한 이름도 받고, 셰이더 · 저장소 전체의 새 이름 겹침은 보지 않는다
-            planned = make_owner_rename(schema, owner, bare_old, bare_new) if pair.get("scope") is None else "scope 와 함께 쓸 수 없다"
+            planned = _make_owner_rename(schema, owner, bare_old, bare_new) if pair.get("scope") is None else "scope 와 함께 쓸 수 없다"
             if isinstance(planned, str):
                 print(f"{TAG} 거절 {old} → {new}: {planned}", file=sys.stderr)
                 problems += 1
@@ -495,19 +494,19 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
             continue
         if pair.get("scope") is None:
             # paths 범위면 그 아래에서 선언한 형식의 칸만 대상이다 — 다른 형식의 같은 이름 칸(`_stamp`)은 데이터에서 그대로 둔다
-            owners = {name for name, reflected in schema.types.items() if is_in_scope(root / reflected.path, reflected.path, pair)} if pair.get("paths") else None
+            owners = {name for name, reflected in schema.types.items() if _is_in_scope(root / reflected.path, reflected.path, pair)} if pair.get("paths") else None
             if (rename := make_field_rename(schema, old, new, owners)) is not None:
                 plans[old] = rename
         if pair.get("scope") is None and not (options.include_shader_code or pair.get("shaders") is True):
-            list_shader = [f"{path.relative_to(root).as_posix()}:{line}" for path, text in map_text.items() if is_in_scope(path, path.relative_to(root).as_posix(), pair)
-                           for line in find_shader_code_lines(path, text, old)]
+            list_shader = [f"{path.relative_to(root).as_posix()}:{line}" for path, text in map_text.items() if _is_in_scope(path, path.relative_to(root).as_posix(), pair)
+                           for line in _find_shader_code_lines(path, text, old)]
             if list_shader:
                 print(f"{TAG} 거절 {old} → {new}: 셰이더 코드가 같은 철자를 따로 쓴다: " + ", ".join(list_shader[:10]) + (" …" if len(list_shader) > 10 else "")
                       + ". 뜻이 다르면 셰이더 이름을 먼저 다른 이름으로 바꾸고, 같은 이름이면 --include-shader-code(쌍 표는 \"shaders\": true)", file=sys.stderr)
                 problems += 1
         if options.reapply or options.force or pair.get("allowExisting") is True or pair.get("scope") == CMAKE_SCOPE:
             continue
-        list_clash = [path for path, text in map_text.items() if path.suffix.lower() in CLASH_SUFFIX and is_in_scope(path, path.relative_to(root).as_posix(), pair)
+        list_clash = [path for path, text in map_text.items() if path.suffix.lower() in CLASH_SUFFIX and _is_in_scope(path, path.relative_to(root).as_posix(), pair)
                       and replace_word(text, new, new)[1] > 0]
         if list_clash:
             print(f"{TAG} 거절 '{new}' 이 이미 쓰인다: " + ", ".join(path.relative_to(root).as_posix() for path in list_clash[:5])
@@ -516,7 +515,7 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
     return problems, plans
 
 
-def migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: dict[str, Rename], map_bind: dict[str, str]) -> MigrationResult:
+def _migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: dict[str, Rename], map_bind: dict[str, str]) -> MigrationResult:
     """리플렉션 이름의 개명을 데이터 문서에 형식 정보로 적용한다. 낱말 치환 전의 글을 본다."""
     if not plans:
         return MigrationResult()
@@ -526,7 +525,7 @@ def migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: d
                          list(plans.values()))
 
 
-def find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:
+def _find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:
     """이 개명 뒤 읽는 곳이 없는 데이터 이름 가운데 전에는 없던 것."""
     def find_problems(map_text: dict[Path, str]) -> list[str]:
         map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
@@ -537,7 +536,7 @@ def find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: d
     return [problem for problem in list_problem if problem not in set_before]
 
 
-def find_pair_shape_problem(list_pair: object) -> str | None:
+def _find_pair_shape_problem(list_pair: object) -> str | None:
     """쌍 표가 `[{"old": 글, "new": 글, …}, …]` 모양이 아니면 그 까닭입니다."""
     if not isinstance(list_pair, list):
         return "쌍 표가 목록이 아니다"
@@ -549,8 +548,8 @@ def find_pair_shape_problem(list_pair: object) -> str | None:
     return None
 
 
-def apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: dict[Path, str], map_origin: dict[Path, Path], map_original: dict[Path, str],
-               naming_path: Path, naming_table: dict | None) -> int:
+def _apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: dict[Path, str], map_origin: dict[Path, Path], map_original: dict[Path, str],
+                naming_path: Path, naming_table: dict | None) -> int:
     """
     계획을 디스크에 옮긴다(파일 옮기기 → 글 쓰기 → 금지 이름 표). 중간에 실패하면 옮긴 파일을 거꾸로 되돌리고 바꾼 글을 원래대로 쓴다.
     @p map_origin 은 옮긴 뒤 경로 → 원래 경로, @p map_original 은 원래 경로 → 원래 글이다.
@@ -576,29 +575,29 @@ def apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: di
     return ExitCode.PASSED
 
 
-def read_texts(list_file: Sequence[Path]) -> dict[Path, str]:
+def _read_texts(list_file: Sequence[Path]) -> dict[Path, str]:
     """저장소 글을 스레드로 읽는다 — 디스크 캐시가 식은 채 차례로 열면 파일 1 만여 개에 100 초가 넘는다(백신 검사를 기다린다)."""
     return dict(zip(list_file, map_in_threads(read_text, list_file, FILE_READ_WORKERS)))
 
 
-def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace, external: dict[str, str]) -> int:
+def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace, external: dict[str, str]) -> int:
     """
     두 단계로 바꾼다. 계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다.
-    @p external 은 바깥 헤더 식별자 → 헤더(`load_external_index`)다.
+    @p external 은 바깥 헤더 식별자 → 헤더(`_load_external_index`)다.
     """
-    if (shape_problem := find_pair_shape_problem(list_pair)) is not None:
+    if (shape_problem := _find_pair_shape_problem(list_pair)) is not None:
         print(f"{TAG} 거절: {shape_problem}", file=sys.stderr)
         return ExitCode.FAILURE
     list_file = list_tracked_text(root, RENAME_TEXT_SUFFIX)
-    map_text = read_texts(list_file)
+    map_text = _read_texts(list_file)
     schema = read_schema({relative: text for path, text in map_text.items() if (relative := path.relative_to(root).as_posix()).startswith(CODE_ROOTS)})
-    problems, plans = validate_pairs(root, list_pair, map_text, options, external, schema)
+    problems, plans = _validate_pairs(root, list_pair, map_text, options, external, schema)
     if problems:
         return ExitCode.FAILURE
 
     map_original = dict(map_text)
     map_bind = dict(item.partition("=")[::2] for item in options.bind)
-    migration = migrate_data(root, map_text, schema, plans, map_bind)
+    migration = _migrate_data(root, map_text, schema, plans, map_bind)
     if migration.list_unresolved:
         for line in group_places(migration.list_unresolved):
             print(f"    {line}", file=sys.stderr)
@@ -624,9 +623,9 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             print(f"    {line}")
     for pair in list_pair:
         old, new = pair["old"], pair["new"]
-        owner = split_pair(pair)[0]
+        owner = _split_pair(pair)[0]
         rename = plans.get(old)
-        name_users = split_name_users(schema, rename, owner) if owner else (set(), set())
+        name_users = _split_name_users(schema, rename, owner) if owner else (set(), set())
         touched: list[Path] = []
         header = external.get(old)
         list_kept: list[str] = []
@@ -636,15 +635,15 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             if owner:   # 데이터는 위에서 옮겼다. `paths` 는 코드를 더 넓게 고칠 곳이다
                 changed, remaining = map_text[path], 0
                 if not is_data_path(relative) and not is_rename_table(relative) and not relative.startswith(THIRD_PARTY_ROOT):
-                    in_paths = bool(pair.get("paths")) and is_in_scope(path, relative, pair)
-                    changed, remaining = rename_owned_in_code(path, relative, changed, schema, rename, owner, name_users, options.include_strings, in_paths)
+                    in_paths = bool(pair.get("paths")) and _is_in_scope(path, relative, pair)
+                    changed, remaining = _rename_owned_in_code(path, relative, changed, schema, rename, owner, name_users, options.include_strings, in_paths)
                 if remaining:
                     list_remaining.append(f"{relative}({remaining})")
                 if changed != map_text[path]:
                     map_text[path] = changed
                     touched.append(path)
                 continue
-            if not is_in_scope(path, relative, pair) or (rename is not None and is_data_path(relative) and not is_rename_table(relative)):
+            if not _is_in_scope(path, relative, pair) or (rename is not None and is_data_path(relative) and not is_rename_table(relative)):
                 continue
             keep_member_access = header is not None and pair.get("externalName") is not True and path.suffix.lower() in C_LIKE_SUFFIX
             changed, skipped = rename_in_text(path, relative, map_text[path], old, new, options.include_strings, keep_member_access)
@@ -652,7 +651,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
                 list_kept.append(f"{relative}({kept})")
             if rename is not None:   # 직렬화 이름은 코드 문자열 · 문서에도 산다 — 흔한 이름은 대상 형식을 적은 파일만 바꾼다
                 serialized = (make_serialized_name(old), make_serialized_name(new))
-                is_distinctive = len(serialized[0]) >= MIN_LENGTH and count_words(serialized[0]) >= 2
+                is_distinctive = len(serialized[0]) >= MIN_LENGTH and _count_words(serialized[0]) >= 2
                 if serialized[0] != serialized[1] and (is_distinctive or any(name in changed for name in rename.targets)):
                     changed = rewrite_rename_target(relative, changed, lambda part, relative=relative: replace_serialized_name(part, *serialized, relative)[0])
                 elif serialized[0] != serialized[1] and (found := len(make_serialized_pattern(serialized[0]).findall(changed))):
@@ -668,7 +667,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         if list_kept:
             print(f"    바깥 헤더 {header} 와 같은 철자라 멤버 접근 · 문자열 · 바깥 이름공간 자리는 두었다(우리 형식 필드면 손으로): " + ", ".join(list_kept[:10]))
         set_changed.update(touched)
-        for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") and not owner else []:
+        for path in _find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") and not owner else []:
             target = path.with_name(path.name.replace(old, new, 1))
             # 옮길 자리에 파일이 있으면 멈춘다. 앞선 쌍이 비운 자리는 빈 자리로 본다(Windows 경로 비교는 대소문자를 가리지 않아 대소문자만 바꾸면 target == path).
             if target != path and (target in map_text or (target.exists() and target not in set_moved_away)):
@@ -709,7 +708,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         print(f"{TAG} 문자열 안은 건너뛰었다 — 데이터 · 바깥 이름이면 그대로 두고, 우리 이름이면 손으로 고치거나 --include-strings: "
               + ", ".join(list_skipped[:20]) + (" …" if len(list_skipped) > 20 else ""))
     map_write = {path: map_text[path] for path in sorted(set_changed) if map_text[path] != map_original.get(map_origin.get(path, path))}
-    if not problems and (list_data_problem := find_new_data_problems(root, map_original, map_text)):
+    if not problems and (list_data_problem := _find_new_data_problems(root, map_original, map_text)):
         print(f"{TAG} 거절: 바꾸면 읽는 곳이 없어지는 데이터 이름 {len(list_data_problem)} 곳", file=sys.stderr)
         for line in list_data_problem:
             print(f"    {line}", file=sys.stderr)
@@ -722,7 +721,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         return ExitCode.FAILURE
     if options.dry_run:
         return ExitCode.PASSED
-    if (result := apply_plan(root, list_move, map_write, map_origin, map_original, naming_path, naming_table)) != ExitCode.PASSED:
+    if (result := _apply_plan(root, list_move, map_write, map_origin, map_original, naming_path, naming_table)) != ExitCode.PASSED:
         return result
     return format_changed(root, sorted(set_changed))
 
@@ -747,36 +746,36 @@ class RenameSymbolCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.verify:
-            list_problem = find_new_data_problems(context.root, {}, read_texts(list_tracked_text(context.root, RENAME_TEXT_SUFFIX)))
+            list_problem = _find_new_data_problems(context.root, {}, _read_texts(list_tracked_text(context.root, RENAME_TEXT_SUFFIX)))
             for line in list_problem:
                 print(f"    {line}", file=sys.stderr)
             print(f"{TAG} 선언과 맞지 않는 데이터 이름 {len(list_problem)} 곳")
             return ExitCode.FAILURE if list_problem else ExitCode.PASSED
-        list_pair: list[dict] = read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
+        list_pair: list[dict] = _read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
         for text in args.pair:
             old, separator, new = text.partition("=")
             if not separator:
                 self.parser.error(f"'{text}' 은 Old=New 모양이 아니다")
             list_pair.append({"old": old, "new": new, "why": args.why})
         if not list_pair and args.reapply:
-            list_pair = read_banned_pairs(context.root, list_tracked_text(context.root, RENAME_TEXT_SUFFIX))
+            list_pair = _read_banned_pairs(context.root, list_tracked_text(context.root, RENAME_TEXT_SUFFIX))
             print(f"{TAG} 금지 이름 표에서 아직 남은 옛 이름 {len(list_pair)} 개를 다시 바꾼다")
             if not list_pair:
                 return ExitCode.PASSED
         if not list_pair:
             self.parser.error("Old=New 쌍이나 --pairs 표(저장소 밖)를 주거나, 금지 이름 표로 다시 돌릴 때는 --reapply 만 준다")
-        return rename_all(context.root, list_pair, args, load_external_index(context.main_root))
+        return _rename_all(context.root, list_pair, args, _load_external_index(context.main_root))
 
 
-def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
+def _read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
     """저장소 밖의 쌍 표. 저장소 안 경로면 멈춘다 — 끝난 개명의 쌍이 Config 에 기록처럼 쌓였다(2026-11-28). 저장소에 남는 것은 금지 이름 표의 줄이다."""
     resolved = path.resolve()
     if any(resolved.is_relative_to(root.resolve()) for root in list_repository):
-        raise SystemExit(f"{TAG} 쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
+        raise CommandError(f"쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
     return read_json(resolved)
 
 
-def read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
+def _read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
     """
     금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)를 쌍으로 — 추적 파일에 옛 이름이 아직 남은 것만(옛 바탕 갈래를 합친 자리). 안내가 식별자로 시작하지 않거나
     `reapply 하지 않는다` 를 적은 줄(새 끝점이 옛 철자를 다시 쓴다)은 건너뛴다. 이미 금지 표에 있으니 다시 올리지 않는다(`ban: false`).

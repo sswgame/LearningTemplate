@@ -46,7 +46,7 @@ from common.compile_database import (split_unity_entry, FORCED_INCLUDE_PATTERN, 
 from common.exit_code import ExitCode
 from common.project_constants import DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET
 from common.include_closure import IncludeClosure
-from common.result_cache import ResultCache, normalize_path
+from common.result_cache import ResultCache, make_path_key
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
 from common.file_digest import file_sha256
@@ -66,7 +66,7 @@ CACHE_DIR = Path(DIR_CACHE) / "TidyCache"
 SYSTEM_INCLUDE_PATTERN = re.compile(r'"-(?:internal-isystem|internal-externc-isystem|triple)" "([^"]+)"')
 
 
-def clang_tidy_path(main_root: Path) -> Path:
+def _clang_tidy_path(main_root: Path) -> Path:
     """본 트리 LLVM 키트의 clang-tidy. 없으면 오류 — 다른 판으로 대신하지 않는다(판마다 검사 목록 · 결과가 다르다)."""
     path = main_root / load_search_paths()[KEY_LLVM_TOOLS_SUBDIR] / "bin" / clang_tidy_file_name()
     if not path.is_file():
@@ -93,7 +93,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     return list_entry
 
 
-def find_including_unit(header: Path, entry_by_file: dict[str, dict], index: IncludeIndex, source_root: Path) -> dict | None:
+def _find_including_unit(header: Path, entry_by_file: dict[str, dict], index: IncludeIndex, source_root: Path) -> dict | None:
     """@p header 를 (헤더를 거쳐서라도) 포함하는 TU 가운데 컴파일 DB 에 있는 가장 가까운 것의 항목. 없으면 None.
     역 포함 표 훑기는 정본 `IncludeIndex.find_including_units` 하나다(닿는 테스트 고르기와 같은 거리)."""
     tree_root = source_root.resolve().parent
@@ -111,7 +111,7 @@ def find_including_unit(header: Path, entry_by_file: dict[str, dict], index: Inc
 
 def select_entries(list_entry: list[dict], list_file: list[Path], source_root: Path, index_cache: Path | None = None) -> tuple[list[dict], list[Path]]:
     """
-    파일 목록을 TU 로 바꾼다. 헤더는 같은 폴더 · 같은 이름의 .cpp 로 보고, 짝이 없으면 그 헤더를 포함하는 가장 가까운 TU 로 본다(`find_including_unit`).
+    파일 목록을 TU 로 바꾼다. 헤더는 같은 폴더 · 같은 이름의 .cpp 로 보고, 짝이 없으면 그 헤더를 포함하는 가장 가까운 TU 로 본다(`_find_including_unit`).
     @p index_cache 는 역 포함 표 캐시 폴더다(`IncludeIndex` 의 cache_folder).
     """
     entry_by_file = {entry["file"].lower(): entry for entry in list_entry}
@@ -122,7 +122,7 @@ def select_entries(list_entry: list[dict], list_file: list[Path], source_root: P
         candidates = [path] if path.suffix.lower() in SOURCE_EXTENSIONS else [path.with_suffix(ext) for ext in sorted(SOURCE_EXTENSIONS)]
         hit = next((entry_by_file[c.resolve().as_posix().lower()] for c in candidates if c.resolve().as_posix().lower() in entry_by_file), None)
         if hit is None and path.suffix.lower() in HEADER_EXTENSIONS:
-            hit = find_including_unit(path, entry_by_file, index, source_root)
+            hit = _find_including_unit(path, entry_by_file, index, source_root)
         if hit is None:
             list_skipped.append(path)
         else:
@@ -130,17 +130,17 @@ def select_entries(list_entry: list[dict], list_file: list[Path], source_root: P
     return list(selected.values()), list_skipped
 
 
-def make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, list_extra: list[str]) -> str:
+def _make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, list_extra: list[str]) -> str:
     """모든 TU 가 나누는 키 재료: clang-tidy 실행 파일 · `.clang-tidy` · 검사 인자 · vcpkg 설치 상태 · STL · SDK 판(꺾쇠 시스템 헤더)."""
     digest = hashlib.sha256()
     for path in (clang_tidy, tree_root / ".clang-tidy", main_root / "build" / "vcpkg_installed" / "vcpkg" / "status"):
         digest.update(file_sha256(path).encode() if path.is_file() else b"-")
     digest.update(json.dumps(list_extra).encode())
-    digest.update(json.dumps(list_system_include(compiler)).encode())
+    digest.update(json.dumps(_list_system_include(compiler)).encode())
     return digest.hexdigest()
 
 
-def list_system_include(compiler: str) -> list[str]:
+def _list_system_include(compiler: str) -> list[str]:
     """컴파일러 드라이버가 정한 시스템 포함 폴더와 대상 — MSVC STL · Windows SDK · libstdc++ 의 판이 폴더 이름에 든다(`14.51.36231` · `10.0.26100.0`).
 
     꺾쇠 시스템 헤더는 빌드 폴더 밖이라 포함 닫힘에 들지 않아, 판이 올라도 키가 같았다. `-###` 은 컴파일하지 않고 cc1 명령줄만 찍는다."""
@@ -159,10 +159,10 @@ def find_compiler(entry: dict) -> str:
     return match.group(1) or match.group(2)
 
 
-def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
+def _make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
-    include_dirs = tuple(normalize_path(str(Path(directory, unquote_argument(d)))) for d in INCLUDE_DIR_PATTERN.findall(command))
+    include_dirs = tuple(make_path_key(str(Path(directory, unquote_argument(d)))) for d in INCLUDE_DIR_PATTERN.findall(command))
     list_forced = [str(Path(directory, unquote_argument(f))) for f in FORCED_INCLUDE_PATTERN.findall(command)]
     list_file = closure.collect(entry["file"], list_forced, include_dirs)
     if list_file is None:
@@ -173,12 +173,12 @@ def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache
 
 
 def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
-    """TU 하나의 캐시 키(`make_base_digest` + `make_cache_material`). 포함 닫힘을 풀 수 없으면 None(캐시하지 않는다)."""
-    material = make_cache_material(entry, closure, cache)
+    """TU 하나의 캐시 키(`_make_base_digest` + `_make_cache_material`). 포함 닫힘을 풀 수 없으면 None(캐시하지 않는다)."""
+    material = _make_cache_material(entry, closure, cache)
     return None if material is None else hashlib.sha256(f"{base_digest}\n{material}".encode()).hexdigest()
 
 
-def run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: list[str]) -> tuple[str, int, str]:
+def _run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: list[str]) -> tuple[str, int, str]:
     result = run_process([clang_tidy, "-p", database_dir, "--quiet", *list_extra, file_path])
     return file_path, result.return_code, result.stdout + result.stderr
 
@@ -198,7 +198,7 @@ class TidyCommand(Command):
         list_extra: list[str] = args.extra
         tree_root = context.root
         main_root = context.main_root
-        clang_tidy = clang_tidy_path(main_root)
+        clang_tidy = _clang_tidy_path(main_root)
         list_entry = load_database(main_root, tree_root, DEFAULT_PRESET)
         compiler = find_compiler(list_entry[0])
 
@@ -223,7 +223,7 @@ class TidyCommand(Command):
         lower_priority(idle=True)
         started = time.monotonic()
         cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
-        base_digest = make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
+        base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
         closure = IncludeClosure()
         list_result: list[tuple[str, int, str]] = []
         list_run: list[tuple[dict, str | None]] = []
@@ -239,7 +239,7 @@ class TidyCommand(Command):
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
             print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
-            list_done = map_in_threads(lambda run: admission.run(run_one, clang_tidy, Path(database_dir), run[0]["file"], list_extra), list_run, admission.cpu_limit)
+            list_done = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], list_extra), list_run, admission.cpu_limit)
             for index, ((_, key), result) in enumerate(zip(list_run, list_done), 1):
                 if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
                     cache.write(key, result[2])

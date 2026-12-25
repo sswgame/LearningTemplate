@@ -22,7 +22,7 @@ from packaging import vscode_extension  # noqa: E402
 from packaging.vscode_extension import VscodeExtensionCommand, find_required_extensions, make_content_types  # noqa: E402
 
 
-def write_extension(root: Path) -> Path:
+def _write_extension(root: Path) -> Path:
     """`files` 에 확장자 없는 LICENSE 가 든 작은 확장 폴더."""
     extension = root / "ext"
     (extension / "out").mkdir(parents=True)
@@ -48,7 +48,7 @@ class VscodeExtensionTest(unittest.TestCase):
 
     def test_file_without_extension_has_override(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            extension = write_extension(Path(folder))
+            extension = _write_extension(Path(folder))
             text = make_content_types(extension, [extension / "package.json", extension / "out" / "main.js", extension / "LICENSE"])
         self.assertNotIn('Extension=""', text)
         self.assertIn('<Override PartName="/extension/LICENSE" ContentType="application/octet-stream"/>', text)
@@ -56,7 +56,7 @@ class VscodeExtensionTest(unittest.TestCase):
 
     def test_package_without_tests_does_not_look_for_vs_code(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            extension = write_extension(Path(folder))
+            extension = _write_extension(Path(folder))
             args = argparse.Namespace(mode="package", extension=[str(extension)], code=None, integration=False, skip_tests=True)
             with mock.patch.object(vscode_extension, "find_code_executable", side_effect=AssertionError("VS Code 를 찾았다")):
                 self.assertEqual(VscodeExtensionCommand().run(ScriptContext(Path(folder)), args), 0)

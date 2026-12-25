@@ -45,7 +45,7 @@ class HashRecords:
     conflicting_keys: list[tuple[int, int]] = field(default_factory=list)
 
 
-def parse_hash_log(text: str, side: str) -> HashRecords:
+def _parse_hash_log(text: str, side: str) -> HashRecords:
     """`side` 줄만 읽는다. 같은 (번호, 사건 수) 가 다른 해시로 두 번 나오면 그 쪽 로그가 스스로 어긋난 것이라 따로 모은다."""
     records = HashRecords()
     for line in payloads(text, _HASH_LOG_ID):
@@ -59,7 +59,7 @@ def parse_hash_log(text: str, side: str) -> HashRecords:
     return records
 
 
-def last_event_counts(records: HashRecords) -> dict[int, int]:
+def _last_event_counts(records: HashRecords) -> dict[int, int]:
     """번호마다 마지막(가장 큰) 사건 수."""
     last: dict[int, int] = {}
     for net_id, events in records.by_key:
@@ -75,13 +75,13 @@ class CompareResult:
 
 def compare_logs(server_text: str, client_text: str) -> CompareResult:
     """서버 로그와 클라이언트 로그를 맞댄다. 규칙은 파일 머리말을 본다."""
-    server = parse_hash_log(server_text, "server")
-    client = parse_hash_log(client_text, "client")
+    server = _parse_hash_log(server_text, "server")
+    client = _parse_hash_log(client_text, "client")
     result = CompareResult()
     for name, records in (("server", server), ("client", client)):
         result.problems += [f"{name} log repeats id={key[0]} events={key[1]} with different hashes" for key in records.conflicting_keys]
-    server_last = last_event_counts(server)
-    client_last = last_event_counts(client)
+    server_last = _last_event_counts(server)
+    client_last = _last_event_counts(client)
     for key in sorted(client.by_key):
         client_hash, name = client.by_key[key]
         server_entry = server.by_key.get(key)

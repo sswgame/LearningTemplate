@@ -81,7 +81,7 @@ class BackendRun:
         return self.result in SKIP_EXIT_LABELS
 
 
-def is_parent_report(document: dict) -> bool:
+def _is_parent_report(document: dict) -> bool:
     """부모 보고(종류 ScenarioParent)인지. 머리 없이 `backends[]` 를 둔 옛 부모 보고는 StaleReportError(다시 돌려야 읽는다)."""
     if document.get(ReportKey.kind) == ReportKind.ScenarioParent:
         return True
@@ -124,7 +124,7 @@ def read_reports(list_root: Iterable[Path]) -> list[dict]:
             if document is None:
                 continue
             try:
-                if is_parent_report(document):
+                if _is_parent_report(document):
                     list_parent.append(path)
                 elif (stage_report := to_stage_report(document, path)) is not None:
                     map_stage[path.resolve()] = stage_report

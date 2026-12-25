@@ -161,7 +161,7 @@ def run_process(command: Sequence[str | Path],
                     # 시한을 넘기면 자식 트리를 끝낸다 — 직계 자식만 끝내면 손자(시나리오 자식 App)가 남는다
                     with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=stream, stderr=subprocess.STDOUT,
                                        start_new_session=not is_windows_host()) as process:
-                        if wait_or_kill_tree(process, timeout_seconds):
+                        if _wait_or_kill_tree(process, timeout_seconds):
                             return ProcessResult(return_code=-1, timed_out=True)
                     return ProcessResult(return_code=process.returncode)
                 if on_line is not None or cancellation is not None:
@@ -199,7 +199,7 @@ KILL_GRACE_SECONDS = 10.0
 """트리를 끝낸 뒤 남은 출력을 거두는 시한. 트리 밖으로 벗어난 자손(작업 개체를 깨고 나간 손자)이 파이프를 쥐었으면 그 뒤로는 기다리지 않는다."""
 
 
-def wait_or_kill_tree(process: subprocess.Popen[bytes], timeout_seconds: float) -> bool:
+def _wait_or_kill_tree(process: subprocess.Popen[bytes], timeout_seconds: float) -> bool:
     """@p timeout_seconds 안에 끝나면 거짓. 넘기면 자식 트리를 끝내고(`kill_process_tree`) 참이다. 출력을 파일로 보낸 자식에 쓴다(파이프는 `communicate` 가 비운다)."""
     try:
         process.wait(timeout=timeout_seconds)

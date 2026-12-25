@@ -73,7 +73,7 @@ def find_code_executable(explicit_path: str | None) -> Path:
     raise CommandError("VS Code 실행 파일을 찾지 못했다 — --code <Code.exe 경로> 를 주거나 VSCODE_EXECUTABLE 을 둔다")
 
 
-def make_clean_environment() -> dict[str, str]:
+def _make_clean_environment() -> dict[str, str]:
     """부모 VS Code 가 물려준 변수(`ELECTRON_RUN_AS_NODE` · `VSCODE_*`)를 뺀 환경.
 
     VS Code 터미널 · 확장에서 이 명령을 돌리면 이 변수들이 남아, 띄운 VS Code 가 창 대신 Node 로 돌거나(종료 코드 9) 부모 창의 IPC 에 붙는다.
@@ -81,14 +81,14 @@ def make_clean_environment() -> dict[str, str]:
     return {key: value for key, value in os.environ.items() if key != "ELECTRON_RUN_AS_NODE" and not key.startswith("VSCODE_")}
 
 
-def read_package_json(extension_root: Path) -> dict:
+def _read_package_json(extension_root: Path) -> dict:
     package_path = extension_root / "package.json"
     if not package_path.is_file():
         raise CommandError(f"확장 폴더가 아니다(package.json 없음): {extension_root}")
     return json.loads(package_path.read_text(encoding="utf-8"))
 
 
-def run_unit_tests(code_path: Path, extension_root: Path) -> bool:
+def _run_unit_tests(code_path: Path, extension_root: Path) -> bool:
     """`Tests/*Test.js` 를 VS Code 의 Node 로 돌린다. 테스트가 하나도 없으면 진다."""
     list_test = [str(path) for path in sorted((extension_root / "Tests").glob("*Test.js"))]
     if not list_test:
@@ -96,7 +96,7 @@ def run_unit_tests(code_path: Path, extension_root: Path) -> bool:
         return False
     print(f"[unit] {extension_root.name}: {code_path} --test ({len(list_test)} 파일)", flush=True)
     # Code.exe 는 GUI 실행 파일이라 콘솔을 물려주면 출력이 사라질 수 있다 — 받아서 직접 찍는다.
-    result = run_process([code_path, "--test", *list_test], cwd=extension_root, environment=dict(make_clean_environment(), ELECTRON_RUN_AS_NODE="1"))
+    result = run_process([code_path, "--test", *list_test], cwd=extension_root, environment=dict(_make_clean_environment(), ELECTRON_RUN_AS_NODE="1"))
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
     return result.succeeded
@@ -117,16 +117,16 @@ def find_required_extensions(integration_root: Path) -> list[Path] | None:
         if not list_match:
             print(f"[integration] {prefix}* 가 ~/.vscode/extensions 에 없어 돌 수 없다", file=sys.stderr)
             return None
-        list_found.append(max(list_match, key=lambda path: make_version_key(path.name[len(prefix):])))
+        list_found.append(max(list_match, key=lambda path: _make_version_key(path.name[len(prefix):])))
     return list_found
 
 
-def make_version_key(version_text: str) -> tuple[int, ...]:
+def _make_version_key(version_text: str) -> tuple[int, ...]:
     """폴더 이름의 판 글(`1.10.0` · `1.9.2-win32-x64`)을 숫자 튜플로 — 글자 순이면 1.9 가 1.10 보다 높다."""
     return tuple(int(number) for number in re.findall(r"\d+", version_text))
 
 
-def run_host_test(code_path: Path, extension_root: Path) -> bool:
+def _run_host_test(code_path: Path, extension_root: Path) -> bool:
     """임시 작업 폴더 · 사용자 폴더 · 확장 폴더(필요한 확장만)로 VS Code 를 띄워 `Tests/Integration/Runner.js` 를 돌린다."""
     integration_root = extension_root / "Tests" / "Integration"
     if not (integration_root / "Runner.js").is_file():
@@ -153,7 +153,7 @@ def run_host_test(code_path: Path, extension_root: Path) -> bool:
                    f"--user-data-dir={temporary_root / 'user-data'}", f"--extensions-dir={extensions}",
                    "--disable-workspace-trust", "--skip-welcome", "--skip-release-notes", "--new-window", workspace]
         print(f"[integration] {extension_root.name}: {code_path.name} 와 {', '.join(path.name for path in list_required) or '다른 확장 없이'} — {workspace}", flush=True)
-        result = run_process(command, environment=make_clean_environment(), timeout_seconds=HOST_TEST_TIMEOUT_SECONDS, capture=False)
+        result = run_process(command, environment=_make_clean_environment(), timeout_seconds=HOST_TEST_TIMEOUT_SECONDS, capture=False)
         if result.timed_out:
             print(f"[integration] {HOST_TEST_TIMEOUT_SECONDS} 초를 넘겼다", file=sys.stderr)
             return False
@@ -166,7 +166,7 @@ def run_host_test(code_path: Path, extension_root: Path) -> bool:
         return result.succeeded and passed
 
 
-def make_manifest(package_json: dict, has_readme: bool) -> str:
+def _make_manifest(package_json: dict, has_readme: bool) -> str:
     """`extension.vsixmanifest` 글(vsce 가 쓰는 것과 같은 모양)."""
     keywords = escape(",".join(package_json.get("keywords", [])))
     categories = escape(",".join(package_json.get("categories", [])))
@@ -202,7 +202,7 @@ def make_manifest(package_json: dict, has_readme: bool) -> str:
 """
 
 
-def collect_package_files(extension_root: Path, package_json: dict) -> list[Path]:
+def _collect_package_files(extension_root: Path, package_json: dict) -> list[Path]:
     """VSIX 에 담을 파일 — package.json · README.md(있으면) · `files` 의 폴더와 파일. 테스트 · 스크립트 · 산출물은 담지 않는다."""
     if "files" not in package_json:
         raise CommandError(f"package.json 에 'files'(담을 폴더 · 파일)가 없다: {extension_root}")
@@ -220,8 +220,8 @@ def collect_package_files(extension_root: Path, package_json: dict) -> list[Path
     return list_file
 
 
-def get_package_path(extension_root: Path) -> Path:
-    package_json = read_package_json(extension_root)
+def _get_package_path(extension_root: Path) -> Path:
+    package_json = _read_package_json(extension_root)
     return extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
 
 
@@ -233,15 +233,15 @@ def make_content_types(extension_root: Path, list_file: list[Path]) -> str:
                                    for path in list_file if not path.suffix)
 
 
-def write_package(extension_root: Path) -> Path:
+def _write_package(extension_root: Path) -> Path:
     """`dist/<name>-<version>.vsix` 를 쓴다."""
-    package_json = read_package_json(extension_root)
-    list_file = collect_package_files(extension_root, package_json)
+    package_json = _read_package_json(extension_root)
+    list_file = _collect_package_files(extension_root, package_json)
     content_types = make_content_types(extension_root, list_file)
-    output = get_package_path(extension_root)
+    output = _get_package_path(extension_root)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("extension.vsixmanifest", make_manifest(package_json, extension_root / "README.md" in list_file))
+        archive.writestr("extension.vsixmanifest", _make_manifest(package_json, extension_root / "README.md" in list_file))
         archive.writestr("[Content_Types].xml", f'<?xml version="1.0" encoding="utf-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{content_types}</Types>')
         for path in list_file:
             archive.write(path, "extension/" + path.relative_to(extension_root).as_posix())
@@ -249,14 +249,14 @@ def write_package(extension_root: Path) -> Path:
     return output
 
 
-def install_package(code_path: Path, package_path: Path) -> bool:
+def _install_package(code_path: Path, package_path: Path) -> bool:
     """`code --install-extension` 으로 설치한다(CLI 는 Code.exe 옆 bin/code)."""
     launcher = code_path.parent / "bin" / ("code.cmd" if is_windows_host() else "code")
     if not launcher.is_file():
         launcher = Path(shutil.which("code") or "")
     if not launcher.is_file():
         raise CommandError("VS Code 명령줄 실행기(bin/code)를 찾지 못했다")
-    return run_process([launcher, "--install-extension", package_path, "--force"], environment=make_clean_environment(), capture=False).succeeded
+    return run_process([launcher, "--install-extension", package_path, "--force"], environment=_make_clean_environment(), capture=False).succeeded
 
 
 class VscodeExtensionCommand(Command):
@@ -274,7 +274,7 @@ class VscodeExtensionCommand(Command):
         # 테스트를 건너뛴 패키징은 VS Code 를 띄우지 않으므로 찾지 않는다(VS Code 가 없는 기계에서도 VSIX 를 쓴다).
         if args.mode == "package" and args.skip_tests:
             for extension in args.extension:
-                write_package((context.root / extension).resolve())
+                _write_package((context.root / extension).resolve())
             return ExitCode.PASSED
         code_path = find_code_executable(args.code)
         list_passed = [self.run_one(args, code_path, (context.root / extension).resolve()) for extension in args.extension]
@@ -282,12 +282,12 @@ class VscodeExtensionCommand(Command):
 
     def run_one(self, args: argparse.Namespace, code_path: Path, extension_root: Path) -> bool:
         if args.mode == "test":
-            return run_unit_tests(code_path, extension_root) and (not args.integration or run_host_test(code_path, extension_root))
+            return _run_unit_tests(code_path, extension_root) and (not args.integration or _run_host_test(code_path, extension_root))
         if args.mode == "package":
-            if not run_unit_tests(code_path, extension_root):
+            if not _run_unit_tests(code_path, extension_root):
                 print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
                 return False
-            write_package(extension_root)
+            _write_package(extension_root)
             return True
-        package_path = get_package_path(extension_root)
-        return install_package(code_path, package_path if package_path.is_file() else write_package(extension_root))
+        package_path = _get_package_path(extension_root)
+        return _install_package(code_path, package_path if package_path.is_file() else _write_package(extension_root))

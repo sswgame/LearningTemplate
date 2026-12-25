@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.app_arguments import flag, option
+from common.console_prompt import ask
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
@@ -28,7 +29,6 @@ from common.project_paths import get_bin_dir
 from common.project_constants import RELEASE_PRESET
 from common.run_process import run_process
 from assets.asset_guid import CONTENT_FOLDER
-from assets.import_outputs import ask
 
 OVERWRITE_TARGET_ID = "AssetImportEntry.OverwriteTarget"
 KINDS = ("textures", "models", "heightfields")
@@ -39,7 +39,7 @@ def read_overwrite_targets(log_text: str) -> list[str]:
     return list(dict.fromkeys(line.message.strip() for line in parse_log(log_text) if line.id == OVERWRITE_TARGET_ID))
 
 
-def find_outside_targets(list_target: list[str], allowed_root: Path) -> list[str]:
+def _find_outside_targets(list_target: list[str], allowed_root: Path) -> list[str]:
     """
     지울 수 없는 대상 — 링크를 푼 자리가 @p allowed_root(링크를 푼 것) 아래 파일이 아니다. 대상은 App 로그의 글이라 지우기 전에 자리를 본다:
     로그가 저장소 밖 · 뿌리 자신 · 폴더를 적으면 묻기 전에 멈춘다(`..` 를 품은 경로도 푼 자리로 본다).
@@ -53,7 +53,7 @@ def find_outside_targets(list_target: list[str], allowed_root: Path) -> list[str
     return list_outside
 
 
-def remove_targets(list_target: list[str]) -> None:
+def _remove_targets(list_target: list[str]) -> None:
     """보인 파일과 곁 .meta 를 지운다. .meta 를 먼저 지운다(App 의 `AssetImportDigestUtil::removeOverwriteTargets` 와 같은 차례)."""
     for target in list_target:
         Path(target + ".meta").unlink(missing_ok=True)
@@ -71,7 +71,7 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
     print(f"[import-assets] 임포트가 제 산출물이 아닌 파일 {len(list_target)}개를 덮게 되어 그 원본을 임포트하지 않았다")
     for target in list_target:
         print(f"  - {target}")
-    list_outside = find_outside_targets(list_target, allowed_root)
+    list_outside = _find_outside_targets(list_target, allowed_root)
     if list_outside:
         print(f"[import-assets] FAIL — {allowed_root} 아래 파일이 아닌 대상이 있어 지우지 않는다: {', '.join(list_outside)}")
         return ExitCode.FAILURE
@@ -81,7 +81,7 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
     if not answer("이 파일과 곁 .meta 를 지우고 덮어 임포트할까?"):
         print("[import-assets] FAIL — 덮지 않았다")
         return ExitCode.FAILURE
-    remove_targets(list_target)
+    _remove_targets(list_target)
     code, list_left = run_import()
     if list_left:
         print(f"[import-assets] FAIL — 다시 돈 임포트가 새로 겹친 파일 {len(list_left)}개를 남겼다(묻지 않고 덮지 않는다): {', '.join(list_left)}")

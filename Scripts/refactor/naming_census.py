@@ -56,7 +56,7 @@ def count_concepts(census: dict[str, dict[str, tuple[str, str]]], concepts: dict
     return list_row
 
 
-def write_census(out_dir: Path, census: dict[str, dict[str, tuple[str, str]]], table: dict) -> int:
+def _write_census(out_dir: Path, census: dict[str, dict[str, tuple[str, str]]], table: dict) -> int:
     word_class = {word: "a" for word in table["_words"]["a"]} | {word: "b" for word in table["_words"]["b"]} | {word: "scoped" for word in table["_scopedWords"]}
     externals = [re.compile(pattern) for pattern in table["_externalPatterns"]]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -89,6 +89,6 @@ class NamingCensusCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
         census = build_census(iterate_names(project_root, make_whole_scope(project_root)))
-        count = write_census(Path(args.out), census, read_rule_table(project_root, "naming-words"))
+        count = _write_census(Path(args.out), census, read_rule_table(project_root, "naming-words"))
         print(f"[NamingCensus] 낱말 {count}개 → {args.out}")
         return ExitCode.PASSED

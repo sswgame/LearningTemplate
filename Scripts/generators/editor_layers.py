@@ -80,7 +80,7 @@ def _assert_rows_disjoint(section: str, list_path: list[str]) -> None:
                 raise GeneratorError(RULE_FILE, f"[{section}] 의 '{entry}' 는 '{other}' 에 이미 든다 — 표에서 지우세요")
 
 
-def read_model_layers(data: dict, root: Path, list_actual: list[str]) -> list[str]:
+def _read_model_layers(data: dict, root: Path, list_actual: list[str]) -> list[str]:
     """`[modelLayer]`(층 전체가 Model 인 층 → 까닭). imgui 링크가 없는 부분이 층 전체를 짓는다. 표가 낡으면 멈춘다.
 
     CMake 에 따로 적던 모델 층 목록을 이 표로 옮겼다. 모델 층에는 View 헤더가 없어 Model → View 가드도 받지 않는다.
@@ -112,7 +112,7 @@ def read_panel_view_exempt(data: dict, root: Path, list_actual: list[str]) -> tu
         raise GeneratorError(RULE_FILE, "[panelViewExempt] 가 있어야 한다(빈 절도 적는다)") from exception
     if "views" in data["panelViewGuard"]:
         raise GeneratorError(RULE_FILE, "[panelViewGuard] views 는 없앴다. 뷰 층의 Model 밖 파일은 모두 기본으로 View 이고 빠질 것만 [panelViewExempt] 에 적는다")
-    list_model_layer = read_model_layers(data, root, list_actual)
+    list_model_layer = _read_model_layers(data, root, list_actual)
     editor_dir = root / DIR_SOURCE_EDITOR
     list_layer: list[str] = []
     list_path: list[str] = []
@@ -161,7 +161,7 @@ def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]
     return list(map_exempt)
 
 
-def read_panel_view_guard(data: dict, root: Path) -> tuple[list[str], list[str]]:
+def _read_panel_view_guard(data: dict, root: Path) -> tuple[list[str], list[str]]:
     """`[panelViewGuard]` 의 정규식과 `[panelViewAllowed]` 의 헤더. 표가 낡으면 멈춘다."""
     try:
         list_pattern: list[str] = data["panelViewGuard"]["patterns"]
@@ -207,7 +207,7 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
     빠지는 층만 까닭과 함께 적는다. 빠질 수 있는 층은 `Model` 폴더가 없는 층(모델 층, 토대 · 셸)뿐이라,
     그 층에 `Model` 폴더가 생기면 낡은 줄로 멈춘다.
     """
-    list_model_layer = read_model_layers(data, root, list_actual)
+    list_model_layer = _read_model_layers(data, root, list_actual)
     try:
         map_exempt: dict[str, str] = data["modelViewExempt"]
         map_allowed: dict[str, str] = data["modelViewAllowed"]
@@ -257,7 +257,7 @@ class EditorLayerRules:
     list_extension_view_exempt: list[str]
 
 
-def read_editor_layer_rules(root: Path) -> EditorLayerRules:
+def _read_editor_layer_rules(root: Path) -> EditorLayerRules:
     """표가 폴더와 어긋나면 멈춘다(configure 가 서지 않는다)."""
     data = read_layer_table("Editor")
     map_layer: dict[str, int] = data["layer"]
@@ -273,7 +273,7 @@ def read_editor_layer_rules(root: Path) -> EditorLayerRules:
         if not include.startswith(EDITOR_PREFIX) or not (root / "Source" / include).is_file():
             raise GeneratorError(RULE_FILE, f"[prelude] 의 파일이 없습니다: {include}")
     # 아래 셋은 값을 CMake 로 넘기지 않고 낡은 줄만 멈춘다(판정은 린트 `layers`)
-    read_panel_view_guard(data, root)
+    _read_panel_view_guard(data, root)
     list_view_exempt_layer, list_view_exempt_path = read_panel_view_exempt(data, root, list_actual)
     read_panel_view_default_guard(data, root)
     list_extension = list_editor_extension_dirs(root)
@@ -283,7 +283,7 @@ def read_editor_layer_rules(root: Path) -> EditorLayerRules:
 
 def generate_editor_layers(output_path: Path) -> None:
     root = get_project_root()
-    rules = read_editor_layer_rules(root)
+    rules = _read_editor_layer_rules(root)
     data = rules.data
     map_layer: dict[str, int] = data["layer"]
     list_actual = rules.list_actual
@@ -293,7 +293,7 @@ def generate_editor_layers(output_path: Path) -> None:
     for number in list_layer_number:
         list_folder = [layer for layer in list_actual if map_layer[layer] == number]
         list_line.append(f'set(SW_EDITOR_LAYER_{number}_FOLDERS "{";".join(list_folder)}")')
-    list_line.append(f'set(SW_EDITOR_MODEL_LAYERS "{";".join(read_model_layers(data, root, list_actual))}")')
+    list_line.append(f'set(SW_EDITOR_MODEL_LAYERS "{";".join(_read_model_layers(data, root, list_actual))}")')
     list_line.append(f'set(SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "{";".join(rules.list_extension_view_exempt)}")')
     list_line.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS "{";".join(rules.list_view_exempt_layer)}")')
     list_line.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS "{";".join(rules.list_view_exempt_path)}")')

@@ -30,7 +30,7 @@ ROOTS = ("Source", "Test")
 SUFFIXES = (".h", ".hpp", ".cpp", ".c")
 
 
-def iterate_files(root: Path, folder: str) -> Iterator[tuple[str, os.DirEntry]]:
+def _iterate_files(root: Path, folder: str) -> Iterator[tuple[str, os.DirEntry]]:
     """`folder` 아래 모든 파일의 (저장소 기준 경로, 항목)."""
     pending = [folder]
     while pending:
@@ -77,7 +77,7 @@ def scan(root: Path, cache: dict[str, list]) -> tuple[list[str], dict[str, list]
     updated: dict[str, list] = {}
     matches: dict[str, list[str]] = {name: [] for name in RULES}
     for folder in ROOTS:
-        for relative, file_entry in sorted(iterate_files(root, folder), key=lambda item: item[0]):
+        for relative, file_entry in sorted(_iterate_files(root, folder), key=lambda item: item[0]):
             list_file.append(relative)
             if not relative.endswith(SUFFIXES):
                 continue
@@ -102,7 +102,7 @@ def make_table_text(matches: Mapping[str, list[str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_source_tables(table_dir: Path, root: Path) -> None:
+def _generate_source_tables(table_dir: Path, root: Path) -> None:
     cache_path = table_dir / "SourceLineMatches.cache.json"
     signature = json.dumps(dict(RULES), sort_keys=True)
     cache: dict[str, list] = {}
@@ -119,4 +119,4 @@ def generate_source_tables(table_dir: Path, root: Path) -> None:
 
 class SourceScanGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_source_tables(table_dir, get_project_root())
+        _generate_source_tables(table_dir, get_project_root())

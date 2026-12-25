@@ -105,7 +105,7 @@ def parse_new_names(diff: str) -> list[NewName]:
     return [new_name for new_name in added.values() if new_name._name not in (list_removed_function if new_name._kind == "function" else list_removed)]
 
 
-def collect_new_names(project_root: Path, base: str, ref: str | None) -> list[NewName]:
+def _collect_new_names(project_root: Path, base: str, ref: str | None) -> list[NewName]:
     """@p base 에서 @p ref(없으면 작업 트리)까지 소스 · Config 에 더한 이름."""
     diff_range = [base] if ref is None else [f"{base}...{ref}"]
     return parse_new_names(run_git_or_raise(["diff", *diff_range, "--", "Source/*.h", "Source/*.cpp", "Config/*.json"], cwd=project_root))
@@ -120,7 +120,7 @@ def find_overlaps(map_ref_names: dict[str, list[NewName]]) -> dict[tuple[str, st
     return {key: owners for key, owners in map_owner.items() if len({ref for ref, _ in owners}) >= 2}
 
 
-def collect_existing_names(project_root: Path, base: str) -> set[str]:
+def _collect_existing_names(project_root: Path, base: str) -> set[str]:
     text = search_tracked_files(project_root, "-ohE", r"\b[a-z][A-Za-z0-9]*\s*\(", base, "--", "Source")
     return {re.sub(r"^[^:]*:", "", line).split("(")[0].strip() for line in text.splitlines()}
 
@@ -135,8 +135,8 @@ class ApiDiffCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
-        existing = collect_existing_names(project_root, args.base)
-        map_ref_names = {ref or "(작업 트리)": collect_new_names(project_root, args.base, ref) for ref in args.refs or [None]}
+        existing = _collect_existing_names(project_root, args.base)
+        map_ref_names = {ref or "(작업 트리)": _collect_new_names(project_root, args.base, ref) for ref in args.refs or [None]}
         list_row = sorted({(ref, new_name._path, new_name._name) for ref, list_name in map_ref_names.items() for new_name in list_name
                            if new_name._kind == "function" and new_name._name not in existing})
         for ref, where, name in list_row:

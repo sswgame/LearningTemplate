@@ -97,7 +97,7 @@ def parse_catalog(text: str) -> dict[str, SchemaInfo]:
     return schemas
 
 
-def expected_parameters(released: SchemaInfo, current: SchemaInfo) -> dict[str, str]:
+def _expected_parameters(released: SchemaInfo, current: SchemaInfo) -> dict[str, str]:
     """출시 판의 매개변수에 출시 뒤 단계(toVersion > 출시 판)를 건 결과 — 지금 콘텐츠가 가져야 할 옛 매개변수(이름 → 종류)."""
     names = dict(released.parameters)
     for to_version, ops in current.migrations:
@@ -125,7 +125,7 @@ def compare(released: dict[str, SchemaInfo], current: dict[str, SchemaInfo]) -> 
         if after.version < before.version:
             issues.append(Issue(schema_id, f"schema '{schema_id}' version {after.version} is lower than the released {before.version}"))
             continue
-        expected = expected_parameters(before, after)
+        expected = _expected_parameters(before, after)
         added = {name: kind for name, kind in after.parameters.items() if name not in expected}
         for name, kind in sorted(expected.items()):
             if name not in after.parameters:
@@ -143,7 +143,7 @@ def compare(released: dict[str, SchemaInfo], current: dict[str, SchemaInfo]) -> 
     return issues
 
 
-def apply_removals(text: str, schema_id: str, released_version: int, current_version: int, names: list[str]) -> str:
+def _apply_removals(text: str, schema_id: str, released_version: int, current_version: int, names: list[str]) -> str:
     """스키마 @p schema_id 에 Remove 단계를 적는다. 판이 출시 판 그대로면 판을 올리고 새 `<Migration>` 을, 이미 올렸으면 마지막 `<Migration>` 끝에 더한다."""
     opening = re.compile(r'<Schema\b[^>]*\bid="' + re.escape(schema_id) + r'"[^>]*>')
     match = opening.search(text)
@@ -179,7 +179,7 @@ def apply_removals(text: str, schema_id: str, released_version: int, current_ver
     return text[:match.start()] + head + block + text[end:]
 
 
-def find_content_files(project_root: Path) -> list[Path]:
+def _find_content_files(project_root: Path) -> list[Path]:
     files = []
     for path in sorted(path for folder in ASSET_FOLDERS for path in (project_root / folder).glob(CONTENT_GLOB)):
         text = path.read_text(encoding="utf-8")
@@ -230,7 +230,7 @@ def compare_states(released: dict[str, dict], current: dict[str, dict]) -> list[
     return issues
 
 
-def split_layout(layout: str) -> dict[str, str]:
+def _split_layout(layout: str) -> dict[str, str]:
     """`이름:형식{안쪽};이름:형식;` 글을 이름 → 형식(안쪽 배치 포함)으로 나눈다. 안쪽 괄호의 `;` 는 나누지 않는다."""
     fields: dict[str, str] = {}
     depth = 0
@@ -260,15 +260,15 @@ def compare_records(released: dict[str, dict], current: dict[str, dict]) -> list
             continue
         if new_version != old_version:
             continue
-        old_fields = split_layout(before[StateLayoutKey.layout])
-        new_fields = split_layout(after[StateLayoutKey.layout])
+        old_fields = _split_layout(before[StateLayoutKey.layout])
+        new_fields = _split_layout(after[StateLayoutKey.layout])
         changed = [field for field, kind in old_fields.items() if field in new_fields and new_fields[field] != kind]
         if changed:
             issues.append(f"record '{name}' changed the type of {', '.join(changed)} without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH (ServiceRecordUtil::upgradeRecordBody)")
     return issues
 
 
-def load_layouts(layouts_path: Path | None) -> tuple[dict[str, dict], dict[str, dict]]:
+def _load_layouts(layouts_path: Path | None) -> tuple[dict[str, dict], dict[str, dict]]:
     """`--write-state-layouts` 글의 (상태, 레코드) 절이다."""
     if layouts_path is None:
         return {}, {}
@@ -277,13 +277,13 @@ def load_layouts(layouts_path: Path | None) -> tuple[dict[str, dict], dict[str, 
 
 
 def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = None) -> int:
-    files = find_content_files(project_root)
+    files = _find_content_files(project_root)
     snapshot_path = project_root / SNAPSHOT_PATH
     if not snapshot_path.exists():
         print(f"[serialization-compat-check] {SNAPSHOT_PATH} is missing", file=sys.stderr)
         return 1
     released = load_snapshot(snapshot_path)
-    states, records = load_layouts(layouts_path)
+    states, records = _load_layouts(layouts_path)
     if mode == "accept":
         merged: dict[str, SchemaInfo] = {}
         for path in files:
@@ -307,7 +307,7 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
                 if issue.fixable:
                     by_schema.setdefault(issue.schema, []).append(issue.removable)
             for schema_id, names in by_schema.items():
-                text = apply_removals(text, schema_id, released.schemas[schema_id].version, current[schema_id].version, names)
+                text = _apply_removals(text, schema_id, released.schemas[schema_id].version, current[schema_id].version, names)
                 print(f"[serialization-compat-check] {path.relative_to(project_root)}: schema '{schema_id}' - wrote <Remove> for {', '.join(names)} (commit this change)")
             if by_schema:
                 path.write_text(text, encoding="utf-8", newline="\n")

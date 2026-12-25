@@ -1,5 +1,5 @@
 """
-cmake 입구(`cmake_build.run_cmake`) — 연결된 워크트리(`.git` 이 파일)에서는 구성 · 빌드를 시작하지 않고 멈춘다. 돌리기 전 증분 빌드(`build_preset_or_exit`)는 지면 오류 줄과 함께 멈춘다.
+cmake 입구(`cmake_build.run_cmake`) — 연결된 워크트리(`.git` 이 파일)에서는 구성 · 빌드를 시작하지 않고 멈춘다. 돌리기 전 증분 빌드(`require_preset_build`)는 지면 오류 줄과 함께 멈춘다.
 
 실행: python -X utf8 Scripts/common/tests/test_cmake_build.py (CTest `Scripts.CmakeBuild`). cmake 를 띄우지 않는다.
 """
@@ -16,9 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import ProcessResult  # noqa: E402
 
-from common.cmake_build import build_preset_or_exit, find_preset_argument, read_preset_names, require_preset, run_cmake  # noqa: E402
+from common.cmake_build import require_preset_build, find_preset_argument, read_preset_names, require_preset, run_cmake  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.project_constants import ALL_PRESETS  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 
 
 class PresetNameTest(unittest.TestCase):
@@ -34,9 +35,9 @@ class PresetNameTest(unittest.TestCase):
         self.assertIsNone(find_preset_argument(["--build", "build/x", "--target", "CookAssets"]))
 
     def test_a_missing_preset_stops_with_its_name(self) -> None:
-        with self.assertRaises(SystemExit) as raised:
+        with self.assertRaises(CommandError) as raised:
             require_preset("No-Such-Preset", "buildPresets", get_project_root())
-        self.assertIn("'No-Such-Preset'", str(raised.exception.code))
+        self.assertIn("'No-Such-Preset'", str(raised.exception))
 
 
 class RunCmakeTest(unittest.TestCase):
@@ -44,19 +45,19 @@ class RunCmakeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / ".git").write_text("gitdir: D:/repo/.git/worktrees/w\n", encoding="utf-8")
-            with self.assertRaises(SystemExit) as raised:
+            with self.assertRaises(CommandError) as raised:
                 run_cmake(["--build", "--preset", "Ninja-Release"], cwd=root)
-            self.assertIn("워크트리", str(raised.exception.code))
+            self.assertIn("워크트리", str(raised.exception))
 
     def test_a_failed_build_stops_with_the_error_lines(self) -> None:
         failed = ProcessResult(return_code=1, stdout="[1/2] a.cpp\na.cpp(1): error: x\nninja: build stopped\n")
-        with unittest.mock.patch("common.cmake_build.run_cmake", return_value=failed) as build, self.assertRaises(SystemExit) as raised:
-            build_preset_or_exit("Ninja-Release", cwd=Path("."))
+        with unittest.mock.patch("common.cmake_build.run_cmake", return_value=failed) as build, self.assertRaises(CommandError) as raised:
+            require_preset_build("Ninja-Release", cwd=Path("."))
         build.assert_called_once_with(["--build", "--preset", "Ninja-Release"], cwd=Path("."))
-        self.assertIn("a.cpp(1): error: x", str(raised.exception.code))
-        self.assertNotIn("build stopped", str(raised.exception.code))
+        self.assertIn("a.cpp(1): error: x", str(raised.exception))
+        self.assertNotIn("build stopped", str(raised.exception))
         with unittest.mock.patch("common.cmake_build.run_cmake", return_value=ProcessResult(return_code=0)):
-            build_preset_or_exit("Ninja-Release", cwd=Path("."))
+            require_preset_build("Ninja-Release", cwd=Path("."))
 
 
 if __name__ == "__main__":

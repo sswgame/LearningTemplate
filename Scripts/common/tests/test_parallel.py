@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.parallel import flat_map_in_processes, map_in_threads, run_until_non_zero  # noqa: E402
 
 
-def fail_on_two(item: int) -> int:
+def _fail_on_two(item: int) -> int:
     if item == 2:
         raise ValueError(item)
     return item
@@ -30,7 +30,7 @@ class ParallelTest(unittest.TestCase):
 
     def test_thread_exception_reaches_caller(self) -> None:
         with self.assertRaises(ValueError):
-            list(map_in_threads(fail_on_two, range(4), 2))
+            list(map_in_threads(_fail_on_two, range(4), 2))
 
     def test_first_non_zero_in_input_order(self) -> None:
         self.assertEqual(run_until_non_zero(lambda item: item, [0, 0, 7, 3], worker_count=4), 7)

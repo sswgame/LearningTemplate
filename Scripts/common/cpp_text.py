@@ -36,7 +36,7 @@ PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
 
 def blank_preprocessor(text: str) -> str:
     """전처리 줄(이어 쓴 줄 포함)을 같은 길이의 공백으로 바꾼다."""
-    return PREPROCESSOR_LINE.sub(lambda m: blank_text(m.group(0)), text)
+    return PREPROCESSOR_LINE.sub(lambda m: _blank_text(m.group(0)), text)
 
 
 def strip_code(text: str) -> str:
@@ -110,7 +110,7 @@ def is_reflection_input(relative: str, text: str) -> bool:
 STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:Transient|CustomState)\s*\)")
 
 
-def blank_text(text: str) -> str:
+def _blank_text(text: str) -> str:
     """줄 바꿈만 남기고 같은 길이의 공백으로."""
     return "\n".join(" " * len(part) for part in text.split("\n"))
 
@@ -131,7 +131,7 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
         if fingerprint and not is_comment:
             return
         list_piece.append(text[copied:start])
-        list_piece.append(" " if fingerprint else blank_text(text[start:end]))
+        list_piece.append(" " if fingerprint else _blank_text(text[start:end]))
         copied = max(end, start)
 
     index = 0

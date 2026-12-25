@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Callable
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
@@ -25,6 +26,7 @@ from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 
 
@@ -87,7 +89,7 @@ class VerifyRecordTest(unittest.TestCase):
                 self.capture(run_failures, root, True)
                 self.assertEqual((root / FAILURES_SEEN).read_text(encoding="utf-8"), "0", "본 줄 수는 원자 교체로 쓴다")
                 (root / FAILURES_SEEN).write_text("", encoding="utf-8")
-                with self.assertRaises(SystemExit, msg="깨진 줄 수는 0 으로 읽지 않고 까닭과 함께 멈춘다"):
+                with self.assertRaises(CommandError, msg="깨진 줄 수는 0 으로 읽지 않고 까닭과 함께 멈춘다"):
                     self.capture(run_failures, root, True)
 
     def test_failure_summary_shows_new_lines_only(self) -> None:
@@ -118,7 +120,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual((format_remaining(0, 4, 10), format_remaining(1, 4, 10), format_remaining(4, 4, 10)), ("", "30초", ""))
 
     @staticmethod
-    def capture(function, *arguments) -> list[str]:
+    def capture(function: Callable[..., object], *arguments: object) -> list[str]:
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
             function(*arguments)
@@ -129,7 +131,7 @@ class VerifyRecordTest(unittest.TestCase):
         # 이력 old → o(범위 기준) → a(진 커밋) → h(HEAD). 갈래 x 는 o 에서 갈라져 h 의 조상이 아니다.
         map_ancestor = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "h": {"old", "o", "a", "h"}, "x": {"old", "o", "x"}}
 
-        def fake_git(arguments, cwd=None):
+        def fake_git(arguments: list[str], cwd: Path | None = None) -> mock.Mock:
             _, _, ancestor, descendant = arguments
             return mock.Mock(return_code=0 if ancestor in map_ancestor[descendant] else 1)
 
@@ -170,9 +172,9 @@ class VerifyRecordTest(unittest.TestCase):
                 self.assertEqual((root / OK_FILE).read_text(encoding="utf-8"), head + "\n")
                 self.assertEqual(sorted(path.name for path in (root / STAGES_FILE).parent.iterdir()), sorted([STAGES_FILE.name, FAILED_TESTS_FILE.name, OK_FILE.name]), "임시 파일이 남지 않는다")
                 (root / STAGES_FILE).write_text('{"build": "', encoding="utf-8")   # 반쯤 쓴 기록
-                with self.assertRaisesRegex(SystemExit, "stages.json 가 깨졌다"):
+                with self.assertRaisesRegex(CommandError, "stages.json 가 깨졌다"):
                     read_stages(root)
-                with self.assertRaises(SystemExit):
+                with self.assertRaises(CommandError):
                     write_stage(root, "cpu", head)
                 self.assertEqual((root / STAGES_FILE).read_text(encoding="utf-8"), '{"build": "', "깨진 기록을 빈 것으로 덮지 않는다")
 

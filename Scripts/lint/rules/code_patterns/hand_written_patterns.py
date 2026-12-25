@@ -90,7 +90,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText", "_localPathLiteral")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText", "_localPathLiteral")   # 판정(`_collect_violations` 의 규칙)마다 예외 칸 하나
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
 CASE_PATTERN = re.compile(r"\bcase\s+([\w:]+)\s*:\s*(?:\{\s*)?return\s+\"([^\"]*)\"")
@@ -138,14 +138,14 @@ STATE_DECLARE = re.compile(r"^\s*SW_DECLARE_(?:STATE_IO\w*|DEFERRED_STATE_RESTOR
 STATE_REGISTRATION = re.compile(r"\b(?:StatefulComponentRegistrar|registerStatefulComponent|ComponentStateCodec::make)\s*<\s*(?:\w+::)*(\w+)\s*>|\bSW_COMPONENT_STATE_CODEC\w*\(\s*(?:\w+::)*(\w+)")
 
 
-def get_scan_key(match: re.Match[str]) -> str:
+def _get_scan_key(match: re.Match[str]) -> str:
     """손 훑기 예외의 열쇠 — 첫 인자 글(첫 쉼표까지). 디스크 경로 감싸기(`toDiskPath( … )`)는 열쇠에 넣지 않는다(감싸기 전 열쇠 그대로)."""
     argument = match.group(2)
     if match.group(1) and argument.count(")") > argument.count("("):
         argument = argument[:argument.rindex(")")].rstrip()
     return argument
 
-def find_same_spelling_switches(code: str) -> list[str]:
+def _find_same_spelling_switches(code: str) -> list[str]:
     """모든 case 가 열거자 철자를 돌려주는 switch 의 열거 이름을 돌려준다. `default: return nullptr`(거르기)는 이름 표가 아니라 보지 않는다."""
     list_enum: list[str] = []
     for match in SWITCH_PATTERN.finditer(code):
@@ -159,7 +159,7 @@ def find_same_spelling_switches(code: str) -> list[str]:
     return list_enum
 
 
-def find_id_dropping_entrances(code: str) -> list[str]:
+def _find_id_dropping_entrances(code: str) -> list[str]:
     """글을 읽은 뒤 id 를 싣지 않는 에셋 입구(`형식::함수`)를 돌려준다."""
     list_entrance: list[str] = []
     for span in find_function_spans(code):
@@ -176,7 +176,7 @@ def find_id_dropping_entrances(code: str) -> list[str]:
     return list_entrance
 
 
-def find_state_pairs(code: str) -> list[tuple[int, str, str]]:
+def _find_state_pairs(code: str) -> list[tuple[int, str, str]]:
     """손으로 짝지은 `writeState` · `readState( Archive& )` 의 (줄, 함수, 설명) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
     list_found: list[tuple[int, str, str]] = []
     for match in STATE_SIGNATURE.finditer(code):
@@ -189,7 +189,7 @@ def find_state_pairs(code: str) -> list[tuple[int, str, str]]:
     return list_found
 
 
-def find_hand_state_functions(code: str) -> list[tuple[int, str]]:
+def _find_hand_state_functions(code: str) -> list[tuple[int, str]]:
     """상태 바이트 함수 가운데 칸을 손으로 쓰거나 읽고 `StateIO` 선언을 지나지 않는 것의 (줄, 함수) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
     list_found: list[tuple[int, str]] = []
     if STATE_FUNCTION_CALL.search(code) is None:
@@ -206,7 +206,7 @@ def find_hand_state_functions(code: str) -> list[tuple[int, str]]:
     return list_found
 
 
-def find_literal_names(code: str) -> list[tuple[str, str]]:
+def _find_literal_names(code: str) -> list[tuple[str, str]]:
     """주석을 뺀 코드에서 프레임 함수 안 리터럴 이름의 (함수 이름, 줄) 을 돌려준다. `static` 줄은 한 번만 만들어지므로 뺀다."""
     list_found: list[tuple[str, str]] = []
     for span in find_function_spans(code):
@@ -219,14 +219,14 @@ def find_literal_names(code: str) -> list[tuple[str, str]]:
     return list_found
 
 
-def find_clearing_reads(code: str) -> list[str]:
+def _find_clearing_reads(code: str) -> list[str]:
     """주석을 뺀 코드에서 자기를 비우는 읽기 함수 이름을 돌려준다(안의 람다가 비워도 그 함수다)."""
     def clears_self(start: int, end: int) -> bool:
         return CLEAR_SELF.search(code, start, end) is not None or len(set(CLEAR_MEMBER.findall(code, start, end))) >= 2
     return [span.name for span in find_function_spans(code) if READ_FUNCTION_NAME.fullmatch(span.name) and clears_self(span.open_index, span.close_index)]
 
 
-def find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
+def _find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
     """상태를 선언한 컴포넌트(`stateDeclared`)와 코덱에 올린 컴포넌트(`stateRegistered`)를 (종류, 형식 이름, 경로) 로 돌려준다 — 위반이 아니라 저장소 전체 대조의 재료다."""
     list_class = list(STATE_CLASS.finditer(code))
     list_end = [match.start() for match in list_class[1:]] + [len(code)]
@@ -234,20 +234,20 @@ def find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
     return facts + [("stateRegistered", match.group(1) or match.group(2), path) for match in STATE_REGISTRATION.finditer(code)]
 
 
-def find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
+def _find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
     facts = [item for items in found.values() for item in items]
     registered = {name for kind, name, _ in facts if kind == "stateRegistered"}
     return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `StatefulComponentRegistrar<{name}>` 를 둔다"
             for kind, name, path in facts if kind == "stateDeclared" and name not in registered]
 
 
-def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
+def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
     path = file.path
     code = CPP_COMMENT.sub("", file.text)
     list_violation: list[tuple[str, str, str]] = []
     if not path.startswith("Source/Core/"):
-        for enum_name in find_same_spelling_switches(code):
+        for enum_name in _find_same_spelling_switches(code):
             list_violation.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + getEnumName"))
     if FIRST_COMPONENT_PATTERN.search(code):
         list_violation.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
@@ -259,7 +259,7 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
         list_violation.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
     if MAKE_DELTA_PATTERN.search(code):
         list_violation.append(("makeDelta", path, "부모 차이 손 저장 — AssetComposer::saveDelta"))
-    for entrance in find_id_dropping_entrances(code):
+    for entrance in _find_id_dropping_entrances(code):
         list_violation.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposeContext::withAsset · parseAssetText · parseAssetRoot"))
     if ENGINE_CHILD_PATTERN.search(code):
         list_violation.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
@@ -274,24 +274,24 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if NAME_HASH_KEY_PATTERN.search(code):
         list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
     if "/Editor/" in path:
-        for argument in sorted(set(get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
+        for argument in sorted(set(_get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
             list_violation.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))
     if is_our_cpp(path) and path != STATE_ENTRY_FILE:
-        for line, name, message in find_state_pairs(file.code):
+        for line, name, message in _find_state_pairs(file.code):
             list_violation.append(("statePair", f"{path}|{name}", f"{line}줄: {message}"))
-        for line, function in find_hand_state_functions(file.code):
+        for line, function in _find_hand_state_functions(file.code):
             list_violation.append(("statePair", f"{path}|{function}", f"{line}줄: 상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다"))
     if path.endswith(".cpp"):
-        for function, line in find_literal_names(code):
+        for function, line in _find_literal_names(code):
             list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
-    for function in sorted(set(find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
+    for function in sorted(set(_find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
         list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     for match in ERROR_TEXT_PATTERN.finditer(file.code):
         list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( kind, \"문장\", 안쪽 ), 맥락은 prependDetail"))
     return list_violation
 
 
-def find_problems(found: Mapping[str, list[tuple[str, str, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
+def _find_problems(found: Mapping[str, list[tuple[str, str, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}: {message} (예외는 {table.path} 의 _{rule} 에 '{key}' 와 까닭)"
                     for path, list_violation in found.items() for rule, key, message in list_violation if not table.allows("_" + rule, key)]
     return list_problem + table.list_problems(whole_repo)
@@ -306,27 +306,27 @@ class HandWrittenPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:
-        return collect_violations(file) + find_state_facts(file.path, file.code)
+        return _collect_violations(file) + _find_state_facts(file.path, file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
         violations = {path: [item for item in items if item[0] not in STATE_FACTS] for path, items in found.items()}
         # 선언은 헤더, 등록은 다른 파일이라 저장소 전체를 볼 때만 판정한다(일부만 보면 거짓 양성이다).
-        unregistered = find_unregistered_state(found) if scope.whole_repo else []
-        return find_problems(violations, self.load_exceptions(*SECTIONS), scope.whole_repo) + unregistered
+        unregistered = _find_unregistered_state(found) if scope.whole_repo else []
+        return _find_problems(violations, self.load_exceptions(*SECTIONS), scope.whole_repo) + unregistered
 
     def self_check(self) -> None:
         def violations(path: str, text: str) -> list[tuple[str, str, str]]:
-            return collect_violations(SourceFile(path, text))
+            return _collect_violations(SourceFile(path, text))
 
         def problems(path: str, text: str, **sections: dict[str, str]) -> list[str]:
-            return find_problems({path: violations(path, text)}, ExceptionTable.make(self.id, **{**{section: {} for section in SECTIONS}, **sections}))
+            return _find_problems({path: violations(path, text)}, ExceptionTable.make(self.id, **{**{section: {} for section in SECTIONS}, **sections}))
 
         same = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "Aa";\ncase Kind::Bb: return "Bb";\n}\n}'
         other = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "aa";\ncase Kind::Bb: return "Bb";\n}\n}'
         filtered = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "Aa";\ncase Kind::Bb: return "Bb";\ndefault: return nullptr;\n}\n}'
-        assert find_same_spelling_switches(same) == ["Kind"]
-        assert find_same_spelling_switches(other) == []
-        assert find_same_spelling_switches(filtered) == []
+        assert _find_same_spelling_switches(same) == ["Kind"]
+        assert _find_same_spelling_switches(other) == []
+        assert _find_same_spelling_switches(filtered) == []
         assert len(problems("Source/A/a.cpp", same)) == 1
         assert problems("Source/Core/a.cpp", same) == []
         assert problems("Source/A/a.cpp", same, _enumNameSwitch={"Source/A/a.cpp|Kind": "이유"}) == []
@@ -337,14 +337,14 @@ class HandWrittenPart(RulePart):
         assert [v[0] for v in violations("Source/A/a.cpp", validator)] == ["oneLineValidator"]
         dropping ="bool A::loadFromAsset( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return loadFromDetachedText( text, assetID.view() );\n}"
         carrying = dropping.replace("loadFromDetachedText( text, assetID.view() )", "loadComposed( text, assetID.view(), AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) )")
-        assert find_id_dropping_entrances(dropping) == ["A::loadFromAsset"], find_id_dropping_entrances(dropping)
-        assert find_id_dropping_entrances(carrying) == []
+        assert _find_id_dropping_entrances(dropping) == ["A::loadFromAsset"], _find_id_dropping_entrances(dropping)
+        assert _find_id_dropping_entrances(carrying) == []
         other_name = "bool B::loadFromPack( const DataPath& root )\n{\n    string text;\n    if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )\n        return false;\n    return loadFromDetachedText( text, path );\n}"
-        assert find_id_dropping_entrances(other_name) == ["B::loadFromPack"], "이름이 loadFromAsset 이 아니어도 입구다"
+        assert _find_id_dropping_entrances(other_name) == ["B::loadFromPack"], "이름이 loadFromAsset 이 아니어도 입구다"
         passing = "bool C::loadDesc( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return parseDesc( assetID.view(), assetID, text );\n}"
-        assert find_id_dropping_entrances(passing) == [], "읽은 id 를 그대로 넘기면 싣는 것이다"
+        assert _find_id_dropping_entrances(passing) == [], "읽은 id 를 그대로 넘기면 싣는 것이다"
         calling = "void D::f()\n{\n    if ( E::loadThing( x ) )\n    {\n        AssetIO::readTextAsset( AssetID{ p }, t );\n    }\n}"
-        assert find_id_dropping_entrances(calling) == [], "호출은 입구가 아니다"
+        assert _find_id_dropping_entrances(calling) == [], "호출은 입구가 아니다"
         child = "const ProcessCommand command = ProcessCommand::at( *executable, std::move( listArgument ) );"
         assert [v[0] for v in violations("Source/Editor/a.cpp", child)] == ["engineChildCommand"]
         assert violations("Source/Editor/a.cpp", "ProcessCommand::forEngineChild( parent, path, {} );") == []
@@ -364,15 +364,15 @@ class HandWrittenPart(RulePart):
         assert [v[1] for v in violations("Source/Editor/Common/GUI/a.h", floatSize)] == ["Source/Editor/Common/GUI/a.h|_rounding", "Source/Editor/Common/GUI/a.h|maxWidth"]
         assert violations("Source/Editor/Common/GUI/a.cpp", floatSize) == [] and violations("Source/Editor/Panels/a.h", floatSize) == [], "위젯 폴더의 헤더만 본다"
         # 손으로 짝지은 상태 읽기 · 쓰기(옛 state-shape)
-        assert len(find_state_pairs(strip_code("void A::writeState( Archive& outArchive ) const\n{\n}\n"))) == 1
-        assert len(find_state_pairs(strip_code("bool A::readState( sw::Archive& archive )\n{\n}\n"))) == 1
-        assert len(find_state_pairs(strip_code("void writeState( Archive& outArchive ) const;\n"))) == 1
-        assert len(find_state_pairs(strip_code("void writeState( Archive& outArchive ) const { outArchive << _x; }\n"))) == 1
-        assert find_state_pairs(strip_code("void writeState( Archive& outArchive ) const { StateIO::writeObject( *this, outArchive ); }\n")) == []
-        assert find_state_pairs(strip_code("bool readState( Archive& archive, const C& c )\n{\n    StateIO io( archive );\n    return io.isOk();\n}\n")) == []
-        assert find_state_pairs(strip_code("void A::serializeState( StateIO& io )\n{\n}\nSW_DECLARE_STATE_IO();\n")) == []
-        assert find_state_pairs(strip_code("// void writeState( Archive& outArchive ) const;\n")) == []
-        assert find_state_pairs(strip_code("void writeState( BitWriter& writer ) const;\n")) == []
+        assert len(_find_state_pairs(strip_code("void A::writeState( Archive& outArchive ) const\n{\n}\n"))) == 1
+        assert len(_find_state_pairs(strip_code("bool A::readState( sw::Archive& archive )\n{\n}\n"))) == 1
+        assert len(_find_state_pairs(strip_code("void writeState( Archive& outArchive ) const;\n"))) == 1
+        assert len(_find_state_pairs(strip_code("void writeState( Archive& outArchive ) const { outArchive << _x; }\n"))) == 1
+        assert _find_state_pairs(strip_code("void writeState( Archive& outArchive ) const { StateIO::writeObject( *this, outArchive ); }\n")) == []
+        assert _find_state_pairs(strip_code("bool readState( Archive& archive, const C& c )\n{\n    StateIO io( archive );\n    return io.isOk();\n}\n")) == []
+        assert _find_state_pairs(strip_code("void A::serializeState( StateIO& io )\n{\n}\nSW_DECLARE_STATE_IO();\n")) == []
+        assert _find_state_pairs(strip_code("// void writeState( Archive& outArchive ) const;\n")) == []
+        assert _find_state_pairs(strip_code("void writeState( BitWriter& writer ) const;\n")) == []
         pair = "void A::writeState( Archive& outArchive ) const\n{\n}\n"
         assert [v[1] for v in violations("Source/A/a.cpp", pair)] == ["Source/A/a.cpp|writeState"]
         assert violations(STATE_ENTRY_FILE, pair) == [] and violations("Source/ThirdParty/x/a.cpp", pair) == [], "입구 자신 · 남의 코드는 보지 않는다"
@@ -427,8 +427,8 @@ class HandWrittenPart(RulePart):
             assert violations("Source/A/a.cpp", portable) == [], portable
         # 상태를 선언하고 코덱에 올리지 않은 컴포넌트
         declaring = "class SW_GAME_API ABComponent : public Component\n{\n    SW_DECLARE_STATE_IO_IN_PLACE();\n};\n"
-        declared = find_state_facts("Source/A/a.h", declaring)
-        assert len(find_unregistered_state({"Source/A/a.h": declared})) == 1
+        declared = _find_state_facts("Source/A/a.h", declaring)
+        assert len(_find_unregistered_state({"Source/A/a.h": declared})) == 1
         for registration in ('const StatefulComponentRegistrar<ABComponent> s_r{ "ABComponent" };', "getStateSnapshot().registerStatefulComponent<sw::ABComponent>();"):
-            assert find_unregistered_state({"Source/A/a.h": declared, "Source/A/a.cpp": find_state_facts("Source/A/a.cpp", registration)}) == [], registration
-        assert find_state_facts("Source/A/a.h", "class ABComponent;\nstruct V\n{\n    SW_DECLARE_STATE_IO();\n};\n") == [], "앞 선언 · 값 형식은 컴포넌트가 아니다"
+            assert _find_unregistered_state({"Source/A/a.h": declared, "Source/A/a.cpp": _find_state_facts("Source/A/a.cpp", registration)}) == [], registration
+        assert _find_state_facts("Source/A/a.h", "class ABComponent;\nstruct V\n{\n    SW_DECLARE_STATE_IO();\n};\n") == [], "앞 선언 · 값 형식은 컴포넌트가 아니다"

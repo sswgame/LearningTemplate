@@ -50,7 +50,7 @@ class GoldenImageName:
 
 
 @functools.lru_cache(maxsize=None)
-def get_fixture_domain(root: Path) -> str:
+def _get_fixture_domain(root: Path) -> str:
     """픽스처 도메인 이름(표 `ContentFolders.json` 의 ScenarioFixture 줄). 표가 틀리면 ConfigError."""
     return load_domain_roles(root)[SCENARIO_FIXTURE]
 
@@ -62,21 +62,21 @@ def is_golden_path(path: str) -> bool:
 
 def make_golden_path(root: Path, golden_id: str) -> str | None:
     """엔진 골든 id(`<픽스처 도메인>/golden/…`)의 저장소 경로. 픽스처 도메인의 골든 폴더 밖이면 없음."""
-    prefix = f"{get_fixture_domain(root)}/{GOLDEN_FOLDER}/"
+    prefix = f"{_get_fixture_domain(root)}/{GOLDEN_FOLDER}/"
     return f"{GOLDEN_ROOT}/{golden_id[len(prefix):]}" if golden_id.startswith(prefix) else None
 
 
 def make_golden_id(root: Path, golden_path: str) -> str | None:
     """골든 저장소 경로의 엔진 id. 골든 뿌리 밖이면 없음."""
-    return f"{get_fixture_domain(root)}/{golden_path[len(FIXTURE_FOLDER) + 1:]}" if is_golden_path(golden_path) else None
+    return f"{_get_fixture_domain(root)}/{golden_path[len(FIXTURE_FOLDER) + 1:]}" if is_golden_path(golden_path) else None
 
 
 def make_golden_folder(scenario_path: str) -> str:
     """시나리오 저장소 경로의 골든 폴더 저장소 경로(`<GOLDEN_ROOT>/<에셋 id 의 폴더>`)."""
-    return f"{GOLDEN_ROOT}/{make_scenario_id(scenario_path).rpartition('/')[0]}"
+    return f"{GOLDEN_ROOT}/{_make_scenario_id(scenario_path).rpartition('/')[0]}"
 
 
-def make_scenario_id(scenario_path: str) -> str:
+def _make_scenario_id(scenario_path: str) -> str:
     """시나리오 저장소 경로의 에셋 id(`Content/<id>` · `Content_Dev/<…>` → `dev/<…>`). 두 뿌리 밖이면 ValueError."""
     for content_root in ASSET_ROOTS:
         if scenario_path.startswith(content_root.folder + "/"):
@@ -86,7 +86,7 @@ def make_scenario_id(scenario_path: str) -> str:
 
 
 def make_scenario_path(scenario_id: str) -> str:
-    """시나리오 에셋 id 의 저장소 경로 — `make_scenario_id` 의 짝이다."""
+    """시나리오 에셋 id 의 저장소 경로 — `_make_scenario_id` 의 짝이다."""
     return make_content_path(ASSET_ROOTS, scenario_id)
 
 

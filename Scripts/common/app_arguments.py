@@ -44,7 +44,7 @@ class AppArgumentError(RuntimeError):
 
 
 @functools.cache
-def read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
+def _read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
     """표마다 철자마다 (철자, 값을 받는가, 받는 범위). 한 줄의 철자 여럿(백엔드 별칭)은 모두 같은 모양이다."""
     root = get_project_root()
     rhi_command_line_names = [backend.command_line_name for backend in CookContractConfig.load(root).list_backend]
@@ -76,12 +76,12 @@ def parse_argument_lines(text: str, rhi_command_line_names: Sequence[str], scope
 @functools.cache
 def read_argument_table() -> dict[str, bool]:
     """명령줄 철자 → 값을 받는가."""
-    return {spelling: takes_value for spelling, takes_value, _ in read_argument_lines()}
+    return {spelling: takes_value for spelling, takes_value, _ in _read_argument_lines()}
 
 
 def read_shipping_rejected_arguments() -> list[str]:
     """배포 구성이 받지 않는 인자(개발 구성의 표 — EngineDev · DevTools)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
-    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
+    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in _read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
 
 
 @functools.cache
@@ -92,7 +92,7 @@ def read_global_variable_names() -> frozenset[str]:
     return frozenset(GLOBAL_VARIABLE.findall(grepped))
 
 
-def require_known_argument(name: str, takes_value: bool) -> None:
+def _require_known_argument(name: str, takes_value: bool) -> None:
     table = read_argument_table()
     if name not in table:
         raise AppArgumentError(f'-{name}: 인자 표({", ".join(str(table) for table, _ in ARGUMENT_TABLES)})에 없는 인자다')
@@ -102,13 +102,13 @@ def require_known_argument(name: str, takes_value: bool) -> None:
 
 def flag(name: str, dash: str = '-') -> str:
     """bool 인자 `-name`. @p dash 는 그 명령이 쓰는 앞머리다(`read_dash`)."""
-    require_known_argument(name, False)
+    _require_known_argument(name, False)
     return f'{dash}{name}'
 
 
 def option(name: str, value: object, dash: str = '-') -> str:
     """값을 받는 인자 `-name=value`. @p dash 는 그 명령이 쓰는 앞머리다(`read_dash`)."""
-    require_known_argument(name, True)
+    _require_known_argument(name, True)
     return f'{dash}{name}={value}'
 
 
@@ -123,14 +123,14 @@ def variables(values: Mapping[str, object]) -> list[str]:
     return [variable(name, value) for name, value in values.items()]
 
 
-def read_name(token: str) -> str | None:
+def _read_name(token: str) -> str | None:
     """`-name` · `--name` · `-name=value` · `--name=value` 의 name. 인자가 아니면 None."""
     if not token.startswith('-'):
         return None
     return token.removeprefix('--' if token.startswith('--') else '-').split('=', 1)[0]
 
 
-def require_known_name(name: str) -> None:
+def _require_known_name(name: str) -> None:
     if name not in read_argument_table() and name not in read_global_variable_names():
         raise AppArgumentError(f'-{name}: 인자 표 · 전역 변수 어디에도 없다')
 
@@ -138,14 +138,14 @@ def require_known_name(name: str) -> None:
 def without(command: Sequence[str], *names: str) -> list[str]:
     """@p command 에서 @p names 인자를 뺀다(값 있는 것 · 없는 것 모두)."""
     for name in names:
-        require_known_name(name)
-    return [token for token in command if read_name(token) not in names]
+        _require_known_name(name)
+    return [token for token in command if _read_name(token) not in names]
 
 
 def read_value(command: Sequence[str], name: str) -> str | None:
-    require_known_name(name)
+    _require_known_name(name)
     for token in command:
-        if read_name(token) == name and '=' in token:
+        if _read_name(token) == name and '=' in token:
             return token.split('=', 1)[1]
     return None
 
@@ -157,8 +157,8 @@ def replace_value(command: Sequence[str], name: str, value: object, dash: str = 
 
 def read_dash(command: Sequence[str], name: str) -> str:
     """@p name 인자를 적은 앞머리. `App --test` 는 `--`, 봇의 엔진 인자(`-test`)는 `-` 다."""
-    require_known_name(name)
-    return '--' if any(token.startswith(f'--{name}') and read_name(token) == name for token in command) else '-'
+    _require_known_name(name)
+    return '--' if any(token.startswith(f'--{name}') and _read_name(token) == name for token in command) else '-'
 
 
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:

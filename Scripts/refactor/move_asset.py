@@ -139,7 +139,7 @@ def make_scenario_name_rewrite(list_rename: list[ScenarioRename]) -> Callable[[s
     return lambda text: pattern.subn(lambda match: map_name[match.group(0)], text)
 
 
-def is_scenario_name_file(relative_path: str) -> bool:
+def _is_scenario_name_file(relative_path: str) -> bool:
     name = relative_path.rsplit("/", 1)[-1]
     return (relative_path.lower().endswith(SCENARIO_NAME_SUFFIX) or name in SCENARIO_NAME_FILE) and name != REDIRECT_FILE_NAME   # 표는 옛 id 를 적는 글이다
 
@@ -172,7 +172,7 @@ def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: b
     return list(dict.fromkeys(list_result))   # 두 뿌리 쌍을 함께 적으면 짝이 겹친다 — 두 번째 옮기기는 옛 자리가 없어 반쯤 옮긴 채 멈춘다
 
 
-def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
+def _make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
     """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리(원본과 같은 콘텐츠 경로).
     C++ `AssetReferenceFields::makeRewriteRules` 와 같다 — 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다."""
     old_lower, new_lower = old_id.lower(), new_id.lower()
@@ -193,12 +193,12 @@ def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -
             old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
         list_rule.append((old_body, new_body, True))   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
         old_format, new_format = imported.make_format_folder(old_body), imported.make_format_folder(new_body)
-        if not is_folder and old_format and new_format:   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`plan_pair` — 형식 폴더에는 손 에셋도 있다)
+        if not is_folder and old_format and new_format:   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`_plan_pair` — 형식 폴더에는 손 에셋도 있다)
             list_rule.append((old_format, new_format, True))
     return list(dict.fromkeys(list_rule))
 
 
-def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:
+def _rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:
     """참조 칸의 값 가운데 규칙에 맞는 낱말만 바꿉니다. 뒤에서부터 바꿔 앞 자리가 밀리지 않게 한다."""
     list_edit = []
     for reference in extract_references(relative_path, text, config):
@@ -234,7 +234,7 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
     return pattern.sub(replace, text), count
 
 
-def list_tree_files(root: Path, list_folder: tuple[str, ...]) -> list[str]:
+def _list_tree_files(root: Path, list_folder: tuple[str, ...]) -> list[str]:
     """@p list_folder 아래 디스크의 파일(저장소 기준 `/` 경로) — 추적하지 않는 파일도 폴더와 함께 옮긴다."""
     list_result = []
     for folder in list_folder:
@@ -292,19 +292,19 @@ class MovePlan:
         return sorted((origin, path) for path, origin in self.tree.map_origin.items() if origin != path)
 
 
-def add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
+def _add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
     """앞 쌍이 옮긴 자리를 뒤 쌍이 다시 옮기면(`a→b`, `b→c`) 앞 규칙의 새 자리를 고쳐 둔다 — 규칙은 옮기기 전 글에 한 번에 적용한다."""
     rules = RewriteRules(list_rule)
     plan.list_rule = [(old, rules.find(new, new) or new, is_prefix) for old, new, is_prefix in plan.list_rule] + list_rule
 
 
-def follow_output_name(name: str, old_source: str, new_source: str) -> str:
+def _follow_output_name(name: str, old_source: str, new_source: str) -> str:
     """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · `/materials/…`)은 그대로다."""
     old_stem, new_stem = (path.rsplit("/", 1)[-1].rsplit(".", 1)[0] for path in (old_source, new_source))
     return f"/{new_stem}{name[len(old_stem) + 1:]}" if name.lower().startswith(f"/{old_stem.lower()}.") else name
 
 
-def list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:
+def _list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:
     """원본 폴더째 옮길 때 원본의 `.meta` @p old_path 가 형식 폴더에 둔 산출물의 (옛 id, 새 id). 원본 줄기 곁의 산출물은 짝 콘텐츠 폴더와 함께 가므로 뺀다."""
     old_source, new_source = (find_asset_id(path.removesuffix(META_EXTENSION)) or "" for path in (old_path, new_path))
     old_content = find_import_source_content_id(old_source)
@@ -319,7 +319,7 @@ def list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_pat
     return list_result
 
 
-def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str, resume: bool) -> None:
+def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str, resume: bool) -> None:
     """한 쌍을 가상 배치에 옮긴다. 옮길 수 없으면 까닭을 담은 ValueError."""
     tree = plan.tree
     old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
@@ -334,7 +334,7 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
     if "/" not in old_id or "/" not in new_id:
         raise ValueError(f"'{old_id if '/' not in old_id else new_id}' 는 도메인 뿌리다 — 도메인은 팩 하나이고 코드가 이름을 알아 옮기지 않는다")
 
-    add_rules(plan, make_rules(old_id, new_id, is_folder, config))
+    _add_rules(plan, _make_rules(old_id, new_id, is_folder, config))
     scenario = None
     if not is_folder and old_id.endswith(SCENARIO_SUFFIX) and new_id.endswith(SCENARIO_SUFFIX):
         scenario = get_scenario_rename(old_id, new_id, (root / tree.map_origin[moved_path]).read_bytes().decode("utf-8", "surrogateescape"))
@@ -350,9 +350,9 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
     if not resume:
         if is_folder:
             for path in tree.list_under(old_path):
-                for old_output, new_output in list_format_outputs(root, config, plan, path, new_path + path[len(old_path):]):
+                for old_output, new_output in _list_format_outputs(root, config, plan, path, new_path + path[len(old_path):]):
                     tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
-                    add_rules(plan, [(old_output, new_output, False)])
+                    _add_rules(plan, [(old_output, new_output, False)])
                 tree.move(path, new_path + path[len(old_path):])
         else:
             meta_path = old_path + META_EXTENSION
@@ -365,12 +365,12 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
             tree.move(old_path, new_path)
             # 원본 파일이면 산출물 표의 산출물도 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다.
             for name, _ in meta[3] if meta else ():
-                new_name = follow_output_name(name, old_id, new_id)
+                new_name = _follow_output_name(name, old_id, new_id)
                 old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, new_name, config.list_imported)
                 if old_output and new_output and make_source_disk_path(old_output) in tree.map_origin:
                     tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
                     if new_name != name:
-                        add_rules(plan, [(old_output, new_output, False)])
+                        _add_rules(plan, [(old_output, new_output, False)])
     if is_folder and not resume:
         for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
             tree.move(old_golden, new_golden)
@@ -386,9 +386,9 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     duplicate = next((new_id for new_id, count in Counter(list_new).items() if count > 1), None)
     if duplicate is not None:
         raise ValueError(f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다")
-    plan = MovePlan(VirtualTree(list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [])
+    plan = MovePlan(VirtualTree(_list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [])
     for old_id, new_id in list_pair:
-        plan_pair(root, config, plan, old_id, new_id, resume)
+        _plan_pair(root, config, plan, old_id, new_id, resume)
     return plan
 
 
@@ -410,7 +410,7 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
             meta = parse_meta((root / new_path).read_text(encoding="utf-8"))
             if meta is not None:
                 old_source, new_source = old_path[:-len(META_EXTENSION)], new_path[:-len(META_EXTENSION)]
-                outputs = tuple((follow_output_name(name, old_source, new_source), guid) for name, guid in meta[3])
+                outputs = tuple((_follow_output_name(name, old_source, new_source), guid) for name, guid in meta[3])
                 (root / new_path).write_bytes(make_meta_text(new_source, meta[0], meta[2], meta[1], outputs, meta[4]).encode("utf-8"))
     for folder in sorted({Path(old_path).parent.as_posix() for old_path, _ in list_move}, key=len, reverse=True):
         current = root / folder
@@ -434,7 +434,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
     """옮긴 뒤 디스크의 glTF 원본마다 곁 파일 `uri` 를 고친다 — 원본이 그대로여도 텍스처가 옮겨 가면 어긋난다."""
     map_moved = dict(list_move)
     map_origin = {new_path: old_path for old_path, new_path in list_move}
-    for path in list_tree_files(root, CONTENT_FOLDERS):
+    for path in _list_tree_files(root, CONTENT_FOLDERS):
         if not path.endswith(GLTF_SUFFIXES):
             continue
         data = (root / path).read_bytes()
@@ -446,7 +446,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
 
 def find_gltf_problems(root: Path) -> list[str]:
     """곁 파일이 없는 glTF 원본."""
-    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(list_tree_files(root, CONTENT_FOLDERS)) if path.endswith(GLTF_SUFFIXES)
+    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, CONTENT_FOLDERS)) if path.endswith(GLTF_SUFFIXES)
             for target in find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
 
 
@@ -457,7 +457,7 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
     fixed_count = 0
     for relative_path in list_tracked_files(root):
         is_field_file = is_referrer(relative_path, config)
-        is_string_file = rewrite_scenario_names is not None and is_scenario_name_file(relative_path)
+        is_string_file = rewrite_scenario_names is not None and _is_scenario_name_file(relative_path)
         is_code_file = is_rewrite_only_code_file(relative_path)
         is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
         if not (is_field_file or is_string_file or is_code_file or is_golden_meta) or not (root / relative_path).is_file():
@@ -468,7 +468,7 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
             # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(golden_names) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
             rewritten, edit_count = rewrite_golden_meta_scenario(text, rules)
         elif is_field_file:
-            rewritten, edit_count = rewrite_references(relative_path, text, rules, config)
+            rewritten, edit_count = _rewrite_references(relative_path, text, rules, config)
             # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
             rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, rules, config)
             edit_count += pattern_count
@@ -503,7 +503,7 @@ def find_leftover(text: str, set_pattern: set[str]) -> bool:
     return False
 
 
-def report_leftovers(root: Path, list_pattern: list[str]) -> None:
+def _report_leftovers(root: Path, list_pattern: list[str]) -> None:
     """칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
     set_pattern = {pattern.rstrip("./") for pattern in list_pattern}
     for relative_path in list_tracked_files(root):
@@ -513,7 +513,7 @@ def report_leftovers(root: Path, list_pattern: list[str]) -> None:
             print(f"  [남은 옛 경로 — 칸 밖] {relative_path}")
 
 
-def read_pair_table(table_path: Path) -> list[str]:
+def _read_pair_table(table_path: Path) -> list[str]:
     """`<옛 id> <새 id>` 줄의 표(빈 줄 · `#` 줄은 건너뛴다)를 인자 목록으로."""
     list_argument = []
     for number, line in enumerate(table_path.read_text(encoding="utf-8").splitlines(), 1):
@@ -538,7 +538,7 @@ class MoveAssetCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         try:
-            list_argument = args.id + (read_pair_table(args.table) if args.table else [])
+            list_argument = args.id + (_read_pair_table(args.table) if args.table else [])
             if not list_argument or len(list_argument) % 2 != 0:
                 raise ValueError("옛 id 와 새 id 는 짝이다")
             list_pair = [(to_asset_id(old_argument), to_asset_id(new_argument)) for old_argument, new_argument in zip(list_argument[0::2], list_argument[1::2])]
@@ -561,7 +561,7 @@ class MoveAssetCommand(Command):
         if args.dry_run:
             return ExitCode.PASSED
 
-        report_leftovers(root, plan.list_leftover)
+        _report_leftovers(root, plan.list_leftover)
         list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
         for problem in list_problem:
             print(f"  - {problem}")

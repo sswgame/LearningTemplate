@@ -28,7 +28,7 @@ from verify.platform.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  #
 CHAINS = ("editor", "hub", "hub.shooter3d")   # 가짜 빌드의 라벨 linux-chain 항목(read_linux_chains)
 
 
-def write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
+def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
     """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
@@ -197,9 +197,9 @@ class LinuxVerifyTest(unittest.TestCase):
         """체인 · 단계 묶음의 판정은 부모 보고(JSON) 하나다. 로그 문구와 무관하게 진 단계 · 보고 없는 단계(크래시)는 지고, 보고가 없으면 진다."""
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             root = Path(folder)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
             self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
             self.assertEqual(linux_verify.print_chain_failures(None), 1)
         self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())

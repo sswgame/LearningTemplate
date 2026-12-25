@@ -16,13 +16,12 @@ import contextlib
 import math
 import os
 import re
-import subprocess
 import sys
 import threading
 import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
@@ -30,7 +29,6 @@ from common.automation_report_keys import ReportKey
 from common.script_command import find_command
 from common.exit_code import ExitCode
 from common.git import get_main_working_tree, run_git_or_raise
-from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
 from common.run_process import CancellationToken, run_process, spawn_process

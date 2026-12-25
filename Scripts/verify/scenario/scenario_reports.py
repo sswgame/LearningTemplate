@@ -33,13 +33,13 @@ def record_rerun(run_dir: pathlib.Path) -> None:
 
 def resolve_target(names: dict[int, str], target: str) -> tuple[int, str]:
     """@p target 은 전체 이름(`game.testbed.surface_footprint`)이나 끝 조각(`surface_footprint`)."""
-    matches = match_target(names, target)
+    matches = _match_target(names, target)
     if len(matches) != 1:
         sys.exit(f'단계 {target!r} 를 체인 목록에서 {"찾지 못했다" if not matches else "하나로 정하지 못했다: " + ", ".join(n for _, n in matches)}')
     return matches[0]
 
 
-def match_target(names: dict[int, str], target: str) -> list[tuple[int, str]]:
+def _match_target(names: dict[int, str], target: str) -> list[tuple[int, str]]:
     """@p target 에 맞는 (번호, 이름)들. 전체 이름이나 끝 조각이 같은 것이다."""
     return sorted({(index, name) for index, name in names.items() if name == target or name.endswith('.' + target)})
 
@@ -53,9 +53,9 @@ def choose_split_chain_stages(backend_order: list[str], chain_paths: list[str], 
     # 로그가 옛 Content 의 경로(옮기거나 지운 시나리오)를 적었으면 지금 단계 목록에 있는 것만 순서로 쓴다 — 없는 파일의 이름은 읽을 수 없다.
     set_chain_path = set(chain_paths)
     backend_order = [path for path in backend_order if path in set_chain_path]
-    if match_target({index: read_name(path) for index, path in enumerate(backend_order)}, target):
+    if _match_target({index: read_name(path) for index, path in enumerate(backend_order)}, target):
         return backend_order, ''
-    matches = match_target({index: read_name(path) for index, path in enumerate(chain_paths)}, target)
+    matches = _match_target({index: read_name(path) for index, path in enumerate(chain_paths)}, target)
     if len(matches) != 1:
         return backend_order, ''   # 어디에도 없거나 여럿이면 resolve_target 이 까닭을 내고 멈춘다
     name, path = matches[0][1], chain_paths[matches[0][0]]
@@ -321,7 +321,6 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
 
 
 def print_golden_margins(folders: Sequence[str], preset: str) -> int:
-    import json
     roots = [pathlib.Path(folder) for folder in folders] or [get_bin_dir(preset) / DIR_AUTOMATION]
     list_report = []
     for root in roots:

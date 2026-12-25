@@ -92,7 +92,7 @@ class ApkSettings:
     abi: str
 
 
-def require_key(config: dict[str, Any], key: str, source: str) -> Any:
+def _require_key(config: dict[str, Any], key: str, source: str) -> Any:
     """@p config 의 @p key 입니다. 없거나 비면 ApkError(폴백 없음)."""
     value = config.get(key)
     if value is None or value == "":
@@ -100,7 +100,7 @@ def require_key(config: dict[str, Any], key: str, source: str) -> Any:
     return value
 
 
-def collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
+def _collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
     """프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
     by_name = {entry.get("name"): entry for entry in list_preset}
 
@@ -123,35 +123,35 @@ def collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_nam
 
 def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> tuple[int, str]:
     """프리셋 @p preset_name(상속 사슬 포함)의 최소 API(`ANDROID_PLATFORM` = `android-<N>`)와 ABI 입니다."""
-    cache_variables = collect_preset_cache_variables(list_preset, preset_name)
-    platform = str(require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
+    cache_variables = _collect_preset_cache_variables(list_preset, preset_name)
+    platform = str(_require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
     match = re.fullmatch(r"android-(\d+)", platform)
     if match is None:
         raise ApkError(f"{preset_name}.cacheVariables.ANDROID_PLATFORM is '{platform}' - expected android-<api level>")
-    return int(match.group(1)), str(require_key(cache_variables, "ANDROID_ABI", f"{preset_name}.cacheVariables"))
+    return int(match.group(1)), str(_require_key(cache_variables, "ANDROID_ABI", f"{preset_name}.cacheVariables"))
 
 
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
     """설정 @p config 의 값입니다(앱 id 는 접두사 + 게임 @p game). 틀린 방향 · 판 순서는 ApkError."""
     source = str(PACKAGE_CONFIG_PATH)
-    orientation = str(require_key(config, "screen_orientation", source))
+    orientation = str(_require_key(config, "screen_orientation", source))
     if orientation not in SET_SCREEN_ORIENTATION:
         raise ApkError(f"{source}: screen_orientation '{orientation}' is not an Android screenOrientation value")
     if target_sdk < min_sdk:
         raise ApkError(f"target API {target_sdk} (SearchPaths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
-    application_id = str(require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
+    application_id = str(_require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
     if re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id) is None:
         raise ApkError(f"{source}: application id '{application_id}' is not a valid Java package name")
     return ApkSettings(
         application_id=application_id,
-        label=str(require_key(config, "label", source)),
-        lib_name=str(require_key(config, "lib_name", source)),
-        version_code=int(require_key(config, "version_code", source)),
-        version_name=str(require_key(config, "version_name", source)),
+        label=str(_require_key(config, "label", source)),
+        lib_name=str(_require_key(config, "lib_name", source)),
+        version_code=int(_require_key(config, "version_code", source)),
+        version_name=str(_require_key(config, "version_name", source)),
         screen_orientation=orientation,
-        vulkan_version=str(require_key(config, "vulkan_version", source)),
-        page_size_kb=int(require_key(config, "page_size_kb", source)),
-        debug_keystore=project_root / str(require_key(config, "debug_keystore", source)),
+        vulkan_version=str(_require_key(config, "vulkan_version", source)),
+        page_size_kb=int(_require_key(config, "page_size_kb", source)),
+        debug_keystore=project_root / str(_require_key(config, "debug_keystore", source)),
         min_sdk=min_sdk,
         target_sdk=target_sdk,
         abi=abi,
@@ -210,7 +210,7 @@ class AndroidTools:
             raise ApkError(f"{step}: {Path(str(command[0])).name} exited {completed.return_code}: {(completed.stderr or completed.stdout).strip()}")
 
 
-def ensure_debug_keystore(tools: AndroidTools, keystore: Path) -> None:
+def _ensure_debug_keystore(tools: AndroidTools, keystore: Path) -> None:
     """디버그 키가 없으면 만듭니다(build/ 아래 — 저장소 밖이다). 있으면 그대로 씁니다."""
     if keystore.is_file():
         return
@@ -239,7 +239,7 @@ def make_d8_command(d8: Path, android_jar: Path, min_sdk: int, dex_dir: Path, li
     return [d8, "--release", "--min-api", str(min_sdk), "--lib", android_jar, "--output", dex_dir, *list_class]
 
 
-def compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk: int) -> Path:
+def _compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk: int) -> Path:
     """Java 소스를 javac · d8 로 `classes.dex` 하나로 만들고 그 경로를 돌려줍니다."""
     list_source = collect_java_sources(project_root)
     classes_dir = work_dir / "classes"
@@ -257,13 +257,13 @@ def compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk
     return dex
 
 
-def add_dex(apk_path: Path, dex: Path) -> None:
+def _add_dex(apk_path: Path, dex: Path) -> None:
     """@p dex 를 APK 뿌리(`classes.dex`)에 더합니다. 압축해도 된다 — 런타임이 풀어 최적화한다."""
     with zipfile.ZipFile(apk_path, "a") as archive:
         archive.write(dex, DEX_FILE_NAME, compress_type=zipfile.ZIP_DEFLATED)
 
 
-def add_native_library(apk_path: Path, library: Path, abi: str) -> None:
+def _add_native_library(apk_path: Path, library: Path, abi: str) -> None:
     """@p library 를 `lib/<ABI>/` 에 압축하지 않고 더합니다(`extractNativeLibs=false` 는 저장 항목만 바로 연다)."""
     with zipfile.ZipFile(apk_path, "a") as archive:
         archive.write(library, f"lib/{abi}/{library.name}", compress_type=zipfile.ZIP_STORED)
@@ -297,7 +297,7 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
     print(f"[package] apkjava + dex (min API {settings.min_sdk})")
-    dex = compile_dex(tools, project_root, work_dir, settings.min_sdk)
+    dex = _compile_dex(tools, project_root, work_dir, settings.min_sdk)
 
     unaligned = work_dir / "unaligned.apk"
     aligned = work_dir / "aligned.apk"
@@ -305,11 +305,11 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     print(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
     tools.run("link", [tools.aapt2, "link", "-o", unaligned, "-I", tools.android_jar, "--manifest", manifest, "--min-sdk-version", str(settings.min_sdk),
                        "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", work_dir / "assets", "-0", PACK_EXTENSION])
-    add_dex(unaligned, dex)
-    add_native_library(unaligned, library, settings.abi)
+    _add_dex(unaligned, dex)
+    _add_native_library(unaligned, library, settings.abi)
     print(f"[package] apkalign ({settings.page_size_kb} KB pages)")
     tools.run("align", [tools.zipalign, "-f", "-P", str(settings.page_size_kb), "4", unaligned, aligned])
-    ensure_debug_keystore(tools, settings.debug_keystore)
+    _ensure_debug_keystore(tools, settings.debug_keystore)
     print("[package] apk sign (debug key)")
     tools.run("sign", [tools.apksigner, "sign", "--ks", settings.debug_keystore, "--ks-pass", f"pass:{DEBUG_KEY_PASSWORD}", "--key-pass", f"pass:{DEBUG_KEY_PASSWORD}",
                        "--ks-key-alias", DEBUG_KEY_ALIAS, "--out", signed, aligned])

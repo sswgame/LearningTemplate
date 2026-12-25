@@ -50,7 +50,7 @@ def read_rule_table(project_root: Path, rule_id: str, kind: str = "") -> dict:
     return read_table(project_root, get_table_path(rule_id, kind))
 
 
-def get_reason(value: object) -> str:
+def _get_reason(value: object) -> str:
     """예외 값의 까닭 글(글이 아니면 빈 글 — 까닭 없는 줄로 센다)."""
     return value.strip() if isinstance(value, str) else ""
 
@@ -113,7 +113,7 @@ class ExceptionTable:
         """까닭이 빈 줄(늘)과 쓰이지 않은 줄(@p whole_repo 일 때만 — 바뀐 파일만 보고 "쓰이지 않는다" 고 말할 수 없다). 낡은 줄은 모든 칸에서 센다.
         칸마다 끌 수 있으면 꺼 둔 칸에 낡은 줄이 쌓인다 — 판정이 예외를 묻는 자리마다 `allows` · `allows_prefix` · `mark_used` 로 쓴 키를 남긴다."""
         list_problem = [f"{self.path}: {section} '{key}' 의 까닭이 비었다" for section, entries in self._map_section.items()
-                        for key, value in entries.items() if not get_reason(value)]
+                        for key, value in entries.items() if not _get_reason(value)]
         if whole_repo:
             for section in self._map_section:
                 list_problem += [f"{self.path}: 낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다"

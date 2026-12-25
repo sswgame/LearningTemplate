@@ -9,7 +9,7 @@ Scripts/lint/rules/naming_contracts/naming_contracts.py
 꼴(선언만 보고 정할 수 있는 것):
 - try-out — `get` · `find` · `make` · `compute` · `resolve` · `sample` 이 bool 을 돌려주고 값은 출력 인자(`outX` · `pOutX`)로 준다. `try*` 나 optional 이 맞다.
   입출력 인자(`inoutX`)만 있는 것은 고친 여부를 돌려주는 자리라 뺀다.
-- mutable-query — `find` · `is` · `has` · `can` · `compute` · `count` · `get` · `peek` 로 시작하는 비 const 멤버 함수. 규칙이 허용하는 꼴은 `allows_mutable` 이 뺀다.
+- mutable-query — `find` · `is` · `has` · `can` · `compute` · `count` · `get` · `peek` 로 시작하는 비 const 멤버 함수. 규칙이 허용하는 꼴은 `_allows_mutable` 이 뺀다.
 - failing-require: `expected` · bool 을 돌려주는 `require*`. `require` 는 멈추고, 오류를 돌려주는 것은 `validate` 다.
 - get-or-create — 이름에 `OrAdd` · `AndCache` 가 있거나 `find…Or(Create|Make|Insert|Load)` 다. 조회 표의 낱말은 `getOrCreate` 와 `acquire` 다.
 
@@ -60,14 +60,14 @@ class ContractRow(NamedTuple):
     line: int
 
 
-def allows_mutable(function: FunctionDeclaration) -> bool:
+def _allows_mutable(function: FunctionDeclaration) -> bool:
     """비 const 여도 되는 조회인가. 고칠 자리를 내주는 것(비 const 참조 · 포인터 · 반복자), 이름이 만들기까지 말하는 것(`getOrCreate`), 파생 칸을 다시 채우는 void `compute`(NamingCpp 값 계산)다."""
     result = function.result
     gives_mutable = (re.search(r"[&*]", result) is not None and not result.startswith("const ")) or MUTABLE_RESULT.search(result) is not None
     return gives_mutable or GET_OR_NAME.match(function.name) is not None or (result == "void" and function.name.startswith("compute"))
 
 
-def classify_function(function: FunctionDeclaration) -> list[str]:
+def _classify_function(function: FunctionDeclaration) -> list[str]:
     """선언 하나가 어긴 꼴."""
     name, result = function.name, function.result
     if re.search(r"\b(?:override|final|delete)\b", function.tail):
@@ -75,7 +75,7 @@ def classify_function(function: FunctionDeclaration) -> list[str]:
     list_kind: list[str] = []
     if result == "bool" and TRY_VERB.match(name) and any(OUTPUT_PARAMETER.search(parameter) for parameter in function.parameters):
         list_kind.append("try-out")
-    elif function.owner and not function.is_static and QUERY_VERB.match(name) and re.search(r"\bconst\b", function.tail) is None and not allows_mutable(function):
+    elif function.owner and not function.is_static and QUERY_VERB.match(name) and re.search(r"\bconst\b", function.tail) is None and not _allows_mutable(function):
         list_kind.append("mutable-query")   # try-out 을 고치면 이름이 try* 가 되어 이 꼴에서도 빠진다. 선언 하나를 두 번 세지 않는다
     if REQUIRE_VERB.match(name) and result.split("::")[-1] in ("bool", "expected"):
         list_kind.append("failing-require")
@@ -84,10 +84,10 @@ def classify_function(function: FunctionDeclaration) -> list[str]:
     return list_kind
 
 
-def find_contract_rows(code: str) -> list[ContractRow]:
+def _find_contract_rows(code: str) -> list[ContractRow]:
     """@p code(주석 · 문자열 · 전처리 줄을 지운 글)의 어긋난 선언."""
     return [ContractRow(kind, f"{function.owner}::{function.name}" if function.owner else function.name, function.line)
-            for function in collect_functions(code) for kind in classify_function(function)]
+            for function in collect_functions(code) for kind in _classify_function(function)]
 
 
 class NamingContractsRule(LintRule):
@@ -105,7 +105,7 @@ class NamingContractsRule(LintRule):
     skip_parts = SKIP_THIRD_PARTY | {"Generated"}
 
     def inspect(self, file: SourceFile) -> list[ContractRow]:
-        return find_contract_rows(file.code)
+        return _find_contract_rows(file.code)
 
     def count_baseline(self, scope: LintScope, found: Mapping[str, list[ContractRow]]) -> dict[str, dict[str, int]]:
         return {path: dict(sorted(collections.Counter(row.kind for row in rows).items())) for path, rows in found.items()}
@@ -124,7 +124,7 @@ class NamingContractsRule(LintRule):
 
     def self_check(self) -> None:
         def labels(code: str) -> set[tuple[str, str]]:
-            return {(row.kind, row.label) for row in find_contract_rows(strip_code(code))}
+            return {(row.kind, row.label) for row in _find_contract_rows(strip_code(code))}
 
         bad = ("namespace sw {\nstruct Foo {\n    [[nodiscard]] bool getValue( int32 id, float3& outValue ) const;\n    static bool makeKey( uint8* pOutKey );\n"
                "    bool isReady() { return _b = true; }\n    const vector<int32>& getRows();\n    SW_API virtual int32 countRows() = 0;\n    uint32 findOrAddSlot( int32 id ) const;\n};\n"

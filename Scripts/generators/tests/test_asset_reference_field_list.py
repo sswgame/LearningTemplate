@@ -22,7 +22,7 @@ from generators.asset_reference_field_list import GENERATOR_PATH, drop_removed_g
 OWNER_COUNT = 12
 
 
-def update_one_owner(arguments: tuple[str, int]) -> bool:
+def _update_one_owner(arguments: tuple[str, int]) -> bool:
     """자식 프로세스 하나 — 주인 하나의 줄을 갈아 끼운다(빌드 폴더 하나의 생성 단계)."""
     table_path, owner_index = arguments
     return update_table(Path(table_path), {f"game:owner{owner_index}": ({f"Type{owner_index}._field"}, set())}, {f"owner{index}" for index in range(OWNER_COUNT)})
@@ -35,7 +35,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             table_path.write_text(json.dumps({"listOwner": [{"owner": "", "listField": ["Engine._path"]}]}) + "\n", encoding="utf-8")
             context = multiprocessing.get_context("spawn")
             with concurrent.futures.ProcessPoolExecutor(max_workers=OWNER_COUNT, mp_context=context) as pool:
-                list(pool.map(update_one_owner, [(str(table_path), index) for index in range(OWNER_COUNT)]))
+                list(pool.map(_update_one_owner, [(str(table_path), index) for index in range(OWNER_COUNT)]))
             list_owner = json.loads(table_path.read_text(encoding="utf-8"))["listOwner"]
             set_owner = {entry["owner"] for entry in list_owner}
             self.assertEqual(set_owner, {""} | {f"game:owner{index}" for index in range(OWNER_COUNT)})

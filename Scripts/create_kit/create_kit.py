@@ -35,7 +35,7 @@ REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = online_kit.GROUP
 
 
-def make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
+def _make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
     def make_list(key: str, values: list[str]) -> str:
         rows = ",\n".join(f'        "{value}"' for value in values)
         return f'    "{key}": [\n{rows}\n    ],\n'
@@ -46,13 +46,13 @@ def make_manifest(name: str, kind: str, description: str, dependencies: list[str
             + '    "_bEnabledByDefault": true\n}\n')
 
 
-def make_cmake(path: str, call: str) -> str:
+def _make_cmake(path: str, call: str) -> str:
     """모듈 설명은 매니페스트 `_description` 하나에 둔다(CMake 머리말에 다시 적으면 두 곳이 어긋난다)."""
     line = "# " + "=" * 78
     return f"{line}\n# @file {path}/CMakeLists.txt\n{line}\n\n{call}\n"
 
 
-def make_game_mode_files(name: str, include: str) -> dict[str, str]:
+def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
     """
     판을 돌리는 디렉터 틀. 이웃 키트를 베껴 시작하면 팀 · 결과 · 체력을 저마다 다시 짜게 되므로, 틀이 정본을 이미 쓴다:
     결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletingValue`(실드 · 기절이 필요하면 `HealthStateMachine`).
@@ -180,8 +180,8 @@ def make_files(name: str, group: str) -> dict[str, str]:
     lower_camel = name[0].lower() + name[1:]
     kind = name.lower()
     files: dict[str, str] = {}
-    files[f"Game_{name}.module.json"] = make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
-    files["CMakeLists.txt"] = make_cmake(kit_path, "sw_add_game_framework_kit()")
+    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
+    files["CMakeLists.txt"] = _make_cmake(kit_path, "sw_add_game_framework_kit()")
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -344,7 +344,7 @@ namespace sw
     }}
 }} // namespace sw
 '''
-    files.update(make_game_mode_files(name, include))
+    files.update(_make_game_mode_files(name, include))
     files[f"{name}GameFeature.cpp"] = f'''#include "pch.h"
 
 #include "{include}/Component/{name}Component.h"
@@ -392,9 +392,9 @@ SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
 
 SW_TEST_FILE_END()
 '''
-    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
+    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = _make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
                                                                         ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
-    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
+    files["Editor/CMakeLists.txt"] = _make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).
@@ -517,13 +517,13 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
     for relative, add_row in list_table:
         text = (root / relative).read_bytes().decode("utf-8")
         list_changed.append((relative, text, add_row(text, name)))
-    return KitPlan({place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
+    return KitPlan({_place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
 
 
 SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "3 CMake · 테스트 경로")
 
 
-def place_kit_file(kit_path: str, relative: str) -> str:
+def _place_kit_file(kit_path: str, relative: str) -> str:
     """뼈대 파일 @p relative(키트 기준)의 저장소 경로. 테스트 자리(`…/Tests/X.cpp`)는 `Test/Unit/<Source 뒤 키트 경로>/…/X.cpp` 다."""
     parts = relative.split("/")
     if SKELETON_TEST_FOLDER not in parts[:-1]:

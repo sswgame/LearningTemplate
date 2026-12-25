@@ -39,6 +39,7 @@ import datetime
 import inspect
 import os
 import sys
+from pathlib import Path
 from typing import IO
 
 from common.script_command import Command, ScriptContext
@@ -53,7 +54,7 @@ from common.verify_config import count_memory_jobs, read_verify_number
 from environment_setup.git_hooks import install_pre_commit_hook
 
 
-def hold_verify_lock(path) -> IO[bytes] | bool:
+def hold_verify_lock(path: Path) -> IO[bytes] | bool:
     """잠금 파일을 열어 프로세스가 끝날 때까지 배타 잠금을 쥡니다. 다른 프로세스가 쥐고 있으면 False 입니다(돌려준 파일을 닫지 않고 쥔다)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+b")
@@ -71,13 +72,13 @@ def hold_verify_lock(path) -> IO[bytes] | bool:
     return handle
 
 
-def list_background_stages() -> list[BackgroundStage]:
+def _list_background_stages() -> list[BackgroundStage]:
     return [stage for stage in list_stages() if isinstance(stage, BackgroundStage)]
 
 
-def report_last_background(shell: StageContext) -> None:
+def _report_last_background(shell: StageContext) -> None:
     """앞 실행이 떼어 띄운 단계의 결과를 찍기만 한다 — 판정 · 끝 줄 · build/Verify/ok 에 넣지 않는다."""
-    for stage in list_background_stages():
+    for stage in _list_background_stages():
         lock = hold_verify_lock(shell.root / stage.lock)
         if lock is False:
             shell.write_line(f"[{stage.name}] 앞 실행의 것이 아직 돈다({stage.lock}) - 기다리지 않는다. 이번 것은 잠금을 못 잡고 물러난다")
@@ -121,7 +122,7 @@ class PreflightCommand(Command):
         if args.mode == "shipping-check":
             from verify.platform.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
             return run_shipping_check(root, args.skip_build)
-        for stage in list_background_stages():
+        for stage in _list_background_stages():
             if args.mode != stage.name:
                 continue
             lock = hold_verify_lock(root / stage.lock)
@@ -159,7 +160,7 @@ class PreflightCommand(Command):
             install_pre_commit_hook(root)
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
-        report_last_background(shell)
+        _report_last_background(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("check-next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR

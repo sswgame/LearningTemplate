@@ -77,7 +77,7 @@ def _make_handler(sink: Sink) -> type[QuietRequestHandler]:
     return Handler
 
 
-def find_run_problems(sink: Sink, list_log_text: list[str]) -> list[str]:
+def _find_run_problems(sink: Sink, list_log_text: list[str]) -> list[str]:
     """받은 요청과 두 로그를 판정한다. 규칙은 파일 머리말을 본다."""
     problems: list[str] = []
     list_telemetry = sink.find("/telemetry")
@@ -114,7 +114,7 @@ def _write_fake_crash_report(reports_folder: Path) -> Path:
     return bundle
 
 
-def _run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str], problems: list[str]) -> Path:
+def run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 한 번 띄워 끝낸다. 기다린 줄이 오지 않거나 명령을 받기 전에 끝났으면 @p problems 에 더한다(찍기만 하면 판정이 통과로 끝났다)."""
     client = group.start(f"run{index}", [
         app_exe,
@@ -165,17 +165,17 @@ def _run(argument: argparse.Namespace) -> int:
         list_log: list[Path] = []
         bundle: Path | None = None
         try:
-            list_log.append(_run_once(group, app_exe, port, 1, True, environment, run_problems))
+            list_log.append(run_once(group, app_exe, port, 1, True, environment, run_problems))
             sent = payloads(read_log(list_log[0]), _CRASH_SENT_ID)
             if not sent:
                 return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {list_log[0]})")
             bundle = _write_fake_crash_report(Path(sent[0][CrashReportsSentKey.folder]))
-            list_log.append(_run_once(group, app_exe, port, 2, False, environment, run_problems))
+            list_log.append(run_once(group, app_exe, port, 2, False, environment, run_problems))
         finally:
             server.shutdown()
             if bundle is not None:
                 shutil.rmtree(bundle, ignore_errors=True)
-    return report("telemetry-session", run_problems + find_run_problems(sink, [read_log(log) for log in list_log]), list_log,
+    return report("telemetry-session", run_problems + _find_run_problems(sink, [read_log(log) for log in list_log]), list_log,
                   "telemetry spool file and queued crash bundle reached the loopback sink over HTTP")
 
 

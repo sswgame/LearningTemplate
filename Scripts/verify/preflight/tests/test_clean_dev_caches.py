@@ -30,7 +30,7 @@ LAYER_LIST = ScriptMember.DerivedDataSettings._listLayer
 LayerField = ScriptMember.DerivedDataLayerSettings
 
 
-def write_file(path: Path, size: int, age_days: float, now: float) -> Path:
+def _write_file(path: Path, size: int, age_days: float, now: float) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"x" * size)
     stamp = now - age_days * DAY
@@ -38,7 +38,7 @@ def write_file(path: Path, size: int, age_days: float, now: float) -> Path:
     return path
 
 
-def make_config(age_days: int = 7, max_size_gb: int = 1) -> dict:
+def _make_config(age_days: int = 7, max_size_gb: int = 1) -> dict:
     policy = {"_unusedFileAgeDays": age_days, "_maxSizeGB": max_size_gb}
     return {
         "_cacheEviction": {"_listDerivedDataBucket": [{"_name": "Cook", **policy}], "_listCacheFolder": [{"_name": "TidyCache", **policy}]},
@@ -57,10 +57,10 @@ class EvictFolderTest(unittest.TestCase):
         self.now = time.time()
 
     def test_age_then_size_limit_remove_oldest_first(self) -> None:
-        expired = write_file(self.root / "aa" / "expired", 10, 10, self.now)
-        old = write_file(self.root / "bb" / "old", 10, 3, self.now)
-        recent = write_file(self.root / "cc" / "recent", 10, 2, self.now)
-        new = write_file(self.root / "cc" / "new", 10, 0, self.now)
+        expired = _write_file(self.root / "aa" / "expired", 10, 10, self.now)
+        old = _write_file(self.root / "bb" / "old", 10, 3, self.now)
+        recent = _write_file(self.root / "cc" / "recent", 10, 2, self.now)
+        new = _write_file(self.root / "cc" / "new", 10, 0, self.now)
         result = evict_folder(self.root, EvictionPolicy(7, 20), self.now, dry_run=False)
         self.assertEqual((result.removed_files, result.removed_bytes, result.kept_bytes), (2, 20, 20))   # 나이로 하나, 상한으로 가장 오래된 하나
         self.assertFalse(expired.exists() or old.exists())
@@ -69,8 +69,8 @@ class EvictFolderTest(unittest.TestCase):
         self.assertTrue(self.root.is_dir())   # 정리하는 폴더 자신은 남긴다
 
     def test_open_file_is_skipped(self) -> None:
-        busy = write_file(self.root / "aa" / "busy", 10, 30, self.now)
-        free = write_file(self.root / "aa" / "free", 10, 30, self.now)
+        busy = _write_file(self.root / "aa" / "busy", 10, 30, self.now)
+        free = _write_file(self.root / "aa" / "free", 10, 30, self.now)
         real_remove = os.remove
 
         def remove(path: str) -> None:
@@ -86,14 +86,14 @@ class EvictFolderTest(unittest.TestCase):
         self.assertTrue((self.root / "aa").is_dir())   # 남은 파일이 있으면 폴더도 남는다
 
     def test_dry_run_counts_without_removing(self) -> None:
-        expired = write_file(self.root / "aa" / "expired", 10, 10, self.now)
+        expired = _write_file(self.root / "aa" / "expired", 10, 10, self.now)
         result = evict_folder(self.root, EvictionPolicy(7, BYTES_PER_GIGABYTE), self.now, dry_run=True)
         self.assertEqual((result.removed_files, result.removed_bytes), (1, 10))
         self.assertTrue(expired.exists())
 
     def test_empty_subfolder_is_removed(self) -> None:
         (self.root / "aa" / "deep").mkdir(parents=True)
-        write_file(self.root / "bb" / "kept", 10, 0, self.now)
+        _write_file(self.root / "bb" / "kept", 10, 0, self.now)
         evict_folder(self.root, EvictionPolicy(7, BYTES_PER_GIGABYTE), self.now, dry_run=False)
         self.assertFalse((self.root / "aa").exists())
         self.assertTrue((self.root / "bb" / "kept").exists())
@@ -108,22 +108,22 @@ class EvictCachesTest(unittest.TestCase):
         self.now = time.time()
 
     def test_buckets_foreign_folders_and_cache_folders(self) -> None:
-        bucket_old = write_file(self.derived / "DDC" / "Cook" / "ab" / "old", 10, 30, self.now)
-        bucket_new = write_file(self.derived / "DDC" / "Cook" / "ab" / "new", 10, 0, self.now)
-        foreign = write_file(self.derived / "DDC" / "ab" / "legacy", 10, 0, self.now)   # 버킷이 없던 때의 배치 — 나이와 상관없이 지운다
-        loose = write_file(self.derived / "DDC" / "note.txt", 10, 30, self.now)   # 층 루트의 파일은 건드리지 않는다
-        tidy_old = write_file(self.derived / "TidyCache" / "aa" / "aa1.txt", 10, 30, self.now)
-        shared_old = write_file(self.shared / "Cook" / "ab" / "old", 10, 30, self.now)   # 읽기 전용 층
-        result = evict_caches(make_config(), self.derived, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
+        bucket_old = _write_file(self.derived / "DDC" / "Cook" / "ab" / "old", 10, 30, self.now)
+        bucket_new = _write_file(self.derived / "DDC" / "Cook" / "ab" / "new", 10, 0, self.now)
+        foreign = _write_file(self.derived / "DDC" / "ab" / "legacy", 10, 0, self.now)   # 버킷이 없던 때의 배치 — 나이와 상관없이 지운다
+        loose = _write_file(self.derived / "DDC" / "note.txt", 10, 30, self.now)   # 층 루트의 파일은 건드리지 않는다
+        tidy_old = _write_file(self.derived / "TidyCache" / "aa" / "aa1.txt", 10, 30, self.now)
+        shared_old = _write_file(self.shared / "Cook" / "ab" / "old", 10, 30, self.now)   # 읽기 전용 층
+        result = evict_caches(_make_config(), self.derived, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
         self.assertEqual(result.removed_files, 3)
         self.assertFalse(bucket_old.exists() or foreign.exists() or tidy_old.exists())
         self.assertFalse((self.derived / "DDC" / "ab").exists())
         self.assertTrue(bucket_new.exists() and loose.exists() and shared_old.exists())
 
     def test_writable_environment_layer_is_evicted_only_when_set(self) -> None:
-        config = make_config()
+        config = _make_config()
         config[DevConfigSection._derivedData][LAYER_LIST][1][LayerField._access] = "ReadWrite"
-        shared_old = write_file(self.shared / "Cook" / "ab" / "old", 10, 30, self.now)
+        shared_old = _write_file(self.shared / "Cook" / "ab" / "old", 10, 30, self.now)
         evict_caches(config, self.derived, self.now, dry_run=False, environment={})
         self.assertTrue(shared_old.exists())   # 변수가 없으면 그 층은 없다
         evict_caches(config, self.derived, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
@@ -132,13 +132,13 @@ class EvictCachesTest(unittest.TestCase):
     def test_unknown_folders_in_a_layer_root_are_kept(self) -> None:
         """층 루트의 모르는 폴더는 지우지 않는다 — 통째로 지우는 것은 파생물 폴더 아래 층의 옛 항목 폴더(키 앞 두 글자) 모양뿐이다.
         환경 변수 층은 사람이 고른 폴더라 버킷 밖은 모양이 맞아도 남긴다."""
-        config = make_config()
+        config = _make_config()
         config[DevConfigSection._derivedData][LAYER_LIST][1][LayerField._access] = "ReadWrite"
-        project = write_file(self.derived / "DDC" / "Projects" / "notes.txt", 10, 30, self.now)
-        upper = write_file(self.derived / "DDC" / "EF" / "legacy", 10, 30, self.now)   # 키 폴더는 소문자다
-        shared_two = write_file(self.shared / "cd" / "mine", 10, 30, self.now)
-        shared_other = write_file(self.shared / "Photos" / "a.jpg", 10, 30, self.now)
-        legacy = write_file(self.derived / "DDC" / "ab" / "legacy", 10, 30, self.now)
+        project = _write_file(self.derived / "DDC" / "Projects" / "notes.txt", 10, 30, self.now)
+        upper = _write_file(self.derived / "DDC" / "EF" / "legacy", 10, 30, self.now)   # 키 폴더는 소문자다
+        shared_two = _write_file(self.shared / "cd" / "mine", 10, 30, self.now)
+        shared_other = _write_file(self.shared / "Photos" / "a.jpg", 10, 30, self.now)
+        legacy = _write_file(self.derived / "DDC" / "ab" / "legacy", 10, 30, self.now)
         result = evict_caches(config, self.derived, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
         self.assertTrue(project.exists() and upper.exists() and shared_two.exists() and shared_other.exists())
         self.assertFalse(legacy.exists())
@@ -146,8 +146,8 @@ class EvictCachesTest(unittest.TestCase):
 
     def test_bad_policy_stops(self) -> None:
         with self.assertRaises(ConfigError):
-            evict_caches(make_config(age_days=0), self.derived, self.now, dry_run=True, environment={})
-        config = make_config()
+            evict_caches(_make_config(age_days=0), self.derived, self.now, dry_run=True, environment={})
+        config = _make_config()
         del config["_cacheEviction"]["_listCacheFolder"]
         with self.assertRaises(ConfigError):
             evict_caches(config, self.derived, self.now, dry_run=True, environment={})

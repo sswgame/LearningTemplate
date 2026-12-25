@@ -12,7 +12,7 @@ P 가 주는 이름을 포인터 · 참조 · 함수 선언의 인자 · 반환�
 - P 가 거쳐서 끌어오는 헤더의 이름을 H 가 쓰는데 H 의 다른 include 로는 닿지 않는다(전이 include 에 기댄다). pch 는 세지 않는다.
 
 뽑기(`collect_provided_names` · `collect_header_uses`)는 파일 하나의 글만 보고 JSON 으로 쓸 수 있는 사실을 낸다. 주는 이름은 `index_cache` 요약에 둔다.
-판정(`find_forward_declared_names` · `find_candidates`)은 그 사실과 include 그래프로 낸다.
+판정(`_find_forward_declared_names` · `find_candidates`)은 그 사실과 include 그래프로 낸다.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import re
 from typing import Callable, Iterable, Mapping
 
 from common.cpp_text import CPP_IDENTIFIER, match_paren, strip_code, strip_comments_and_strings
-from lint.rules.header_include_limits.header_include_limits import compute_closure
+from lint.include_edges import compute_closure
 
 MACRO_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 DEFINE_LINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\n)*[^\n]*)", re.M)
@@ -110,7 +110,7 @@ class BraceMap:
         return "::".join(name for start, end, name in sorted(self.namespace_spans) if start < index < end and name)
 
 
-def blank_spans(code: str, spans: Iterable[tuple[int, int]]) -> str:
+def _blank_spans(code: str, spans: Iterable[tuple[int, int]]) -> str:
     """몸통(여는 · 닫는 중괄호 사이)을 공백으로 지운다. 줄 바꿈은 둔다."""
     pieces = list(code)
     for start, end in spans:
@@ -147,7 +147,7 @@ def collect_provided_names(text: str) -> dict:
         else:
             classes[name] = [keyword, braces.namespace_of(start)]
             members[name] = sorted(set(CPP_IDENTIFIER.findall(body)) - KEYWORDS)
-    flat = blank_spans(code, braces.code_spans + [(start, end) for start, end, *_ in braces.type_spans])
+    flat = _blank_spans(code, braces.code_spans + [(start, end) for start, end, *_ in braces.type_spans])
     forward: set[str] = set()
     for statement in re.split(r"[;{}]", flat):
         statement = statement.strip()
@@ -176,7 +176,7 @@ def collect_provided_names(text: str) -> dict:
     return {"classes": classes, "others": sorted(others), "members": members}
 
 
-def find_enclosing_paren(code: str, index: int, limit: int) -> int:
+def _find_enclosing_paren(code: str, index: int, limit: int) -> int:
     """@p index 를 감싼 `(` 자리(문장 머리 @p limit 까지 찾는다). 없으면 -1."""
     depth = 0
     for position in range(index - 1, limit - 1, -1):
@@ -192,12 +192,12 @@ def find_enclosing_paren(code: str, index: int, limit: int) -> int:
     return -1
 
 
-def statement_start(code: str, index: int) -> int:
+def _statement_start(code: str, index: int) -> int:
     position = max(code.rfind(";", 0, index), code.rfind("{", 0, index), code.rfind("}", 0, index))
     return position + 1
 
 
-def classify_use(code: str, braces: BraceMap, start: int, end: int) -> tuple[str, str, int, tuple[int, int] | None]:
+def _classify_use(code: str, braces: BraceMap, start: int, end: int) -> tuple[str, str, int, tuple[int, int] | None]:
     """
     낱말 하나의 쓰임 — (`light` · `heavy`, 그 형식으로 선언한 이름, 그 이름의 자리, 그 이름을 볼 범위). light 는 포인터 · 참조 · 함수 선언의 값 인자 · 값 반환 · 앞 선언이다.
     범위가 None 이면 파일 전체를 본다(멤버 · 반환 함수), (-1, -1) 이면 보지 않는다(본문 없는 선언의 매개변수), 아니면 그 함수 본문만.
@@ -212,10 +212,10 @@ def classify_use(code: str, braces: BraceMap, start: int, end: int) -> tuple[str
             return heavy   # 클래스 안쪽 형식일 수 있다
     if re.search(r"\b(?:class|struct|union)$", before) and SEMICOLON_NEXT.match(code, end):
         return "light", "", -1, None   # 앞 선언 · friend
-    head = statement_start(code, start)
+    head = _statement_start(code, start)
     if REFLECTION_MACRO.search(code, head, start):
         return heavy
-    paren = find_enclosing_paren(code, start, head)
+    paren = _find_enclosing_paren(code, start, head)
     if paren >= 0 and MACRO_CALL_END.search(code[max(0, paren - 80):paren]):
         return heavy   # 매크로 인자
     pointer = POINTER_TAIL.match(code, end)
@@ -271,7 +271,7 @@ def collect_header_uses(text: str) -> dict:
         if CLASS_LIKE.fullmatch(word) is None:
             heavy.add(word)
             continue
-        kind, declared, position, scope = classify_use(code, braces, match.start(), match.end())
+        kind, declared, position, scope = _classify_use(code, braces, match.start(), match.end())
         if kind == "heavy":
             heavy.add(word)
             continue
@@ -292,7 +292,7 @@ def collect_header_uses(text: str) -> dict:
             "own": sorted(own)}
 
 
-def find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names: Iterable[str]) -> list[str]:
+def _find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names: Iterable[str]) -> list[str]:
     """
     헤더 사실 @p uses 와 include 한 파일 P 의 사실 @p provided 로, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들(정렬), 아니면 빈 목록.
     @p closure_names 는 P 가 거쳐서 끌어오되 H 의 다른 include 로는 닿지 않는 헤더들이 주는 이름이다.
@@ -315,12 +315,12 @@ def find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names:
 def find_candidates(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                     provided_of: Callable[[str], Mapping | None]) -> dict[tuple[str, str], list[str]]:
     """
-    (헤더 H, H 가 include 한 헤더 P) 쌍마다, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들. 경로는 Source 기준이고 @p edges 는 `header_include_limits.read_edges` 다.
+    (헤더 H, H 가 include 한 헤더 P) 쌍마다, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들. 경로는 Source 기준이고 @p edges 는 `include_edges.read_edges` 다.
     @p map_uses 는 H 의 `collect_header_uses`, @p provided_of 는 파일의 `collect_provided_names`(없으면 None)다.
     P 의 닫힘 가운데 H 의 다른 include 로 닿지 않는 파일은 H · P 만으로 거른 쌍에만 걷는다.
     """
     first = [(header, include) for header, include in list_pair
-             if header in map_uses and (provided := provided_of(include)) is not None and find_forward_declared_names(map_uses[header], provided, ())]
+             if header in map_uses and (provided := provided_of(include)) is not None and _find_forward_declared_names(map_uses[header], provided, ())]
     map_closure: dict[str, set[str]] = {}
 
     def closure(path: str) -> set[str]:
@@ -342,7 +342,7 @@ def find_candidates(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[st
             provided = provided_of(path)
             if provided:
                 names |= set(provided["classes"]) | set(provided["others"])
-        used = find_forward_declared_names(map_uses[header], provided_of(include), names)
+        used = _find_forward_declared_names(map_uses[header], provided_of(include), names)
         if used:
             result[(header, include)] = used
     return result

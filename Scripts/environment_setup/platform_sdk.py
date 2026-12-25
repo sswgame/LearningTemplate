@@ -30,12 +30,12 @@ from common.project_paths import get_project_root  # noqa: E402
 PRESET_FILE = get_project_root() / CMAKE_PRESETS_FILE
 
 
-def find_jdk_home(root: Path) -> Path | None:
+def _find_jdk_home(root: Path) -> Path | None:
     """@p root 아래 다 푼 JDK 의 홈(`<판 폴더>`, `lib/modules` 가 있다). 없으면 None."""
     return next((modules.parents[1] for modules in sorted(root.glob("*/lib/modules")) if modules.is_file()), None)
 
 
-def require_succeeded(result: ProcessResult, what: str) -> None:
+def _require_succeeded(result: ProcessResult, what: str) -> None:
     """설치 명령이 지면 멈춘다(`check=True` 와 같은 자리, 반만 깔린 도구로 빌드하지 않는다)."""
     if not result.succeeded:
         raise RuntimeError(f"[PlatformSdk] {what} 실패(종료 {result.return_code}) {result.stderr}".rstrip())
@@ -69,7 +69,7 @@ class PlatformSdk:
         checkout_pin_commit(root, commit, shallow=True)
         tool = str(root / ("emsdk.bat" if is_windows_host() else "emsdk"))
         for action in ("install", "activate"):
-            require_succeeded(run_process([tool, action, version], cwd=root, capture=False), f"emsdk {action} {version}")
+            _require_succeeded(run_process([tool, action, version], cwd=root, capture=False), f"emsdk {action} {version}")
         print(f"[PlatformSdk] emsdk {version}: {root}")
         return root
 
@@ -80,7 +80,7 @@ class PlatformSdk:
         """
         root = resolve_tools_subdir("jdk_tools_subdir", self._search)
         folder_name = f"jdk-{self.require('jdk_version')}"   # Temurin 압축의 맨 위 폴더 이름
-        if (home := find_jdk_home(root)) is not None and home.name == folder_name:
+        if (home := _find_jdk_home(root)) is not None and home.name == folder_name:
             return home
         if root.exists() and any(root.iterdir()):   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
             raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 {folder_name}(lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
@@ -90,12 +90,12 @@ class PlatformSdk:
         staging = root.with_name(f"_{root.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
         shutil.rmtree(staging, ignore_errors=True)
         extract_archive_safe(archive, staging)
-        if find_jdk_home(staging) is None:
+        if _find_jdk_home(staging) is None:
             raise RuntimeError(f"[PlatformSdk] JDK 압축에 <판>/lib/modules 가 없습니다: {archive}")
         if root.exists():
             root.rmdir()   # 위에서 빈 폴더임을 봤다
         staging.rename(root)
-        return find_jdk_home(root)
+        return _find_jdk_home(root)
 
     def install_android(self) -> Path:
         java_home = self.install_jdk()
@@ -125,7 +125,7 @@ class PlatformSdk:
             f"build-tools/{self.require('android_build_tools')}": root / "build-tools" / self.require("android_build_tools"),
             "platform-tools": root / "platform-tools",
         }
-        require_succeeded(run_process([android_cli, f"--sdk={root}", "sdk", "install", *packages], capture=False, environment=env), "android sdk install")
+        _require_succeeded(run_process([android_cli, f"--sdk={root}", "sdk", "install", *packages], capture=False, environment=env), "android sdk install")
         missing = [name for name, folder in packages.items() if not folder.is_dir()]
         if missing:
             raise RuntimeError(f"[PlatformSdk] Android packages not installed after `android sdk install`: {', '.join(missing)}")

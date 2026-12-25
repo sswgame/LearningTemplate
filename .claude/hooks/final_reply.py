@@ -1,4 +1,7 @@
 """턴을 끝내는 마지막 답(Stop)을 표(`HookRules.json` 의 `_reply`)로 본다. 사용자가 되풀이해 고친 말버릇이라 문서로 두면 세션마다 잊는다."""
+
+from __future__ import annotations
+
 import json
 import re
 
@@ -6,7 +9,7 @@ import re
 IGNORED_TEXT = r"(?s)```.*?```|`[^`\n]*`|\[[^\]]*\]\([^)]*\)|https?://\S+|[A-Za-z]:[\\/]\S+|\S+\.(?:h|cpp|py|md|json|cmake|xml|sh)\b"
 
 
-def read_last_reply_text(transcript_path: str) -> str:
+def _read_last_reply_text(transcript_path: str) -> str:
     """기록(JSONL)에서 글이 있는 마지막 어시스턴트 메시지. 도구 호출만 있는 메시지는 건너뛴다."""
     with open(transcript_path, encoding="utf-8", errors="replace") as stream:
         lines = stream.read().splitlines()
@@ -45,6 +48,6 @@ def find_stop_refusal(payload: dict, rules: dict) -> dict | None:
     # Stop 때 기록 파일에 마지막 답이 아직 없을 수 있어 입력의 칸을 먼저 본다.
     text = payload.get("last_assistant_message")
     if not isinstance(text, str) or not text.strip():
-        text = read_last_reply_text(str(payload.get("transcript_path", "")))
+        text = _read_last_reply_text(str(payload.get("transcript_path", "")))
     problems = find_reply_problems(text, rules)
     return {"decision": "block", "reason": "마지막 답을 다시 쓴다: " + " / ".join(problems)} if problems else None

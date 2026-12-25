@@ -17,7 +17,7 @@ from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import problem_lines
-from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, report
+from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, ChildProcess, MultiProcessSession, report
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
@@ -40,7 +40,7 @@ _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "ba
 #: 게임 → 자동 플레이를 끄는 프로세스. 항해 클라이언트는 갑판을 걷는 입력이 호스트로 건너가는지 보고(자동 플레이는 입력을 받지 않는다),
 #: 협동 수집은 둘이 같은 우주선에 머물러야 서로 들린다.
 _MANUAL_ROLES_OF = {"seavoyage": ("client",), "coopscavenger": ("host", "client")}
-#: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(시험 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
+#: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(테스트 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
 _FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {
     game: CtestItem(("hub-match-session", game), 600, ((host,) if _FIRST_GAME_OF_HOST[host] == game else ()) + (_CLIENT_SCENARIO_OF[game],))
@@ -59,7 +59,7 @@ def _run(game: str, preset: str) -> int:
         port = free_port(socket.SOCK_DGRAM)
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
-        def start(role: str, scenario: str, link: dict[str, object]):
+        def start(role: str, scenario: str, link: dict[str, object]) -> ChildProcess:
             return group.start_scenario(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link,
                                                                       "gv_userSettingsFile": group.out_dir / f"{role}.usersettings.json"})
 

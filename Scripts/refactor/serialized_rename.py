@@ -65,7 +65,7 @@ def replace_serialized_name(text: str, serialized_old: str, serialized_new: str,
     return make_serialized_pattern(serialized_old, path.lower().endswith(".xml")).subn(lambda _: serialized_new, text)
 
 
-def parse_data(path: str, text: str) -> Element | None:
+def _parse_data(path: str, text: str) -> Element | None:
     return parse_json(text, Path(path).stem) if path.lower().endswith(".json") else parse_xml(text)
 
 
@@ -156,9 +156,9 @@ class DataMigration:
     def _parse(self, path: str, text: str) -> Element | None:
         """문서의 나무. 생성자가 받은 글이면 한 번만 읽는다(전수 검사는 열쇠를 모으며 한 번, 이름을 보며 한 번 쓴다)."""
         if text is not self._map_data.get(path):
-            return parse_data(path, text)
+            return _parse_data(path, text)
         if path not in self._root_cache:
-            self._root_cache[path] = parse_data(path, text)
+            self._root_cache[path] = _parse_data(path, text)
         return self._root_cache[path]
 
     # ── 읽는 코드 ──
@@ -522,7 +522,7 @@ def group_places(list_place: Sequence[str]) -> list[str]:
     return [f"{places[0]}{f'(외 {len(places) - 1} 곳)' if len(places) > 1 else ''}: {why}" for why, places in map_group.items()]
 
 
-def format_place(path: str, text: str, position: int, why: str) -> str:
+def _format_place(path: str, text: str, position: int, why: str) -> str:
     return f"{path}:{text.count(chr(10), 0, position) + 1}: {why}"
 
 
@@ -544,11 +544,11 @@ def migrate_texts(data_migration: DataMigration, map_data: Mapping[str, str], li
         for rename in list_rename:
             result = data_migration.migrate_document(path, text, rename)
             migration.skipped += result.skipped
-            migration.list_unresolved += [format_place(path, text, position, why) for position, why in result.list_unresolved]
-            migration.list_mention += [format_place(path, text, position, why) for position, why in result.list_mention]
+            migration.list_unresolved += [_format_place(path, text, position, why) for position, why in result.list_unresolved]
+            migration.list_mention += [_format_place(path, text, position, why) for position, why in result.list_mention]
             for span, new in result.list_edit:
                 if map_edit.setdefault(span, new) != new:
-                    migration.list_unresolved.append(format_place(path, text, span[0], f"두 개명이 같은 이름을 '{map_edit[span]}' 와 '{new}' 로 바꾼다"))
+                    migration.list_unresolved.append(_format_place(path, text, span[0], f"두 개명이 같은 이름을 '{map_edit[span]}' 와 '{new}' 로 바꾼다"))
         if map_edit:
             migration.changed[path] = apply_edits(text, list(map_edit.items()))
     return migration
@@ -557,5 +557,5 @@ def migrate_texts(data_migration: DataMigration, map_data: Mapping[str, str], li
 def find_data_name_problems(schema: Schema, map_text: Mapping[str, str]) -> list[str]:
     """데이터 문서 전부의 이름을 선언과 견준 결과(`파일:줄: 설명`). @p map_text 는 코드와 데이터(저장소 기준 경로 → 글)다."""
     data_migration = DataMigration(schema, {path: text for path, text in map_text.items() if path.startswith(CODE_ROOTS)}, map_text)
-    return [format_place(path, text, position, why) for path, text in sorted(map_text.items()) if is_data_path(path) and not path.startswith("Test/")
+    return [_format_place(path, text, position, why) for path, text in sorted(map_text.items()) if is_data_path(path) and not path.startswith("Test/")
             for position, why in data_migration.find_unknown_name_problems(path, text)]

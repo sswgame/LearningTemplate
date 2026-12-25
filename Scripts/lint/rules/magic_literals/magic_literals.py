@@ -93,7 +93,7 @@ class LiteralRow:
         return self.place == COUNTED_PLACE or (self.place == "field-default" and self.kind == "minus-one")
 
 
-def classify_place(relative: str, line: str, in_call: bool = False) -> str:
+def _classify_place(relative: str, line: str, in_call: bool = False) -> str:
     """
     리터럴이 놓인 장소입니다. 생성물 · 테스트가 가장 먼저(줄 모양과 무관하게 옮기지 않는다).
     @p in_call 은 줄이 아직 닫히지 않은 괄호 안(여러 줄에 걸친 호출 인자)에서 시작한다는 뜻이다. 그 안의 `{ … },` 줄은 이름 붙은 표의 행이 아니라
@@ -116,19 +116,19 @@ def classify_place(relative: str, line: str, in_call: bool = False) -> str:
     return "code"
 
 
-def is_arithmetic_minus_one(line: str) -> bool:
+def _is_arithmetic_minus_one(line: str) -> bool:
     """`-1` 한 줄이 산술 · 외부 계약인가(맞는 줄이 없으면 표지로 센다)."""
     return next((is_arithmetic for is_arithmetic, pattern in MINUS_ONE_RULES if pattern.search(line) is not None), False)
 
 
-def is_common_float(value: str) -> bool:
+def _is_common_float(value: str) -> bool:
     try:
         return float(value.rstrip("fF")) in COMMON_FLOAT
     except ValueError:
         return False
 
 
-def find_literals(file: SourceFile) -> list[LiteralRow]:
+def _find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
     list_row: list[LiteralRow] = []
     paren_depth = 0       # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
@@ -141,16 +141,16 @@ def find_literals(file: SourceFile) -> list[LiteralRow]:
         b_named_call = b_named_call and paren_depth > 0
         if DIGIT.search(line) is None:   # 글자마다 isdigit 을 묻던 것이 이 규칙 시간의 6 할이었다 — 줄을 고르는 패턴은 모두 `\d` 를 요구한다
             continue
-        place = classify_place(file.path, line, in_call)
+        place = _classify_place(file.path, line, in_call)
 
         def add_row(kind: str, value: str, common: bool) -> None:
             list_row.append(LiteralRow(kind, value, place, common))
 
         for _ in MINUS_ONE.finditer(line):
-            add_row("minus-one", "-1", is_arithmetic_minus_one(file.lines[index]))   # 뜻은 주석까지 본다(`// 무제한`)
+            add_row("minus-one", "-1", _is_arithmetic_minus_one(file.lines[index]))   # 뜻은 주석까지 본다(`// 무제한`)
         masked = MINUS_ONE.sub(lambda match: " " * len(match.group(0)), line)
         for match in FLOAT.finditer(masked):
-            add_row("float", match.group(0), is_common_float(match.group(0)))
+            add_row("float", match.group(0), _is_common_float(match.group(0)))
         masked = FLOAT.sub(lambda match: " " * len(match.group(0)), masked)
         for match in HEX.finditer(masked):
             add_row("hex", match.group(0), ALL_BITS_HEX.match(match.group(0)) is not None)
@@ -162,9 +162,9 @@ def find_literals(file: SourceFile) -> list[LiteralRow]:
 
 # --- 래칫 ------------------------------------------------------------------------------------------
 
-def count_kinds(file: SourceFile) -> dict[str, int]:
+def _count_kinds(file: SourceFile) -> dict[str, int]:
     """래칫이 세는 종류별 수입니다(0 인 종류는 적지 않는다 — 기준선 JSON 이 짧고 diff 가 읽힌다)."""
-    counter = collections.Counter(row.kind for row in find_literals(file) if row.counted)
+    counter = collections.Counter(row.kind for row in _find_literals(file) if row.counted)
     return {kind: counter[kind] for kind in KINDS if counter[kind] > 0}
 
 
@@ -181,7 +181,7 @@ class MagicLiteralsRule(LintRule):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return count_kinds(file)
+        return _count_kinds(file)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
         """늘었으면 이름 붙이기를, 줄었으면 기준선 낮추기를 요구한다(옮긴 파일은 옛 경로의 기준선을 잇는다). 없는 파일의 기준선은 저장소 전체일 때만 센다."""
@@ -206,15 +206,15 @@ class MagicLiteralsRule(LintRule):
             ("foo( a, -1 );", False),
         )
         for line, expected in arr_case:
-            assert is_arithmetic_minus_one(line) == expected, f"'{line}' -> arithmetic should be {expected}"
-        list_row = find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
+            assert _is_arithmetic_minus_one(line) == expected, f"'{line}' -> arithmetic should be {expected}"
+        list_row = _find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
         assert [row.kind for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
-        assert classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
-        assert classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
+        assert _classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
+        assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
 
         # 래칫이 세지 않는 오탐 유형 — 하나씩 고정한다.
         def counted_values(code: str) -> list[str]:
-            return [row.value for row in find_literals(SourceFile("Source/Sample.cpp", code)) if row.counted]
+            return [row.value for row in _find_literals(SourceFile("Source/Sample.cpp", code)) if row.counted]
 
         assert counted_values("x = 0.0f + 1.0 * 2.0f - 0.5f;") == [], "common math floats (0 · 1 · 2 · 0.5) are not counted"
         assert counted_values("x = speed * 0.35f;") == ["0.35f"], "a tuning float is counted"

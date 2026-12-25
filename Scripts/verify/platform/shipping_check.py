@@ -124,18 +124,18 @@ class SmokeResult:
 COOK_LOG_NAME = "Cook.log"
 
 
-def find_cook_log_path(project_root: Path, preset: str) -> Path:
+def _find_cook_log_path(project_root: Path, preset: str) -> Path:
     return get_build_dir(preset, project_root) / "Testing" / "Logs" / COOK_LOG_NAME
 
 
-def report_cook_log(project_root: Path, preset: str) -> None:
+def _report_cook_log(project_root: Path, preset: str) -> None:
     """실패했을 때 그 프리셋의 쿠킹 로그 [Error] · [Warning] 줄을 함께 찍는다 — 팩에 빠진 것(셰이더 바이너리)이 굽기에서 왔는지 본다."""
-    cook_log = find_cook_log_path(project_root, preset)
+    cook_log = _find_cook_log_path(project_root, preset)
     print(f"[shipping-check] cook log of {preset}: {cook_log}", flush=True)
     report_log_lines(SmokeResult(f"Cook ({preset})", cook_log, True, ""))
 
 
-def make_log_path(project_root: Path, preset: str, name: str) -> Path:
+def _make_log_path(project_root: Path, preset: str, name: str) -> Path:
     log_dir = get_build_dir(preset, project_root) / "Testing" / "Logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"ShippingCheck.{name}.log"
@@ -144,14 +144,14 @@ def make_log_path(project_root: Path, preset: str, name: str) -> Path:
     return log_path
 
 
-def make_run_environment(project_root: Path, preset: str) -> dict[str, str] | None:
+def _make_run_environment(project_root: Path, preset: str) -> dict[str, str] | None:
     """배포본은 소스 트리를 읽지 않아 사용자 데이터 폴더에 쓴다 — 확인 실행은 빌드 폴더 아래로 돌려 사람의 것을 건드리지 않는다. 개발 프리셋은 그대로(None)다."""
     if preset not in SHIPPING_PRESETS:
         return None
     return {**os.environ, ENV_SW_USER_DATA_ROOT: str(get_build_dir(preset, project_root) / "Testing" / "UserData")}
 
 
-def build_preset(project_root: Path, preset: str) -> bool:
+def _build_preset(project_root: Path, preset: str) -> bool:
     """프리셋 하나를 구성하고 빌드한다(빌드에 쿠킹이 든다)."""
     for command in (["--preset", preset], ["--build", "--preset", preset]):
         print(f"[shipping-check] cmake {' '.join(command)}", flush=True)
@@ -170,7 +170,7 @@ def validate_build_folders(project_root: Path, preset: str) -> bool:
     return passed
 
 
-def close_process_window(process: subprocess.Popen[bytes]) -> None:
+def _close_process_window(process: subprocess.Popen[bytes]) -> None:
     """창에 닫기를 보낸다 — 사용자가 창을 닫은 것과 같은 길(강제 종료가 아니다)."""
     if is_windows_host():
         run_process(["taskkill", "/PID", str(process.pid)])
@@ -178,7 +178,7 @@ def close_process_window(process: subprocess.Popen[bytes]) -> None:
         process.terminate()
 
 
-def has_main_window(pid: int) -> bool:
+def _has_main_window(pid: int) -> bool:
     """@p pid 가 주 창(`MAIN_WINDOW_CLASS`)을 만들었으면 참(Windows). 무인 실행은 화면 밖에 그려 창이 보이지 않으므로 보이는지는 묻지 않는다."""
     import ctypes
     from ctypes import wintypes
@@ -199,32 +199,32 @@ def has_main_window(pid: int) -> bool:
     return bool(found)
 
 
-def wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float) -> bool:
+def _wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float) -> bool:
     """
     창 닫기를 받을 준비가 될 때까지 기다린다 — Windows 는 주 창이 생길 때다(엔진이 선 뒤 만든다, 닫기 요청이 그 창으로 간다).
     POSIX 는 종료 신호가 창 없이 닿으므로 기다릴 조건이 없다. 기동 · 첫 씬 · 틱이 도는지는 리플레이 녹화 줄(`REPLAY_RECORD_TICKS` 틱)이 본다.
     """
     if is_windows_host() is False:
         return process.poll() is None
-    return wait_until(lambda: has_main_window(process.pid), start_seconds, stop=lambda: process.poll() is not None)
+    return wait_until(lambda: _has_main_window(process.pid), start_seconds, stop=lambda: process.poll() is not None)
 
 
-def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET,
-                         start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
+def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET,
+                          start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
     """@p preset 의 App 을 @p list_extra 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
-    log_path = make_log_path(project_root, preset, name)
+    log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
     process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root,
-                            environment=make_run_environment(project_root, preset))
-    if wait_until_app_ready(process, start_seconds) is False:
+                            environment=_make_run_environment(project_root, preset))
+    if _wait_until_app_ready(process, start_seconds) is False:
         if process.poll() is not None:
             return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
         process.kill()
         process.wait()
         return SmokeResult(name, log_path, False, f"made no main window within {start_seconds}s")
-    close_process_window(process)
+    _close_process_window(process)
     try:
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
@@ -235,10 +235,10 @@ def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], p
 
 def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
     """배포 App 을 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
-    return launch_and_close_app(project_root, "App", [], preset)
+    return _launch_and_close_app(project_root, "App", [], preset)
 
 
-def find_replay_path(project_root: Path, suffix: str = "") -> Path:
+def _find_replay_path(project_root: Path, suffix: str = "") -> Path:
     """리플레이 줄의 파일. 녹화 줄이 쓰고 뒤 줄들이 읽거나(@p suffix 없음) 고친 사본을 둔다."""
     return get_build_dir(SHIPPING_CLIENT_PRESET, project_root) / "Testing" / "Logs" / f"ShippingCheck.replay{suffix}.swreplay"
 
@@ -250,15 +250,15 @@ def run_replay_record(project_root: Path) -> SmokeResult:
     """
     preset = SHIPPING_CLIENT_PRESET
     name = "ReplayRecord"
-    log_path = make_log_path(project_root, preset, name)
+    log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(name, log_path, False, f"{executable} is missing")
-    replay_path = find_replay_path(project_root)
+    replay_path = _find_replay_path(project_root)
     replay_path.unlink(missing_ok=True)  # 지난 실행의 파일을 이번 기록으로 읽지 않게
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replayRecord", replay_path),
                           app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
-                         environment=make_run_environment(project_root, preset))
+                         environment=_make_run_environment(project_root, preset))
     written = replay_path.is_file() and replay_path.stat().st_size > 0
     passed = result.launched and not result.timed_out and result.return_code == AppExitCode.Passed and written
     reason = "timed out" if result.timed_out else f"exit code {result.return_code}"
@@ -267,10 +267,10 @@ def run_replay_record(project_root: Path) -> SmokeResult:
     return SmokeResult(name, log_path, passed, reason)
 
 
-def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:
+def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:
     """배포 App 을 `-replay` · `-replayExit` 로 띄워 스스로 끝나기를 기다린다. 종료 코드가 @p expected_code 이고 기대한 오류 글이 모두 로그에 있으면 통과다."""
     preset = SHIPPING_CLIENT_PRESET
-    log_path = make_log_path(project_root, preset, name)
+    log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(name, log_path, False, f"{executable} is missing")
@@ -278,7 +278,7 @@ def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_co
         return SmokeResult(name, log_path, False, f"{replay_path} is missing (the ReplayRecord line writes it)")
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replay", replay_path),
                           app_arguments.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
-                         environment=make_run_environment(project_root, preset))
+                         environment=_make_run_environment(project_root, preset))
     log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
     list_missing = [text for text in list_expected_error if text not in log_text]
     passed = result.launched and not result.timed_out and result.return_code == expected_code and not list_missing
@@ -290,25 +290,25 @@ def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_co
 
 def run_replay_play(project_root: Path) -> SmokeResult:
     """녹화 줄의 파일을 틀어 끝까지 기록과 같은 해시로 돌고 0 으로 끝나는지 본다."""
-    return run_replay_app(project_root, "ReplayPlay", find_replay_path(project_root), AppExitCode.Passed, [])
+    return _run_replay_app(project_root, "ReplayPlay", _find_replay_path(project_root), AppExitCode.Passed, [])
 
 
-def run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable[[bytearray], bytes], list_expected_error: list[str]) -> SmokeResult:
+def _run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable[[bytearray], bytes], list_expected_error: list[str]) -> SmokeResult:
     """녹화 파일을 @p alter 로 고친 사본을 틀어, 읽기 경계가 거절하고 `LoadError` 로 끝나는지 본다."""
-    source = find_replay_path(project_root)
+    source = _find_replay_path(project_root)
     if source.is_file() is False:
         return SmokeResult(name, source, False, f"{source} is missing (the ReplayRecord line writes it)")
-    copy_path = find_replay_path(project_root, suffix)
+    copy_path = _find_replay_path(project_root, suffix)
     copy_path.write_bytes(alter(bytearray(source.read_bytes())))
-    return run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, list_expected_error)
+    return _run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, list_expected_error)
 
 
-def cut_replay_end(data: bytearray) -> bytes:
+def _cut_replay_end(data: bytearray) -> bytes:
     """끝 표시(표 · 덩이 수 · CRC 12 바이트)의 가운데를 자른다."""
     return bytes(data[:-REPLAY_CUT_BYTES])
 
 
-def raise_replay_version(data: bytearray) -> bytes:
+def _raise_replay_version(data: bytearray) -> bytes:
     """머리의 판 칸(`[표 SWRP][판 u32]`, 리틀 엔디언)을 하나 올린다 — 새 빌드가 쓴 파일이다."""
     version = int.from_bytes(data[REPLAY_VERSION_OFFSET:REPLAY_VERSION_OFFSET + 4], "little")
     data[REPLAY_VERSION_OFFSET:REPLAY_VERSION_OFFSET + 4] = (version + 1).to_bytes(4, "little")
@@ -316,14 +316,14 @@ def raise_replay_version(data: bytearray) -> bytes:
 
 
 def run_replay_truncated(project_root: Path) -> SmokeResult:
-    return run_replay_copy(project_root, "ReplayTruncated", ".truncated", cut_replay_end, ["is not read: the end mark is cut", REPLAY_REFUSED_ERROR])
+    return _run_replay_copy(project_root, "ReplayTruncated", ".truncated", _cut_replay_end, ["is not read: the end mark is cut", REPLAY_REFUSED_ERROR])
 
 
 def run_replay_newer_version(project_root: Path) -> SmokeResult:
-    return run_replay_copy(project_root, "ReplayNewerVersion", ".newer", raise_replay_version, ["is not read: the bytes were written by a newer build", REPLAY_REFUSED_ERROR])
+    return _run_replay_copy(project_root, "ReplayNewerVersion", ".newer", _raise_replay_version, ["is not read: the bytes were written by a newer build", REPLAY_REFUSED_ERROR])
 
 
-def send_shutdown_signal(process: subprocess.Popen) -> None:
+def _send_shutdown_signal(process: subprocess.Popen) -> None:
     """운영과 같은 종료 신호를 보낸다 — Windows 는 새 프로세스 그룹에 Ctrl+Break(콘솔 그룹 전체로 가지 않게), POSIX 는 SIGTERM."""
     if is_windows_host():
         os.kill(process.pid, signal.CTRL_BREAK_EVENT)
@@ -331,7 +331,7 @@ def send_shutdown_signal(process: subprocess.Popen) -> None:
         process.send_signal(signal.SIGTERM)
 
 
-def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
+def _write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
     """
     서버 설정(`Config/Server/<게임>.json`) 사본에 운영 포트(`_opsPort`, 루프백 빈 포트)를 연 파일을 로그 옆에 쓴다. 준비는 그 포트의 `/readyz` 로 본다
     (틱이 돌고 드레인 중이 아니면 200 — `ServiceHealthRegistry::isReadyLocked`). 배포 로거는 경고 이상만 써서 준비 줄을 기다릴 수 없다.
@@ -347,7 +347,7 @@ def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tup
 _DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # 루프백 탐침이 환경의 HTTP 프록시로 가지 않게
 
 
-def is_server_ready(port: int) -> bool:
+def _is_server_ready(port: int) -> bool:
     try:
         with _DIRECT_OPENER.open(f"http://127.0.0.1:{port}/readyz", timeout=1) as response:
             return response.status == 200
@@ -358,21 +358,21 @@ def is_server_ready(port: int) -> bool:
 def run_server(project_root: Path) -> SmokeResult:
     """배포 서버를 띄우고, 준비(`/readyz` 200)가 되면 종료 신호를 보내 정상 종료를 본다."""
     preset = SHIPPING_SERVER_PRESET
-    log_path = make_log_path(project_root, preset, "Server")
+    log_path = _make_log_path(project_root, preset, "Server")
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
-    config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
+    config_path, ops_port = _write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
     process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
-                            environment=make_run_environment(project_root, preset), creationflags=creation_flags)
-    if wait_until(lambda: is_server_ready(ops_port), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None) is False:
+                            environment=_make_run_environment(project_root, preset), creationflags=creation_flags)
+    if wait_until(lambda: _is_server_ready(ops_port), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None) is False:
         if process.poll() is not None:
             return SmokeResult("Server", log_path, False, f"exited early with {process.returncode}")
         process.kill()
         process.wait()
         return SmokeResult("Server", log_path, False, f"/readyz on port {ops_port} did not answer 200 within {START_TIMEOUT_SECONDS}s")
-    send_shutdown_signal(process)
+    _send_shutdown_signal(process)
     try:
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
@@ -384,13 +384,13 @@ def run_server(project_root: Path) -> SmokeResult:
 def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     """배포 App 이 개발 · 테스트 인자(개발 표 — 배포는 그 이미지를 링크하지 않는다) 철자를 모두 모르는 인자로 거절해 기동을 멈추는지 본다 — 조용히 받아 무시하지 않는다."""
     preset = SHIPPING_CLIENT_PRESET
-    log_path = make_log_path(project_root, preset, "DevArguments")
+    log_path = _make_log_path(project_root, preset, "DevArguments")
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult("DevArguments", log_path, False, f"{executable} is missing")
     list_rejected = app_arguments.read_shipping_rejected_arguments()
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_rejected], cwd=project_root,
-                         timeout_seconds=EXIT_TIMEOUT_SECONDS, environment=make_run_environment(project_root, preset))
+                         timeout_seconds=EXIT_TIMEOUT_SECONDS, environment=_make_run_environment(project_root, preset))
     # 명령줄 오류는 로거보다 먼저라 표준 오류로 간다 — 그 글을 이 실행의 로그로 남겨 아래 줄 모음이 읽게 한다.
     log_path.write_text(result.stderr + result.stdout, encoding="utf-8")
     list_accepted = [argument for argument in list_rejected if f"{UNKNOWN_ARGUMENT_ERROR} {argument.split('=', 1)[0]} (" not in result.stderr]
@@ -448,7 +448,7 @@ def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> li
     return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
 
 
-def list_shipping_binaries(project_root: Path) -> list[Path]:
+def _list_shipping_binaries(project_root: Path) -> list[Path]:
     """배포 프리셋 둘에서 우리가 지은 이미지 — 실행 파일과 `Bin/Modules` 의 라이브러리(Windows 는 코드가 거기 있고 `App.exe` 는 부트스트랩이다).
     `Bin/ThirdParty` 는 vcpkg 산출물이라 뺀다. 없는 실행 파일도 목록에 남겨 부르는 쪽이 진다."""
     list_binary: list[Path] = []
@@ -459,10 +459,10 @@ def list_shipping_binaries(project_root: Path) -> list[Path]:
     return list_binary
 
 
-def validate_binaries(project_root: Path, smoke_name: str, passed_reason: str, find: Callable[[bytes], list[str]]) -> SmokeResult:
+def _validate_binaries(project_root: Path, smoke_name: str, passed_reason: str, find: Callable[[bytes], list[str]]) -> SmokeResult:
     """배포 이미지마다 @p find 가 남은 것을 하나도 찾지 않는지 본다."""
     list_left: list[str] = []
-    for binary in list_shipping_binaries(project_root):
+    for binary in _list_shipping_binaries(project_root):
         if binary.is_file() is False:
             return SmokeResult(smoke_name, binary, False, f"{binary} is missing")
         list_left += [f"{binary.name}:{text}" for text in find(binary.read_bytes())]
@@ -481,22 +481,22 @@ def find_root_paths(data: bytes, root: str) -> list[str]:
     return sorted(set_found)
 
 
-def validate_no_build_paths(project_root: Path) -> SmokeResult:
+def _validate_no_build_paths(project_root: Path) -> SmokeResult:
     """배포 이미지에 빌드 기계의 저장소 경로가 없는지 본다(`__FILE__` · `__builtin_FILE` 은 cmake 의 -fmacro-prefix-map 이 상대 경로로 적는다)."""
     root = str(project_root.resolve())
-    return validate_binaries(project_root, "NoBuildMachinePaths", "no repository path in the shipping binaries", lambda data: find_root_paths(data, root))
+    return _validate_binaries(project_root, "NoBuildMachinePaths", "no repository path in the shipping binaries", lambda data: find_root_paths(data, root))
 
 
-def validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
+def _validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
     """배포 이미지에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
-    return validate_binaries(project_root, smoke_name, f"{len(list_name)} {label} checked", lambda data: find_names_left(data, list_name, whole_string))
+    return _validate_binaries(project_root, smoke_name, f"{len(list_name)} {label} checked", lambda data: find_names_left(data, list_name, whole_string))
 
 
 def validate_absent_names(project_root: Path) -> list[SmokeResult]:
     """테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다."""
     names = collect_absent_names(project_root)
-    return [validate_names_absent(project_root, "NoTestVariables", "test variable names", names.test_variables, False),
-            validate_names_absent(project_root, "NoDevRegistrations", "dev registration names", names.dev_registrations, True)]
+    return [_validate_names_absent(project_root, "NoTestVariables", "test variable names", names.test_variables, False),
+            _validate_names_absent(project_root, "NoDevRegistrations", "dev registration names", names.dev_registrations, True)]
 
 
 def find_unlisted_libraries(bin_dir: Path) -> list[str]:
@@ -505,7 +505,7 @@ def find_unlisted_libraries(bin_dir: Path) -> list[str]:
                   if path.suffix.lower() == ".dll" and path.name.lower() not in ALLOWED_SHIPPING_DLL_NAMES)
 
 
-def validate_no_libraries(project_root: Path) -> SmokeResult:
+def _validate_no_libraries(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 `Bin` 에 허용 목록 밖의 DLL 이 없는지 본다."""
     list_left = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
     reason = "no unlisted DLL in the shipping Bin folders" if not list_left else f"unlisted DLLs: {', '.join(list_left)}"
@@ -546,7 +546,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     return SmokeResult("RedirectTables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
 
 
-def count_log_lines(log_path: Path) -> dict[str, int]:
+def _count_log_lines(log_path: Path) -> dict[str, int]:
     """로그의 [Error] · [Warning] 줄(앞의 시각을 뗀 글)마다 나온 수. 로그가 없으면 빈 표다."""
     counts: dict[str, int] = {}
     if log_path.is_file() is False:
@@ -558,18 +558,18 @@ def count_log_lines(log_path: Path) -> dict[str, int]:
     return counts
 
 
-def is_expected_line(result: SmokeResult, body: str) -> bool:
+def _is_expected_line(result: SmokeResult, body: str) -> bool:
     return any(expected in body for expected in result.list_expected_error)
 
 
-def count_unexpected_errors(result: SmokeResult) -> int:
+def _count_unexpected_errors(result: SmokeResult) -> int:
     """기대하지 않은 [Error] 줄 수. 종료 코드가 0 이어도 이 수가 있으면 그 실행은 진 것이다(게임 인스턴스가 지고도 App 은 창을 닫으면 0 으로 끝난다)."""
-    return sum(count for body, count in count_log_lines(result.log_path).items() if "[Error]" in body and is_expected_line(result, body) is False)
+    return sum(count for body, count in _count_log_lines(result.log_path).items() if "[Error]" in body and _is_expected_line(result, body) is False)
 
 
 def evaluate_result(result: SmokeResult) -> SmokeResult:
     """종료 코드 판정에 로그의 기대하지 않은 [Error] 줄을 더한 결과. 결과 줄이 PASS 인데 묶음이 지는 일이 없게 한 곳에서 정한다."""
-    unexpected_error_count = count_unexpected_errors(result)
+    unexpected_error_count = _count_unexpected_errors(result)
     if unexpected_error_count == 0:
         return result
     return replace(result, passed=False, reason=f"{result.reason}, but the log has {unexpected_error_count} unexpected [Error] lines")
@@ -580,14 +580,14 @@ def report_log_lines(result: SmokeResult) -> None:
     if result.log_path.is_file() is False:
         print(f"  (no log at {result.log_path})")
         return
-    for body, count in sorted(count_log_lines(result.log_path).items(), key=lambda item: -item[1]):
-        print(f"  {count:4} {body}{'  (expected)' if is_expected_line(result, body) else ''}")
+    for body, count in sorted(_count_log_lines(result.log_path).items(), key=lambda item: -item[1]):
+        print(f"  {count:4} {body}{'  (expected)' if _is_expected_line(result, body) else ''}")
 
 
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
     """`preflight startup-check` · `merge-branch` 의 빌드 직후 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
     배포 확인(정적 링크 배포본)은 모듈 DLL 을 올리지 않아 개발 빌드의 등록 길(`loadModuleLibraries` → `registerPendingTypes`)을 지나지 않는다."""
-    result = launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
+    result = _launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
     print(f"[startup-check] {preset} App: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
     if result.passed is False:
         report_log_lines(result)
@@ -601,16 +601,16 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
                 (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
                 (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
     if skip_build is False:
-        list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if build_preset(project_root, preset) is False]
+        list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if _build_preset(project_root, preset) is False]
         if list_failed_build:
             print(f"[shipping-check] FAILED build: {', '.join(list_failed_build)}", flush=True)
             for preset in list_failed_build:
-                report_cook_log(project_root, preset)
+                _report_cook_log(project_root, preset)
             return ExitCode.FAILURE
 
     # `--skip-build`(build 단계가 지은 산출물)에서도 본다.
     all_passed = all([validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
-    for result in [*validate_absent_names(project_root), validate_no_build_paths(project_root), validate_redirect_tables(project_root), validate_no_libraries(project_root)]:
+    for result in [*validate_absent_names(project_root), _validate_no_build_paths(project_root), validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
@@ -622,5 +622,5 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
             all_passed = False
             list_failed_preset.append(preset)
     for preset in dict.fromkeys(list_failed_preset):
-        report_cook_log(project_root, preset)  # 실행이 진 까닭이 팩(빠진 셰이더 · 데이터)이면 굽기 로그에 그 줄이 있다
+        _report_cook_log(project_root, preset)  # 실행이 진 까닭이 팩(빠진 셰이더 · 데이터)이면 굽기 로그에 그 줄이 있다
     return ExitCode.PASSED if all_passed else ExitCode.FAILURE

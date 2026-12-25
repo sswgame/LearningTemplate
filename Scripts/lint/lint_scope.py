@@ -104,7 +104,7 @@ def make_changed_scope(project_root: Path) -> LintScope:
     return LintScope(tuple(sorted(path for path in set_changed if (project_root / path).is_file())), (), False)
 
 
-def list_merge_parents(project_root: Path) -> list[str]:
+def _list_merge_parents(project_root: Path) -> list[str]:
     """병합 중이면 들여오는 커밋들(`MERGE_HEAD` 의 줄 — 문어발 병합은 여럿), 아니면 빈 목록."""
     result = run_git_in_hook_repository(["rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD"], cwd=project_root)
     if result.return_code != 0:
@@ -115,7 +115,7 @@ def list_merge_parents(project_root: Path) -> list[str]:
 
 def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
     """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
-    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *list_merge_parents(project_root)]]
+    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *_list_merge_parents(project_root)]]
     map_blob = read_blobs(project_root, list_spec)
     return [None if map_blob[spec] is None else map_blob[spec].decode("utf-8") for spec in list_spec]
 
@@ -164,7 +164,7 @@ def make_staged_scope(project_root: Path) -> LintScope:
         list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
         future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
         future_removed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
-        list_parent = list_merge_parents(project_root)
+        list_parent = _list_merge_parents(project_root)
         list_changed, list_removed = future_changed.result(), future_removed.result()
         for future in list_state:
             future.result()   # 실패는 여기서 올린다
@@ -237,7 +237,7 @@ def _read_bytes(key: str) -> bytes | None:
 def read_bytes(path: Path | str) -> bytes | None:
     """
     파일 바이트(없으면 None, 그 밖의 OSError 는 올린다). 규칙은 파일 내용을 이것(`SourceFile` · `read_text` · `read_texts`)이나 `index_cache` 로만 얻는다 — 커밋 훅은
-    규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint.find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
+    규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint._find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
     한 번뿐인지 본다(직접 `read_text` 하면 두 번째 열기로 걸린다). 크기 한도는 `--all` 이 저장소 전체를 붙잡지 않게 둔다(커밋 훅의 스테이지는 다 담는다).
     """
     # 규칙마다 부르는 자리라 abspath 로 둔다(pathlib 은 4 배: 1.6 만 경로 23 → 93 ms).
@@ -254,7 +254,7 @@ def read_text(path: Path | str, errors: str = "strict", encoding: str = "utf-8")
 
 
 def clear_read_cache() -> None:
-    """읽은 바이트를 잊는다 — `lint.find_read_bound_problems` 가 파일을 실제로 여는지 세기 전에 부른다."""
+    """읽은 바이트를 잊는다 — `lint._find_read_bound_problems` 가 파일을 실제로 여는지 세기 전에 부른다."""
     _read_bytes.cache_clear()
 
 

@@ -37,7 +37,7 @@ def _read_sections(path: Path) -> dict[str, dict[str, int | float]]:
     return sections
 
 
-def read_time_limit(section: str, key: str, project_root: Path | None = None) -> float:
+def _read_time_limit(section: str, key: str, project_root: Path | None = None) -> float:
     value = read_time_limit_sections(project_root)[section].get(key)
     if value is None:
         raise ConfigError((project_root or get_project_root()) / TIME_LIMITS_PATH, f"`{section}.{key}` 가 없다")
@@ -46,7 +46,7 @@ def read_time_limit(section: str, key: str, project_root: Path | None = None) ->
 
 def read_script_time_limit(key: str) -> float:
     """`_scripts` 칸 하나(초)."""
-    return read_time_limit("_scripts", key)
+    return _read_time_limit("_scripts", key)
 
 
 def get_chain_kill_seconds(stage_count: int, project_root: Path | None = None) -> float:

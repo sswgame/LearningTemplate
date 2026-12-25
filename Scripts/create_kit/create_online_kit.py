@@ -14,7 +14,6 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from common.script_read_keys import ScriptMember
 
@@ -25,16 +24,16 @@ RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h
 KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 
-def make_snake(name: str) -> str:
+def _make_snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def make_lower_camel(name: str) -> str:
+def _make_lower_camel(name: str) -> str:
     return name[0].lower() + name[1:]
 
 
 def make_files(name: str) -> dict[str, str]:
-    lower = make_lower_camel(name)
+    lower = _make_lower_camel(name)
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = f'''{{
     "_name": "Game_{name}",
@@ -246,7 +245,7 @@ namespace sw
             return false;
         }}
         _store.linkStore( pStore );
-        initializeCalls( pMetricRegistry, "{make_snake(name)}" );
+        initializeCalls( pMetricRegistry, "{_make_snake(name)}" );
         return true;
     }}
 
@@ -356,7 +355,7 @@ def add_kit_name(text: str, name: str) -> str:
     anchor = re.search(r"\n(\s*)static constexpr const utf8\* kAdmin\s*=[^\n]*", text)
     if anchor is None:
         raise RuntimeError("kAdmin anchor not found in " + KIT_NAME_HEADER)
-    return text[: anchor.end()] + f'\n{anchor.group(1)}static constexpr const utf8* k{name} = "{make_lower_camel(name)}";' + text[anchor.end():]
+    return text[: anchor.end()] + f'\n{anchor.group(1)}static constexpr const utf8* k{name} = "{_make_lower_camel(name)}";' + text[anchor.end():]
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`create-kit` 이 찍는다).

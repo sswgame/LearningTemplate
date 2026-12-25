@@ -85,7 +85,7 @@ def make_cmake_text(list_row: list[tuple[str, int, str]]) -> str:
     return "\n".join(list_line) + "\n"
 
 
-def generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
+def _generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
     list_row = load_rows(get_project_root() / CONFIG_RELATIVE)
     write_generated_file(header_path, make_header_text(list_row), tag=TAG)
     write_generated_file(cmake_path, make_cmake_text(list_row), tag=TAG)
@@ -93,4 +93,4 @@ def generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
 
 class ProcessExitCodesGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_process_exit_codes(header_dir / "ProcessExitCodes.gen.h", table_dir / "ProcessExitCodes.cmake")
+        _generate_process_exit_codes(header_dir / "ProcessExitCodes.gen.h", table_dir / "ProcessExitCodes.cmake")

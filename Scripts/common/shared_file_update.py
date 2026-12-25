@@ -16,7 +16,7 @@ import os
 import stat
 import tempfile
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import IO, Callable, Iterator
 
 from common.condition_wait import wait_until
 from common.host_platform import is_windows_host
@@ -40,7 +40,7 @@ def lock_shared_file(path: Path) -> Iterator[None]:
             unlock_file(lock_file)
 
 
-def try_lock_file(lock_file) -> bool:
+def try_lock_file(lock_file: IO[bytes]) -> bool:
     """열린 잠금 파일의 첫 바이트를 배타로 잠근다. 다른 프로세스가 쥐고 있으면 False."""
     if is_windows_host():
         import msvcrt
@@ -58,7 +58,7 @@ def try_lock_file(lock_file) -> bool:
         return False
 
 
-def unlock_file(lock_file) -> None:
+def unlock_file(lock_file: IO[bytes]) -> None:
     if is_windows_host():
         import msvcrt
         lock_file.seek(0)
@@ -83,14 +83,14 @@ def replace_text_atomically(path: Path, text: str, newline: str | None = "\n") -
         except FileNotFoundError:
             mode = NEW_FILE_MODE
         os.chmod(temporary_name, mode)
-        replace_when_released(temporary_name, path)
+        _replace_when_released(temporary_name, path)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(temporary_name)
         raise
 
 
-def replace_when_released(source: str, target: Path) -> None:
+def _replace_when_released(source: str, target: Path) -> None:
     """`os.replace` 를 하되, Windows 의 공유 위반(PermissionError)은 대상을 연 쪽이 닫을 때까지 `REPLACE_TIMEOUT_SECONDS` 안에서 다시 한다.
     시한을 넘으면 그 오류를 그대로 낸다(쓰기를 건너뛰지 않는다). 언리얼 `IFileManager::Move` 도 공유 위반을 재시도한다."""
     def try_replace() -> bool:

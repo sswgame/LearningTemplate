@@ -23,7 +23,7 @@ TResult = TypeVar("TResult")
 MAX_PROCESS_WORKERS = 16
 
 
-def get_process_worker_count(item_count: int | None = None) -> int:
+def _get_process_worker_count(item_count: int | None = None) -> int:
     """자식 프로세스를 띄우는 작업용 워커 수. 항목이 워커보다 적으면 그만큼만 띄운다."""
     workers = min(MAX_PROCESS_WORKERS, os.cpu_count() or 4)
     if item_count is not None:
@@ -77,7 +77,7 @@ def flat_map_in_processes(
     """
     list_item = list(items)
     if worker_count is None:
-        worker_count = get_process_worker_count(max(1, len(list_item) // MIN_ITEMS_PER_PROCESS))
+        worker_count = _get_process_worker_count(max(1, len(list_item) // MIN_ITEMS_PER_PROCESS))
     if worker_count <= 1 or len(list_item) < 2 * MIN_ITEMS_PER_PROCESS:
         return [result for item in list_item for result in (worker(item) or ())]
 
@@ -90,8 +90,8 @@ def flat_map_in_processes(
 
 
 def run_until_non_zero(worker: Callable[[TItem], int], items: Sequence[TItem], *, worker_count: int | None = None) -> int:
-    """`items` 를 동시에 처리하다 입력 차례로 처음 나온 0 아닌 결과를 돌려준다(전부 0 이면 0). 자식 프로세스를 띄우는 배치용이라 워커 수 기본값이 `get_process_worker_count` 다."""
-    for result_code in map_in_threads(worker, items, worker_count if worker_count is not None else get_process_worker_count(len(items))):
+    """`items` 를 동시에 처리하다 입력 차례로 처음 나온 0 아닌 결과를 돌려준다(전부 0 이면 0). 자식 프로세스를 띄우는 배치용이라 워커 수 기본값이 `_get_process_worker_count` 다."""
+    for result_code in map_in_threads(worker, items, worker_count if worker_count is not None else _get_process_worker_count(len(items))):
         if result_code != 0:
             return result_code
     return ExitCode.PASSED

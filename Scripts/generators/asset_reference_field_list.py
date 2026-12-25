@@ -57,7 +57,7 @@ def read_built_owners(inputs_path: Path) -> dict[str, tuple[set[str], set[str]]]
     return map_owner
 
 
-def make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -> dict:
+def _make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -> dict:
     """표의 주인 줄 하나입니다. 쓰는 자리가 없는 주인은 그 키를 적지 않는다."""
     row = {"owner": owner, KEY_FIELD: sorted(list_field)}
     if list_write:
@@ -67,10 +67,10 @@ def make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -
 
 def merge_owners(list_existing: list[dict], map_built: dict[str, tuple[set[str], set[str]]], add_only: bool = False) -> list[dict]:
     """있던 표에 이 구성의 주인 줄을 갈아 끼웁니다. 주인 순으로 정렬합니다. 칸이 없는 주인은 적지 않고, 모르는 옛 키는 떨군다."""
-    map_merged = {entry["owner"]: make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in list_existing}
+    map_merged = {entry["owner"]: _make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in list_existing}
     for owner, (set_field, set_write) in map_built.items():
         old = map_merged.get(owner, {}) if add_only else {}
-        map_merged[owner] = make_row(owner, set_field | set(old.get(KEY_FIELD, [])), set_write | set(old.get(KEY_WRITE_TARGET, [])))
+        map_merged[owner] = _make_row(owner, set_field | set(old.get(KEY_FIELD, [])), set_write | set(old.get(KEY_WRITE_TARGET, [])))
     return [row for _, row in sorted(map_merged.items()) if row[KEY_FIELD]]
 
 
@@ -79,7 +79,7 @@ def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]
     return [entry for entry in list_owner if not entry["owner"].startswith(GAME_OWNER_PREFIX) or entry["owner"][len(GAME_OWNER_PREFIX):] in set_game]
 
 
-def format_table(list_owner: list[dict]) -> str:
+def _format_table(list_owner: list[dict]) -> str:
     """표 글입니다. 머리 칸 `_generated` 가 이 파일이 생성물임을 적는다."""
     return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
@@ -88,7 +88,7 @@ def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str
     """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없으면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
         list_existing = json.loads(current)["listOwner"] if current else []
-        return format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
+        return _format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
     return update_shared_text_file(output_path, merge_text)
 
 

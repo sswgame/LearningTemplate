@@ -34,11 +34,11 @@ def make_header_text(roots: tuple[ContentRoot, ...], domain_roles: dict[str, str
 """)
 
 
-def generate_content_roots(header_path: Path) -> None:
+def _generate_content_roots(header_path: Path) -> None:
     root = get_project_root()
     write_generated_file(header_path, make_header_text(load_content_roots(root), load_domain_roles(root)), tag=TAG)
 
 
 class ContentRootsGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_content_roots(header_dir / "ContentRoots.gen.h")
+        _generate_content_roots(header_dir / "ContentRoots.gen.h")

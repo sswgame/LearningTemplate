@@ -16,6 +16,7 @@ import argparse
 import sys
 from dataclasses import dataclass, field
 
+from common.console_prompt import ask
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
@@ -29,7 +30,7 @@ class Mismatches:
     list_unlisted: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
 
 
-def has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
+def _has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
     """곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다."""
     return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in set_present
 
@@ -44,7 +45,7 @@ def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches
             map_meta[source_id.lower()] = (source_id, meta)
     found = Mismatches()
     for asset_id in sorted(map_text):
-        list_source = [] if has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
+        list_source = [] if _has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
         if not list_source:
             continue
         nearest = next(((map_meta[source_id][1], name) for source_id, name in list_source if source_id in map_meta), None)
@@ -67,13 +68,6 @@ def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> s
         raise ValueError(f"{make_source_disk_path(source_id + META_EXTENSION)}: .meta 를 읽지 못했다")
     kept = tuple(row for row in meta[3] if row[0] not in list_name)
     return make_meta_text(source_id, meta[0], meta[2], meta[1], outputs=kept, remaps=meta[4])
-
-
-def ask(question: str) -> bool:
-    try:
-        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
-    except EOFError:
-        return False
 
 
 class ImportOutputsCommand(Command):

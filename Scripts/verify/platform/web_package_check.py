@@ -38,7 +38,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common import app_arguments
 from common.condition_wait import wait_until
 from common.exit_code import ExitCode
@@ -133,12 +133,12 @@ SCENARIO_REPORTER_SCRIPT = """<script>
 """
 
 
-def make_scenario_arguments(scenario: str) -> list[str]:
+def _make_scenario_arguments(scenario: str) -> list[str]:
     """시나리오 하나를 돌리는 앱 인자다. 웹의 사용자 폴더는 페이지의 가상 폴더(임시 프로필)라 자동화 폴더 밖이어도 사람의 상태를 건드리지 않는다."""
     return [app_arguments.option("scenario", scenario), app_arguments.flag("unattended"), app_arguments.variable("gv_automationAllowOutsideUserData", "true")]
 
 
-def find_browser() -> str | None:
+def _find_browser() -> str | None:
     for candidate in BROWSER_CANDIDATES:
         path = os.path.expandvars(candidate)
         if Path(path).is_file():
@@ -199,11 +199,11 @@ def write_check_page(folder: Path, game: str, token: str) -> None:
 
 
 def write_scenario_page(folder: Path, game: str, scenario: str) -> None:
-    reporter = SCENARIO_REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, arguments=json.dumps(make_scenario_arguments(scenario)))
+    reporter = SCENARIO_REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, arguments=json.dumps(_make_scenario_arguments(scenario)))
     (folder / CHECK_PAGE_NAME).write_text(INDEX_HTML.format(title=f"{game} scenario", loader=PACK_LOADER_NAME, reporter=reporter), encoding="utf-8", newline="\n")
 
 
-def stop_process_tree(process: subprocess.Popen[bytes]) -> None:
+def _stop_process_tree(process: subprocess.Popen[bytes]) -> None:
     """띄운 브라우저와 그 자식(렌더러 · GPU 프로세스)을 PID 로 끝냅니다 — 자식이 남으면 다음 실행이 같은 프로필을 열지 못한다."""
     kill_process_tree(process)
     try:
@@ -212,7 +212,7 @@ def stop_process_tree(process: subprocess.Popen[bytes]) -> None:
         process.kill()
 
 
-def is_profile_locked(profile_dir: Path) -> bool:
+def _is_profile_locked(profile_dir: Path) -> bool:
     """Chromium 이 프로필의 `lockfile` 을 쥐고 있으면 참(Windows — 쥔 동안은 지울 수 없다). 지워지면 다음 실행이 같은 프로필을 연다."""
     try:
         (profile_dir / PROFILE_LOCK_NAME).unlink(missing_ok=True)
@@ -221,13 +221,13 @@ def is_profile_locked(profile_dir: Path) -> bool:
         return True
 
 
-def wait_profile_released(profile_dir: Path) -> None:
+def _wait_profile_released(profile_dir: Path) -> None:
     """끝낸 브라우저의 자식이 프로필 잠금을 놓을 때까지 기다린다. 시한을 넘기면 멈춘다 — 다음 실행이 프로필을 못 열어 엉뚱한 까닭으로 진다."""
-    if wait_until(lambda: is_profile_locked(profile_dir) is False, STOP_TIMEOUT_SECONDS) is False:
-        raise SystemExit(f"[web-package-check] FAILED the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
+    if wait_until(lambda: _is_profile_locked(profile_dir) is False, STOP_TIMEOUT_SECONDS) is False:
+        raise CommandError(f"the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
 
 
-def run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout_seconds: int) -> RunReport:
+def _run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout_seconds: int) -> RunReport:
     """브라우저 하나를 띄워 `done` 보고(또는 시한)까지 기다린 뒤 그 프로세스(PID)를 끝냅니다."""
     report = RunReport()
     CheckRequestHandler.report = report
@@ -239,8 +239,8 @@ def run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout
     try:
         report.done.wait(timeout_seconds)
     finally:
-        stop_process_tree(process)
-        wait_profile_released(profile_dir)
+        _stop_process_tree(process)
+        _wait_profile_released(profile_dir)
     return report
 
 
@@ -274,7 +274,7 @@ def evaluate_scenario(report: RunReport) -> list[str]:
     return list_failure
 
 
-def print_result(game: str, list_failure: list[str], out_dir: Path) -> int:
+def _print_result(game: str, list_failure: list[str], out_dir: Path) -> int:
     for failure in list_failure:
         print(f"[web-package-check] {failure}")
     status = "FAILED" if list_failure else "PASSED"
@@ -282,13 +282,13 @@ def print_result(game: str, list_failure: list[str], out_dir: Path) -> int:
     return ExitCode.FAILURE if list_failure else ExitCode.PASSED
 
 
-def run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeout_seconds: int) -> tuple[RunReport, bool]:
+def _run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeout_seconds: int) -> tuple[RunReport, bool]:
     """한 번 띄우고, 헤드리스에서 어댑터를 못 받는 기계면 창을 띄워 다시 돕니다. 실제로 쓴 방식(창을 띄웠나)도 돌려줍니다."""
-    report = run_browser(browser, profile, url, headed, timeout_seconds)
+    report = _run_browser(browser, profile, url, headed, timeout_seconds)
     if headed is False and report.gpu == "yes" and report.adapter == "no":
         print("[web-package-check] headless WebGPU gave no adapter on this machine - running again with a browser window")
         headed = True
-        report = run_browser(browser, profile, url, headed, timeout_seconds)
+        report = _run_browser(browser, profile, url, headed, timeout_seconds)
     return report, headed
 
 
@@ -311,7 +311,7 @@ class WebCheckCommand(Command):
         elif (folder / "App.wasm").is_file() is False:
             print(f"[web-package-check] FAILED {folder} has no package - run without --skip-package")
             return ExitCode.USAGE_ERROR
-        browser = find_browser()
+        browser = _find_browser()
         if browser is None:
             print("[web-package-check] FAILED Chrome or Edge not found (BROWSER_CANDIDATES)")
             return ExitCode.USAGE_ERROR
@@ -331,18 +331,18 @@ class WebCheckCommand(Command):
         if args.scenario:
             try:
                 with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
-                    report, _ = run_until_adapter(browser, Path(profile), f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}", args.headed, SCENARIO_SECONDS)
+                    report, _ = _run_until_adapter(browser, Path(profile), f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}", args.headed, SCENARIO_SECONDS)
             finally:
                 server.shutdown()
                 server.server_close()
             (out_dir / "scenario.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
-            return print_result(GAME_NAME, evaluate_scenario(report), out_dir)
+            return _print_result(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
                 timeout_seconds = LOAD_ALLOWANCE_SECONDS
                 base_url = f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}"
-                first, headed = run_until_adapter(browser, Path(profile), f"{base_url}?probe=write", args.headed, timeout_seconds)
-                second = run_browser(browser, Path(profile), f"{base_url}?probe=read", headed, timeout_seconds)
+                first, headed = _run_until_adapter(browser, Path(profile), f"{base_url}?probe=write", args.headed, timeout_seconds)
+                second = _run_browser(browser, Path(profile), f"{base_url}?probe=read", headed, timeout_seconds)
         finally:
             server.shutdown()
             server.server_close()
@@ -359,4 +359,4 @@ class WebCheckCommand(Command):
         if second.probe != f"read {token}":
             list_failure.append(f"run2: IDBFS did not keep the marker across sessions ({second.probe or 'no report'})")
 
-        return print_result(GAME_NAME, list_failure, out_dir)
+        return _print_result(GAME_NAME, list_failure, out_dir)

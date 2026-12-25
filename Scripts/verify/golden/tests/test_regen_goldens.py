@@ -22,13 +22,14 @@ from common.golden_names import (  # noqa: E402
     parse_mismatched_goldens, parse_recorded_goldens, read_meta_scenario, read_scenario_name_text,
 )
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from verify.golden.regen_goldens import make_regen_command, record_mismatched_goldens, resolve_golden  # noqa: E402
 
 GOLDEN = "fixture/golden/dev/automation/p/game.p.ppmat_shot.view.dx12.ppm"
 GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/automation/p/game.p.ppmat_shot.view.dx12.ppm"
 
 
-def mismatch_line(golden: str) -> str:
+def _mismatch_line(golden: str) -> str:
     return (f"[Scenario] step 3 failed: differs from its golden: C:/My Shots/view.ppm vs {golden}: 2.1% differing (at most 0.5%), "
             "mean distance 0.01 (at most 0.02), largest deep region 40 px (at most 64) - fail\n")
 
@@ -64,7 +65,7 @@ class GoldenNamesTest(unittest.TestCase):
 
     def test_mismatch_inside_ppm_name(self) -> None:
         # 이름 안의 `.ppm`(ppmat_)에서 끊으면 없는 파일을 지우고 진 골든은 남는다. 찍은 파일 경로의 공백도 견딘다.
-        text = mismatch_line(GOLDEN) + mismatch_line(GOLDEN)
+        text = _mismatch_line(GOLDEN) + _mismatch_line(GOLDEN)
         self.assertEqual(parse_mismatched_goldens(text), {GOLDEN})
         recorded = f"no golden {GOLDEN} yet - recorded it now; review the image, commit it and run again without recording"
         self.assertEqual(parse_recorded_goldens(recorded), {GOLDEN})
@@ -99,7 +100,7 @@ class RegenGoldensTest(unittest.TestCase):
                 self.image.write_bytes(b"new")
                 extra_path.write_bytes(b"x")
                 return 1, f"no golden {GOLDEN} yet - recorded it now\nno golden {extra} yet - recorded it now\n"
-            return (1, mismatch_line(GOLDEN)) if round_number == 1 else (0, "")
+            return (1, _mismatch_line(GOLDEN)) if round_number == 1 else (0, "")
 
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(record_mismatched_goldens(run_chain, self.root, 3), 0)
@@ -114,12 +115,12 @@ class RegenGoldensTest(unittest.TestCase):
 
     def test_gives_up_after_rounds(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(record_mismatched_goldens(lambda round_number, record: (1, "" if record else mismatch_line(GOLDEN)), self.root, 2), 1)
+            self.assertEqual(record_mismatched_goldens(lambda round_number, record: (1, "" if record else _mismatch_line(GOLDEN)), self.root, 2), 1)
 
     def test_rejects_paths_outside_golden_folder(self) -> None:
         for golden_id in ("game/p/scene.ppm", "dev/automation/p/golden/a.dx12.ppm", "fixture/golden/../../x/a.ppm", "fixture/golden/game/p/a.golden.json",
                           "fixture/osfiledrop/notes.ppm"):
-            with self.assertRaises(SystemExit, msg=golden_id):
+            with self.assertRaises(CommandError, msg=golden_id):
                 resolve_golden(self.root, golden_id)
         self.assertEqual(resolve_golden(self.root, GOLDEN), self.image.resolve())
 

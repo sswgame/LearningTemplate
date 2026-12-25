@@ -110,7 +110,7 @@ def load_config(project_root: Path) -> FieldConfig:
     set_write_target: set[str] = set()
     for owner in require_value(generated, "listOwner", list, generated_path):
         set_field.update(require_value(owner, "listField", list, generated_path))
-        # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `make_row`).
+        # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `_make_row`).
         list_write_target = owner.get("listWriteTargetField", [])
         if not isinstance(list_write_target, list):
             raise ValueError(f"{generated_path}: listWriteTargetField 는 배열이어야 한다: {list_write_target!r}")
@@ -284,7 +284,7 @@ def extract_references(relative_path: str, text: str, config: FieldConfig) -> li
 class AssetSet:
     """있는 에셋 id(소문자, `Content/` 뒤)와 그 폴더들입니다."""
 
-    def __init__(self, list_asset_id: Iterable[str]):
+    def __init__(self, list_asset_id: Iterable[str]) -> None:
         self.set_file: set[str] = set()
         self.set_folder: set[str] = set()
         for asset_id in list_asset_id:
@@ -308,7 +308,7 @@ def make_asset_set(list_index: Iterable[str], list_output_id: Iterable[str]) -> 
     return AssetSet([*list_id, *list_output_id])
 
 
-def is_checked(reference: Reference, config: FieldConfig) -> bool:
+def _is_checked(reference: Reference, config: FieldConfig) -> bool:
     return is_checked_path(reference.path, config)
 
 
@@ -340,7 +340,7 @@ def list_referrers(list_index: Iterable[str], config: FieldConfig, set_output_id
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
     """경로 칸을 훑는 설정 파일(`_listConfigFile` 패턴에 맞는 저장소 기준 경로)인지."""
-    return compile_any_path_pattern(config.list_config_file)(relative_path)
+    return _compile_any_path_pattern(config.list_config_file)(relative_path)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -363,7 +363,7 @@ def _matches_segments(list_pattern: list[re.Pattern[str] | None], pattern_index:
 
 
 @functools.cache   # 패턴은 설정의 몇십 개뿐인데 `lint --all` 이 파일 수 × 패턴 수(약 140 만 번)만큼 묻는다. 부를 때마다 정규식을 지으면 린트 시간의 2 할이었다
-def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
+def _compile_path_pattern(pattern: str) -> Callable[[str], bool]:
     """C++ `StringUtil::matchesPathPattern` 과 같은 판정 함수 — `/` 없는 패턴은 파일 이름에, 있으면 마디별로. `*` · `?` 는 마디를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시."""
     if "/" not in pattern:
         name = _wildcard_to_regex(pattern)
@@ -377,14 +377,14 @@ def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
 
 
 @functools.cache
-def compile_any_path_pattern(list_pattern: tuple[str, ...]) -> Callable[[str], bool]:
+def _compile_any_path_pattern(list_pattern: tuple[str, ...]) -> Callable[[str], bool]:
     """패턴 여럿 가운데 하나에 맞는가(겹친 패턴은 한 번만 본다) — 저장소 경로마다 묻는 고르기(`list_pattern_files` · `is_config_referrer`)가 쓴다."""
-    list_match = [compile_path_pattern(pattern) for pattern in dict.fromkeys(list_pattern)]
+    list_match = [_compile_path_pattern(pattern) for pattern in dict.fromkeys(list_pattern)]
     return lambda path: any(match(path) for match in list_match)
 
 
-def matches_path_pattern(pattern: str, path: str) -> bool:
-    return compile_path_pattern(pattern)(path)
+def _matches_path_pattern(pattern: str, path: str) -> bool:
+    return _compile_path_pattern(pattern)(path)
 
 
 def _collect_owners(value: object, list_key: list[str], out: list[dict]) -> None:
@@ -405,13 +405,13 @@ def _read_texts(value: object) -> list[str]:
 
 
 def _list_entries(relative_path: str, config: FieldConfig) -> list[ConfigPattern]:
-    return [entry for entry in config.list_config_pattern if matches_path_pattern(entry.file_pattern, relative_path)]
+    return [entry for entry in config.list_config_pattern if _matches_path_pattern(entry.file_pattern, relative_path)]
 
 
 def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) -> list[list]:
     """
     설정 파일 하나에서 검사할 패턴을 `[키 길, 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
-    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`index_cache`)에 그대로 둔다. 판정은 `find_unmatched` 다.
+    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`index_cache`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
     """
     list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.kind != PATTERN_FILE_NAME]
     if not list_entry:
@@ -429,7 +429,7 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     return list_row
 
 
-def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
+def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
     안이어야 하는 패턴(`_withinKey` — 뺄 패턴의 담기 패턴)이 있으면 그것에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다.
@@ -441,8 +441,8 @@ def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConf
         if is_domain_relative and set_domain_relative is None:
             set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
-        list_within_match = [compile_path_pattern(within) for within in list_within] if list_within is not None else None
-        matches = compile_path_pattern(pattern)
+        list_within_match = [_compile_path_pattern(within) for within in list_within] if list_within is not None else None
+        matches = _compile_path_pattern(pattern)
         if not any(matches(candidate) and (list_within_match is None or any(within(candidate) for within in list_within_match)) for candidate in set_candidate):
             out.append((key_path, pattern.lower()))
     return out
@@ -450,10 +450,10 @@ def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConf
 
 def find_unmatched_patterns(relative_path: str, text: str, assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """설정 파일 하나에서 맞는 에셋이 없는 패턴(C++ `AssetReferenceFields::findUnmatchedPatterns` 와 같은 규칙)."""
-    return find_unmatched(extract_config_patterns(relative_path, text, config), assets, config)
+    return _find_unmatched(extract_config_patterns(relative_path, text, config), assets, config)
 
 
-def iterate_json_strings(text: str) -> Iterator[tuple[str, int, int]]:
+def _iterate_json_strings(text: str) -> Iterator[tuple[str, int, int]]:
     """
     JSON 글의 문자열 값마다 `(점으로 이은 키 길, 내용 시작, 내용 끝)` 을 냅니다. 배열은 키 길에 들지 않고 키 글은 값이 아니다.
     글 자리가 있어야 그 자리만 고쳐 쓸 수 있다(표준 json 은 자리를 주지 않는다). C++ `AssetReferenceFieldsInternal::forEachJSONString` 과 같은 규칙이다.
@@ -497,7 +497,7 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         return []
     set_declared = {entry.key_path for entry in _list_entries(relative_path, config)}
     out: list[tuple[str, str]] = []
-    for key_path, start, end in iterate_json_strings(text):
+    for key_path, start, end in _iterate_json_strings(text):
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
@@ -532,7 +532,7 @@ class RewriteRules:
 def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]] | RewriteRules, ignore_case: bool = False) -> str | None:
     """
     @p path 가 옮기는 자리(규칙의 옛 자리 그 자체, 또는 폴더 · 산출물 접두 규칙이면 그 아래 `/` · `.`)면 새 자리로 바꾼 글, 아니면 None.
-    규칙 접두는 소문자다(`move_asset.make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
+    규칙 접두는 소문자다(`move_asset._make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
     """
     rules = list_rule if isinstance(list_rule, RewriteRules) else RewriteRules(list_rule)
     return rules.find(path, path.lower() if ignore_case else path)
@@ -548,7 +548,7 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
         return text, 0
     json.loads(text)   # JSON 이 아니면 고치지 않는다(예외)
     list_edit: list[tuple[int, int, str]] = []
-    for key_path, start, end in iterate_json_strings(text):
+    for key_path, start, end in _iterate_json_strings(text):
         if key_path not in set_key_path:
             continue
         rewritten = rewrite_asset_path(text[start:end], list_rule, ignore_case=True)
@@ -575,7 +575,7 @@ def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict
 
 
 
-def collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:
+def _collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:
     """참조 파일들에서 없는 경로를 `파일:줄: 칸 = '경로'` 로 모읍니다."""
     return collect_reference_problems({path: extract_references(path, map_text[path], config) for path in list_relative_path}, assets, config)
 
@@ -584,7 +584,7 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
     list_problem: list[str] = []
     for relative_path, list_reference in map_reference.items():
         for reference in list_reference:
-            if not is_checked(reference, config) or reference.field in config.list_write_target_field:
+            if not _is_checked(reference, config) or reference.field in config.list_write_target_field:
                 continue
             if not assets.contains(reference.path):
                 list_problem.append(f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' 가 없습니다")
@@ -593,14 +593,14 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
 
 def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -> list[str]:
     """패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)."""
-    matches = compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
+    matches = _compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
     return [path for path in list_relative_path if matches(path)]
 
 
 def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, config: FieldConfig) -> list[str]:
     """설정 파일들의 패턴 줄(`extract_config_patterns`) 가운데 맞는 에셋이 없는 것을 `파일: 키 길 = '패턴'` 으로 모읍니다."""
     return [f"{relative_path}: {key_path} = '{pattern}' 에 맞는 에셋이 없습니다(뺄 패턴이면 담기 패턴 안에서, 빈 패턴이 정상인 칸이면 {CONFIG_PATH} 의 {PatternField._bMayMatchNothing})"
-            for relative_path, list_row in map_row.items() for key_path, pattern in find_unmatched(list_row, assets, config)]
+            for relative_path, list_row in map_row.items() for key_path, pattern in _find_unmatched(list_row, assets, config)]
 
 
 def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
@@ -620,4 +620,4 @@ def find_working_tree_reference_problems(project_root: Path) -> list[str]:
     map_text = {path: (project_root / path).read_text(encoding="utf-8", errors="replace") for path in list_referrer}
     map_row = {path: extract_config_patterns(path, (project_root / path).read_text(encoding="utf-8"), config) for path in list_pattern_files(list_index, config)}
     map_undeclared = {path: find_undeclared_path_values(path, map_text[path], config) for path in list_referrer if is_config_referrer(path, config)}
-    return collect_problems(list_referrer, map_text, assets, config) + collect_pattern_problems(map_row, assets, config) + collect_undeclared_problems(map_undeclared)
+    return _collect_problems(list_referrer, map_text, assets, config) + collect_pattern_problems(map_row, assets, config) + collect_undeclared_problems(map_undeclared)

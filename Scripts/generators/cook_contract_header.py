@@ -31,7 +31,7 @@ def _emit_macro(macro_name: str, list_row: list[str]) -> str:
     return "\n".join(lines)
 
 
-def make_header_text(spec: CookContractConfig) -> str:
+def _make_header_text(spec: CookContractConfig) -> str:
     """생성 헤더의 전체 글입니다."""
     list_backend_row = [
         ", ".join(
@@ -104,7 +104,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 """)
 
 
-def make_cmake_text(spec: CookContractConfig) -> str:
+def _make_cmake_text(spec: CookContractConfig) -> str:
     """CMake 가 include 하는 백엔드 표 — `SW_RHI_BACKEND_NAMES` 와 이름마다 `SW_RHI_BACKEND_<이름>_<칸>`(cmake/Modules/Build/RhiBackends.cmake 가 쓴다)."""
     list_line = [make_generated_cmake_banner("cook_contract_header", COOK_CONTRACT_CONFIG_RELATIVE),
                 f"set(SW_RHI_BACKEND_NAMES {' '.join(backend.name for backend in spec.list_backend)})"]
@@ -126,8 +126,8 @@ def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
         spec = CookContractConfig.load(get_project_root())
     except (FileNotFoundError, KeyError, ValueError) as exception:
         raise GeneratorError(COOK_CONTRACT_CONFIG_RELATIVE, str(exception)) from exception
-    write_generated_file(header_path, make_header_text(spec), tag=TAG)
-    write_generated_file(cmake_path, make_cmake_text(spec), tag=TAG)
+    write_generated_file(header_path, _make_header_text(spec), tag=TAG)
+    write_generated_file(cmake_path, _make_cmake_text(spec), tag=TAG)
 
 
 class CookContractGenerator(CodeGenerator):

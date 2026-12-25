@@ -13,7 +13,7 @@ import re
 import threading
 from pathlib import Path
 
-from common.result_cache import normalize_path
+from common.result_cache import make_path_key
 
 #: 따옴표 · 꺾쇠 · 매크로(`#include MACRO`) 포함. 매크로 포함은 풀 수 없어 닫힘이 닫히지 않는다.
 ANY_INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"]+)"|<([^>]+)>|(\S.*))', re.MULTILINE)
@@ -22,7 +22,7 @@ ANY_INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"]+)"|<([^>
 class IncludeClosure:
     """포함 닫힘을 (경로, 내용 해시) 목록으로 낸다. 파일 읽기 · 포함 풀기 · 강제 포함(PCH 헤더)의 닫힘은 한 실행 안에서 한 번씩만 한다.
 
-    경로는 `normalize_path`(normcase · normpath) 꼴 글자다. 찾는 차례는 따옴표 포함이면 포함한 파일의 폴더, 그다음 포함 폴더 목록이다(MSVC · clang · dxc 와 같다).
+    경로는 `make_path_key`(normcase · normpath) 꼴 글자다. 찾는 차례는 따옴표 포함이면 포함한 파일의 폴더, 그다음 포함 폴더 목록이다(MSVC · clang · dxc 와 같다).
     포함 폴더에서 찾지 못한 것은 시스템 헤더로 보고 닫힘에 넣지 않는다."""
 
     def __init__(self) -> None:
@@ -58,7 +58,7 @@ class IncludeClosure:
                     list_child = None
                     break
                 candidates = ([includer_dir] if quoted else []) + list(include_dirs)
-                resolved = next((normalize_path(os.path.join(d, spec)) for d in candidates if self._is_file(d, spec)), None)
+                resolved = next((make_path_key(os.path.join(d, spec)) for d in candidates if self._is_file(d, spec)), None)
                 if resolved is not None:
                     list_child.append(resolved)
             self._map_children[key] = list_child
@@ -80,7 +80,7 @@ class IncludeClosure:
 
     def collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
         """
-        @p file_path 와 강제 포함(@p list_forced)의 닫힘을 (경로, 해시) 경로 순으로. @p include_dirs 는 `normalize_path` 꼴이다. 풀린 경로가 키에 들어가므로
+        @p file_path 와 강제 포함(@p list_forced)의 닫힘을 (경로, 해시) 경로 순으로. @p include_dirs 는 `make_path_key` 꼴이다. 풀린 경로가 키에 들어가므로
         앞 폴더에 같은 이름 헤더가 새로 생겨도 다음 실행의 키가 바뀐다. 매크로 포함을 만나면 None(풀 수 없어 키가 닫히지 않는다).
         """
         with self._lock:   # shader-syntax-check 는 작업 스레드마다 부른다. 폴더 목록 번호(len 으로 매긴다)가 겹치면 다른 목록의 풀이를 나눠 쓴다
@@ -89,7 +89,7 @@ class IncludeClosure:
     def _collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
         dirs_id = self._map_dirs_id.setdefault(include_dirs, len(self._map_dirs_id))
         seen: set[str] = set()
-        for forced in map(normalize_path, list_forced):
+        for forced in map(make_path_key, list_forced):
             key = (forced, dirs_id)
             if key not in self._map_root_closure:
                 closure: set[str] = set()
@@ -97,11 +97,11 @@ class IncludeClosure:
             if self._map_root_closure[key] is None:
                 return None
             seen |= self._map_root_closure[key]
-        if not self._traverse(normalize_path(file_path), include_dirs, dirs_id, seen):
+        if not self._traverse(make_path_key(file_path), include_dirs, dirs_id, seen):
             return None
         return sorted((path, self._map_digest[path]) for path in seen)
 
     def collect_paths(self, file_path: Path, list_include_dir: list[Path]) -> set[str] | None:
-        """강제 포함 없이 @p file_path 의 닫힘 경로(`normalize_path` 꼴)만. 매크로 포함을 만나면 None."""
-        list_file = self.collect(str(file_path), [], tuple(normalize_path(str(folder)) for folder in list_include_dir))
+        """강제 포함 없이 @p file_path 의 닫힘 경로(`make_path_key` 꼴)만. 매크로 포함을 만나면 None."""
+        list_file = self.collect(str(file_path), [], tuple(make_path_key(str(folder)) for folder in list_include_dir))
         return None if list_file is None else {path for path, _ in list_file}

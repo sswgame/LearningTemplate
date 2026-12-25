@@ -14,7 +14,7 @@ from typing import NamedTuple
 from common.cpp_text import find_param_list_end, get_line_of, match_brace
 
 
-def previous_token(text: str, index: int) -> str:
+def _previous_token(text: str, index: int) -> str:
     position = index - 1
     while position >= 0 and text[position].isspace():
         position -= 1
@@ -33,12 +33,12 @@ BODY_PREVIOUS_KEYWORDS = ("const", "override", "final", "noexcept", "try", "muta
 REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")   # 클래스 머리의 리플렉션 표지. 괄호가 있어도 함수 머리가 아니다
 
 
-def get_type_head(head: str) -> str:
+def _get_type_head(head: str) -> str:
     """`{` 앞 글에서 타입 머리를 판정할 꼴. `REFLECT( … )` 와 템플릿 인자(`class T` 는 타입 정의가 아니다)를 지운다."""
-    return remove_angle_groups(REFLECT_HEAD.sub(" ", head))
+    return _remove_angle_groups(REFLECT_HEAD.sub(" ", head))
 
 
-def remove_angle_groups(text: str) -> str:
+def _remove_angle_groups(text: str) -> str:
     """`<…>` 를 지웁니다(템플릿 인자의 괄호가 함수로 읽히지 않게). `operator<` 같은 것은 대상이 아니다(함수로 이미 갈린다)."""
     previous = None
     while previous != text:
@@ -47,7 +47,7 @@ def remove_angle_groups(text: str) -> str:
     return text
 
 
-def strip_template_head(text: str) -> str:
+def _strip_template_head(text: str) -> str:
     """앞의 `template < … >` 를 짝 맞춰 벗깁니다(기본 인자 `typename = enable_if_t<…>` 의 `=` · 괄호가 문장 본체로 읽히지 않게)."""
     match = re.match(r"template\s*<", text)
     if match is None:
@@ -79,7 +79,7 @@ def is_constructor_head(text: str, class_name: str, prefix: re.Pattern[str]) -> 
     return text.startswith(class_name, start) and CALL_OPEN.match(text, start + len(class_name)) is not None
 
 
-def classify_statement(statement: str, class_name: str) -> str | None:
+def _classify_statement(statement: str, class_name: str) -> str | None:
     """클래스 깊이 문장의 종류 — ctor · func · var · None(타입 별칭 · friend · static · 매크로 등 순서 밖)."""
     text = re.sub(r"\s+", " ", statement).strip()
     if re.match(r"PROPERTY\s*\(", text):
@@ -95,14 +95,14 @@ def classify_statement(statement: str, class_name: str) -> str | None:
         text = rest
     if not text:
         return None
-    body = strip_template_head(text)
-    if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in remove_angle_groups(body):
+    body = _strip_template_head(text)
+    if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in _remove_angle_groups(body):
         return "func"  # friend 함수(연산자 · 스트림 출력) — 공개 함수 무리
     if re.match(r"(using|typedef|friend|static_assert|namespace|template\s*<[^>]*>\s*(class|struct|using))\b", text) or re.match(r"friend\b", body):
         return None  # 템플릿 friend(`template <typename...> friend class X;`)도 순서 밖이다
     if re.match(r"(class|struct|union|enum(\s+class|\s+struct)?)\s+\w+(\s*:\s*[\w:]+)?$", text):
         return None  # 전방 선언(`struct Entry;`) — 순서 밖(뒤의 선언이 쓴다)
-    text = strip_template_head(text)
+    text = _strip_template_head(text)
     text = re.sub(r"^alignas\s*\((?:[^()]|\([^()]*\))*\)\s*", "", text)  # `alignas( … )` 의 괄호는 함수 인자가 아니다
     if re.match(r"(static|inline\s+static|constexpr\s+static)\b", text) or re.match(r"(constexpr|inline)\s+static\b", text):
         return None  # 정적 멤버는 순서 규칙 밖(상수 · 정적 함수)
@@ -110,7 +110,7 @@ def classify_statement(statement: str, class_name: str) -> str | None:
         return "ctor"
     # 변수 이름 뒤에 붙는 매크로(SW_GUARDED_BY( … ))를 지운다
     text = re.sub(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)", "", text)
-    flat = remove_angle_groups(text)
+    flat = _remove_angle_groups(text)
     flat = re.sub(r"\[[^\[\]]*\]", "[]", flat)  # 배열 크기 안의 괄호(`_arr[static_cast<int32>( … )]`)는 함수 인자가 아니다
     first_paren = flat.find("(")
     if first_paren >= 0 and re.match(r"\(\s*(?:[\w:]+::)?[*&]\s*\w+\s*\)\s*[\(\[]", flat[first_paren:]):
@@ -135,7 +135,7 @@ class ClassInfo:
         self.has_friend = False  # 몸통에 friend 선언이 있다(패스키 꼴 판정)
 
 
-def parse_bases(after_name: str) -> list[str]:
+def _parse_bases(after_name: str) -> list[str]:
     """클래스 이름 뒤 글(`final : public A, private B`)에서 기반 이름 목록을 꺼냅니다. 꺾쇠 인자는 이미 지워져 있다."""
     match = re.search(r"(?<!:):(?!:)(.*)$", after_name, re.S)
     if match is None:
@@ -151,13 +151,13 @@ def parse_bases(after_name: str) -> list[str]:
 EXPORT_MACRO = re.compile(r"\bSW_\w*API\b")
 
 
-def find_export_macro(match: re.Match[str]) -> str:
+def _find_export_macro(match: re.Match[str]) -> str:
     """타입 머리(`TYPE_HEAD`) 안의 내보내기 매크로 이름, 없으면 빈 글."""
     found = EXPORT_MACRO.search(match.group(0))
     return found.group(0) if found else ""
 
 
-def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: list[ClassInfo]) -> None:
+def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: list[ClassInfo]) -> None:
     access = "public" if info.is_struct else "private"
     index = start
     statement_start = start
@@ -165,13 +165,13 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
         char = code[index]
         if char == "{":
             head = code[statement_start:index]
-            token = previous_token(code, index)
-            type_head = get_type_head(head)
+            token = _previous_token(code, index)
+            type_head = _get_type_head(head)
             match = TYPE_HEAD.search(type_head)
             if match and "(" not in type_head[:match.start()] and match.group(1).startswith(("class", "struct", "union")) and "=" not in type_head[match.end():]:
                 close = match_brace(code, index)
-                nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]), find_export_macro(match))
-                parse_class(code, index + 1, close, nested, out_classes)
+                nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), _parse_bases(type_head[match.end():]), _find_export_macro(match))
+                _parse_class(code, index + 1, close, nested, out_classes)
                 out_classes.append(nested)
                 index = close + 1
                 while index < end and code[index] in " \t\r\n":
@@ -195,7 +195,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
                 continue
             close = match_brace(code, index)  # 함수 본문
             info.body_lines.add(get_line_of(code, index))
-            kind = classify_statement(head, info.name)
+            kind = _classify_statement(head, info.name)
             if kind:
                 info.items.append((kind, access, get_line_of(code, index), head))
             else:
@@ -209,7 +209,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
             statement_start = index
             continue
         if char == ";":
-            kind = classify_statement(code[statement_start:index], info.name)
+            kind = _classify_statement(code[statement_start:index], info.name)
             if kind:
                 info.items.append((kind, access, get_line_of(code, index), code[statement_start:index]))
             elif re.match(r"\s*friend\b", code[statement_start:index]):
@@ -226,7 +226,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
         index += 1
 
 
-def parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], out_statements: list[tuple[int, str]]) -> None:
+def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], out_statements: list[tuple[int, str]]) -> None:
     """이름공간 범위를 훑어 클래스는 @p out_classes 에, 나머지 문장(자유 함수 선언 · 정의의 머리)은 (줄, 문장)으로 @p out_statements 에 담습니다."""
     index = start
     statement_start = start
@@ -234,15 +234,15 @@ def parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], o
         char = code[index]
         if char == "{":
             head = code[statement_start:index]
-            type_head = get_type_head(head)
+            type_head = _get_type_head(head)
             match = TYPE_HEAD.search(type_head)
             close = match_brace(code, index)
             if match and match.group(1).startswith(("class", "struct", "union")) and "(" not in type_head[:match.start()] and "=" not in type_head[match.end():] and match.group(2):
-                info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]), find_export_macro(match))
-                parse_class(code, index + 1, close, info, out_classes)
+                info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), _parse_bases(type_head[match.end():]), _find_export_macro(match))
+                _parse_class(code, index + 1, close, info, out_classes)
                 out_classes.append(info)
             elif re.search(r"\bnamespace\b[^()]*$|\bextern\s*$", head.strip() and head or ""):
-                parse_scope(code, index + 1, close, out_classes, out_statements)
+                _parse_scope(code, index + 1, close, out_classes, out_statements)
             else:
                 out_statements.append((get_line_of(code, index), head))
             index = close + 1
@@ -255,16 +255,16 @@ def parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], o
 
 
 @functools.lru_cache(maxsize=1)   # 규칙 둘이 같은 파일의 같은 글(`SourceFile.code`)을 이어서 묻는다
-def collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
+def _collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
     """@p code 의 (클래스, 이름공간 범위의 문장)."""
     classes: list[ClassInfo] = []
     list_statement: list[tuple[int, str]] = []
-    parse_scope(code, 0, len(code), classes, list_statement)
+    _parse_scope(code, 0, len(code), classes, list_statement)
     return classes, list_statement
 
 
 def collect_classes(code: str) -> list[ClassInfo]:
-    return collect_members(code)[0]
+    return _collect_members(code)[0]
 
 
 class FunctionDeclaration(NamedTuple):
@@ -281,14 +281,14 @@ STATEMENT_PREFIX = re.compile(r"(?:(?:public|private|protected)\s*:(?!:)|\[\[[^\
 FUNCTION_SIGNATURE = re.compile(r"(?P<result>[A-Za-z_][\w:\s*&]*?[\s*&])(?P<name>[a-z_]\w*)\s*\(")
 
 
-def parse_function(statement: str, owner: str, line: int) -> FunctionDeclaration | None:
+def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaration | None:
     """문장 하나가 함수 선언(정의면 본문 앞 머리)이면 그 선언. 생성자 · 연산자 · friend · 바깥 정의(`형식::함수` — 선언은 클래스 안에 있다)는 None."""
-    text = strip_template_head(re.sub(r"\s+", " ", statement).strip())
+    text = _strip_template_head(re.sub(r"\s+", " ", statement).strip())
     is_static = False
     while (match := STATEMENT_PREFIX.match(text)) is not None:
         is_static = is_static or match.group(0).startswith("static")
-        text = strip_template_head(text[match.end():])
-    flat = remove_angle_groups(text)
+        text = _strip_template_head(text[match.end():])
+    flat = _remove_angle_groups(text)
     match = FUNCTION_SIGNATURE.match(flat)
     if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace)\b", flat) or match.group("result").rstrip().endswith("::"):
         return None
@@ -308,8 +308,8 @@ def parse_function(statement: str, owner: str, line: int) -> FunctionDeclaration
 
 def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
-    classes, list_statement = collect_members(code)
-    list_found = [parse_function(statement, info.name, line) for info in classes
+    classes, list_statement = _collect_members(code)
+    list_found = [_parse_function(statement, info.name, line) for info in classes
                   for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
-    list_found += [parse_function(statement, "", line) for line, statement in list_statement]
+    list_found += [_parse_function(statement, "", line) for line, statement in list_statement]
     return [function for function in list_found if function is not None]

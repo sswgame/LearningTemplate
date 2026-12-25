@@ -51,7 +51,7 @@ WORD_PATTERN = re.compile(r"[A-Za-z_]\w*")
 CMAKE_LINE_PATTERN = re.compile(r'((?:[^#"\\]|\\.|"(?:\\.|[^"\\])*")*)(#.*)?')
 
 
-def split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
+def _split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
     """(주석을 뺀 글, [(줄, 주석 한 줄)]). Python 은 docstring 도 주석이다."""
     list_comment: list[tuple[int, str]] = []
     if path.endswith(CPP_SUFFIXES):
@@ -94,19 +94,19 @@ def split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
     return text, []
 
 
-def is_vocabulary_path(path: str) -> bool:
+def _is_vocabulary_path(path: str) -> bool:
     return (path.endswith((*CPP_SUFFIXES, ".py", *HASH_SUFFIXES, *DATA_SUFFIXES)) and not path.startswith(VOCABULARY_SKIP)
             and not path.endswith(VOCABULARY_SKIP_NAMES))
 
 
-def is_placeholder_part(span: str, start: int, end: int) -> bool:
+def _is_placeholder_part(span: str, start: int, end: int) -> bool:
     """`SW_DEFINE_*` · `_layer<N>Rule` 처럼 자리표시에 붙은 조각인가."""
     before, after = span[:start], span[end:]
     return (after.startswith(("*", "<", "{", "…", "_")) or before.endswith(("*", "}", "…"))
             or (before.endswith(">") and not before.endswith("->")))
 
 
-def find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
+def _find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
     """주석의 백틱 안에서 저장소 것이라 알 수 있는 가리킴 — [줄, 종류(name · member · path), owner, 이름]."""
     list_claim: list[list] = []
     for line, comment in comments:
@@ -126,7 +126,7 @@ def find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
                 for index, part in enumerate(list_part):
                     start = span.find(part, offset)
                     offset = start + len(part)
-                    if is_placeholder_part(span, start, offset):
+                    if _is_placeholder_part(span, start, offset):
                         continue
                     if OURS_PATTERN.fullmatch(part):
                         list_claim.append([line, "name", "", part])
@@ -136,14 +136,14 @@ def find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
 
 
 def extract_facts(path: str, text: str) -> dict:
-    code, comments = split_comments(path, text)
+    code, comments = _split_comments(path, text)
     facts: dict = {"word": sorted(set(WORD_PATTERN.findall(code)))}
     if path.endswith(CPP_SUFFIXES):
         list_type = TYPE_PATTERN.findall(code)
         facts["type"] = sorted({name for _, name in list_type})
         facts["enum"] = sorted({name for kind, name in list_type if kind.startswith("enum")})
     if path.startswith(CLAIM_ROOTS):
-        facts["claim"] = find_claims(comments)
+        facts["claim"] = _find_claims(comments)
     return facts
 
 
@@ -190,7 +190,7 @@ def find_missing(list_token: Iterable[str], list_repo: Iterable[str]) -> list[tu
     return sorted(claim for claim in list_claim if is_missing(*claim[2:]))
 
 
-def list_ignored(root: Path, list_path: list[str]) -> set[str]:
+def _list_ignored(root: Path, list_path: list[str]) -> set[str]:
     """git 이 무시하는 경로(산출물 · 로컬 상태) — 저장소에 없는 것이 맞다."""
     if not list_path:
         return set()
@@ -208,13 +208,13 @@ class CommentRefsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""
-        if not scope.whole_repo and not any(is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
+        if not scope.whole_repo and not any(_is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         list_repo = list_repo_files(self.root)
-        facts = open_facts(self.root, self.id, [__file__, cpp_text.__file__], [path for path in list_repo if is_vocabulary_path(path)],
+        facts = open_facts(self.root, self.id, [__file__, cpp_text.__file__], [path for path in list_repo if _is_vocabulary_path(path)],
                            extract_facts, errors="ignore", contribute=fold_tokens)
         list_missing = find_missing(facts.summary, list_repo)
-        set_ignored = list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
+        set_ignored = _list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
         return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
                 f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
                 for path, line, kind, owner, name in list_missing if not (kind == "path" and name in set_ignored)]

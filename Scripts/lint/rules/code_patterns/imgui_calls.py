@@ -72,7 +72,7 @@ IMGUI_PATTERNS = tuple((group, hint, re.compile(r"\bImGui\s*::\s*(" + "|".join(n
 IMGUI_ALIAS_PATTERN = re.compile(r"\busing\s+namespace\s+(?:::)?ImGui\b|\bnamespace\s+\w+\s*=\s*(?:::)?ImGui\b|\busing\s+(?:::)?ImGui\s*::|\bnamespace\s+ImGui\s*\{")
 
 
-def find_problems_in_text(path: str, text: str) -> list[str]:
+def _find_problems_in_text(path: str, text: str) -> list[str]:
     code = CPP_COMMENT.sub(lambda match: "\n" * match.group(0).count("\n"), text)   # 줄 번호를 지킨다. 전처리 줄(매크로 몸)은 남긴다
     list_problem = [f"{path}:{get_line_of(code, match.start())}: ImGui::{match.group(1)} 를 직접 부른다 — {hint}"
                     for group, hint, pattern in IMGUI_PATTERNS if path not in IMGUI_CALL_OWNERS[group] for match in pattern.finditer(code)]
@@ -89,7 +89,7 @@ class ImGuiCallsPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return find_problems_in_text(file.path, file.text) if "/Editor/" in file.path else []
+        return _find_problems_in_text(file.path, file.text) if "/Editor/" in file.path else []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         missing = [f"{owner}: 없는 파일 — IMGUI_CALL_OWNERS 를 고친다" for owners in IMGUI_CALL_OWNERS.values() for owner in owners if not (self.root / owner).is_file()]
@@ -98,12 +98,12 @@ class ImGuiCallsPart(RulePart):
     def self_check(self) -> None:
         panel = "Source/Editor/Panels/a.cpp"
         for call in ("ImGui::IsKeyDown( k );", "ImGui::OpenPopup( id );", "ImGui::BeginTooltip();", "ImGui::Button( l );", "ImGui::PushID( 1 );", "auto f = &ImGui::Checkbox;", "ed::BeginDelete();"):
-            assert len(find_problems_in_text(panel, call)) == 1, call
+            assert len(_find_problems_in_text(panel, call)) == 1, call
         input_file, widget_file, node_file = IMGUI_CALL_OWNERS["input"][0], IMGUI_CALL_OWNERS["widget"][0], IMGUI_CALL_OWNERS["nodeGraph"][0]
-        assert find_problems_in_text(input_file, "ImGui::IsKeyDown( k );") == [] and len(find_problems_in_text(input_file, "ImGui::Button( l );")) == 1, "입력 어댑터는 위젯을 못 부른다"
-        assert find_problems_in_text(widget_file, "ImGui::Button( l );") == [] and len(find_problems_in_text(widget_file, "ImGui::IsKeyDown( k );")) == 1, "위젯 파일은 입력을 못 읽는다"
-        assert find_problems_in_text(node_file, "ed::BeginDelete();") == [] and len(find_problems_in_text(node_file, "ImGui::Button( l );")) == 1
+        assert _find_problems_in_text(input_file, "ImGui::IsKeyDown( k );") == [] and len(_find_problems_in_text(input_file, "ImGui::Button( l );")) == 1, "입력 어댑터는 위젯을 못 부른다"
+        assert _find_problems_in_text(widget_file, "ImGui::Button( l );") == [] and len(_find_problems_in_text(widget_file, "ImGui::IsKeyDown( k );")) == 1, "위젯 파일은 입력을 못 읽는다"
+        assert _find_problems_in_text(node_file, "ed::BeginDelete();") == [] and len(_find_problems_in_text(node_file, "ImGui::Button( l );")) == 1
         for alias in ("using namespace ImGui;", "namespace gui = ImGui;", "using ImGui::Button;", "namespace ImGui {"):
-            assert find_problems_in_text(panel, alias), alias
-        assert find_problems_in_text(panel, "// ImGui::Button\n/* ImGui::PushID */\nImGui::InvisibleButton( l, s ); EditorWidgets::drawButton( d ); ImGui::ComboBoxLike();") == []
-        assert len(find_problems_in_text(panel, "#define SW_X() ImGui::Button( \"a\" )")) == 1, "매크로 몸도 본다"
+            assert _find_problems_in_text(panel, alias), alias
+        assert _find_problems_in_text(panel, "// ImGui::Button\n/* ImGui::PushID */\nImGui::InvisibleButton( l, s ); EditorWidgets::drawButton( d ); ImGui::ComboBoxLike();") == []
+        assert len(_find_problems_in_text(panel, "#define SW_X() ImGui::Button( \"a\" )")) == 1, "매크로 몸도 본다"

@@ -80,7 +80,7 @@ class CommandEntry:
         return getattr(importlib.import_module(self.module), self.class_name).main(argv)
 
 
-def read_command_entries(path: Path) -> list[tuple[str, CommandEntry]]:
+def _read_command_entries(path: Path) -> list[tuple[str, CommandEntry]]:
     """파일 하나의 (이름, 명령). `name` · `help` 리터럴이 없거나 이름이 파일 줄기와 다르면 멈춘다."""
     relative = path.relative_to(SCRIPTS_DIR)
     module = ".".join(relative.with_suffix("").parts)
@@ -97,7 +97,7 @@ def read_command_entries(path: Path) -> list[tuple[str, CommandEntry]]:
     return list_entry
 
 
-def list_command_files(stem: str = "*") -> list[Path]:
+def _list_command_files(stem: str = "*") -> list[Path]:
     """명령을 둘 수 있는 파일(하위 폴더까지 — `lint/rules/` 아래에도 명령을 둘 수 있다, 테스트는 뺀다)."""
     return [path for path in sorted(SCRIPTS_DIR.glob(f"*/**/{stem}.py")) if "tests" not in path.relative_to(SCRIPTS_DIR).parts]
 
@@ -105,8 +105,8 @@ def list_command_files(stem: str = "*") -> list[Path]:
 def find_commands() -> dict[str, CommandEntry]:
     """이름 → 명령. 이름이 겹치거나 `name` · `help` 리터럴이 없거나 이름이 파일 줄기와 다르면 멈춘다."""
     map_entry: dict[str, CommandEntry] = {}
-    for path in list_command_files():
-        for name, entry in read_command_entries(path):
+    for path in _list_command_files():
+        for name, entry in _read_command_entries(path):
             if name in map_entry:
                 sys.exit(f"[Scripts] {entry.module}.{entry.class_name}: 머리에 한 줄 리터럴 name · help 가 있고 이름이 겹치지 않아야 한다")
             map_entry[name] = entry
@@ -118,4 +118,4 @@ def find_command(name: str) -> CommandEntry | None:
     이름 하나의 명령. 이름이 곧 파일 줄기라(`find_commands` 가 지킨다) 그 이름의 파일만 읽는다 — 표 전체 훑기(약 170 ms)를 빌드마다 도는
     생성기(쿡 코드 다이제스트 등)가 내지 않게. 없으면 None(입구가 표 전체로 안내한다).
     """
-    return next((entry for path in list_command_files(name.replace("-", "_")) for found, entry in read_command_entries(path) if found == name), None)
+    return next((entry for path in _list_command_files(name.replace("-", "_")) for found, entry in _read_command_entries(path) if found == name), None)

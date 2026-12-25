@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 # Scripts/ → sys.path (common 패키지 부트스트랩)
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext, find_commands  # noqa: E402
 from common.clang_format import ensure_clang_format
 from common.python_packages import install_python_packages
 from common.shared_file_update import lock_shared_file
@@ -211,10 +211,8 @@ class SetupCommand(Command):
         if args.cmake_vars:
             generate_toolchain_cmake(args.cmake_vars)
         else:   # configure 가 부를 때(--cmake-vars)는 건너뛴다 — 프리셋마다 캐시 수십만 파일을 다시 훑게 된다
-            from verify.preflight.clean_dev_caches import CacheEvictCommand
-
             try:
-                CacheEvictCommand.main([])
+                find_commands()["clean-dev-caches"].run([])
             except SystemExit as stopped:   # 정책 칸 결함(ConfigError) — 캐시 정리라 설치를 막지 않는다
                 logging.warning(f"[Environment] clean-dev-caches 가 멈췄다: {stopped} - 설치는 잇는다")
         return ExitCode.PASSED

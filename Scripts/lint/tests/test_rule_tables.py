@@ -20,7 +20,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.config_file import ConfigError, require_table_head  # noqa: E402
 from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER,Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
 
-HEAD = {"_comment": "시험 표"}
+HEAD = {"_comment": "테스트 표"}
 
 
 class TablePathTest(unittest.TestCase):
@@ -113,7 +113,7 @@ class BaselineTest(unittest.TestCase):
         baseline = self.make({"Source/B.cpp": {"float": 1}, "Source/A.cpp": {"integer": 2}, "Source/Zero.cpp": {}})
         baseline.accept("Source/C.cpp", {"float": 4})
         text = baseline.dump()
-        self.assertEqual({"_comment": "시험 표", "_files": {"Source/A.cpp": {"integer": 2}, "Source/B.cpp": {"float": 1}, "Source/C.cpp": {"float": 4}}}, json.loads(text))
+        self.assertEqual({"_comment": "테스트 표", "_files": {"Source/A.cpp": {"integer": 2}, "Source/B.cpp": {"float": 1}, "Source/C.cpp": {"float": 4}}}, json.loads(text))
         self.assertEqual(['    "Source/A.cpp": {"integer": 2},', '    "Source/B.cpp": {"float": 1},', '    "Source/C.cpp": {"float": 4}'], text.splitlines()[3:6])
         with tempfile.TemporaryDirectory() as folder:
             baseline.path = "b.json"

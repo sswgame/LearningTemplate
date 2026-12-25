@@ -62,7 +62,7 @@ HEADER_SUFFIXES = (".h", ".inl")
 WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 · 클래스 정적 멤버 동적 초기화"}
 
 
-def flatten_declaration(rest: str) -> str:
+def _flatten_declaration(rest: str) -> str:
     """배열 크기 · 템플릿 인자를 접습니다(그 안의 * · ( 는 이 변수의 것이 아니다)."""
     flat = re.sub(r"\[[^\]]*\]", "[]", " ".join(rest.split()))
     while re.search(r"<[^<>]*>", flat):
@@ -70,18 +70,18 @@ def flatten_declaration(rest: str) -> str:
     return flat
 
 
-def declarator_of(statement: str) -> str:
+def _declarator_of(statement: str) -> str:
     """첫 = · { · ( 앞의 선언자 부분입니다."""
-    return re.split(r"[=({]", flatten_declaration(statement), maxsplit=1)[0]
+    return re.split(r"[=({]", _flatten_declaration(statement), maxsplit=1)[0]
 
 
-def declared_name(statement: str) -> str:
+def _declared_name(statement: str) -> str:
     """선언 문장의 변수 이름입니다(선언자의 마지막 식별자)."""
-    m = re.search(r"(\w+)(\s*\[\])*\s*$", declarator_of(statement))
+    m = re.search(r"(\w+)(\s*\[\])*\s*$", _declarator_of(statement))
     return m.group(1) if m else ""
 
 
-def is_mutable_static(statement: str) -> bool:
+def _is_mutable_static(statement: str) -> bool:
     """`static ...` 문장 하나가 가변 정적 변수 선언이면 true 입니다."""
     m = re.match(r"static\s+(.*)", statement, re.S)
     if m is None or statement.startswith(("static_assert", "static_cast")):
@@ -89,7 +89,7 @@ def is_mutable_static(statement: str) -> bool:
     rest = re.sub(r"^inline\s+", "", " ".join(m.group(1).split()))
     if re.match(r"(constexpr|thread_local|consteval|constinit\s+const)\b", rest):
         return False
-    flat = flatten_declaration(rest)
+    flat = _flatten_declaration(rest)
     first = re.search(r"[=({]", flat)
     if first is not None and first.group(0) == "(":   # 함수 선언(괄호 생성자 변수는 쓰지 않는다 — 중괄호 초기화가 저장소 관례)
         return False
@@ -105,7 +105,7 @@ def is_mutable_static(statement: str) -> bool:
     return True
 
 
-def brace_body(code: str, start: int) -> str:
+def _brace_body(code: str, start: int) -> str:
     """@p start 의 `{` 부터 짝이 맞는 `}` 까지의 글입니다."""
     depth = 0
     for index in range(start, len(code)):
@@ -115,11 +115,11 @@ def brace_body(code: str, start: int) -> str:
     return code[start:]
 
 
-def is_deferred_static(statement: str) -> bool:
-    """`static const` 값이 호출로 초기화되면 true 입니다(함수 안이면 처음 부르는 스레드가, 이름공간 범위면 동적 초기화가 값을 짓는다). 가변 정적은 `is_mutable_static` 이 본다."""
-    if not re.match(r"static\s+(?:inline\s+)?const\b", statement) or is_mutable_static(statement):
+def _is_deferred_static(statement: str) -> bool:
+    """`static const` 값이 호출로 초기화되면 true 입니다(함수 안이면 처음 부르는 스레드가, 이름공간 범위면 동적 초기화가 값을 짓는다). 가변 정적은 `_is_mutable_static` 이 본다."""
+    if not re.match(r"static\s+(?:inline\s+)?const\b", statement) or _is_mutable_static(statement):
         return False
-    flat = flatten_declaration(re.sub(r"^static\s+", "", statement))
+    flat = _flatten_declaration(re.sub(r"^static\s+", "", statement))
     first = re.search(r"[=({]", flat)
     if first is None or first.group(0) == "(":
         return False
@@ -129,27 +129,27 @@ def is_deferred_static(statement: str) -> bool:
     return "(" in initializer
 
 
-def is_dynamic_namespace_constant(statement: str) -> bool:
+def _is_dynamic_namespace_constant(statement: str) -> bool:
     """이름공간 범위의 `const T g = f()` 꼴이면 true 입니다. 동적 초기화라 정적 초기화 차례에 다른 TU 의 값이나 설정 파일을 읽는다."""
     s = LEADING_ATTRIBUTE.sub("", LEADING_MACRO.sub("", " ".join(statement.split())))
     if s == "" or SKIP_HEAD.match(s):
         return False
     s = re.sub(r"^(?:(?:static|inline)\s+)+", "", s)
-    return is_deferred_static("static " + s)  # 클래스 정적 멤버의 바깥 정의 `const T C::x = f()` 도 동적 초기화다. 클래스 안 선언은 const 라 거기서는 못 잡는다
+    return _is_deferred_static("static " + s)  # 클래스 정적 멤버의 바깥 정의 `const T C::x = f()` 도 동적 초기화다. 클래스 안 선언은 const 라 거기서는 못 잡는다
 
 
-def is_mutable_namespace_variable(statement: str) -> bool:
+def _is_mutable_namespace_variable(statement: str) -> bool:
     """이름공간 범위의 문장 하나가 가변 변수 정의면 true 입니다(`static` 이 없어도 — 익명 이름공간 · 이름 있는 이름공간의 전역)."""
     s = LEADING_ATTRIBUTE.sub("", LEADING_MACRO.sub("", " ".join(statement.split())))
     if s == "" or SKIP_HEAD.match(s) or s.startswith(("static_assert", "static_cast")):
         return False
     s = re.sub(r"^(?:(?:static|inline)\s+)+", "", s)
-    if re.search(r"::\s*~?\w+(\s*\[\])*\s*$", declarator_of(s)):
+    if re.search(r"::\s*~?\w+(\s*\[\])*\s*$", _declarator_of(s)):
         return False  # 클래스 정적 멤버의 바깥 정의 — 클래스 안 선언 쪽을 본다
-    return is_mutable_static("static " + s)
+    return _is_mutable_static("static " + s)
 
 
-def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
+def _find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
     """가변 정적 저장소 선언을 (줄, 자리, 이름, 문장) 으로 돌려줍니다. 자리는 function · namespace · class 입니다 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글입니다."""
     stack: list[tuple[str, str]] = []   # (블록 종류, 블록 앞 머리)
     starts: list[int] = []              # 블록 `{` 자리(stack 과 짝)
@@ -161,7 +161,7 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
         flat = " ".join(statement.split())
         body = LEADING_MACRO.sub("", flat)
         body = re.sub(r"^(?:(?:static|inline)\s+)+", "", body)
-        found.append((get_line_of(code, offset),where, declared_name(body), flat[:160]))
+        found.append((get_line_of(code, offset),where, _declared_name(body), flat[:160]))
 
     for m in re.finditer(r"[{};]", code):
         ch = m.group(0)
@@ -175,9 +175,9 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
             if statement.startswith("static"):
                 deferred_text = statement
                 if ch == "{":  # `static const T s{ f() }` · 람다 `= []() { … }()` 는 { 뒤를 문장 끝까지 함께 본다
-                    body = brace_body(code, m.start())
+                    body = _brace_body(code, m.start())
                     deferred_text += body + code[m.start() + len(body):].split(";", 1)[0]
-                where = "function" if is_mutable_static(statement) else "deferred" if is_deferred_static(deferred_text) else ""
+                where = "function" if _is_mutable_static(statement) else "deferred" if _is_deferred_static(deferred_text) else ""
             if where:
                 offset = m.start() - len(segment) + (len(segment) - len(segment.lstrip()))
                 if ch == "{":
@@ -190,13 +190,13 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
             innermost = stack[-1][0] if stack else "namespace"
             if innermost == "class":
                 mm = re.search(r"(?:^|[\s:)])((?:inline\s+)?static\s+.*)$", statement, re.S)
-                if mm and is_mutable_static(re.sub(r"^inline\s+", "", mm.group(1))):
+                if mm and _is_mutable_static(re.sub(r"^inline\s+", "", mm.group(1))):
                     report("class", mm.group(1), offset)
-                elif mm and is_deferred_static(re.sub(r"^inline\s+", "", mm.group(1))):  # `inline static const T x = f()`
+                elif mm and _is_deferred_static(re.sub(r"^inline\s+", "", mm.group(1))):  # `inline static const T x = f()`
                     report("dynamic", mm.group(1), offset)
-            elif is_mutable_namespace_variable(statement):
+            elif _is_mutable_namespace_variable(statement):
                 report("namespace", statement, offset)
-            elif innermost == "namespace" and is_dynamic_namespace_constant(statement):
+            elif innermost == "namespace" and _is_dynamic_namespace_constant(statement):
                 report("dynamic", statement, offset)
         if ch == "{":
             pre = head.rstrip()
@@ -237,7 +237,7 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
     return found
 
 
-def class_name_of(head: str) -> str:
+def _class_name_of(head: str) -> str:
     """클래스 블록 앞 머리의 형식 이름입니다(템플릿 머리 · 내보내기 매크로 · `final` · 기반은 뺀다)."""
     flat = " ".join(head.split())
     while re.search(r"<[^<>]*>", flat):
@@ -246,7 +246,7 @@ def class_name_of(head: str) -> str:
     return m.group(2) if m else ""
 
 
-def classify_accessor(statement: str, owner: str) -> tuple[str, str]:
+def _classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     """인자 없는 선언 · 정의 머리 @p statement 가 단일체 창구면 (모양, 함수 이름), 아니면 빈 글 둘입니다. 모양은 own · own-const · keyed 입니다. @p owner 는 감싼 형식의 이름(이름공간이면 빈 글)."""
     none = ("", "")
     m = ACCESSOR_HEAD.match(re.sub(r"\[\[[^\[\]]*\]\]", " ", " ".join(statement.split())))
@@ -280,7 +280,7 @@ def classify_accessor(statement: str, owner: str) -> tuple[str, str]:
     return none
 
 
-def find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
+def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
     """단일체 창구인 정적 접근자를 (줄, 모양, `형식::함수`, 문장) 으로 돌려줍니다. 함수 몸 안은 보지 않습니다 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글입니다."""
     stack: list[tuple[str, str]] = []   # (블록 종류, 형식 이름)
     found: list[tuple[int, str, str, str]] = []
@@ -299,27 +299,27 @@ def find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
             continue
         statement = re.sub(r"^\s*(?:(?:public|private|protected)\s*:\s*)+", "", segment).strip()
         owner = stack[-1][1] if stack else ""
-        shape, name = classify_accessor(statement, owner)
+        shape, name = _classify_accessor(statement, owner)
         if shape != "":
             offset = m.start() - len(segment) + segment.rfind(name)
             found.append((get_line_of(code, offset), shape, f"{owner}::{name}" if owner else name, " ".join(statement.split())[:160]))
         if ch == "{":
             if NAMESPACE_HEAD.search(statement):
                 stack.append(("namespace", ""))
-            elif CLASS_HEAD.search(statement) and not ENUM_HEAD.search(statement) and class_name_of(statement):
-                stack.append(("class", class_name_of(statement)))
+            elif CLASS_HEAD.search(statement) and not ENUM_HEAD.search(statement) and _class_name_of(statement):
+                stack.append(("class", _class_name_of(statement)))
             else:
                 stack.append(("other", ""))
     return found
 
 
-def find_macro_statics(text: str) -> list[int]:
+def _find_macro_statics(text: str) -> list[int]:
     """매크로 본문이 함수 정적 가변 변수를 두는 줄."""
     return [get_line_of(text, m.start()) for m in re.finditer(r"(?m)^[ \t]*#\s*define\b(?:.*\\\n)*.*", text)
             if re.search(r"\bstatic\b(?!_assert|_cast)\s+(?!constexpr|const\b|inline\b)[\w:<>]+[^;\\]*\bs_\w+", m.group(0)) and "{" in m.group(0) and re.search(r"\)\s*\\?\s*\{", m.group(0))]
 
 
-def find_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[str]:
+def _find_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """찾은 정적 저장소 · 접근자 가운데 예외 표에 없는 것과 낡은 예외 줄입니다."""
     list_problem: list[str] = []
     for path, list_static in found.items():
@@ -348,21 +348,21 @@ class MutableStaticsPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
-        list_macro = [] if file.path in MACRO_ALLOWED_FILES else find_macro_statics(file.text)
-        list_accessor = [(line, "accessor", name, statement) for line, shape, name, statement in find_static_accessors(file.code)
+        list_macro = [] if file.path in MACRO_ALLOWED_FILES else _find_macro_statics(file.text)
+        list_accessor = [(line, "accessor", name, statement) for line, shape, name, statement in _find_static_accessors(file.code)
                          if shape != "own-const" or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
-        return find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
+        return _find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
         table = self.load_exceptions("_statics", "_staticAccessors")
-        return find_problems(found, table, scope.whole_repo)
+        return _find_problems(found, table, scope.whole_repo)
 
     def self_check(self) -> None:
         def statics(code: str) -> list[str]:
-            return [s for _, where, _, s in find_mutable_statics(strip_code(code)) if where == "function"]
+            return [s for _, where, _, s in _find_mutable_statics(strip_code(code)) if where == "function"]
 
         def scoped(code: str) -> list[tuple[str, str]]:
-            return [(where, name) for _, where, name, _ in find_mutable_statics(strip_code(code)) if where != "function"]
+            return [(where, name) for _, where, name, _ in _find_mutable_statics(strip_code(code)) if where != "function"]
 
         assert statics("int f() { static int s_x = 0; return ++s_x; }") == ["static int s_x = 0"]
         assert statics("int f() { static const int s_x = 3; return s_x; }") == []
@@ -382,7 +382,7 @@ class MutableStaticsPart(RulePart):
         assert statics("void f() { [[maybe_unused]] static int s_x = 0; }") == ["static int s_x = 0"]
         # 함수 정적 지연 초기화(const 지만 처음 부르는 스레드가 호출로 짓는다)
         def deferred(code: str) -> list[str]:
-            return [name for _, where, name, _ in find_mutable_statics(strip_code(code)) if where == "deferred"]
+            return [name for _, where, name, _ in _find_mutable_statics(strip_code(code)) if where == "deferred"]
 
         assert deferred("const T& f() { static const T s_rules = load(); return s_rules; }") == ["s_rules"]
         assert deferred("const T& f() { static const T s_table = []() { T t; return t; }(); return s_table; }") == ["s_table"]
@@ -394,7 +394,7 @@ class MutableStaticsPart(RulePart):
         assert deferred("void f() { [[maybe_unused]] static const bool s_b = []() { return true; }(); }") == ["s_b"]
         # 이름공간 범위 동적 초기화(`const T g = f()` — 정적 초기화 차례에 값을 짓는다)
         def dynamic(code: str) -> list[str]:
-            return [name for _, where, name, _ in find_mutable_statics(strip_code(code)) if where == "dynamic"]
+            return [name for _, where, name, _ in _find_mutable_statics(strip_code(code)) if where == "dynamic"]
 
         assert dynamic("namespace n { const T g_rules = load(); }") == ["g_rules"]
         assert dynamic("namespace { const T kTable{ make( 1 ) }; static const auto& s_r = get(); }") == ["kTable", "s_r"]
@@ -423,7 +423,7 @@ class MutableStaticsPart(RulePart):
         assert scoped("namespace n { T s_table[] = { 1, 2 }; }") == [("namespace", "s_table")]
         # 단일체 창구(정적 접근자)
         def accessors(code: str) -> list[tuple[str, str]]:
-            return [(shape, name) for _, shape, name, _ in find_static_accessors(strip_code(code))]
+            return [(shape, name) for _, shape, name, _ in _find_static_accessors(strip_code(code))]
 
         assert accessors("namespace n { class SW_API A final : public B { public: static A& get(); }; }") == [("own", "A::get")]
         assert accessors("struct A { [[nodiscard]] static A& anything() { return g(); } };") == [("own", "A::anything")]
@@ -437,5 +437,5 @@ class MutableStaticsPart(RulePart):
         assert accessors("struct L { template <class T> static T* find(); template <class T> T& get() const; template <class T> static T* create(); };") == [("keyed", "L::find")]
         assert accessors("template <typename T, bool bOpen = true> T parse(); template <typename T> vector<T>& f( int a ); void g() { struct A { static A& get(); }; }") == []
         table = ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={"Source/A.h|A::get": "까닭"})
-        problems = find_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
+        problems = _find_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
         assert len(problems) == 1 and problems[0].startswith("Source/B.h:2: 단일체 창구")

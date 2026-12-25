@@ -26,7 +26,7 @@ from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.project_paths import get_build_dir  # noqa: E402
-from common.cmake_build import build_preset_or_exit  # noqa: E402
+from common.cmake_build import require_preset_build  # noqa: E402
 from verify.scenario.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.preflight.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
 from verify.scenario.scenario_reports import REPO, bisect_stages, choose_split_chain_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
@@ -64,7 +64,7 @@ class ScenarioBisectCommand(Command):
         paths = app_arguments.read_chain_stages(command)
         if args.advances:
             return print_advance_steps(paths)
-        build_preset_or_exit(args.preset, cwd=REPO)
+        require_preset_build(args.preset, cwd=REPO)
         base = app_arguments.without(command, 'unattended') if args.show else command
         run_log = log_dir / 'Culprit.log'
         run_counter = [0]

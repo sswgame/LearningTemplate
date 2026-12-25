@@ -25,7 +25,7 @@ MAP_TRIPLET_WORD_TEST = {
 }
 
 
-def evaluate_platform(expression: str, triplet: str) -> bool:
+def _evaluate_platform(expression: str, triplet: str) -> bool:
     """vcpkg 플랫폼 식(`!` · `&` · `|` · `,` · 괄호)을 @p triplet 으로 풉니다. 모르는 낱말은 거짓입니다."""
     list_token = re.findall(r"[A-Za-z0-9_-]+|[!&|,()]", expression)
     position = [0]
@@ -83,6 +83,6 @@ def read_manifest_ports(manifest_path: str | Path, triplet: str, list_feature: S
     for dependency in list_dependency:
         if isinstance(dependency, str):
             set_port.add(dependency)
-        elif evaluate_platform(dependency.get("platform") or "", triplet):   # platform 은 vcpkg 형식의 선택 칸(없으면 모든 플랫폼)
+        elif _evaluate_platform(dependency.get("platform") or "", triplet):   # platform 은 vcpkg 형식의 선택 칸(없으면 모든 플랫폼)
             set_port.add(dependency["name"])
     return set_port

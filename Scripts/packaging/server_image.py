@@ -68,7 +68,7 @@ def require_game_name(game: str) -> str:
     return game
 
 
-def user_data_folder_name(game: str) -> str:
+def _user_data_folder_name(game: str) -> str:
     """사용자 데이터 뿌리 아래 게임 폴더 이름 — 엔진 `UserDataPath` 의 `makeFolderName` 과 같이 소문자다. 데이터와 산출물 폴더 · `Cache` · `State` 가 함께 든다."""
     return require_game_name(game).lower()
 
@@ -107,24 +107,24 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths={install_dir / user_data_folder_name(game)}
+ReadWritePaths={install_dir / _user_data_folder_name(game)}
 
 [Install]
 WantedBy=multi-user.target
 """
 
 
-def make_service_user_text() -> str:
+def _make_service_user_text() -> str:
     """서비스 사용자를 만드는 sysusers.d 조각(같은 이름의 그룹도 생긴다). https://www.freedesktop.org/software/systemd/man/latest/sysusers.d.html"""
     return f'u {SERVICE_USER} - "SW Engine dedicated server" {INSTALL_ROOT}\n'
 
 
-def make_writable_folder_text(game: str) -> str:
+def _make_writable_folder_text(game: str) -> str:
     """쓰기 폴더를 서비스 사용자 것으로 만드는 tmpfiles.d 조각. https://www.freedesktop.org/software/systemd/man/latest/tmpfiles.d.html"""
-    return f"d {INSTALL_ROOT / require_game_name(game) / user_data_folder_name(game)} 0750 {SERVICE_USER} {SERVICE_USER} -\n"
+    return f"d {INSTALL_ROOT / require_game_name(game) / _user_data_folder_name(game)} 0750 {SERVICE_USER} {SERVICE_USER} -\n"
 
 
-def run_config_check(package_dir: Path, config_path: Path) -> None:
+def _run_config_check(package_dir: Path, config_path: Path) -> None:
     """묶을 실행 파일로 설정을 검사한다. 리눅스 실행 파일이므로 윈도우에서는 WSL 로 돈다 — 둘 다 없으면 멈춘다(검사 없이 묶지 않는다)."""
     executable = package_dir / SERVER_EXECUTABLE
     if is_windows_host():
@@ -142,8 +142,8 @@ def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: st
     require_game_name(game)
     map_text = {
         UNIT_ROOT / f"swserver-{game}.service": unit_text,
-        USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": make_service_user_text(),
-        FOLDER_FRAGMENT_ROOT / f"swserver-{game}.conf": make_writable_folder_text(game),
+        USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": _make_service_user_text(),
+        FOLDER_FRAGMENT_ROOT / f"swserver-{game}.conf": _make_writable_folder_text(game),
     }
     install_arcname = str((INSTALL_ROOT / game).relative_to("/"))
     executable_arcname = f"{install_arcname}/{SERVER_EXECUTABLE}"
@@ -182,7 +182,7 @@ def read_image_platform(executable: Path) -> str:
     return platform
 
 
-def build_image(project_root: Path, package_dir: Path, tag: str, base_image: str | None) -> None:
+def _build_image(project_root: Path, package_dir: Path, tag: str, base_image: str | None) -> None:
     command = ["docker", "build", "--platform", read_image_platform(package_dir / SERVER_EXECUTABLE), "-f", str(project_root / DOCKERFILE), "-t", tag]
     if base_image:
         command += ["--build-arg", f"BASE_IMAGE={base_image}"]
@@ -191,18 +191,18 @@ def build_image(project_root: Path, package_dir: Path, tag: str, base_image: str
         raise ServerImageError(f"docker build 실패: {tag}")
 
 
-def make_server_image(package_dir: Path, config_path: Path, game: str, out_dir: Path, image_tag: str | None, base_image: str | None = None) -> Path:
+def _make_server_image(package_dir: Path, config_path: Path, game: str, out_dir: Path, image_tag: str | None, base_image: str | None = None) -> Path:
     require_game_name(game)
     if (package_dir / SERVER_EXECUTABLE).is_file() is False:
         raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `build-package --target Server` 의 리눅스 패키지 폴더를 준다")
     config = require_config(config_path)
     stop_seconds = read_stop_seconds(config)
-    run_config_check(package_dir, config_path)
+    _run_config_check(package_dir, config_path)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{game}-server.tar.gz"
     write_archive(out_path, package_dir, config_path, game, make_unit_text(game, stop_seconds))
     if image_tag:
-        build_image(get_project_root(), package_dir, image_tag, base_image)
+        _build_image(get_project_root(), package_dir, image_tag, base_image)
     return out_path
 
 
@@ -217,6 +217,6 @@ class ServerImageCommand(Command):
         parser.add_argument("--base-image", help="이미지의 바탕(기본 debian:trixie-slim). 빌드한 배포판의 glibc 가 더 새로우면 그 배포판을 준다(예: ubuntu:26.04)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        out_path = make_server_image(args.package, args.config, GAME_NAME, context.root / DIR_CACHE / "ServerImages", args.image, args.base_image)
+        out_path = _make_server_image(args.package, args.config, GAME_NAME, context.root / DIR_CACHE / "ServerImages", args.image, args.base_image)
         print(f"[server-image] OK: {out_path}")
         return ExitCode.PASSED
