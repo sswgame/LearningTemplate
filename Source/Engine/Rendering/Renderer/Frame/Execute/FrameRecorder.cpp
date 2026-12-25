@@ -2149,6 +2149,14 @@ namespace sw
         context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
     }
 
+    void FrameRecorder::registerVirtualShadowPool( FramePassContext& context ) const
+    {
+        if ( _state._virtualShadow.isActive() == false )
+            return;
+        const RHITextureSlot& pool = _state._virtualShadow.getPool();
+        context._resourceRegistry.registerTexture( EngineTextureRole::VirtualShadowPool, pool._texture, pool._srv );
+    }
+
     void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
     {
         if ( const RHITextureSlot* const pLayer = _state._waterRipple.findLayerTexture() )
@@ -2244,7 +2252,7 @@ namespace sw
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
         context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
         // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
-        // 가상 그림자의 머리(풀 텍스처 번호 포함) · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
+        // 가상 그림자의 머리 · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
         const bool bVirtualShadow = _state._virtualShadow.isActive() && _state._lightBuffer.isBindable();
         context._passValues.setUint( getEngineConstantNames().get( EngineConstant::VirtualShadowElement ), bVirtualShadow ? _state._virtualShadow.getElementIndex() : 0u );
         context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
@@ -3066,6 +3074,7 @@ namespace sw
         // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도, 모듈 패스도 읽는다.
         // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
         registerLightBuffer( context );
+        registerVirtualShadowPool( context );
         registerSurfaceDeformLayer( context );
         registerWaterRippleLayer( context );
         registerRainOcclusion( context );

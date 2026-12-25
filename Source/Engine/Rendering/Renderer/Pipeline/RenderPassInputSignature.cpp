@@ -16,7 +16,7 @@ namespace sw
     namespace
     {
         /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(makeKeyedEnumTable) 새 칸을 더하면 여기서 정하게 한다.
-        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림 · 물 잔물결).
+        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림 · 물 잔물결 · 가상 그림자 풀).
         constexpr auto s_arrAttachmentRole = makeKeyedEnumTable<EngineTextureRole, bool>( {
             {           EngineTextureRole::ShadowMap,  true},
             {         EngineTextureRole::SourceColor,  true},
@@ -52,6 +52,7 @@ namespace sw
             {           EngineTextureRole::FogVolume,  true},
             {         EngineTextureRole::WaterRipple, false},
             {        EngineTextureRole::ShadowMoment,  true},
+            {   EngineTextureRole::VirtualShadowPool, false},
         } );
     } // namespace
 
