@@ -544,6 +544,7 @@
 	<Cooked root="ParkLayout"/>
 	<Cooked root="PartyItems"/>
 	<Cooked root="PartySeries"/>
+	<Cooked root="PopulationCatalog"/>
 	<Cooked root="ProjectileCatalog"/>
 	<Cooked root="QuestCatalog"/>
 	<Cooked root="RTSCatalog"/>

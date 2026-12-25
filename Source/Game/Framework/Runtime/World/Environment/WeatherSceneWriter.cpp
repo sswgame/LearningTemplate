@@ -19,6 +19,7 @@
 #include "Engine/World/Physics/Wind/WindComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/World/Environment/HourKeyBlend.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherShelter.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -31,16 +32,7 @@ namespace sw
             static constexpr uint32 kTargetCount = static_cast<uint32>( WeatherSceneTarget::WindBodyPush ) + 1u; ///< 마지막 대상 다음
             static_assert( kTargetCount <= 8, "the bound target mask is 8 bits" );
 
-            static constexpr float32 kHoursPerDay = 24.0f;
-
             static constexpr uint8 makeBit( uint32 target ) { return static_cast<uint8>( BitUtil::bit( target ) ); }
-
-            /** @brief 시각 @p from 에서 @p to 까지 앞으로 간 시간(0 < 값 <= 24)입니다. 같은 시각은 한 바퀴다. */
-            static float32 computeHoursAhead( float32 from, float32 to )
-            {
-                const float32 hours = to - from;
-                return hours > 0.0f ? hours : hours + kHoursPerDay;
-            }
 
             /** @brief 두 색조를 @p blend(0 = from, 1 = to)로 섞습니다. */
             static WeatherColorKey blendColor( const WeatherColorKey& from, const WeatherColorKey& to, float32 blend )
@@ -56,32 +48,15 @@ namespace sw
             /** @brief 날씨 @p weatherID 의 키(제 키가 없으면 공통 키)만으로 시각 @p hour 의 색조를 섞습니다. 쓸 키가 없으면 흰색 · 1 입니다. */
             static WeatherColorKey computeColorAt( const vector<WeatherColorKey>& listKey, const hashed_string& weatherID, float32 hour )
             {
-                const bool             bOwnKeys = weatherID.empty() == false && VectorUtil::findBy<&WeatherColorKey::_weather>( listKey, weatherID ) != nullptr;
-                const hashed_string    keyOwner = bOwnKeys ? weatherID : hashed_string{};
-                const WeatherColorKey* pBefore  = nullptr;
-                const WeatherColorKey* pAfter   = nullptr;
-                float32                sinceKey = 0.0f; // 앞 키에서 지금까지
-                float32                untilKey = 0.0f; // 지금에서 뒤 키까지
+                const bool                    bOwnKeys = weatherID.empty() == false && VectorUtil::findBy<&WeatherColorKey::_weather>( listKey, weatherID ) != nullptr;
+                const hashed_string           keyOwner = bOwnKeys ? weatherID : hashed_string{};
+                HourKeyBlend<WeatherColorKey> blend{ hour };
                 for ( const WeatherColorKey& key : listKey )
                 {
-                    if ( key._weather != keyOwner )
-                        continue;
-                    const float32 until = computeHoursAhead( hour, key._hour );
-                    const float32 since = kHoursPerDay - until; // 키 시각이 지금이면 0 이다
-                    if ( pBefore == nullptr || since < sinceKey )
-                    {
-                        pBefore  = &key;
-                        sinceKey = since;
-                    }
-                    if ( pAfter == nullptr || until < untilKey )
-                    {
-                        pAfter   = &key;
-                        untilKey = until;
-                    }
+                    if ( key._weather == keyOwner )
+                        blend.add( key );
                 }
-                if ( pBefore == nullptr || pAfter == nullptr )
-                    return WeatherColorKey{};
-                return blendColor( *pBefore, *pAfter, sinceKey / ( sinceKey + untilKey ) ); // 뒤 키까지는 0 보다 커서 나눌 수 있다
+                return blend.isEmpty() ? WeatherColorKey{} : blendColor( *blend.getBefore(), *blend.getAfter(), blend.getBlend() );
             }
         };
     } // namespace

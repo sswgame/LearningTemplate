@@ -18,6 +18,7 @@ namespace sw
     class GameObjectManager;
     class TrafficLaneComponent;
     class SplinePath;
+    struct TrafficLaneSpot;
 
     /**
      * @class TrafficVehicleComponent
@@ -45,6 +46,14 @@ namespace sw
 
         FUNCTION( Watch = "Traffic.Far", Tooltip = "The traffic car on target only advances along its lane" )
         bool isFar() const { return _bFar == SW_TRUE; }
+
+        /**
+         * @brief 차를 @p spot 에 세우고(거리는 차로 길이로 자른다) @p seed(1 이상)로 갈림길 난수를 다시 시작합니다. 실행 중에 만든 차를 도로에 올릴 때 부릅니다(틱 밖).
+         * @return 그 차로에 곡선이 없거나 차에 장면 루트가 없으면 아무것도 바꾸지 않고 false 입니다.
+         */
+        [[nodiscard]] bool placeOnLane( const TrafficLaneSpot& spot, uint32 seed );
+        /** @brief 켜면 그 자리에 서서 뒤차를 막습니다(봉쇄). 끄면 다시 달립니다. */
+        void setStopped( bool bStopped ) { _bStopped = bStopped ? SW_TRUE : SW_FALSE; }
 
     private:
         /** @brief 차로 · 앞차 · 신호를 읽고 한 프레임 움직입니다(틱 뒤). */
@@ -89,7 +98,9 @@ namespace sw
         PROPERTY( Transient )
         SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목(반 크기는 차 길이의 절반)
         PROPERTY( RuntimeState )
-        uint8                  _bFar     : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
+        uint8 _bFar : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bStopped : 1;
+        [[maybe_unused]] uint8 _reserved : 6;
     };
 } // namespace sw
