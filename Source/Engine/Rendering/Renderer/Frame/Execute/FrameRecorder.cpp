@@ -2154,8 +2154,8 @@ namespace sw
 
     void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
     {
-        if ( const RHIStructuredBuffer* const pRipple = _state._waterRipple.findStateBuffer() )
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::WaterRipple, *pRipple );
+        if ( const RHITextureSlot* const pLayer = _state._waterRipple.findLayerTexture() )
+            context._resourceRegistry.registerTexture( EngineTextureRole::WaterRipple, pLayer->_texture, pLayer->_srv );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )

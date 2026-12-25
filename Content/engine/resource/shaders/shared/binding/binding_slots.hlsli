@@ -139,10 +139,6 @@
 // 비어 있던 t0..t3 의 칸 하나다(네 백엔드의 t 띠 · DX12 테이블 · Vulkan 범위 안이라 띠를 옮기지 않는다). 투명 패스의 입자 그리기만 건다.
 #define SW_SLOT_PARTICLE_ORDER_SRV 3
 
-// 물 잔물결 층의 최신 상태 (StructuredBuffer<float4> g_SwWaterRipple, water/water_ripple.hlsli) — 원소 SW_WATER_RIPPLE_SIZE 의 제곱, 행 우선.
-// 에뮬 백엔드(DX11 · GL · WebGPU)의 물 픽셀만 읽는다. 엔진 텍스처 역할 칸이 가득 차 상태 텍스처를 걸 자리가 없다. 네이티브 bindless 는 텍스처를 번호로 읽는다.
-#define SW_SLOT_WATER_RIPPLE_SRV 2
-
 // 지금 뷰의 라이트 그리드 (StructuredBuffer<uint> g_SwLightGrid) — 클러스터드 라이팅의 빛 목록(배치는 10 절 SW_LIGHT_GRID_*).
 // 뷰마다 그리드 하나가 이 버퍼에 이어 붙고, PassCB g_SwLightGridBase 가 지금 뷰의 첫 단어다. 만드는 쪽은 둘이다 — CPU(LightGrid, 동적 버퍼)와
 // GPU 컴퓨트(light_grid.hlsl, 기본 힙 UAV). 셰이더는 어느 쪽이 만들었는지 모른다(lighting.hlsli LightGrid::loadWord 하나만 읽는다).

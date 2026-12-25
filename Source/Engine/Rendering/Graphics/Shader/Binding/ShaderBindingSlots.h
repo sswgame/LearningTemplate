@@ -130,7 +130,6 @@ namespace sw
         PreviousInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
         Decals,                 ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
         LocalFogVolumes,        ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
-        WaterRipple,            ///< t2. 물 잔물결 층의 최신 상태(water/water_ripple.hlsli). 에뮬 백엔드의 물 픽셀만 읽는다
         Count,
     };
 
@@ -196,7 +195,7 @@ namespace sw
         FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
         SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
         WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
-        WaterRippleControl,    ///< 물 잔물결 층의 상태 텍스처 번호 · 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
+        WaterRippleControl,    ///< 물 잔물결 층의 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
@@ -442,8 +441,6 @@ namespace sw
         inline constexpr uint32 kPassBuffer = SW_SLOT_PASS_SRV;
         /// @brief 입자 순서 목록(particle.hlsl 의 g_SwParticleOrder)입니다. 비어 있던 t0..t3 의 칸이라 띠(t4..)와 겹치지 않는다.
         inline constexpr uint32 kParticleOrderBuffer = SW_SLOT_PARTICLE_ORDER_SRV;
-        /// @brief 물 잔물결 층의 최신 상태(water/water_ripple.hlsli 의 g_SwWaterRipple)입니다. 에뮬 백엔드의 물 픽셀이 텍스처 대신 읽는다.
-        inline constexpr uint32 kWaterRippleBuffer = SW_SLOT_WATER_RIPPLE_SRV;
         /**
          * @brief 지금 뷰의 라이트 그리드(g_SwLightGrid, `uint` 단어 배열)입니다. 뷰마다의 그리드가 이어 붙어 있고 PassCB `g_SwLightGridBase` 가 첫 단어입니다.
          * @details CPU 생산자(`LightGrid`)는 동적 버퍼로, GPU 생산자(light_grid.hlsl)는 기본 힙 UAV 버퍼로 같은 슬롯에 바인딩한다. 셰이더는 생산자를 모른다.
@@ -947,7 +944,7 @@ namespace sw
             {                  EngineConstant::SwMaterialTime,                    { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
         } );
 
-        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl · water_ripple.hlsli). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
+        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
             {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
             {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
@@ -963,7 +960,6 @@ namespace sw
             {EngineStructuredBuffer::PreviousInstanceWorlds, "g_SwPrevInstanceWorlds"},
             {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
             {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
-            {           EngineStructuredBuffer::WaterRipple,        "g_SwWaterRipple"},
         } );
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
@@ -1106,7 +1102,7 @@ namespace sw
         }
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
-        static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t2 물 잔물결 · t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
+        static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
         static_assert( kEngineTexture0 >= kMaterialTexture0 + kMaterialTextureCount && kEngineTexture0 >= vk::kRangeSize,
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
 #define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( slot == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );

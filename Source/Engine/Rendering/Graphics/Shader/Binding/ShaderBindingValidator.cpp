@@ -315,8 +315,6 @@ namespace sw
             addEngineBuffer( EngineStructuredBuffer::ShadowTiles, shaderslot::kPassBuffer );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addSlot( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, shaderslot::kParticleOrderBuffer );
-            // 물 잔물결 상태 t2 (에뮬 백엔드의 물 픽셀만 선언한다).
-            addEngineBuffer( EngineStructuredBuffer::WaterRipple, shaderslot::kWaterRippleBuffer );
             // 라이트 그리드 t12 · 라이트 프로브 t13 · 스킨 칸 표 t14 · 지난 월드 행렬 t15 (네 백엔드 공통).
             addEngineBuffer( EngineStructuredBuffer::LightGrid, shaderslot::kLightGridBuffer );
             addEngineBuffer( EngineStructuredBuffer::LightProbes, shaderslot::kLightProbeBuffer );
