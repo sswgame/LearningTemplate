@@ -209,6 +209,25 @@
 		<entry key="EdSchedule.SelectNPCHint" text="왼쪽에서 NPC 를 고르세요" sourceHash="2d4aa57458132d18" />
 		<entry key="EdSchedule.SystemIndex" text="일정 시스템" sourceHash="22b2a2f792a7281d" />
 		<entry key="EdSchedule.WhyNow" text="지금 왜 이 행동인가" sourceHash="998a39497efff850" />
+		<entry key="EdScheduleCatalog.AddBlock" text="칸 더하기" sourceHash="8f797586599e32b5" />
+		<entry key="EdScheduleCatalog.EmptyRoutine"
+		       text="시각을 적은 칸이 없습니다"
+		       sourceHash="94349ecaf72edf14" />
+		<entry key="EdScheduleCatalog.NoFileHint"
+		       text="Open... 으로 일정 카탈로그(*.schedules.xml)를 열면 하루 칸과 장소를 고칠 수 있습니다."
+		       sourceHash="725bfee4626de7da" />
+		<entry key="EdScheduleCatalog.NoPlace" text="(없음)" sourceHash="8c36545f724b9460" />
+		<entry key="EdScheduleCatalog.NoPlaceHint"
+		       text="이 파일에는 장소가 없습니다."
+		       sourceHash="b1d89de884d8b1bb" />
+		<entry key="EdScheduleCatalog.PickBlockHint"
+		       text="시간축에서 칸을 누르면 고칠 수 있습니다."
+		       sourceHash="c48e523d6ba92f16" />
+		<entry key="EdScheduleCatalog.PickOwnerHint"
+		       text="왼쪽에서 NPC · 아키타입 · 행사를 고르세요."
+		       sourceHash="fcfca05c9d72ea53" />
+		<entry key="EdScheduleCatalog.Places" text="장소" sourceHash="00f7e86dc3ff339d" />
+		<entry key="EdScheduleCatalog.RemoveBlock" text="칸 빼기" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
 		<entry key="EdUndo.ZoneOverrideParam" text="지역 매개변수 덮어쓰기" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="지역 모듈 되돌리기" sourceHash="bdcc597ed31c7231" />

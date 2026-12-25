@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — NPC 일정 편집 창(Game_EditorPlugin_GameplayTools 의 schedule_catalog): 테스트 일정(schedule_edit/town.schedules.xml — NPC 하나의 낮 칸 둘 · 장소 둘)의 실행마다 새 사본(scratch/scheduleedit)을 연다.
+  ① 하루 시간축에서 첫 칸(9:00–12:00)의 왼쪽 가장자리를 그 칸 가운데로 끈다 → 시작이 10:30(630 분)이 된다(Editor.ScheduleCatalogBlockStart). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 540, Redo 단추로 다시 630.
+  ② 장소 지도에서 가게(20, 10) 손잡이를 격자점 (10, 5)(걸음 5 의 2 · 1 번째)로 끈다 → 장소 X 가 10 이 된다(Editor.ScheduleCatalogPlaceX).
+  ③ 칸 더하기 → 루틴의 첫 빈 한 시간(0:00–1:00)에 칸이 생겨 세 칸이 된다(Editor.ScheduleCatalogBlockCount).
+  ④ 저장하면 런타임 로더로 검증한다(Editor.ScheduleCatalogValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로(칸 · 장소를 눌러 다시 고른다) → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/automation/engine/editor/schedule_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.schedule_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_GameplayTools">
+	<Scratch from="dev/automation/engine/editor/schedule_edit" as="scratch/scheduleedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus schedule_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/scheduleedit/town.schedules.xml"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+
+	<!-- ① 칸 시각 끌기 -->
+	<EditorDrag mark="scheduleCatalog.block.0.0" anchor="0,0.5" toMark="scheduleCatalog.block.0.0"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="scheduleCatalog.undo"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="540" timeoutFrames="60"/>
+	<EditorClick mark="scheduleCatalog.redo"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
+
+	<!-- ② 장소 옮기기 -->
+	<EditorWaitStable/>
+	<EditorDrag mark="scheduleCatalog.place.shop" toMark="scheduleCatalog.map.grid.2_1"/>
+	<WaitUntil watch="Editor.ScheduleCatalogPlaceX" near="10" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ③ 칸 더하기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="scheduleCatalog.addBlock"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockCount" equals="3" timeoutFrames="60"/>
+
+	<!-- ④ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument schedule_catalog"/>
+	<WaitUntil watch="Editor.ScheduleCatalogValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/scheduleedit/town.schedules.xml"/>
+	<DevCommand line="panel.reloadDocument schedule_catalog"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.ScheduleCatalogBlockCount" equals="3"/>
+	<EditorClick mark="scheduleCatalog.block.0.0"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
+	<EditorClick mark="scheduleCatalog.place.shop"/>
+	<WaitUntil watch="Editor.ScheduleCatalogPlaceX" near="10" tolerance="0.01" timeoutFrames="60"/>
+	<DevCommand line="panel.saveDocument schedule_catalog"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/scheduleedit/town.schedules.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

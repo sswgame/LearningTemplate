@@ -213,6 +213,25 @@
 		<entry key="EdSchedule.SelectNPCHint" text="左で NPC を選択してください" sourceHash="2d4aa57458132d18" />
 		<entry key="EdSchedule.SystemIndex" text="スケジュールシステム" sourceHash="22b2a2f792a7281d" />
 		<entry key="EdSchedule.WhyNow" text="今この行動をする理由" sourceHash="998a39497efff850" />
+		<entry key="EdScheduleCatalog.AddBlock" text="ブロックを追加" sourceHash="8f797586599e32b5" />
+		<entry key="EdScheduleCatalog.EmptyRoutine"
+		       text="時刻のあるブロックがありません"
+		       sourceHash="94349ecaf72edf14" />
+		<entry key="EdScheduleCatalog.NoFileHint"
+		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。"
+		       sourceHash="725bfee4626de7da" />
+		<entry key="EdScheduleCatalog.NoPlace" text="(なし)" sourceHash="8c36545f724b9460" />
+		<entry key="EdScheduleCatalog.NoPlaceHint"
+		       text="このファイルには場所がありません。"
+		       sourceHash="b1d89de884d8b1bb" />
+		<entry key="EdScheduleCatalog.PickBlockHint"
+		       text="タイムラインのブロックをクリックすると編集できます。"
+		       sourceHash="c48e523d6ba92f16" />
+		<entry key="EdScheduleCatalog.PickOwnerHint"
+		       text="左で NPC・アーキタイプ・イベントを選んでください。"
+		       sourceHash="fcfca05c9d72ea53" />
+		<entry key="EdScheduleCatalog.Places" text="場所" sourceHash="00f7e86dc3ff339d" />
+		<entry key="EdScheduleCatalog.RemoveBlock" text="ブロックを削除" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
 		<entry key="EdUndo.ZoneOverrideParam" text="ゾーンパラメーターを上書き" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="ゾーンモジュールを元に戻す" sourceHash="bdcc597ed31c7231" />

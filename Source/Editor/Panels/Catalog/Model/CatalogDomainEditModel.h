@@ -3,7 +3,7 @@
  * @brief 카탈로그 XML 한 종류를 그 데이터의 뜻(기술의 프레임 · 일정의 칸 · 채보의 노트 · 코스의 조절점)으로 고치는 편집 모델의 기반입니다. ImGui 를 모릅니다.
  * @details 원문 · 되돌리기 · 저장 지점은 카탈로그 창과 같은 `CatalogFileSession`(`CatalogDocument`)이 든다 — 주석 · 들여쓰기를 지키는 원문 편집은 한 벌이다.
  *          파생은 둘만 채운다: 글을 런타임 로더로 읽기(`loadRuntime`)와 원문 · 런타임 값에서 화면 행 짓기(`rebuildRows`).
- *          편집은 고친 원문 후보를 먼저 런타임 로더로 읽어 보고 읽히는 글만 되돌리기 한 단계로 넣는다(`commitEdit`). 그래서 이 모델로 고친 문서는 늘 게임이 읽는 글이고,
+ *          편집은 고친 원문 후보를 먼저 런타임 로더로 읽어 보고, 읽히고 새 경고가 없는 글만 되돌리기 한 단계로 넣는다(`commitEdit`). 그래서 이 모델로 고친 문서는 늘 게임이 읽는 글이고,
  *          값의 범위 · 참조 규칙을 편집기가 다시 적지 않는다(판정은 로더 하나). 언리얼 에셋 편집기가 받지 못하는 값을 되돌리는 것과 같은 자리다.
  */
 #pragma once
@@ -50,7 +50,8 @@ namespace sw::editor
 
         /**
          * @brief 고친 원문 후보 @p edited 를 런타임 로더가 읽으면 되돌리기 한 단계로 넣고 행을 다시 짓습니다.
-         * @return 넣었으면 true 입니다. 후보를 만들지 못했거나 로더가 거절하면 문서는 그대로이고 이유는 `getDocument().getError()` 입니다.
+         * @return 넣었으면 true 입니다. 후보를 만들지 못했거나, 로더가 읽지 못하거나, 연 파일보다 많은 경고를 낳으면(로더가 그 항목을 뺀다) 문서는 그대로이고
+         *         이유는 `getDocument().getError()` 입니다.
          */
         [[nodiscard]] bool commitEdit( const expected<string>& edited );
         /** @brief 원소 @p element 의 속성 @p listAttribute 를 차례로 고칩니다(없는 속성은 더한다). 한 번이 되돌리기 한 단계입니다. */
@@ -78,9 +79,12 @@ namespace sw::editor
         virtual void rebuildRows() = 0;
         /** @brief 훑은 문서의 원소 @p element 입니다. 훑지 못했거나 그런 번호가 없으면 nullptr 입니다. */
         const CatalogXMLElement* findElement( int32 element ) const;
+        /** @brief 글 @p text 를 `loadRuntime` 으로 읽고, 그동안 로더가 남긴 경고 · 오류 줄을 @p outListWarning 에 담습니다(비우고 채운다). */
+        [[nodiscard]] bool readWithLoader( string_view text, vector<string>& outListWarning );
 
     private:
         CatalogFileSession _session;
+        uint32             _loaderWarningCount; ///< 지금 원문을 읽으며 로더가 남긴 경고 수. 편집이 이보다 많은 경고를 낳으면 넣지 않는다
         uint8              _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
     };
 } // namespace sw::editor

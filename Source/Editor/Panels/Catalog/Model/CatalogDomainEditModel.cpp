@@ -20,6 +20,7 @@ namespace sw::editor
 
     CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : _session{ stack, nullptr, std::move( readInteraction ) }
+        , _loaderWarningCount{ 0 }
         , _bRuntimeLoaded{ SW_FALSE }
     {
         // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 런타임 사본과 행이 원문을 따라간다
@@ -46,8 +47,18 @@ namespace sw::editor
     void CatalogDomainEditModel::rebuild()
     {
         const CatalogDocument& document = _session.getDocument();
-        _bRuntimeLoaded                 = document.isParsed() && loadRuntime( document.getText() ) ? SW_TRUE : SW_FALSE;
+        vector<string>         listWarning;
+        const bool             bLoaded = document.isParsed() && readWithLoader( document.getText(), listWarning );
+        _bRuntimeLoaded                = bLoaded ? SW_TRUE : SW_FALSE;
+        _loaderWarningCount            = static_cast<uint32>( listWarning.size() );
         rebuildRows();
+    }
+
+    bool CatalogDomainEditModel::readWithLoader( string_view text, vector<string>& outListWarning )
+    {
+        return CatalogValidation::validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, text]()
+        { return loadRuntime( text ); } ),
+                                                      outListWarning );
     }
 
     bool CatalogDomainEditModel::commitEdit( const expected<string>& edited )
@@ -58,18 +69,20 @@ namespace sw::editor
             document.setError( edited.error() );
             return false;
         }
-        // 런타임 로더가 읽지 못하는 글은 넣지 않는다. 이유는 로더가 남긴 첫 줄이다(없으면 고정 문장).
+        // 런타임 로더가 읽지 못하는 글과 새 경고를 낳는 글은 넣지 않는다 — 경고는 로더가 그 항목을 뺐다는 뜻이라 게임에서 조용히 사라진다.
+        // 연 파일이 이미 내던 경고 수까지는 받는다(그 파일의 다른 곳은 고칠 수 있어야 한다). 이유는 로더가 남긴 마지막 줄이다(없으면 고정 문장).
         const string&  candidate = *edited;
         vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, &candidate]()
-        { return loadRuntime( candidate ); } ),
-                                                                        listWarning );
-        if ( bLoaded == false )
+        const bool     bLoaded  = readWithLoader( candidate, listWarning );
+        const bool     bRefused = bLoaded == false || listWarning.size() > _loaderWarningCount;
+        if ( bRefused )
         {
             if ( listWarning.empty() )
                 document.setError( "the game loader refuses the edited data" );
             else
-                document.setError( listWarning.front() );
+                document.setError( listWarning.back() );
+            if ( bLoaded )
+                rebuild(); // 런타임 사본이 후보 글의 것이 됐다 — 문서 글의 것으로 되돌린다
             return false;
         }
         if ( document.replaceTextChecked( candidate ) == false )
@@ -77,7 +90,8 @@ namespace sw::editor
             rebuild(); // 런타임 사본은 후보 글의 것이다 — 문서 글의 것으로 되돌린다
             return false;
         }
-        _bRuntimeLoaded = SW_TRUE;
+        _bRuntimeLoaded     = SW_TRUE;
+        _loaderWarningCount = static_cast<uint32>( listWarning.size() );
         rebuildRows();
         return true;
     }
