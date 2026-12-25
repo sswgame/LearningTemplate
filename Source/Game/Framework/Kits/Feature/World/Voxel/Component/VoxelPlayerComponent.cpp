@@ -95,6 +95,7 @@ namespace sw
         , _bHasTarget{ SW_FALSE }
         , _bBodyPlaced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
+        , _bRespawnLift{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -222,6 +223,11 @@ namespace sw
         }
         else if ( bChunkPending == false )
         {
+            if ( _bRespawnLift == SW_TRUE )
+            {
+                _body.liftOutOfBlocks( world ); // 처음 자리에 그 사이 쌓인 블록 위로 올린다(청크가 올라온 뒤에야 블록이 보인다)
+                _bRespawnLift = SW_FALSE;
+            }
             const bool bWasOnGround = _body.isOnGround();
             _body.step( world, wish, bJump, bSprint, step );
             if ( bWasOnGround == false && _body.isOnGround() )
@@ -229,7 +235,7 @@ namespace sw
         }
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
-            _body.setPosition( pGameMode->findSpawnPosition()._value );
+            respawn( *pGameMode );
         placeCameraEye( *pCamera );
 
         updateTarget( *pGameMode, *pCamera );
@@ -523,7 +529,13 @@ namespace sw
         _survival.revive();
         if ( gameMode.getCart().isRidden() )
             _cartRequest = CartRequest::Abandon;
+        respawn( gameMode );
+    }
+
+    void VoxelPlayerComponent::respawn( const VoxelGameModeComponent& gameMode )
+    {
         _body.setPosition( gameMode.findSpawnPosition()._value );
+        _bRespawnLift = SW_TRUE;
     }
 
     bool VoxelPlayerComponent::updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld )

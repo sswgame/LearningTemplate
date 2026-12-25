@@ -88,7 +88,12 @@ namespace sw
         {
             const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
             const float3                feet    = pPlayer != nullptr ? pPlayer->getBody().getPosition() : float3{};
-            _signal.step( _world, VoxelCoord::fromPosition( feet ) );
+            vector<VoxelCoord>          listMoved; // 피스톤이 블록을 옮긴 걸음에만 채워진다
+            _signal.step( _world, VoxelCoord::fromPosition( feet ), listMoved );
+            for ( const VoxelCoord& coord : listMoved )
+            {
+                _fluid.notifyEdit( coord ); // 옮겨진 칸의 흐름 단계를 지우고 둘레의 물을 다시 흐르게 한다
+            }
         }
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );
@@ -246,10 +251,11 @@ namespace sw
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandRejected", "[Voxel] 저장한 섬이 이 지도(시드 · 크기 · 블록)와 맞지 않아 그대로 둔다" );
             return;
         }
-        // 흐르던 물 · 신호 · 수레는 바뀌기 전 블록을 가리킨다
+        // 흐르던 물 · 신호 · 수레 · 몹은 바뀌기 전 블록을 가리킨다(앞 섬의 몹은 새 섬의 블록 속에 남는다)
         _fluid.clear();
         _signal.clear();
         _signal.setBlocks( *_pCatalog );
+        _mobs.removeAll();
         (void)_cart.remove(); // 수레가 없으면 할 일이 없다
         VoxelPlayerComponent* const pPlayer = findOn<VoxelPlayerComponent>( _player );
         if ( pPlayer != nullptr && pPlayer->isBodyPlaced() )
@@ -257,7 +263,7 @@ namespace sw
         ++_islandLoadCount;
     }
 
-    AbsolutePosition VoxelGameModeComponent::findSpawnPosition() const
+    AbsolutePosition VoxelGameModeComponent::searchSpawnPosition() const
     {
         // 가운데에서 시작해 나선으로 찾은, 위가 공기인 첫 땅입니다(물 아래 땅은 위가 물이라 빠진다).
         const int32 centerX = _world.getSizeX() / 2;
@@ -355,6 +361,7 @@ namespace sw
         _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );
         _centerChunkZ = VoxelWorld::toChunkCoord( _world.getSizeZ() / 2 );
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );
+        _spawnPosition = searchSpawnPosition(); // 가운데 둘레가 올라와 있는 지금 찾아 둔다
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
         _pSpawnTable = _mobSpawns.acquire().snapshot();
