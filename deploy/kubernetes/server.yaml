@@ -9,19 +9,20 @@ data:
     {
       "_listenAddress": "0.0.0.0",
       "_gamePort": 7777,
+      "_maxGameConnectionsPerShard": 128,
       "_servicePort": 7780,
       "_opsPort": 9100,
       "_opsListenAddress": "0.0.0.0",
       "_bConsoleInput": false,
       "_bJSONLogs": true,
-      "_drainWaitSeconds": 60,
-      "_shutdownGraceSeconds": 15,
+      "_drainWait": 60,
+      "_shutdownGrace": 15,
       "_tickLoadWarnPercent": 70,
-      "_slowTickDumpMs": 100,
+      "_slowTickDump": 100,
       "_frameHistoryTicks": 600,
-      "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000,
-                "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
-      "_admin": { "_idleTimeoutSeconds": 300 }
+      "_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000,
+                "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
+      "_admin": { "_idleTimeout": 300 }
     }
 ---
 apiVersion: apps/v1
@@ -47,7 +48,7 @@ spec:
         prometheus.io/port: "9100"
         prometheus.io/path: /metrics
     spec:
-      # 종료 신호 뒤 서버가 드레인(`_drainWaitSeconds`)하고 저장(`_shutdownGraceSeconds`)하는 시간보다 크게 잡는다. 모자라면 SIGKILL 이 드레인을 끊는다.
+      # 종료 신호 뒤 서버가 드레인(`_drainWait`)하고 저장(`_shutdownGrace`)하는 시간보다 크게 잡는다. 모자라면 SIGKILL 이 드레인을 끊는다.
       terminationGracePeriodSeconds: 90
       securityContext:
         runAsNonRoot: true

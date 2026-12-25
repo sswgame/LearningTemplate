@@ -52,13 +52,13 @@ namespace sw::test
         }
 
         /**
-         * @brief 서버 설정 글 @p serverJSON(`{` 로 시작) 맨 앞에 운영 정책 칸(`_ops` · `_admin` — 저장소 서버 설정과 같은 값)을 넣은 글입니다.
+         * @brief 서버 설정 글 @p serverJSON(`{` 로 시작) 맨 앞에 정책 칸(`_ops` · `_admin` · `_maxGameConnectionsPerShard` — 저장소 서버 설정과 같은 값)을 넣은 글입니다.
          * @details 그 칸들은 필수라(코드 기본값 없음) 관측을 띄우지 않는 끝단 테스트도 적어야 한다. 조립이 채워 주지 않는다 — `withBaseSettings` 와 같은 까닭이다.
          */
         static string withServerBaseSettings( string_view serverJSON )
         {
             constexpr string_view                     kBaseJSON = R"( "_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
-"_admin": { "_idleTimeout": 300 },)";
+"_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128,)";
             StringBuilder<constant::buffer::kMax1024> text;
             text.appendFormat( "%#%#%#", serverJSON.substr( 0, 1 ), kBaseJSON, serverJSON.substr( 1 ) );
             return string( text.view() );

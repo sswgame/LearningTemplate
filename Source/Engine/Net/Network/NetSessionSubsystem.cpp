@@ -245,7 +245,10 @@ namespace sw
             // 전용 서버는 덮어쓴 포트도 키트를 세운 뒤에 받는다(`ServerApp` 이 `startListening` 을 부른다).
             const bool bOpenServer = overridden == NetSessionLaunch::Open && outParams._role == NetSessionRole::Server;
             if ( bOpenServer && pServerConfig != nullptr )
-                outParams._bDeferListen = true;
+            {
+                outParams._bDeferListen                 = true;
+                outParams._hostSettings._maxConnections = pServerConfig->_maxGameConnectionsPerShard; // 포트만 덮어쓴다. 상한은 서버 설정이 정한다
+            }
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
         if ( bConnect == false )
@@ -299,6 +302,8 @@ namespace sw
         outParams._listenFamily     = listenAddress._family;
         outParams._bShardsSharePort = config._bGamePortReuse;
         outParams._bDeferListen     = true; // 서버 설정 세션은 호스트가 키트를 세운 뒤 받는다(`startListening`)
+
+        outParams._hostSettings._maxConnections = config._maxGameConnectionsPerShard;
         if ( config._gameStreamPort < 0 || constant::network::kMaxPort < config._gameStreamPort )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamPort", "Server config _gameStreamPort %# is not a TCP port - the game port stays closed", config._gameStreamPort );

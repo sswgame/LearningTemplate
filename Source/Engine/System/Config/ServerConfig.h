@@ -129,6 +129,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gamePort{ 7777 };
         /**
+         * @brief 게임 포트 샤드 하나가 받을 연결 상한입니다(`NetEndpointDesc::_maxConnections`). 서버 전체는 이 값 × `_gamePortShardCount` 다.
+         * @details 게임 포트는 늘 열리므로 필수다 — 빠지면 기동하지 않는다. 엔드포인트의 기본값(16)이 조용히 쓰이던 때는 디렉터리가 정원(`_capacity`)까지 배정한 손님을
+         *          게임 포트가 17 명째부터 거절했다. 배정은 계정 번호로 샤드를 고르므로(`ServerDescriptor::pickPort`) 샤드가 여럿이면 쏠림만큼 여유를 둔다.
+         *          언리얼 `AGameSession::MaxPlayers` · 유니티 NGO `MaxConnectedPlayers` 자리다.
+         */
+        PROPERTY( Required, Min = 1, Max = 4096 )
+        int32 _maxGameConnectionsPerShard{ 0 };
+        /**
          * @brief 게임 UDP 샤드 수입니다 — 서버는 `_gamePort` 부터 `_gamePort + _gamePortShardCount - 1` 까지 포트마다 소켓 하나(샤드마다 NetEndpoint)를 엽니다.
          * @details 두 플랫폼 공통 받기 분산 계약(포트 샤딩): 서버 배정(`ServerDescriptor::pickPort` — 계정마다 정해진 샤드)이 클라이언트에게 샤드 포트를 알려 줍니다.
          *          리눅스에서 `_bGamePortReuse` 를 켜면 같은 포트 하나에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눔)로 바뀝니다. 1 이면 소켓 하나.
@@ -294,7 +302,7 @@ namespace sw
         map<string, ServerCacheEntry> _mapCache{};
 
         /**
-         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
+         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
          * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::makeServerParams`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */

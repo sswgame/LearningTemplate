@@ -12,6 +12,7 @@
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -27,9 +28,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
 
     NetSessionParams params;
     config._bGameConnectTicket = true;
@@ -45,6 +44,21 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
     session.getConnectSecurity().setProvider( nullptr );
 }
 
+/** @brief [NetSessionTicketLinkTest] 결함: 서버 설정으로 여는 게임 포트가 연결 상한을 채우지 않아 샤드마다 16 명만 받았다. 설정의 상한이 그대로 옮겨지고, 상한이 없는 설정은 열지 않는다 */
+SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
+{
+    SW_EXPECT_LOG( "ServerConfig.GameConnectionLimitMissing" );
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    ServerConfig        config         = test::LoopbackServerConfig::make();
+    config._maxGameConnectionsPerShard = 100;
+    NetSessionParams params;
+    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_EXPECT_EQUAL( 100, params._hostSettings._maxConnections );
+
+    config._maxGameConnectionsPerShard = 0;
+    SW_EXPECT_FALSE( session.makeServerParams( config, params ) );
+}
+
 /** @brief [NetSessionTicketLinkTest] 결함: 엔진 종료가 모듈 라이브러리를 내린 뒤에 세션을 닫아, 봉인기를 만든 모듈의 사라진 코드를 불렀다 — 종료의 앞 단계(`stopSubsystem`)에서 이미 닫힌다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnload )
 {
@@ -52,9 +66,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnloa
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    ServerConfig config;
-    config._listenAddress      = "127.0.0.1";
-    config._gamePort           = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
@@ -73,9 +85,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
     {
         test::FakeNetSecurityProvider provider;
         session.getConnectSecurity().setProvider( &provider );
-        ServerConfig config;
-        config._listenAddress      = "127.0.0.1";
-        config._gamePort           = 0; // 운영체제가 고른다
+        ServerConfig config = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = true;
         NetSessionParams params;
         SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
@@ -99,9 +109,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
 {
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
@@ -124,9 +132,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
@@ -172,9 +178,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
@@ -249,9 +253,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    ServerConfig config;
-    config._listenAddress      = "127.0.0.1";
-    config._gamePort           = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
@@ -279,9 +281,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
