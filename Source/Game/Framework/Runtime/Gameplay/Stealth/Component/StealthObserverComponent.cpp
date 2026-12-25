@@ -176,8 +176,10 @@ namespace sw
     AwarenessInput StealthObserverComponent::collectInput( const GameObjectManager& manager, const float3& eye )
     {
         AwarenessInput input;
-        _targetName             = hashed_string{};
-        float32 nearestDistance = 0.0f;
+        _targetName                       = hashed_string{};
+        float32           nearestDistance = 0.0f;
+        const GameObject* pNearest        = nullptr;
+        float3            nearestLitAt{};
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
         {
             if ( target._bHeard != SW_FALSE && input._bSeen == SW_FALSE )
@@ -208,13 +210,18 @@ namespace sw
             }
             if ( ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, sightEnd, getOwner().getObjectID(), pObject->getObjectID() ) == false )
                 continue;
-            nearestDistance   = distance;
-            input._bSeen      = SW_TRUE;
-            input._position   = target._lastKnownPosition;
-            input._closeness  = _senses._sightRange > 0.0f ? MathUtil::saturate( 1.0f - distance / _senses._sightRange ) : 0.0f;
-            input._visibility = LightExposure::computeExposure( manager, litAt, true, pObject->getObjectID() );
-            _targetName       = pObject->getName();
+            nearestDistance = distance;
+            pNearest        = pObject;
+            nearestLitAt    = litAt;
+            input._bSeen    = SW_TRUE;
+            input._position = target._lastKnownPosition;
         }
+        if ( pNearest == nullptr )
+            return input;
+        // 빛은 등마다 광선을 쏘므로 고른 대상 하나만 잰다
+        input._closeness  = _senses._sightRange > 0.0f ? MathUtil::saturate( 1.0f - nearestDistance / _senses._sightRange ) : 0.0f;
+        input._visibility = LightExposure::computeExposure( manager, nearestLitAt, true, pNearest->getObjectID() );
+        _targetName       = pNearest->getName();
         return input;
     }
 
