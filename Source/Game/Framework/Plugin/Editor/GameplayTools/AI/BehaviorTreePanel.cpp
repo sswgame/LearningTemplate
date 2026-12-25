@@ -260,7 +260,7 @@ namespace sw::editor
                         markStructureChanged();
                     if ( bMoveDown && _model.moveChild( _selectedID, 1 ) )
                         markStructureChanged();
-                    if ( bDelete && _model.removeNode( _selectedID ) )
+                    if ( bDelete && _model.removeNodes( { _selectedID } ) )
                     {
                         _selectedID = BehaviorTreeEditModel::kNoNode;
                         markStructureChanged();
@@ -421,13 +421,10 @@ namespace sw::editor
         _nodeGraph.collectRemovals( removal, EditorGraphLinkRemoval::Reject );
         if ( removal._rejectedLinkCount > 0 )
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotDeletable" );
-        for ( const uint32 nodeID : removal._listNodeID )
+        if ( _model.removeNodes( removal._listNodeID ) )
         {
-            if ( _model.removeNode( nodeID ) )
-            {
-                _selectedID = BehaviorTreeEditModel::kNoNode;
-                markStructureChanged();
-            }
+            _selectedID = BehaviorTreeEditModel::kNoNode;
+            markStructureChanged();
         }
     }
 

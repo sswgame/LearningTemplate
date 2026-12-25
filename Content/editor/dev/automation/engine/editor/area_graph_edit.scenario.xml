@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 지역 그래프 편집 창(Game_EditorPlugin_GameplayTools 의 area_graph): 테스트 방 그래프(area_graph_edit/rooms.areas.xml — 나란한 방 셋 · 연결 하나)의 실행마다 새 사본(scratch/areagraphedit)을 연다.
+  ① 지도에서 vault 의 가운데 손잡이(25, 4)를 격자점 (30, 5)(걸음 5 의 6 · 1 번째)로 끈다 → 왼쪽 변이 25 가 된다(Editor.AreaGraphAreaLeft). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 20, Redo 단추로 다시 25.
+  ② hall 을 골라 오른쪽 위 손잡이를 격자점 (5, 10)으로 끈다 → 오른쪽 변이 5 가 된다(Editor.AreaGraphAreaRight).
+  ③ 방 더하기 → 지도 오른쪽 끝(35)에 방이 생겨 넷이 된다. "Link to…" 뒤에 vault 를 누르면 두 방이 이어져 연결이 둘이 된다(Editor.AreaGraphLinkCount).
+  ④ kitchen 을 빼면 그 방에 닿은 연결도 함께 빠지고(방 셋 · 연결 하나), Undo 한 번에 둘 다 돌아온다.
+  ⑤ 저장하면 런타임 로더로 검증한다(Editor.AreaGraphValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/area_graph_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.area_graph_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_GameplayTools">
+	<Scratch from="dev/editor/automation/engine/editor/area_graph_edit" as="scratch/areagraphedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus area_graph"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/areagraphedit/rooms.areas.xml"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="3" timeoutFrames="120"/>
+	<Expect watch="Editor.AreaGraphLinkCount" equals="1"/>
+	<EditorWaitStable/>
+
+	<!-- ① 방 옮기기 -->
+	<EditorDrag mark="areaGraph.area.vault" toMark="areaGraph.map.grid.6_1"/>
+	<WaitUntil watch="Editor.AreaGraphAreaLeft" near="25" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="areaGraph.undo"/>
+	<WaitUntil watch="Editor.AreaGraphAreaLeft" near="20" tolerance="0.01" timeoutFrames="60"/>
+	<EditorClick mark="areaGraph.redo"/>
+	<WaitUntil watch="Editor.AreaGraphAreaLeft" near="25" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ② 크기 바꾸기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.area.hall"/>
+	<WaitUntil watch="Editor.AreaGraphAreaRight" near="10" tolerance="0.01" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorDrag mark="areaGraph.corner" toMark="areaGraph.map.grid.1_2"/>
+	<WaitUntil watch="Editor.AreaGraphAreaRight" near="5" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.AreaGraphAreaLeft" near="0" tolerance="0.01"/>
+
+	<!-- ③ 방 더하기 · 잇기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.addArea"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="4" timeoutFrames="60"/>
+	<Expect watch="Editor.AreaGraphAreaLeft" near="35" tolerance="0.01"/>
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.linkTo"/>
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.area.vault"/>
+	<WaitUntil watch="Editor.AreaGraphLinkCount" equals="2" timeoutFrames="60"/>
+
+	<!-- ④ 방 빼기 — 닿은 연결까지 한 단계 -->
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.item.kitchen"/>
+	<EditorWaitStable/>
+	<EditorClick mark="areaGraph.removeArea"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="3" timeoutFrames="60"/>
+	<Expect watch="Editor.AreaGraphLinkCount" equals="1"/>
+	<EditorClick mark="areaGraph.undo"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="4" timeoutFrames="60"/>
+	<Expect watch="Editor.AreaGraphLinkCount" equals="2"/>
+	<EditorClick mark="areaGraph.redo"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="3" timeoutFrames="60"/>
+
+	<!-- ⑤ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument area_graph"/>
+	<WaitUntil watch="Editor.AreaGraphValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/areagraphedit/rooms.areas.xml"/>
+	<DevCommand line="panel.reloadDocument area_graph"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AreaGraphAreaCount" equals="3"/>
+	<Expect watch="Editor.AreaGraphLinkCount" equals="1"/>
+	<Expect watch="Editor.AreaGraphAreaRight" near="5" tolerance="0.01"/>
+	<DevCommand line="panel.saveDocument area_graph"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/areagraphedit/rooms.areas.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

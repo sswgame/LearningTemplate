@@ -337,5 +337,5 @@ SW_ASSET_COMPANION( SkeletonBoneLOD, &::sw::SkeletonBoneLOD::makePathForSkeleton
 
 namespace sw
 {
-    SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
 } // namespace sw

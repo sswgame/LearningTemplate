@@ -65,6 +65,11 @@ namespace sw::editor
         return AssetMeta::isSidecarPath( assetID ) == false;
     }
 
+    bool EditorContentScan::isAutomationAsset( string_view assetID )
+    {
+        return assetID.find( "/automation/" ) != string_view::npos;
+    }
+
     bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
         return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );

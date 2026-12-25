@@ -115,5 +115,5 @@ namespace sw
         return true;
     }
 
-    SW_ASSET_TYPE( AnimationBoneMaskDef, AnimationBoneMaskDef::kAssetType );
+    SW_ASSET_TYPE( AnimationBoneMaskDef, AnimationBoneMaskDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AnimationBoneMaskDef>( MemoryTag::Animation ) ) );
 } // namespace sw

@@ -67,7 +67,8 @@ namespace sw
         float32                  getMusicTime() const { return _musicTime; }
         float32                  getMaxLife() const { return _playSettings._maxLife; }
         int32                    getHoldBreakCount() const { return _holdBreakCount; }
-        const hashed_string&     getLastGrade() const { return _lastGrade; }
+        FUNCTION( Watch = "Rhythm.LastGrade", Tooltip = "Grade of the last judgment (Miss for a missed one)" )
+        hashed_string getLastGrade() const { return _lastGrade; }
         FUNCTION( Watch = "Rhythm.State", Tooltip = "MatchResult name of the song" )
         MatchResult getState() const { return _session.getState(); }
         FUNCTION( Watch = "Rhythm.Judged", Tooltip = "Judgments so far (long notes count twice)" )
@@ -119,7 +120,7 @@ namespace sw
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.HoldBreaks", Tooltip = "Long notes let go before their end" )
         int32 _holdBreakCount{ 0 };
-        PROPERTY( RuntimeState, Watch = "Rhythm.LastGrade", Tooltip = "Grade of the last judgment (Miss for a missed one)" )
+        PROPERTY( RuntimeState )
         hashed_string _lastGrade{};
     };
 } // namespace sw

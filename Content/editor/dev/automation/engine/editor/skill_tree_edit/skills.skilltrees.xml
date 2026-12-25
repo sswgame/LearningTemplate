@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 스킬 트리 편집 창 시나리오(editor/skill_tree_edit)가 사본을 떠 고치는 테스트 트리 — 앞 트리는 스킬 셋(power 가 basic 의 랭크 2 를 요구한다), 뒤 트리는 하나. -->
+<SkillTreeCatalog>
+	<Tree id="combat">
+		<!-- 기본기 -->
+		<Skill id="basic" maxRank="3"/>
+		<Skill id="stance"/>
+		<Skill id="power" requires="basic:2"/>
+	</Tree>
+	<Tree id="craft">
+		<Skill id="forge"/>
+	</Tree>
+</SkillTreeCatalog>

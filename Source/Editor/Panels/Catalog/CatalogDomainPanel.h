@@ -36,6 +36,8 @@ namespace sw::editor
         virtual const CatalogDomainEditModel& getDomainModel() const = 0;
         /** @brief 다른 문서를 읽은 직후 부릅니다(고름 · 화면 상태를 새 문서에 맞춘다). 기본은 아무 일도 하지 않습니다. */
         virtual void onDomainDocumentLoaded() {}
+        /** @brief 자동화 표식의 앞말입니다(`CatalogPanelDesc::_pMarkPrefix`). */
+        const utf8* getMarkPrefix() const { return _pMarkPrefix; }
 
         /** @brief 편집 명령의 답을 상태 줄에 옮깁니다. 고쳤으면 앞 검증 결과 · 상태 글을 지우고, 거절됐으면 그 이유를 적는다. */
         void reportEdit( bool bEdited );

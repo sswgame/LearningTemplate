@@ -202,6 +202,7 @@
 		<entry source="Apply to Outer Prefab" text="바깥 프리팹에 적용" />
 		<entry source="Apply to Prefab" text="프리팹에 적용" />
 		<entry source="Apply to Selection" text="선택에 적용" />
+		<entry source="Area Graph Editor" text="지역 그래프 편집기" />
 		<entry source="Arrange windows" text="창 배치" />
 		<entry source="Ask both slots (a server read over a debug channel, or a session client) for their current per-object hashes and list the objects that differ (pause the server near the divergent tick first; the two answers must carry the same tick)"
 		       text="두 칸(디버그 채널로 읽은 서버, 또는 세션 클라이언트)에 지금의 오브젝트별 해시를 물어 다른 오브젝트를 나열합니다(어긋난 틱 가까이에서 서버를 먼저 멈춥니다. 두 답은 같은 틱이어야 합니다)" />
@@ -1833,6 +1834,7 @@
 		       text="이 액션의 바인딩을 읽어 들였을 때의 것으로 되돌립니다." />
 		<entry source="Put this file back to HEAD (staged and unsaved edits are lost)"
 		       text="이 파일을 HEAD 로 되돌립니다(스테이징한 편집과 저장하지 않은 편집을 잃습니다)" />
+		<entry source="Quest Flow Editor" text="퀘스트 흐름 편집기" />
 		<entry source="Quick Open" text="빠르게 열기" />
 		<entry source="Quick Open..." text="빠르게 열기..." />
 		<entry source="Quickly searches for and opens assets, scenes and scripts"
@@ -2484,6 +2486,7 @@
 		<entry source="Skeleton to check and paint this mask against. It is not saved in the graph."
 		       text="이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다." />
 		<entry source="Skeleton view" text="스켈레톤 보기" />
+		<entry source="Skill Tree Editor" text="스킬 트리 편집기" />
 		<entry source="Skip build" text="빌드 건너뛰기" />
 		<entry source="Skip configure and build, and stage this editor's Bin"
 		       text="구성 · 빌드를 건너뛰고 이 에디터의 Bin 을 스테이징합니다" />

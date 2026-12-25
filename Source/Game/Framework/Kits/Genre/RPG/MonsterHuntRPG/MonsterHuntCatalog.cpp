@@ -180,6 +180,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterHuntCatalog, MonsterHuntCatalog, SW_KIT_API, MonsterHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

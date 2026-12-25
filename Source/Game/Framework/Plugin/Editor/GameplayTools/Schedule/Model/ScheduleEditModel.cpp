@@ -224,15 +224,8 @@ namespace sw::editor
 
     bool ScheduleEditModel::setBlockPlace( const ScheduleBlockRef& block, string_view placeID )
     {
-        using Internal                 = ScheduleEditModelInternal;
         const ScheduleBlockRow* pBlock = findBlock( block );
-        if ( pBlock == nullptr || string_view( pBlock->_place ) == placeID )
-            return false;
-        if ( placeID.empty() )
-            return removeAttribute( pBlock->_element, Internal::kPlaceAttribute );
-        return setAttributes( pBlock->_element, {
-                                                    CatalogXMLNewAttribute{ Internal::kPlaceAttribute, string( placeID ) }
-        } );
+        return pBlock != nullptr && setText( pBlock->_element, ScheduleEditModelInternal::kPlaceAttribute, placeID );
     }
 
     bool ScheduleEditModel::addBlock( uint32 owner, uint32 routine )

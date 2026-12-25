@@ -85,6 +85,31 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarCarriesRuleAndLoader )
 }
 
 /**
+ * @brief [AssetTypeRegistryTest] 접미사로 가르는 종류가 등록 줄에서 접미사를 경로 규칙으로 걸면 카탈로그 편집기가 묻는 판정(`findSingleMatch`)에 나오는지 검증
+ * @details 음성 대조: 규칙을 걸지 않은 같은 종류는 접미사로는 찾아도(`findSuffix`) 카탈로그 판정에는 나오지 않는다. 상점 · 전리품 · 날씨 카탈로그가 이 모양으로 편집기 목록에서 빠져 있었다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, SuffixPathRuleListsTheKindAsACatalog )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        { ".suffixruletest.xml", AssetSuffixRole::Plain }
+    };
+    AssetTypeDesc def{ "suffixruletest" };
+    def._pSuffix     = kArrSuffix;
+    def._suffixCount = 1;
+    def._loader      = AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game );
+    {
+        const AssetTypeRegistrar registrar{ def };
+        SW_EXPECT_TRUE( AssetTypeRegistry::findSuffix( "game/x/a.suffixruletest.xml" ).isMatched() );
+        SW_EXPECT_NULL( AssetTypeRegistry::findSingleMatch( "game/x/a.suffixruletest.xml" ) );
+    }
+    const AssetTypeRegistrar registrar{ def.withSuffixPathRule() };
+    const AssetTypeDesc*     pType = AssetTypeRegistry::findSingleMatch( "game/x/A.SuffixRuleTest.xml" );
+    SW_REQUIRE_NOT_NULL( pType );
+    SW_EXPECT_TRUE( pType->_name == "suffixruletest" );
+    SW_EXPECT_NULL( AssetTypeRegistry::findSingleMatch( "game/x/a.suffixruletest.json" ) );
+}
+
+/**
  * @brief [AssetTypeRegistryTest] 점으로 시작하지 않는 접미사는 올리지 않고 문제로 낸다. 받으면 원본 이름 잇기(`AssetCookPath::toSourcePath`)가 마지막 확장자를 찾지 못한다
  */
 SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
