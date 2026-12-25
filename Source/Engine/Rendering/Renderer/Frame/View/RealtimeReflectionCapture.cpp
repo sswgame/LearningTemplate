@@ -5,7 +5,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -144,13 +144,13 @@ namespace sw
         const uint32                      faceIndex = MathUtil::min( _faceIndex, ReflectionProbeAsset::kFaceCount - 1u );
         const ReflectionProbeFaceCapture& face      = _faceSet._arrFace[faceIndex];
         // 면 크기마다 렌더 타깃이 하나다 - 크기가 다른 프로브가 같은 이름을 나눠 쓰면 먼저 만든 크기로 찍힌다.
-        fixed_string<constant::buffer::kMax64> path;
-        formatstring( path, "%#reflection_capture_%#", IRenderTargetDeclarationSink::kPathPrefix, _faceSet._arrFace[0]._size );
+        StringBuilder<constant::buffer::kMax64> pathBuilder;
+        pathBuilder.appendFormat( "%#reflection_capture_%#", IRenderTargetDeclarationSink::kPathPrefix, _faceSet._arrFace[0]._size );
 
         outRequest                             = RenderViewRequest{};
         outRequest._viewProj                   = face._viewProj;
         outRequest._position                   = _faceSet._capturePosition;
-        outRequest._renderTexture              = hashed_string( path.c_str() );
+        outRequest._renderTexture              = hashed_string( pathBuilder.view() );
         outRequest._outputKind                 = RenderViewOutputKind::RenderTexture;
         outRequest._outputWidth                = _faceSet._arrFace[0]._size;
         outRequest._outputHeight               = _faceSet._arrFace[0]._size;
