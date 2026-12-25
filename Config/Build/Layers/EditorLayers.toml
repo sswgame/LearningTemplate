@@ -131,7 +131,6 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
-"Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp" = "캐릭터 편집 창이라 미리보기 씬의 몸 · 기즈모 대리 · 제약 리그를 세우고 맞춘다. 아직 ViewModel 로 나누지 않았다"
 "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
 "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
