@@ -9,7 +9,7 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/game/maps/data_layer.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/automation/engine/editor/data_layers_panel/data_layers_panel.scene.xml"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus data_layers"/>

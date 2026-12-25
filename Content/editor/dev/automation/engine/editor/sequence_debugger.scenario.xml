@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 시퀀스 디버거 창(sequence_debugger): 시네마틱 무대를 열면 Director 의 바인딩 넷이 줄로 나오고, 플레이해 시퀀스를 틀면 재생 기록이 그 아래에 쌓인다.
+  에디터 시나리오 — 시퀀스 디버거 창(sequence_debugger): 시퀀서 무대(sequencer_keys)를 열면 Director 의 바인딩이 줄로 나오고, 플레이해 시퀀스를 틀면 재생 기록이 그 아래에 쌓인다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/sequence_debugger.scenario.xml -unattended
 -->
 <Scenario name="editor.sequence_debugger" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
@@ -8,18 +8,18 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/game/maps/cinematic.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/automation/engine/editor/sequencer_keys/sequencer_keys.scene.xml"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus sequence_debugger"/>
-	<WaitUntil watch="Editor.SequenceDebuggerRows" atLeast="4" timeoutFrames="120"/>
+	<WaitUntil watch="Editor.SequenceDebuggerRows" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.SequenceDebuggerRows" as="rowsBefore"/>
 	<DevCommand line="simulate"/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="120"/>
 	<PlaySequence object="Director"/>
 	<WaitUntil watch="Editor.SequenceDebuggerRows" differsFrom="rowsBefore" timeoutFrames="120"/>
-	<Expect watch="Editor.SequenceDebuggerRows" atLeast="5"/>
+	<Expect watch="Editor.SequenceDebuggerRows" atLeast="2"/>
 	<CaptureEditorUI file="sequencedebugger/history.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="stop"/>
