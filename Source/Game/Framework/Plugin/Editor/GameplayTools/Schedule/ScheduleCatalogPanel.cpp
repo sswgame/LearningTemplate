@@ -10,6 +10,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
@@ -139,10 +141,11 @@ namespace sw::editor
                 const vector<ScheduleBlockRow>& listBlock = getBlocks( row );
                 for ( uint32 block = 0; block < static_cast<uint32>( listBlock.size() ); ++block )
                 {
-                    const ScheduleBlockRow& item = listBlock[block];
-                    const float64           end  = item._bOvernight ? static_cast<float64>( constant::time::kMinutesPerDay ) : static_cast<float64>( item._endMinute );
-                    EditorAutomationTags::recordRectFormat( float2{ area.computeX( static_cast<float64>( item._startMinute ) ), area._top }, float2{ area.computeX( end ), area._bottom },
-                                                            "scheduleCatalog.block.%#.%#", row, block );
+                    const ScheduleBlockRow&                item = listBlock[block];
+                    const float64                          end  = item._bOvernight ? static_cast<float64>( constant::time::kMinutesPerDay ) : static_cast<float64>( item._endMinute );
+                    fixed_string<constant::buffer::kMax64> name;
+                    formatstring( name, "scheduleCatalog.block.%#.%#", row, block );
+                    area.recordSectionMarks( static_cast<float64>( item._startMinute ), end, name.c_str() );
                 }
             }
 
@@ -205,6 +208,8 @@ namespace sw::editor
         uint32 getBlockCount() const;
         /** @brief 고른 칸의 시작 시각(그날의 분)입니다(감시 값 `Editor.ScheduleCatalogBlockStart`). 고른 칸이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetBlockStart( int32& outValue ) const;
+        /** @brief 고른 칸의 끝 시각(그날의 분)입니다(감시 값 `Editor.ScheduleCatalogBlockEnd`). 고른 칸이 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetBlockEnd( int32& outValue ) const;
         /** @brief 고른 장소의 월드 X 입니다(감시 값 `Editor.ScheduleCatalogPlaceX`). 장소가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetPlaceX( float32& outValue ) const;
 
@@ -241,6 +246,8 @@ namespace sw::editor
                                    &ScheduleCatalogPanel::getBlockCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogBlockStart, "Editor.ScheduleCatalogBlockStart", "Start minute of the block selected in the NPC Schedule Editor window", ScheduleCatalogPanel,
                                    &ScheduleCatalogPanel::tryGetBlockStart, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogBlockEnd, "Editor.ScheduleCatalogBlockEnd", "End minute of the block selected in the NPC Schedule Editor window", ScheduleCatalogPanel,
+                                   &ScheduleCatalogPanel::tryGetBlockEnd, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogPlaceX, "Editor.ScheduleCatalogPlaceX", "World X of the place selected in the NPC Schedule Editor window", ScheduleCatalogPanel,
                                    &ScheduleCatalogPanel::tryGetPlaceX, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogValidation, "Editor.ScheduleCatalogValidation", "CatalogValidationState name of the last game-loader check of the NPC Schedule Editor window",
@@ -278,6 +285,15 @@ namespace sw::editor
         if ( pBlock == nullptr )
             return false;
         outValue = pBlock->_startMinute;
+        return true;
+    }
+
+    bool ScheduleCatalogPanel::tryGetBlockEnd( int32& outValue ) const
+    {
+        const ScheduleBlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
+        if ( pBlock == nullptr )
+            return false;
+        outValue = pBlock->_endMinute;
         return true;
     }
 

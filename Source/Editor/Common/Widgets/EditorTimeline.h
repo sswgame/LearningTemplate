@@ -45,8 +45,8 @@ namespace sw::editor
         EditorTimelinePress();
     };
 
-    /** @brief 행 내용 칸의 화면 자리와 보이는 범위입니다(그래프 그리기 콜백이 받는다). */
-    struct EditorTimelineRowArea
+    /** @brief 행 내용 칸의 화면 자리와 보이는 범위입니다(그래프 그리기 콜백이 받는다). 확장 모듈의 트랙 자료도 부르므로 내보낸다. */
+    struct SW_EDITOR_API EditorTimelineRowArea
     {
         float32 _left;
         float32 _top;
@@ -57,6 +57,12 @@ namespace sw::editor
 
         /** @brief 시각 @p time 의 화면 x 입니다. */
         [[nodiscard]] float32 computeX( float64 time ) const;
+        /**
+         * @brief 구간 [@p begin, @p end) 의 자리를 자체 시험 표시 @p pName 으로, 두 가장자리를 잡는 자리를 `<pName>.begin` · `<pName>.end` 로 남깁니다(`drawRowGraph` 가 부른다).
+         * @details 가장자리 표시는 구간 안쪽으로 잡는 반지름 폭의 띠다 — 그 가운데를 누르면 창 크기 · 확대와 무관하게 그 가장자리 끌기가 시작된다
+         *          (구간 사각형의 비율 자리는 구간의 화면 폭에 따라 가장자리를 벗어난다). 자동화가 꺼져 있으면 아무것도 하지 않는다.
+         */
+        void recordSectionMarks( float64 begin, float64 end, const utf8* pName ) const;
     };
 
     /**

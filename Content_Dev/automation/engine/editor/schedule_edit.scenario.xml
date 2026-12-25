@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — NPC 일정 편집 창(Game_EditorPlugin_GameplayTools 의 schedule_catalog): 테스트 일정(schedule_edit/town.schedules.xml — NPC 하나의 낮 칸 둘 · 장소 둘)의 실행마다 새 사본(scratch/scheduleedit)을 연다.
-  ① 하루 시간축에서 첫 칸(9:00–12:00)의 왼쪽 가장자리를 그 칸 가운데로 끈다 → 시작이 10:30(630 분)이 된다(Editor.ScheduleCatalogBlockStart). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 540, Redo 단추로 다시 630.
+  ① 하루 시간축에서 첫 칸(9:00–12:00)의 시작 가장자리를 그 칸 가운데로 끈다 → 시작이 10:30(630 분)이 된다(Editor.ScheduleCatalogBlockStart). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 540, Redo 단추로 다시 630.
+     둘째 칸(14:00–17:00)의 끝 가장자리를 그 칸 가운데로 끈다 → 끝이 15:30(930 분)이 된다(Editor.ScheduleCatalogBlockEnd). 맞춤 걸음(15 분)이 잡는 반지름보다 넓어도 끝 가장자리가 잡힌다.
   ② 장소 지도에서 가게(20, 10) 손잡이를 격자점 (10, 5)(걸음 5 의 2 · 1 번째)로 끈다 → 장소 X 가 10 이 된다(Editor.ScheduleCatalogPlaceX).
   ③ 칸 더하기 → 루틴의 첫 빈 한 시간(0:00–1:00)에 칸이 생겨 세 칸이 된다(Editor.ScheduleCatalogBlockCount).
   ④ 저장하면 런타임 로더로 검증한다(Editor.ScheduleCatalogValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로(칸 · 장소를 눌러 다시 고른다) → 다시 저장 → 같은 바이트.
@@ -21,13 +22,17 @@
 	<EditorWaitStable/>
 
 	<!-- ① 칸 시각 끌기 -->
-	<EditorDrag mark="scheduleCatalog.block.0.0" anchor="0,0.5" toMark="scheduleCatalog.block.0.0"/>
+	<EditorDrag mark="scheduleCatalog.block.0.0.begin" toMark="scheduleCatalog.block.0.0"/>
 	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
 	<EditorClick mark="scheduleCatalog.undo"/>
 	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="540" timeoutFrames="60"/>
 	<EditorClick mark="scheduleCatalog.redo"/>
 	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorDrag mark="scheduleCatalog.block.0.1.end" toMark="scheduleCatalog.block.0.1"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockEnd" equals="930" timeoutFrames="60"/>
+	<Expect watch="Editor.ScheduleCatalogBlockStart" equals="840"/>
 
 	<!-- ② 장소 옮기기 -->
 	<EditorWaitStable/>
@@ -46,6 +51,8 @@
 	<DevCommand line="panel.reloadDocument schedule_catalog"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ScheduleCatalogBlockCount" equals="3"/>
+	<EditorClick mark="scheduleCatalog.block.0.1"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockEnd" equals="930" timeoutFrames="60"/>
 	<EditorClick mark="scheduleCatalog.block.0.0"/>
 	<WaitUntil watch="Editor.ScheduleCatalogBlockStart" equals="630" timeoutFrames="60"/>
 	<EditorClick mark="scheduleCatalog.place.shop"/>
