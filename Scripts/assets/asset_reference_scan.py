@@ -28,9 +28,9 @@ from typing import Callable, Iterable, Iterator
 from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
-from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE
+from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
 from common.script_read_keys import ScriptMember
-from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
+from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, GUID_REFERENCE_PREFIX, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
@@ -44,6 +44,8 @@ TEMPLATE_CHARACTERS = "{}$*%<>"
 
 
 ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
+
+ENGINE_CONFIG_PREFIXES = (f"{DIR_CONFIG}/Engine/", f"{DIR_CONFIG}/Platform/")   # `EngineConfig` 의 바탕 · 플랫폼 층
 
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
 PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
@@ -336,6 +338,21 @@ def list_referrers(list_index: Iterable[str], config: FieldConfig, set_output_id
     suffixes = tuple(suffix for imported in rules.list_imported if imported.generated_referrers for suffix in imported.list_output_suffix)
     set_generated = {output_id for output_id in set_output_id if output_id.endswith(suffixes)}
     return [path for path in list_index if is_referrer(path, config) and (find_asset_id(path) or "").lower() not in set_generated]
+
+
+def needs_guid_reference(relative_path: str, field: str, config: FieldConfig) -> bool:
+    """
+    @p relative_path 의 칸 @p field 가 곁 `.meta` 있는 에셋을 `guid:` 로 적어야 하는 자리인지 — 리플렉션 경로 칸(`AssetRef` · `DataPath`)이면 그렇다.
+    글 칸(`_listTagAttribute`)과 CMake 인자는 값을 글 그대로 써서 GUID 를 풀지 못하고, 엔진 설정은 에셋 색인을 짓는 값(`_listAssetSearchPriority`)을 들어 색인보다 먼저 읽는다. 쓰는 자리 칸은 에셋을 가리키지 않는다.
+    """
+    return field in config.set_field and field not in config.list_write_target_field and not relative_path.startswith(ENGINE_CONFIG_PREFIXES)
+
+
+def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_guid: dict[str, str], config: FieldConfig) -> list[str]:
+    """곁 `.meta` 가 있는 에셋(@p map_guid: 소문자 에셋 id → GUID)을 경로로 적은 참조를 `파일:줄: 칸 = '경로'` 로 모읍니다."""
+    return [f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' — 곁 .meta 가 있는 에셋은 '{GUID_REFERENCE_PREFIX}{map_guid[reference.path]}' 로 적는다"
+            for relative_path, list_reference in map_reference.items() for reference in list_reference
+            if reference.path in map_guid and needs_guid_reference(relative_path, reference.field, config)]
 
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:

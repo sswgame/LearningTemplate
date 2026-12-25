@@ -5,7 +5,7 @@
 		<item defaultValue="1 1 1 1" name="_color" />
 		<item assetPath="common/textures/quaternius/characters/t_superhero_female_dark_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/characters/t_superhero_female_normal.dds" name="_normalMap" />
-		<item assetPath="common/textures/makeup/face_flush.dds" name="_maskMap" />
+		<item assetPath="guid:bdf75207bab4be85afb2a296d7b731b5" name="_maskMap" />
 		<item defaultValue="1" name="_roughness" />
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />

@@ -5,7 +5,7 @@ Scripts/lint/rules/assets/assets.py
 
 1. 정체성(`identity`): 짝 없는 .meta · .meta 없는 파일, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
-2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
+2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름, 곁 .meta 가 있는 에셋을 `guid:` 대신 경로로 적은 경로 칸. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
 3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
 
@@ -25,9 +25,9 @@ from assets.asset_guid import (
 from common.content_roots import DEVELOPMENT
 from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
-from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
-                                         extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
-                                         find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts)
+from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
+                                         extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
+                                         find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames, read_text
@@ -171,6 +171,9 @@ def find_opened_folder_references(relative_path: str, text: str) -> list[Referen
     return out
 
 
+PATH_MARK = "path:"   # 색인 요약의 토큰 머리 — `guid:` 로 적어야 하는 칸이 경로로 적은 에셋(에셋 id 에는 `:` 이 없다)
+
+
 class ReferencePart(RulePart):
     key = "references"
 
@@ -182,6 +185,14 @@ class ReferencePart(RulePart):
         found = [(reference.line, reference.path) for reference in find_opened_folder_references("Content/a/x.scenario.xml", text)]
         assert found == [(7, "game/p/models/crate.mesh"), (9, "game/p/models/crate.mesh")], found   # 연 폴더 앞 마크 · 점 없는 검색 글 · 주석 · 검색 칸 밖 글은 보지 않는다
         assert find_opened_folder_references("Content/a/x.xml", text) == []
+        config = FieldConfig(("game",), (), (".xml", ".json"), frozenset({"_prefab", "_out"}), (), (), (), ("DevCommand.line",), (), (), ("_out",))
+        guid = "0123456789abcdef0011223344556677"
+        xml = f'<A>\n<B _prefab="game/a.prefab.xml"/>\n<B _prefab="guid:{guid}" _out="game/a.prefab.xml"/>\n<B _prefab="game/made.mesh"/>\n<DevCommand line="prefab.spawn game/a.prefab.xml"/>\n</A>\n'
+        json_text = '{ "_prefab": "game/a.prefab.xml" }'
+        map_reference = {path: extract_references(path, body, config) for path, body in (("Content/x.xml", xml), ("Config/Engine/E.json", json_text), ("Config/Editor/E.json", json_text))}
+        list_problem = find_path_reference_problems(map_reference, {"game/a.prefab.xml": guid}, config)
+        # 산출물(.meta 없음) · 글 칸 · 쓰는 자리 · 엔진 설정은 경로로 적는다
+        assert [problem.split(": ")[0] for problem in list_problem] == ["Content/x.xml:2", "Config/Editor/E.json:1"], list_problem
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
@@ -207,7 +218,8 @@ class ReferencePart(RulePart):
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
                                                  for reference in extract_references(path, text, config) + find_opened_folder_references(path, text)],
                              map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
-                             contribute=lambda _, list_row: [row[4] for row in list_row if row[1] not in config.list_write_target_field], **options)
+                             contribute=lambda path, list_row: [token for row in list_row if row[1] not in config.list_write_target_field
+                                                                for token in ((row[4], PATH_MARK + row[4]) if needs_guid_reference(path, row[1], config) else (row[4],))], **options)
 
         # 설정 파일 — 뽑은 패턴과 선언 밖 경로 모양 칸은 색인에 두고, 패턴 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
         list_config_file = sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})
@@ -218,12 +230,16 @@ class ReferencePart(RulePart):
         list_problem = (collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
                         + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}))
         # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
-        list_failing = [path for path in open_references().summary if is_checked_path(path, config) and not assets.contains(path)]
-        if not list_failing:
+        set_token = set(open_references().summary)
+        set_sidecar = {(find_asset_id(path) or "").lower().removesuffix(META_EXTENSION) for path in list_index if path.endswith(META_EXTENSION)}
+        is_missing = any(not token.startswith(PATH_MARK) and is_checked_path(token, config) and not assets.contains(token) for token in set_token)
+        set_path_written = {token.removeprefix(PATH_MARK) for token in set_token if token.startswith(PATH_MARK)} & set_sidecar
+        if not is_missing and not set_path_written:
             return list_problem
         map_fact = open_references(want=list_referrer).map_fact   # 걸린 때만 — 줄 번호를 내려고 모든 조각을 읽는다
         map_reference = {path: [Reference(*row) for row in list_row] for path, list_row in map_fact.items()}
-        return collect_reference_problems(map_reference, assets, config) + list_problem
+        map_guid = {asset_id.lower(): guid for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row if asset_id.lower() in set_path_written}
+        return collect_reference_problems(map_reference, assets, config) + find_path_reference_problems(map_reference, map_guid, config) + list_problem
 
 
 PLACEMENT = "placement"
@@ -452,7 +468,7 @@ class CookedRootPart(RulePart):
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
+    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 곁 .meta 가 있는 에셋을 경로로 적은 참조 · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)

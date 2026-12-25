@@ -41,7 +41,7 @@
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<InventoryComponent _localID="14102407417471272785" _openSlotCount="8" />
-					<TamingRosterComponent _localID="7315546122093884501" _catalogPath="dev/data/taming_demo.taming.xml" _capacity="2" />
+					<TamingRosterComponent _localID="7315546122093884501" _catalogPath="guid:ba4e73021de596710751d58a453f9413" _capacity="2" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Attack</item>
@@ -72,7 +72,7 @@
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="2" _bVisible="true" />
-					<TameableComponent _localID="7315546122093884401" _catalogPath="dev/data/taming_demo.taming.xml" _speciesID="wolf" _seed="7" />
+					<TameableComponent _localID="7315546122093884401" _catalogPath="guid:ba4e73021de596710751d58a453f9413" _speciesID="wolf" _seed="7" />
 					<MeleeStrikeDemoComponent _localID="7315546122093884402" _button="Attack" />
 				</_listComponent>
 			</GameObject>

@@ -5,7 +5,7 @@
 		<item defaultValue="1 1 1 1" name="_color" />
 		<item assetPath="common/textures/quaternius/outfits/t_regular_female_dark_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/outfits/t_regular_female_normal.dds" name="_normalMap" />
-		<item assetPath="common/textures/makeup/no_flush.dds" name="_maskMap" />
+		<item assetPath="guid:08a21bba35d2e97c29214d7f49cae6e8" name="_maskMap" />
 		<item defaultValue="1" name="_roughness" />
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
