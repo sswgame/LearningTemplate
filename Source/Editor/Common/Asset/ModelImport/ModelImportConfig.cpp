@@ -25,9 +25,20 @@
 #include "sw/config/ConfigConstants.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /** @brief ModelImportConfig.json 의 뿌리입니다. */
+    REFLECT()
+    struct ModelImportConfigFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "rules" )
+        vector<ModelImportRule> _listRule{};
+    };
+
     namespace
     {
         /**
@@ -100,28 +111,29 @@ namespace sw::editor
 
     string ModelImportRule::makeFractureHashText() const
     {
-        if ( _bFracture == SW_FALSE )
+        if ( _fracture.has_value() == false )
             return {};
-        string text = "fracture=";
+        const FractureSettings& fracture = *_fracture;
+        string                  text     = "fracture=";
         // 원본 해시에 섞는 이름은 열거자 이름이다(임포트 규칙 JSON 의 철자와 같다). 열거자 이름을 바꾸면 파쇄 모델을 모두 다시 임포트한다.
-        text += getEnumName( _fracture._pattern );
+        text += getEnumName( fracture._pattern );
         text += ";volume=";
-        text += getEnumName( _fracture._volume );
-        StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", _fracture._pieceCount, _fracture._seed, _fracture._maxHullPoint );
-        for ( const uint32 count : _fracture._listLevelCount )
+        text += getEnumName( fracture._volume );
+        StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", fracture._pieceCount, fracture._seed, fracture._maxHullPoint );
+        for ( const uint32 count : fracture._listLevelCount )
         {
             StringUtil::appendNumber( text, count );
             text.push_back( ',' );
         }
         text += ";slices=";
-        for ( const uint32 count : _fracture._arrSliceCount )
+        for ( const uint32 count : fracture._arrSliceCount )
         {
             StringUtil::appendNumber( text, count );
             text.push_back( ',' );
         }
-        const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
-                                       _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
-                                       _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
+        const float32 arrValue[11] = { fracture._impactPoint._x, fracture._impactPoint._y, fracture._impactPoint._z, fracture._clusterRadius,
+                                       fracture._clusterFraction, fracture._sliceJitter, fracture._interiorUvScale, fracture._interiorColor._r,
+                                       fracture._interiorColor._g, fracture._interiorColor._b, fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
             text += ";";
@@ -150,45 +162,18 @@ namespace sw::editor
     bool ModelImportConfig::load( string_view text )
     {
         _listRule.clear();
-        JSONDocument doc;
-        if ( doc.parse( text ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImportConfig.FailedParseModelImportConfigJSON", "Failed to parse ModelImportConfig JSON." );
+        // 규칙이 조용히 기본값이 되면 임포트 결과가 말없이 바뀐다 — 망가진 규칙은 설정 전체를 거부한다. 키 · 값 · 범위는 `PROPERTY` 가 정본이다.
+        auto [file, bRead] = JSONFields::readText<ModelImportConfigFile>( text, "ModelImportConfig" );
+        if ( bRead == false )
             return false;
-        }
-        const JSONValue root = doc.getRoot();
-        if ( root.isObject() == false )
+        for ( size_t ruleIndex = 0; ruleIndex < file._listRule.size(); ++ruleIndex )
         {
-            SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRootNotObject", "ModelImportConfig root is not an object." );
-            return false;
-        }
-        if ( JSONFields::hasOnlyKnownKeys( root, { "rules" }, "ModelImportConfig" ) == false )
-            return false;
-
-        // 규칙이 조용히 기본값이 되면 임포트 결과가 말없이 바뀐다 — 망가진 규칙은 설정 전체를 거부한다.
-        const JSONValue rulesValue = root.get( "rules" );
-        const size_t    ruleCount  = rulesValue.isArray() ? rulesValue.size() : 0;
-        for ( size_t ruleIndex = 0; ruleIndex < ruleCount; ++ruleIndex )
-        {
-            const JSONValue ruleValue = rulesValue.at( ruleIndex );
-            if ( ruleValue.isObject() == false )
-            {
-                SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleNotObject", "ModelImportConfig rule %# is not an object.", ruleIndex );
-                _listRule.clear();
-                return false;
-            }
-
-            // 망가진 규칙은 설정 전체를 거부한다(위 주석). 키 · 값 · 범위는 `PROPERTY` 가 정본이다.
-            ModelImportRule                          rule;
             StringBuilder<constant::buffer::kMax256> sourceBuilder;
             sourceBuilder.appendFormat( "ModelImportConfig rule %#", ruleIndex );
-            if ( readRuleKeys( ruleValue, rule, sourceBuilder.view() ) == false )
-            {
-                _listRule.clear();
+            if ( finishRule( file._listRule[ruleIndex], sourceBuilder.view() ) == false )
                 return false;
-            }
-            _listRule.push_back( rule );
         }
+        _listRule = std::move( file._listRule );
 
         for ( size_t ruleIndex = 0; ruleIndex < _listRule.size(); ++ruleIndex )
         {
@@ -214,28 +199,23 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportConfig::readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source )
+    bool ModelImportConfig::finishRule( ModelImportRule& inoutRule, string_view source )
     {
-        bool bRead = JSONFields::overlayProperties( ruleValue, inoutRule, source ); // .meta 덮어쓰기가 고른 규칙 위에 얹는다
-        if ( ruleValue.has( "fracture" ) )
-            inoutRule._bFracture = SW_TRUE;
-        if ( ruleValue.has( "impostor" ) )
-            inoutRule._bImpostor = SW_TRUE;
-        // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(적은 목록 칸은 비우고 읽는다). 단계 사이 순서는 한 목록 안에서만 뜻이 있다.
-        bRead = bRead && validateLODOrder( inoutRule );
+        if ( validateLODOrder( inoutRule ) == false )
+            return false;
         // 경로 조건은 읽는 경계에서 한 번 `/마디/` 로 다듬는다(`matchesPath` 가 원본마다 다시 다듬지 않는다).
-        if ( bRead && inoutRule._filter.normalizePaths() == false )
+        if ( inoutRule._filter.normalizePaths() == false )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
-            bRead = false;
+            return false;
         }
-        if ( bRead && AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
+        if ( AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),
                              inoutRule._animationCodec.c_str() );
-            bRead = false;
+            return false;
         }
-        return bRead;
+        return true;
     }
 
     bool ModelImportConfig::validateLODOrder( const ModelImportRule& rule )
@@ -256,10 +236,10 @@ namespace sw::editor
 
     string ModelImportRule::makeImpostorHashText() const
     {
-        if ( _bImpostor == SW_FALSE )
+        if ( _impostor.has_value() == false )
             return {};
         StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "impostor=%#,%#", _impostor._framesPerAxis, _impostor._frameResolution );
+        text.appendFormat( "impostor=%#,%#", _impostor->_framesPerAxis, _impostor->_frameResolution );
         return text.toString();
     }
 
@@ -349,7 +329,8 @@ namespace sw::editor
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;
         }
-        if ( readRuleKeys( doc.getRoot(), match._rule, label ) == false )
+        // 적은 칸만 고른 규칙 위에 얹는다. `lods` 는 규칙의 단계를 통째로 바꾸고 `fracture` · `impostor` 는 규칙의 값 위에 칸마다 얹는다.
+        if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false || finishRule( match._rule, label ) == false )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a model rule setting or its value cannot be read (see the error above).", label );
@@ -363,3 +344,5 @@ namespace sw::editor
         return ProcessRoots::get()._project.join( config::kDirConfigEditor ).join( EditorPaths::kModelImportConfigFileName );
     }
 } // namespace sw::editor
+
+#include "ModelImportConfig.cpp.gen.inl"

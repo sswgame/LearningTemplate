@@ -20,7 +20,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 
 namespace sw
 {
@@ -70,6 +72,9 @@ namespace sw
      */
     struct SW_API RenderQualityOverride
     {
+        /** @brief 단계 표 @p tiersJSON 의 단계 이름입니다. 표가 JSON 객체가 아니면 @p pLabel 과 함께 오류를 남기고 비어 있습니다. */
+        [[nodiscard]] static optional<vector<string>> readTierNames( string_view tiersJSON, const utf8* pLabel );
+
         /**
          * @brief @p tiersJSON 에서 @p tierName 단계를 찾아 `{ "_render": <단계> }` 글을 @p outOverrideJSON 에 씁니다.
          * @return 표가 JSON 객체가 아니거나, 그런 단계가 없거나(있는 이름을 함께 남긴다), 단계가 객체가 아니면 @p pLabel 과 함께 오류를 남기고 false 입니다.

@@ -40,6 +40,15 @@ namespace sw
                 target.set( key ).assignFrom( sourceValue );
             }
         }
+
+        /** @brief 품질 단계 표 @p tiersJSON 을 @p outDocument 에 엽니다. JSON 객체가 아니면 @p pLabel 과 함께 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool openTiers( string_view tiersJSON, const utf8* pLabel, JSONDocument& outDocument )
+        {
+            if ( outDocument.parse( tiersJSON, pLabel ) && outDocument.getRoot().isObject() )
+                return true;
+            SW_LOG_ERROR_ID( "Config.RenderQualityNotObject", "Render quality %#: not a JSON object of tier name -> _render override", pLabel );
+            return false;
+        }
     } // namespace
 
     string PlatformConfigOverride::makeEngineConfigPath( string_view platformName )
@@ -154,14 +163,19 @@ namespace sw
         return apply( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON, label.c_str(), outJSON );
     }
 
+    optional<vector<string>> RenderQualityOverride::readTierNames( string_view tiersJSON, const utf8* pLabel )
+    {
+        JSONDocument document;
+        if ( openTiers( tiersJSON, pLabel, document ) == false )
+            return nullopt;
+        return document.getRoot().getMemberNames();
+    }
+
     bool RenderQualityOverride::makeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON )
     {
         JSONDocument document;
-        if ( document.parse( tiersJSON, pLabel ) == false || document.getRoot().isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "Config.RenderQualityNotObject", "Render quality %#: not a JSON object of tier name -> _render override", pLabel );
+        if ( openTiers( tiersJSON, pLabel, document ) == false )
             return false;
-        }
         const JSONValue tier = document.getRoot().get( tierName );
         if ( tier.isValid() == false )
         {

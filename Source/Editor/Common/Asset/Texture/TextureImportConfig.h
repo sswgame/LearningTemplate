@@ -111,19 +111,17 @@ namespace sw::editor
     };
 
     /**
-     * @struct TextureImportRule
-     * @brief 텍스처 임포트와 압축 규칙입니다.
+     * @struct TextureKindRule
+     * @brief 쓰임(`TextureKind`) 하나의 압축 · 색 공간 설정입니다. 설정 파일(`TextureImportConfig.json`)의 `kinds` 가 쓰임마다 하나씩 적습니다.
      * @details 형식은 이름이 아니라 `TextureImportFormat` 으로 든다 — 이름은 설정을 읽을 때 한 번 풀고 모르는 이름은 그때 거절한다. 쓰는 쪽에 "못 푸는 형식" 이 없다.
-     *          키는 `PROPERTY` 이고(`JSONFields`), 적지 않은 칸은 쓰임(`kind`)의 설정 값, 그것도 없으면 기본값이다.
-     *          커버리지 보존 밉 · 색 팽창 · 채널 팩은 언리얼 텍스처 설정의 Mip Gen · Composite Texture, 유니티의 Mip Maps Preserve Coverage · Alpha Is Transparency 자리다. 셋 다 기본이 꺼짐이라 기존 결과는 그대로다.
+     *          키는 `PROPERTY` 이고(`JSONFields`), 원본 하나의 짝인 곁 파일 이름 칸은 여기 없어 설정에 적으면 모르는 키 오류다(`TextureImportRule`).
+     *          커버리지 보존 밉 · 색 팽창은 언리얼 텍스처 설정의 Mip Gen, 유니티의 Mip Maps Preserve Coverage · Alpha Is Transparency 자리다. 둘 다 기본이 꺼짐이라 기존 결과는 그대로다.
      */
     REFLECT()
-    struct TextureImportRule
+    struct TextureKindRule
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "kind" )
-        TextureKind _kind{ TextureKind::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
         PROPERTY()
         TextureImportFormat _format{ TextureImportFormat::BC7 };
         PROPERTY()
@@ -143,18 +141,10 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved     : 2;
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _mipCoverageAlphaRef{ 0.5f }; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
-        PROPERTY( Name = "channelSources" )
-        vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
-        /**
-         * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)가 읽을 노멀 맵의 파일 이름이다(원본과 같은 폴더). 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
-         * 원본 하나의 짝이라 그 원본 `.meta` 에 적는다(설정의 쓰임 값에 두면 로드 오류). 비면 끈다
-         */
-        PROPERTY( Name = "normalRoughnessSource" )
-        string _normalRoughnessSource{};
         PROPERTY()
         TextureRoughnessChannel _normalRoughnessChannel{ TextureRoughnessChannel::Green }; ///< 노멀 분산 거칠기가 고치는 채널
 
-        TextureImportRule()
+        TextureKindRule()
             : _bGenerateMips{ SW_TRUE }
             , _bSRGB{ SW_TRUE }
             , _bInvertGreen{ SW_FALSE }
@@ -164,6 +154,28 @@ namespace sw::editor
             , _reserved{ 0 }
         {
         }
+    };
+
+    /**
+     * @struct TextureImportRule
+     * @brief 텍스처 원본 하나의 임포트와 압축 규칙입니다 — 쓰임의 설정(`TextureKindRule`)에 그 원본 `.meta` 의 예외를 얹고, 원본 하나에만 뜻이 있는 칸을 더합니다.
+     * @details 적지 않은 칸은 쓰임(`kind`)의 설정 값, 그것도 없으면 기본값이다. 채널 팩은 언리얼 텍스처 설정의 Composite Texture 자리다.
+     */
+    REFLECT()
+    struct TextureImportRule : public TextureKindRule
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "kind" )
+        TextureKind _kind{ TextureKind::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
+        PROPERTY( Name = "channelSources" )
+        vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
+        /**
+         * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)가 읽을 노멀 맵의 파일 이름이다(원본과 같은 폴더). 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
+         * 원본 하나의 짝이라 그 원본 `.meta` 에 적는다. 비면 끈다
+         */
+        PROPERTY( Name = "normalRoughnessSource" )
+        string _normalRoughnessSource{};
 
         /**
          * @brief 원본의 픽셀 값으로 본 내용 @p content 가 이 규칙의 쓰임과 어긋나면 true 입니다(`RawImageData::classifyContent`).
@@ -218,8 +230,8 @@ namespace sw::editor
         static bool isSharedSource( string_view relativePath );
 
     private:
-        /** @brief 빈 설정에 @p jsonString 을 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
-        [[nodiscard]] bool readJSONString( string_view jsonString );
+        /** @brief 빈 설정에 @p text 를 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
+        [[nodiscard]] bool readKinds( string_view text );
 
     private:
         vector<TextureImportRule> _listKindRule; ///< 쓰임 값(`TextureKind`)마다 한 줄

@@ -715,7 +715,7 @@ namespace sw::editor
             [[nodiscard]] static bool writeFractureAsset( const ModelImportResult& result, const ModelImportRule& rule, string_view sourcePath, const AbsolutePath& outputPath )
             {
                 const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) );
-                if ( rule._bFracture != SW_TRUE )
+                if ( rule._fracture.has_value() == false )
                 {
                     if ( FileUtil::exists( fracturePath ) && FileUtil::removeFile( fracturePath ).has_value() == false )
                     {
@@ -729,7 +729,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FractureRuleMatchedSkinned", "Fracture rule '%#' matched skinned model %# - only static meshes fracture", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
+                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, *rule._fracture );
                 if ( fractured.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %#", sourcePath, fractured.error() );
@@ -779,7 +779,7 @@ namespace sw::editor
             [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorAtlas& outAtlas )
             {
                 outAtlas = MeshImpostorAtlas{};
-                if ( rule._bImpostor != SW_TRUE )
+                if ( rule._impostor.has_value() == false )
                     return true;
                 if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
                 {
@@ -800,8 +800,8 @@ namespace sw::editor
                     if ( bHasMaterial && makeImpostorSurface( inoutResult._listPBRMaterial[section._materialIndex], sourcePath, listSurface.back() ) == false )
                         return false;
                 }
-                const ModelImportImpostorRule& animationCodecSettings = rule._impostor;
-                if ( MeshImpostor::bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                const ModelImportImpostorRule& impostorRule = *rule._impostor;
+                if ( MeshImpostor::bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, impostorRule._framesPerAxis, impostorRule._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
                     return false;
@@ -1460,7 +1460,7 @@ namespace sw::editor
         hasher.add( templateText, TextCase::Exact );
         uint64 hash = ModelImporterInternal::hashCombineBakeSteps( rule, hasher.finish() ).getHash();
         // 임포스터 아틀라스는 쿠킹 묶음마다 변형을 함께 굽는다(`writeImpostorAtlas`) — 표의 형식 · 접미사를 바꾸면 임포스터 모델만 다시 굽는다.
-        if ( rule._bImpostor == SW_TRUE )
+        if ( rule._impostor.has_value() )
         {
             vector<TextureFormatFamily> listCookFamily;
             if ( TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )

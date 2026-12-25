@@ -7,6 +7,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -33,6 +34,18 @@ namespace sw
             {
                 const TypeInfo* const pElementType = ValueSerializer::findNestedObjectType( extra._container._elementTypeName, extra.findElementBinding(), context );
                 return pElementType != nullptr && pElementType->getProperties().size() >= 2 && pElementType->getProperties()[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
+            }
+
+            /** @brief 원소(맵은 값)가 리플렉션 구조체인 칸(vector · deque · optional · map)이면 그 형식입니다. 고정 배열 · set · 겹친 컨테이너 · 구조체가 아닌 원소는 nullptr 이고 직렬화기가 읽는다. */
+            [[nodiscard]] static const TypeInfo* findStructElementType( const PropertyInfo& prop, const SerializeContext& context )
+            {
+                if ( prop.hasContainerWrapper() == false || prop._container._elementNested != nullptr )
+                    return nullptr;
+                const ISequenceContainerWrapper* const pSequence     = prop.findFlatSequence();
+                const bool                             bVariableSize = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false;
+                if ( bVariableSize == false && prop._container._wrapper->asMap() == nullptr )
+                    return nullptr;
+                return ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
             }
 
             /** @brief 벡터 객체 꼴(VRM 0.x `{"x":0,"y":1,"z":0}`)의 축 이름입니다. 글 처리기가 받는 칸 차례와 같다. */
@@ -291,24 +304,18 @@ namespace sw
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
             const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
-            // 구조체 원소의 vector · deque 는 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 바깥 문서의 새 키가 오류가 되고, 빠진 필수 키 오류 글에 원소 번호 · 키 이름이 없다.
-            const bool            bVariableLength = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false && pSequence->isOptional() == false;
-            const TypeInfo* const pElementType    = bVariableLength && prop.findFlatSequence() != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
+            // 구조체를 담은 칸(vector · deque · optional · map)은 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 키 이름 규칙이 달라지고, 바깥 문서의 새 키가 오류가 되며, 빠진 필수 키 오류 글에 원소 이름이 없다.
+            const TypeInfo* const pElementType = JSONFieldsInternal::findStructElementType( prop, context );
             if ( pElementType != nullptr )
             {
-                // 원소의 오류는 안에서 원소 번호와 함께 남는다.
-                bool bElementsRead = field.isArray();
-                if ( bElementsRead == false )
-                    SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' must be an array of %# objects", sourceName, key, pElementType->_name.c_str() );
+                // 원소의 오류는 안에서 원소 이름과 함께 남는다.
+                StringBuilder<constant::buffer::kMax256> fieldName;
+                fieldName.appendFormat( "%#.%#", sourceName, key );
                 void* const pContainer = prop.getRawPointer( pInstance );
-                pSequence->clear( pContainer );
-                for ( size_t index = 0; field.isArray() && index < field.size(); ++index )
-                {
-                    pSequence->addDefaultElement( pContainer );
-                    StringBuilder<constant::buffer::kMax256> elementName;
-                    elementName.appendFormat( "%#.%#[%#]", sourceName, key, index );
-                    bElementsRead = readKeys( field.at( index ), pSequence->getElement( pContainer, index ), nullptr, *pElementType, elementName.view(), {}, pOutListIgnoredKey ) && bElementsRead;
-                }
+                if ( pDefaults != nullptr )
+                    prop._container._wrapper->clear( pContainer ); // 새로 읽는 칸이다. 옛 optional 값 위에 겹치지 않는다
+                const bool bElementsRead = pSequence != nullptr ? readStructSequence( field, *pElementType, *pSequence, pContainer, fieldName.view(), pOutListIgnoredKey )
+                                                                : readStructMap( field, *pElementType, prop, pContainer, fieldName.view(), pOutListIgnoredKey );
                 if ( bElementsRead == false )
                 {
                     bOk = false;
@@ -387,22 +394,69 @@ namespace sw
         return bOk;
     }
 
-    bool JSONFields::hasOnlyKnownKeys( const JSONValue& object, std::initializer_list<string_view> listKnownKey, string_view sourceName )
+    bool JSONFields::readStructSequence( const JSONValue& field, const TypeInfo& elementType, const ISequenceContainerWrapper& sequence, void* pContainer, string_view fieldName,
+                                         vector<string>* pOutListIgnoredKey )
     {
-        if ( object.isObject() == false )
+        if ( sequence.isOptional() )
         {
-            SW_LOG_ERROR_ID( "JSONFields.ExpectedObject", "%#: must be a JSON object", sourceName );
+            if ( field.isNull() )
+            {
+                sequence.clear( pContainer ); // null 은 값 없음이다
+                return true;
+            }
+            // 덮어쓰기 읽기는 이미 있는 값 위에 얹는다(값이 있으면 `addDefaultElement` 가 그대로 둔다).
+            sequence.addDefaultElement( pContainer );
+            return readKeys( field, sequence.getElement( pContainer, 0 ), nullptr, elementType, fieldName, {}, pOutListIgnoredKey );
+        }
+        sequence.clear( pContainer );
+        if ( field.isArray() == false )
+        {
+            SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: must be an array of %# objects", fieldName, elementType._name.c_str() );
             return false;
         }
-        bool bKnown = true;
-        for ( const string& key : object.getMemberNames() )
+        bool bOk = true;
+        for ( size_t index = 0; index < field.size(); ++index )
         {
-            if ( ContainerUtil::containsIf( listKnownKey, [&object, &key]( string_view known )
-            { return object.matchesKey( key, known ); } ) )
-                continue;
-            SW_LOG_ERROR_ID( "JSONFields.UnknownKey", "%#: unknown key '%#'", sourceName, key );
-            bKnown = false;
+            sequence.addDefaultElement( pContainer );
+            StringBuilder<constant::buffer::kMax256> elementName;
+            elementName.appendFormat( "%#[%#]", fieldName, index );
+            bOk = readKeys( field.at( index ), sequence.getElement( pContainer, index ), nullptr, elementType, elementName.view(), {}, pOutListIgnoredKey ) && bOk;
         }
-        return bKnown;
+        return bOk;
+    }
+
+    bool JSONFields::readStructMap( const JSONValue& field, const TypeInfo& valueType, const PropertyInfo& prop, void* pContainer, string_view fieldName, vector<string>* pOutListIgnoredKey )
+    {
+        const IMapContainerWrapper& map = *prop._container._wrapper->asMap();
+        map.clear( pContainer );
+        if ( field.isObject() == false )
+        {
+            SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: must be an object of %# objects", fieldName, valueType._name.c_str() );
+            return false;
+        }
+        const SerializeContext& context     = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const hashed_string&    keyTypeName = prop._container._keyTypeName;
+        vector<uint8>           keyBytes( map.getKeySize(), uint8{ 0 } );
+        vector<uint8>           valueBytes( map.getValueSize(), uint8{ 0 } );
+        bool                    bOk = true;
+        for ( const string& key : field.getMemberNames() )
+        {
+            map.defaultConstructKey( keyBytes.data() );
+            map.defaultConstructValue( valueBytes.data() );
+            StringBuilder<constant::buffer::kMax256> valueName;
+            valueName.appendFormat( "%#.%#", fieldName, key );
+            const bool bKeyRead = parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
+            if ( bKeyRead == false )
+                SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: the key cannot be read as %#", valueName.view(), keyTypeName.c_str() );
+            // 키가 틀려도 값의 오류를 함께 알린다.
+            const bool bValueRead = readKeys( field.get( key ), valueBytes.data(), nullptr, valueType, valueName.view(), {}, pOutListIgnoredKey );
+            if ( bKeyRead && bValueRead )
+                map.insertKeyValue( pContainer, keyBytes.data(), valueBytes.data() );
+            else
+                bOk = false;
+            map.destroyKey( keyBytes.data() );
+            map.destroyValue( valueBytes.data() );
+        }
+        return bOk;
     }
 } // namespace sw

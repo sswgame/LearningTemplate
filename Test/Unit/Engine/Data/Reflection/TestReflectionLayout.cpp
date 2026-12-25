@@ -1433,6 +1433,59 @@ SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
 }
 
 /**
+ * @brief [ReflectionContainersTest] 구조체를 담은 맵 · optional 칸의 값도 같은 키 규칙으로 읽는다 — 멤버 이름이 키(열거자 · 글)이고, 틀린 키 · 모르는 칸 · 빠진 필수 칸은 오류다
+ * @details null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 optional 값 위에 적은 칸만 얹는다. 새로 읽으면 옛 값이 남지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRules )
+{
+    const auto [read, bRead] =
+        sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Moving": { "count": 2 }, "Idle": { "count": 1, "label": "rest" } }, "names": { "a b": { "count": 7 } }, "choice": { "count": 3, "label": "x" } })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._mapState.size() );
+    const auto idle = read._mapState.find( sw::SampleStatus::Idle );
+    SW_REQUIRE_TRUE( idle != read._mapState.end() );
+    SW_EXPECT_EQUAL( sw::string( "rest" ), idle->second._label );
+    const auto moving = read._mapState.find( sw::SampleStatus::Moving );
+    SW_REQUIRE_TRUE( moving != read._mapState.end() );
+    SW_EXPECT_EQUAL( 2, moving->second._count );
+    SW_EXPECT_EQUAL( sw::string( "none" ), moving->second._label );
+    const auto named = read._mapName.find( sw::string( "a b" ) );
+    SW_REQUIRE_TRUE( named != read._mapName.end() );
+    SW_EXPECT_EQUAL( 7, named->second._count );
+    SW_REQUIRE_TRUE( read._choice.has_value() );
+    SW_EXPECT_EQUAL( 3, read._choice->_count );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": { "count": 5 } })" ) );
+    sw::StructMapSubject overlay = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_REQUIRE_TRUE( overlay._choice.has_value() );
+    SW_EXPECT_EQUAL( 5, overlay._choice->_count );
+    SW_EXPECT_EQUAL( sw::string( "x" ), overlay._choice->_label );
+    SW_EXPECT_EQUAL( size_t{ 2 }, overlay._mapState.size() );
+    const sw::StructMapSubject defaults{};
+    sw::StructMapSubject       replaced = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
+    SW_REQUIRE_TRUE( replaced._choice.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "none" ), replaced._choice->_label );
+    SW_EXPECT_TRUE( replaced._mapState.empty() );
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": null })" ) );
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_EXPECT_FALSE( overlay._choice.has_value() );
+
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Flying": { "count": 1 } } })", "Row" )._bValid );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": [ { "count": 1 } ] })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": { "a": { "count": 1, "lable": "x" } } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": { "label": "x" } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": 3 })", "Row" )._bValid );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )

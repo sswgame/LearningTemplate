@@ -178,7 +178,7 @@ namespace sw::editor
             row._valueText = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pRule }, context );
             _listRow.push_back( std::move( row ) );
         }
-        // 예외 칸은 서술의 글 그대로 보인다(고칠 때 같은 꼴로 친다). 규칙 구조체에 칸이 없는 예외(손으로 읽는 `lods`)는 줄을 더한다.
+        // 예외 칸은 서술의 글 그대로 보인다(고칠 때 같은 꼴로 친다). 규칙 구조체에 칸이 없는 예외(틀린 키)는 줄을 더한다.
         for ( const AssetImportOverride& entry : listOverride )
         {
             InspectorImportRow* pRow = nullptr;

@@ -1359,6 +1359,32 @@ namespace sw
         vector<RawJSONEntrySubject> _listRest{};
     };
 
+    /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
+    REFLECT()
+    struct StructMapValueSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _count{ 0 };
+        PROPERTY()
+        string _label{ "none" };
+    };
+
+    /** @brief 구조체를 담은 맵 · optional 칸 샘플입니다(`ReflectionContainersTest.JSONStructMapAndOptionalFollowTheKeyRules`). */
+    REFLECT()
+    struct StructMapSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "states" )
+        map<SampleStatus, StructMapValueSubject> _mapState{};
+        PROPERTY( Name = "names" )
+        map<string, StructMapValueSubject> _mapName{};
+        PROPERTY()
+        optional<StructMapValueSubject> _choice{};
+    };
+
     /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
     REFLECT()
     struct ElementTextSubject
