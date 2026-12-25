@@ -202,7 +202,7 @@ export const COMMANDS: Command[] = [
     {
         id: 'generateDeclaration', title: '선언 생성', group: '만들기', place: '클래스 밖 정의 · 소스 파일의 함수 정의',
         does: '클래스 밖 멤버 정의는 그 클래스의 public 구역에, 자유 함수는 짝 헤더의 같은 namespace 에 선언을 만듭니다. '
-            + '인자의 기본값은 선언으로 옮깁니다. `static` · `virtual` 은 정의에 없어 넣지 않고, 템플릿 함수 · `#if` 가 낀 시그니처 · 헤더에서 보이지 않는 형식이면 만들지 않습니다',
+            + '인자의 기본값은 선언으로 옮깁니다. `static` · `virtual` 은 정의에 없어 넣지 않고, 템플릿 함수 · `#if` 가 낀 시그니처 · 소스 파일에만 선언한 형식이면 만들지 않습니다. 짝 헤더가 포함하지 않은 헤더의 형식이면 알립니다',
         light: { kind: 'quickfix', when: c => onFunctionName(c) && !/;\s*$/.test(c.line) },
         run: i => generateDeclaration(i.host, i.uri, i.position, i.style.indentUnit),
     },

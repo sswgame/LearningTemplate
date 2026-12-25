@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { addForwardDeclaration, addInclude, generateDeclaration } from '../../src/features/declare';
 import { generateDefinitions } from '../../src/features/generate';
 import { fakeUi } from '../fakeUi';
-import { at, invoke, options, withProject, write } from '../project';
+import { at, invoke, onceIndexed, options, withProject, write } from '../project';
 
 test('선언 생성: 클래스 밖 정의는 클래스에, 자유 함수는 짝 헤더의 namespace 에', { ...options, timeout: 600000 }, async () => {
     const header = `#pragma once
@@ -133,7 +133,7 @@ test('#include 추가: 간접으로만 보이는 이름의 헤더를 clangd 가 
         assert.equal(direct?.edits.size, 0);
         assert.match(direct?.message ?? '', /이미 포함/);
         const ui = fakeUi([]);
-        write((await invoke('addInclude', host, uri('main.cpp'), at(main, 'Alpha&', 2), ui))!);
+        write((await onceIndexed(() => invoke('addInclude', host, uri('main.cpp'), at(main, 'Alpha&', 2), ui)))!);
         assert.deepEqual(ui.asked, [], '후보가 하나면 묻지 않는다');
         assert.ok(read('main.cpp').startsWith('#include "a.h"\n#include "b.h"\n') || read('main.cpp').startsWith('#include "b.h"\n#include "a.h"\n'), read('main.cpp'));
         await check(['main.cpp']);
@@ -274,6 +274,29 @@ test('선언 생성: 한 줄 · 중첩 · 템플릿 · 주석 · #if · 기본�
     });
 });
 
+test('선언 생성: 소스만 포함한 헤더의 형식이면 알린다', options, async () => {
+    const files = {
+        'far.cpp': '#include "far.h"\n#include "shape.h"\nint far( const Shape& s ) { return s.v; }\n',
+        'far.h': '#pragma once\n',
+        'near.cpp': '#include "near.h"\n#include "shape.h"\nint near_( const Shape& s ) { return s.v; }\n',
+        'near.h': '#pragma once\n#include "shape.h"\n',
+        'ahead.cpp': '#include "ahead.h"\n#include "shape.h"\nint ahead( const Shape& s ) { return s.v; }\n',
+        'ahead.h': '#pragma once\nstruct Shape;\n',
+        'shape.h': '#pragma once\nstruct Shape { int v; };\n',
+    };
+    await withProject(files, async ({ host, uri, read, check }) => {
+        const reasons = async (name: 'far' | 'near' | 'ahead', fn: string): Promise<string[]> =>
+            write(await generateDeclaration(host, uri(`${name}.cpp`), at(files[`${name}.cpp`], `${fn}(`), '    ')).unresolved.map(u => u.reason);
+        const far = await reasons('far', 'far');
+        assert.equal(far.length, 1);
+        assert.match(far[0], /'Shape' 을 선언한 shape\.h/);
+        assert.ok(read('far.h').includes('int far( const Shape& s );'));
+        assert.deepEqual(await reasons('near', 'near_'), []);
+        assert.deepEqual(await reasons('ahead', 'ahead'), []);
+        await check(['near.cpp', 'ahead.cpp']);
+    });
+});
+
 test('선언 생성: 접근 지정자가 #if 안이면 고치지 않는다', options, async () => {
     const files = {
         's.cpp': '#include "s.h"\nint S::get() const { return v; }\n',
@@ -342,12 +365,13 @@ std::size_t size;
     await withProject(files, async ({ host, uri }) => {
         const asked: string[][] = [];
         const run = (needle: string, offset = 0): ReturnType<typeof addInclude> =>
-            addInclude(host, uri('main.cpp'), at(main, needle, offset), async includes => { asked.push(includes); return undefined; });
+            onceIndexed(() => addInclude(host, uri('main.cpp'), at(main, needle, offset), async includes => { asked.push(includes); return undefined; }));
         assert.match((await run('Beta&'))?.message ?? '', /이미 포함/);
         assert.match((await run('Zed + b'))?.message ?? '', /이 파일에 선언/);
         assert.deepEqual(asked, []);
         const deep = await run('Deep&');
         assert.deepEqual(asked, [], '선언한 헤더와 맞는 후보 하나는 묻지 않는다');
+        assert.equal(deep?.message, undefined);
         assert.equal([...deep!.edits.values()][0].edits[0].newText, '#include "deep/z.h"\n');
         assert.equal(await run('Lost*'), undefined, '보이지 않는 이름은 후보가 하나라도 고르게 한다');
         assert.deepEqual(asked, [['#include "deep/z.h"']]);

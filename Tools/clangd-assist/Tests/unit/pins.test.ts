@@ -64,7 +64,14 @@ test('고정한 줄을 지우거나 고쳐도 고정이 다른 심볼로 옮겨 
     board.shift(change(1, 4, 1, 9, 'other'));
     assert.deepEqual(pin.anchor, at(7, 0));
     board.shift(change(7, 5, 7, 5, 'X'));
-    assert.deepEqual(pin.anchor, at(1, 4), '닿지 않은 강조가 있으면 그쪽');
+    assert.deepEqual(pin.anchor, at(7, 0), '모두 닿았으면 그대로');
     board.shift(change(0, 0, 9, 0, ''));
     assert.equal(board.all.length, 0, '하나도 남지 않으면 푼다');
+    // 다시 묻기 전에 셋 가운데 둘을 덮어쓴다(여러 커서는 뒤에서부터 온다)
+    const three = board.pin(at(1, 0), [mark(1, 0, 3), mark(2, 0, 3), mark(3, 0, 3)]);
+    board.shift(change(2, 0, 2, 3, 'other'));
+    board.shift(change(1, 0, 1, 3, 'other'));
+    assert.deepEqual(three.anchor, at(3, 0), '앞서 닿은 강조로 돌아가지 않는다');
+    board.refresh(three, [mark(3, 0, 3)]);
+    assert.equal(three.marks[0].touched, undefined);
 });

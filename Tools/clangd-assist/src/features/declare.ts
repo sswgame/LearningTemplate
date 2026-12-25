@@ -81,9 +81,13 @@ function writtenDeclaration(document: Document, declStart: number, nameStart: nu
     };
 }
 
-/** 선언에 적힌 이름 가운데 target 의 at 앞에서 보이지 않는 것이 있으면 까닭. 이 파일의 using 에 기댄 이름과 이 파일 · at 뒤에만 선언한 이름을 찾는다. */
+/**
+ * 선언에 적힌 이름 가운데 target 의 at 앞에서 보이지 않는 것이 있으면 까닭(refused): 이 파일의 using 에 기댄 이름, 이 파일 · at 뒤에만 선언한 이름.
+ * source 만 직접 포함한 헤더의 이름은 target 이 간접으로 포함했을 수 있어 알리기만 한다(doubtful).
+ * shortcut: 직접 include 만 견줘, 내부 헤더에 선언된 표준 라이브러리 형식은 알리지 못한다. 자주 걸리면 간접 include 까지 따라간다.
+ */
 async function unseenName(session: Session, source: Document, written: Written, nameStart: number, target: Document, at: number,
-    container: string): Promise<string | undefined> {
+    container: string): Promise<{ refused?: string; doubtful: string[] }> {
     const masked = maskCode(source.text);
     const before = maskCode(target.text).slice(0, at);
     const usings = [...masked.slice(0, nameStart).matchAll(/\busing\s+(namespace\s+)?(?:::)?((?:\w+::)*\w+)\s*;/g)]
@@ -94,6 +98,11 @@ async function unseenName(session: Session, source: Document, written: Written, 
         ...templateHeads(masked, nameStart).flatMap(head => templateNames(masked, head).split(',')),
     ]);
     const seen = new Set<string>();
+    const included = async ({ uri }: Document): Promise<Set<string>> =>
+        new Set((await session.host.request<{ target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri } }) ?? [])
+            .flatMap(link => (link.target ? [session.host.canonical(link.target)] : [])));
+    const [bySource, byTarget] = [await included(source), await included(target)];
+    const doubtful: string[] = [];
     for (const [start, end] of written.spans) {
         for (const match of masked.slice(start, end).matchAll(/(?<!\w)[A-Za-z_]\w*/g)) {
             const word = match[0];
@@ -106,18 +115,22 @@ async function unseenName(session: Session, source: Document, written: Written, 
                 const scope = info.containerName ?? '';
                 if (!isQualified && !container.startsWith(scope)
                     && usings.some(u => (u.name === undefined || u.name === word) && (scope === u.scope || scope.endsWith(`::${u.scope}`)))) {
-                    return `'${word}' 은 이 파일의 using 으로만 보입니다. '${scope}${word}' 로 한정한 뒤 다시 하세요`;
+                    return { refused: `'${word}' 은 이 파일의 using 으로만 보입니다. '${scope}${word}' 로 한정한 뒤 다시 하세요`, doubtful };
                 }
                 const declared = info.declarationRange && { ...info.declarationRange, uri: session.host.canonical(info.declarationRange.uri) };
-                if (!declared || declared.uri !== source.uri && declared.uri !== target.uri) continue;
-                if (declared.uri === target.uri && target.lines.offsetAt(declared.range.start) < at) continue;
+                if (!declared || declared.uri === target.uri && target.lines.offsetAt(declared.range.start) < at) continue;
                 // 정의가 뒤에 있어도 앞에 전방 선언이 있으면 보인다
                 if (new RegExp(`\\b(?:class|struct|union|enum|using|typedef)\\b[^;{}()]*\\b${word}\\b`).test(before)) continue;
-                return `'${word}' 이 선언을 넣을 자리보다 뒤(또는 이 파일)에 선언돼 있어 만들지 않습니다`;
+                if (declared.uri === source.uri || declared.uri === target.uri) {
+                    return { refused: `'${word}' 이 선언을 넣을 자리보다 뒤(또는 이 파일)에 선언돼 있어 만들지 않습니다`, doubtful };
+                }
+                if (source !== target && bySource.has(declared.uri) && !byTarget.has(declared.uri)) {
+                    doubtful.push(`'${word}' 을 선언한 ${decodeURIComponent(declared.uri).split('/').pop()} 를 이 파일이 직접 포함하지 않습니다. 새 선언에서 보이는지 확인하세요`);
+                }
             }
         }
     }
-    return undefined;
+    return { doubtful };
 }
 
 /** 클래스 밖 멤버 정의의 template 머리 · 한정자의 꺾쇠가 클래스 템플릿의 것과 같은가(멤버 템플릿 · 특수화는 다르다) */
@@ -182,7 +195,8 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
             const target = model.document;
             const edit = publicEdit(model, `${target.lines.indentAt(target.lines.offsetAt(model.symbol.range.start))}${indentUnit}${line}${eolOf(target.text)}`);
             const unseen = await unseenName(session, document, written, nameStart, target, edit.start, container);
-            if (unseen) return emptyResult(unseen);
+            if (unseen.refused) return emptyResult(unseen.refused);
+            for (const reason of unseen.doubtful) edits.report(target, edit.start, reason);
             edits.insert(target, edit);
             const same = (model.symbol.children ?? []).find(s => isFunctionKind(s.kind) && s.name === declarator.name);
             if (same) {
@@ -213,7 +227,8 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
     const eol = eolOf(header.text);
     const at = block ? block.close : new Conditionals(header.text).body.end;
     const unseen = await unseenName(session, document, written, nameStart, header, at, container);
-    if (unseen) return emptyResult(unseen);
+    if (unseen.refused) return emptyResult(unseen.refused);
+    for (const reason of unseen.doubtful) edits.report(header, at, reason);
 
     const line = `${isExternC(document, declStart) ? 'extern "C" ' : ''}${written.text}`;
     const indent = block ? header.lines.indentAt(header.lines.offsetAt(block.symbol.range.start)) + indentUnit : '';

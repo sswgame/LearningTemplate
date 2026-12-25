@@ -2,7 +2,12 @@
 import type { Position, Range } from './text';
 
 /** 강조 한 곳. write 는 값을 쓰는 곳(대입 · 증감) */
-export interface Mark { range: Range; write: boolean }
+export interface Mark {
+    range: Range;
+    write: boolean;
+    /** 다시 묻기 전에 편집이 닿았다. 이제 다른 이름일 수 있다 */
+    touched?: boolean;
+}
 
 export interface Pin {
     /** 색 칸 번호 */
@@ -78,12 +83,12 @@ export class PinBoard {
         this.pins = this.pins.filter(pin => {
             const moved = pin.marks
                 .map(mark => ({
-                    touched: isTouched(mark), isAnchor: compare(mark.range.start, pin.anchor) === 0,
-                    mark: { ...mark, range: { start: shiftPosition(mark.range.start, change, 'right'), end: shiftPosition(mark.range.end, change, 'left') } },
+                    isAnchor: compare(mark.range.start, pin.anchor) === 0,
+                    mark: { ...mark, touched: mark.touched || isTouched(mark), range: { start: shiftPosition(mark.range.start, change, 'right'), end: shiftPosition(mark.range.end, change, 'left') } },
                 }))
                 .filter(({ mark }) => compare(mark.range.start, mark.range.end) < 0);
             pin.marks = moved.map(m => m.mark);
-            const anchor = moved.find(m => m.isAnchor && !m.touched) ?? moved.find(m => !m.touched) ?? moved.find(m => m.isAnchor) ?? moved[0];
+            const anchor = moved.find(m => m.isAnchor && !m.mark.touched) ?? moved.find(m => !m.mark.touched) ?? moved.find(m => m.isAnchor) ?? moved[0];
             if (anchor) pin.anchor = anchor.mark.range.start;
             return anchor !== undefined;
         });

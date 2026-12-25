@@ -53,6 +53,17 @@ export async function withProject(files: Record<string, string>, body: (project:
     }
 }
 
+/**
+ * clangd 는 연 문서의 헤더 색인을 진단 뒤에 따로 만들고 끝을 알리지 않는다(백그라운드 색인의 끝보다 늦을 수 있다).
+ * 색인에 없다고 답하는 동안 다시 묻는다. 끝내 없으면 마지막 답을 준다.
+ */
+export async function onceIndexed(run: () => Promise<FeatureResult | undefined>): Promise<FeatureResult | undefined> {
+    for (const end = Date.now() + 20000; ; await new Promise(resolve => setTimeout(resolve, 100))) {
+        const result = await run();
+        if (Date.now() > end || !/clangd 색인에 없습니다/.test(result?.message ?? '')) return result;
+    }
+}
+
 /** 명령 표의 명령을 VS Code 가 부르듯 돌린다(표 → 기능 배선까지 본다). */
 export function invoke(id: string, host: Host, uri: string, position: Position, ui: Ui, selection?: Range): Promise<FeatureResult | undefined> {
     const command = COMMANDS.find(c => c.id === id);
