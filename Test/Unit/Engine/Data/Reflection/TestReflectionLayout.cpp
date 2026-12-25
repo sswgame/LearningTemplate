@@ -1393,6 +1393,46 @@ SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
 }
 
 /**
+ * @brief [ReflectionContainersTest] 원문 칸(`PROPERTY( RawJSON )`)은 JSON 값을 적힌 형식 그대로 받고 그 값으로 다시 쓴다 — 글의 따옴표 · 불리언 · 배열 · null 이 글로 뭉개지지 않는다
+ * @details 결함이면 이 빌드가 모르는 설정 값(`"true"` 와 `true`)을 다시 쓸 때 형식이 바뀐다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
+{
+    const auto [read, bRead] = sw::JSONFields::readText<sw::RawJSONSubject>( R"({ "body": { "a": [ 1, "2" ] }, "text": "true", "flag": true, "none": null, "list": [ 1, 2 ] })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_EQUAL( sw::string( R"({"a":[1,"2"]})" ), read._body );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, read._listRest.size() );
+    const sw::string arrExpected[] = { R"("true")", "true", "null", "[1,2]" };
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], read._listRest[index]._rawJSON );
+    }
+
+    // 배열은 글 처리기의 `1,2` 꼴로 읽히지 않는다. 쓰기는 원문의 값을 싣고, 빈 원문은 키를 쓰지 않는다.
+    for ( const utf8* pRaw : { "[1,2]", R"("true")", "7" } )
+    {
+        sw::RawJSONSubject written;
+        written._body                  = pRaw;
+        const sw::expected<sw::string> text = sw::JSONSerializer::serialize( &written, *sw::RawJSONSubject::StaticType() );
+        SW_REQUIRE_TRUE( text.has_value() );
+        sw::JSONDocument document;
+        SW_REQUIRE_TRUE( document.parse( *text ) );
+        SW_EXPECT_EQUAL( sw::string( pRaw ), document.getRoot().get( "body" ).describe() );
+        const auto [reread, bReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( document.getRoot(), "Row" );
+        SW_EXPECT_TRUE( bReread && reread._body == written._body );
+    }
+    const sw::RawJSONSubject       blank;
+    const sw::expected<sw::string> blankText = sw::JSONSerializer::serialize( &blank, *sw::RawJSONSubject::StaticType() );
+    SW_REQUIRE_TRUE( blankText.has_value() );
+    SW_EXPECT_TRUE( blankText->find( "body" ) == sw::string::npos );
+
+    SW_EXPECT_LOG( "JSONSerializer.RawTextInvalid" );
+    sw::RawJSONSubject broken;
+    broken._body = "{ x";
+    SW_EXPECT_TRUE( sw::JSONSerializer::serialize( &broken, *sw::RawJSONSubject::StaticType() ).has_value() );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )

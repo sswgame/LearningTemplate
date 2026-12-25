@@ -1335,6 +1335,30 @@ namespace sw
         vector<NamedTextEntrySubject> _listArgument{};
     };
 
+    /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
+    REFLECT()
+    struct RawJSONEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _key{};
+        PROPERTY( RawJSON )
+        string _rawJSON{};
+    };
+
+    /** @brief JSON 원문 칸(`PROPERTY( RawJSON )`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
+    REFLECT()
+    struct RawJSONSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "body", RawJSON )
+        string _body{};
+        PROPERTY( Name = "rest", ExtraAttributes )
+        vector<RawJSONEntrySubject> _listRest{};
+    };
+
     /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
     REFLECT()
     struct ElementTextSubject

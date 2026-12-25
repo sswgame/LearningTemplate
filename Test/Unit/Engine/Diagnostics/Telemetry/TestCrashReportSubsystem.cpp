@@ -10,9 +10,12 @@
 #include "Engine/Net/Network/IHTTPClient.h"
 #include "Engine/Net/Network/SecureURL.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -371,6 +374,56 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 매니페스트의 키는 파이썬 도구가 읽고 쓰는 키(`ScriptReadKeys.json`)이고, 상태만 바꿔 다시 써도 다른 칸(원문 칸 포함)은 그대로다
+ * @details 결함이면 `telemetry_session.py` 가 놓은 묶음을 읽지 못하거나, 동의를 바꾼 뒤 컨텍스트 · 파일 목록이 사라진다.
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, ManifestKeysMatchTheScriptsAndSurviveARewrite )
+{
+    const CrashReportManifest layout;
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kSchema ), XMLFields::getFieldAttributeName( layout, layout._schema ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kSession ), XMLFields::getFieldAttributeName( layout, layout._session ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kCrashTime ), XMLFields::getFieldAttributeName( layout, layout._crashTime ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kReason ), XMLFields::getFieldAttributeName( layout, layout._reason ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kFiles ), XMLFields::getFieldAttributeName( layout, layout._files ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kBreadcrumbCount ), XMLFields::getFieldAttributeName( layout, layout._breadcrumbCount ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kAttempts ), XMLFields::getFieldAttributeName( layout, layout._attempts ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kState ), XMLFields::getFieldAttributeName( layout, layout._state ) );
+    const CrashReportFileEntry file;
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kName ), XMLFields::getFieldAttributeName( file, file._name ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kBytes ), XMLFields::getFieldAttributeName( file, file._bytes ) );
+
+    _service.setConsent( CrashReportConsent::Ask );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    const AbsolutePath manifestPath = makeReportFile( "old", CrashReportSubsystem::kManifestFileName );
+    JSONDocument       before;
+    SW_REQUIRE_TRUE( before.loadFromFile( manifestPath ) );
+    SW_EXPECT_EQUAL( string( "boom" ), before.getRoot().get( "context" ).get( "reason" ).asString() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, before.getRoot().get( "files" ).size() );
+    SW_EXPECT_TRUE( before.getRoot().get( "system" ).get( "logicalCores" ).isInteger() );
+
+    SW_REQUIRE_TRUE( _service.decide( "old", true ) );
+    JSONDocument after;
+    SW_REQUIRE_TRUE( after.loadFromFile( manifestPath ) );
+    SW_EXPECT_EQUAL( string( "queued" ), after.getRoot().get( CrashReportManifestKey::kState ).asString() );
+    after.getRoot().set( CrashReportManifestKey::kState ).setString( before.getRoot().get( CrashReportManifestKey::kState ).asString() );
+    SW_EXPECT_EQUAL( before.getRoot().describe(), after.getRoot().describe() );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 필수 칸이 빠진 매니페스트는 알리고 건너뛴다
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )
+{
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_broken" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( makeReportFile( "broken", CrashReportSubsystem::kManifestFileName ), R"({ "session": "broken", "state": "queued" })" ).has_value() );
+    vector<CrashReportSummary> listReport;
+    _service.collectReports( listReport );
+    SW_EXPECT_TRUE( listReport.empty() );
 }
 
 SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )

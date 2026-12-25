@@ -151,6 +151,8 @@ REGISTER_ANNOTATION_FIELD( Property, RepeatedElement, _bRepeatedElement, Runtime
 REGISTER_ANNOTATION_FIELD( Property, NonEmpty, _bNonEmpty, Runtime )
 // 원소의 본문 글이 이 칸의 값이다(`<layer name="cost">1 2 3</layer>` 의 `1 2 3`, C# `[XmlText]` 자리). 형식마다 하나이고, 빈 본문은 적지 않은 것이다. JSON 에서는 보통 칸이다
 REGISTER_ANNOTATION_FIELD( Property, ElementText, _bElementText, Runtime )
+// 글 칸이 JSON 값의 원문을 받고 그대로 쓴다(Jackson `@JsonRawValue` 자리) — 이 빌드가 모르는 값을 형식까지 보존하거나 다른 형식이 다시 읽을 객체에 쓴다. 글(`string`) 칸이 아니면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, RawJSON, _bRawJSON, Runtime )
 // 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
 // 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류

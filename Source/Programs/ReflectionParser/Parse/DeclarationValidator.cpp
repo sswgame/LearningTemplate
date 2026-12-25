@@ -196,6 +196,13 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyNotList", type._site, "PROPERTY( NonEmpty ) on '%#' - the field must be a list. Write Required for one value.", owner );
                 bValid = false;
             }
+            // 원문을 담을 수 있는 것은 글뿐이다. 이름(`hashed_string`)은 대소문자를 잃는다.
+            const bool bText = prop._layoutType != nullptr && prop._layoutType->_kind == LayoutValueKind::String;
+            if ( prop._bRawJSON == SW_TRUE && bText == false )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRawJSONNotText", type._site, "PROPERTY( RawJSON ) on '%#' - the field must be a string. It keeps the written JSON value as text.", owner );
+                bValid = false;
+            }
             // 한 칸을 적는 자리는 하나다 — 속성 · 감싼 원소 · 되풀이하는 원소 · 본문 가운데 둘을 고르면 읽기가 어느 쪽을 볼지 정하지 못한다.
             const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._bRepeatedElement ) + static_cast<int32>( prop._bElementText );
             if ( placeCount > 1 )
