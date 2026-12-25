@@ -126,8 +126,8 @@
     {
       "name": "no-polling-wait",
       "kind": "shell",
-      "shell": "(?m)^(?:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!done\\b).*)*\\n(?:sleep\\b|Start-Sleep\\b|:$)",
-      "hint": "끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고 완료 알림을 받는다."
+      "shell": "(?m)^(?i:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!done\\b).*)*\\n(?:(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$)|:$)|^(?i:do)$(?:\\n(?!done\\b).*)*?\\n(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$).*(?:\\n(?!done\\b).*)*?\\n(?i:while|until)$|(?:^do\\n(?i:sleep|Start-Sleep)(?= ).*\\ndone|^(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$).*(?<! &))(?:\\n(?:echo|printf|date|cd|if|then|!|\\d+|(?i:Write-Host|Write-Output))(?= |$).*)*\\n(?:\\| )?(?:cat|tail|head|grep|rg|sed|awk|wc|ls|stat|test|\\[\\[?|ps|pgrep|tasklist|git(?: -C \\S+)? (?:status|log)|(?i:Get-Content|gc|type|Get-ChildItem|gci|Get-Item|Test-Path|Get-Process|Select-String))(?= |$)|^(?:(?i:do|for|foreach)|(?:\\| )?(?:%|(?i:ForEach-Object)))$(?:\\n(?!done\\b).*)*?\\n(?:\\| )?(?:cat|tail|head|grep|rg|ls|stat|test|\\[\\[?|pgrep|tasklist|(?i:Get-Content|gc|Get-ChildItem|gci|Get-Item|Test-Path|Get-Process|Select-String))(?= |$).*(?:\\n(?!done\\b).*)*?\\n(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$)",
+      "hint": "sleep 하고 나서 파일 · 프로세스를 읽는 것과 sleep 을 낀 확인 되풀이는 폴링이라 기다리는 시간이 버려지고, 끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고 완료 알림을 받는다(남이 돌리는 것은 `timeout 500 tail -f <파일> | grep -m1 <글>`)."
     },
     {
       "name": "no-endless-follow",
