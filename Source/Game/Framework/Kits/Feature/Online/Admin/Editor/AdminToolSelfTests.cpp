@@ -7,7 +7,7 @@
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 
 namespace sw::editor
 {

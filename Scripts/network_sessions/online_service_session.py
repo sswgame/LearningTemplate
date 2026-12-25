@@ -11,6 +11,7 @@
   py -3 -m Scripts online-service-session channel_queue                          # 개발 설정(정원 1 채널)의 서버 하나 · 클라이언트 둘: 찬 채널 → 줄 → 자리가 나면 옮겨진다
   py -3 -m Scripts online-service-session maintenance                            # 서버 하나 · 클라이언트 하나: 공지 · 채널 점검 · 전체 점검 → 해제
   py -3 -m Scripts online-service-session drain                                  # 매치 서버 하나 · 클라이언트 하나: 관리 채널의 종료 요청 → 접속자를 기다림 → 기한 전에 끝남
+  py -3 -m Scripts online-service-session admin_live                             # 채팅 짝(신고를 남긴다) 뒤에 에디터의 GM 도구를 서버의 GM 포트에 붙인다: 지급 → 롤백 · 역할 · 점검 · 공지 · 이벤트 · 신고
   py -3 -m Scripts online-service-session lobby                                  # 서버 하나 · 클라이언트 셋: 로비 만들기 → 투표 추방 → 방장 추방 → 재입장 거절 · 사유 표시
   py -3 -m Scripts online-service-session appeal                                 # 서버 하나 · 클라이언트 하나: 로그인 → 정지 → 재접속 거절 → 제재 조회 · 이의 신청 상한
   py -3 -m Scripts online-service-session channelkick                            # 서버 하나 · 클라이언트 둘: 채널 운영자 지정 → 추방 → 재입장 거절
@@ -77,6 +78,10 @@ _SERVER_EXIT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/drain.scenario.xml"
 _DEV_SERVER_CONFIG = "Config/Server/Online/Hub.dev.json"   # 정원 1 인 채널 · 가짜 영수증 제공자를 둔 개발 설정
 _SERVER_EXIT_WAIT_SECONDS = 180    # 서버가 접속자를 기다리는 기한 — 클라이언트가 나간 뒤 이보다 훨씬 먼저 끝나야 한다
 _SERVER_EXIT_LEAVE_SECONDS = 60
+# GM 도구(에디터)의 시나리오와 두 계정 — id 를 정한 시드라 첫 관리자를 id 로 심는다. 계정 · 관리자 · 비밀번호는 서버 설정 사본에만 있다(비밀번호는 실행마다 새로 만든다).
+_ADMIN_SCENARIO = "dev/editor/automation/engine/editor/net_pair/admin_live.scenario.xml"
+_ADMIN_ACCOUNT, _ADMIN_ACCOUNT_ID = "hub_gm1", 0x9001
+_ADMIN_TARGET_ACCOUNT, _ADMIN_TARGET_ID = "hub_gmtarget1", 0x9002   # 시나리오가 이 id(16 진 9002)를 적는다
 _PARTY_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/party_{role}.scenario.xml" for role in ("first", "second"))
 _ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
@@ -96,12 +101,13 @@ _PARTY_ITEM = CtestItem(("online-service-session", "party"), 900, _PARTY_SCENARI
 _DUPLICATE_LOGIN_ITEM = CtestItem(("online-service-session", "duplicate_login"), 900, _DUPLICATE_LOGIN_SCENARIOS)
 _CHANNEL_QUEUE_ITEM = CtestItem(("online-service-session", "channel_queue"), 900, _CHANNEL_QUEUE_SCENARIOS)
 _MAINTENANCE_ITEM = CtestItem(("online-service-session", "maintenance"), 900, (_MAINTENANCE_SCENARIO,))
+_ADMIN_ITEM = CtestItem(("online-service-session", "admin_live"), 1500, (*_CHAT_SCENARIOS, _ADMIN_SCENARIO))
 _SERVER_EXIT_ITEM = CtestItem(("online-service-session", "drain"), 900, (_SERVER_EXIT_SCENARIO,))
-CTEST_ITEMS = (_DUPLICATE_LOGIN_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
+CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "",
-                        server_fields: Mapping[str, object] | None = None) -> tuple[Path, int]:
+                        server_fields: Mapping[str, object] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[Path, int]:
     """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p server_fields 는 서버 설정 사본에 덮는 칸이다. (사본 경로, 서비스 포트)."""
     field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
     config = require_config(server_config)
@@ -125,14 +131,16 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
         if request_burst:
             kits[online_field._requestBurstPerRemote] = request_burst
             kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
+    if edit_kits:   # 이 실행만의 키트 설정(`_mapKit`)
+        edit_kits(kits[online_field._mapKit])
     (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     return copied, config[field._servicePort]
 
 
 def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
                   request_burst: int = 0, server_kind: str = "", server_fields: Mapping[str, object] | None = None,
-                  environment: Mapping[str, str] | None = None) -> tuple[ChildProcess, int] | None:
-    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind, server_fields)
+                  environment: Mapping[str, str] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[ChildProcess, int] | None:
+    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind, server_fields, edit_kits)
     server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra], environment=environment)
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
@@ -525,6 +533,49 @@ def _run_server_exit(argument: argparse.Namespace) -> int:
     return _finish(server, [client], problems, "shutdown requested on the admin channel -> player told -> match finished and scored -> server left before its deadline, no unexpected errors or warnings")
 
 
+def _run_admin_live(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    account_field, seed_field = ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
+    admin_field, admin_seed_field = ScriptMember.AdminKitConfig, ScriptMember.AdminSeedEntry
+    password, admin_port = secrets.token_hex(16), free_port(socket.SOCK_STREAM)
+
+    def seed_admin(kits: dict) -> None:
+        kits["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: password, seed_field._accountID: account_id}
+                                                                   for name, account_id in ((_ADMIN_ACCOUNT, _ADMIN_ACCOUNT_ID), (_ADMIN_TARGET_ACCOUNT, _ADMIN_TARGET_ID)))
+        kits["admin"][admin_field._listSeedAdmin] = [{admin_seed_field._accountID: _ADMIN_ACCOUNT_ID, admin_seed_field._role: "Super"}]
+
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/admin_live", budget_seconds=_ADMIN_ITEM.session_seconds, frame_barrier_paced=True) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config, server_fields={ScriptMember.ServerConfig._adminServicePort: admin_port}, edit_kits=seed_admin)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
+        # 처리할 신고 하나는 채팅 짝이 남긴다. 고칠 이벤트 하나는 서버 콘솔이 연다.
+        list_client = [group.start_scenario("client1", list_exe[1], _CHAT_SCENARIOS[0], variables, stdin=True)]
+        if list_client[0].wait_for_log("Hub.ChatStepAnswered", SESSION_SCENARIO_SECONDS):
+            list_client.append(group.start_scenario("client2", list_exe[1], _CHAT_SCENARIOS[1], variables, stdin=True))
+            problem = _drive_chat(server, *list_client)
+            if problem:
+                problems.append(problem)
+        else:
+            problems.append("the first chat client never talked")
+        for client in list_client:
+            client.wait(SESSION_SCENARIO_SECONDS)
+        server.send_if_running("liveops.openevent channel_bonus 30")
+        editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, stdin=True, arguments=(app_arguments.flag("EnableEditor"),))
+        list_client.append(editor)
+        if editor.wait_for_log("Admin.PanelOpened", SESSION_SCENARIO_SECONDS):
+            editor.send_if_running(f"admin.connect 127.0.0.1:{admin_port} {_ADMIN_ACCOUNT} {password}")
+        else:
+            problems.append("the editor never opened the GM tool")
+        editor.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    return _finish(server, list_client, problems, "GM login -> grant -> rollback -> channel operator -> maintenance -> announcement -> live event -> report, no unexpected errors or warnings")
+
+
 def _run_chat(argument: argparse.Namespace) -> int:
     return _run_two(argument, _CHAT_ITEM, _drive_chat, "talk -> whisper -> history -> report -> block hides -> unblock -> channel mute, no unexpected errors or warnings", second_after_log="Hub.ChatStepAnswered")
 
@@ -539,15 +590,15 @@ def _run_party(argument: argparse.Namespace) -> int:
 
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss · admin_live)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people", "chat", "friends", "party", "duplicate_login", "channel_queue", "maintenance", "drain", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss"),
-                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, chat: 채팅 · 막기 · 채팅 금지, friends: 친구 지우기 · 막기 · 활동 문구, party: 파티로 줄 서기, duplicate_login: 같은 계정의 두 번째 로그인, channel_queue: 찬 채널의 대기열, maintenance: 점검 · 공지, drain: 접속자를 기다리는 서버 종료, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
+        parser.add_argument("mode", choices=("run", "people", "chat", "friends", "party", "duplicate_login", "channel_queue", "maintenance", "drain", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss", "admin_live"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, chat: 채팅 · 막기 · 채팅 금지, friends: 친구 지우기 · 막기 · 활동 문구, party: 파티로 줄 서기, duplicate_login: 같은 계정의 두 번째 로그인, channel_queue: 찬 채널의 대기열, maintenance: 점검 · 공지, drain: 접속자를 기다리는 서버 종료, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림, admin_live: 에디터의 GM 도구를 서버에 붙인다")
         parser.add_argument("--server-config", default=HUB_SERVER_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         run_mode = {"run": _run, "people": _run_people, "chat": _run_chat, "friends": _run_friends, "party": _run_party, "duplicate_login": _run_duplicate_login, "channel_queue": _run_channel_queue, "maintenance": _run_maintenance, "drain": _run_server_exit, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
-                    "channelkick": _run_channel_kick, "raid": _run_raid, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss}
+                    "channelkick": _run_channel_kick, "raid": _run_raid, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss, "admin_live": _run_admin_live}
         return run_mode[args.mode](args)

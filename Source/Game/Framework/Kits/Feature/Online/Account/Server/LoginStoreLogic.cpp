@@ -571,7 +571,7 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID )
+    LoginServiceResult LoginStoreLogic::registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID, uint64 seedAccountID )
     {
         using Internal = LoginStoreLogicInternal;
         string nameKey;
@@ -587,7 +587,8 @@ namespace sw
         profile._displayName = credential._loginName;
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Register", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            if ( Internal::tryMakeNonZeroID( _crypto, account._accountID ) == false )
+            account._accountID = seedAccountID;
+            if ( seedAccountID == 0 && Internal::tryMakeNonZeroID( _crypto, account._accountID ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion );
@@ -597,6 +598,9 @@ namespace sw
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( result == ServiceStoreResult::Conflict && info._conflictIndex == 0 )
                 return LoginResult::NameTaken;
+            const bool bSeedIDTaken = seedAccountID != 0 && info._conflictIndex > 0;
+            if ( result == ServiceStoreResult::Conflict && bSeedIDTaken )
+                return LoginServiceResult::fail( OnlineError::kInvalidRequest ); // 정한 id 를 이미 쓴다 — 다시 해도 같다
             if ( result == ServiceStoreResult::Conflict )
                 return nullopt; // 계정 id 가 겹쳤으므로(확률 2^-64) 새 id 로 다시 시도한다. SQL 의 직렬화 실패(버전 -1)도 다시 본다
             if ( result != ServiceStoreResult::Ok )

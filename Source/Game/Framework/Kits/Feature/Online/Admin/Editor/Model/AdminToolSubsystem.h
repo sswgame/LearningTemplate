@@ -13,8 +13,8 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.h"
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolConnection.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/IAdminCommandProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

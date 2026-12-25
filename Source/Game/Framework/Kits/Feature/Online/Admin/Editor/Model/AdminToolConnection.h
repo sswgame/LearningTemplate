@@ -14,7 +14,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountGMLogin.h"
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminClient.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminClient.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminClient.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminClient.h"
 
 namespace sw
 {

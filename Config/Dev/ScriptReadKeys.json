@@ -281,11 +281,24 @@
                 ],
                 "AccountSeedEntry": [
                     "_loginName",
-                    "_password"
+                    "_password",
+                    "_accountID"
                 ],
                 "AccountGameConnectKitConfig": [
                     "_ticketKeySecretEnvironment",
                     "_serverName"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Admin/Server/AdminKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Admin/Server/AdminOnlineServerKit.cpp",
+            "types": {
+                "AdminKitConfig": [
+                    "_listSeedAdmin"
+                ],
+                "AdminSeedEntry": [
+                    "_accountID",
+                    "_role"
                 ]
             }
         },
