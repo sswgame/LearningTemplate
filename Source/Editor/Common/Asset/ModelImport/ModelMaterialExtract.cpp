@@ -12,7 +12,6 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -102,7 +101,7 @@ namespace sw::editor
         {
             const string              slot{ PathText::removeExtension( PathText::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
-            if ( pRemap == nullptr && ImportedAssetStore::isStoreID( ModelImportMaterial::findSharedMaterial( sideFolder, slot ) ) == false )
+            if ( pRemap == nullptr && AssetIdentityRules::getProjectRules().isSharedOutput( ModelImportMaterial::findSharedMaterial( sideFolder, slot ) ) == false )
                 continue; // 값을 슬롯 파일에 바로 적은 머티리얼(VRM 툰)은 임포트가 리맵을 보지 않는다
             listSlot.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }

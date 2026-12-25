@@ -1,8 +1,8 @@
 <AnimationSet formatVersion="0">
-	<clip name="armature_death" path="game/animation/imported/armature_death_4548feda12231e20.animclip" />
-	<clip name="armature_idle" path="game/animation/imported/armature_idle_b96e9121589e8bc8.animclip" />
-	<clip name="armature_jump" path="game/animation/imported/armature_jump_6fcfb9bda07a2808.animclip" />
-	<clip name="armature_run" path="game/animation/imported/armature_run_086e3d2571606a49.animclip" />
-	<clip name="armature_walk" path="game/animation/imported/armature_walk_e6ab1d095fdf9e50.animclip" />
-	<clip name="armature_walkslow" path="game/animation/imported/armature_walkslow_848687a961eb17e3.animclip" />
+	<clip name="armature_death" path="game/animation/armature_death_4548feda12231e20.animclip" />
+	<clip name="armature_idle" path="game/animation/armature_idle_b96e9121589e8bc8.animclip" />
+	<clip name="armature_jump" path="game/animation/armature_jump_6fcfb9bda07a2808.animclip" />
+	<clip name="armature_run" path="game/animation/armature_run_086e3d2571606a49.animclip" />
+	<clip name="armature_walk" path="game/animation/armature_walk_e6ab1d095fdf9e50.animclip" />
+	<clip name="armature_walkslow" path="game/animation/armature_walkslow_848687a961eb17e3.animclip" />
 </AnimationSet>

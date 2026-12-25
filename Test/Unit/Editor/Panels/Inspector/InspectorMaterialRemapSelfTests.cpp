@@ -7,7 +7,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -64,7 +63,7 @@ namespace sw::editor
                         probe._phaseStep = context.getStepIndex();
                         return test::TestStep::WaitStable;
                     }
-                    const bool bReverted = ImportedAssetStore::isStoreID( wood );
+                    const bool bReverted = AssetIdentityRules::getProjectRules().isSharedOutput( wood );
                     if ( bReverted == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
                         return test::TestStep::WaitStable;
                     (void)context.expect( bReverted, "the reimport after clearing the remap did not bring back the generated material" );

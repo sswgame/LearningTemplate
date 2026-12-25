@@ -11,6 +11,7 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
@@ -39,14 +40,15 @@ namespace sw::editor
     {
         if ( path.empty() )
             return nullopt;
+        const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules();
         if ( FileUtil::isFolder( path ) == false )
-            return FileUtil::isReadOnlyFile( path ) ? optional<string>{ path.str() } : nullopt; // 없는 파일(새로 만들 자리)은 막지 않는다
+            return rules.isSharedOutput( path.str() ) || FileUtil::isReadOnlyFile( path ) ? optional<string>{ path.str() } : nullopt; // 없는 파일(새로 만들 자리)은 공유 산출물의 이름만 막는다
         vector<DiskPath> listFile;
         if ( FileUtil::collectFiles( path, "", listFile, ScanDepth::Recursive ) == false )
             return nullopt; // 목록을 못 읽은 폴더는 옮기기 · 지우기 자체가 이유를 남기고 진다
         for ( const DiskPath& filePath : listFile )
         {
-            if ( FileUtil::isReadOnlyFile( filePath ) )
+            if ( rules.isSharedOutput( filePath.str() ) || FileUtil::isReadOnlyFile( filePath ) )
                 return PathText::normalizeSeparators( filePath.str() );
         }
         return nullopt;
@@ -57,7 +59,9 @@ namespace sw::editor
         const optional<string> readOnlyPath = findReadOnlyAtOrUnder( path );
         if ( readOnlyPath.has_value() == false )
             return false;
-        SW_LOG_WARNING_ID( "AssetWriter.ReadOnly", "Not changed - '%#' is read-only (not checked out), lock it first", *readOnlyPath );
+        const bool bGenerated = AssetIdentityRules::getProjectRules().isSharedOutput( *readOnlyPath );
+        SW_LOG_WARNING_ID( "AssetWriter.ReadOnly", "Not changed - '%#' is read-only (%#)", *readOnlyPath,
+                           bGenerated ? "an import made it - change the source model instead" : "not checked out, lock it first" );
         const utf8* pTitle = nullptr;
         switch ( kind )
         {
@@ -72,7 +76,8 @@ namespace sw::editor
                 break;
         }
         SW_ASSERT( pTitle != nullptr );
-        AssetWriterInternal::notifyRefused( pTitle, SW_LOCKEYFORMAT( "EdCommon", "ContentReadOnly", TextArgumentList().addText( "path", *readOnlyPath ) ) );
+        const TextArgumentList arguments = TextArgumentList().addText( "path", *readOnlyPath );
+        AssetWriterInternal::notifyRefused( pTitle, bGenerated ? SW_LOCKEYFORMAT( "EdCommon", "ContentGenerated", arguments ) : SW_LOCKEYFORMAT( "EdCommon", "ContentReadOnly", arguments ) );
         return true;
     }
 

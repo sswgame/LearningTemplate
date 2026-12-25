@@ -719,6 +719,12 @@
 				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.ContentGenerated"
+		       source="{path} was made by an import and is read-only - change the source model, then import it again">
+			<origins>
+				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.ContentReadOnly" source="{path} is read-only - Check Out (lock) it in the Content Browser first">
 			<origins>
 				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
@@ -3328,6 +3334,11 @@
 		<entry key="EdStatus.GameDataTableReadFailed" source="The game data table could not be read">
 			<origins>
 				<item>Source/Editor/Panels/DataTable/Model/DataTableViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.GeneratedByImport" source="Made by an import (read-only) - change the source model instead">
+			<origins>
+				<item>Source/Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.Loaded" source="Loaded">

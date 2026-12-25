@@ -32,13 +32,12 @@ namespace sw::editor
                 item._name         = PathText::getFileNamePart( item._absolutePath.str() );
                 item._bIsFolder    = bIsFolder;
                 if ( item._bIsFolder == false )
-                {
                     item._extension = PathText::getExtension( item._name );
-                    item._bReadOnly = bReadOnly;
-                }
 
                 // 에셋 id(소문자) — 콘텐츠 루트 아래와 작업 도메인(실행 뿌리 아래 `scratch/`)을 한 규칙으로 푼다(`AssetPaths::toAssetID`, 대소문자는 OS 규칙).
                 item._relativePath = assetPaths.toAssetID( item._absolutePath );
+                // 임포트가 만든 공유 산출물은 손 에셋과 같은 폴더에 있어 읽기 전용으로 보인다 — 고칠 것은 원본이다(`AssetWriter::findReadOnlyAtOrUnder` 가 저장 · 옮기기 · 지우기를 같은 규칙으로 막는다).
+                item._bReadOnly = bIsFolder == false && ( bReadOnly || AssetIdentityRules::getProjectRules().isSharedOutput( item._relativePath ) );
                 if ( item._relativePath.empty() )
                     item._relativePath = PathText::normalizePath( item._name ).str();
 

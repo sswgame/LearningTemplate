@@ -878,7 +878,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
- * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/imported/`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
+ * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/materials/<지문>.material`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
  *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
  *        게임 규칙의 뺄 패턴도 에셋 id 이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
@@ -892,12 +892,12 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addBinary( files, "game/x/unit/models/unit.mesh" );
     Util::addBinary( files, "game/x/unit/models/wip/draft.mesh" );
-    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/imported/aaaa.material"/>)" );
-    Util::addText( files, source, "game/x/unit/materials/imported/aaaa.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "game/x/unit/textures/imported/rule/1111.dds" );
-    Util::addText( files, source, "game/x/unit/materials/imported/bbbb.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/aaaaaaaaaaaaaaaa.material"/>)" );
+    Util::addText( files, source, "game/x/unit/materials/aaaaaaaaaaaaaaaa.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/extracted/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/unit/textures/extracted/rule/1111.dds" );
+    Util::addText( files, source, "game/x/unit/materials/bbbbbbbbbbbbbbbb.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/extracted/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
@@ -912,9 +912,9 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/unit.mesh" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/wip/draft.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/aaaa.material" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/textures/imported/rule/1111.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/bbbb.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/aaaaaaaaaaaaaaaa.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/textures/extracted/rule/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/bbbbbbbbbbbbbbbb.material" ) ) );
 }
 
 /**

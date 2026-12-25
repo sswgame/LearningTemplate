@@ -1,10 +1,10 @@
 <AnimationSet formatVersion="0">
-	<clip name="attack" path="common/animation/imported/attack_f050151dc3068bc4.animclip" />
-	<clip name="charge" path="common/animation/imported/charge_554740ca28dde9bd.animclip" />
-	<clip name="hit" path="common/animation/imported/hit_f6cdb184b6416ac1.animclip" />
-	<clip name="idle" path="common/animation/imported/idle_0754387ebfea1656.animclip" />
-	<clip name="look" path="common/animation/imported/look_71bf5e9b759e5304.animclip" />
-	<clip name="run" path="common/animation/imported/run_53d9a7adaab7e64c.animclip" />
-	<clip name="turnoff" path="common/animation/imported/turnoff_22585889a628e502.animclip" />
-	<clip name="walk" path="common/animation/imported/walk_83381e0bdccffd21.animclip" />
+	<clip name="attack" path="common/animation/attack_f050151dc3068bc4.animclip" />
+	<clip name="charge" path="common/animation/charge_554740ca28dde9bd.animclip" />
+	<clip name="hit" path="common/animation/hit_f6cdb184b6416ac1.animclip" />
+	<clip name="idle" path="common/animation/idle_0754387ebfea1656.animclip" />
+	<clip name="look" path="common/animation/look_71bf5e9b759e5304.animclip" />
+	<clip name="run" path="common/animation/run_53d9a7adaab7e64c.animclip" />
+	<clip name="turnoff" path="common/animation/turnoff_22585889a628e502.animclip" />
+	<clip name="walk" path="common/animation/walk_83381e0bdccffd21.animclip" />
 </AnimationSet>

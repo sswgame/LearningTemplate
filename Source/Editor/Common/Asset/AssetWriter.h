@@ -67,6 +67,7 @@ namespace sw::editor
      * @details 에셋 id 를 푼 경로(`DiskPath`)는 쓰는 함수(`FileUtil::write*` · `saveToFile`)에 들어가지 않고 이 문이 `AbsolutePath` 로 연다(`AssetWriteKey`) — 확인을 빠뜨린 쓰기가 컴파일되지 않는다.
      *          모든 저장 경로가 이 확인을 거치므로 읽기 전용 · 외부 변경 · 폴더 생성 검사를 빠뜨릴 수 없다.
      *          읽기 전용. git LFS lockable 은 잠근 사람 사본만 쓰기 가능으로 두므로 남이 잠근 파일은 이 사본에서 읽기 전용이다. 자동 체크아웃은 두지 않는다(`EditorSourceControlSubsystem` 머리말).
+     *          임포트가 만든 공유 산출물(`AssetIdentityRules::isSharedOutput`)도 읽기 전용으로 본다 — 이름이 내용 지문이라 고치면 다음 임포트가 해시 충돌로 멈춘다.
      *          밖에서 바뀜. 기준과 다른 파일의 첫 저장은 거절하고 알리며, 그 뒤 같은 디스크 내용에 대한 저장은 고른 것으로 보고 덮는다. 기준이 없는 파일(새 자리)은 막지 않는다.
      *          언리얼은 저장 전 `PromptForCheckoutAndSave` 하나를, 유니티는 `AssetModificationProcessor.OnWillSaveAssets` 하나를 모든 저장이 지나고, Godot 은 디스크의 파일이 바뀌었는지 묻는다.
      */
@@ -75,11 +76,11 @@ namespace sw::editor
     public:
         AssetWriter();
 
-        /** @brief @p path(파일, 또는 폴더면 그 아래 모든 파일)에서 처음 만난 읽기 전용 파일의 경로입니다. 없거나 모두 쓸 수 있으면 빈 값입니다. */
+        /** @brief @p path(파일, 또는 폴더면 그 아래 모든 파일)에서 처음 만난 읽기 전용 파일(임포트 공유 산출물 포함)의 경로입니다. 없거나 모두 쓸 수 있으면 빈 값입니다. */
         [[nodiscard]] static optional<string> findReadOnlyAtOrUnder( const DiskPath& path );
         /**
          * @brief @p path 에 읽기 전용 파일이 있으면 알림 · 경고 로그를 남기고 true 입니다(부르는 쪽은 아무것도 쓰지 않고 실패한다).
-         * @details 쓰기 실패 로그만으로는 "먼저 잠가야 한다" 는 사실이 드러나지 않는다 — 그래서 실패 대신 이유를 알린다.
+         * @details 쓰기 실패 로그만으로는 "먼저 잠가야 한다" · "임포트가 만든 파일이라 원본을 고친다" 는 사실이 드러나지 않는다 — 그래서 실패 대신 이유를 알린다.
          */
         [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, AssetWriteKind kind );
 

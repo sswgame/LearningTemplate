@@ -403,7 +403,7 @@ namespace sw::editor
                 const optional<string> readOnlyPath = AssetWriter::findReadOnlyAtOrUnder( absolutePath );
                 if ( readOnlyPath.has_value() == false )
                     return false;
-                setFailure( inoutPlan, "'%#' is read-only (not checked out) - lock it first, nothing was moved", *readOnlyPath );
+                setFailure( inoutPlan, "'%#' is read-only (not checked out, or an import made it) - nothing was moved", *readOnlyPath );
                 return true;
             }
 

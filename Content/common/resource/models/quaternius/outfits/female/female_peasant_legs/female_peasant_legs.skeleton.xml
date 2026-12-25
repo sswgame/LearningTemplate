@@ -1,6 +1,4 @@
-<SkeletonVariant _base="common/rigs/imported/root_65bones_5431ee136fa0af8f.skeleton.xml"
-                 _pelvisBone=""
-                 _bPartial="false">
+<SkeletonVariant _base="common/rigs/root_65bones_5431ee136fa0af8f.skeleton.xml" _pelvisBone="" _bPartial="false">
 	<_listAddedBone />
 	<_listBoneOverride />
 	<_listSocket />

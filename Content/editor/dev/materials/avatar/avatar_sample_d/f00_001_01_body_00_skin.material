@@ -1,3 +1,1 @@
-<MaterialDef formatVersion="0"
-             name="f00_001_01_body_00_skin"
-             _base="dev/editor/materials/imported/5c3bbeab0a7db634.material" />
+<MaterialDef formatVersion="0" name="f00_001_01_body_00_skin" _base="dev/editor/materials/5c3bbeab0a7db634.material" />

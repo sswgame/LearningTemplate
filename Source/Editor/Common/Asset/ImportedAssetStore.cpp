@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
@@ -93,19 +94,11 @@ namespace sw::editor
         return site.has_value() ? site->makeOutputDomainFolder() : AbsolutePath{};
     }
 
-    bool ImportedAssetStore::isStoreID( string_view assetID )
-    {
-        const string contentID = PathText::normalizePath( assetID ).str();
-        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) == ContentRootKind::Source )
-            return false; // 원본 트리(`raw/`)에는 저장소가 없다
-        StringBuilder<constant::buffer::kMax32> componentBuilder;
-        componentBuilder.appendFormat( "/%#/", kStoreFolderName );
-        return contentID.find( componentBuilder.view() ) != string::npos;
-    }
-
     AbsolutePath ImportedAssetStore::makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension )
     {
-        return domainFolder.join( kind ).join( kStoreFolderName ).join( key ).appendSuffix( extension );
+        AbsolutePath path = domainFolder.join( kind ).join( key ).appendSuffix( extension );
+        SW_ASSERT( AssetIdentityRules::getProjectRules().isSharedOutput( AssetPaths::makeAssetID( kind, PathText::getFileNamePart( path.str() ) ) ) ); // 규칙 표에 없는 자리면 손 에셋으로 읽힌다
+        return path;
     }
 
     bool ImportedAssetStore::writeIfAbsent( const AbsolutePath& storePath, const void* pBytes, size_t byteCount )
@@ -143,19 +136,22 @@ namespace sw::editor
 
     void ImportedAssetStore::collectReferences( string_view text, vector<string>& outListPath )
     {
-        // 결과 글의 저장소 참조는 따옴표 안의 산출물 id 다. 저장소 구간이 든 따옴표 글만 본다.
-        StringBuilder<constant::buffer::kMax32> componentBuilder;
-        componentBuilder.appendFormat( "/%#/", kStoreFolderName );
-        const string_view component = componentBuilder.view();
-        for ( size_t at = text.find( component ); at != string_view::npos; at = text.find( component, at + component.size() ) )
+        // 결과 글의 저장소 참조는 따옴표 안의 산출물 id 다. 공유 산출물의 접미사로 끝나는 따옴표 글만 본다.
+        const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules();
+        for ( const AssetSharedOutput& shared : rules._listSharedOutput )
         {
-            const size_t begin = text.rfind( '"', at );
-            const size_t end   = text.find( '"', at );
-            if ( begin == string_view::npos || end == string_view::npos )
-                continue;
-            const string_view reference = text.substr( begin + 1, end - begin - 1 );
-            if ( isStoreID( reference ) )
-                outListPath.push_back( string( reference ) );
+            StringBuilder<constant::buffer::kMax32> endingBuilder;
+            endingBuilder.appendFormat( "%#\"", shared._suffix );
+            const string_view ending = endingBuilder.view();
+            for ( size_t at = text.find( ending ); at != string_view::npos; at = text.find( ending, at + ending.size() ) )
+            {
+                const size_t begin = text.rfind( '"', at );
+                if ( begin == string_view::npos )
+                    continue;
+                const string_view reference = text.substr( begin + 1, at + shared._suffix.size() - ( begin + 1 ) );
+                if ( rules.isSharedOutput( reference ) )
+                    outListPath.push_back( string( reference ) );
+            }
         }
     }
 
@@ -207,8 +203,8 @@ namespace sw::editor
         for ( const string& domain : listDomain )
         {
             const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
-            const bool         bStore = std::any_of( std::begin( kArrStoreKind ), std::end( kArrStoreKind ), [&folder]( const string_view kind )
-            { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
+            const bool         bStore = ContainerUtil::containsIf( AssetIdentityRules::getProjectRules()._listSharedOutput, [&folder]( const AssetSharedOutput& shared )
+            { return FileUtil::isFolder( folder.join( shared._folder ) ); } );
             if ( bStore )
                 listDomainFolder.push_back( folder );
         }
@@ -217,27 +213,27 @@ namespace sw::editor
 
     uint32 ImportedAssetStore::removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem )
     {
-        uint32 removedCount = 0;
+        const AssetIdentityRules& rules        = AssetIdentityRules::getProjectRules();
+        uint32                    removedCount = 0;
         for ( const AbsolutePath& domainFolder : listDomainFolder )
         {
             // 같은 도메인의 글(임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
-            vector<AbsolutePath> listStore;
-            for ( const string_view kind : kArrStoreKind )
+            bool                 bListed = true;
+            for ( const AssetSharedOutput& shared : rules._listSharedOutput )
             {
-                AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
-                if ( FileUtil::isFolder( store ) )
-                    listStore.push_back( std::move( store ) );
-            }
-            if ( listStore.empty() )
-                continue;
-            bool bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive );
-            for ( const AbsolutePath& store : listStore )
-            {
-                if ( EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive ) == false )
+                const AbsolutePath folder = domainFolder.join( shared._folder );
+                if ( FileUtil::isFolder( folder ) && EditorContentScan::collectFiles( folder, shared._suffix, listStored, ScanDepth::TopOnly ) == false )
                     bListed = false;
             }
+            // 손 에셋과 같은 폴더다 — 지문 이름만 거두고, 그 꼴이어도 자기 정체성(곁 `.meta`)을 든 파일은 지우지 않는다(린트 `assets` 가 이름을 고치게 한다).
+            (void)VectorUtil::removeIf( listStored, [&rules]( const AbsolutePath& file )
+            { return rules.isSharedOutput( file.str() ) == false || FileUtil::isRegularFile( AssetMeta::makePath( file ) ); } );
+            if ( bListed && listStored.empty() )
+                continue;
+            if ( EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive ) == false )
+                bListed = false;
             if ( bListed == false )
             {
                 // 다 훑지 못한 목록으로 "가리키지 않는다" 를 판정하면 쓰는 파일을 지운다.

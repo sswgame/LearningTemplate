@@ -1,4 +1,4 @@
 <AnimationSet formatVersion="0">
-	<clip name="idle" path="dev/editor/animation/imported/idle_14d4313e282e8dd4.animclip" />
-	<clip name="talk" path="dev/editor/animation/imported/talk_6532c53cd79bb6a7.animclip" />
+	<clip name="idle" path="dev/editor/animation/idle_14d4313e282e8dd4.animclip" />
+	<clip name="talk" path="dev/editor/animation/talk_6532c53cd79bb6a7.animclip" />
 </AnimationSet>

@@ -1,3 +1,1 @@
-<MaterialDef formatVersion="0"
-             name="f00_000_hair_00_hair_01"
-             _base="dev/editor/materials/imported/b6e9e0bc64e5bf4a.material" />
+<MaterialDef formatVersion="0" name="f00_000_hair_00_hair_01" _base="dev/editor/materials/b6e9e0bc64e5bf4a.material" />

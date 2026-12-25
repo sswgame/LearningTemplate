@@ -103,6 +103,25 @@ SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
     SW_REQUIRE_TRUE( FileUtil::setWritable( readOnly, true ).has_value() );
 }
 
+/** @brief [AssetWriterTest] 임포트가 만든 공유 산출물(형식 폴더의 지문 이름)은 디스크에서 쓸 수 있어도 읽기 전용이다 — 저장 · 폴더째 옮기기를 거절한다. 같은 폴더의 손 에셋은 막지 않는다 */
+SW_TEST_CASE( AssetWriterTest, SharedImportOutputIsReadOnly )
+{
+    const AbsolutePath folder    = test::makeScratchPath( "generated" ).join( "materials" );
+    const AbsolutePath hand      = folder.join( "wood.material" );
+    const AbsolutePath generated = folder.join( "00ff00ff00ff00ff.material" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( hand, "hand" ).has_value() );
+    SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( generated, "generated" ).has_value() );
+    SW_EXPECT_TRUE( AssetWriter::findReadOnlyAtOrUnder( folder ).has_value() );
+    SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( hand ).has_value() );
+
+    SW_EXPECT_LOG( "AssetWriter.ReadOnly" );
+    AssetWriter writer;
+    SW_EXPECT_TRUE( writer.writeText( generated, "edited" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( generated ), string( "generated" ) );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( folder.getParent() ).has_value() );
+}
+
 /** @brief [AssetWriterTest] 기준이 없거나 같은 파일은 막지 않고, 밖에서 바뀐 파일은 한 번 막는다. 알린 내용이 또 바뀌면 다시 막는다 */
 SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
 {

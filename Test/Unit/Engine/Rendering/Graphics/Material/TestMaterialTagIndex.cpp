@@ -88,16 +88,16 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 }
 
 /**
- * @brief [MaterialTagIndexTest] 정체성(GUID)이 없는 임포트 공유 머티리얼(`<도메인>/materials/imported` 의 `.material`, 정체성을 건너뛰는 패턴)은 팩과 같은 키인 경로 글로 색인에 들고, 산출물이 아닌데 정체성이 없으면 오류다
+ * @brief [MaterialTagIndexTest] 정체성(GUID)이 없는 임포트 공유 머티리얼(`<도메인>/materials/<지문>.material`, `AssetIdentityRules::isSharedOutput`)은 팩과 같은 키인 경로 글로 색인에 들고, 산출물이 아닌데 정체성이 없으면 오류다
  * @details 팩 색인(`AssetPackIndex`)은 원본 없는 산출물에 GUID 줄을 두지 않고 경로로 싣는다 — 색인이 GUID 만 받으면 쿠킹이 진다(PackCookMaterialIndexInvalid).
- *          음성 대조: `makeIdentityReference` 가 건너뛰는 패턴을 보지 않으면 첫 단언이, 정체성 없는 손 글도 경로로 받으면 마지막 단언이 진다. 글 읽기가 경로 글을 거절하면 다시 읽은 색인의 단언이 진다.
+ *          음성 대조: `makeIdentityReference` 가 공유 산출물을 가르지 않으면 첫 단언이, 정체성 없는 손 글도 경로로 받으면 마지막 단언이 진다. 글 읽기가 경로 글을 거절하면 다시 읽은 색인의 단언이 진다.
  */
 SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
 {
     AssetIdentityRules rules;
     rules._listImportedFolder.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
-    rules._listSkipPattern.push_back( "*/imported/*" ); // Config/Dev/AssetIdentity.json 의 공유 저장소 줄
-    const string sharedID = "common/materials/imported/1764b6b037118896.material";
+    rules._listSharedOutput.push_back( AssetSharedOutput{ "materials", ".material" } ); // Config/Dev/AssetIdentity.json 의 줄
+    const string sharedID = "common/materials/1764b6b037118896.material";
 
     const expected<string> sharedReference = rules.makeIdentityReference( sharedID, nullopt );
     SW_REQUIRE_TRUE( sharedReference.has_value() );

@@ -114,6 +114,11 @@ namespace sw
                 context.addError( "AssetIdentityRules.EmptyEntry", "'%#' has an empty entry", pKey );
         };
         validateTexts( _listSkipPattern, "_listSkipPattern" );
+        for ( const AssetSharedOutput& shared : _listSharedOutput )
+        {
+            if ( shared._folder.empty() || shared._suffix.empty() )
+                context.addError( "AssetIdentityRules.EmptyEntry", "a '_listSharedOutput' entry has an empty folder or suffix" );
+        }
         if ( _listImportedFolder.empty() )
             context.addError( "AssetIdentityRules.NoImportedFolder", "'_listImportedFolder' is empty" );
         for ( const AssetImportedFolder& folder : _listImportedFolder )
@@ -287,7 +292,27 @@ namespace sw
             if ( StringUtil::matchesWildcard( pattern, assetID ) )
                 return AssetIdentityKind::Skipped;
         }
+        if ( isSharedOutput( assetID ) )
+            return AssetIdentityKind::Skipped;
         return AssetMeta::isSidecarPath( assetID ) ? AssetIdentityKind::Sidecar : AssetIdentityKind::Source;
+    }
+
+    bool AssetIdentityRules::isSharedOutput( string_view assetID ) const
+    {
+        // 색인이 콘텐츠 파일마다 부른다 — 접미사가 맞는 파일만 경로를 정규화한다.
+        const AssetSharedOutput* const pShared = VectorUtil::findIf( _listSharedOutput, [assetID]( const AssetSharedOutput& shared )
+        { return StringUtil::endsWith( assetID, shared._suffix, TextCase::IgnoreCase ); } );
+        if ( pShared == nullptr )
+            return false;
+        const string      contentID = PathText::normalizePath( assetID ).str();
+        const string_view fileName  = PathText::getFileNamePart( contentID );
+        const string_view folder    = PathText::getFileNamePart( PathText::getFolderPart( contentID ) );
+        const string_view stem      = fileName.substr( 0, fileName.size() - pShared->_suffix.size() );
+        if ( stem.size() < kSharedOutputKeyLength || pShared->_folder != folder )
+            return false;
+        const string_view name = stem.substr( 0, stem.size() - kSharedOutputKeyLength ); // 지문 앞의 `<이름>_`
+        const bool        bKey = CharUtil::isLowerHexText( stem.substr( name.size() ) ) && ( name.empty() || ( name.size() > 1 && name.back() == '_' ) );
+        return bKey && AssetPaths::findRootKind( contentID ) != ContentRootKind::Source;
     }
 
     bool AssetIdentityRules::hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const
@@ -682,6 +707,12 @@ namespace sw
 
     bool AssetIdentityRules::assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const
     {
+        if ( isSharedOutput( assetID ) )
+        {
+            // 정체성 없이 두면 다음 임포트가 가리키는 결과가 없는 공유 산출물로 보고 지운다.
+            SW_LOG_ERROR_ID( "AssetIdentity.SharedOutputName", "'%#' ends with a 16-digit content key - only the importer writes such names, use another name", assetID );
+            return false;
+        }
         const AssetGUID guid = AssetGUID::create();
         switch ( classify( assetID ) )
         {

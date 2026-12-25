@@ -215,7 +215,7 @@
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_layout": {
-        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(minigames/ 의 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
+        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _retiredFolders: 없앤 폴더 이름과 까닭(산출물 경로도 본다). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(minigames/ 의 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
         "_mixedFolders": {
             "automation": "시나리오 묶음 — 곁에 제 시험 자료 폴더와 이어 도는 sequence/ 를 둔다",
             "localization": "언어 파일과 plugins/ · po/ · tm/ — 현지화 도구가 정한 배치"
@@ -223,6 +223,9 @@
         "_packFolders": [ "sounds", "music" ],
         "_vendors": [ "artisticdude", "bart", "bretbernhoft", "h3r2tic", "hael_db", "independent_nu", "kaykit", "kenney", "poly_pizza", "polyhaven", "quaternius", "rubber_duck", "sprite_fusion", "star_ninjas", "usc_optical" ],
         "_testFolders": [ "sample", "samples", "test", "tests" ],
+        "_retiredFolders": {
+            "imported": "임포트가 만든 공유 산출물도 형식 폴더 바로 아래에 두고 이름 끝의 16 자리 지문으로 가른다(AssetIdentity.json 의 _listSharedOutput)"
+        },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",

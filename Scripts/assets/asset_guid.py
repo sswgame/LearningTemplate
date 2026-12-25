@@ -40,6 +40,7 @@ from lint.lint_scope import LintScope, read_checkout_changes, read_index_keys, r
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 # 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetDatabase.h` 의 멤버
 RulesField = ScriptMember.AssetIdentityRules
+SharedField = ScriptMember.AssetSharedOutput
 FolderField = ScriptMember.AssetImportedFolder
 MetaField = ScriptMember.AssetMeta
 OverrideField = ScriptMember.AssetImportOverride
@@ -118,6 +119,7 @@ class Rules:
     """`Config/Dev/AssetIdentity.json` 의 내용(C++ `AssetIdentityRules`)."""
 
     list_skip_pattern: tuple[str, ...]
+    list_shared: tuple[tuple[str, str], ...]   # 여러 원본이 나눠 쓰는 산출물의 (형식 폴더, 접미사) — C++ `AssetSharedOutput`
     list_imported: tuple[ImportedFolder, ...]
 
 
@@ -135,7 +137,7 @@ class Issue:
         return {
             "duplicate": f"{path}: GUID 가 {other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
-            "orphan-meta": f"{path}: 원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
+            "orphan-meta": f"{path}: 원본이 없거나 이름 끝이 임포트 공유 산출물의 16 자리 지문이다(손 에셋은 다른 이름을 쓴다) — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
@@ -149,6 +151,10 @@ def load_rules(project_root: Path) -> Rules:
     list_skip = document.get(RulesField._listSkipPattern)
     if not isinstance(list_skip, list) or not list_skip or not all(isinstance(item, str) and item for item in list_skip):
         raise ValueError(f"{RULES_PATH}: '{RulesField._listSkipPattern}' 는 빈 글이 없는 목록이어야 한다")
+    list_shared = document.get(RulesField._listSharedOutput)
+    if not isinstance(list_shared, list) or not all(isinstance(entry, dict) and set(entry) == {SharedField._folder, SharedField._suffix} and all(isinstance(text, str) and text for text in entry.values())
+                                                    for entry in list_shared):
+        raise ValueError(f"{RULES_PATH}: '{RulesField._listSharedOutput}' 의 원소는 빈 글이 아닌 {SharedField._folder} · {SharedField._suffix} 다")
     list_imported = []
     for entry in document.get(RulesField._listImportedFolder) or []:
         required = {FolderField._folder, FolderField._listSourceExtension, FolderField._listOutputSuffix, FolderField._bGeneratedReferrers}
@@ -162,7 +168,7 @@ def load_rules(project_root: Path) -> Rules:
         list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._listSourceExtension]), tuple(entry[FolderField._listOutputSuffix]), entry[FolderField._bGeneratedReferrers], packed, format_suffix, format_folder))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 가 없다")
-    return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
+    return Rules(tuple(item.lower() for item in list_skip), tuple((entry[SharedField._folder], entry[SharedField._suffix]) for entry in list_shared), tuple(list_imported))
 
 
 def _find_under_domain(asset_id: str, domain: str) -> str:
@@ -277,10 +283,23 @@ def make_output_id(source_id: str, output_name: str, list_imported: tuple[Import
     return None
 
 
-def classify(asset_id: str, rules: Rules) -> str:
-    """정체성 자리 — 건너뛰는 패턴이 먼저다(C++ `AssetIdentityRules::classify`). 산출물인지는 자리가 아니라 정체성 유무와 원본 서술로 가른다(`evaluate_identities`)."""
+SHARED_OUTPUT_STEM = re.compile(r"(?:.+_)?[0-9a-f]{16}")   # `<지문>` 이나 `<이름>_<지문>` — C++ `kSharedOutputKeyLength`
+
+
+def _is_shared_output(asset_id: str, rules: Rules) -> bool:
+    """여러 원본이 나눠 쓰는 임포트 산출물인지(형식 폴더 바로 아래, 이름 끝이 내용 지문, 원본 도메인 제외) — C++ `AssetIdentityRules::isSharedOutput`."""
     lower = asset_id.lower()
-    if any(fnmatch.fnmatchcase(lower, pattern) for pattern in rules.list_skip_pattern):
+    suffix_folder = next(((suffix, folder) for folder, suffix in rules.list_shared if lower.endswith(suffix)), None)
+    if suffix_folder is None or lower.startswith(IMPORT_SOURCE_DOMAIN + "/"):
+        return False
+    folder, _, name = lower.rpartition("/")
+    return folder.rsplit("/", 1)[-1] == suffix_folder[1] and SHARED_OUTPUT_STEM.fullmatch(name[:-len(suffix_folder[0])]) is not None
+
+
+def classify(asset_id: str, rules: Rules) -> str:
+    """정체성 자리 — 건너뛰는 패턴과 공유 산출물이 먼저다(C++ `AssetIdentityRules::classify`). 산출물인지는 자리가 아니라 정체성 유무와 원본 서술로 가른다(`evaluate_identities`)."""
+    lower = asset_id.lower()
+    if any(fnmatch.fnmatchcase(lower, pattern) for pattern in rules.list_skip_pattern) or _is_shared_output(lower, rules):
         return SKIP
     if lower.endswith(META_EXTENSION):
         return SIDECAR

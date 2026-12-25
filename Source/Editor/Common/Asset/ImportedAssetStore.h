@@ -1,6 +1,6 @@
 /**
  * @file ImportedAssetStore.h
- * @brief 임포트 결과를 내용 해시로 한 벌만 두는 공유 저장소(`Content/<도메인>/resource/<형식 폴더>/imported/<키>.<확장자>`)입니다. 담는 것은 클립(animation) · 머티리얼(materials) · 스켈레톤(rigs)이다.
+ * @brief 임포트 결과를 내용 해시로 한 벌만 두는 공유 저장소(`Content/<도메인>/resource/<형식 폴더>/<키>.<확장자>`)입니다. 담는 것은 클립(animation) · 머티리얼(materials) · 스켈레톤(rigs)이다(`AssetIdentityRules::_listSharedOutput`).
  * @details 임포트 결과는 사람이 차이를 적을 수 없으므로 내용으로 합친다(언리얼 Derived Data Cache · 유니티 Library 의 내용 키와 같다). 키는 결과 바이트에 그 결과를 만든 설정을 섞은 값이다 —
  *          설정이 다르면 지금 바이트가 같아도 다른 결과다. 저장소는 도메인마다 하나다. 도메인을 넘어 합치지 않는다 — 임포트는 자기 도메인(곧 자기 팩)에만 쓴다(규칙: docs/agents/FolderLayout.md "콘텐츠").
  *          원본 하나의 임포트는 자기 결과 자리에만 쓴다는 `IAssetSourceImporter` 규칙의 유일한 예외다. 이름이 내용에서 나오므로 두 원본이 같은 자리를 쓰면 바이트도 같고, 쓰기는 임시 파일에 다 쓴 뒤 바꿔 끼운다(잠그지 않는다).
@@ -27,16 +27,6 @@ namespace sw::editor
      */
     struct ImportedAssetStore
     {
-        /**
-         * @brief 저장소 폴더 이름입니다. 도메인의 형식 폴더 바로 아래라 다른 임포트 결과와 함께 커밋되고 쿠킹된다. 원본이 없어 정체성이 없다(`AssetIdentity.json` 의 건너뛰는 패턴).
-         * @details 이 이름의 경로 마디는 어느 폴더에도 쓰지 않는다 — `isStoreID` 가 마디 하나만 보고 저장소로 읽고, 정체성 건너뛰기와 안 쓰는 파일 지우기가 그 아래를 손 에셋과 가르지 못한다.
-         *          텍스처 내용 주소 원본의 `extracted`(`TextureImportConfig`)와 다른 이름이라야 꺼낸 이미지의 산출물(`<x>/textures/extracted/…`)을 저장소 참조로 읽지 않는다.
-         *          원본 트리의 `<도메인>/<형식 폴더>/imported` 자리는 이 자리와 겹치므로 두지 않는다.
-         */
-        static constexpr string_view kStoreFolderName = "imported";
-        /** @brief 저장소가 있는 형식 폴더입니다(`<도메인>/<형식 폴더>/imported`). `makeStorePath` 의 kind 는 이 가운데 하나다. */
-        static constexpr string_view kArrStoreKind[] = { "animation", "materials", "rigs" };
-
         /** @brief 결과 바이트와 설정 글로 키(소문자 16 자리 16 진수)를 만듭니다. 설정 글이 다르면 다른 키이고, 설정 글이 비면 바이트의 `Hash::compute` 값 그대로입니다(커밋한 내용 주소 원본의 이름). */
         [[nodiscard]] static string makeKey( const void* pBytes, size_t byteCount, string_view paramsText );
 
@@ -45,8 +35,6 @@ namespace sw::editor
          * @details 모델 원본 폴더 아래가 아니면 빈 경로입니다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다.
          */
         [[nodiscard]] static AbsolutePath findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath );
-        /** @brief 에셋 id @p assetID 가 공유 저장소 파일(`…/imported/…`, 원본 트리 밖)이면 true 입니다. 지우지 않고 `writeIfAbsent` 로만 쓰는 파일이다. */
-        [[nodiscard]] static bool isStoreID( string_view assetID );
 
         /**
          * @brief 임포트 결과 글 @p text 를 @p diskPath 에 씁니다(부모 폴더를 만든다). 실패하면 false 입니다 — 쓰기 실패 오류는 부르는 쪽이 자기 결과 이름으로 남긴다.
@@ -55,7 +43,10 @@ namespace sw::editor
          */
         [[nodiscard]] static bool writeResultText( const AbsolutePath& diskPath, string_view text );
 
-        /** @brief 저장소 파일 경로입니다(`<도메인 폴더>/<kind>/imported/<key><extension>`). */
+        /**
+         * @brief 저장소 파일 경로입니다(`<도메인 폴더>/<kind>/<key><extension>`).
+         * @details @p key 는 `makeKey` 의 지문이거나 `<이름>_<지문>` 이다. 손 에셋과 같은 폴더라 이름의 지문으로만 가른다(`AssetIdentityRules::isSharedOutput`).
+         */
         [[nodiscard]] static AbsolutePath makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension );
 
         /**
@@ -73,7 +64,7 @@ namespace sw::editor
         [[nodiscard]] static bool writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount,
                                                        const vector<AssetImportOverride>& listOverride );
 
-        /** @brief 글 @p text 에서 저장소를 가리키는 에셋 id(따옴표 안의 글 가운데 `isStoreID` 인 것)를 모두 찾아 @p outListPath 에 더합니다. */
+        /** @brief 글 @p text 에서 저장소를 가리키는 에셋 id(따옴표 안의 글 가운데 `AssetIdentityRules::isSharedOutput` 인 것)를 모두 찾아 @p outListPath 에 더합니다. */
         static void collectReferences( string_view text, vector<string>& outListPath );
 
         /** @brief 저장소 경로를 가리킬 수 있는 임포트 결과인지 봅니다(`.material` · `.animset.xml` · `.prefab.xml` · `.skeleton.xml`). */
@@ -90,7 +81,7 @@ namespace sw::editor
         static void collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath );
 
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 의 도메인(`engine` · `common` · `game` · `dev`) 가운데 저장소가 있는 폴더입니다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 의 도메인(`engine` · `common` · `game` · `dev`) 가운데 공유 산출물의 형식 폴더가 있는 폴더입니다.
          * @details 모델 원본이 모두 사라진 도메인의 저장소도 거두려고 원본이 아니라 폴더로 찾는다.
          */
         [[nodiscard]] static vector<AbsolutePath> collectDomainFolders( const AbsolutePath& contentRoot );
@@ -99,6 +90,7 @@ namespace sw::editor
          * @brief @p listDomainFolder(도메인 폴더 — `findDomainFolder`)의 저장소에서 같은 도메인의 임포트 결과가 가리키지 않는 파일을 지웁니다(원본을 고치면 옛 키의 파일이 남는다).
          * @details 임포트가 끝난 뒤 직렬로 부른다(전체 임포트 `ModelImporter::importAllModels` · 범위 임포트 `ModelImporter::importChangedSources`). 참조는 도메인의 결과 글을 모두 읽어
          *          찾으므로 범위 임포트도 범위 밖 원본의 참조를 지우지 않는다.
+         *          같은 폴더의 손 에셋(지문 이름이 아니거나 곁 `.meta` 가 있는 파일)은 대상이 아니다.
          * @return 지운 파일 수입니다.
          */
         static uint32 removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem );

@@ -1,4 +1,4 @@
-<SkeletonVariant _base="game/rigs/imported/body_46bones_7fd7c6d3cebb12cb.skeleton.xml" _pelvisBone="" _bPartial="false">
+<SkeletonVariant _base="game/rigs/body_46bones_7fd7c6d3cebb12cb.skeleton.xml" _pelvisBone="" _bPartial="false">
 	<_listAddedBone />
 	<_listBoneOverride />
 	<_listSocket />

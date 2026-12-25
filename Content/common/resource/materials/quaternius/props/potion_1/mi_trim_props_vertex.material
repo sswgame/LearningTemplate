@@ -1,3 +1,1 @@
-<MaterialDef formatVersion="0"
-             name="mi_trim_props_vertex"
-             _base="common/materials/imported/96f3e2ec385cf9c5.material" />
+<MaterialDef formatVersion="0" name="mi_trim_props_vertex" _base="common/materials/96f3e2ec385cf9c5.material" />

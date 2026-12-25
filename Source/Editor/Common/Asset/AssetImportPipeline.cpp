@@ -374,8 +374,11 @@ namespace sw::editor
                 return file._importedPath.getParent().join( relative );
             }
 
-            /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
-            static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
+            /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`AssetIdentityRules::isSharedOutput`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
+            static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path )
+            {
+                return AssetIdentityRules::getProjectRules().isSharedOutput( AssetPaths::toContentAssetID( contentRoot, path ) );
+            }
 
             /** @brief @p path 가 제 산출물이 아닌 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
             static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )

@@ -26,7 +26,12 @@ namespace
         static AssetIdentityRules makeRules()
         {
             AssetIdentityRules rules;
-            rules._listSkipPattern    = { "*.md", "*/imported/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
+            rules._listSkipPattern    = { "*.md" };
+            rules._listSharedOutput   = {
+                {"animation",      ".animclip"},
+                {"materials",      ".material"},
+                {     "rigs", ".skeleton.xml"}
+            };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true, false, ".material", "materials"},
                 AssetImportedFolder{"textures",         { ".png" },                                { ".dds" }, false},
@@ -98,8 +103,28 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Source ); // 산출물도 `Source` 다 — 산출물인지는 곁 `.meta` 가 없는 것으로 안다
-    SW_EXPECT_TRUE( rules.classify( "common/materials/imported/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
-    SW_EXPECT_TRUE( rules.classify( "game/x/rigs/imported/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
+    SW_EXPECT_TRUE( rules.classify( "common/materials/00ff00ff00ff00ff.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
+    SW_EXPECT_TRUE( rules.classify( "game/x/rigs/root_24bones_00ff00ff00ff00ff.skeleton.xml" ) == AssetIdentityKind::Skipped );
+}
+
+/**
+ * @brief [AssetDatabaseTest] 공유 산출물은 형식 폴더 바로 아래의 지문 이름(`<지문>` · `<이름>_<지문>`)이다 — 손 에셋과 같은 폴더라 이름으로만 가른다
+ * @details 음성 대조: 지문을 이름 끝에서만 보지 않거나 형식 폴더 · 원본 도메인을 보지 않으면 손 에셋이 산출물로 읽혀 정체성 없이 지나가고 임포트 뒤 정리가 지운다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, SharedOutputsAreToldApartByTheirName )
+{
+    const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
+    SW_EXPECT_TRUE( rules.isSharedOutput( "game/x/animation/walk_00ff00ff00ff00ff.animclip" ) );
+    SW_EXPECT_TRUE( rules.isSharedOutput( "Game/x/Animation/Walk_00ff00ff00ff00ff.animclip" ) ); // 대소문자는 가리지 않는다
+    SW_EXPECT_TRUE( rules.isSharedOutput( "D:/tree/Content/common/resource/materials/00ff00ff00ff00ff.material" ) ); // 디스크 경로도 끝 두 마디로 가른다
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/animation/walk.animclip" ) );
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/animation/walk00ff00ff00ff00ff.animclip" ) ); // 이름과 지문 사이에 `_` 가 없다
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/animation/_00ff00ff00ff00ff.animclip" ) );    // 앞 이름이 비었다
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/animation/00ff00ff00ff00f.animclip" ) );      // 열다섯 자리
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/animation/people/00ff00ff00ff00ff.animclip" ) );
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/materials/00ff00ff00ff00ff.animclip" ) ); // 형식 폴더와 접미사는 짝이다
+    SW_EXPECT_FALSE( rules.isSharedOutput( "game/x/textures/extracted/rule/00ff00ff00ff00ff.dds" ) );
+    SW_EXPECT_FALSE( rules.isSharedOutput( "raw/game/x/animation/00ff00ff00ff00ff.animclip" ) );
 }
 
 /** @brief [AssetDatabaseTest] 종류는 셋이다 — 원본(`raw/`) · 개발 전용(`dev/`) · 배포(산출물 포함) */
@@ -174,7 +199,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, listOutput ) },
             { makeID( "", ".mesh" ), {} },
             { AssetPaths::makeAssetID( "common/materials", string( pStem ) += "/mi_eyes.material" ), "<MaterialDef/>" },
-            { "common/materials/imported/00ff.material", "<MaterialDef/>" },
+            { "common/materials/00ff00ff00ff00ff.material", "<MaterialDef/>" },
         };
         AssetDatabaseTestUtil::addAsset( listFile, makeID( "", "/mirrors.xml" ), mirror );
         return AssetDatabase::build( listFile, rules, outListIssue );
@@ -189,7 +214,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
     SW_EXPECT_EQUAL( string( "common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
-    SW_EXPECT_FALSE( database.findGUID( "common/materials/imported/00ff.material" ).has_value() );
+    SW_EXPECT_FALSE( database.findGUID( "common/materials/00ff00ff00ff00ff.material" ).has_value() );
 }
 
 /**
