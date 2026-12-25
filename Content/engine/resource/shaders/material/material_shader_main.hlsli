@@ -312,7 +312,20 @@ void PixelContext::fillPixelValues( inout SurfaceShading inoutShading )
 {
     inoutShading._velocity = _surfaceVelocity;
     inoutShading._lodEntry = _lodEntry;
+    fillViewDepth( inoutShading );
 }
+
+    #if defined( SW_PASS_WEIGHTED_TRANSPARENT )
+/** @brief 가중 누적의 무게가 읽는 뷰 깊이 — SV_Position.w 는 백엔드마다 w 이거나 1/w 라 월드 위치로 구한다. */
+void PixelContext::fillViewDepth( inout SurfaceShading inoutShading )
+{
+    inoutShading._viewDepth = Transform::computeClipPosition( float4( _worldPosition, 1.0f ), g_ViewProj ).w;
+}
+    #else
+void PixelContext::fillViewDepth( inout SurfaceShading inoutShading )
+{
+}
+    #endif
 
     // 자체 발광 — 포워드 조명은 빛에 더하고, G버퍼는 셰이딩 값에 싣는다(장면 색에 미리 적힌다). G버퍼에 발광 칸이 있어 발광 머티리얼도 디퍼드로 그린다.
     #if defined( SW_MATERIAL_EMISSIVE )

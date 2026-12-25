@@ -86,6 +86,8 @@ namespace sw
 
     /** @brief 왜곡 누적 패스가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 왜곡 오프셋 하나로 바꾸고 왜곡 훅(`computeMaterialDistortion`)을 부른다(material_shader_main.hlsli). */
     inline constexpr const utf8* kPassDistortionDefine = "SW_PASS_DISTORTION=1";
+    /** @brief 가중 누적 패스(`RenderPassKind::WeightedTransparent`)가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 가중 색 · 투과율과 무게 두 타깃으로 바꾼다(binding_output.hlsli). */
+    inline constexpr const utf8* kPassWeightedTransparentDefine = "SW_PASS_WEIGHTED_TRANSPARENT=1";
 
     /** @brief 컴퓨트 구현(`RenderPassExecutionMode::Compute`)이 패스 셰이더에 추가하는 define 입니다. 같은 파일의 `CSMain` 이 이 define 아래에 있다. */
     inline constexpr const utf8* kPassComputeImplementationDefine = "SW_PASS_COMPUTE=1";

@@ -405,7 +405,8 @@ struct PixelContext
     uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LODDEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
-    void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
+    void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목 · 뷰 깊이)을 출력에 실을 셰이딩 값에 옮긴다
+    void                fillViewDepth( inout SurfaceShading inoutShading );   // 가중 누적 패스만 뷰 깊이를 채운다
     static float3       faceNormal( float3 normal, bool bFrontFace );         // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
     void                copyTangent( MaterialInterpolants input );
     void                readMaterial( MaterialInterpolants input );                                   // 픽셀에서 읽는 셰이더만 읽는다

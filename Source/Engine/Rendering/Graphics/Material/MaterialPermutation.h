@@ -38,6 +38,11 @@ namespace sw
      */
     inline constexpr const utf8* kMaterialDistortionDefine = "MATERIAL_DISTORTION";
     /**
+     * @brief 그리는 순서와 무관하게 섞는 반투명 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 서로 겹치거나 뚫는 유리 · 연기처럼 정렬로 풀 수 없는 것에 쓴다.
+     * @details `WeightedTransparent` 패스가 있는 파이프라인은 이 배치를 그 패스로 누적하고 정렬 반투명 패스에서 뺀다. 없는 파이프라인은 정렬 반투명으로 그린다(셰이더는 이 define 을 읽지 않는다).
+     */
+    inline constexpr const utf8* kMaterialOrderIndependentDefine = "MATERIAL_ORDER_INDEPENDENT";
+    /**
      * @brief 메시 외곽선 패스가 그리는 불투명 배치의 머티리얼 define 입니다. 퍼뮤테이션에 이것이 없는 배치는 그 패스에서 빠집니다.
      * @details 머티리얼의 정적 스위치(`Outline`)가 켭니다. 외곽선을 아는 셰이더만 이 스위치를 가지므로 다른 셰이더가 외곽선 define 으로
      *          그려질 일이 없습니다(언리얼이 메시 패스 프로세서에서 머티리얼의 성질로 드로우를 거르는 것에 해당합니다).

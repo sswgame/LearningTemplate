@@ -257,6 +257,15 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
+                // 누적식이 곧 블렌드라 머티리얼이 블렌드 · 깊이 쓰기를 덮지 못한다(kMaterialFixedState · kMaterialBlend 없음). 정렬 반투명이 빼는 배치라 보기 모드를 받는다(값 보기에서도 이 패스가 그린다).
+                Row( RenderPassKind::WeightedTransparent )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderForwardLit )
+                    .passDefine( kPassWeightedTransparentDefine )
+                    .requiredMaterialDefine( kMaterialOrderIndependentDefine )
+                    .colorTargets( 2 )
+                    .blend( RenderPassBlend::Straight )
+                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | kSceneColorPassFlags ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(kOmittedWhenOff).
                 // G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다).
                 Row( RenderPassKind::SSAO )

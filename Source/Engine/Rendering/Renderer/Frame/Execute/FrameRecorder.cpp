@@ -3038,6 +3038,7 @@ namespace sw
             { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
             { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
             { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
+            { RenderPassKind::WeightedTransparent,   &FrameRecorder::executeWeightedTransparentPass },
             { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
             { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
             { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
@@ -3717,6 +3718,12 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
             return;
         }
+        // 출력에 섞는 패스는 읽을 것이 하나도 없으면(앞 패스가 이 뷰에서 모두 빠졌다) 얹을 것이 없다 — 출력이 그대로 답이다.
+        const bool bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [this]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
+        { return findTransientAttachment( sourceInput._attachment )._texture != nullptr; } );
+        const bool bMissingInputs = bAnyInput == false && passDesc._listResolvedInput.empty() == false;
+        if ( bMissingInputs && passDesc._resolvedRenderState.isAnyBlendEnabled() )
+            return;
         RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
         const bool         bNativeBindless = _pDevice->supportsNativeBindlessSampling();
         uint32             ordinal         = 0;
@@ -3752,21 +3759,10 @@ namespace sw
         }
     }
 
-    void FrameRecorder::executeForwardOpaquePass( const PassExecuteInput& input )
+    bool FrameRecorder::beginDeclaredColorPass( const PassExecuteInput& input )
     {
-        // ForwardOnlyOpaque 는 디퍼드의 G버퍼가 뺀 배치(MATERIAL_FORWARD_ONLY — 툰)만 조명 패스가 쓴 색과 장면 깊이 위에 그린다(거르기는 shouldDrawBatchInPass).
-        // 첨부는 앞 패스가 이미 썼으므로 getColorLoadFor 가 Load 를 고른다.
-        // 그림자 맵은 선언한 입력 중 ShadowMap · LocalShadowMap 역할이다(첨부의 `_role` 또는 원본 이름). 선언하지 않은 파이프라인(2D)은 그림자를 바인딩하지 않는다.
-        // 접촉 그림자 마스크 · DBuffer 셋 · 구름 그림자 맵은 그 패스가 이 뷰에서 돌았을 때만 걸린다(출력이 없으면 셰이더는 1 · "덮지 않음").
-        // 나머지 선언 입력(원본 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
-        FramePassContext&    context   = input._context;
-        const hashed_string& passDepth = input._passDepth;
-        registerInputRoles( context, input._passDesc,
-                            { EngineTextureRole::ShadowMap, EngineTextureRole::LocalShadowMap, EngineTextureRole::ContactShadow, EngineTextureRole::DBufferA, EngineTextureRole::DBufferB,
-                              EngineTextureRole::DBufferC, EngineTextureRole::CloudShadow } );
-        // 선언한 컬러 출력을 모두 연다 — 화면 속도를 선언했으면 [색, 속도] 두 타깃이다(검증 3-3, 셰이더 SV_TARGET0 · 1).
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = input._declaredColor;
-        const uint32                                           colorCount        = static_cast<uint32>( listDeclaredColor.size() ) < kMaxColorAttachments ? static_cast<uint32>( listDeclaredColor.size() ) : kMaxColorAttachments;
+        const uint32                                           colorCount        = MathUtil::min( static_cast<uint32>( listDeclaredColor.size() ), static_cast<uint32>( kMaxColorAttachments ) );
         hashed_string                                          arrNames[kMaxColorAttachments]{};
         RHIRenderPassLoadOp                                    arrLoads[kMaxColorAttachments]{};
         for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
@@ -3774,7 +3770,22 @@ namespace sw
             arrNames[colorIndex] = listDeclaredColor[colorIndex]._attachment;
             arrLoads[colorIndex] = getColorLoadFor( arrNames[colorIndex] );
         }
-        if ( beginColorPassMrt( context, arrNames, arrLoads, colorCount, passDepth, getColorLoadFor( passDepth ) ) == false )
+        return beginColorPassMrt( input._context, arrNames, arrLoads, colorCount, input._passDepth, getColorLoadFor( input._passDepth ) );
+    }
+
+    void FrameRecorder::executeForwardOpaquePass( const PassExecuteInput& input )
+    {
+        // ForwardOnlyOpaque 는 디퍼드의 G버퍼가 뺀 배치(MATERIAL_FORWARD_ONLY — 툰)만 조명 패스가 쓴 색과 장면 깊이 위에 그린다(거르기는 shouldDrawBatchInPass).
+        // 첨부는 앞 패스가 이미 썼으므로 getColorLoadFor 가 Load 를 고른다.
+        // 그림자 맵은 선언한 입력 중 ShadowMap · LocalShadowMap 역할이다(첨부의 `_role` 또는 원본 이름). 선언하지 않은 파이프라인(2D)은 그림자를 바인딩하지 않는다.
+        // 접촉 그림자 마스크 · DBuffer 셋 · 구름 그림자 맵은 그 패스가 이 뷰에서 돌았을 때만 걸린다(출력이 없으면 셰이더는 1 · "덮지 않음").
+        // 나머지 선언 입력(원본 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
+        FramePassContext& context = input._context;
+        registerInputRoles( context, input._passDesc,
+                            { EngineTextureRole::ShadowMap, EngineTextureRole::LocalShadowMap, EngineTextureRole::ContactShadow, EngineTextureRole::DBufferA, EngineTextureRole::DBufferB,
+                              EngineTextureRole::DBufferC, EngineTextureRole::CloudShadow } );
+        // 화면 속도를 선언했으면 [색, 속도] 두 타깃이다(검증 3-3, 셰이더 SV_TARGET0 · 1).
+        if ( beginDeclaredColorPass( input ) == false )
             return;
         // 2 단계 가림의 뒤 단계가 더한 인스턴스는 프리패스에 없었다 — 깊이를 쓰지 않으면 뒤에 그리는 하늘 · 겹친 면이 덮는다.
         const bool                   bPrepassCoversAll = _bHasExecutedDepthPrepass.load() != 0 && ( _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false );
@@ -3859,6 +3870,16 @@ namespace sw
         SW_ASSERT( input._bTransparentBatch );
         drawTransparentQueue( context, _psoManager.getPassPSO( input._passDesc ) );
         context.endRenderPass();
+    }
+
+    void FrameRecorder::executeWeightedTransparentPass( const PassExecuteInput& input )
+    {
+        // 순서 무관 반투명 배치를 선언한 두 출력(가중 색 · 투과율, 무게)에 더한다. 정렬이 없어 배치 목록 차례로 그린다. 그런 배치가 없는 뷰는 고르기가 패스를 뺐다.
+        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
+        if ( pso == nullptr || beginDeclaredColorPass( input ) == false )
+            return;
+        drawSceneMeshes( input._context, pso, input._bTransparentBatch );
+        input._context.endRenderPass();
     }
 
     void FrameRecorder::executeSceneColorCopyPass( const PassExecuteInput& input )

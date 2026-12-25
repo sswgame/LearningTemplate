@@ -1,0 +1,54 @@
+<!--
+	포워드 파이프라인 + 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013) — 기본 파이프라인은 그대로이고, 이 파이프라인을 고르면 켜진다.
+	  WeightedTransparent 패스가 MATERIAL_ORDER_INDEPENDENT 머티리얼을 정렬 없이 두 첨부에 누적하고, Fullscreen 패스(weighted_transparent_resolve.hlsl)가 평균 색을 장면 색에 섞는다.
+	  정렬 반투명(Transparent)은 그 머티리얼을 빼고 나머지(굴절 · 입자)를 그 위에 그린다. 그런 머티리얼이 없는 씬은 두 패스 모두 기록하지 않는다.
+	무게의 거리(m) · 상한은 아래 퍼뮤테이션이 정본이다 — 셰이더에 기본값이 없다.
+	고르는 법: `-gv_renderPipeline=engine/pipeline/forward/forward_order_independent_pipeline.xml`. 시나리오: dev/game/automation/testbed/order_independent_transparency.
+-->
+<RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardOrderIndependentPipeline">
+	<_listAttachment>
+		<!-- rgb 알파 · 무게를 곱한 색의 합, a 투과율의 곱(클리어 1 = 아무것도 덮지 않음). -->
+		<RenderPassAttachment _name="TransparentAccumulation" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<!-- r 알파 · 무게의 합. R16_FLOAT 한 칸이면 되지만 RHI 가 렌더 타깃으로 받는 가장 작은 half 형식이 두 칸이다. -->
+		<RenderPassAttachment _name="TransparentWeight" _role="SourceColor" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+	</_listAttachment>
+	<_listPass>
+		<RenderGraphPassDesc _name="TransparentAccumulate"
+		                     _after="DistortionApply"
+		                     _type="WeightedTransparent"
+		                     _depthAttachment="SceneDepth"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="Back"
+		                     _bEnableDepthTest="true"
+		                     _bEnableDepthWrite="false">
+			<!-- 두 첨부가 같은 블렌드다(색은 더하고 알파는 투과율을 곱한다) — 타깃마다 다른 블렌드 능력에 기대지 않는다. -->
+			<_listBlendTarget>
+				<BlendTargetState _sourceColor="One" _destinationColor="One" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+			</_listBlendTarget>
+			<_listInput>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>TransparentAccumulation</item>
+				<item>TransparentWeight</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_TRANSPARENT_WEIGHT_NEAR_RANGE=5.0</item>
+				<item>SW_TRANSPARENT_WEIGHT_FAR_RANGE=200.0</item>
+				<item>SW_TRANSPARENT_WEIGHT_MAX=300.0</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="TransparentResolve" _after="TransparentAccumulate" _type="Fullscreen" _inputBinding="Name" _depthAttachment="" _shaderPath="guid:d92f7e7716163045ad3a97a538f87481" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied" _minPostQuality="0">
+			<_listInput>
+				<item>TransparentAccumulation</item>
+				<item>TransparentWeight</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="Transparent" _excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT" />
+	</_listPass>
+</RenderPipelineDesc>

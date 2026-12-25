@@ -429,6 +429,10 @@ namespace sw
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );
+        /** @brief 순서 무관 반투명 누적 — `MATERIAL_ORDER_INDEPENDENT` 배치를 선언한 두 컬러 출력에 더한다. */
+        void executeWeightedTransparentPass( const PassExecuteInput& input );
+        /** @brief 패스가 선언한 컬러 출력을 모두 선언 차례의 타깃으로 묶어 깊이와 함께 렌더 패스를 엽니다. 이미 쓴 첨부는 불러옵니다. */
+        [[nodiscard]] bool beginDeclaredColorPass( const PassExecuteInput& input );
         /**
          * @brief 출력 위에 그리는 패스(TAA · 화면 왜곡 적용)입니다. 이 뷰에서 빠진 패스(출력이 원본에 이어졌다 — 후처리를 끈 뷰의 TAA, 왜곡 없는 뷰)는 기록하지 않고,
          *        아니면 패스 PSO 로 `executeFullscreenOverOutput` 를 탄다.

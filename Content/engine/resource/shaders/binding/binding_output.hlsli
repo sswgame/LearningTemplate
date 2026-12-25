@@ -70,6 +70,7 @@ struct SurfaceShading
     uint   _lightingChannels; ///< 받는 쪽 조명 채널 비트(PixelContext::_lightingChannels). 알베도 알파 위 4 비트에 실린다(encodeShadingModel)
     float2 _velocity;         ///< 화면 속도(이번 UV - 지난 UV). 속도를 쓰는 패스(SW_WRITES_VELOCITY)만 낸다. 포워드 속도 패스도 읽는다
     float2 _distortion;       ///< 화면 왜곡 오프셋(화면 UV). 왜곡 누적 패스(SW_PASS_DISTORTION)만 낸다(가산 블렌드)
+    float  _viewDepth;        ///< 뷰 깊이(m). 가중 누적 패스(SW_PASS_WEIGHTED_TRANSPARENT)만 무게를 정하는 데 읽는다
     uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목. 못 받았으면 0xFFFFFFFF(회색)
 
     static SurfaceShading make( uint shadingModel, uint lightingChannels );
@@ -102,6 +103,10 @@ struct SurfaceOutput
     float2 _velocity : SV_TARGET1; // R16G16 실수 — 이번 UV - 지난 UV(SurfaceShading::_velocity)
 #elif defined( SW_PASS_DISTORTION )
     float4 _distortion : SV_TARGET0; // R16G16 실수 — rg 화면 UV 오프셋(SurfaceShading::_distortion), a 1(가산 블렌드의 SrcAlpha)
+#elif defined( SW_PASS_WEIGHTED_TRANSPARENT )
+    // 두 타깃의 블렌드는 같다(색 One · One, 알파 Zero · InvSourceAlpha). 푸는 쪽은 weighted_transparent_resolve.hlsl 이다.
+    float4 _accumulation : SV_TARGET0; // R16G16B16A16 실수 — rgb 알파와 무게를 곱한 색의 합, a 투과율의 곱(클리어 1)
+    float4 _weight       : SV_TARGET1; // R16G16 실수 — r 알파와 무게의 합(클리어 0)
 #else
     float4 _color : SV_TARGET0;
 #endif
@@ -112,6 +117,9 @@ struct SurfaceOutput
     static float         encodeShadingModel( uint shadingModel, uint lightingChannels );
     static uint          decodeShadingModel( float encoded );
     static uint          decodeLightingChannels( float encoded );
+#if defined( SW_PASS_WEIGHTED_TRANSPARENT )
+    static float computeTransparentWeight( float alpha, float viewDepth ); // 가중 누적의 무게 — 가깝고 불투명할수록 크다
+#endif
 };
 
 // ------------------------------------------------------------------------------
@@ -439,6 +447,7 @@ static SurfaceShading SurfaceShading::make( uint shadingModel, uint lightingChan
     shading._emissive         = float3( 0.0f, 0.0f, 0.0f );
     shading._velocity         = float2( 0.0f, 0.0f );
     shading._distortion       = float2( 0.0f, 0.0f );
+    shading._viewDepth        = 0.0f;
     shading._lodEntry         = 0xFFFFFFFFu;
     return shading;
 }
@@ -659,6 +668,36 @@ static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3
 {
     SurfaceOutput output;
     output._distortion = float4( shading._distortion, 0.0f, 1.0f );
+    return output;
+}
+#elif defined( SW_PASS_WEIGHTED_TRANSPARENT )
+/**
+ * @brief 순서 대신 깊이로 앞뒤를 가르는 무게다(McGuire · Bavoil 2013 식 7 의 꼴). 거리 둘(SW_TRANSPARENT_WEIGHT_NEAR_RANGE · SW_TRANSPARENT_WEIGHT_FAR_RANGE, m)과 상한은 패스 XML 이 준다.
+ * @details 앞 항은 가까운 층끼리, 뒤 항은 먼 층끼리의 차이를 벌린다. 아래 상한(1e-2)은 멀리서도 무게가 0 이 되어 평균이 깨지지 않게 한다.
+ */
+static float SurfaceOutput::computeTransparentWeight( float alpha, float viewDepth )
+{
+    const float nearRatio = viewDepth / SW_TRANSPARENT_WEIGHT_NEAR_RANGE;
+    const float farRatio  = viewDepth / SW_TRANSPARENT_WEIGHT_FAR_RANGE;
+    const float farSquare = farRatio * farRatio;
+    return alpha * clamp( 10.0f / ( 1e-5f + nearRatio * nearRatio + farSquare * farSquare * farSquare ), 1e-2f, SW_TRANSPARENT_WEIGHT_MAX );
+}
+
+/**
+ * @brief 곧은 알파 색을 무게와 함께 두 타깃으로 나눈다.
+ * @details 더한 값이 half 를 넘으면 무한이 평균에 남으므로 층 하나를 자른다. 겹침 보기 모드(Overdraw)는 알파 0 에 더할 색을 내므로 무게 없이 그대로 더한다(합성이 무게 0 을 그 뜻으로 읽는다).
+ */
+static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading )
+{
+    const float  kMaxLayer = 8000.0f;
+    const float  alpha     = saturate( litColor.a );
+    const float  weight    = SurfaceOutput::computeTransparentWeight( alpha, shading._viewDepth );
+    const float3 layer     = alpha > 0.0f ? litColor.rgb * weight : litColor.rgb;
+    // 색이 상한을 넘으면 무게도 같은 비율로 줄인다 — 색만 자르면 밝은 층의 평균이 어두워진다.
+    const float   scale = min( 1.0f, kMaxLayer / max( SurfaceShading::findBrightest( layer ), 1e-3f ) );
+    SurfaceOutput output;
+    output._accumulation = float4( layer * scale, alpha );
+    output._weight       = float4( weight * scale, 0.0f, 0.0f, 0.0f );
     return output;
 }
 #else

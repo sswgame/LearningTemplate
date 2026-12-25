@@ -233,6 +233,9 @@ namespace sw
                     case RenderPassKind::Distortion:
                     case RenderPassKind::DistortionApply:
                         return bShowsScene && sceneState._bDistortionBatches == SW_TRUE;
+                    case RenderPassKind::WeightedTransparent:
+                        // 보기 모드와 무관하다 — 정렬 반투명이 뺀 배치라 값 보기에서도 여기서 그린다.
+                        return sceneState._bOrderIndependentBatches == SW_TRUE;
                     case RenderPassKind::ScreenSpaceReflection:
                         return settings.usesPostProcess() && settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
                     case RenderPassKind::Decal:

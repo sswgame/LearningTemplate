@@ -28,7 +28,7 @@
 - 머티리얼은 **적은 칸만** 패스 위에 덮는다. 차례는 패스 → 머티리얼 → 보기 모드 → 컬 반전(`RenderStateOverride::applyTo`), 덮을 범위는 `getMaterialStateScope` 표가 정한다: GBuffer 는 블렌드를, Shadow · DepthPrepass 는 깊이 · 스텐실 · 블렌드를 받지 않는다. 깊이 테스트는 언제나 패스의 값.
 - 셰이더 머티리얼 구조체의 칸은 `.material` 에 모두 적는다(채움 칸 `SW_MATERIAL_PADDING( n )` 만 뺀다). 텍스처 칸은 스칼라 uint 이고, 어느 칸이 텍스처인지는 `type="Texture2D"` 같은 선언이 정한다(이름 · 형식으로 짐작하지 않는다, `Material::matchPropertiesToSchema`). 프로퍼티를 적지 않은 머티리얼을 리플렉션으로 채우지 않는다. 머티리얼 버퍼가 없는 배치는 그리지 않는다.
 - `surfaceModel` 은 필수(`_base` 로 물려받는다). `MATERIAL_ALPHA_CUTOFF` · `MATERIAL_FORWARD_ONLY` · `MATERIAL_TWO_SIDED` 는 직접 적지 않는다(`alphaMode` · `surfaceModel` · `twoSidedLighting` 칸이 낸다).
-- 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
+- 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 순서 무관 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
 - 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawOrder` 가 정한다).
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
@@ -40,6 +40,11 @@
 
 - 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/distortion.material`).
+
+### 순서 무관 반투명
+
+- 켜는 것은 파생 파이프라인(`forward_order_independent_pipeline.xml` · `deferred_pipeline_order_independent.xml`)이고, 들어가는 것은 `_alwaysDefines` 에 `MATERIAL_ORDER_INDEPENDENT` 를 적은 반투명 머티리얼이다. 다른 파이프라인에서는 정렬 반투명으로 그린다.
+- `WeightedTransparent` 패스를 두면 `Transparent` 에 `_excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT"` 를 적는다(로드 검증). 합성 `Fullscreen` 패스는 바로 뒤, 정렬 반투명 앞이다. 굴절 · 왜곡 · 블렌드를 덮는 머티리얼 · 입자는 정렬 반투명에 둔다.
 
 ### 컴퓨트 패스
 

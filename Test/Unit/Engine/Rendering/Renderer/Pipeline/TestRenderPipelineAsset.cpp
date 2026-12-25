@@ -839,6 +839,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
     for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml", "engine/pipeline/forward/forward_pipeline_staged.xml",
                                 "engine/pipeline/forward/forward_toon_pipeline.xml", "engine/pipeline/forward/forward_2d_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml",
                                 "engine/pipeline/forward/forward_mobile_prepass_pipeline.xml", "engine/pipeline/deferred_pipeline.xml", "engine/pipeline/deferred_pipeline_gi.xml",
+                                "engine/pipeline/forward/forward_order_independent_pipeline.xml", "engine/pipeline/deferred_pipeline_order_independent.xml",
                                 "dev/engine/pipeline/tessellation_stage_pipeline.xml", "dev/engine/pipeline/compute_pass_pipeline.xml",
                                 "dev/engine/pipeline/fullscreen_pass_pipeline.xml", "dev/engine/pipeline/geometry_stage_pipeline.xml",
                                 "dev/engine/pipeline/extension_pass_pipeline.xml" } )
@@ -1848,6 +1849,92 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
         SW_EXPECT_TRUE( accumulate._listResolvedColorOutput[0]._role == EngineTextureRole::Distortion );
         SW_EXPECT_TRUE( accumulate._resolvedRenderState.isAnyBlendEnabled() ); // 겹친 왜곡이 합쳐진다(가산)
     }
+}
+
+namespace
+{
+    struct OrderIndependentTestUtil
+    {
+        /** @brief 가중 누적 패스와 정렬 반투명 패스가 있는 파이프라인 XML 입니다. @p outputs 는 누적 패스의 출력, @p transparentAttributes 는 정렬 반투명 패스에 더할 칸입니다. */
+        static string makeXML( string_view outputs, string_view transparentAttributes )
+        {
+            static constexpr const utf8*              kState = "_depthAttachment=\"SceneDepth\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\"";
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"OrderIndependent\"><_listAttachment>"
+                        "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Accumulation\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Weight\" _role=\"SourceColor\" _format=\"R16G16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                        "</_listAttachment><_listPass>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Accumulate\" _type=\"WeightedTransparent\" %# _blendPreset=\"Additive\"><_listInput><item>SceneDepth</item></_listInput>"
+                              "<_listOutput>%#</_listOutput></RenderGraphPassDesc>",
+                              kState, outputs );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Transparent\" _type=\"Transparent\" %# _blendPreset=\"Transparent\" %#><_listInput><item>SceneColor</item><item>SceneDepth</item></_listInput>"
+                              "<_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>",
+                              kState, transparentAttributes );
+            xml.append( "</_listPass></RenderPipelineDesc>" );
+            return string( xml.view() );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RenderPipelineAssetTest] 순서 무관 반투명 파이프라인은 그 머티리얼을 누적 패스 하나만 그리고, 누적 → 합성 → 정렬 반투명 차례다. 기본 파이프라인은 정렬 반투명이 그린다
+ * @details 변이: 파생 파이프라인의 Transparent 에서 `_excludedMaterialDefine` 을 지우면 읽기가 오류로 진다. 두 타깃의 블렌드를 가산만으로 바꾸면(알파 InvSourceAlpha 아님) 투과율 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, OrderIndependentPipelinesDrawTheMaterialOnce )
+{
+    const vector<string> listOrderIndependent{ string( kMaterialTranslucentDefine ), string( kMaterialOrderIndependentDefine ) };
+    const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
+    for ( const utf8* pPath : { "engine/pipeline/forward/forward_order_independent_pipeline.xml", "engine/pipeline/deferred_pipeline_order_independent.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
+        const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
+        const RenderGraphPassDesc*         pAccumulate  = asset.findUniquePass<RenderPassKind::WeightedTransparent>();
+        const RenderGraphPassDesc*         pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc*         pResolve     = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
+        { return pass._name == hashed_string( "TransparentResolve" ); } );
+        SW_REQUIRE_TRUE_MSG( pAccumulate != nullptr && pTransparent != nullptr && pResolve != nullptr, pPath );
+        SW_EXPECT_TRUE_MSG( pAccumulate < pResolve && pResolve < pTransparent, pPath );
+        SW_EXPECT_TRUE( pAccumulate->_resolvedMaterialFilter.shouldDraw( &listOrderIndependent ) );
+        SW_EXPECT_FALSE( pTransparent->_resolvedMaterialFilter.shouldDraw( &listOrderIndependent ) );
+        SW_EXPECT_FALSE( pAccumulate->_resolvedMaterialFilter.shouldDraw( &listGlass ) );
+        SW_EXPECT_TRUE( pTransparent->_resolvedMaterialFilter.shouldDraw( &listGlass ) );
+        SW_EXPECT_TRUE( asset.findMissingMaterialPass( listOrderIndependent ) == nullptr );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pAccumulate->_listResolvedColorOutput.size() );
+        for ( uint32 targetIndex = 0; targetIndex < 2u; ++targetIndex )
+        {
+            const BlendTargetState& target = pAccumulate->_resolvedRenderState._arrBlendTarget[targetIndex];
+            SW_EXPECT_TRUE( target._sourceColor == BlendFactor::One && target._destinationColor == BlendFactor::One );              // 색 · 무게는 더한다
+            SW_EXPECT_TRUE( target._sourceAlpha == BlendFactor::Zero && target._destinationAlpha == BlendFactor::InvSourceAlpha ); // 투과율은 곱한다
+        }
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pResolve->_listResolvedColorOutput.size() );
+        SW_EXPECT_TRUE( pResolve->_listResolvedColorOutput[0]._attachment == pTransparent->_listResolvedColorOutput[0]._attachment );
+    }
+
+    // 패스가 없는 파이프라인에서도 사라지지 않는다 — 정렬 반투명이 그린다.
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.load( AssetID{ "engine/pipeline/forward/forward_pipeline.xml" }, SerializeFormat::XML ) );
+    SW_EXPECT_TRUE( forward.findMissingMaterialPass( listOrderIndependent ) == nullptr );
+}
+
+/** @brief [RenderPipelineAssetTest] 가중 누적 패스가 있는데 정렬 반투명이 그 머티리얼을 빼지 않거나, 누적의 출력이 둘이 아니면 읽기 오류다 */
+SW_TEST_CASE( RenderPipelineAssetTest, WeightedTransparentNeedsExclusionAndTwoOutputs )
+{
+    using Util                             = OrderIndependentTestUtil;
+    static constexpr const utf8* kOutputs  = "<item>Accumulation</item><item>Weight</item>";
+    static constexpr const utf8* kExcludes = "_excludedMaterialDefine=\"MATERIAL_ORDER_INDEPENDENT\"";
+    RenderPipelineAsset          accepted;
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( accepted, Util::makeXML( kOutputs, kExcludes ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassOrderIndependentDrawnTwice" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassColorOutputsG" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset rejected;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( kOutputs, "" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<item>Accumulation</item>", kExcludes ) ) );
 }
 
 /** @brief [RenderPipelineAssetTest] 왜곡 적용이 왜곡 입력을 적지 않으면 읽기 오류다(입력 계약) */

@@ -1255,7 +1255,7 @@ namespace sw
 
             /**
              * @brief 2-0c) 머티리얼 거르기(`_requiredMaterialDefine` · `_excludedMaterialDefine`)는 씬 메시를 그리는 패스만 적는다 — 다른 패스는 배치를 그리지 않아 읽는 쪽이 없다.
-             *        같은 define 을 요구하면서 빼면 어느 배치도 그리지 않는다.
+             *        같은 define 을 요구하면서 빼면 어느 배치도 그리지 않는다. 가중 누적(`WeightedTransparent`)이 그리는 배치를 정렬 반투명이 빼지 않으면 두 번 섞인다.
              */
             static uint32 validatePassMaterialFilters( const RenderPipelineDesc& desc, string_view sourcePath )
             {
@@ -1274,6 +1274,14 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMaterialFilterEmpty", "[%#] pass '%#' requires and excludes material define '%#' - it would draw nothing", sourcePath, pass._name,
                                          filter._requiredDefine );
+                        ++issueCount;
+                    }
+                    const bool bDrawsTwice = pass._type == RenderPassKind::Transparent && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._listPass, []( const RenderGraphPassDesc& other )
+                    { return other._type == RenderPassKind::WeightedTransparent; } );
+                    if ( bDrawsTwice )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOrderIndependentDrawnTwice", "[%#] 패스 '%#': WeightedTransparent 패스가 있는 파이프라인은 _excludedMaterialDefine=\"%#\" 를 적어야 한다 - 없으면 같은 배치를 두 번 섞는다",
+                                         sourcePath, pass._name, kMaterialOrderIndependentDefine );
                         ++issueCount;
                     }
                 }
@@ -1649,8 +1657,7 @@ namespace sw
              */
             static uint32 validateGeometryColorOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
-                uint32       issueCount{ 0 };
-                const uint32 expectedGBufferColorCount = RenderPassKindInfo::find( RenderPassKind::GBuffer ).getColorTargetCount();
+                uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     // 컬러를 그리는 패스(표의 kDrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.
@@ -1663,12 +1670,14 @@ namespace sw
                                          sourcePath, pass._name, getEnumName( pass._type ) );
                         ++issueCount;
                     }
-                    const bool bSkipGBufferOutputCheck = pass._type != RenderPassKind::GBuffer || pass._listResolvedColorOutput.empty() ||
-                                                         pass._listResolvedColorOutput.size() == expectedGBufferColorCount;
-                    if ( bSkipGBufferOutputCheck )
+                    // G버퍼 · 가중 누적은 셰이더가 표의 수만큼 타깃을 쓴다.
+                    const uint32 expectedColorCount = RenderPassKindInfo::find( pass._type ).getColorTargetCount();
+                    const bool   bFixedColorCount   = pass._type == RenderPassKind::GBuffer || pass._type == RenderPassKind::WeightedTransparent;
+                    const bool   bCountMatches      = pass._listResolvedColorOutput.empty() || pass._listResolvedColorOutput.size() == expectedColorCount;
+                    if ( bFixedColorCount == false || bCountMatches )
                         continue;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassColorOutputsG", "[%#] pass '%#' (%#): %# color outputs - the G-buffer writes albedo, normal, material and velocity (%#) in one MRT pass",
-                                     sourcePath, pass._name, getEnumName( pass._type ), static_cast<uint32>( pass._listResolvedColorOutput.size() ), expectedGBufferColorCount );
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassColorOutputsG", "[%#] pass '%#' (%#): %# color outputs - this pass writes %# targets in one MRT pass",
+                                     sourcePath, pass._name, getEnumName( pass._type ), static_cast<uint32>( pass._listResolvedColorOutput.size() ), expectedColorCount );
                     ++issueCount;
                 }
                 issueCount += validateGBufferLayout( desc, sourcePath );
