@@ -167,7 +167,10 @@ namespace sw::editor
                     const float32        itemWidth      = ImGui::CalcItemWidth();
                     const float32        buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * 3.0f;
                     constexpr float32    kMinFieldWidth = 10.0f; ///< 단추 셋을 빼고도 입력란에 남아야 하는 최소 폭
-                    ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
+                    // 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 둔다(빈 칸 · 모르는 종류는 흐린 파일 아이콘) — 경로를 읽지 않아도 무슨 에셋인지 보인다(언리얼 에셋 칸의 썸네일 자리).
+                    // 폭은 아이콘을 그리기 전에 잰 값에서 아이콘 몫을 뺀다 — 글 항목이 앞서 건 다음 항목 폭을 쓰고 지운다.
+                    const float32 fieldWidth = itemWidth - buttonsWidth - EditorWidgets::drawAssetKindIcon( currentPath );
+                    ImGui::SetNextItemWidth( fieldWidth > kMinFieldWidth ? fieldWidth : itemWidth );
 
                     drawInput( "##assetInput" );
                     inputItem = ImGui::GetCurrentContext()->LastItemData;
@@ -215,7 +218,8 @@ namespace sw::editor
                             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
                             {
                                 const EditorAssetIndexEntry& entry = picker._listEntry[picker._listShownIndex[static_cast<size_t>( shownIndex )]];
-                                if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) )
+                                // 줄 앞의 아이콘은 그 에셋의 종류다 — 여러 종류를 받는 칸(DataPath)의 목록에서 종류를 가린다
+                                if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( entry._path ), entry._path.c_str() ), entry._path == currentPath } ) )
                                 {
                                     outDroppedPath = entry._path;
                                     action         = AssetFieldAction::Dropped;

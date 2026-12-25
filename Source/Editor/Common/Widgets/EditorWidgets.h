@@ -805,6 +805,15 @@ namespace sw::editor
         [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width );
 
         /**
+         * @brief 에셋 경로 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 그리고 같은 줄을 잇습니다(빈 경로 · 모르는 종류는 흐린 파일 아이콘). 쓴 폭(아이콘 + 항목 간격, 화면 px)을 돌려줍니다.
+         * @details 경로를 읽지 않아도 무슨 에셋인지 보이게 한다(언리얼 에셋 칸의 썸네일 자리). 글 항목이 앞서 건 다음 항목 폭을 쓰고 지우므로,
+         *          부르는 쪽은 칸 폭을 이것을 부르기 전에 재고 돌려받은 폭을 뺀다.
+         */
+        static float32 drawAssetKindIcon( string_view assetPath );
+        /** @brief 에셋 종류 아이콘(`drawAssetKindIcon`)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetKindIconShown` 이 씁니다. */
+        static bool wasAssetKindIconDrawnRecently();
+
+        /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.
          * @details 돌아온 뒤의 "마지막 항목" 은 슬롯이다 — 뒤의 자체 시험 표시 · 툴팁이 지우기 단추가 아니라 슬롯에 붙는다.
          * @param pExpectedExt 받을 확장자 목록입니다. 쉼표 또는 공백으로 나눕니다(`".png,.jpg,.tga"`). nullptr 이나 빈 문자열이면 모두 받습니다(`EditorDropTargetDesc::_pAssetExtensions`).
@@ -965,6 +974,10 @@ namespace sw::editor
         static void recordEmptyStateIcon( uint32 frame );
         /** @brief 큰 그림을 곁들인 빈 상태 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getEmptyStateIconFrame();
+        /** @brief 에셋 종류 아이콘을 그린 ImGui 프레임 @p frame 을 적습니다. */
+        static void recordAssetKindIcon( uint32 frame );
+        /** @brief 에셋 종류 아이콘을 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        static uint32 getAssetKindIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );
     };

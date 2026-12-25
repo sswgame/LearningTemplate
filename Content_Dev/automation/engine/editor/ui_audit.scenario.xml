@@ -46,6 +46,8 @@
 	<DevCommand line="panel.close profiler"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus preferences"/>
+	<!-- General 절의 Startup Scene 칸은 에셋 경로 칸이다 — 칸 앞에 그 에셋의 종류 아이콘을 그린다(EditorWidgets::drawAssetKindIcon) -->
+	<WaitUntil watch="Editor.AssetKindIconShown" atLeast="1" timeoutFrames="120"/>
 	<CaptureEditorUI file="audit/08_preferences.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close preferences"/>

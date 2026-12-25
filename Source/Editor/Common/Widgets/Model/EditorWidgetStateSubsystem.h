@@ -43,6 +43,7 @@ namespace sw::editor
     {
         uint32                       _filteredHintFrame{ 0 };   ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
         uint32                       _emptyStateIconFrame{ 0 }; ///< 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
+        uint32                       _assetKindIconFrame{ 0 };  ///< 에셋 경로 칸의 종류 아이콘(`EditorWidgets::drawAssetKindIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
         LocalizedFormatCache<string> _text{};                   ///< 0건 안내 글(검색어가 키)
     };
 
