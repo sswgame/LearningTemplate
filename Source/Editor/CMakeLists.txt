@@ -23,13 +23,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # imgui 링크가 없는 부분(`*Model`)이 짓는다.
 
 # EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
-# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 두 파일만 이름을 적는다 -
-# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 이 둘을 가르는 선언이 달리 없다. 이 둘이 이 목록의 유일한 손 입력이며,
+# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 한 파일만 이름을 적는다 -
+# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 그 파일을 가르는 선언이 달리 없다. 그 파일이 이 목록의 유일한 손 입력이며,
 # 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
 sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
-list(APPEND list_editor_ui_test_source
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ScopedImGuiOSInputFilter.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
+list(APPEND list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
 foreach(source IN LISTS list_editor_ui_test_source)
 	if(NOT source IN_LIST list_editor_all_source)
 		sw_log(Module FATAL_ERROR "EditorUITest: ${source} is not an Editor source (SW_EDITOR_UI_TEST_SOURCES in Source/Editor/CMakeLists.txt)")

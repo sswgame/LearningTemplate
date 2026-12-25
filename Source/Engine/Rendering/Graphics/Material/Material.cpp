@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 
@@ -219,12 +220,9 @@ namespace sw
 
         // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
         setInitState( AsyncLoadState::Pending );
-        struct InitStateFinish
-        {
-            Material& _material;
-            bool      _bSucceeded{ false };
-            ~InitStateFinish() { _material.setInitState( _bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); }
-        } finishInitState{ *this };
+        bool            bSucceeded = false;
+        const ScopeExit finishInitState{ [this, &bSucceeded]()
+        { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
 
         _pRHIDevice  = pRHI;
         _assetPath   = assetRelativePath;
@@ -257,7 +255,7 @@ namespace sw
         SW_LOG_INFO_ID( "Material.InitializedBytes", "Initialized '%#' (%# bytes, element stride %#)", _desc._name.c_str(), _data._bytes.size(), _elementStride );
         loadScope.setBytes( _data._bytes.size() );
         loadScope.setSucceeded();
-        finishInitState._bSucceeded = true;
+        bSucceeded = true;
         return true;
     }
 

@@ -2,6 +2,7 @@
 
 #include "Editor/ImGuiEditor.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
@@ -18,7 +19,6 @@
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Backend/Model/FileDialog.h"
-#include "Editor/Common/Backend/ScopedImGuiOSInputFilter.h"
 #include "Editor/Common/Commands/Play/EditorPlayCommands.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
@@ -362,6 +362,42 @@ namespace sw::editor
                                 bSceneDirty ? "unsaved changes" : "no unsaved changes" );
                 return true;
             }
+        };
+
+        /**
+         * @class ScopedImGuiOSInputFilter
+         * @brief 무인 자동화 중이면, 범위 안에서 ImGui 입력 큐에 들어온 사건(마우스 위치 · 단추 · 휠 · 커서 아래 뷰포트 · 키 · 글자 · 포커스)을 범위가 끝날 때 지웁니다.
+         * @details 엔진 입력 층(`InputSubsystem::shouldDropNativeEvent`)은 창 메시지를 막지만, ImGui 플랫폼 백엔드는 메시지 없이도 실제 커서를
+         *          묻습니다(Win32 `ImGui_ImplWin32_NewFrame` 의 `GetCursorPos` · 커서 아래 뷰포트, X11 `XQueryPointer`). 그 호출만 감쌉니다 — 자동화
+         *          입력(`EditorAutomationInput::flushIntoImGui`)은 범위 밖에서 넣습니다. ImGui 컨텍스트가 없으면 아무것도 하지 않습니다.
+         *          포커스 사건도 지웁니다. 다른 창이 전경을 가져가는 것(사람 · 다른 프로세스)은 장치 입력과 같은 바깥 간섭이다. 남기면 ImGui 가
+         *          눌린 키 · 단추를 모두 놓은 것으로 처리해 누르고 있는 자동화 입력(뷰포트 비행)이 끊긴다(`editor.focus_loss` 시나리오).
+         */
+        class ScopedImGuiOSInputFilter final
+        {
+        public:
+            ScopedImGuiOSInputFilter()
+                : _firstIndex{ constant::invalid_index::kInt32 }
+            {
+                const ImGuiContext* const pContext = ImGui::GetCurrentContext();
+                if ( ImGuiEditorInternal::isOSDeviceInputBlocked() && pContext != nullptr )
+                    _firstIndex = pContext->InputEventsQueue.Size;
+            }
+            ~ScopedImGuiOSInputFilter()
+            {
+                ImGuiContext* const pContext = ImGui::GetCurrentContext();
+                if ( _firstIndex < 0 || pContext == nullptr )
+                    return;
+                ImVector<ImGuiInputEvent>& queue = pContext->InputEventsQueue;
+                if ( _firstIndex < queue.Size )
+                    queue.resize( _firstIndex );
+            }
+
+            ScopedImGuiOSInputFilter( const ScopedImGuiOSInputFilter& )            = delete;
+            ScopedImGuiOSInputFilter& operator=( const ScopedImGuiOSInputFilter& ) = delete;
+
+        private:
+            int32 _firstIndex; ///< 범위를 열 때의 큐 길이 — 이 위치부터 지운다. 막지 않는 실행이면 -1
         };
     } // namespace
 
@@ -1004,7 +1040,7 @@ namespace sw::editor
         if ( _platformBackend != nullptr )
         {
             // 셸이 이미 장치 이벤트를 버리지만(`InputSubsystem::shouldDropNativeEvent`), 비클라이언트 이벤트와 떠남 이벤트(WM_NCMOUSEMOVE, WM_MOUSELEAVE)도 커서 위치를 넣는다.
-            const ScopedImGuiOSInputFilter osInputFilter{ ImGuiEditorInternal::isOSDeviceInputBlocked() };
+            const ScopedImGuiOSInputFilter osInputFilter;
             _platformBackend->processEvent( event );
         }
 
@@ -1106,7 +1142,7 @@ namespace sw::editor
         {
             // 무인 자동화 중이면 플랫폼이 조회한 실제 커서를 지운다. Win32 는 GetCursorPos 와 커서 아래 뷰포트, X11 은 XQueryPointer 의 위치와 버튼이 해당한다.
             // 테스트가 커서를 놓은 프레임(버튼을 놓는 프레임)에 실제 커서가 마지막 위치가 되면 ImGui 가 버튼 놓기를 다음 프레임으로 미뤄 뷰포트 비행이 그 차이만큼 돈다.
-            const ScopedImGuiOSInputFilter osInputFilter{ ImGuiEditorInternal::isOSDeviceInputBlocked() };
+            const ScopedImGuiOSInputFilter osInputFilter;
             _platformBackend->newFrame();
         }
         // 자체 테스트가 만든 가상 입력은 플랫폼 백엔드가 넣은 실제 커서보다 뒤에 넣어야 우선한다. ImGui 는 큐를 순서대로 처리하기 때문이다.

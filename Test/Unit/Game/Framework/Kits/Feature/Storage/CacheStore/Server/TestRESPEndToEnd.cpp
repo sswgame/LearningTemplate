@@ -10,11 +10,12 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
-#include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
+#include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestRESPEndToEnd )
@@ -259,17 +260,17 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
 
     router.submit( CacheRequest::makeSet( "e2e:key", sw::CacheStoreTestAccess::makeValue( StringUtil::toBytes( "value" ) ), sw::Duration::zero() ), owner, onReply );
     router.submit( CacheRequest::makeGet( "e2e:key" ), owner, onReply );
-    SW_REQUIRE_TRUE( test::pollUntil( poll, [&repliedCount]()
+    SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( poll, [&repliedCount]()
     { return repliedCount == 2; } ) );
     SW_EXPECT_EQUAL( string( "value" ), readBack );
     SW_EXPECT_EQUAL( string( "value" ), server.findValue( "g:e2e:key" ) );
     // `subscribe` 는 확인을 기다리지 않고 구독 연결은 명령 연결과 따로라, 서버가 SUBSCRIBE 를 받은 것을 본 뒤에 AUTH 수를 재고 발행한다
-    SW_REQUIRE_TRUE( test::pollUntil( poll, [&server]()
+    SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( poll, [&server]()
     { return server.findSubscriberCount( "g:e2e.topic" ) == 1; } ) );
     SW_EXPECT_TRUE( server.getAuthCount() >= 2 ); // 명령 연결과 구독 연결이 각각 AUTH 한다
 
     router.submit( sw::CacheStoreTestAccess::makePublish( "e2e.topic", StringUtil::toBytes( "hello" ) ) );
-    SW_REQUIRE_TRUE( test::pollUntil( poll, [&message]()
+    SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( poll, [&message]()
     { return message.empty() == false; } ) );
     SW_EXPECT_EQUAL( string( "hello" ), message );
     SW_EXPECT_TRUE( server.takeUnknownCommands().empty() );

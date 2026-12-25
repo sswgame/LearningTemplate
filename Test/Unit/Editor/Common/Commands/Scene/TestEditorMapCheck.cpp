@@ -31,23 +31,6 @@ namespace
             }
         }
 
-        /** @brief 검사 하나를 등록부에 잠시 올립니다. */
-        struct ScopedCheck
-        {
-            EditorMapCheckRegistration _registration;
-            Subscription               _subscription; ///< 줄 다음에 선언한다 — 먼저 풀려 줄이 목록에서 빠진다
-
-            ScopedCheck()
-                : _registration{ { kCheckID, 1000000 }, &EditorMapCheckTestInternal::collectTestIssues }
-                , _subscription{}
-            {
-                _subscription = NamedEntryRegistry<EditorMapCheckRegistration>::subscribeEntry( &_registration );
-                SW_EXPECT_TRUE( _subscription.isActive() );
-            }
-            ScopedCheck( const ScopedCheck& )            = delete;
-            ScopedCheck& operator=( const ScopedCheck& ) = delete;
-        };
-
         static uint32 countIssues( GameObjectManager& manager )
         {
             vector<ValidationIssue> listIssue;
@@ -66,7 +49,9 @@ SW_TEST_CASE( EditorMapCheckTest, RegisteredCheckReplacesOnlyItsIssues )
 {
     using Internal = EditorMapCheckTestInternal;
     GameObjectManager           manager;
-    const Internal::ScopedCheck check;
+    const EditorMapCheckRegistration registration{ { Internal::kCheckID, 1000000 }, &Internal::collectTestIssues };
+    const Subscription subscription = NamedEntryRegistry<EditorMapCheckRegistration>::subscribeEntry( &registration );
+    SW_REQUIRE_TRUE( subscription.isActive() );
 
     Internal::s_issueCount = 2;
     SW_EXPECT_TRUE( EditorMapCheck::runAll( manager ) >= 2u ); // 다른 등록된 검사의 결과가 함께 있을 수 있다

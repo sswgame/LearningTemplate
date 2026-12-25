@@ -15,10 +15,11 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
-#include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
+#include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -767,7 +768,7 @@ namespace
         {
             int32 completeCount = 0;
             rig._runtime.getContext()._pStore->submit( sw::make_unique<PostgresTestJob<TFunction>>( std::move( function ), completeCount ) );
-            return test::pollUntil( [&rig]()
+            return test::ProviderEndpointTestUtil::pollUntil( [&rig]()
             { rig.updateAll( test::OnlineTestClock{ kNow }, 1 ); }, [&completeCount]()
             { return completeCount == 1; } );
         }

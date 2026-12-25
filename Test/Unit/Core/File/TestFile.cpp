@@ -16,6 +16,7 @@
 #include "Core/String/formatString.h"
 
 #include "Framework/ScopedAssertCapture.h"
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
@@ -1098,11 +1099,9 @@ SW_TEST_CASE( FileTest, ResolvedFolderJudgesLikeThePath )
 /** @brief [FileTest] 휴지통: 파일이 files 로 옮겨지고 info 에 원래 경로가 인코딩되어 남는다. 같은 이름은 번호를 붙여 덮어쓰지 않는다. 없는 파일은 실패하고 정보 파일을 남기지 않는다 */
 SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )
 {
-    sw::string             savedDataHome;
-    const bool             bHadDataHome = sw::Process::tryReadEnvironment( "XDG_DATA_HOME", savedDataHome );
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "TrashRoot" );
+    const sw::AbsolutePath root = sw::test::makeScratchPath( "TrashRoot" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
-    SW_REQUIRE_TRUE( sw::Process::trySetEnvironment( "XDG_DATA_HOME", root.join( "data" ).str() ) );
+    const sw::test::ScopedEnvironmentVariable dataHome{ "XDG_DATA_HOME", root.join( "data" ).str() };
     SW_EXPECT_TRUE( sw::PlatformFileUtil::hasRecycleBin() );
 
     const sw::AbsolutePath path = root.join( "my file.txt" );
@@ -1127,11 +1126,6 @@ SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )
 
     SW_EXPECT_FALSE( sw::PlatformFileUtil::moveToRecycleBin( { root.join( "nothing.txt" ) } ) );
     SW_EXPECT_FALSE( sw::FileUtil::exists( root.join( "data/Trash/info/nothing.txt.trashinfo" ) ) );
-
-    if ( bHadDataHome )
-        SW_EXPECT_TRUE( sw::Process::trySetEnvironment( "XDG_DATA_HOME", savedDataHome ) );
-    else
-        SW_EXPECT_TRUE( sw::Process::tryUnsetEnvironment( "XDG_DATA_HOME" ) );
 }
 
 /**
@@ -1151,9 +1145,7 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
     if ( ::stat( "/dev", &devStat ) != 0 || devStat.st_dev == shmStat.st_dev )
         return; // 꼭대기가 /dev/shm 이 아니다
 
-    sw::string savedDataHome;
-    const bool bHadDataHome = sw::Process::tryReadEnvironment( "XDG_DATA_HOME", savedDataHome );
-    SW_REQUIRE_TRUE( sw::Process::trySetEnvironment( "XDG_DATA_HOME", root.join( "data" ).str() ) );
+    const sw::test::ScopedEnvironmentVariable dataHome{ "XDG_DATA_HOME", root.join( "data" ).str() };
 
     sw::fixed_string<sw::constant::buffer::kMax64> name;
     formatstring( name, "sw_volume_trash_%#.txt", static_cast<uint64>( ::getpid() ) );
@@ -1177,10 +1169,6 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( sw::FileUtil::toDiskPath( trashedFile.view() ) ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( sw::FileUtil::toDiskPath( trashInfo.view() ) ).has_value() );
-    if ( bHadDataHome )
-        SW_EXPECT_TRUE( sw::Process::trySetEnvironment( "XDG_DATA_HOME", savedDataHome ) );
-    else
-        SW_EXPECT_TRUE( sw::Process::tryUnsetEnvironment( "XDG_DATA_HOME" ) );
 }
 #endif
 

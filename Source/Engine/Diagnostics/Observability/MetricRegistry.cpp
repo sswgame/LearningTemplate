@@ -10,8 +10,6 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include <algorithm>
 #include <cmath>
@@ -156,17 +154,6 @@ namespace sw
     float64 MetricHistogram::getSum() const
     {
         return BitUtil::bitsToDouble( _sumBits.load( std::memory_order_relaxed ) );
-    }
-
-    ScopedMetricTimer::ScopedMetricTimer( MetricHistogram& histogram )
-        : _start{ MonotonicClock::now() }
-        , _histogram{ histogram }
-    {
-    }
-
-    ScopedMetricTimer::~ScopedMetricTimer()
-    {
-        _histogram.observe( ( MonotonicClock::now() - _start ).toSeconds() );
     }
 
     MetricRegistry::MetricRegistry()

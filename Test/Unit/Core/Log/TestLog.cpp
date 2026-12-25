@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -210,11 +211,7 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.InfoLevelLog", "[TestLog] Info level log" );
     SW_LOG_WARNING_ID( "Test.LogLevelProbe", "[TestLog] Warning level log" );
@@ -261,11 +258,7 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_EXPECT_LOG( "Test.LogVerbosityProbe" ); // 남는 Error 줄은 이 테스트가 보려는 대상이다
 
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     // Error 만 남기게 하면 Warning 아래는 버려져야 한다.
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Error );
@@ -355,11 +348,7 @@ SW_TEST_CASE( LogTest, LogMacrosFormatArguments )
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.SWLOGINFO", "[TestLog] SW_LOG_INFO %#", 123 );
     SW_LOG_WARNING_ID( "Test.LogFormatProbe", "[TestLog] SW_LOG_WARNING %#", "warning" );
@@ -452,18 +441,6 @@ SW_TEST_CASE( LogTest, DeferredLinesAppearAfterTheOutermostLockIsReleased )
     SW_EXPECT_EQUAL( 3u, capture.getCount() );
 }
 
-namespace
-{
-    /** @brief 스코프 끝에서 시계 번호를 해제합니다. */
-    struct ClockNumberReset
-    {
-        ClockNumberReset()                                     = default;
-        ClockNumberReset( const ClockNumberReset& )            = delete;
-        ClockNumberReset& operator=( const ClockNumberReset& ) = delete;
-        ~ClockNumberReset() { sw::Logger::clearClockNumber(); }
-    };
-} // namespace
-
 /**
  * @brief [LogTest] 미룬 줄의 시각 · 시계 · 스레드 · 문맥 · 순번은 남긴 순간의 것이다 — 나중에 닿아도 그 사이 다른 스레드가 남긴 줄보다 앞이다
  */
@@ -471,7 +448,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
 
     sw::LogContext context;
     context._principalID = 0x42;
@@ -517,7 +494,7 @@ SW_TEST_CASE( LogTest, CrashFlushWritesDeferredLinesWithTheirOwnMoment )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
     {
         const sw::ScopedDeferredLog deferredLog;
@@ -546,7 +523,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
       { listEntry.push_back( entry ); } ) );
     logger.initialize();
 
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
     sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", sw::SourceLocation::current() };
     event._metadata._time = sw::UnixMilliseconds{ ( event._metadata._time.toSeconds() - 3600 ) * 1000 + 42 }; // 한 시간 전, 42 ms

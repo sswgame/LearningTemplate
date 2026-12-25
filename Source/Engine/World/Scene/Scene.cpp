@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/ScopedTimer.h"
@@ -920,18 +921,9 @@ namespace sw
         NodeBuildContext context;
         {
             // 배치가 끝날 때까지 등록 · 로드 뒤 처리를 미룬다 — 값을 다 읽고 연결한 뒤 등록한다(쥔 미루기가 있으면 그것이 받을 때까지 더 미룬다).
-            struct ScopedDeferredRegistration
-            {
-                GameObjectManager& _manager;
-                explicit ScopedDeferredRegistration( GameObjectManager& manager )
-                    : _manager{ manager }
-                {
-                    _manager.beginDeferredRegistration();
-                }
-                ~ScopedDeferredRegistration() { _manager.endDeferredRegistration(); }
-                ScopedDeferredRegistration( const ScopedDeferredRegistration& )            = delete;
-                ScopedDeferredRegistration& operator=( const ScopedDeferredRegistration& ) = delete;
-            } deferScope{ *_objectManager };
+            _objectManager->beginDeferredRegistration();
+            const ScopeExit endDeferred{ [this]()
+            { _objectManager->endDeferredRegistration(); } };
             // 레이어 묶음은 이미 지은 늘 올라 있는 씬 오브젝트를 파일 id 로 가리킨다 — 배치에 없는 id 는 씬에 묻는다.
             if ( build != NodeBuild::Document )
                 registerReferenceResolver( context );
