@@ -7,6 +7,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -69,7 +70,7 @@ namespace sw
                 bool bOn = false;
                 if ( StringUtil::tryParseBool( listArgument[2], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                MaterialCache* const pCache = MaterialCache::findBound();
+                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
                 if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
                     return DevCommandFailure::makeFormat( "material %# is not loaded", listArgument[0] );
                 Material* const pMaterial = pCache->acquire( listArgument[0] );

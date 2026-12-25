@@ -7,6 +7,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -323,7 +325,7 @@ namespace sw
         _listChangedOwnerScratch.clear();
         if ( bTargeted && bInputsSame == false )
         {
-            const MaterialCache* const pCache = MaterialCache::findBound();
+            const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
             bTargeted                         = pCache != nullptr &&
                                                 pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _listChangedOwnerScratch );
         }
