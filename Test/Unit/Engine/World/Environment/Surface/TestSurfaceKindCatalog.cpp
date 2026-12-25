@@ -68,7 +68,7 @@ SW_TEST_CASE( SurfaceKindTest, ShippedWaterRipplesUnderShotsAndBodies )
     const TagContainer noTags;
     for ( const utf8* pName : { "Water", "Sea" } )
     {
-        const SurfaceKindDef* const pKind = pTable->findKind( pName );
+        const SurfaceKindDef* const pKind = pTable->findKind( hashed_string{ pName } );
         SW_REQUIRE_NOT_NULL( pKind );
         const SurfaceReactionDef* const pShot = pKind->findReaction( SurfaceEvent::ProjectileHit, false, noTags, SurfaceContact{} );
         SW_REQUIRE_NOT_NULL( pShot );

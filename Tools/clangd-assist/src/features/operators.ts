@@ -1,8 +1,9 @@
 // 비교 · 스트림 · 해시 · swap 생성(C++17).
 import { eolOf, maskCode, Position } from '../core/text';
+import { templateHeads } from '../core/signature';
 import { includeEdits } from './ast';
 import { classAt, Member } from './classModel';
-import { publicInsertPoint } from './generate';
+import { publicEdit } from './generate';
 import { Edits } from './inline';
 import { emptyResult, FeatureResult, Host, Session } from './host';
 
@@ -18,9 +19,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
     if (model.hasAnonymousUnion) return emptyResult('익명 union 은 어느 멤버가 살아 있는지 알 수 없어 만들지 않습니다');
     const masked = maskCode(document.text);
     const classStart = document.lines.offsetAt(model.symbol.range.start);
-    if (/\btemplate\s*<[^;{}]*>\s*$/.test(masked.slice(0, classStart)) || /^\s*template\b/.test(masked.slice(classStart))) {
-        return emptyResult('템플릿 클래스는 만들지 않습니다');
-    }
+    if (templateHeads(masked, document.lines.offsetAt(model.symbol.selectionRange.start)).length) return emptyResult('템플릿 클래스는 만들지 않습니다');
     const edits = new Edits();
     const eol = eolOf(document.text);
     const report = (reason: string): void => edits.report(document, document.lines.offsetAt(model.symbol.selectionRange.start), reason);
@@ -54,7 +53,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
         if (model.bases.length) report('기반 클래스는 순서 비교에 넣지 않았습니다');
         if (!members.length) return emptyResult('비교할 멤버가 없습니다');
         // std::tie 는 비트 필드를 묶지 못해 멤버를 차례로 본다
-        const body = members.flatMap(m => [`if( a.${m.name} < b.${m.name} )`, `${one}return true;`, `if( b.${m.name} < a.${m.name} )`, `${one}return false;`]);
+        const body = members.flatMap(m => [`if ( a.${m.name} < b.${m.name} )`, `${one}return true;`, `if ( b.${m.name} < a.${m.name} )`, `${one}return false;`]);
         inClass = functionText(`friend bool operator<( const ${name}& a, const ${name}& b )`, [...body, 'return false;']);
         for (const [op, expression] of [['>', 'b < a'], ['<=', '!( b < a )'], ['>=', '!( a < b )']]) {
             inClass.push('', ...functionText(`friend bool operator${op}( const ${name}& a, const ${name}& b )`, [`return ${expression};`]));
@@ -81,12 +80,9 @@ export async function generateOperators(host: Host, uri: string, position: Posit
         inClass = [`friend struct std::hash<${name}>;`];
     }
 
-    const insert = publicInsertPoint(model);
-    const classIndent = document.lines.indentAt(classStart);
-    const indent = classIndent + one;
-    const label = insert.needsLabel ? `${classIndent}public:${eol}` : '';
+    const indent = document.lines.indentAt(classStart) + one;
     const block = inClass.join(eol).split(eol).map(l => (l ? indent + l : l)).join(eol);
-    edits.replace(document, insert.offset, insert.offset, `${label}${eol}${block}${eol}`);
+    edits.insert(document, publicEdit(model, `${eol}${block}${eol}`));
 
     if (kind === 'hash') {
         const lines = members.filter(m => !isArray(m)).map(m =>
@@ -102,8 +98,12 @@ export async function generateOperators(host: Host, uri: string, position: Posit
         const outer = model.document.symbols.find(s => document.lines.offsetAt(s.range.start) <= classStart
             && document.lines.offsetAt(s.range.end) >= document.lines.offsetAt(model.symbol.range.end))!;
         let at = document.lines.offsetAt(outer.range.end);
-        at += /^[ \t]*;?[^\n]*\n?/.exec(document.text.slice(at))![0].length;
-        edits.replace(document, at, at, `${eol}${specialization}${eol}`);
+        at += /^[ \t]*;?/.exec(document.text.slice(at))![0].length;
+        // 뒤가 주석뿐이면 다음 줄, 같은 줄에 코드가 이어지면 그 앞에서 줄을 끊는다
+        const rest = /^[^\n]*\n?/.exec(masked.slice(at))![0];
+        const broken = rest.trim() !== '';
+        if (!broken) at += rest.length;
+        edits.replace(document, at, at, `${broken ? eol : ''}${eol}${specialization}${eol}`);
     }
     for (const edit of includeEdits(document.text, includes)) edits.replace(document, edit.start, edit.end, edit.newText);
     return edits.finish();

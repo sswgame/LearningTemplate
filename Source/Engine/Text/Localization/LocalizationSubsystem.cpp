@@ -1170,7 +1170,7 @@ namespace sw
         }
         if ( bSource == false )
             syncCookedTables();
-        SW_LOG_INFO_ID( "LocalizationSubsystem.ReloadedLocalizationProjectChanged", "Reloaded localization project '%#' (changed: %#).", projectPath.c_str(), changedPath );
+        SW_LOG_INFO_ID( "LocalizationSubsystem.ReloadedLocalizationProjectChanged", "Reloaded localization project '%#' (changed: %#).", projectPath.c_str(), changedID.view() );
         notifyLanguageChanged( language, language );
         return ReloadResult::Reloaded;
     }

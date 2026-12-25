@@ -1,0 +1,72 @@
+{
+    "헤더 뼈대": {
+        "prefix": "once",
+        "description": "#pragma once 와 namespace",
+        "body": ["#pragma once", "", "namespace ${1:sw}", "{", "\t$0", "}"]
+    },
+    "클래스": {
+        "prefix": "cls",
+        "description": "생성자가 있는 클래스(public 함수, private 필드 순서)",
+        "body": ["class ${1:Name}", "{", "public:", "\t${1:Name}();", "", "private:", "\t$0", "};"]
+    },
+    "구조체": {
+        "prefix": "stc",
+        "description": "구조체",
+        "body": ["struct ${1:Name}", "{", "\t$0", "};"]
+    },
+    "enum class": {
+        "prefix": "enumc",
+        "description": "바탕 형식을 적은 enum class(전방 선언할 수 있다)",
+        "body": ["enum class ${1:Name} : ${2:uint8}", "{", "\t$0", "};"]
+    },
+    "namespace 로 감싸기": {
+        "prefix": "ns",
+        "description": "선택한 글을 namespace 로 감싼다",
+        "body": ["namespace ${1:sw}", "{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "if 로 감싸기": {
+        "prefix": "ifb",
+        "description": "선택한 글을 중괄호 if 로 감싼다",
+        "body": ["if ( ${1:condition} )", "{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "if else": {
+        "prefix": "ife",
+        "description": "if · else(한 갈래가 중괄호를 쓰면 모두 쓴다)",
+        "body": ["if ( ${1:condition} )", "{", "\t${TM_SELECTED_TEXT}$0", "}", "else", "{", "\t$2", "}"]
+    },
+    "범위 for 로 감싸기": {
+        "prefix": "forr",
+        "description": "선택한 글을 범위 for 로 감싼다",
+        "body": ["for ( ${1:const auto&} ${2:item} : ${3:items} )", "{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "색인 for 로 감싸기": {
+        "prefix": "fori",
+        "description": "선택한 글을 색인 for 로 감싼다",
+        "body": ["for ( ${1:size_t} ${2:index} = 0; ${2:index} < ${3:count}; ++${2:index} )", "{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "while 로 감싸기": {
+        "prefix": "whl",
+        "description": "선택한 글을 while 로 감싼다",
+        "body": ["while ( ${1:condition} )", "{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "switch": {
+        "prefix": "swc",
+        "description": "열거 switch(열거자를 모두 처리하면 default 를 두지 않는다)",
+        "body": ["switch ( ${1:value} )", "{", "\tcase ${2:Kind::First}:", "\t\t$0", "\t\tbreak;", "}"]
+    },
+    "#if 로 감싸기": {
+        "prefix": "#if",
+        "description": "선택한 글을 #if · #endif 로 감싼다",
+        "body": ["#if ${1:CONDITION}", "${TM_SELECTED_TEXT}$0", "#endif"]
+    },
+    "블록으로 감싸기": {
+        "prefix": "blk",
+        "description": "선택한 글을 중괄호 블록으로 감싼다",
+        "body": ["{", "\t${TM_SELECTED_TEXT}$0", "}"]
+    },
+    "문서 주석": {
+        "prefix": "doc",
+        "description": "한 줄 문서 주석",
+        "body": ["/** @brief $0 */"]
+    }
+}
