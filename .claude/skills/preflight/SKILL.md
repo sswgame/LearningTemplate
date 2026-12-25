@@ -15,7 +15,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
    - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고까지 맞추고 테스트는 하지 않는다).
 2. **`bash Scripts/verify/preflight/preflight.sh --no-linux > <로그> 2>&1` 을 도구의 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리 · 단계 기록과 하위 일 건너뛰기 · 바뀐 것만 도는 범위 · 이어 돌기 · tidy · 단계 시한의 정본은 `bash Scripts/verify/preflight/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
-   - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 Source · Content 를 고치지 않는다.
+   - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 추적 파일을 고치지 않는다(NEXT · 규칙 문서는 Integration "병합 · 검증 · push" 의 문서 갈래에서 고쳐 미루지 않는다).
    - 늘 `--no-linux` 로 Windows 까지만 돌린다. Linux 는 사용자가 요청할 때만 스킬 `linux-verify` 로 돈다. Server 배포 구성은 묶음마다 돈다.
    - Debug 는 build 단계 끝에서 짓기만 하고 테스트는 돌리지 않는다(사용자 결정 2026-12-18). 컴파일 · 링크 오류와 경고가 나면 고친다.
    - git 밖 입력(드라이버 · 도구)을 바꿨으면 `build/Verify/stages.json` 을 지우고 돌린다. `_nonInputPaths` 에는 확실한 것만 더한다. 참조 표에 없이 이름으로 고르는 에셋 · 빌드 밖 입력을 바꿨으면 `--full`.
