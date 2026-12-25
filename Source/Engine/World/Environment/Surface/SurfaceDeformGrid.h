@@ -42,11 +42,9 @@ namespace sw
             bool   isEmpty() const { return _maxX <= _minX || _maxZ <= _minZ; }
             uint32 getWidth() const { return _maxX - _minX; }
             uint32 getHeight() const { return _maxZ - _minZ; }
-            /** @brief @p other 를 품게 넓힙니다. 빈 사각형은 무시한다. */
-            void merge( const TexelRect& other );
         };
 
-        /** @brief 다시 보낼 곳을 적는 타일 한 변(칸)입니다 — 멀리 떨어진 자국 사이의 칸은 보내지 않는다. */
+        /** @brief 다시 보낼 곳과 자국이 남은 곳을 적는 타일 한 변(칸)입니다 — 멀리 떨어진 자국 사이의 칸은 보내지도 메우며 읽지도 않는다. */
         static constexpr uint32 kDirtyTileSize = 32;
 
         SurfaceDeformGrid();
@@ -79,7 +77,11 @@ namespace sw
          * @param drySpeed 마르는 속도(젖음/초, 0 보다 커야 영영 남지 않는다)
          */
         void applyWetPrint( float32 centerX, float32 centerZ, float32 yaw, const float2& size, float32 wetness, float32 drySpeed );
-        /** @brief 칸마다 0 을 향해 (메워지는 속도 × @p deltaTime) 만큼 메우고, 젖음은 (마르는 속도 × @p deltaTime) 만큼 말립니다. 자국이 남은 칸만 훑고, 행을 작업 풀이 나눠 돈다(결과는 나누는 방법과 무관). */
+        /**
+         * @brief 칸마다 0 을 향해 (메워지는 속도 × @p deltaTime) 만큼 메우고, 젖음은 (마르는 속도 × @p deltaTime) 만큼 말립니다.
+         * @details 자국이 남은 타일(`_listActiveTile`)만 읽는다 — 비용이 창 넓이나 자국을 감싸는 사각형이 아니라 자국이 있는 타일 수를 따른다(멀리 떨어진 발자국 둘 사이를 훑지 않는다).
+         *          타일 행을 작업 풀이 나눠 돌고 결과는 나누는 방법과 무관하다.
+         */
         void fill( float32 deltaTime );
 
         /** @brief 월드 (@p x, @p z) 가 든 칸의 높이(m, 음수 = 꺼짐)입니다. 창 밖은 0 이다. */
@@ -150,13 +152,17 @@ namespace sw
         static Texel       decodeTexel( const StoredTexel& stored );
         /** @brief 창을 벗어난 칸(월드 칸 @p cellX · @p cellZ)을 보관합니다. @p inoutLastTile 은 직전 타일 번호라 같은 타일이 이어지면 찾지 않는다. */
         void storeTexel( int32 cellX, int32 cellZ, const Texel& texel, uint32& inoutLastTile );
-        /** @brief 보관한 칸 중 창 안에 든 것을 흐른 시간만큼 메워 되살리고, 채운 칸을 @p inoutRect 에 더합니다. */
-        void restoreStoredTexels( TexelRect& inoutRect );
+        /** @brief 보관한 칸 중 창 안에 든 것을 흐른 시간만큼 메워 되살리고, 채운 칸의 타일을 자국이 남은 타일로 적습니다. */
+        void restoreStoredTexels();
         /** @brief 예산을 넘는 만큼 가장 오래된 타일을 버립니다. */
         void trimStore();
 
-        /** @brief @p rect 에 걸친 타일을 보낼 타일로 적습니다. */
-        void markDirty( const TexelRect& rect );
+        /** @brief 도장이 바꾼 사각형 @p rect 에 걸친 타일을 자국이 남은 타일이자 보낼 타일로 적습니다. */
+        void markStamped( const TexelRect& rect );
+        /** @brief 자국을 옮겨 놓은 칸 (@p x, @p z) 의 타일을 자국이 남은 타일로 적습니다. */
+        void markActiveAt( uint32 x, uint32 z );
+        /** @brief 타일 (@p tileX, @p tileZ) 의 칸 사각형입니다(격자 끝에서 잘린다). */
+        TexelRect getTileRect( uint32 tileX, uint32 tileZ ) const;
         /** @brief 격자 한 변의 타일 수입니다. */
         uint32 getTileCount() const { return ( _resolution + kDirtyTileSize - 1 ) / kDirtyTileSize; }
         /** @brief 월드 x(또는 z)를 월드 칸 번호로 바꿉니다(칸 경계는 텍셀 크기의 배수). */
@@ -172,14 +178,15 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<Texel>      _listTexel;
-        uint32             _resolution;
-        float32            _extent;
-        float32            _texelSize;
-        int32              _originCellX; ///< 창의 최소 모서리가 든 월드 칸
-        int32              _originCellZ;
-        TexelRect          _activeRect;    ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
-        vector<uint8>      _listDirtyTile; ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
+        vector<Texel> _listTexel;
+        uint32        _resolution;
+        float32       _extent;
+        float32       _texelSize;
+        int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
+        int32         _originCellZ;
+        PROPERTY( Transient )
+        vector<uint8>      _listActiveTile; ///< 타일마다 자국(높이 · 젖음)이 남은 칸이 있을 수 있는지(행은 z). 자국을 두는 곳이 켜고 메우기가 다 메워진 타일을 끈다 — 꺼진 타일에는 자국이 없다
+        vector<uint8>      _listDirtyTile;  ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
         vector<StoredTile> _listStoredTile;
         float64            _clock;       ///< `fill` 이 흘린 시간(s)
         int32              _storeShiftX; ///< 보관 칸 번호 + 이 값 = 월드 칸(원점 이동)
