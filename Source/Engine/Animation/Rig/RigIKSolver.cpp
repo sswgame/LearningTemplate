@@ -257,6 +257,36 @@ namespace sw
         return quaternion::getAngleBetween( quaternion::Identity, delta );
     }
 
+    float3 RigIKSolver::computeOffsetAimAxis( const float3& axis, const float3& offset, float32 distance )
+    {
+        // 오프셋이 없으면 축을 그대로 돌려준다(다시 정규화한 값으로 바꾸지 않는다 — 오프셋을 쓰지 않는 리그의 결과가 비트까지 그대로다).
+        if ( offset.getLengthSquared() <= 0.0f )
+            return axis;
+        const float32 along        = offset.dot( axis );
+        const float32 discriminant = along * along - offset.getLengthSquared() + distance * distance;
+        if ( discriminant <= 0.0f )
+            return axis;
+        const float32 rayLength = MathUtil::sqrt( discriminant ) - along;
+        if ( rayLength <= 0.0f )
+            return axis;
+        return ( offset + axis * rayLength ).normalized();
+    }
+
+    float32 RigIKSolver::alignUpAxis( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& localUp, const float3& poleDirection )
+    {
+        const quaternion rotation    = pose.getModelRotation( bone );
+        const float3     aim         = float3::transform( localAxis, rotation ).normalized();
+        const float3     up          = float3::perpendicular( float3::transform( localUp, rotation ), aim );
+        const float3     pole        = float3::perpendicular( poleDirection, aim );
+        const bool       bDegenerate = up.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared || pole.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared;
+        if ( bDegenerate )
+            return 0.0f;
+        // 조준 방향 n 둘레로 θ 만큼 돌리면 n 에 수직인 a 는 a cos θ + ( n × a ) sin θ 가 된다 — b 와 나란해지는 θ 는 atan2( n · ( a × b ), a · b ) 다.
+        const float32 angle = MathUtil::atan2( aim.dot( up.cross( pole ) ), up.dot( pole ) );
+        pose.rotateModel( bone, quaternion::makeFromAxisAngle( aim, angle ) );
+        return angle;
+    }
+
     void RigIKSolver::applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
     {
         if ( limit._type == RigJointLimitKind::None )

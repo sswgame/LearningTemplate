@@ -1225,9 +1225,10 @@ namespace sw
 
         /**
          * @brief 조준과 시선(Aim, LookAt)입니다. 키는 `bone`, `target`, `aim_axis`(본 로컬, 기본 +Z), `max_degrees`(애니메이션 방향에서 벗어날 수 있는 상한),
-         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다)입니다.
+         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다),
+         *        `offset`(겨누는 선이 나가는 점 — 눈 · 총구), `up_axis`(조준 뒤 모델의 위를 향하게 둘 축)입니다.
          * @details 등뼈 → 목 → 머리 순으로 남은 회전의 몫을 받고, 본 하나가 상한에 막히면 남은 몫은 다음 본이 받는다(마지막 조준 본이 나머지를 맡는다).
-         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다.
+         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다. `offset` · `up_axis` 는 ozz `IKAimJob` 의 offset · up 과 같은 풀이다(`RigIKSolver::computeOffsetAimAxis` · `alignUpAxis`).
          */
         class RigAimNode final : public RigNode
         {
@@ -1265,11 +1266,16 @@ namespace sw
             {
                 if ( context.findBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
+                _offset = _params._offset;
+                _upAxis = _params._upAxis.normalized(); // 0 벡터는 0 으로 남는다(위 축 없음)
                 if ( _params._bAimAxisInModel )
                 {
-                    // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
+                    // 모델 공간 축 · 오프셋을 레퍼런스 포즈의 본 로컬 값으로 바꾼다. 원형(`_params`)의 값은 그대로 두어 다시 묶어도 같은 값이다.
                     const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
-                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), listReference[_bone].getRotationLossy().inverse() ).normalized();
+                    const quaternion        boneFromModel = listReference[_bone].getRotationLossy().inverse();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), boneFromModel ).normalized();
+                    _offset                               = float3::transform( _offset, boneFromModel );
+                    _upAxis                               = float3::transform( _upAxis, boneFromModel );
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -1288,8 +1294,11 @@ namespace sw
                     return;
                 // 상한은 애니메이션 방향 기준이다. 목표 방향을 그 원뿔 안으로 먼저 잘라 둔다.
                 const float3 bonePosition = pose.getModelPosition( _bone );
-                const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 const float3 toTarget     = space.projectVector( target._position - bonePosition );
+                // 오프셋(눈 · 총구)이 있으면 본 원점에서 겨눌 방향이 목표 거리에 따라 달라진다 — 그 방향을 조준 축으로 쓴다. 오프셋이 없으면 `_aimAxis` 그대로다.
+                const float3 offset   = float3::multiply( _offset, pose.getModelScale( _bone ) );
+                const float3 aimAxis  = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, toTarget.getLength() );
+                const float3 animated = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
@@ -1298,7 +1307,7 @@ namespace sw
 
                 for ( const ChainEntry& entry : _listChain )
                 {
-                    const float3 currentAim = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) );
+                    const float3 currentAim = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) );
                     const float3 desired    = space.projectVector( aimPoint - pose.getModelPosition( _bone ) );
                     if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
                         continue;
@@ -1306,7 +1315,12 @@ namespace sw
                     pose.rotateModel( entry._bone,
                                       quaternion::rotateTowards( quaternion::Identity, quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
                 }
-                (void)RigIKSolver::aimBone( pose, _bone, _aimAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                // 사슬이 조준 본을 옮겼으면 목표까지의 거리가 달라졌다 — 오프셋 조준 축을 지금 거리로 다시 구한다.
+                const float3 finalAxis = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, ( aimPoint - pose.getModelPosition( _bone ) ).getLength() );
+                (void)RigIKSolver::aimBone( pose, _bone, finalAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                const bool bAlignUp = _upAxis.getLengthSquared() > MathUtil::kEpsilon && space._bPlanar == SW_FALSE;
+                if ( bAlignUp )
+                    (void)RigIKSolver::alignUpAxis( pose, _bone, finalAxis, _upAxis, float3::UnitY );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1330,6 +1344,8 @@ namespace sw
 
             vector<ChainEntry> _listChain{};
             float3             _aimAxis{ 0.0f, 0.0f, 1.0f };
+            float3             _offset{}; ///< 겨누는 선이 나가는 점(본 로컬). `bind` 가 채운다
+            float3             _upAxis{}; ///< 모델의 위를 향하게 둘 본 로컬 축(0 이면 없음). `bind` 가 채운다
             float32            _maxAngle{ MathUtil::kPi };
             uint32             _bone{ 0 };
             uint32             _target{ 0 };

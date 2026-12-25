@@ -545,6 +545,60 @@ SW_TEST_CASE_F( RigIKTest, AimAxisInModelSpaceFollowsTheReferencePose )
     SW_EXPECT_TRUE( angleToDirection( rotation( kTurned ), localAxis, float3{ 1.0f, 0.0f, 0.0f } ) < 0.5f );
 }
 
+// 조준 오프셋: 본 원점이 아니라 오프셋 점(눈)에서 조준 축으로 나간 선이 목표를 지난다. 오프셋이 없으면 가까운 목표에서 그 선이 목표를 비껴간다.
+SW_TEST_CASE_F( RigIKTest, AimOffsetSendsTheLineFromTheOffsetPointThroughTheTarget )
+{
+    const float3 eyeOffset{ 0.0f, 0.1f, 0.0f };
+    const float3 aimAxis{ 0.0f, 0.0f, 1.0f };
+    const float3 goal = position( kHand ) + float3{ 0.3f, 0.0f, 0.4f }; // 0.5 m 앞 — 가까운 목표
+    // 오프셋 점에서 조준 축으로 나간 선과 목표 사이의 거리입니다.
+    const auto measureMiss = [&]( const float3& handPosition, const quaternion& handRotation )
+    {
+        const float3  eye       = handPosition + float3::transform( eyeOffset, handRotation );
+        const float3  direction = float3::transform( aimAxis, handRotation ).normalized();
+        const float3  toGoal    = goal - eye;
+        const float32 along     = toGoal.dot( direction );
+        return along > 0.0f ? ( toGoal - direction * along ).getLength() : toGoal.getLength();
+    };
+
+    SW_REQUIRE_TRUE( load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" offset="0,0.1,0" />)" ) );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_NEAR( measureMiss( position( kHand ), rotation( kHand ) ), 0.0f, 1.0e-3f );
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" />)" ) );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( measureMiss( plain.position( kHand ), plain.rotation( kHand ) ) > 0.05f );
+}
+
+// 위 축: 옆 · 위를 함께 보면 가장 짧은 회전은 본을 조준 방향 둘레로 기울인다. `up_axis` 를 적으면 그 축이 조준 방향과 모델의 위가 만드는 평면에 남는다(조준은 그대로).
+SW_TEST_CASE_F( RigIKTest, AimUpAxisKeepsTheBoneUpright )
+{
+    const float3 goal = position( kHand ) + float3{ 1.0f, 1.0f, 1.0f };
+    // 본의 위 축(+Y)이 조준 방향과 모델의 위가 만드는 평면에서 옆으로 벗어난 성분입니다.
+    const auto measureLean = []( const quaternion& handRotation )
+    {
+        const float3 aim  = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, handRotation ).normalized();
+        const float3 side = aim.cross( float3{ 0.0f, 1.0f, 0.0f } ).normalized();
+        return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, handRotation ).dot( side );
+    };
+
+    SW_REQUIRE_TRUE( load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" up_axis="0,1,0" />)" ) );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_TRUE( angleToDirection( rotation( kHand ), float3{ 0.0f, 0.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f } ) < 0.5f );
+    SW_EXPECT_NEAR( measureLean( rotation( kHand ) ), 0.0f, 1.0e-3f );
+    SW_EXPECT_TRUE( float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation( kHand ) )._y > 0.0f ); // 위 축은 위쪽 반구에 있다
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" />)" ) );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( MathUtil::abs( measureLean( plain.rotation( kHand ) ) ) > 0.1f );
+}
+
 // 발 디딤의 출력: 준비 단계가 지난 평가의 골반 · 발 높이를 옮겨 둔다(첫 준비 전에는 0, 다음 준비부터 값). 모르는 출력 · 범위 밖 발은 false 다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
 {

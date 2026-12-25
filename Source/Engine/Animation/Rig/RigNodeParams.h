@@ -333,6 +333,18 @@ namespace sw
         /** @brief 켜면 `aim_axis` 는 레퍼런스 포즈의 모델 공간 방향이다(캐릭터 앞 +Z) — 본 로컬 축을 모르는 임포트 리그(UBC · Mixamo)도 같은 데이터로 쓴다. 묶을 때 본 로컬로 바꾼다. */
         PROPERTY( Name = "aim_axis_in_model" )
         bool _bAimAxisInModel{ false };
+        /**
+         * @brief 겨누는 선이 나가는 점입니다(본 원점에서의 오프셋 — 머리 본의 눈, 손 본의 총구). 본 원점이 아니라 이 점에서 `aim_axis` 로 나간 선이 목표를 지납니다.
+         * @details 가까운 목표일수록 차이가 크다(눈이 머리 본에서 10 cm 떨어져 있으면 50 cm 앞 목표에서 11 도). `aim_axis_in_model` 이면 레퍼런스 포즈의 모델 공간 값이다.
+         */
+        PROPERTY( Name = "offset", Units = m )
+        float3 _offset{};
+        /**
+         * @brief 적으면 조준 뒤 이 축이 모델의 위(+Y)를 향하도록 조준 방향 둘레로 돌립니다 — 옆과 위를 함께 볼 때 머리가 기울지 않습니다. 적지 않으면(0) 애니메이션의 기울기를 지킵니다.
+         * @details 본 로컬 축이고 `aim_axis_in_model` 이면 레퍼런스 포즈의 모델 공간 방향이다(언리얼 Look At 의 Look Up Axis, ozz `IKAimJob` 의 up · pole_vector 자리). 평면 리그에서는 쓰지 않는다.
+         */
+        PROPERTY( Name = "up_axis" )
+        float3 _upAxis{};
         PROPERTY( HandRead, Name = "chain" )
         vector<RigAimChainParams> _listChain{};
     };

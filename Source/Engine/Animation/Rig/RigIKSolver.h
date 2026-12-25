@@ -109,6 +109,20 @@ namespace sw
          */
         static float32 aimBone( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& target, float32 maxAngle, float32 weight,
                                 const RigSolveSpace& space );
+        /**
+         * @brief 본에서 @p offset 만큼 떨어진 점(눈 · 총구)에서 @p axis 방향으로 나가는 선이 본 원점에서 @p distance 떨어진 목표를 지나려면, 본 원점에서 목표로 향해야 하는 방향입니다.
+         * @details 세 인자는 같은 공간(본 로컬 방향, 길이는 모델 단위)이고 단위 벡터를 반환한다. 선 위의 점 `offset + t * axis` 가운데 원점 거리가 @p distance 인 점의 방향이다 —
+         *          `t = -( offset · axis ) + sqrt( ( offset · axis )² - |offset|² + distance² )`. 이 방향을 조준 축으로 `aimBone` 에 넘기면 오프셋 점에서 나간 선이 목표를 지난다
+         *          (ozz `IKAimJob::offset` 과 같은 풀이다). 오프셋이 0 이거나 목표가 오프셋 점보다 가까워 그런 점이 없으면 @p axis 그대로다.
+         */
+        static float3 computeOffsetAimAxis( const float3& axis, const float3& offset, float32 distance );
+        /**
+         * @brief 본의 로컬 축 @p localUp 이 @p poleDirection(모델 공간) 쪽을 향하도록 본을 조준 방향(@p localAxis 가 가리키는 모델 방향) 둘레로 돌립니다. 조준 방향은 그대로입니다.
+         * @details 두 방향을 조준 방향에 수직인 평면에 내려 그 사이 각만큼 돈다(ozz `IKAimJob` 의 up · pole_vector, 언리얼 Look At 의 Look Up Axis 자리).
+         *          조준 방향이 @p poleDirection 과 나란하면(똑바로 위 · 아래를 볼 때) 평면 성분이 없어 돌리지 않는다.
+         * @return 돌린 각(라디안, 조준 방향 둘레의 부호 있는 각)을 반환합니다.
+         */
+        static float32 alignUpAxis( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& localUp, const float3& poleDirection );
         /** @brief 본의 지금 로컬 회전에 제한을 겁니다. */
         static void applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit );
     };
