@@ -332,6 +332,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
     { return true; } ) );
     {
         SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+        SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
         SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
         SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     }

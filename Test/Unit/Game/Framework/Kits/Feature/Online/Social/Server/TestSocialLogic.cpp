@@ -77,7 +77,7 @@ namespace
         SocialLogic                _service;
         uint64                     _nextTag{ 1 };
 
-        SocialFixture( MemoryServiceDatabase& database, MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
+        SocialFixture( MemoryServiceDatabase& database, MemoryCacheDatabase& cacheData, LocalServerBusBroker* pBroker, uint64 serverID )
             : _store{ &database }
             , _cache{ &cacheData }
             , _router{}
@@ -92,9 +92,9 @@ namespace
             dependencies._pRouter    = &_router;
             dependencies._pNameIndex = &_nameIndex;
             dependencies._linkPolicy = test::SocialTestPolicy::makeLinks();
-            if ( pHub != nullptr )
+            if ( pBroker != nullptr )
             {
-                _transport = make_unique<LocalServerBus>( pHub, serverID );
+                _transport = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
                 _transport->subscribe( SocialBus::kLinksTopic.getName() );
                 _transport->subscribe( SocialBus::kPresenceTopic.getName() );
@@ -187,14 +187,14 @@ namespace
     {
         MemoryServiceDatabase _database;
         test::MemoryCacheData _cache;
-        LocalServerBusHub     _hub;
+        LocalServerBusBroker     _broker;
         SocialFixture         _rig;
 
         explicit SocialWorld( bool bBus = false )
             : _database{}
             , _cache{}
-            , _hub{}
-            , _rig{ _database, _cache._database, bBus ? &_hub : nullptr, kServerA }
+            , _broker{}
+            , _rig{ _database, _cache._database, bBus ? &_broker : nullptr, kServerA }
         {
         }
 
@@ -317,7 +317,7 @@ SW_TEST_CASE( SocialLogicTest, BlockIsUnknownUntilTheLoginLoadEnds )
 SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture& rigA = world._rig;
     (void)rigA.links( kAlice );
     SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
@@ -454,7 +454,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
 SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture& rigA = world._rig;
     rigA.befriend( kAlice, kBob );
     (void)rigA.links( kAlice );
@@ -661,7 +661,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
 {
     constexpr AccountID kBlocker = 15;
     SocialWorld         world( true );
-    SocialFixture       rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture       rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture&      rigA = world._rig;
     SW_REQUIRE_TRUE( rigA.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( rigB.change( SocialLinkOperation::Block, kBob, kAlice ) == SocialResult::Ok );

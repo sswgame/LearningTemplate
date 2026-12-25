@@ -5,7 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
+        const StatefulComponentAutoRegister<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
     } // namespace
 
     AutoHuntComponent::AutoHuntComponent( GameObject& owner )

@@ -160,7 +160,7 @@ namespace
         ChatLogic                  _service;
         uint64                     _nextTag{ 1 };
 
-        ChatFixture( MemoryServiceDatabase& database, LocalServerBusHub* pHub, uint64 serverID, ChatLogicDesc settings = makeChatSettings() )
+        ChatFixture( MemoryServiceDatabase& database, LocalServerBusBroker* pBroker, uint64 serverID, ChatLogicDesc settings = makeChatSettings() )
             : _store{ &database }
             , _scheduler{}
             , _directory{}
@@ -179,9 +179,9 @@ namespace
             dependencies._pScheduler = &_scheduler;
             dependencies._pRouter    = &_cache._router;
             dependencies._serverID   = serverID;
-            if ( pHub != nullptr )
+            if ( pBroker != nullptr )
             {
-                _transport              = make_unique<LocalServerBus>( pHub, serverID );
+                _transport              = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus                    = make_unique<ServerBus>( *_transport, _busReadLog );
                 dependencies._pBus      = _bus.get();
                 dependencies._pPresence = &_presence;
@@ -687,9 +687,9 @@ SW_TEST_CASE( ChatLogicTest, WhisperOnOneServer )
 SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
 {
     MemoryServiceDatabase database;
-    LocalServerBusHub     hub;
-    ChatFixture           rigA( database, &hub, kServerA, ChatTestUtil::makeOpenSettings() );
-    ChatFixture           rigB( database, &hub, kServerB, ChatTestUtil::makeOpenSettings() );
+    LocalServerBusBroker     broker;
+    ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
+    ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rigA.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rigB.join( kBob ) == ChatResult::Ok );
     rigA.poll();
@@ -715,9 +715,9 @@ SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
 SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
 {
     MemoryServiceDatabase database;
-    LocalServerBusHub     hub;
-    ChatFixture           rigA( database, &hub, kServerA, ChatTestUtil::makeOpenSettings() );
-    ChatFixture           rigB( database, &hub, kServerB, ChatTestUtil::makeOpenSettings() );
+    LocalServerBusBroker     broker;
+    ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
+    ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     rigA._directory._listOnline = vector<AccountID>{ kAlice };
     rigB._directory._listOnline = vector<AccountID>{ kBob };
     rigA.poll();
@@ -758,13 +758,13 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
 SW_TEST_CASE( ChatLogicTest, SanctionChangeOverBusRefreshes )
 {
     MemoryServiceDatabase database;
-    LocalServerBusHub     hub;
-    ChatFixture           rig( database, &hub, kServerA, ChatTestUtil::makeOpenSettings() );
+    LocalServerBusBroker     broker;
+    ChatFixture           rig( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.send( kAlice, "before" )._result == ChatResult::Ok );
 
     ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
-    LocalServerBus         gmTransport( &hub, kServerB );
+    LocalServerBus         gmTransport( &broker, kServerB );
     ServerBus              gmBus( gmTransport, rig._busReadLog );
     ServiceSanctionChanged changed;
     changed._accountID = kAlice;
@@ -988,9 +988,9 @@ SW_TEST_CASE( ChatLogicTest, HistoryWaitsForUnknownRelations )
 SW_TEST_CASE( ChatLogicTest, GroupRemovalReachesTheMembersServer )
 {
     MemoryServiceDatabase database;
-    LocalServerBusHub     hub;
-    ChatFixture           rigA( database, &hub, kServerA, ChatTestUtil::makeOpenSettings() );
-    ChatFixture           rigB( database, &hub, kServerB, ChatTestUtil::makeOpenSettings() );
+    LocalServerBusBroker     broker;
+    ChatFixture           rigA( database, &broker, kServerA, ChatTestUtil::makeOpenSettings() );
+    ChatFixture           rigB( database, &broker, kServerB, ChatTestUtil::makeOpenSettings() );
     rigB._directory._listOnline = vector<AccountID>{ kBob };
     rigA.poll();
     rigB.poll();

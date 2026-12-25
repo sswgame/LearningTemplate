@@ -13,7 +13,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
@@ -26,7 +26,7 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "GTRG" };
         };
 
-        const StatefulComponentRegistrar<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
+        const StatefulComponentAutoRegister<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
     } // namespace
 
     GimmickTriggerComponent::GimmickTriggerComponent( GameObject& owner )

@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
+        const StatefulComponentAutoRegister<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
 
         struct TrainingComponentInternal
         {

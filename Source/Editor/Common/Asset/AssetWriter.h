@@ -176,7 +176,7 @@ namespace sw::editor
     private:
         struct Entry
         {
-            string _key;              ///< 경로의 `PathText::makeComparableDiskPath` 글(찾을 때 항목마다 접지 않는다)
+            string _key;              ///< 경로의 `PathUtil::makeComparableDiskPath` 글(찾을 때 항목마다 접지 않는다)
             uint64 _hash{ 0 };        ///< 읽은(쓴) 때의 내용
             uint64 _refusedHash{ 0 }; ///< 거절하며 알린 디스크 내용. 같은 내용이면 다음 저장은 덮어쓴다
         };

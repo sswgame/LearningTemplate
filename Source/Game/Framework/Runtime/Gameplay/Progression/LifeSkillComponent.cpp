@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<LifeSkillComponent> s_lifeSkillStateRegistration{ "LifeSkillComponent" };
+        const StatefulComponentAutoRegister<LifeSkillComponent> s_lifeSkillStateRegistration{ "LifeSkillComponent" };
     } // namespace
 
     LifeSkillComponent::LifeSkillComponent( GameObject& owner )

@@ -40,7 +40,7 @@ namespace sw
     using ConditionRegistry = NamedEntryRegistry<ConditionEntry>;
 
     /** @brief `SW_CONDITION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ConditionRegistrar, ConditionEntry );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ConditionAutoRegister, ConditionEntry );
 } // namespace sw
 
 /**
@@ -50,4 +50,4 @@ namespace sw
  * @param pFunction `float64( const GameplayContext&, const TArgs& )` 함수의 주소(참거짓 반환도 된다)
  */
 #define SW_CONDITION( name, TArgs, pFunction ) \
-    SW_STATIC_REGISTRATION( condition, ::sw::ConditionEntry, ::sw::ConditionRegistrar, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )
+    SW_STATIC_REGISTRATION( condition, ::sw::ConditionEntry, ::sw::ConditionAutoRegister, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )

@@ -1,0 +1,18 @@
+<TranslationTable culture="ja">
+	<entries>
+		<entry key="EdMatchRule.AddMode" text="モードを追加" sourceHash="f877487b7655cf1f" />
+		<entry key="EdMatchRule.Capacity" text="1 マッチの人数" sourceHash="6ec34831da1038a7" />
+		<entry key="EdMatchRule.NoFileHint"
+		       text="Open... でマッチモードのカタログ(*.matchmodes.xml)を開くとルールを編集できます。"
+		       sourceHash="e9b7422d25cec7a6" />
+		<entry key="EdMatchRule.NoRatingHint"
+		       text="ratingStat を設定すると実力で合わせます。空なら全員同じ実力です。"
+		       sourceHash="ce13e9ad718469fb" />
+		<entry key="EdMatchRule.PickModeHint"
+		       text="一覧からモードを選んでください。"
+		       sourceHash="588c019c7d730f47" />
+		<entry key="EdMatchRule.RatingWindow" text="待ち時間ごとに許す実力差" sourceHash="b8cba8c64cee51cf" />
+		<entry key="EdMatchRule.RegionRelax" text="地域を問わなくなるまで" sourceHash="6a1e48367a7948f6" />
+		<entry key="EdMatchRule.Summary" text="マッチの概要" sourceHash="51d681affcbb5a0e" />
+	</entries>
+</TranslationTable>

@@ -13,7 +13,7 @@
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"

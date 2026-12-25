@@ -138,7 +138,7 @@ namespace sw
     {
         for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
         {
-            const string    path = PathText::joinPath( folder, file._pFileName );
+            const string    path = PathUtil::joinPath( folder, file._pFileName );
             XMLDocument     doc;
             AssetReadOrigin origin;
             if ( doc.loadAsset( AssetID{ path }, &origin ) == false )
@@ -154,7 +154,7 @@ namespace sw
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 다른 파일(또는 *.characterpresets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
-        const string             presetFolder = PathText::joinPath( folder, kPresetFolder );
+        const string             presetFolder = PathUtil::joinPath( folder, kPresetFolder );
         vector<AssetID>          listPresetFile;
         bool                     bPresetsRead = true;
         const AssetFolderListing listing      = AssetIO::collectAssets( AssetID{ presetFolder }, kPresetExtension, listPresetFile );

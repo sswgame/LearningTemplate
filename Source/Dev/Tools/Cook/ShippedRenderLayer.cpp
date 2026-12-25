@@ -41,7 +41,7 @@ namespace sw
             return false;
         for ( const AbsolutePath& folder : listPlatformFolder )
         {
-            const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathText::getFileNamePart( folder.str() ) );
+            const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathUtil::getFileNamePart( folder.str() ) );
             string       overrideJSON;
             string       composedJSON;
             if ( FileUtil::isRegularFile( projectRoot.join( overridePath ) ) == false )

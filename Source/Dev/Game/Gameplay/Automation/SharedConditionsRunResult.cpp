@@ -14,7 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"

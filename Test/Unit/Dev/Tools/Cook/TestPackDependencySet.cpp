@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -776,11 +776,11 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     // 앞이 같은 두 바이너리: `post.hlsl` 의 `bloom_downsample` 진입점(`post_bloom_downsample`)과 `post_bloom.hlsl` 의 기본 진입점.
     const string        usedBinary   = ShaderCooker::computeBinaryFileName( "post", ShaderStage::Pixel, "bloom_downsample", 0, ".dxil" );
     const string        unusedBinary = ShaderCooker::computeBinaryFileName( "post_bloom", ShaderStage::Pixel, "", 0, ".dxil" );
-    const string        usedPath     = PathText::joinPath( "shaders/bin/dx12", usedBinary );
-    const string        unusedPath   = PathText::joinPath( "shaders/bin/dx12", unusedBinary );
+    const string        usedPath     = PathUtil::joinPath( "shaders/bin/dx12", usedBinary );
+    const string        unusedPath   = PathUtil::joinPath( "shaders/bin/dx12", unusedBinary );
     PackShaderBinaryMap mapBinary;
-    mapBinary[PathText::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
-    mapBinary[PathText::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post/post_bloom.hlsl";
+    mapBinary[PathUtil::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
+    mapBinary[PathUtil::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post/post_bloom.hlsl";
 
     PackStagedSelection staged;
     staged.build( listSource, reach, mapBinary );

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  도시 시연(maps/simulation/city_life)의 출동. 구급은 신고(동작 dispatch.report)로, 경찰은 수배(lawService)로 부른다. 경찰 수는 법 데이터의 lawmen 이 정하고, 심각도 2 부터 둘레의 두 차로를 막는다.
+  시간은 시나리오가 빨리 보이게 짧게 둔 값이다. 무전 글은 원문 그대로다 — dev 폴더는 현지화 표(hub.strings.xml)가 모으지 않아 id 를 적으면 자막에 id 가 보인다.
+-->
+<DispatchCatalog lawService="Police" blockRadius="45" blockAhead="12" blockSpacing="8">
+	<Service id="Medic" callDelay="1.5" stay="3" arriveDistance="3"/>
+	<Service id="Police" callDelay="1.5" arriveDistance="4"/>
+	<Unit service="Medic" prefab="guid:4be02c730ea54505a67ed9d686626bfb"/>
+	<Unit service="Police" prefab="guid:27b1342c7c3941088d7a9d3177bcaf74"/>
+	<Unit service="Police" prefab="guid:dc1d99ac3ab74552866fddab9d8c5f95" count="2" minSeverity="2" block="true"/>
+	<Line event="Medic.called" speaker="무전" lineID="부상자 신고 접수." cooldown="1" length="1"/>
+	<Line event="Medic.assigned" speaker="무전" lineID="구급대가 출발했다." cooldown="1" length="1"/>
+	<Line event="Medic.arrived" speaker="무전" lineID="구급대가 현장에 도착했다." cooldown="1" length="1"/>
+	<Line event="Medic.cleared" speaker="무전" lineID="구급대가 복귀한다." cooldown="1" length="1"/>
+	<Line event="Police.called" speaker="무전" lineID="수배자 신고 접수." cooldown="1" length="1"/>
+	<Line event="Police.assigned" speaker="무전" lineID="순찰대가 출발했다." cooldown="1" length="1"/>
+	<Line event="Police.arrived" speaker="무전" lineID="순찰대가 현장에 도착했다." cooldown="1" length="1"/>
+	<Line event="Police.blocked" speaker="무전" lineID="도로를 막았다." priority="1" cooldown="1" length="1"/>
+	<Line event="Police.cleared" speaker="무전" lineID="상황 종료. 모두 복귀한다." priority="1" cooldown="1" length="1"/>
+</DispatchCatalog>

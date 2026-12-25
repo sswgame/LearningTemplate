@@ -47,6 +47,11 @@ namespace sw
         void        setIntensity( float32 intensity ) { _intensity = intensity; }
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }
+        /**
+         * @brief 하늘빛에 곱할 색조입니다(시간대 x 날씨). 간접광도 같은 하늘을 읽으므로 함께 물듭니다. 선형으로 풀어 곱하고 저장하지 않습니다.
+         * @details 그러데이션은 세 색에, 대기는 해 색에 곱한다 — 땅 색은 산란 LUT 의 입력이라 곱하면 틱마다 다시 굽는다. HDRI 는 그림의 색 그대로다(그림 · 반사 맵이 셰이더에서 따로 읽힌다).
+         */
+        void setColorTint( const SRGBColor& tint ) { _colorTint = tint; }
         void setMode( SkyMode mode ) { _mode = mode; }
         /** @brief 적은 구름 종류입니다(품질이 바꾸기 전 값, 씬 쿠킹이 볼륨 구름 요구를 읽는다). */
         SkyCloudMode getCloudMode() const { return _clouds._mode; }
@@ -89,6 +94,8 @@ namespace sw
 
         PROPERTY( Transient )
         float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
+        PROPERTY( Transient )
+        SRGBColor _colorTint; ///< 시간대 x 날씨가 정하는 하늘 색조(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.
         PROPERTY( Transient )
         mutable shared_ptr<const SkyAtmosphereTables> _pAtmosphereTables;

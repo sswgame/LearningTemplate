@@ -68,7 +68,7 @@ namespace sw::editor
         for ( const DiskPath& filePath : listFile )
         {
             if ( FileUtil::isReadOnlyFile( filePath ) )
-                return PathText::normalizeSeparators( filePath.str() );
+                return PathUtil::normalizeSeparators( filePath.str() );
         }
         return nullopt;
     }
@@ -109,7 +109,7 @@ namespace sw::editor
 
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
-        const ComparableDiskPath key = PathText::makeComparableDiskPath( path );
+        const ComparableDiskPath key = PathUtil::makeComparableDiskPath( path );
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._key == key.view() )
@@ -134,7 +134,7 @@ namespace sw::editor
         }
         if ( pEntry == nullptr )
         {
-            _listEntry.push_back( Entry{ PathText::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
+            _listEntry.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
             pEntry = &_listEntry.back();
         }
         pEntry->_hash        = hash;

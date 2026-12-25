@@ -109,7 +109,7 @@ namespace sw
     };
 
     /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( FormatUpgradeRegistrar, FormatUpgradeStep );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( FormatUpgradeAutoRegister, FormatUpgradeStep );
 } // namespace sw
 
 /**
@@ -118,7 +118,7 @@ namespace sw
  */
 #define SW_ASSET_FORMAT_UPGRADE( id, kindName, fromVersion, toVersion, pFunction )                             \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
 
 /**
  * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.
@@ -128,4 +128,4 @@ namespace sw
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFqn, fromVersion, toVersion, pFunction )                                \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )

@@ -62,6 +62,8 @@ namespace sw
         vector<hashed_string> _listInputContext{}; ///< 켤 입력 맵 레이어(게임 입력 맵 묶음에 있어야 한다 — 켤 때 본다)
         PROPERTY( Name = "ui" )
         vector<DataPath> _listUI{}; ///< 열 UI 문서(에셋 id) — 있는지는 `validate` 가 본다
+        PROPERTY()
+        hashed_string _uiTheme{}; ///< 켜 있는 동안의 UI 테마(테마 목록 `UIThemeCatalog` 의 이름, 글꼴 · 색을 정하고 자막에도 걸린다). 비우면 기본 테마, 사용자가 고른 고대비가 이긴다. 이름은 켤 때 본다(서버에는 테마 목록이 없다)
         PROPERTY( Name = "catalogs" )
         vector<hashed_string> _listCatalog{}; ///< 기능이 읽을 데이터 종류(`kDataKind`). 기능이 적지 않은 종류를 읽거나 적은 종류를 아무도 읽지 않으면 켜기가 진다
         // 언리얼 · 유니티에는 이 자리의 엔진 기능이 없고 게임마다 "세이브 가능?" 깃발을 둔다(RDR2 · 용과 같이는 미니게임 동안 막고, 농장 · 도시 건설처럼 긴 판은 안에서 저장한다).

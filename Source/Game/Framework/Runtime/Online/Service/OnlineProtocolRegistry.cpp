@@ -20,7 +20,7 @@ namespace sw
         , _pComputeMethodHash{ pComputeMethodHash }
         , _pComputeMessageHash{ pComputeMessageHash }
         , _methodRange{ methodRange }
-        , _registrar{ this, &OnlineProtocolEntry::subscribeOrStop, site }
+        , _autoRegister{ this, &OnlineProtocolEntry::subscribeOrStop, site }
     {
     }
 

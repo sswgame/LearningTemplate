@@ -4,7 +4,7 @@
  * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
  *          `ReflectMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
  *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->hasFlag( … )` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
- *          생성 코드(.gen.cpp)는 `Engine/World/Object/HasSerializeState.h` 가 include 합니다.
+ *          생성 코드(.gen.cpp)는 `Engine/World/Object/GeneratedCodeIncludes.h` 가 include 합니다.
  *          에디터 · 문서만 읽는 칸(카테고리 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)은 옆 표(`PropertyEditorMetadata.h`)에 있고 여기서는 포인터(`_pEditor`)로만
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
  */
@@ -196,7 +196,7 @@ namespace sw
         PropertyRangeReadFunction _pReadMaxRange;
         /**
          * @brief `EditCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition`)은 문서 · 덤프용입니다.
-         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `Registrar<T>` 안에서 나가야 해서
+         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
          *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
          */
         PropertyEditConditionFunction _pEditCondition;

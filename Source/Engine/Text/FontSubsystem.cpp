@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -162,7 +163,8 @@ namespace sw
 
     span<const utf8* const> FontSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName };
+        // 카탈로그에 얹을 덮어쓰기 층은 팩 설정이 건다 — 먼저 읽으면 게임이 더한 패밀리가 빠진다.
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

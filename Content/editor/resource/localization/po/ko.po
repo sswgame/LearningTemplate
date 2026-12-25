@@ -2525,6 +2525,51 @@ msgctxt "EdFormat.World"
 msgid "World: {worldX}, {worldY}, {worldZ}"
 msgstr "월드: {worldX}, {worldY}, {worldZ}"
 
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.AddKey"
+msgid "Add key"
+msgstr "키 더하기"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.HighMotor"
+msgid "High-frequency motor"
+msgstr "고주파 모터"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Key"
+msgid "Selected key"
+msgstr "고른 키"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.LowMotor"
+msgid "Low-frequency motor"
+msgstr "저주파 모터"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.NoFileHint"
+msgid "Open a haptic effect (*.haptic.xml) with Open... to shape and feel it."
+msgstr "Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다."
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.PickKeyHint"
+msgid "Pick a key from the list."
+msgstr "목록에서 키를 고르세요."
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Play"
+msgid "Play on gamepad"
+msgstr "패드로 재생"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.RemoveKey"
+msgid "Remove key"
+msgstr "키 빼기"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Stop"
+msgid "Stop"
+msgstr "멈추기"
+
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EdLabel.Active"
 msgid "Active"
@@ -2942,6 +2987,36 @@ msgctxt "EdLabel.UnsetAttribute"
 msgid "Unset attribute"
 msgstr "속성 지우기"
 
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.AddElement"
+msgid "Add element"
+msgstr "원소 더하기"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.Element"
+msgid "Selected element"
+msgstr "고른 원소"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.Flare"
+msgid "Whole flare"
+msgstr "플레어 전체"
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.NoFileHint"
+msgid "Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light."
+msgstr "Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다."
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.PickElementHint"
+msgid "Pick an element from the list."
+msgstr "목록에서 원소를 고르세요."
+
+#: Source/Editor/Panels/LensFlare/LensFlarePanel.cpp
+msgctxt "EdLensFlare.RemoveElement"
+msgid "Remove element"
+msgstr "원소 빼기"
+
 #: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 msgctxt "EdPhysicsAsset.DuplicateBodyTip"
 msgid "Copy this body below it. The copy needs the name of a bone in the skeleton before it can stand."
@@ -3259,10 +3334,80 @@ msgctxt "EdSection.ViewportHUD"
 msgid "Viewport HUD"
 msgstr "뷰포트 HUD"
 
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.AddCategory"
+msgid "Add category"
+msgstr "분류 더하기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.AddLabel"
+msgid "Add label"
+msgstr "라벨 더하기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Category"
+msgid "Category"
+msgstr "분류"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.CellTip"
+msgid "Click a cell to use it as the selected label's frame."
+msgstr "칸을 누르면 고른 라벨의 프레임이 됩니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Columns"
+msgid "Atlas columns"
+msgstr "아틀라스 열 수"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Inherited"
+msgid "inherited"
+msgstr "물려받음"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.InheritedHint"
+msgid "This label comes from the parent library. Click an atlas cell to override its frame in this file."
+msgstr "부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Label"
+msgid "Selected label"
+msgstr "고른 라벨"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Library"
+msgid "Whole library"
+msgstr "라이브러리 전체"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.NoFileHint"
+msgid "Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames."
+msgstr "Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.PickLabelHint"
+msgid "Pick a label from the list."
+msgstr "목록에서 라벨을 고르세요."
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.RemoveLabel"
+msgid "Remove label"
+msgstr "라벨 빼기"
+
+#: Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp
+msgctxt "EdSpriteLibrary.Rows"
+msgid "Atlas rows"
+msgstr "아틀라스 행 수"
+
 #: Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.BrushNameRejected"
 msgid "Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
 msgstr "브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
+
+#: Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp
+msgctxt "EdStatus.CatalogConditionMismatch"
+msgid "Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text."
+msgstr "조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요."
 
 #: Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogDiskReadFailed"
@@ -10788,6 +10933,12 @@ msgctxt "Global Variables"
 msgid "Global Variables"
 msgstr "전역 변수"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Haptic Effect"
+msgid "Haptic Effect"
+msgstr "진동 효과"
+
 #. Context: EditorCommandInfo._tooltip
 #: editor/commands/editor.commands.xml
 msgctxt "Hides everything but the selection; run again to restore"
@@ -10860,11 +11011,23 @@ msgctxt "Launches the saved active scene without the editor in a new window (a s
 msgid "Launches the saved active scene without the editor in a new window (a separate process)"
 msgstr "저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Leaderboard Editor"
+msgid "Leaderboard Editor"
+msgstr "순위표 편집기"
+
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
 msgctxt "Leave the player for the scene view while playing, or take it back"
 msgid "Leave the player for the scene view while playing, or take it back"
 msgstr "플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Lens Flare"
+msgid "Lens Flare"
+msgstr "렌즈 플레어"
 
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml
@@ -10877,6 +11040,12 @@ msgstr "컴포넌트 프리셋 불러오기"
 msgctxt "Map Check"
 msgid "Map Check"
 msgstr "맵 검사"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Match Rule Editor"
+msgid "Match Rule Editor"
+msgstr "매칭 규칙 편집기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
@@ -11649,6 +11818,12 @@ msgstr "바닥에 붙이기(Y=0)"
 msgctxt "Sprite Clip"
 msgid "Sprite Clip"
 msgstr "스프라이트 클립"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Sprite Library"
+msgid "Sprite Library"
+msgstr "스프라이트 라이브러리"
 
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml

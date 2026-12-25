@@ -1,10 +1,9 @@
 // MatchMakerTest — 매치메이커 규칙: 실력 창은 기다린 초만큼 넓어지고 상한에서 멈춘다, 실력 차가 창 밖이면 묶지 않는다, 지역은 완화 시간 전에는 따로다,
-// 시한을 넘긴 티켓은 돌려준다, 파티 인원 · 중복 티켓 거절, 팀 균형(실력 합이 낮은 팀부터), 백필은 한 팀의 빈 슬롯에 파티째 들어간다, 짧은 모드 글 읽기(nogpu).
+// 시한을 넘긴 티켓은 돌려준다, 파티 인원 · 중복 티켓 거절, 팀 균형(실력 합이 낮은 팀부터), 백필은 한 팀의 빈 슬롯에 파티째 들어간다(nogpu). 모드 글 읽기는 Runtime/TestMatchModeCatalog 가 본다.
 // 서버 대상 키트라 `UnitTests.Server`(서버 실행 파일)가 돌린다.
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/Matchmaker.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -73,7 +72,7 @@ SW_TEST_CASE( MatchMakerTest, RatingWindowWidensPerSecondAndStopsAtTheCap )
 /** @brief [MatchMakerTest] 범위 밖 모드(음수 초당 넓힘 · 0 대기)는 시작을 거절한다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 되고, 0 대기는 줄을 서자마자 시간 초과다 */
 SW_TEST_CASE( MatchMakerTest, OutOfRangeModeIsRefused )
 {
-    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_LOG( "Matchmaker.ModeRefused" );
     Matchmaker   maker;
     MatchModeDef shrinking           = makeMode( 2, 1 );
     shrinking._ratingWindowPerSecond = -25;
@@ -81,7 +80,6 @@ SW_TEST_CASE( MatchMakerTest, OutOfRangeModeIsRefused )
     MatchModeDef instant = makeMode( 2, 1 );
     instant._maxWait     = Duration::zero();
     SW_EXPECT_FALSE( maker.initialize( instant ) );
-    SW_EXPECT_LOG( "Matchmaker.StartMinimumExceedsCapacity" );
     MatchModeDef oversized         = makeMode( 2, 1 );
     oversized._minStartMemberCount = 3; // 정원 2 를 넘는 시작 인원의 방은 시작하지 못한다
     SW_EXPECT_FALSE( maker.initialize( oversized ) );

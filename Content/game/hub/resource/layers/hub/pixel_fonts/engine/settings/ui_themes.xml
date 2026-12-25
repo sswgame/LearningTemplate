@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 픽셀 글꼴 층 — 엔진 테마 목록에 미니게임이 고르는 테마 둘을 얹는다(*.minigames.xml 의 uiTheme). 설정 메뉴(accessibility.uiTheme)에는 올리지 않는다. -->
+<UIThemeCatalog _base="guid:a3dfc0b75dc69d456de8d4412e725345">
+	<_listTheme>
+		<UIThemeDef _name="galmuri">
+			<_listStyleSheet>
+				<item>guid:a393253228921ab9b4aa65e6ad6498dc</item>
+				<item>guid:05a1f5a6ca228dff1112483f8a8511dd</item>
+			</_listStyleSheet>
+		</UIThemeDef>
+		<UIThemeDef _name="neodgm">
+			<_listStyleSheet>
+				<item>guid:a393253228921ab9b4aa65e6ad6498dc</item>
+				<item>guid:5529a5c99775eb358b39513f524fb13a</item>
+			</_listStyleSheet>
+		</UIThemeDef>
+	</_listTheme>
+</UIThemeCatalog>

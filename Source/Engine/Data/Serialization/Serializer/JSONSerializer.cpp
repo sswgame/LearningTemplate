@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -29,16 +29,16 @@ namespace sw
         struct JSONSerializerInternal
         {
             /** @brief 객체로 읽힌 @p root 를 엄격하게 읽습니다(엄격한 `deserialize` 의 몸통). */
-            [[nodiscard]] static StrictRead readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
+            [[nodiscard]] static StrictReadResult readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
                 if ( pInstance == nullptr || root.isObject() == false )
-                    return StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+                    return StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
                 vector<SchemaOrphanValue> listOrphan;
                 const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
                 // 필수 칸은 초기값으로 대신하지 않는다.
                 vector<string> listMissing;
                 JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                return StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
             }
 
             /**
@@ -625,9 +625,9 @@ namespace sw
         }
         if ( params.getStrictness() == ReadStrictness::Soft )
             return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, params.getOrphanOutput(), nullptr, context ), 0 };
-        JSONDocument     document;
-        const StrictRead read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
-                                                             : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        JSONDocument           document;
+        const StrictReadResult read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                                   : StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 

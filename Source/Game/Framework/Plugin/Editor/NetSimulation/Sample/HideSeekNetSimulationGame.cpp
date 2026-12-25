@@ -153,7 +153,7 @@ namespace sw
         };
 
         // 씬이 바닥을 가져 뷰포트 바닥은 깔지 않는다(크기 0).
-        const NetSimulationGameRegistrar s_hideSeekNetSimulationRegistrar{
+        const NetSimulationGameAutoRegister s_hideSeekNetSimulationAutoRegister{
             HideSeekNetSimulationGame::kName, &HideSeekNetSimulationGame::create,
             NetSimulationPreviewFraming{ HideSeekNetSimulationGameInternal::kPaintArenaCenter, HideSeekNetSimulationGameInternal::kCameraDistance, 0.0f, HideSeekNetSimulationGameInternal::kCameraPitch, 0.0f }
         };

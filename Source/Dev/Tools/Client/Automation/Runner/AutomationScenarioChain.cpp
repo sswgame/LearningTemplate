@@ -54,7 +54,7 @@ namespace sw
             return reportPath;
         // 확장자 앞에 단계 번호를 넣는다(폴더 이름의 점은 FileUtil 이 확장자로 읽지 않는다).
         StringBuilder<constant::buffer::kMax64> suffix;
-        suffix.appendFormat( ".%#%#", static_cast<uint64>( stageIndex + 1 ), PathText::getExtension( reportPath.str() ) );
+        suffix.appendFormat( ".%#%#", static_cast<uint64>( stageIndex + 1 ), PathUtil::getExtension( reportPath.str() ) );
         return reportPath.removeExtension().appendSuffix( suffix.view() );
     }
 

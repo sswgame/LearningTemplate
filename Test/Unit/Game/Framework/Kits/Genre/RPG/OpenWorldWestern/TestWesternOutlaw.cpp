@@ -661,15 +661,18 @@ SW_TEST_CASE( WesternOutlawTest, SilencingAWitnessErasesItsPendingReport )
     SW_EXPECT_FALSE( rig._outlaw->performInteraction( silence, {} ) ); // 지울 신고가 없다
 }
 
-/** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 개체 번호 앞선 둘이 못 보면 셋째가 보아도 수배가 식고, 앞선 하나가 보면 식지 않는다 */
+/** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 가까운 둘이 못 보면 셋째가 보아도 수배가 식고, 가까운 하나가 보면 식지 않는다 */
 SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
 {
     const float3 farAway{ 100.0f, 0.0f, 3.0f }; // 시야 거리 밖
     {
         OutlawRig              rig;
         vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
-        listLaw[0]._position = farAway;
-        listLaw[1]._position = farAway;
+        for ( size_t index = 0; index < 2; ++index ) // 셋째보다 가깝지만 등지고 섰다
+        {
+            listLaw[index]._position = float3{ 0.0f, 0.0f, 2.5f };
+            listLaw[index]._forward  = float3{ 0.0f, 0.0f, 1.0f };
+        }
         SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
         rig._outlaw->update( GameSeconds{ 0.0f } );
         SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );

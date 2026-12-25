@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    /** @brief 내장 표 TYPE 줄 하나의 런타임 등록 이름입니다(`ReflectBuiltins.gen.cpp` 의 primitive TypeRegistrar 한 개). */
+    /** @brief 내장 표 TYPE 줄 하나의 런타임 등록 이름입니다(`ReflectBuiltins.gen.cpp` 의 primitive TypeAutoRegister 한 개). */
     struct BuiltinTypeRegistration
     {
         string         _canonical;

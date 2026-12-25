@@ -23,23 +23,23 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorPreviewMaterialHold
+     * @class EditorPreviewMaterialHandle
      * @brief 뷰포트 미리보기(`EditorViewportPreview::applyMaterial`)가 `MaterialCache` 에서 잡아 둔 머티리얼 참조입니다. 경로가 비어 있으면 잡은 것이 없습니다.
      * @details `acquire` 는 참조를 하나 늘립니다. 프리뷰가 가진 참조는 하나뿐입니다 — 부를 때마다 늘리기만 하면 편집할 때마다
      *          참조가 쌓여 그 머티리얼은 캐시에서 영영 지워지지 않습니다. 같은 경로면 다시 잡지 않고, 다른 경로로 갈
      *          때는 새 것을 메시에 건 뒤에 옛 것을 놓습니다(놓는 순간 사라질 수 있으므로 순서가 중요합니다).
      *          사라질 때(에디터 종료)와 단계 되돌리기에서 참조를 스스로 놓는다.
      */
-    class EditorPreviewMaterialHold
+    class EditorPreviewMaterialHandle
     {
     public:
         string _acquiredPath{};
 
     public:
-        EditorPreviewMaterialHold() = default;
-        ~EditorPreviewMaterialHold();
-        EditorPreviewMaterialHold( const EditorPreviewMaterialHold& )            = delete;
-        EditorPreviewMaterialHold& operator=( const EditorPreviewMaterialHold& ) = delete;
+        EditorPreviewMaterialHandle() = default;
+        ~EditorPreviewMaterialHandle();
+        EditorPreviewMaterialHandle( const EditorPreviewMaterialHandle& )            = delete;
+        EditorPreviewMaterialHandle& operator=( const EditorPreviewMaterialHandle& ) = delete;
 
         void release();
     };
@@ -62,15 +62,15 @@ namespace sw::editor
         /** @brief 거절 시나리오가 잠근 저장 파일입니다. 되돌리기 · 소멸이 쓰기를 푼다. */
         EditorSaveFileLock& getSaveFileLock() { return _saveFileLock; }
         /** @brief `EditorFolderListing::collectChildFolders` 가 디스크를 읽은 횟수입니다. */
-        DevCounter&                getFolderScanCount() { return _folderScanCount; }
-        EditorPreviewMaterialHold& getPreviewMaterial() { return _previewMaterial; }
+        DevCounter&                  getFolderScanCount() { return _folderScanCount; }
+        EditorPreviewMaterialHandle& getPreviewMaterial() { return _previewMaterial; }
 
     private:
         EditorExplorerRecord          _explorerRecord{};
         unordered_map<string, string> _mapScratchSnapshot{};
         AbsolutePath                  _lastTempAssetPath{};
         EditorSaveFileLock            _saveFileLock{};
-        EditorPreviewMaterialHold     _previewMaterial{};
+        EditorPreviewMaterialHandle   _previewMaterial{};
         DevCounter                    _folderScanCount{};
     };
 } // namespace sw::editor

@@ -42,7 +42,7 @@ namespace
 
     /** @brief 결과 id @p assetID 를 내는 원본 `raw/<assetID>` 의 자리입니다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view assetID )
-    { return AssetPaths::joinContentPath( contentRoot, PathText::joinPath( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), assetID ) ); }
+    { return AssetPaths::joinContentPath( contentRoot, PathUtil::joinPath( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), assetID ) ); }
 
     /** @brief 결과 id @p assetID 의 자리입니다. */
     AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view assetID )
@@ -60,7 +60,7 @@ namespace
         string_view  getSourceFolderName() const override { return "things"; }
         string_view  getDigestHeader() const override { return "fake-things 1"; }
         string_view  getImportedLabel() const override { return "thing"; }
-        bool         isSourceFile( string_view path ) const override { return PathText::hasAnyExtension( path, { ".src", ".alt" } ); }
+        bool         isSourceFile( string_view path ) const override { return PathUtil::hasAnyExtension( path, { ".src", ".alt" } ); }
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "things", ".out" ); }
         /** @brief 곁 파일 `<y>.extra`(선택)도 해시에 섞고 입력으로 적는다 — 높이장 구멍 마스크 · 채널 팩 입력의 자리다. */
         uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
@@ -129,10 +129,10 @@ namespace
     class OrderedThingImporter final : public FakeThingImporter
     {
     public:
-        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathText::getFileNamePart( sourcePath.str() ), "needs_" ); }
+        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathUtil::getFileNamePart( sourcePath.str() ), "needs_" ); }
         bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
         {
-            _listOrder.push_back( string( PathText::getFileNamePart( sourcePath.str() ) ) );
+            _listOrder.push_back( string( PathUtil::getFileNamePart( sourcePath.str() ) ) );
             return FakeThingImporter::importSource( sourcePath, importedPath, assetPath );
         }
         const vector<string>& getOrder() const { return _listOrder; }
@@ -167,7 +167,7 @@ namespace
     {
     public:
         string_view  getSourceFolderName() const override { return "textures"; }
-        bool         isSourceFile( string_view path ) const override { return PathText::hasExtension( path, ".png" ); }
+        bool         isSourceFile( string_view path ) const override { return PathUtil::hasExtension( path, ".png" ); }
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "textures", ".dds" ); }
     };
 

@@ -47,26 +47,26 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     SW_REQUIRE_TRUE( diskID.empty() == false );
 
     // 소문자 id: 있는 폴더 둘은 디스크 표기이고 아직 없는 파일 이름은 id 의 표기다.
-    const string             lowerID   = PathText::normalizePath( diskID ).str();
+    const string             lowerID   = PathUtil::normalizePath( diskID ).str();
     const optional<DiskPath> writePath = paths.toDiskPath( lowerID );
     SW_REQUIRE_TRUE( writePath.has_value() );
     // 기대 경로는 대소문자를 구분하는 표기로 적는다 — isSameDiskPath 는 Linux 에서 정확히 같아야, Windows 에서는 같은 파일이면 참이다.
     StringBuilder<constant::buffer::kMax512> expectedWritePath;
     expectedWritePath.appendFormat( "%#/Output/Automation/out.txt", directory.str() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedWritePath.view(), writePath->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( expectedWritePath.view(), writePath->str() ) );
 
     // 없는 폴더부터는 id 의 표기를 쓴다 — 에셋 id 는 소문자로 접히므로(`normalizeAssetID`) 새 성분은 소문자다. Windows 는 대소문자를 가리지 않아 같은 폴더다.
     const optional<DiskPath> freshPath = paths.toDiskPath( ScopedScratchDomain::makeID( "Output/Fresh/Deep/New.txt" ).str() );
     SW_REQUIRE_TRUE( freshPath.has_value() );
     StringBuilder<constant::buffer::kMax512> expectedFreshPath;
     expectedFreshPath.appendFormat( "%#/Output/fresh/deep/new.txt", directory.str() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
 
     // 쓴 뒤에는 같은 id 를 대소문자만 다르게 물어도 같은 파일이다(둘째 쓰기가 옆 폴더를 만들지 않는다).
     SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( writePath->str() ), "first" ).has_value() );
     const optional<DiskPath> again = paths.toDiskPath( diskID );
     SW_REQUIRE_TRUE( again.has_value() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( writePath->str(), again->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( writePath->str(), again->str() ) );
 }
 
 /**
@@ -198,16 +198,16 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_REQUIRE_TRUE( session.isOpen() );
         const optional<DiskPath> cookedHit = findLoose( sourceID );
         SW_REQUIRE_TRUE( cookedHit.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( cooked.join( sourceID ).str(), cookedHit->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( cooked.join( sourceID ).str(), cookedHit->str() ) );
         SW_EXPECT_TRUE( findLoose( cookedID ).has_value() );
         // 덮는 층은 읽기 전용이다. 쓰는 자리는 원본이다.
         const optional<DiskPath> writePath = paths.toDiskPath( sourceID );
         SW_REQUIRE_TRUE( writePath.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
         const optional<DiskPath> folder = findLoose( "dev/engine/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps" ).str(), folder->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps" ).str(), folder->str() ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
         SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
         const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };
@@ -216,7 +216,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 
     const optional<DiskPath> restored = findLoose( sourceID );
     SW_REQUIRE_TRUE( restored.has_value() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), restored->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( sourceDisk.str(), restored->str() ) );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() );
 
     // 콘텐츠 루트 안의 쿠킹 폴더는 덮지 않는다.

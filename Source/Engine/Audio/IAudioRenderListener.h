@@ -61,8 +61,8 @@ namespace sw
     };
 
     /** @brief `SW_AUDIO_RENDER_LISTENER` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AudioRenderListenerRegistrar, AudioRenderListenerRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AudioRenderListenerAutoRegister, AudioRenderListenerRegistration );
 } // namespace sw
 
 /** @brief 오프라인 렌더 리스너를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pListener 은 정적 수명의 리스너 객체 주소입니다. */
-#define SW_AUDIO_RENDER_LISTENER( id, pName, pListener ) SW_STATIC_REGISTRATION( audioRenderListener, ::sw::AudioRenderListenerRegistration, ::sw::AudioRenderListenerRegistrar, id, pName, pListener )
+#define SW_AUDIO_RENDER_LISTENER( id, pName, pListener ) SW_STATIC_REGISTRATION( audioRenderListener, ::sw::AudioRenderListenerRegistration, ::sw::AudioRenderListenerAutoRegister, id, pName, pListener )

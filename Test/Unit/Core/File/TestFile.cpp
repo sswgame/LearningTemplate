@@ -62,33 +62,33 @@ namespace
 SW_TEST_CASE( FileTest, FileUtilPathOperations )
 {
     sw::string fullPath = "Projects/Sample/TestFile.txt";
-    sw::string fileName{ sw::PathText::getFileNamePart( fullPath ) };
+    sw::string fileName{ sw::PathUtil::getFileNamePart( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "TestFile.txt" ), fileName );
 
-    sw::string dirName{ sw::PathText::getFolderPart( fullPath ) };
+    sw::string dirName{ sw::PathUtil::getFolderPart( fullPath ) };
     SW_EXPECT_FALSE( dirName.empty() );
     SW_EXPECT_TRUE( dirName.find( "Sample" ) != sw::string::npos );
 
-    sw::string noExt{ sw::PathText::removeExtension( fullPath ) };
+    sw::string noExt{ sw::PathUtil::removeExtension( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "Projects/Sample/TestFile" ), noExt );
 
-    sw::string newExt = sw::PathText::replaceExtension( fullPath, "bin" );
+    sw::string newExt = sw::PathUtil::replaceExtension( fullPath, "bin" );
     SW_EXPECT_EQUAL( sw::string( "Projects/Sample/TestFile.bin" ), newExt );
 
-    SW_EXPECT_EQUAL( sw::string( "Foo/Bar" ), sw::PathText::normalizeSeparators( "Foo\\Bar" ) );
-    SW_EXPECT_EQUAL( sw::string( "foo/bar" ), sw::PathText::normalizePath( "Foo\\Bar" ).str() );
+    SW_EXPECT_EQUAL( sw::string( "Foo/Bar" ), sw::PathUtil::normalizeSeparators( "Foo\\Bar" ) );
+    SW_EXPECT_EQUAL( sw::string( "foo/bar" ), sw::PathUtil::normalizePath( "Foo\\Bar" ).str() );
     sw::string reused = "a much longer earlier key";
-    sw::PathText::normalizePathInto( "Foo\\Bar", reused ); // 앞 글을 덮어 같은 접기를 쓴다
+    sw::PathUtil::normalizePathInto( "Foo\\Bar", reused ); // 앞 글을 덮어 같은 접기를 쓴다
     SW_EXPECT_EQUAL( sw::string( "foo/bar" ), reused );
-    SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( "Foo/Bar/", "Foo\\Bar" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( "Foo/Bar/", "Foo\\Bar" ) );
 
-    SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "C:/Projects/Sample/TestFile.txt" ) );
-    SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "c:\\projects\\sample\\testfile.txt" ) );
-    SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "/home/runner/work/scene.xml" ) );
-    SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "\\\\server\\share\\file.txt" ) );
-    SW_EXPECT_FALSE( sw::PathText::isAbsolutePath( "Projects/Sample/TestFile.txt" ) );
-    SW_EXPECT_FALSE( sw::PathText::isAbsolutePath( "TestFile.txt" ) );
-    SW_EXPECT_FALSE( sw::PathText::isAbsolutePath( "" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isAbsolutePath( "C:/Projects/Sample/TestFile.txt" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isAbsolutePath( "c:\\projects\\sample\\testfile.txt" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isAbsolutePath( "/home/runner/work/scene.xml" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isAbsolutePath( "\\\\server\\share\\file.txt" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isAbsolutePath( "Projects/Sample/TestFile.txt" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isAbsolutePath( "TestFile.txt" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isAbsolutePath( "" ) );
 }
 
 /**
@@ -98,39 +98,39 @@ SW_TEST_CASE( FileTest, FileUtilPathOperations )
  */
 SW_TEST_CASE( FileTest, TrimTrailingSlashesKeepsRoots )
 {
-    SW_EXPECT_EQUAL( sw::string( "" ), sw::PathText::trimTrailingSlashes( "" ) );
-    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::trimTrailingSlashes( "/" ) );
-    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::trimTrailingSlashes( "///" ) );
+    SW_EXPECT_EQUAL( sw::string( "" ), sw::PathUtil::trimTrailingSlashes( "" ) );
+    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathUtil::trimTrailingSlashes( "/" ) );
+    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathUtil::trimTrailingSlashes( "///" ) );
     // 드라이브 루트는 Windows 에만 있다(`PathRules::getRootLength`). POSIX 에서 `C:` 는 이름 한 구간이라 끝 구분자를 뗀다.
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::trimTrailingSlashes( "C:/" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:\\" ), sw::PathText::trimTrailingSlashes( "C:\\" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::trimTrailingSlashes( "C://" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::getFolderPart( "C:/Games/" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::trimTrailingSlashes( "C:/" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:\\" ), sw::PathUtil::trimTrailingSlashes( "C:\\" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::getFolderPart( "C:/Games/" ) );
 #elif defined( SW_PLATFORM_POSIX )
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:/" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:\\" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C://" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::getFolderPart( "C:/Games/" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:/" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:\\" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::getFolderPart( "C:/Games/" ) );
 #else
     #error "Unsupported platform"
 #endif
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathText::trimTrailingSlashes( "C:/Games/" ) );
-    SW_EXPECT_EQUAL( sw::string( "a" ), sw::PathText::trimTrailingSlashes( "a//" ) );
-    SW_EXPECT_EQUAL( sw::string( "a/b" ), sw::PathText::trimTrailingSlashes( "a/b/\\/" ) );
-    SW_EXPECT_EQUAL( sw::string( "//server/share" ), sw::PathText::trimTrailingSlashes( "//server/share/" ) );
-    SW_EXPECT_EQUAL( sw::string( "\\\\server\\share" ), sw::PathText::trimTrailingSlashes( "\\\\server\\share\\\\" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathUtil::trimTrailingSlashes( "C:/Games/" ) );
+    SW_EXPECT_EQUAL( sw::string( "a" ), sw::PathUtil::trimTrailingSlashes( "a//" ) );
+    SW_EXPECT_EQUAL( sw::string( "a/b" ), sw::PathUtil::trimTrailingSlashes( "a/b/\\/" ) );
+    SW_EXPECT_EQUAL( sw::string( "//server/share" ), sw::PathUtil::trimTrailingSlashes( "//server/share/" ) );
+    SW_EXPECT_EQUAL( sw::string( "\\\\server\\share" ), sw::PathUtil::trimTrailingSlashes( "\\\\server\\share\\\\" ) );
 
-    SW_EXPECT_EQUAL( sw::string( "engine/x" ), sw::PathText::joinPath( "engine\\", "/x" ) );
-    SW_EXPECT_EQUAL( sw::string( "engine" ), sw::PathText::joinPath( "engine/", "" ) );
+    SW_EXPECT_EQUAL( sw::string( "engine/x" ), sw::PathUtil::joinPath( "engine\\", "/x" ) );
+    SW_EXPECT_EQUAL( sw::string( "engine" ), sw::PathUtil::joinPath( "engine/", "" ) );
     SW_EXPECT_LOG( "File.JoinDiskPath" ); // 디스크 경로는 `AbsolutePath::join` 이 잇는다
-    SW_EXPECT_TRUE( sw::PathText::joinPath( sw::test::makeScratchPath( "root" ).str(), "x" ).empty() );
+    SW_EXPECT_TRUE( sw::PathUtil::joinPath( sw::test::makeScratchPath( "root" ).str(), "x" ).empty() );
 
-    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::getFolderPart( "/home" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathText::getFolderPart( "C:/Games/a.txt" ) );
-    SW_EXPECT_TRUE( sw::PathText::getFolderPart( "C:/" ).empty() ); // 루트의 부모는 없다 — 위로 오르는 걸음이 여기서 멈춘다
-    SW_EXPECT_TRUE( sw::PathText::getFolderPart( "/" ).empty() );
+    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathUtil::getFolderPart( "/home" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathUtil::getFolderPart( "C:/Games/a.txt" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::getFolderPart( "C:/" ).empty() ); // 루트의 부모는 없다 — 위로 오르는 걸음이 여기서 멈춘다
+    SW_EXPECT_TRUE( sw::PathUtil::getFolderPart( "/" ).empty() );
 }
 
 /**
@@ -150,50 +150,50 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     #error "Unsupported platform"
 #endif
     sw::fixed_string<sw::constant::buffer::kMax256> otherCased;
-    formatTruncated( otherCased, "%#/SCRATCH/a.txt", sw::PathText::getFolderPart( root ) );
+    formatTruncated( otherCased, "%#/SCRATCH/a.txt", sw::PathUtil::getFolderPart( root ) );
     sw::fixed_string<sw::constant::buffer::kMax256> rootWithSlash;
     formatTruncated( rootWithSlash, "%#/", root );
     sw::fixed_string<sw::constant::buffer::kMax256> path;
 
     formatTruncated( path, "%#/a.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
     formatTruncated( path, "%#\\sub\\a.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( rootWithSlash.view(), path.view(), sw::RootInclusion::ExcludeRoot ) );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, root, sw::RootInclusion::ExcludeRoot ) );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, rootWithSlash.view(), sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( rootWithSlash.view(), path.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isPathUnderRoot( root, root, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( root, rootWithSlash.view(), sw::RootInclusion::IncludeRoot ) );
     formatTruncated( path, "%#2/a.txt", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
 
-    formatTruncated( path, "%#/SCRATCH", sw::PathText::getFolderPart( root ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isSameDiskPath( root, path.view() ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::ExcludeRoot ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::IncludeRoot ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::makeComparableDiskPath( otherCased.view() ).isAtOrUnderComponent( sw::PathText::makeComparableDiskPath( root ) ) );
+    formatTruncated( path, "%#/SCRATCH", sw::PathUtil::getFolderPart( root ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathUtil::isSameDiskPath( root, path.view() ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathUtil::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathUtil::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathUtil::makeComparableDiskPath( otherCased.view() ).isAtOrUnderComponent( sw::PathUtil::makeComparableDiskPath( root ) ) );
 
     // 에셋 id 는 늘 소문자로 접은 키라 대소문자와 무관하게 구간을 가른다. 구간 경계 — `scratchpad` 는 `scratch` 아래가 아니다
-    SW_EXPECT_TRUE( sw::PathText::normalizePath( "Scratch\\Copy/A.xml" ).isAtOrUnderComponent( "scratch" ) );
-    SW_EXPECT_FALSE( sw::PathText::normalizePath( "scratchpad/a.xml" ).isAtOrUnderComponent( "scratch" ) );
-    SW_EXPECT_EQUAL( sw::string( "copy/a.xml" ), sw::PathText::normalizePath( "Scratch/Copy/A.xml" ).getSuffixAfterComponent( "scratch" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::normalizePath( "Scratch\\Copy/A.xml" ).isAtOrUnderComponent( "scratch" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::normalizePath( "scratchpad/a.xml" ).isAtOrUnderComponent( "scratch" ) );
+    SW_EXPECT_EQUAL( sw::string( "copy/a.xml" ), sw::PathUtil::normalizePath( "Scratch/Copy/A.xml" ).getSuffixAfterComponent( "scratch" ) );
 
     sw::string relative;
     formatTruncated( path, "%#/Sub/A.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
+    SW_EXPECT_TRUE( sw::PathUtil::tryMakePathUnderRoot( root, path.view(), relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative ); // 원래 철자
     // 구분자로 끝나는 루트(`/` · `C:/`)도 아래를 안으로 보고, 아래 부분의 첫 글자를 잃지 않는다
-    SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( "/", "/Sub/A.txt", relative ) );
+    SW_EXPECT_TRUE( sw::PathUtil::tryMakePathUnderRoot( "/", "/Sub/A.txt", relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
-    SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( "C:/", "C:/Sub/A.txt", relative ) );
+    SW_EXPECT_TRUE( sw::PathUtil::tryMakePathUnderRoot( "C:/", "C:/Sub/A.txt", relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
 
     // `..` 구간은 글로 안에 있어 보여도 밖이다(감사 C-18). 이름에 점이 든 구간은 그대로 안이다
     formatTruncated( path, "%#/../outside.txt", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
     formatTruncated( path, "%#\\sub\\..\\..\\x", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
     formatTruncated( path, "%#/a/../../b", root );
-    SW_EXPECT_FALSE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
+    SW_EXPECT_FALSE( sw::PathUtil::tryMakePathUnderRoot( root, path.view(), relative ) );
     formatTruncated( path, "%#/..hidden/a..b.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
 }
 
 /**
@@ -201,18 +201,18 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
  */
 SW_TEST_CASE( FileTest, HasExtensionMatchesCompoundSuffix )
 {
-    SW_EXPECT_TRUE( sw::PathText::hasExtension( "a/b/Hull.mesh", ".mesh" ) );
-    SW_EXPECT_TRUE( sw::PathText::hasExtension( "a/b/Hull.MESH", "mesh" ) );
-    SW_EXPECT_FALSE( sw::PathText::hasExtension( "a/b.dir/Hull", ".mesh" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::hasExtension( "a/b/Hull.mesh", ".mesh" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::hasExtension( "a/b/Hull.MESH", "mesh" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::hasExtension( "a/b.dir/Hull", ".mesh" ) );
     // 두 단계 접미사 — 마지막 점 뒤만 보면 영영 맞지 않던 경우
-    SW_EXPECT_TRUE( sw::PathText::hasExtension( "a/b/Hull.modifiers.json", ".modifiers.json" ) );
-    SW_EXPECT_TRUE( sw::PathText::hasExtension( "a\\b\\Hull.Modifiers.JSON", "modifiers.json" ) );
-    SW_EXPECT_TRUE( sw::PathText::hasExtension( "Hull.v2.modifiers.json", ".modifiers.json" ) );
-    SW_EXPECT_FALSE( sw::PathText::hasExtension( "a/b/Hull.json", ".modifiers.json" ) );
-    SW_EXPECT_FALSE( sw::PathText::hasExtension( "a/b/Hullmodifiers.json", ".modifiers.json" ) );
-    SW_EXPECT_FALSE( sw::PathText::hasExtension( "a.modifiers/Hull.json", ".modifiers.json" ) );
-    SW_EXPECT_FALSE( sw::PathText::hasExtension( "modifiers.json", ".modifiers.json" ) ); // 이름이 접미사 자체뿐이면 확장자가 아니다
-    SW_EXPECT_TRUE( sw::PathText::hasAnyExtension( "x.prefab.xml", { ".png", ".prefab.xml" } ) );
+    SW_EXPECT_TRUE( sw::PathUtil::hasExtension( "a/b/Hull.modifiers.json", ".modifiers.json" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::hasExtension( "a\\b\\Hull.Modifiers.JSON", "modifiers.json" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::hasExtension( "Hull.v2.modifiers.json", ".modifiers.json" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::hasExtension( "a/b/Hull.json", ".modifiers.json" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::hasExtension( "a/b/Hullmodifiers.json", ".modifiers.json" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::hasExtension( "a.modifiers/Hull.json", ".modifiers.json" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::hasExtension( "modifiers.json", ".modifiers.json" ) ); // 이름이 접미사 자체뿐이면 확장자가 아니다
+    SW_EXPECT_TRUE( sw::PathUtil::hasAnyExtension( "x.prefab.xml", { ".png", ".prefab.xml" } ) );
 }
 
 /**
@@ -220,15 +220,15 @@ SW_TEST_CASE( FileTest, HasExtensionMatchesCompoundSuffix )
  */
 SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
 {
-    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "dark" ) );
-    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "a..b.tokens.json" ) );
-    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( ".hidden" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( "dark" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( "a..b.tokens.json" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( ".hidden" ) );
     const sw::string_view arrRefused[] = {
         "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 }
     };
     for ( const sw::string_view name : arrRefused )
     {
-        SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
+        SW_EXPECT_FALSE( sw::PathUtil::isPlainFileName( name ) );
     }
 }
 
@@ -239,13 +239,13 @@ SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
 SW_TEST_CASE( FileTest, StripFolderPrefixKeepsComponentBoundaryAndCase )
 {
     sw::string_view rest;
-    SW_EXPECT_TRUE( sw::PathText::tryStripFolderPrefix( "packs", "packs", rest ) );
+    SW_EXPECT_TRUE( sw::PathUtil::tryStripFolderPrefix( "packs", "packs", rest ) );
     SW_EXPECT_TRUE( rest.empty() );
-    SW_EXPECT_TRUE( sw::PathText::tryStripFolderPrefix( "packs/sub/a.pak", "packs", rest ) );
+    SW_EXPECT_TRUE( sw::PathUtil::tryStripFolderPrefix( "packs/sub/a.pak", "packs", rest ) );
     SW_EXPECT_EQUAL( sw::string_view{ "sub/a.pak" }, rest );
-    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "packs2/a.pak", "packs", rest ) );
-    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "Packs/a.pak", "packs", rest ) );
-    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "pa", "packs", rest ) );
+    SW_EXPECT_FALSE( sw::PathUtil::tryStripFolderPrefix( "packs2/a.pak", "packs", rest ) );
+    SW_EXPECT_FALSE( sw::PathUtil::tryStripFolderPrefix( "Packs/a.pak", "packs", rest ) );
+    SW_EXPECT_FALSE( sw::PathUtil::tryStripFolderPrefix( "pa", "packs", rest ) );
 }
 
 /**
@@ -269,14 +269,14 @@ SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
     };
     for ( const auto& pair : arrPair )
     {
-        const bool bByKeys = sw::PathText::makeComparableDiskPath( pair[0] ) == sw::PathText::makeComparableDiskPath( pair[1] );
-        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[0], pair[1] ) );
-        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[1], pair[0] ) );
+        const bool bByKeys = sw::PathUtil::makeComparableDiskPath( pair[0] ) == sw::PathUtil::makeComparableDiskPath( pair[1] );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathUtil::isSameDiskPath( pair[0], pair[1] ) );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathUtil::isSameDiskPath( pair[1], pair[0] ) );
         // 고정 쪽을 한 번 접어 둔 키 비교(반복문 밖으로 올린 꼴)도 같은 답이다
-        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( sw::PathText::makeComparableDiskPath( pair[0] ), pair[1] ) );
-        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( sw::PathText::makeComparableDiskPath( pair[1] ), pair[0] ) );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathUtil::isSameDiskPath( sw::PathUtil::makeComparableDiskPath( pair[0] ), pair[1] ) );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathUtil::isSameDiskPath( sw::PathUtil::makeComparableDiskPath( pair[1] ), pair[0] ) );
     }
-    SW_EXPECT_EQUAL( sw::PathRules::kPathsAreCaseInsensitive, sw::PathText::isSameDiskPath( "/proj/Data", "/proj/data" ) );
+    SW_EXPECT_EQUAL( sw::PathRules::kPathsAreCaseInsensitive, sw::PathUtil::isSameDiskPath( "/proj/Data", "/proj/data" ) );
 }
 
 /**
@@ -285,16 +285,16 @@ SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
  */
 SW_TEST_CASE( FileTest, SameAssetIDFoldsCaseOnEveryPlatform )
 {
-    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "game/hub/Scenes/Title.scene.xml", "game/hub/scenes/title.scene.xml" ) );
-    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "game\\hub\\a.prefab.xml", "game/hub/a.prefab.xml" ) );
-    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "", "" ) );
-    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "game/hub/a.xml2" ) );
-    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "game/hub/b.xml" ) );
-    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameAssetID( "game/hub/Scenes/Title.scene.xml", "game/hub/scenes/title.scene.xml" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameAssetID( "game\\hub\\a.prefab.xml", "game/hub/a.prefab.xml" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameAssetID( "", "" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isSameAssetID( "game/hub/a.xml", "game/hub/a.xml2" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isSameAssetID( "game/hub/a.xml", "game/hub/b.xml" ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isSameAssetID( "game/hub/a.xml", "" ) );
     // 에셋 id 의 정본(`normalizePath`)이 같으면 같다고 본다
     const sw::string_view left  = "Engine/Materials\\Base.mat";
     const sw::string_view right = "engine/materials/base.MAT";
-    SW_EXPECT_EQUAL( sw::PathText::normalizePath( left ) == sw::PathText::normalizePath( right ), sw::PathText::isSameAssetID( left, right ) );
+    SW_EXPECT_EQUAL( sw::PathUtil::normalizePath( left ) == sw::PathUtil::normalizePath( right ), sw::PathUtil::isSameAssetID( left, right ) );
 }
 
 /**
@@ -479,7 +479,7 @@ SW_TEST_CASE( FileTest, ExecutablePathPointsAtARealFile )
 
     SW_REQUIRE_TRUE( executablePath.empty() == false );
     SW_EXPECT_TRUE_MSG( sw::FileUtil::exists( executablePath ), "the executable path names a missing file - it was cut or broken" );
-    SW_EXPECT_TRUE_MSG( sw::PathText::isAbsolutePath( executablePath.str() ), "the executable path is not absolute" );
+    SW_EXPECT_TRUE_MSG( sw::PathUtil::isAbsolutePath( executablePath.str() ), "the executable path is not absolute" );
 
     // 디렉터리 부분도 실제로 있어야 한다 — 엔진이 리소스·모듈을 찾는 기준점이다.
     const sw::AbsolutePath executableFolder = executablePath.getParent();
@@ -655,7 +655,7 @@ SW_TEST_CASE( FileTest, NonASCIIPathRoundTrips )
     sw::vector<sw::AbsolutePath> listFile;
     SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "txt", listFile, sw::ScanDepth::TopOnly ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
-    SW_EXPECT_TRUE( sw::PathText::getFileNamePart( listFile[0].str() ) == "세이브_1.txt" );
+    SW_EXPECT_TRUE( sw::PathUtil::getFileNamePart( listFile[0].str() ) == "세이브_1.txt" );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
 }
@@ -919,7 +919,7 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
     bool   bAllUnderRoot = true;
     SW_EXPECT_TRUE( sw::FileUtil::forEachFolderEntry( root, sw::ScanDepth::Recursive, [&]( const sw::FolderEntry& entry )
     {
-        bAllUnderRoot = bAllUnderRoot && sw::PathText::isPathUnderRoot( root.str(), entry._path, sw::RootInclusion::IncludeRoot ) && entry._path.find( '\\' ) == sw::string_view::npos;
+        bAllUnderRoot = bAllUnderRoot && sw::PathUtil::isPathUnderRoot( root.str(), entry._path, sw::RootInclusion::IncludeRoot ) && entry._path.find( '\\' ) == sw::string_view::npos;
         if ( entry._bFolder )
             ++folderCount;
         else
@@ -990,7 +990,7 @@ SW_TEST_CASE( FileTest, MakePathIgnoringCaseKeepsExistingSpellingAndAppendsTheRe
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root.join( "MixedDir/Sub" ) ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( root.join( "MixedDir/Sub/File.TXT" ), "x" ).has_value() );
-    const sw::string base = sw::PathText::normalizeSeparators( root.str() );
+    const sw::string base = sw::PathUtil::normalizeSeparators( root.str() );
 
     // 있는 파일: 디스크 표기로 풀려 같은 파일을 가리킨다(둘째 쓰기가 옆 파일을 만들지 않는다).
     SW_EXPECT_EQUAL( root.join( "MixedDir/Sub/File.TXT" ).str(), sw::FileUtil::makePathIgnoringCase( root, "mixeddir/sub/file.txt" ).str() );
@@ -1309,11 +1309,11 @@ SW_TEST_CASE( FileTest, ExternalChangesAdvanceBothEpochs )
  */
 SW_TEST_CASE( FileTest, PlainFileNameRejectsEscapes )
 {
-    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "game.hub.pack" ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( "game.hub.pack" ) );
     for ( const sw::string_view name : { sw::string_view( "" ), sw::string_view( "." ), sw::string_view( ".." ), sw::string_view( "../x.pack" ), sw::string_view( "a/b.pack" ),
                                          sw::string_view( "a\\b.pack" ), sw::string_view( "C:x.pack" ), sw::string_view( "x\0.pack", 7 ) } )
     {
-        SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
+        SW_EXPECT_FALSE( sw::PathUtil::isPlainFileName( name ) );
     }
 }
 

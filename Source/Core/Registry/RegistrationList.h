@@ -21,7 +21,7 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
@@ -428,7 +428,7 @@ namespace sw
         {
             const RegistrationResult result = add( pItem, name, order );
             // 겹친 이름이면 먼저 오른 항목을 넘긴다 — 두 정적 등록의 자리를 함께 찍는다.
-            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticRegistrar::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
+            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticAutoRegister::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
             const void* pExistingItem = nullptr;
             if constexpr ( std::is_object_v<T> )
             {

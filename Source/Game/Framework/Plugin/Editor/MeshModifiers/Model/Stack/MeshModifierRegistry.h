@@ -2,7 +2,7 @@
  * @file MeshModifierRegistry.h
  * @brief 메시 모디파이어 종류의 등록 목록과 등록 매크로 `SW_GAME_MESH_MODIFIER` 를 둡니다.
  * @details 모디파이어 .cpp 마다 `SW_GAME_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리" );` ( 끝에 GPU 종류 번호 인자 ) 한 줄이 정적 등록 객체를 만든다.
- *          등록 객체는 모듈이 내려갈 때 소멸하며 목록에서 빠진다(`EditorExtensionRegistrar` 와 같은 수명). 목록은 이 소스를 컴파일한
+ *          등록 객체는 모듈이 내려갈 때 소멸하며 목록에서 빠진다(`EditorExtensionAutoRegister` 와 같은 수명). 목록은 이 소스를 컴파일한
  *          바이너리마다 하나다 — 확장 DLL 과, 같은 소스를 직접 컴파일하는 EngineTest 가 각자 가진다.
  */
 #pragma once
@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
@@ -23,9 +23,9 @@ namespace sw::editor
     /**
      * @struct MeshModifierRegistration
      * @brief 모디파이어 종류 하나의 등록 항목입니다. 모듈을 올릴 때 목록에 오르고(`attach`, 등록을 소유하는 구독을 든다) 내리기 전에 그 구독을 놓아 빠집니다(`detach`).
-     * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectRegistrar`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
+     * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectAutoRegister`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
      */
-    struct MeshModifierRegistration final : ModuleObjectRegistrar
+    struct MeshModifierRegistration final : ModuleObjectAutoRegister
     {
 
         const utf8*                _pID;          ///< 저장 문서의 종류 키입니다(바꾸면 옛 문서를 못 읽는다)

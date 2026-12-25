@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<QuickSlotComponent> s_quickSlotStateRegistration{ "QuickSlotComponent" };
+        const StatefulComponentAutoRegister<QuickSlotComponent> s_quickSlotStateRegistration{ "QuickSlotComponent" };
     } // namespace
 
     QuickSlotComponent::QuickSlotComponent( GameObject& owner )

@@ -67,7 +67,7 @@ namespace
 #else
     #error "Unsupported platform"
 #endif
-            return ModuleLibrary{ moduleName, DynamicLibrary::loadSystem( libraryName ), engine::ModuleRegistrarHeads{} };
+            return ModuleLibrary{ moduleName, DynamicLibrary::loadSystem( libraryName ), engine::ModuleAutoRegisterHeads{} };
         }
 
     private:

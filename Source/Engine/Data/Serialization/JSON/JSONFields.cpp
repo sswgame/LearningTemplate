@@ -286,7 +286,7 @@ namespace sw
                 continue;
             }
             // 위 둘 밖의 비밀(컨테이너 원소 · 키, `SecretBytes` · `Secret32` 칸)은 글 처리기가 늘 읽기에 실패한다. 아래 오류 글이 값을 싣지 않게 꼴째 거절한다.
-            if ( SecretShape::hasSecret( prop, context ) )
+            if ( SecretTypeUtil::hasSecret( prop, context ) )
             {
                 SW_LOG_ERROR_ID( "JSONFields.SecretShapeUnsupported", "%#: '%#' holds a secret inside %# - only a direct SecretText field is read from JSON", sourceName, key,
                                  prop._typeName.c_str() );
@@ -373,7 +373,7 @@ namespace sw
         {
             const JSONValue field = object.get( listKeyName[propIndex].c_str() );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
-            outbText = field.isValid() && field.isString() && SecretShape::isSecretType( listProperty[propIndex]._typeName ) == false &&
+            outbText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( listProperty[propIndex]._typeName ) == false &&
                        listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false;
             if ( outbText )
                 outText = field.asString();

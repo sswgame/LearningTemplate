@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -216,7 +216,7 @@ namespace sw
 
     string AssetLayers::makeLayerAssetID( string_view root, string_view assetID )
     {
-        return PathText::joinPath( root, assetID );
+        return PathUtil::joinPath( root, assetID );
     }
 
     AssetReadGeneration AssetComposition::beginRead() const

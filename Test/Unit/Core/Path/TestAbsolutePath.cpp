@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathRules.h"
 
@@ -233,7 +233,7 @@ SW_TEST_CASE( AbsolutePathTest, AppendSuffixNamesASidecarAndRejectsComponentChan
 }
 
 /**
- * @brief 형식 비교 `isSamePath` 는 글 비교(`PathText::isSameDiskPath`)와 같은 답이다 — 대소문자는 OS 규칙, 길이 · 이름이 다르면 다르다, 뿌리.
+ * @brief 형식 비교 `isSamePath` 는 글 비교(`PathUtil::isSameDiskPath`)와 같은 답이다 — 대소문자는 OS 규칙, 길이 · 이름이 다르면 다르다, 뿌리.
  * @details 변이: 대소문자를 늘 접거나 늘 가리면 Windows · POSIX 가운데 한쪽에서 `Work/Out` 짝이 갈려 진다. 길이 검사를 빼면 `Work/Out` · `Work/Out2` 짝이 진다.
  */
 SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
@@ -258,7 +258,7 @@ SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
         const optional<AbsolutePath> left  = AbsolutePath::tryMake( concat( root, pair[0] ) );
         const optional<AbsolutePath> right = AbsolutePath::tryMake( concat( root, pair[1] ) );
         SW_REQUIRE_TRUE( left.has_value() && right.has_value() );
-        const bool bByText = PathText::isSameDiskPath( left->str(), right->str() );
+        const bool bByText = PathUtil::isSameDiskPath( left->str(), right->str() );
         SW_EXPECT_EQUAL( bByText, left->isSamePath( *right ) );
         SW_EXPECT_EQUAL( bByText, right->isSamePath( *left ) );
     }

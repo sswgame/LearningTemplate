@@ -6,7 +6,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
@@ -61,7 +61,7 @@ namespace sw
             return true;
         for ( const string_view component : StringUtil::split( outRelative, "/" ) )
         {
-            if ( PathText::isPlainFileName( component ) == false )
+            if ( PathUtil::isPlainFileName( component ) == false )
                 return false;
         }
         return true;
@@ -216,7 +216,7 @@ namespace sw
         {
             if ( name.empty() )
                 continue;
-            if ( PathText::isPlainFileName( name ) == false ) // 서버 응답이 거울 폴더 밖으로 쓰게 하지 않는다
+            if ( PathUtil::isPlainFileName( name ) == false ) // 서버 응답이 거울 폴더 밖으로 쓰게 하지 않는다
             {
                 SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folder.str() );
                 return false;

@@ -39,7 +39,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -199,7 +199,7 @@ namespace sw
             SceneSettings                         _settings;
             string                                _contentPath;
         };
-        using DocumentRead = AsyncLoadSlot<DocumentContent>;
+        using DocumentRead = AsyncLoadResult<DocumentContent>;
 
         /** @brief 하위 레벨 하나입니다. `Scene::CellBuild` 가 `_listNode` 를 가리키므로 따로 든다(`unique_ptr`). */
         struct SubLevel

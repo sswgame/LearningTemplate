@@ -65,8 +65,8 @@ namespace sw
     };
 
     /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AnimationFrameHookRegistrar, AnimationFrameHookRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationFrameHookAutoRegister, AnimationFrameHookRegistration );
 } // namespace sw
 
 /** @brief 애니메이션 프레임 관찰자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( animationFrameHook, ::sw::AnimationFrameHookRegistration, ::sw::AnimationFrameHookRegistrar, id, pName, pCreate )
+#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( animationFrameHook, ::sw::AnimationFrameHookRegistration, ::sw::AnimationFrameHookAutoRegister, id, pName, pCreate )

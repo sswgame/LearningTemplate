@@ -239,7 +239,7 @@ namespace sw
                     return expandSubTree( pParams->_tree.path(), parent, depth );
             }
             const expected<int32> index = addNode( data, node, parent, bValid );
-            if ( BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf )
+            if ( BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf )
             {
                 if ( node.findChild() )
                 {

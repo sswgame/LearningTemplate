@@ -249,7 +249,7 @@ namespace sw::editor
             const int32                              selectedProjectIndex = _model.getSelectedProjectIndex();
             const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             StringBuilder<constant::buffer::kMax256> projectLabel;
-            projectLabel.append( bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
+            projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             {
                 const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
@@ -259,7 +259,7 @@ namespace sw::editor
                     for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                     {
                         const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                        const string label{ PathText::getFileNamePart( listProject[projectIndex] ) };
+                        const string label{ PathUtil::getFileNamePart( listProject[projectIndex] ) };
                         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                             _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                     }

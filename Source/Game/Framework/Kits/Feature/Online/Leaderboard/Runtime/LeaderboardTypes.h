@@ -90,7 +90,7 @@ namespace sw
 
         vector<LeaderboardRewardTier> _listRewardTier{}; ///< `<Reward>` 자식에서 읽는다
         PROPERTY( Name = "_startMs" )
-        UnixMilliseconds _start{}; ///< 0 이상이어야 하며 `LeaderboardLogic` 의 시즌 검사가 본다
+        UnixMilliseconds _start{}; ///< 0 이상이고 끝보다 앞서야 하며 `LeaderboardDef::describeRuleErrors` 가 본다
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{};
         PROPERTY( Name = "id", Required, Min = 1 )
@@ -123,6 +123,11 @@ namespace sw
 
         /** @brief 시즌 id @p seasonID 의 시즌입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const LeaderboardSeason* findSeason( uint64 seasonID ) const { return VectorUtil::findBy<&LeaderboardSeason::_seasonID>( _listSeason, seasonID ); }
+        /**
+         * @brief 보드 규칙(칸의 범위, id 형식, 통계 연결, 시즌 목록, 보상 자격)을 어긴 까닭을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.
+         * @details 데이터 읽기(`LeaderboardCatalog`)와 서버 등록(`LeaderboardLogic::registerBoard`)이 함께 부른다. 에디터 창은 데이터 읽기를 거쳐 같은 까닭을 보인다.
+         */
+        [[nodiscard]] string describeRuleErrors() const;
     };
 
     /** @brief 순위 한 줄입니다. 응답(`LeaderboardEntriesReply` · `LeaderboardSeasonReply`)에 스키마 결합형으로 실립니다. 이름 상한은 `OnlineLimit::kMaxDisplayNameSize` 와 같은 값입니다. */
@@ -189,6 +194,9 @@ namespace sw
         int64 _rewardAmount{ 0 };
         PROPERTY( Name = "hidden" )
         bool _bHidden{ false }; ///< 달성하기 전에는 진행률 목록에 id 와 진행을 보이지 않는다
+
+        /** @brief 업적 규칙(칸의 범위, id 와 통계 이름의 형식, 보상이 있으면 수량과 우편 제목)을 어긴 까닭을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다. */
+        [[nodiscard]] string describeRuleErrors() const;
     };
 
     /**

@@ -40,7 +40,7 @@ namespace sw
     };
 
     /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AssetCompanionRegistrar, AssetCompanionRule );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AssetCompanionAutoRegister, AssetCompanionRule );
 } // namespace sw
 
 /**
@@ -49,4 +49,4 @@ namespace sw
  *     SW_ASSET_COMPANION( MeshFracture, &FractureAsset::makeCompanionPath );
  * @endcode
  */
-#define SW_ASSET_COMPANION( id, makePath ) SW_STATIC_REGISTRATION( assetCompanion, ::sw::AssetCompanionRule, ::sw::AssetCompanionRegistrar, id, #id, makePath )
+#define SW_ASSET_COMPANION( id, makePath ) SW_STATIC_REGISTRATION( assetCompanion, ::sw::AssetCompanionRule, ::sw::AssetCompanionAutoRegister, id, #id, makePath )

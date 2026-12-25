@@ -69,7 +69,7 @@ namespace sw
     using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentRegistration>;
 
     /** @brief `SW_GAME_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ItemFragmentRegistrar, ItemFragmentRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ItemFragmentAutoRegister, ItemFragmentRegistration );
 
     /** @brief 아이템 하나에 붙은 조각입니다. 값의 형식은 `_pType` 이 안다(`ItemDef::findFragment`). */
     struct ItemFragmentSlot
@@ -347,11 +347,11 @@ namespace sw
  * @param varName 파일 안에서 유일한 이름 조각
  */
 #define SW_GAME_ITEM_FRAGMENT( varName, TFragment ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
 
 /**
  * @brief 읽기 함수 없이 조각 이름 @p elementName 만 올립니다(`namespace sw` 안, 파일 범위). 읽기는 그 조각을 원문으로 맡는다(`ItemOpaqueFragment`).
  * @details 선언 표(`ItemCatalog.cpp`)에 없는 이름을 '선언했지만 키트가 올라오지 않은 조각' 으로 쓰는 테스트가 자기 파일에서 올린다.
  */
 #define SW_GAME_ITEM_FRAGMENT_NAME_ONLY( varName, elementName ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, elementName, nullptr )
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, elementName, nullptr )

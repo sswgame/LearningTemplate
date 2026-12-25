@@ -125,7 +125,7 @@ namespace sw
     class NetSelfPose
     {
     public:
-        static constexpr float32 kTolerance = 0.25f;       ///< 이 안의 차이는 맞은 예측으로 본다(m). 틱 반올림과 입력이 호스트의 프레임에 걸리는 차이를 덮는다(`SeatPawnReplica` 와 같은 값)
+        static constexpr float32 kTolerance = 0.25f;       ///< 이 안의 차이는 맞은 예측으로 본다(m). 틱 반올림과 입력이 호스트의 프레임에 걸리는 차이를 덮는다(`SeatPawnReplicationClient` 와 같은 값)
         static constexpr uint32  kMaxAck    = 0x7fffffffu; ///< 받아들이는 가장 큰 확인 틱(60 Hz 로 약 1 년). 여기서 uint32 끝까지도 1 년이라 틱이 감기지 않는다
 
         NetSelfPose()

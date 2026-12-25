@@ -131,12 +131,12 @@ namespace sw
 
     /**
      * @class DerivedDataCacheConstructKey
-     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `KeyIssuer<DerivedDataCacheConstructKey>` 를 물려받아 임시 폴더 층으로 만든다.
+     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `PassKeyAccess<DerivedDataCacheConstructKey>` 를 물려받아 임시 폴더 층으로 만든다.
      */
     class DerivedDataCacheConstructKey : public PassKey
     {
         friend class DerivedDataCache;
-        friend class KeyIssuer<DerivedDataCacheConstructKey>; // 테스트의 접근 형식
+        friend class PassKeyAccess<DerivedDataCacheConstructKey>; // 테스트의 접근 형식
         explicit DerivedDataCacheConstructKey() = default;
     };
 

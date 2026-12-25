@@ -69,7 +69,7 @@ namespace sw
             }
 
             /** @brief 장치 백엔드 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, AudioBackendRegistrar )
+            static SW_DEFINE_REGISTRATION_CHAIN( getAutoRegisterChain, AudioBackendAutoRegister )
 
                 // 사용자 설정 핸들러(`audio.busVolume` — param 은 버스, `audio.mute`, `audio.speakerMode`). 사용자 설정 폴더는 오디오를 모르고 아래 정적 등록으로 스스로 오른다.
                 // 오디오 서비스가 없으면(하네스) 값을 읽기만 하고 넣지 않는다.
@@ -121,20 +121,20 @@ namespace sw
 
     SW_USER_SETTINGS_HANDLER_SET( Audio, &AudioSubsystemInternal::registerUserSettingsHandlers );
 
-    AudioBackendRegistrar::AudioBackendRegistrar( const utf8* pName, AudioOutputDeviceCreateFunction pCreate )
+    AudioBackendAutoRegister::AudioBackendAutoRegister( const utf8* pName, AudioOutputDeviceCreateFunction pCreate )
         : _pName{ pName }
         , _pCreate{ pCreate }
-        , _pNext{ AudioSubsystemInternal::getRegistrarChain().pushFront( this ) }
+        , _pNext{ AudioSubsystemInternal::getAutoRegisterChain().pushFront( this ) }
     {
     }
 
     unique_ptr<AudioSubsystem> AudioSubsystem::create()
     {
         // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
-        const AudioBackendRegistrar* pRegistrar = AudioSubsystemInternal::getRegistrarChain().findSingle( "audio device backends" );
-        if ( pRegistrar == nullptr )
+        const AudioBackendAutoRegister* pAutoRegister = AudioSubsystemInternal::getAutoRegisterChain().findSingle( "audio device backends" );
+        if ( pAutoRegister == nullptr )
             reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
-        return make_unique<AudioSubsystem>( pRegistrar->_pCreate );
+        return make_unique<AudioSubsystem>( pAutoRegister->_pCreate );
     }
 
     unique_ptr<AudioSubsystem> AudioSubsystem::createNull()
@@ -688,7 +688,7 @@ namespace sw
     {
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && PathText::isSameAssetID( _mixerPath, assetPath );
+        const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
         hashed_string libraryName;
         hashed_string graphPath;
         const bool    bLibrary = _pEngine->findEventLibraryName( assetPath, libraryName );
@@ -707,7 +707,7 @@ namespace sw
         const string_view assetPath = assetID.view();
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && PathText::isSameAssetID( _mixerPath, assetPath );
+        const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
         hashed_string graphPath;
         if ( findLoadedGraphPath( assetPath, graphPath ) )
         {
@@ -935,6 +935,3 @@ namespace sw
         return _audio.isInitialized() ? &_audio.getEngine() : nullptr;
     }
 } // namespace sw
-
-// 기본 믹서 그래프는 상수로 읽는다 - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`).
-SW_ASSET_COOK_ROOT( DefaultAudioMixer, ::sw::AudioSubsystem::kDefaultMixerPath );

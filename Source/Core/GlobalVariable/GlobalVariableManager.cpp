@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct GlobalVariableManagerInternal : private KeyIssuer<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
+        struct GlobalVariableManagerInternal : private PassKeyAccess<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
         {
             /** @brief 값 칸(`GlobalValueStorage<TBits>`, `GlobalVariableUtil::getData` 가 낸 주소)입니다. */
             template <typename TBits>
@@ -34,7 +34,7 @@ namespace sw
             template <typename TBits>
             static void storeBits( void* pData, TBits bits )
             {
-                getStorage<TBits>( pData ).storeBits( issueKey(), bits );
+                getStorage<TBits>( pData ).storeBits( makeKey(), bits );
             }
 
             /**
@@ -491,7 +491,7 @@ namespace sw
 
     const utf8* GlobalVariableInfo::getTypeName() const
     {
-        // enum 타입 이름은 enum 변수에만 있다(`GlobalVariableRegistrar` 가 다른 타입에는 비워 둔다).
+        // enum 타입 이름은 enum 변수에만 있다(`GlobalVariableAutoRegister` 가 다른 타입에는 비워 둔다).
         if ( _enumType.empty() == false )
             return _enumType.c_str();
         return GlobalVariableTypeTable::getRow( _type )._pName;
@@ -734,9 +734,9 @@ namespace sw
     /**
      * @brief DLL · 모듈이 로드될 때 정적 초기화로 연결된 체인(pHead)의 변수들을 각자 등록자에 찍힌 모듈 이름으로 한꺼번에 등록합니다.
      */
-    void GlobalVariableManager::registerPendingVariables( const GlobalVariableRegistrar* pHead )
+    void GlobalVariableManager::registerPendingVariables( const GlobalVariableAutoRegister* pHead )
     {
-        const GlobalVariableRegistrar* pCurrent = pHead;
+        const GlobalVariableAutoRegister* pCurrent = pHead;
         while ( pCurrent != nullptr )
         {
             // 이름 중복 · 모르는 형식은 registerVariable 이 경고로 남긴다 — 나머지 변수는 이어서 등록한다.
@@ -880,14 +880,14 @@ namespace sw
     }
 
     // ============================================================================
-    // GlobalVariableRegistrar 구현부
+    // GlobalVariableAutoRegister 구현부
     // ============================================================================
 
-    GlobalVariableRegistrar::GlobalVariableRegistrar( const GlobalVariableDesc& desc ) noexcept
+    GlobalVariableAutoRegister::GlobalVariableAutoRegister( const GlobalVariableDesc& desc ) noexcept
         : _desc{ desc }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( GlobalVariableRegistrar::getChain, GlobalVariableRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( GlobalVariableAutoRegister::getChain, GlobalVariableAutoRegister )
 } // namespace sw

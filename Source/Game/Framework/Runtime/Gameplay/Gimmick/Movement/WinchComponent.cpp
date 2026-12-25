@@ -16,7 +16,7 @@
 #include "Engine/World/Physics/Component/JointComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -24,7 +24,7 @@ namespace sw
     namespace
     {
         /** @brief 윈치가 푼 길이를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentRegistrar<WinchComponent> s_winchComponentStateRegistration{ "WinchComponent" };
+        const StatefulComponentAutoRegister<WinchComponent> s_winchComponentStateRegistration{ "WinchComponent" };
     } // namespace
 
     WinchComponent::WinchComponent( GameObject& owner )

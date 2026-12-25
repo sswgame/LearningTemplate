@@ -2530,6 +2530,51 @@
 				<item>Source/Editor/Panels/Inspector/SceneComponentInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdHaptic.AddKey" source="Add key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.HighMotor" source="High-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Key" source="Selected key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.LowMotor" source="Low-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.NoFileHint" source="Open a haptic effect (*.haptic.xml) with Open... to shape and feel it.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.PickKeyHint" source="Pick a key from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Play" source="Play on gamepad">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.RemoveKey" source="Remove key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Stop" source="Stop">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdLabel.Active" source="Active">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
@@ -2953,6 +2998,37 @@
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdLensFlare.AddElement" source="Add element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Element" source="Selected element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Flare" source="Whole flare">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.NoFileHint"
+		       source="Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.PickElementHint" source="Pick an element from the list.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.RemoveElement" source="Remove element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPhysicsAsset.DuplicateBodyTip"
 		       source="Copy this body below it. The copy needs the name of a bone in the skeleton before it can stand.">
 			<origins>
@@ -3272,10 +3348,83 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdSpriteLibrary.AddCategory" source="Add category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.AddLabel" source="Add label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Category" source="Category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.CellTip" source="Click a cell to use it as the selected label's frame.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Columns" source="Atlas columns">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Inherited" source="inherited">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       source="This label comes from the parent library. Click an atlas cell to override its frame in this file.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Label" source="Selected label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Library" source="Whole library">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       source="Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.PickLabelHint" source="Pick a label from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.RemoveLabel" source="Remove label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Rows" source="Atlas rows">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.BrushNameRejected"
 		       source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogConditionMismatch"
+		       source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text.">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
@@ -11179,6 +11328,11 @@
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
+		<entry key="Haptic Effect" source="Haptic Effect" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Hides everything but the selection; run again to restore"
 		       source="Hides everything but the selection; run again to restore"
 		       context="EditorCommandInfo._tooltip">
@@ -11247,11 +11401,21 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Leaderboard Editor" source="Leaderboard Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       source="Leave the player for the scene view while playing, or take it back"
 		       context="Editor command palette detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lens Flare" source="Lens Flare" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Load Component Preset" source="Load Component Preset" context="Editor command name">
@@ -11260,6 +11424,11 @@
 			</origins>
 		</entry>
 		<entry key="Map Check" source="Map Check" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Match Rule Editor" source="Match Rule Editor" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
@@ -11990,6 +12159,11 @@
 			</origins>
 		</entry>
 		<entry key="Sprite Clip" source="Sprite Clip" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sprite Library" source="Sprite Library" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>

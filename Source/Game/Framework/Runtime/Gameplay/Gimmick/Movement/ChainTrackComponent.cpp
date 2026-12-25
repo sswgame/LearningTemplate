@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -64,7 +64,7 @@ namespace sw
     namespace
     {
         /** @brief 체인이 흐른 거리를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentRegistrar<ChainTrackComponent> s_chainTrackComponentStateRegistration{ "ChainTrackComponent" };
+        const StatefulComponentAutoRegister<ChainTrackComponent> s_chainTrackComponentStateRegistration{ "ChainTrackComponent" };
     } // namespace
 
     ChainTrackComponent::ChainTrackComponent( GameObject& owner )

@@ -2,7 +2,7 @@
  * @file NetSimulationGameRegistry.h
  * @brief 한 프로세스 재생(에디터의 In process 모드)에 쓸 수 있는 게임의 목록입니다. 키트 세션(`INetSimulationSession`)을 구현한 게임만 이름과 만드는 함수를 올립니다.
  * @details 게임 모듈은 활성 씬 하나를 가정하므로, 월드마다 씬을 따로 쓰는 세션을 직접 구현한 게임만 이 모드를 고를 수 있다(ServerDebug S8).
- *          항목(`NetSimulationGameEntry`)은 올린 모듈이 소유하고(정적 등록자 `NetSimulationGameRegistrar` 의 멤버), 모듈이 내려가기 전에 등록자가 뺀다(만드는 함수가 그 모듈의 코드다).
+ *          항목(`NetSimulationGameEntry`)은 올린 모듈이 소유하고(정적 등록자 `NetSimulationGameAutoRegister` 의 멤버), 모듈이 내려가기 전에 등록자가 뺀다(만드는 함수가 그 모듈의 코드다).
  *          핫 리로드는 옛 이미지의 등록자를 뗀 뒤 새 이미지의 등록자를 붙여 같은 이름이 겹치지 않는다(`ScopedModuleLibraryLoad`).
  */
 #pragma once
@@ -61,23 +61,23 @@ namespace sw
     };
 
     /**
-     * @class NetSimulationGameRegistrar
+     * @class NetSimulationGameAutoRegister
      * @brief 게임 하나를 모듈이 로드된 동안 한 프로세스 재생의 게임 목록에 올리는 정적 등록자입니다(그 게임의 .cpp 에 하나). 항목을 제가 든다.
      */
-    class NetSimulationGameRegistrar
+    class NetSimulationGameAutoRegister
     {
     public:
-        NetSimulationGameRegistrar( const utf8* pName, unique_ptr<INetSimulationGame> ( *pfnCreate )(), optional<NetSimulationPreviewFraming> framing = {}, SourceLocation site = SourceLocation::current() )
+        NetSimulationGameAutoRegister( const utf8* pName, unique_ptr<INetSimulationGame> ( *pfnCreate )(), optional<NetSimulationPreviewFraming> framing = {}, SourceLocation site = SourceLocation::current() )
             : _entry{ string( pName ), pfnCreate, framing }
-            , _registrar{ &_entry, &NetSimulationGameRegistry::subscribeEntry, site }
+            , _autoRegister{ &_entry, &NetSimulationGameRegistry::subscribeEntry, site }
         {
         }
 
-        NetSimulationGameRegistrar( const NetSimulationGameRegistrar& )            = delete;
-        NetSimulationGameRegistrar& operator=( const NetSimulationGameRegistrar& ) = delete;
+        NetSimulationGameAutoRegister( const NetSimulationGameAutoRegister& )            = delete;
+        NetSimulationGameAutoRegister& operator=( const NetSimulationGameAutoRegister& ) = delete;
 
     private:
-        NetSimulationGameEntry                         _entry;     ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const NetSimulationGameEntry*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        NetSimulationGameEntry                            _entry;        ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const NetSimulationGameEntry*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw

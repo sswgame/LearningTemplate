@@ -36,6 +36,12 @@
 		<Reference owner="Quest" attribute="requires" target="Quest"/>
 		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
+	<Catalog root="DispatchCatalog">
+		<Reference owner="Unit" attribute="service" target="Service"/>
+	</Catalog>
+	<Catalog root="WeatherCatalog">
+		<Reference owner="ColorKey" attribute="weather" target="Weather"/>
+	</Catalog>
 	<Catalog root="SkillTreeCatalog">
 		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
 	</Catalog>
@@ -522,6 +528,7 @@
 	<Cooked root="CreatureLifeCatalog"/>
 	<Cooked root="CropCatalog"/>
 	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DispatchCatalog"/>
 	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
@@ -550,6 +557,7 @@
 	<Cooked root="ParkLayout"/>
 	<Cooked root="PartyItems"/>
 	<Cooked root="PartySeries"/>
+	<Cooked root="PopulationCatalog"/>
 	<Cooked root="ProjectileCatalog"/>
 	<Cooked root="QuestCatalog"/>
 	<Cooked root="RTSCatalog"/>

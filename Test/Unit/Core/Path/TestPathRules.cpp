@@ -1,4 +1,4 @@
-// PathRules — 경로 글 규칙의 몸통: 뿌리 길이, 끝 구분자, 부모, 확장자 점. 형식 경로(DiskPath)와 경로 글(PathText)이 이 하나를 쓴다.
+// PathRules — 경로 글 규칙의 몸통: 뿌리 길이, 끝 구분자, 부모, 확장자 점. 형식 경로(DiskPath)와 경로 글(PathUtil)이 이 하나를 쓴다.
 #include "pch.h"
 
 #include "Core/Path/AbsolutePath.h"

@@ -266,5 +266,16 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 색 보정 볼륨: 날씨 카탈로그의 ColorKey 가 게인 · 채도에 배율을 건다(켠 칸만 받는다) -->
+		<node id="23" name="Grade">
+			<GameObject _schemaVersion="0" _name="Grade" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_overrides _bColorGain="true" _bSaturation="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

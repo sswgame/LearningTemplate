@@ -37,6 +37,10 @@
 	<Document root="AudioMusicDef">
 		<Field name="_listSegment" key="_name"/>
 	</Document>
+	<Document root="FontCatalogDef">
+		<Field name="_listFamily" key="_name"/>
+		<Field name="_listSystemFamily" key="_name"/>
+	</Document>
 	<Document root="KinematicVehicleSettings">
 		<Field name="_inertia"/>
 		<Field name="_grip"/>
@@ -89,6 +93,9 @@
 				<Field name="_ripple"/>
 			</Field>
 		</Field>
+	</Document>
+	<Document root="UIThemeCatalog">
+		<Field name="_listTheme" key="_name"/>
 	</Document>
 	<Document root="VFXEffectDef">
 		<Field name="_listEmitter" key="_name">

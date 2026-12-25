@@ -103,7 +103,7 @@ namespace sw::editor
         constexpr EditorPx kLabelOffset{ 16.0f };
         const float32      labelOffset = kLabelOffset.toScreen();
         const ImVec2       labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
-        const string       fileName{ PathText::getFileNamePart( assetPath ) };
+        const string       fileName{ PathUtil::getFileNamePart( assetPath ) };
         EditorAutomationTags::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )

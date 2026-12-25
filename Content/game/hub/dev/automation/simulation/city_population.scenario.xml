@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  플레이어 주변 인구(PopulationComponent) — 무대 maps/simulation/city_life, 데이터 definitions/gameplay/city.population.xml. 값으로 판정한다(골든 없음).
+  ① 낮의 목표 수까지 찬다 ② 밤이 되면 보이지 않는 것부터 줄어든다 ③ 광장으로 옮기면 두고 온 것은 거두고 광장의 밀도(보행자 넷 · 차 없음)로 다시 찬다.
+  실행: App -scenario=dev/game/automation/simulation/city_population.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.simulation.city_population" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:6750d9ba7d0e4e6fbad24d7ed16b1324"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- ① 낮 -->
+	<DevCommand line="cheat.hour 12"/>
+	<WaitUntil watch="Population.Crowd" target="City" equals="8" timeoutFrames="900"/>
+	<WaitUntil watch="Population.Traffic" target="City" equals="3" timeoutFrames="900"/>
+	<!-- ② 밤: 낮의 절반 아래로 준다. 플레이어 앞(시야 안)에 든 보행자는 남을 수 있어 목표 수 둘까지는 기다리지 않는다 -->
+	<DevCommand line="cheat.hour 1"/>
+	<WaitUntil watch="Population.Crowd" target="City" atMost="4" timeoutFrames="1200"/>
+	<WaitUntil watch="Population.Traffic" target="City" equals="1" timeoutFrames="600"/>
+	<!-- ③ 광장: 낮에 여덟, 밤에 줄어든 수만큼은 이미 거뒀고, 옮긴 뒤 남은 것도 모두 거둔다 -->
+	<DevCommand line="object.place Player 0 0.05 90"/>
+	<WaitUntil watch="Population.Traffic" target="City" equals="0" timeoutFrames="120"/>
+	<WaitUntil watch="Population.Removed" target="City" atLeast="11" timeoutFrames="120"/>
+	<WaitUntil watch="Population.Crowd" target="City" equals="4" timeoutFrames="900"/>
+	<Pass/>
+</Scenario>

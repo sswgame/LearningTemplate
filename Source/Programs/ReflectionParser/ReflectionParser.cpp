@@ -24,7 +24,7 @@ namespace sw
         {
             if ( GeneratedFileUtil::writeIfChanged( params._emitBuiltinsGenPath, CodeGenerator::makeReflectBuiltinsText( params._moduleName ) ) == false )
                 return false;
-            SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted TYPE registrars → %#", params._emitBuiltinsGenPath.str() );
+            SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTypeRegistrations", "Emitted TYPE registrations → %#", params._emitBuiltinsGenPath.str() );
             return true;
         }
     } // namespace

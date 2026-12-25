@@ -47,7 +47,7 @@ namespace sw
         { return make_unique<WebWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 페이지(셸 HTML)가 그린다 — 엔진이 띄울 창이 없다
-        const WindowPlatform::Registrar s_webWindowRegistrar{ &s_webWindowFactory };
+        const WindowPlatform::AutoRegister s_webWindowAutoRegister{ &s_webWindowFactory };
     } // namespace
 
     WebWindow::WebWindow()

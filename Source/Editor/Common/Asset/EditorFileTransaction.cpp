@@ -317,12 +317,12 @@ namespace sw::editor
 
     string EditorFileTransaction::makeStemKey( string_view path )
     {
-        return PathText::normalizePath( PathText::removeExtension( path ) ).str();
+        return PathUtil::normalizePath( PathUtil::removeExtension( path ) ).str();
     }
 
     EditorFileTransaction::StemMatch EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& uniqueFootprint )
     {
-        const PathKey key     = PathText::normalizePath( path );
+        const PathKey key     = PathUtil::normalizePath( path );
         bool          bInside = false;
         PathRules::forEachAncestorFolder( key.view(), [&uniqueFootprint, &bInside]( string_view folder )
         {
@@ -332,7 +332,7 @@ namespace sw::editor
         if ( bInside )
             return StemMatch::Folder;
         // 접은 경로에서 뗀 확장자는 `makeStemKey` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
-        return ContainerUtil::contains( uniqueFootprint, PathText::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
+        return ContainerUtil::contains( uniqueFootprint, PathUtil::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
     }
 
     EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )
@@ -439,7 +439,7 @@ namespace sw::editor
     bool EditorFileTransaction::prepareOverwrite( const AbsolutePath& path )
     {
         // 같은 파일은 이 OS 의 디스크 비교 규칙으로 가른다. 글 그대로 견주면 Windows 에서 대소문자만 다른 두 표기가 두 번 백업된다.
-        ComparableDiskPath touched = PathText::makeComparableDiskPath( path.str() );
+        ComparableDiskPath touched = PathUtil::makeComparableDiskPath( path.str() );
         if ( ContainerUtil::contains( _uniqueTouched, touched.view() ) )
             return true; // 이 트랜잭션이 이미 백업했다 — 다시 백업하면 원본이 아니라 바꾼 글이 백업된다
         Step step;

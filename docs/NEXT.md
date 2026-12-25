@@ -20,7 +20,7 @@
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
 - `Scripts` 개편(사용자 지적 2026-12-25): 폴더를 나누는 기준을 하나로 정하고, `.py` 파일 수를 줄이고, 같은 일의 함수를 공용으로 모은다. w-cmake · w-sclint · w-scverify 병합 뒤 설계대로 옮긴다.
-- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다.
+- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다. `w-staticaccess` 에서 작업 중.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
 - 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), `TargetMacroCheck.h` 오류 글의 옛 cmake 경로. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다. 셰이더의 낱말(고유 549) · 약어(58) · 꼴 3 곳은 콘텐츠를 옮긴 뒤 고친다. `Scripts/` 의 죽은 코드 · 중복 · 큰 파일 분해와 `Tools/DCC` 파이썬 4 파일도 함께 한다. 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
 
@@ -48,7 +48,7 @@
 - 먼 구름 굽기 기본값(`gv_cloudFarBake`)을 통합 측정으로 정한다. 
 - 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
 - DLC 남은 몫: 스토어 SDK 의 소유 조회(그전까지 배포본은 DLC 를 붙이지 않는다, 견본 AppID 는 자리표시), 본편에 없는 셰이더 변형을 쓰는 DLC, 씬을 싣는 DLC 의 항상 담기 규칙 · 청크 나누기, 전용 서버의 DLC 마운트, 출시한 본편 빌드 기록과의 비교.
-- Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다.
+- Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다. 연결 몫은 `w-linuxarm` 에서 작업 중.
 - automation 배속(실행기 배속은 main 에 있다): 1 배속과 8 배속의 판정을 대조한다.
 - 시나리오 실행 시간을 줄인다(사용자 지시 2026-12-24): 단계별 시간을 재서 느린 것부터 고치고, 긴 고정 진행은 조건 대기로 바꾸고 작은 시나리오는 모은다. 게임 걸음(프레임 시간)은 그대로 둔다.
 - 시나리오 전수 점검(사용자 지시 2026-12-25): 코드의 기능(키트 · 런타임 · 엔진 · 에디터 · 온라인)과 사용자가 요청한 기능 목록을 대조해, 누락됐다가 넣은 기능까지 결과를 `Expect` 로 단언하는 시나리오가 있게 한다. 파일만 있고 단언이 없으면 없는 것으로 친다. 구현이 없는 요청 기능은 구현한다. `Source/Core` · `Source/Foundation`(리플렉션) · `Source/Dev` · `Source/Host/App` · `Source/Programs` 도 대조한다(사용자 지적 2026-12-25). 화면이 없는 층은 시나리오 대신 결과를 단언하는 단위 테스트 · 벤치로 본다.
@@ -58,7 +58,11 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 머리 769fd82f02a, 병합 대기. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
+- 판 목표 디렉터 · 액션 로그라이크 바탕(`w-minibase`, 머리 872c4ba01e0): 검토 중. 컴파일 전. 병합 뒤 미니게임 구현(지하 등불부터)을 띄운다.
+- 부하 테스트 개편 코드 몫(`w-loadtest`, 머리 e31b7822c0a): 검토 중. 컴파일 전. 병합 뒤에도 "부하 테스트 개편" 줄은 측정 · 성능 고침 몫으로 남는다(`load-budget fill`, 누수 한도 실측).
+- 미니게임별 UI 테마 · 픽셀 글꼴(`w-pixelfont`, 머리 4139d211d60): 검토 승인, 병합 대기. 컴파일 전. 병합 뒤 "픽셀 글꼴" 줄을 지운다.
+- 에디터 도구 다섯(`w-plugins2`, 머리 42c4aeba0ad): 검토 지적을 고쳤고 병합 대기. 컴파일 전. 남은 몫은 콘텐츠 브라우저 두 번 누르기로 창 열기, `ui_audit` · `undo_coverage` 에 새 창 넣기, 스프라이트 변형의 라벨 빼기.
+- 인구 · 출동 대응 · 색조 표(`w-population`, 머리 637be970bb7): 검토 지적을 고쳤고 병합 대기. 컴파일 전. 인구 · 출동은 클라이언트에 복제하지 않고 출동 사건은 세이브에 싣지 않는다. 병합 뒤 "젤다 · GTA3 대조에서 들일 것" 줄을 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 

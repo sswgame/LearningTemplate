@@ -133,7 +133,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
             }
-            relativePath = PathText::normalizeSeparators( relativePath );
+            relativePath = PathUtil::normalizeSeparators( relativePath );
             if ( AssetPaths::normalizeAssetID( relativePath ) != relativePath )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not an asset id in normal form (lowercase, '/', no '..')", relativePath );

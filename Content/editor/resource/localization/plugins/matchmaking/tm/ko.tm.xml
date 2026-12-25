@@ -1,0 +1,14 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="Accepted rating difference by waiting time" text="기다린 시간마다 받는 실력 차이" />
+		<entry source="Add mode" text="모드 더하기" />
+		<entry source="Ignores region after" text="지역을 따지지 않는 때" />
+		<entry source="Match summary" text="경기 요약" />
+		<entry source="Open a match mode catalog (*.matchmodes.xml) with Open... to edit its rules."
+		       text="Open... 으로 매칭 모드 카탈로그(*.matchmodes.xml)를 열면 규칙을 고칠 수 있습니다." />
+		<entry source="Pick a mode from the list." text="목록에서 모드를 고르세요." />
+		<entry source="Players per match" text="경기 정원" />
+		<entry source="Set ratingStat to match by rating; without it every ticket has the same rating."
+		       text="ratingStat 을 적으면 실력으로 맞춥니다. 비우면 모두 같은 실력입니다." />
+	</entries>
+</TranslationMemory>

@@ -5,7 +5,7 @@
  *          판 규칙을 돌리지 않고 받은 상태를 적용합니다. 한 번뿐인 버튼은 신뢰 행동 메시지로, 누르고 있는 버튼은 입력으로 보냅니다. 사용자 맵 저장 · 불러오기는 서버의 로컬 저장소를 쓰므로 원격 입력에서 뺍니다.
  *
  *          클라이언트의 내 몸은 바로 움직이고(예측), 서버가 확인한 입력 차례(`HideSeekNetState::_inputAck`)의 내 자리가 서버 자리와 어긋날 때만 그 차이만큼 옮깁니다. 남의 몸은 받은 상태의 서버 틱 위에서
- *          화면 시계만큼 과거를 보간합니다. 입력 넣기 · 예측 · 보간은 `SeatPawnReplica.h` 가 합니다.
+ *          화면 시계만큼 과거를 보간합니다. 입력 넣기 · 예측 · 보간은 `SeatPawnReplicationServer` 와 `SeatPawnReplicationClient` 가 합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -13,7 +13,8 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
-#include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationClient.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationServer.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -64,8 +65,8 @@ namespace sw
         PROPERTY( Transient )
         vector<SeatRecord> _listPaintRecord{};
         PROPERTY( Transient )
-        SeatPawnFeed _feed{};
+        SeatPawnReplicationServer _replicationServer{};
         PROPERTY( Transient )
-        SeatPawnReplica _replica{};
+        SeatPawnReplicationClient _replicationClient{};
     };
 } // namespace sw

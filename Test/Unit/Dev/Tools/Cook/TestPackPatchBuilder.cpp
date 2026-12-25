@@ -107,6 +107,7 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
 SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
 {
     SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
     SW_EXPECT_LOG( "PackPatchBuilder.PackCouldNotOpened" );
     const AbsolutePath folder = test::makeScratchPath( "WithUnmarkedDLC" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "dlc_winter.pack", "dlc/winter", {

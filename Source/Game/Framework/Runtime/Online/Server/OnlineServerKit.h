@@ -482,27 +482,27 @@ namespace sw
     };
 
     /**
-     * @class OnlineServerKitRegistrar
+     * @class OnlineServerKitAutoRegister
      * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_GAME_REGISTER_ONLINE_SERVER_KIT` 로 씁니다.
      */
     template <typename TKit>
-    class OnlineServerKitRegistrar
+    class OnlineServerKitAutoRegister
     {
     public:
-        explicit OnlineServerKitRegistrar( const utf8* pName, SourceLocation site = SourceLocation::current() )
-            : _factory{ pName, &OnlineServerKitRegistrar::create }
-            , _registrar{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
+        explicit OnlineServerKitAutoRegister( const utf8* pName, SourceLocation site = SourceLocation::current() )
+            : _factory{ pName, &OnlineServerKitAutoRegister::create }
+            , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
         {
         }
 
-        OnlineServerKitRegistrar( const OnlineServerKitRegistrar& )            = delete;
-        OnlineServerKitRegistrar& operator=( const OnlineServerKitRegistrar& ) = delete;
+        OnlineServerKitAutoRegister( const OnlineServerKitAutoRegister& )            = delete;
+        OnlineServerKitAutoRegister& operator=( const OnlineServerKitAutoRegister& ) = delete;
 
     private:
         static unique_ptr<IOnlineServerKit> create() { return make_unique<TKit>(); }
 
-        OnlineServerKitFactory                         _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const OnlineServerKitFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        OnlineServerKitFactory                            _factory;      ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const OnlineServerKitFactory*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
 
@@ -511,8 +511,8 @@ namespace sw
  * @param Type `IOnlineServerKit` 파생 타입
  * @param Name 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
  */
-#define SW_GAME_REGISTER_ONLINE_SERVER_KIT( Type, Name )                        \
-    const ::sw::OnlineServerKitRegistrar<Type> s_onlineServerKitRegistrar##Type \
-    {                                                                           \
-        Name                                                                    \
+#define SW_GAME_REGISTER_ONLINE_SERVER_KIT( Type, Name )                              \
+    const ::sw::OnlineServerKitAutoRegister<Type> s_onlineServerKitAutoRegister##Type \
+    {                                                                                 \
+        Name                                                                          \
     }

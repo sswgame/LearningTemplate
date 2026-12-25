@@ -212,7 +212,7 @@ namespace sw
         if ( shotTotal > 1u )
         {
             StringBuilder<constant::buffer::kMax1024> numbered;
-            numbered.appendFormat( "%#_%03u%#", PathText::removeExtension( path ), _shotCount, PathText::getExtension( path ) );
+            numbered.appendFormat( "%#_%03u%#", PathUtil::removeExtension( path ), _shotCount, PathUtil::getExtension( path ) );
             path = numbered.toString();
         }
         ++_shotCount;

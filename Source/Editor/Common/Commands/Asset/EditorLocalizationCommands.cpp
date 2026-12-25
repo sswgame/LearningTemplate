@@ -204,7 +204,7 @@ namespace sw::editor
         vector<GameDataFolder> listFolder;
         for ( string& packRoot : EditorPaths::collectGamePackRoots() )
         {
-            DiskPath found = EditorPaths::findContentFolder( PathText::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
+            DiskPath found = EditorPaths::findContentFolder( PathUtil::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
             if ( found.empty() == false )
                 listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
         }
@@ -346,9 +346,9 @@ namespace sw::editor
         {
             GameDataFileEntry entry{};
             string            relativePath;
-            if ( PathText::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
+            if ( PathUtil::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
                 continue; // 훑은 파일은 늘 폴더 아래다
-            entry._label        = PathText::joinPath( dataFolder._packRoot, relativePath );
+            entry._label        = PathUtil::joinPath( dataFolder._packRoot, relativePath );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }

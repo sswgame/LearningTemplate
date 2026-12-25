@@ -113,7 +113,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { shutdown(); }
-        /** @brief 문화권 표(EngineDefaultAssets)를 읽은 뒤에 선다. 쿠킹(Headless)이면 열지 않는데, 그 순서는 높은 층인 `HeadlessSubsystem` 이 역방향으로 적는다. */
+        /** @brief 문화권 표(EngineDefaultAssets)와 팩 설정(덮어쓰기 층이 걸린 뒤의 글꼴 목록)을 읽은 뒤에 선다. 쿠킹(Headless)이면 열지 않는데, 그 순서는 높은 층인 `HeadlessSubsystem` 이 역방향으로 적는다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 

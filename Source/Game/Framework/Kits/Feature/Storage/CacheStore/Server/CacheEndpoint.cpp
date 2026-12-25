@@ -8,7 +8,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPCacheStore.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

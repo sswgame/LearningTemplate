@@ -36,7 +36,7 @@ namespace sw
 
             [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const uint32 depth )
             {
-                if ( SecretShape::isSecretType( typeName ) )
+                if ( SecretTypeUtil::isSecretType( typeName ) )
                     return true;
                 const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
@@ -55,7 +55,7 @@ namespace sw
         };
     } // namespace
 
-    bool SecretShape::isSecretType( const hashed_string& typeName )
+    bool SecretTypeUtil::isSecretType( const hashed_string& typeName )
     {
         static const hashed_string s_textName{ SecretText::kTypeName };
         static const hashed_string s_bytesName{ SecretBytes::kTypeName };
@@ -63,7 +63,7 @@ namespace sw
         return typeName == s_textName || typeName == s_bytesName || typeName == s_secret32Name;
     }
 
-    bool SecretShape::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
+    bool SecretTypeUtil::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
     {
         return SecretTextInternal::hasSecret( prop, context, 0 );
     }

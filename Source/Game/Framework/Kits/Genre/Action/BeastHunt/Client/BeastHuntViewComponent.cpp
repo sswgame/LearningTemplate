@@ -327,9 +327,9 @@ namespace sw
             showBlock( encounter.getRivalPosition(), float3{ kRivalScale, kRivalScale, kRivalScale }, _rivalColor );
         if ( encounter.isHeavyDropped() )
             showBlock( encounter.getHeavyPosition(), float3{ kHeadScale, kMarkerScale, kHeadScale }, _trapColor );
-        if ( encounter.getWire() != BeastHuntWire::None )
+        if ( encounter.getTripwireState() != BeastHuntTripwireState::None )
             showBlock( encounter.getWireStart(), float3{ kFlatHeight, kMarkerScale, kFlatHeight }, _trapColor );
-        if ( encounter.getWire() == BeastHuntWire::Armed )
+        if ( encounter.getTripwireState() == BeastHuntTripwireState::Armed )
         {
             const float2 span = encounter.getWireEnd() - encounter.getWireStart();
             for ( int32 segment = 1; segment <= kWireSegments; ++segment )

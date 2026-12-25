@@ -7,7 +7,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -158,7 +158,7 @@ namespace sw
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
         /** @brief 범위 읽기 하나의 결과입니다. IO 완료(다른 스레드)가 바이트를 넣고 단계를 올리고, 렌더 스레드는 단계가 `Pending` 이 아닐 때만 바이트를 만진다. */
-        using StreamingReadResult = AsyncLoadSlot<vector<uint8>>;
+        using StreamingReadResult = AsyncLoadResult<vector<uint8>>;
         /** @brief 읽는 중이거나 읽었고 제출을 기다리는 밉 요청입니다(`updateStreaming`). 바이트는 결과가 쥐고, 제출하거나 버릴 때 놓는다. */
         struct StreamingRead
         {

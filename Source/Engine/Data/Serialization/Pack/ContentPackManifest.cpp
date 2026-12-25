@@ -7,7 +7,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
@@ -20,7 +20,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/IDirectoryWatcher.h"
@@ -43,7 +43,7 @@ namespace sw
             };
 
             /** @brief 팩 안 폴더 글입니다. 비었거나 절대 경로이거나 `..` 로 팩을 벗어나면 false 입니다. */
-            static bool isInPackFolder( string_view folder ) { return folder.empty() == false && PathText::isAbsolutePath( folder ) == false && PathText::hasParentComponent( folder ) == false; }
+            static bool isInPackFolder( string_view folder ) { return folder.empty() == false && PathUtil::isAbsolutePath( folder ) == false && PathUtil::hasParentComponent( folder ) == false; }
 
             /** @brief 팩 @p packRoot 의 줄 @p entry 의 에셋 id 입니다. GUID 는 에셋 색인으로 푼다. */
             static expected<string> resolveEntry( string_view packRoot, const ContentPackEntry& entry )
@@ -58,9 +58,9 @@ namespace sw
 
     string ContentPackManifest::makeAssetID( string_view packRoot )
     {
-        const string                             root = PathText::trimTrailingSlashes( packRoot );
+        const string                             root = PathUtil::trimTrailingSlashes( packRoot );
         StringBuilder<constant::buffer::kMax512> path;
-        path.appendFormat( "%#/%#%#", root, PathText::getFileNamePart( root ), kFileSuffix );
+        path.appendFormat( "%#/%#%#", root, PathUtil::getFileNamePart( root ), kFileSuffix );
         return path.toString();
     }
 
@@ -120,7 +120,7 @@ namespace sw
             {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
             }
-            entry._folder = PathText::trimTrailingSlashes( PathText::normalizePath( line._folder ).str() );
+            entry._folder = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() );
             manifest._listEntry.push_back( std::move( entry ) );
         }
         return manifest;
@@ -161,7 +161,7 @@ namespace sw
     expected<string> ContentPackManifest::makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID )
     {
         if ( entry._guid.has_value() == false )
-            return PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder );
+            return PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder );
         if ( guidAssetID.has_value() == false )
         {
             Error error{ ErrorKind::NotFound, "the asset of the pack manifest is not in the asset index (pack, kind, guid)", packRoot };
@@ -179,7 +179,7 @@ namespace sw
 
     bool ContentPackManifest::isInPack( string_view packRoot, string_view assetID )
     {
-        return PathText::isPathUnderRoot( PathText::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
+        return PathUtil::isPathUnderRoot( PathUtil::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
     }
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view kind, string_view owner ) const
@@ -200,7 +200,7 @@ namespace sw
 
     bool ContentPackManifest::isSamePackRoot( string_view left, string_view right )
     {
-        return StringUtil::equals( PathText::trimTrailingSlashes( left ), PathText::trimTrailingSlashes( right ), TextCase::IgnoreCase );
+        return StringUtil::equals( PathUtil::trimTrailingSlashes( left ), PathUtil::trimTrailingSlashes( right ), TextCase::IgnoreCase );
     }
 
     expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
@@ -231,7 +231,7 @@ namespace sw
 
     bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState )
     {
-        const string root = PathText::trimTrailingSlashes( packRoot );
+        const string root = PathUtil::trimTrailingSlashes( packRoot );
         if ( root.empty() || contains( root ) )
             return false;
         ContentPackListEntry& entry = _listPack.emplace_back();
@@ -260,7 +260,7 @@ namespace sw
             }
             for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
             {
-                const string root = PathText::trimTrailingSlashes( dependency._pack );
+                const string root = PathUtil::trimTrailingSlashes( dependency._pack );
                 for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
                 {
                     if ( ContentPackManifest::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
@@ -482,7 +482,7 @@ namespace sw
                 }
                 for ( const pair<string, AssetTypeDeclaration>& folder : _listFolder )
                 {
-                    if ( PathText::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
+                    if ( PathUtil::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
                         outDeclaration = folder.second;
                         return true;
@@ -574,7 +574,7 @@ namespace sw
                         AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._kind };
                         if ( entry._guid.has_value() == false )
                         {
-                            _listFolder.emplace_back( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            _listFolder.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
                             continue;
                         }
                         // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.

@@ -32,11 +32,11 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
         for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )
         {
             hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
-            SW_EXPECT_TRUE_MSG( loaded._pRegistrar->_slot.get() == loaded._pValue.get(), loaded._moduleName.c_str() );
+            SW_EXPECT_TRUE_MSG( loaded._pAutoRegister->_slot.get() == loaded._pValue.get(), loaded._moduleName.c_str() );
         }
     }
     SW_EXPECT_TRUE( hostCount >= 4u );                                                 // MeshLODSettings · CharacterLODSettings · NavMeshSettings · RenderBlendPresetTable
-    SW_EXPECT_TRUE( EngineDefaultSettingsRegistrar::getChain().getHead() == nullptr ); // 걷은 뒤라 다음 모듈 라이브러리가 제 것만 단다
+    SW_EXPECT_TRUE( EngineDefaultSettingsAutoRegister::getChain().getHead() == nullptr ); // 걷은 뒤라 다음 모듈 라이브러리가 제 것만 단다
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
 

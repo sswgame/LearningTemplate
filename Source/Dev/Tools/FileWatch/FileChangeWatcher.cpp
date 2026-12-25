@@ -178,7 +178,7 @@ namespace sw
                 if ( folderEntry._bFolder )
                     return true;
                 string relative;
-                if ( PathText::tryMakePathUnderRoot( _rootPath, folderEntry._path, relative ) == false )
+                if ( PathUtil::tryMakePathUnderRoot( _rootPath, folderEntry._path, relative ) == false )
                     return true;
                 const string key = makeKey( relative );
                 const auto   it  = _mapEntry.find( key );
@@ -242,7 +242,7 @@ namespace sw
         }
 
         /** @brief 상대 경로의 스냅숏 키입니다(디스크 경로라 OS 규칙 — 리눅스는 대소문자를 가른다). */
-        static string makeKey( string_view relative ) { return PathText::makeComparableDiskPath( relative ).str(); }
+        static string makeKey( string_view relative ) { return PathUtil::makeComparableDiskPath( relative ).str(); }
 
         /** @brief 파일마다 직전 동작과 같은 동작은 한 번이다(저장 한 번에 다른 파일의 사건이 끼어 둘로 온다). 동작이 바뀌면(지움 → 만듦) 차례 그대로 남긴다. */
         static void collapseRepeats( vector<FileChangeEvent>& inoutListEvent, vector<FileChangeEvent>& outListEvent )
@@ -355,7 +355,7 @@ namespace sw
         entry._id               = _idAllocator.allocate();
         entry._rootID           = *rootID;
         entry._folder           = normalizedFolder;
-        entry._comparableFolder = PathText::makeComparableDiskPath( normalizedFolder.str() );
+        entry._comparableFolder = PathUtil::makeComparableDiskPath( normalizedFolder.str() );
         entry._depth            = depth;
         entry._listExtension    = listExtension;
         entry._onMatch          = onMatch;
@@ -381,7 +381,7 @@ namespace sw
 
     optional<uint64> FileChangeWatcher::acquireRoot( const DiskPath& folder, ScanDepth depth )
     {
-        const ComparableDiskPath comparableFolder = PathText::makeComparableDiskPath( folder.str() );
+        const ComparableDiskPath comparableFolder = PathUtil::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _listRoot )
         {
             // 감시를 잃은 루트(`collectEvents` 가 감시자를 내렸다)는 나눠 주지 않는다 — 붙으면 새 감시가 오류 없이 변경을 받지 못한다. 새 감시자를 띄워 본다.
@@ -553,7 +553,7 @@ namespace sw
                 pLastFolder = &changeEvent._folder;
             }
             const AbsolutePath       eventPath      = folderPath.join( changeEvent._filename );
-            const ComparableDiskPath comparablePath = PathText::makeComparableDiskPath( eventPath.str() );
+            const ComparableDiskPath comparablePath = PathUtil::makeComparableDiskPath( eventPath.str() );
             const string_view        text           = comparablePath.view();
             const size_t             parentLength   = text.rfind( '/' );
             // 트리 감시는 자기 폴더를 포함한 조상 어디서나 맞고, 폴더 감시는 바로 위 폴더에서만 맞는다.

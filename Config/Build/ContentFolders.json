@@ -22,6 +22,8 @@
     "_formatFolders": {
         ".input.xml": "input",
         ".law.xml": "definitions",
+        ".dispatch.xml": "definitions",
+        ".population.xml": "definitions",
         ".raid.xml": "definitions",
         ".beasthunt.xml": "definitions",
         ".ruintrial.xml": "definitions",

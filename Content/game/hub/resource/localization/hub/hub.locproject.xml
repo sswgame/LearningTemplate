@@ -45,5 +45,15 @@
 				<item>Dish</item>
 			</elements>
 		</rule>
+		<rule files=".dispatch.xml" attribute="lineID" kind="Text" context="Dispatch radio line">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
+		<rule files=".dispatch.xml" attribute="speaker" kind="Text" context="Dispatch radio speaker">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
 	</assetRules>
 </LocalizationProject>

@@ -7,14 +7,14 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<InvestigationComponent> s_investigationComponentStateRegistration{ "InvestigationComponent" };
+        const StatefulComponentAutoRegister<InvestigationComponent> s_investigationComponentStateRegistration{ "InvestigationComponent" };
     } // namespace
 
     InvestigationComponent::InvestigationComponent( GameObject& owner )

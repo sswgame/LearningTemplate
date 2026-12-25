@@ -14,14 +14,14 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<CheckpointRetryComponent> s_retryPointStateRegistration{ "CheckpointRetryComponent" };
+        const StatefulComponentAutoRegister<CheckpointRetryComponent> s_retryPointStateRegistration{ "CheckpointRetryComponent" };
 
         struct CheckpointRetryComponentInternal
         {

@@ -12,13 +12,13 @@ namespace sw
 
     /**
      * @class RHIUploadPhaseKey
-     * @brief 업로드 구간(`RHIUploadPhase`)을 여는 열쇠입니다. 준비 단계를 여는 둘만 만들고, 테스트는 `KeyIssuer<RHIUploadPhaseKey>` 를 물려받아 연다(이 헤더는 테스트 형식 이름을 모른다).
+     * @brief 업로드 구간(`RHIUploadPhase`)을 여는 열쇠입니다. 준비 단계를 여는 둘만 만들고, 테스트는 `PassKeyAccess<RHIUploadPhaseKey>` 를 물려받아 연다(이 헤더는 테스트 형식 이름을 모른다).
      */
     class RHIUploadPhaseKey : public PassKey
     {
-        friend class FrameRenderer;                // 프레임 준비 단계(패킷 실행 · 파이프라인 셋업)
-        friend class RenderThread;                 // 백버퍼 패스를 열기 전의 준비 훅(에디터 UI)
-        friend class KeyIssuer<RHIUploadPhaseKey>; // 테스트의 접근 형식
+        friend class FrameRenderer;                    // 프레임 준비 단계(패킷 실행 · 파이프라인 셋업)
+        friend class RenderThread;                     // 백버퍼 패스를 열기 전의 준비 훅(에디터 UI)
+        friend class PassKeyAccess<RHIUploadPhaseKey>; // 테스트의 접근 형식
         explicit RHIUploadPhaseKey() = default;
     };
 

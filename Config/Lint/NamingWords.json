@@ -35,7 +35,9 @@
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
     "Entity": "GameObject · NetObject",
     "Entities": "GameObject · NetObject",
-    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다"
+    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다",
+    "Registrar": "AutoRegister(정적 초기화로 스스로 등록되는 객체 — 언리얼 FDelayedAutoRegisterHelper · FAutoConsoleCommand)",
+    "Registrars": "AutoRegister(복수도 같은 형식 이름)"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -191,7 +193,9 @@
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
     "a": [
+      "broker",
       "immo",
+      "ownership",
       "recompile",
       "duplicates",
       "externally",
@@ -5340,8 +5344,6 @@
       "regions",
       "register",
       "registered",
-      "registrar",
-      "registrars",
       "registration",
       "registrations",
       "registries",

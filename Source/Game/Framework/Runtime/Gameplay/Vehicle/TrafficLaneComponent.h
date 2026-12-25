@@ -16,6 +16,8 @@
 
 namespace sw
 {
+    class SplinePath;
+
     /**
      * @class TrafficLaneComponent
      * @brief 차로 그래프의 한 변입니다. 신호 시계를 흘립니다.
@@ -25,6 +27,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( TrafficLaneComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
@@ -32,6 +35,9 @@ namespace sw
         ~TrafficLaneComponent() override = default;
 
         void onTick( TickContext& context ) override;
+
+        /** @brief 오브젝트 @p pLane 의 차로 곡선(월드)입니다. 스플라인이 없거나 곡선이 비었으면 nullptr 입니다. */
+        static const SplinePath* findPath( const GameObject* pLane );
 
         const vector<GameObjectHandle>& getNextLanes() const { return _listNext; }
         float32                         getSpeedLimit() const { return _speedLimit; }

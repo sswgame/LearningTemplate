@@ -3,7 +3,7 @@
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
@@ -113,7 +113,7 @@ namespace sw
 
     void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
     {
-        screen._documentPath   = PathText::normalizePath( documentPath ).str();
+        screen._documentPath   = PathUtil::normalizePath( documentPath ).str();
         screen._listBinding    = std::move( listBinding );
         screen._listStyleSheet = std::move( listStyleSheet );
         applyAnimations( screen );

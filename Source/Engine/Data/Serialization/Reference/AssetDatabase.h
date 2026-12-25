@@ -76,7 +76,7 @@ namespace sw
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
 
         PROPERTY()
-        vector<AssetFormatFolder> _listFormatFolder; ///< 제 형식 폴더에 두는 산출물 종류. 목록 밖의 산출물은 원본 줄기 곁이다
+        vector<AssetFormatFolder> _listFormatFolder{}; ///< 제 형식 폴더에 두는 산출물 종류. 목록 밖의 산출물은 원본 줄기 곁이다
 
         /**
          * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 @p formatFolder 쪽 자리(`common/materials/a/b`)입니다. `_folder` 아래가 아니면 빈 글입니다.

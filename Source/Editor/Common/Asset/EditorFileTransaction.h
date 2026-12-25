@@ -81,7 +81,7 @@ namespace sw::editor
         /** @brief 저널 파일 하나를 되돌립니다(주인이 끝났는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
         [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
         /**
-         * @brief 결과 경로 @p path 의 자취(`_listKeep` 의 원소, 확장자를 뗀 `PathText::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
+         * @brief 결과 경로 @p path 의 자취(`_listKeep` 의 원소, 확장자를 뗀 `PathUtil::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
          * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportPipeline`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
          */
         [[nodiscard]] static string makeStemKey( string_view path );
@@ -173,7 +173,7 @@ namespace sw::editor
         AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
         string                 _label;
         vector<Step>           _listStep;
-        unordered_set<string>  _uniqueTouched; ///< 덮어쓸 자리의 `PathText::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
+        unordered_set<string>  _uniqueTouched; ///< 덮어쓸 자리의 `PathUtil::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
         vector<WrittenFile>    _listWritten;   ///< `writeFile` 로 쓴 파일
         uint8                  _bOpen    : 1;  ///< 저널을 열었고 아직 끝내지 않았다
         [[maybe_unused]] uint8 _reserved : 7;

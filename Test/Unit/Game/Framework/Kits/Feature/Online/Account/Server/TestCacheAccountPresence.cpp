@@ -117,9 +117,9 @@ namespace
         MemoryServiceDatabase  _database{};
         SystemMonotonicClock   _cacheClock{};
         MemoryCacheDatabase    _cacheDatabase{ _cacheClock };
-        LocalServerBusHub      _hub{};
-        test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_hub, kServer };
-        test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_hub, kOther };
+        LocalServerBusBroker      _broker{};
+        test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_broker, kServer };
+        test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_broker, kOther };
         OnlinePushRelayLog     _relayLogA{ _serverA._metricRegistry };
         OnlinePushRelayLog     _relayLogB{ _serverB._metricRegistry };
         CacheAccountPresence   _presenceA{};

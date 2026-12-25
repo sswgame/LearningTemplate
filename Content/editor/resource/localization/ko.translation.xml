@@ -862,6 +862,17 @@
 		<entry key="EdFormat.Wheel" text="휠: {mouseWheel}" sourceHash="90a895c29b3dcdfc" />
 		<entry key="EdFormat.WorkerThreads" text="작업 스레드: {workerCount}" sourceHash="cd9dfcb1bce965d9" />
 		<entry key="EdFormat.World" text="월드: {worldX}, {worldY}, {worldZ}" sourceHash="afd2bd56913e1a2a" />
+		<entry key="EdHaptic.AddKey" text="키 더하기" sourceHash="676b2cc62503e0ab" />
+		<entry key="EdHaptic.HighMotor" text="고주파 모터" sourceHash="a457156f5589f183" />
+		<entry key="EdHaptic.Key" text="고른 키" sourceHash="d532973ed09674ab" />
+		<entry key="EdHaptic.LowMotor" text="저주파 모터" sourceHash="8d3a75a25efe98b7" />
+		<entry key="EdHaptic.NoFileHint"
+		       text="Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다."
+		       sourceHash="eb978a818bdf51f7" />
+		<entry key="EdHaptic.PickKeyHint" text="목록에서 키를 고르세요." sourceHash="fc2415ae67f5e2d1" />
+		<entry key="EdHaptic.Play" text="패드로 재생" sourceHash="20204cfad26cd527" />
+		<entry key="EdHaptic.RemoveKey" text="키 빼기" sourceHash="27b21893b2645b3e" />
+		<entry key="EdHaptic.Stop" text="멈추기" sourceHash="d9ad53251f2330a5" />
 		<entry key="EdLabel.Active" text="활성" sourceHash="a45a194b58837e4f" />
 		<entry key="EdLabel.AddKey" text="키 추가" sourceHash="7a0e4cc6bfd9c40b" />
 		<entry key="EdLabel.All" text="전부" sourceHash="f993bb199fefbe04" />
@@ -980,6 +991,14 @@
 		       text="오디오 서비스가 돌지 않습니다"
 		       sourceHash="f0ad4f0ff56a00ed" />
 		<entry key="EdLabel.UnsetAttribute" text="속성 지우기" sourceHash="8c086c87fcbad6fa" />
+		<entry key="EdLensFlare.AddElement" text="원소 더하기" sourceHash="ef12e513a30c5a44" />
+		<entry key="EdLensFlare.Element" text="고른 원소" sourceHash="83da347d19c22e44" />
+		<entry key="EdLensFlare.Flare" text="플레어 전체" sourceHash="43bed29bde2eab90" />
+		<entry key="EdLensFlare.NoFileHint"
+		       text="Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다."
+		       sourceHash="b6b3838e639d8f81" />
+		<entry key="EdLensFlare.PickElementHint" text="목록에서 원소를 고르세요." sourceHash="4a4e9d4ddaccc374" />
+		<entry key="EdLensFlare.RemoveElement" text="원소 빼기" sourceHash="67bfa9fe881795e9" />
 		<entry key="EdPhysicsAsset.DuplicateBodyTip"
 		       text="이 바디를 아래에 복사합니다. 복사본은 스켈레톤의 본 이름을 적어야 섭니다."
 		       sourceHash="7cf451138bc634ae" />
@@ -1059,9 +1078,33 @@
 		<entry key="EdSection.Transitions" text="전이" sourceHash="5798e7f4322a6963" />
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
 		<entry key="EdSection.ViewportHUD" text="뷰포트 HUD" sourceHash="f3d8a3defa991eb2" />
+		<entry key="EdSpriteLibrary.AddCategory" text="분류 더하기" sourceHash="668dfefd4b628794" />
+		<entry key="EdSpriteLibrary.AddLabel" text="라벨 더하기" sourceHash="dccddf8a7b4e8a4a" />
+		<entry key="EdSpriteLibrary.Category" text="분류" sourceHash="079a052719914d71" />
+		<entry key="EdSpriteLibrary.CellTip"
+		       text="칸을 누르면 고른 라벨의 프레임이 됩니다."
+		       sourceHash="93b4990d4e9dab64" />
+		<entry key="EdSpriteLibrary.Columns" text="아틀라스 열 수" sourceHash="1adfb81ef670d75f" />
+		<entry key="EdSpriteLibrary.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       text="부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다."
+		       sourceHash="311351e6e3aa6d37" />
+		<entry key="EdSpriteLibrary.Label" text="고른 라벨" sourceHash="3d10442617043e4a" />
+		<entry key="EdSpriteLibrary.Library" text="라이브러리 전체" sourceHash="84d09074924dc0e7" />
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       text="Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다."
+		       sourceHash="06e42dd68d2cf18a" />
+		<entry key="EdSpriteLibrary.PickLabelHint"
+		       text="목록에서 라벨을 고르세요."
+		       sourceHash="f47beb88f049abc6" />
+		<entry key="EdSpriteLibrary.RemoveLabel" text="라벨 빼기" sourceHash="c2efebae527565ff" />
+		<entry key="EdSpriteLibrary.Rows" text="아틀라스 행 수" sourceHash="0a6fc082bbd2b389" />
 		<entry key="EdStatus.BrushNameRejected"
 		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 		       sourceHash="f44da366a4af708e" />
+		<entry key="EdStatus.CatalogConditionMismatch"
+		       text="조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요."
+		       sourceHash="ee39d6ebde29deed" />
 		<entry key="EdStatus.CatalogDiskReadFailed"
 		       text="디스크의 파일을 읽지 못해 덮어쓰지 않았습니다"
 		       sourceHash="ec1faddf72a9c4ed" />
@@ -4177,6 +4220,7 @@
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
+		<entry key="Haptic Effect" text="진동 효과" sourceHash="8f3164e8857257a3" />
 		<entry key="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
 		       sourceHash="5d23b4a1e0540c0e" />
@@ -4197,11 +4241,14 @@
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
 		       text="저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 		       sourceHash="0ccb77c002ede9e6" />
+		<entry key="Leaderboard Editor" text="순위표 편집기" sourceHash="8d6062a7f3864cfd" />
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       text="플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
 		       sourceHash="149e4a20913a6086" />
+		<entry key="Lens Flare" text="렌즈 플레어" sourceHash="4e43ba388d15ff75" />
 		<entry key="Load Component Preset" text="컴포넌트 프리셋 불러오기" sourceHash="12d71a0eee04b169" />
 		<entry key="Map Check" text="맵 검사" sourceHash="56e1a696a129d005" />
+		<entry key="Match Rule Editor" text="매칭 규칙 편집기" sourceHash="727147f4c74e8ae5" />
 		<entry key="Material" text="머티리얼" sourceHash="b19c9290038389c0" />
 		<entry key="Material Graph" text="머티리얼 그래프" sourceHash="1bb691816e07ba24" />
 		<entry key="Memory" text="메모리" sourceHash="16e1bead7b9c95ce" />
@@ -4424,6 +4471,7 @@
 		       sourceHash="2381d6ed11c97f3e" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
 		<entry key="Sprite Clip" text="스프라이트 클립" sourceHash="147a1ff5240fde92" />
+		<entry key="Sprite Library" text="스프라이트 라이브러리" sourceHash="c5fe396fc03d96bf" />
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />
