@@ -40,13 +40,13 @@ namespace sw
         [[nodiscard]] static bool readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`XMLFields::readProperties<TDef>` 와 같은 꼴, `PropertyReadResult`).
-         * @param pfnHandRead 다른 읽기가 맡는 키를 답한다(`XMLFields::readProperties` 와 같은 꼴, 예: `&XMLFields::isFieldName<THead>`).
+         * @param pfnOtherSchema 다른 읽기가 맡는 키를 답한다(`XMLFields::readProperties` 와 같은 꼴, 예: `&XMLFields::isFieldName<THead>`).
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const JSONValue& object, string_view sourceName, XMLFields::AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const JSONValue& object, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, {}, nullptr, pfnHandRead );
+            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, {}, nullptr, pfnOtherSchema );
             return result;
         }
         /**
@@ -94,6 +94,6 @@ namespace sw
          */
         [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                             std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey = nullptr,
-                                            XMLFields::AcceptAttributeFunction pfnHandRead = nullptr );
+                                            XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
     };
 } // namespace sw

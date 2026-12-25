@@ -143,6 +143,12 @@ REGISTER_ANNOTATION_FIELD( Property, Interface, _interfaceName, Manual )
 REGISTER_ANNOTATION_FIELD( Property, HandRead, _bHandRead, Runtime )
 // 선언하지 않은 이름의 속성을 모두 받는 목록 칸이다 — 원소 구조체의 첫 칸이 속성 이름, 둘째 칸이 값이다. 이름의 종류를 데이터가 정하는 원소(능력치 · 노드 매개변수)에만 쓴다(System.Text.Json `JsonExtensionData` 자리). 컨테이너가 아니면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, ExtraAttributes, _bExtraAttributes, Runtime )
+// XML 에서 속성이 아니라 자식 원소로 적는 칸이다(`XMLFields`, C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
+REGISTER_ANNOTATION_FIELD( Property, ChildElement, _bChildElement, Runtime )
+// 자식 원소 목록 칸(ChildElement)의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
+REGISTER_ANNOTATION_FIELD( Property, ItemElement, _itemElement, Runtime )
+// 감싸는 원소 없이 부모 바로 아래 되풀이하는 자식 원소의 목록이다(`<clip …/><clip …/>`, C# 목록 칸의 `[XmlElement]` 자리). 줄 이름은 칸 이름이다. 컨테이너가 아니면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, RepeatedElement, _bRepeatedElement, Runtime )
 // 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
 // 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류

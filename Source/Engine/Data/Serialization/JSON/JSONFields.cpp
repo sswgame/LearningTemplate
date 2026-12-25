@@ -111,7 +111,7 @@ namespace sw
     }
 
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnHandRead )
+                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
         if ( object.isObject() == false )
         {
@@ -141,8 +141,8 @@ namespace sw
             {
                 ++propIndex;
             }
-            // 형식의 칸이 먼저다. 다른 읽기가 맡는 키(@p pfnHandRead)는 칸이 아닌 이름에만 쓴다(`XMLFields::readProperties` 와 같은 규칙).
-            const bool bOtherReader = propIndex >= listProperty.size() && pfnHandRead != nullptr && pfnHandRead( key.c_str() );
+            // 형식의 칸이 먼저다. 다른 읽기가 맡는 키(@p pfnOtherSchema)는 칸이 아닌 이름에만 쓴다(`XMLFields::readProperties` 와 같은 규칙).
+            const bool bOtherReader = propIndex >= listProperty.size() && pfnOtherSchema != nullptr && pfnOtherSchema( key.c_str() );
             if ( bOtherReader )
                 continue;
             if ( propIndex >= listProperty.size() && pOutListIgnoredKey != nullptr )

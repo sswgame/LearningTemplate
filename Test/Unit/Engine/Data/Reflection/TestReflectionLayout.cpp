@@ -1178,6 +1178,75 @@ SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 }
 
 /**
+ * @brief [ReflectionContainersTest] 자식 원소 칸(`ChildElement` · `ItemElement` · `RepeatedElement`)은 구조체 · 선택 구조체 · 감싼 목록 · 글 줄 · 되풀이하는 원소를 읽고, 쓴 글을 다시 읽으면 같다
+ * @details 빈 단일 원소(`<target/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다. 결함이면 원소마다 손 파서가 다시 생긴다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
+{
+    const auto expectSample = []( const sw::ElementFieldSubject& read )
+    {
+        SW_EXPECT_EQUAL( 3, read._limit );
+        SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) && read._source._count == 1 );
+        SW_EXPECT_FALSE( read._target.has_value() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode.size() );
+        SW_EXPECT_TRUE( read._listNode[0]._name == sw::hashed_string( "a" ) && read._listNode[0]._count == 2 );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode[1]._listTag.size() );
+        SW_EXPECT_TRUE( read._listNode[1]._listTag[1] == sw::hashed_string( "blue" ) );
+        SW_REQUIRE_EQUAL( size_t( 1 ), read._listFrame.size() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listFrame[0]._listWeight.size() );
+        SW_EXPECT_NEAR( 0.25f, read._listFrame[0]._listWeight[1], 1e-6f );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listClip.size() );
+        SW_EXPECT_TRUE( read._listClip[1]._name == sw::hashed_string( "run" ) );
+    };
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="3"><source name="hips"/><target/>
+        <nodes><node name="a" count="2"/><node name="b"><tags><item>red</item><item>blue</item></tags></node></nodes>
+        <frames><Frame>0.5,0.25</Frame></frames><clip name="walk"/><clip name="run"/></Row>)" ) );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    expectSample( read );
+
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_FALSE( writtenRoot.findChild( "target" ).isValid() );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( writtenRoot, context );
+    SW_REQUIRE_TRUE_MSG( bReread, written.saveToString().c_str() );
+    expectSample( reread );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 칸은 모르는 자식 · 두 번 적은 감싼 원소 · 모르는 줄 · 빈 이름 줄 · 줄의 필수 칸 누락 · 속성으로 적은 자식 칸을 오류로 알린다
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
+{
+    struct BadCase
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {                                          R"(<Row><nodse/></Row>)",               "Xml.UnknownElement" },
+        {                                 R"(<Row><nodes/><nodes/></Row>)",              "Xml.RepeatedElement" },
+        {                R"(<Row><nodes><item name="a"/></nodes></Row>)",               "Xml.UnknownElement" },
+        {                  R"(<Row><nodes><node count="2"/></nodes></Row>)", "XMLFields.RequiredFieldMissing" },
+        { R"(<Row><clip name="a"><tags><item>none</item></tags></clip></Row>)",     "XMLFields.ValueUnreadable" },
+        {                R"(<Row><source name="a"><extra/></source></Row>)",               "Xml.UnknownElement" },
+        {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
+        {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( bad._pXML ) );
+        sw::ValidationContext context( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context )._bValid, bad._pXML );
+        SW_EXPECT_TRUE_MSG( sw::ValidationContextTestAccess::countWithLogID( context, bad._pLogID ) == 1u, bad._pXML );
+    }
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )

@@ -186,6 +186,25 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExtraAttributesNotList", type._site, "PROPERTY( ExtraAttributes ) on '%#' - the field must be a list of structs (name, value).", owner );
                 bValid = false;
             }
+            if ( prop._bRepeatedElement == SW_TRUE && prop._container._bIsContainer == SW_FALSE )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepeatedElementNotList", type._site, "PROPERTY( RepeatedElement ) on '%#' - the field must be a list. Write ChildElement for one struct.", owner );
+                bValid = false;
+            }
+            // 한 칸을 적는 자리는 하나다 — 속성 · 감싼 원소 · 되풀이하는 원소 가운데 둘을 고르면 읽기가 어느 쪽을 볼지 정하지 못한다.
+            const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._bRepeatedElement );
+            if ( placeCount > 1 )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributes, ChildElement and RepeatedElement exclude each other. Keep one.", owner );
+                bValid = false;
+            }
+            const bool bWrappedList = prop._bChildElement == SW_TRUE && prop._container._bIsContainer == SW_TRUE;
+            if ( prop._itemElement.empty() == false && bWrappedList == false )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYItemElementNotWrapped", type._site, "PROPERTY( ItemElement = \"%#\" ) on '%#' - it names the rows of a wrapped list. Write it with ChildElement on a list field.",
+                                        prop._itemElement, owner );
+                bValid = false;
+            }
             if ( prop._bRequired == SW_TRUE && prop._bRequiredAtRoot == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredTwice", type._site, "PROPERTY( Required, RequiredAtRoot ) on '%#' - Required already covers every element. Keep one.", owner );

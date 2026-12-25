@@ -1266,4 +1266,48 @@ namespace sw
         PROPERTY( ExtraAttributes )
         vector<TextListEntrySubject> _listEntry{};
     };
+
+    /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
+    REFLECT()
+    struct ElementTextRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 자식 원소를 가진 줄 샘플입니다(줄 안의 줄). */
+    REFLECT()
+    struct ElementRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+        PROPERTY( ChildElement, Name = "tags" )
+        vector<hashed_string> _listTag{};
+    };
+
+    /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
+    REFLECT()
+    struct ElementFieldSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _limit{ 1 };
+        PROPERTY( ChildElement )
+        ElementRowSubject _source{};
+        PROPERTY( ChildElement )
+        optional<ElementRowSubject> _target{};
+        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        vector<ElementRowSubject> _listNode{};
+        PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
+        vector<ElementTextRowSubject> _listFrame{};
+        PROPERTY( RepeatedElement, Name = "clip" )
+        vector<ElementRowSubject> _listClip{};
+    };
 } // namespace sw

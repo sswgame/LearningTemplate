@@ -191,6 +191,7 @@ namespace sw
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
+        string                       _itemElement;   ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
@@ -243,6 +244,10 @@ namespace sw
         uint8 _bHandRead : 1;
         /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
         uint8 _bExtraAttributes : 1;
+        /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
+        uint8 _bChildElement : 1;
+        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
+        uint8 _bRepeatedElement : 1;
         uint8 _bHideInInspector : 1;
         /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
         uint8 _bInspectorExtension : 1;

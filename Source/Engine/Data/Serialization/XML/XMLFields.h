@@ -59,10 +59,10 @@ namespace sw
             return isFieldName( *TDef::StaticType(), pName );
         }
         /**
-         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 가 자식 원소로 받는 칸(`PROPERTY( HandRead )`)의 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
-         * @details 손으로 읽는 XML 형식도 받는 자식 이름을 반사 칸으로 선언한다. 속성 칸(낱말을 잇는 목록 칸도)을 자식 원소로 적으면 아무도 읽지 않으므로 모르는 자식이다.
+         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( RepeatedElement )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
+         * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다. @p pfnOtherSchema 는 `readProperties` 와 같다.
          */
-        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
         template <typename TDef>
         [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, ValidationContext& context )
@@ -139,23 +139,25 @@ namespace sw
          *          목록 칸은 속성 하나에 낱말을 잇는다: 구조체 원소는 `:` 로 칸을 가르고(`archer:2`), 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
          *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
-         *          손으로 읽는 속성은 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언한다(읽기는 그 이름을 받고 값은 건너뛴다). 공용 머리(`isCommonHeaderName`)도 받는다.
+         *          자식 원소는 `PROPERTY( ChildElement )`(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`) · `PROPERTY( RepeatedElement )`(부모 아래 되풀이) 칸이 받는다.
+         *          줄이 구조체면 이 규칙으로 다시 읽고, 아니면 줄의 글 하나가 원소다. 칸이 하나뿐인 구조체 줄은 글로도 적는다(`<Frame>0.1,0.2</Frame>`). 모르는 자식 · 두 번 적은 감싼 원소는 오류고, 빈 단일 원소는 안 적은 것이다.
+         *          공용 머리(`isCommonHeaderName`)도 받는다.
          *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `PROPERTY( ExtraAttributes )` 목록 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
-         *          @p pfnHandRead 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
+         *          @p pfnOtherSchema 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
         [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  AcceptAttributeFunction pfnHandRead = nullptr );
+                                                  AcceptAttributeFunction pfnOtherSchema = nullptr );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnHandRead );
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema );
             return result;
         }
         /** @brief `readProperties<TDef>` 와 같되 칸 오류를 원문 @p source 의 @p node 줄에서 난 오류로 @p context 에 적습니다(표 읽기가 함께 쓴다). */
@@ -172,12 +174,12 @@ namespace sw
          *          적은 칸을 가르려고 두 벌에 읽기(머티리얼 렌더 상태). 새 값을 읽는 곳은 `readProperties` 다.
          */
         [[nodiscard]] static bool overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context,
-                                                     AcceptAttributeFunction pfnHandRead = nullptr );
+                                                     AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief `overlayProperties` 의 타입 지정 버전입니다. */
         template <typename TDef>
-        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, ValidationContext& context, AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
-            return overlayProperties( node, &inoutDef, *TDef::StaticType(), context, pfnHandRead );
+            return overlayProperties( node, &inoutDef, *TDef::StaticType(), context, pfnOtherSchema );
         }
         /**
          * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
@@ -185,21 +187,21 @@ namespace sw
          *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
          */
         [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                                           AcceptAttributeFunction pfnHandRead = nullptr );
+                                                           AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`readProperties<TDef>` 와 같은 꼴). */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
             PropertyReadResult<TDef> result{};
             const TDef               defaults{};
-            result._bValid = readPropertiesAndReport( node, &result._value, &defaults, *TDef::StaticType(), sourceName, pfnHandRead );
+            result._bValid = readPropertiesAndReport( node, &result._value, &defaults, *TDef::StaticType(), sourceName, pfnOtherSchema );
             return result;
         }
         /**
          * @brief `readProperties` 의 짝입니다 — @p pInstance 의 칸을 같은 이름 규칙(앞의 `_` · 불리언 `b` 를 뗀다)의 속성으로 @p node 에 씁니다.
          * @details 필수 칸(`Required`)은 늘 쓰고, 나머지는 @p pDefaults(같은 타입의 기본 인스턴스)와 글이 다를 때만 쓴다 — 손으로 쓴 파일처럼 기본값을 생략한다.
          *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
-         *          컨테이너 칸은 속성 하나에 담기지 않아 쓰지 않는다(그런 칸은 부르는 쪽이 자식 원소로 쓴다). optional 칸은 값이 있을 때만 그 값을 속성으로 쓴다.
+         *          자식 원소 칸은 자식 원소로, 표시 없는 목록 칸은 속성 하나의 글로(`readProperties` 가 읽는 꼴) 쓴다. optional 칸은 값이 있을 때만 쓴다.
          */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief `writeProperties` 의 타입 지정 버전입니다. 기본값은 `TDef{}` 입니다. */
@@ -222,7 +224,7 @@ namespace sw
     private:
         /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다). */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  AcceptAttributeFunction pfnHandRead );
+                                                  AcceptAttributeFunction pfnOtherSchema );
         /** @brief 원문을 아는 `readProperties<TDef>` 의 몸통입니다(템플릿이 `ValidationContext` 정의를 끌지 않게 cpp 에 둔다). */
         [[nodiscard]] static bool readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context );
     };

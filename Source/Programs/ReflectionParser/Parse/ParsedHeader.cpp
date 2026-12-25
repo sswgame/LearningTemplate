@@ -151,6 +151,7 @@ namespace sw
         , _catalogKeyTag{}
         , _repNotify{}
         , _nameSource{}
+        , _itemElement{}
         , _editCondition{}
         , _fileFilter{}
         , _watch{}
@@ -186,6 +187,8 @@ namespace sw
         , _bLooseNumber{ SW_FALSE }
         , _bHandRead{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
+        , _bChildElement{ SW_FALSE }
+        , _bRepeatedElement{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
         , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
